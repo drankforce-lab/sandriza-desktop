@@ -334,4 +334,12 @@ module.exports = {
   'sera supprimée de la liste des couleurs.': 'will be deleted from the colour list.',
   'Supprimer la catégorie': 'Delete the category',
   'Cette catégorie sera supprimée de l’inventaire.': 'This category will be deleted from the inventory.',
+  // (2026-11-28) Les bannières par saison.
+  "Bannières des 4 saisons (environ 0,24 $)": "Banners for the 4 seasons (about $0.24)",
+  "printemps": "spring",
+  "été": "summer",
+  "automne": "autumn",
+  "hiver": "winter",
+  "bannières de saison écrites dans la boutique préparée — à publier depuis Publication.": "seasonal banners written to the prepared shop — publish them from Publishing.",
+  "Bannière": "Banner"
 };

@@ -455,7 +455,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
       + '<td style="text-align:center"><input type="checkbox" id="ic-ai" aria-label="${T("Traitement par IA")}" ' + (!cat || cat.aiOn ? 'checked' : '') + ' data-excl="simple"></td>'
       + '<td style="text-align:center"><input type="checkbox" id="ic-simple" aria-label="${T("Photos simples")}" ' + (cat && cat.simpleOn ? 'checked' : '') + ' data-excl="ai"></td>'
       + '<td style="text-align:center;color:var(--tx2)">' + (isNew ? '—' : cat.used) + '</td>'
-      + '<td style="text-align:right"><button class="ic prim" data-catsave="' + (cat ? esc(cat.id) : '') + '">✓</button> '
+      + '<td style="text-align:right">' + (isNew ? '<label class="ic-ban"><input type="checkbox" id="ic-ban" checked> ${T("Bannières des 4 saisons (environ 0,24 $)")}</label> ' : '')
+      + '<button class="ic prim" data-catsave="' + (cat ? esc(cat.id) : '') + '">✓</button> '
       + '<button class="ic" data-catcancel="1">×</button></td></tr>';
   }
   function vueCategories(){
@@ -728,6 +729,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
     ecrire('invmeta:colorEdit', { original: EDITCOLOR.nom, name: val('ec-name'), hex: val('ec-hex') }, function(){ EDITCOLOR = null; dessiner(); return '${T("Couleur mise à jour.")}'; });
   }
   function saveCat(id){
+    var eb = document.getElementById('ic-ban'), banAuto = !id && !!(eb && eb.checked), cleBan = String(val('ic-key') || '').trim().toLowerCase(), nomBan = String(val('ic-name') || '').trim();
     ecrire('invmeta:catSave', {
       /* ⚠⚠ DEUX FOIS DU CODE SUR LA MEME LIGNE : le NOM du champ envoye par le
          pont, et l IDENTIFIANT de l element « ic-code ». Enveloppes tous les deux,
@@ -736,7 +738,18 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
       color: val('ic-color'),
       aiOn: (function(){ var e = document.getElementById('ic-ai'); return e ? e.checked : true; })(),
       simpleOn: (function(){ var e = document.getElementById('ic-simple'); return e ? e.checked : false; })(),
-    }, function(r){ CATEDIT = null; return r.cree ? ('${T("Catégorie «")} ' + r.name + ' ${T("» créée (")}' + r.code + ').') : '${T("Catégorie mise à jour.")}'; });
+    }, function(r){ CATEDIT = null; return r.cree ? ('${T("Catégorie «")} ' + r.name + ' ${T("» créée (")}' + r.code + ').') : '${T("Catégorie mise à jour.")}'; })
+    .then(function(ok){ if (ok && banAuto) bannieresCategorie(cleBan, nomBan); });
+  }
+  /* (2026-11-28, sa demande) UNE CATÉGORIE NEUVE A SES BANNIÈRES DE SAISON : 4 images (0,06 $ l'une), fidèles au thème de chaque
+     saison, écrites dans la boutique préparée — à publier depuis Publication. Une à la fois ; un échec n'arrête pas les autres. */
+  function bannieresCategorie(cle, nom){
+    var S = [['printemps', '${T("printemps")}'], ['ete', '${T("été")}'], ['automne', '${T("automne")}'], ['hiver', '${T("hiver")}']], i = 0, faites = 0;
+    (function suivant(){
+      if (i >= S.length) { dire(faites + ' / 4 ${T("bannières de saison écrites dans la boutique préparée — à publier depuis Publication.")}', faites === 4 ? 'bon' : 'att'); return; }
+      var s = S[i++]; dire('${T("Bannière")} ' + nom + ' · ' + s[1] + '… (' + i + ' / 4)');
+      appeler('imagesboutique:banniere', [cle, s[0], nom, 0.06]).then(function(r){ if (r && r.ok) faites++; suivant(); });
+    })();
   }
   function saveReachat(which){
     var arg = which === 'low' ? { lowStockDefault: val('rc-low') } : { buyMax: val('rc-buymax') };

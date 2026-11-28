@@ -249,6 +249,12 @@ html.jour .sy-pl-i{color:#2a5794}
 .photos{display:flex;flex-wrap:wrap;gap:.45rem}
 .ph{width:68px;height:68px;border-radius:9px;background:var(--v05) center/cover no-repeat;border:1px solid var(--v08);position:relative}
 .ph.plus{box-shadow:0 0 0 2px var(--tx-ok)}
+.sy-imgs{display:flex;flex-direction:column;gap:.45rem}
+.sy-img{display:flex;align-items:center;gap:.55rem;min-width:0}
+.sy-img .lib{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;font-weight:600;font-size:.82rem}
+.sy-img .lib small{font-weight:500;color:var(--tx2)}
+.sy-img .ph{width:112px;height:48px;flex:none}
+.sy-ph-site{display:inline-grid;place-items:center;font-size:.68rem;color:var(--tx2);text-align:center}
 .ph.moins{opacity:.35;filter:grayscale(1)}
 .avert{margin:0 0 1rem;padding:.65rem .85rem;border-radius:10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.22);color:var(--tx-att);font-size:.78rem}
 .choix{margin:1.2rem 0 0;padding:1rem;border-radius:12px;background:var(--v03);border:1px solid var(--v07)}
@@ -672,8 +678,37 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       .concat(av.filter(function(u){ return ap.indexOf(u) < 0; }).map(function(u){ return '<span class="ph moins" style="background-image:url(&quot;' + esc(u) + '&quot;)"></span>'; }));
     return h.length ? '<div class="photos">' + h.join('') + '</div>' : VIDE;
   }
+  /* (2026-11-28, sa demande : Publication « vraiment bien détaillée ») LES IMAGES DE LA BOUTIQUE, UNE PAR UNE : le champ
+     « images » du manifeste images_cfg (chemin d'origine → adresse R2) ne se lit plus en bloc. Chaque image changée a sa
+     ligne : son nom lisible (« Bannière Robes · Printemps »), la vignette d'avant et celle d'après, et ce qui arrive. */
+  var BAN_NOMS = { robes: '${T("Robes")}', hauts: '${T("Hauts et blouses")}', pantalons: '${T("Pantalons")}', jupes: '${T("Jupes")}', manteaux: '${T("Manteaux")}',
+    chaussures: '${T("Chaussures")}', accessoires: '${T("Accessoires")}', tout: '${T("Toute la collection")}', nouveautes: '${T("Nouveautés")}', soldes: '${T("Soldes")}', promo: '${T("Promotions")}' };
+  var SAI_NOMS = { printemps: '${T("Printemps")}', ete: '${T("Été")}', automne: '${T("Automne")}', hiver: '${T("Hiver")}' };
+  function nomImage(chemin){
+    var f = String(chemin).split('/').pop(), base = f.slice(0, f.lastIndexOf('.') > 0 ? f.lastIndexOf('.') : f.length);
+    if (String(chemin).indexOf('assets/img/pages/ban-') === 0) {
+      var p = base.slice(4).split('-'), sa = SAI_NOMS[p[p.length - 1]] ? p.pop() : 'hiver', k = p.join('-');
+      return '${T("Bannière")}' + ' ' + (BAN_NOMS[k] || k) + ' · ' + SAI_NOMS[sa];
+    }
+    return base;
+  }
+  function imagesDelta(a, b){
+    a = (a && typeof a === 'object') ? a : {}; b = (b && typeof b === 'object') ? b : {};
+    var cles = Object.keys(b); Object.keys(a).forEach(function(k){ if (cles.indexOf(k) < 0) cles.push(k); });
+    cles = cles.filter(function(k){ return a[k] !== b[k]; }).sort(function(x, y){ return nomImage(x).localeCompare(nomImage(y)); });
+    if (!cles.length) return VIDE;
+    var ph = function(u, cl){ return u ? '<span class="ph' + cl + '" style="background-image:url(&quot;' + esc(u) + '&quot;)"></span>' : '<span class="ph sy-ph-site">' + '${T("image du site")}' + '</span>'; };
+    return '<div class="sy-imgs">' + cles.map(function(k){
+      var et = !a[k] ? '${T("nouvelle image")}' : (!b[k] ? '${T("retour à l’image du site")}' : '${T("image remplacée")}');
+      return '<div class="sy-img"><span class="lib">' + esc(nomImage(k)) + '<small>' + esc(et) + '</small></span>' + ph(a[k], '') + '<span class="sy-fl">→</span>' + ph(b[k], ' plus') + '</div>';
+    }).join('') + '</div>';
+  }
   function tuile(e, c, trouves){
     var nom = CHAMPS[c.champ] || motCle(c.champ), v;
+    if (e.cle === 'images_cfg' && c.champ === 'images') {
+      v = imagesDelta(lire(c.prod), lire(c.test));
+      return '<div class="sy-tuile sy-large"><span class="n">' + esc('${T("Images")}') + '</span><div class="v">' + v + '</div></div>';
+    }
     if (/^(ajout|ajout_prod|suppression|suppression_prod)$/.test(e.type) && c.champ !== '(fiche)') {
       v = rendre(lire(c.test != null ? c.test : c.prod));
       return '<div class="sy-tuile' + (/class="(kvs|obs|sy-pas)"/.test(v) || v.length > 420 ? ' sy-large' : '') + '"><span class="n">' + esc(nom) + '</span><div class="v">' + v + '</div></div>';
