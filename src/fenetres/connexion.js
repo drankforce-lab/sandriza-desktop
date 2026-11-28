@@ -296,6 +296,35 @@ select:focus{border-color:#C49A6C;box-shadow:0 0 0 3px rgba(196,154,108,0.18)}
 .cx-nom{overflow:hidden;max-height:180px;opacity:1;
   transition:max-height .32s cubic-bezier(.2,.8,.2,1),opacity .22s ease}
 .cx-nom.cache{max-height:0;opacity:0;pointer-events:none}
+.cx-accueil[hidden],.cx-ac-pied[hidden],#sl-entete[hidden]{display:none!important}
+.cx-accueil{display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:1.9rem}
+.cx-ac-marque{font-family:Georgia,serif;letter-spacing:.32em;font-size:.8rem;color:#8a5a2b;margin-bottom:1.6rem}
+.cx-ac-marque small{display:block;margin-top:.4rem;font-family:inherit;letter-spacing:.22em;font-size:.6rem;color:#7a6652;text-transform:uppercase}
+.cx-ac-em{position:relative;width:88px;height:88px;display:grid;place-items:center;margin-bottom:1.4rem}
+.cx-ac-em .rond{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(196,154,108,.7);background:radial-gradient(circle at 50% 40%,rgba(196,154,108,.18),rgba(196,154,108,.03))}
+.cx-ac-em .onde{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(196,154,108,.55);animation:cx-onde 3.2s ease-out infinite}
+.cx-ac-em .onde.b{animation-delay:1.6s}
+@keyframes cx-onde{from{transform:scale(1);opacity:.9}to{transform:scale(1.65);opacity:0}}
+.cx-ac-em svg{position:relative;width:40px;height:40px}
+.cx-ac-em svg path{fill:none;stroke:#8a5a2b;stroke-width:1.4;stroke-linecap:round;stroke-dasharray:60;stroke-dashoffset:60;animation:cx-trace 2.2s ease forwards}
+.cx-ac-em svg path:nth-child(2){animation-delay:.25s}.cx-ac-em svg path:nth-child(3){animation-delay:.5s}.cx-ac-em svg path:nth-child(4){animation-delay:.75s}.cx-ac-em svg path:nth-child(5){animation-delay:1s}
+@keyframes cx-trace{to{stroke-dashoffset:0}}
+.cx-ac-bonjour{font-family:Georgia,serif;font-size:1.9rem;line-height:1.15;color:#1a1207;font-weight:600}
+.cx-ac-bonjour em{font-style:italic;font-weight:500;color:#8a5a2b}
+.cx-ac-sous{margin-top:.55rem;font-size:.86rem;color:#6b5844;max-width:30ch}
+.cx-ac-pied{display:flex;justify-content:center;align-items:center;gap:.4rem;margin-top:1.6rem;font-size:.72rem;color:#6b5844;letter-spacing:.03em}
+.cx-ac-pied svg{width:13px;height:13px}
+html[data-sz-theme="epure"] .cx-ac-marque{color:var(--cx-a,#8a5a2b)}
+html[data-sz-theme="epure"] .cx-ac-marque small,html[data-sz-theme="epure"] .cx-ac-sous,html[data-sz-theme="epure"] .cx-ac-pied{color:#5b6273}
+html[data-sz-theme="epure"] .cx-ac-bonjour{font-family:"SzEpure",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;color:#1f2533}
+html[data-sz-theme="epure"] .cx-ac-bonjour em{font-family:Georgia,serif;font-weight:500;letter-spacing:0;color:var(--cx-a,#8a5a2b)}
+html[data-sz-theme="epure"] .cx-ac-em svg path{stroke:var(--cx-a,#8a5a2b)}
+html[data-sz-theme="epure"]:not(.jour) .cx-ac-marque{color:var(--cx-a,#c9a27a)}
+html[data-sz-theme="epure"]:not(.jour) .cx-ac-marque small,html[data-sz-theme="epure"]:not(.jour) .cx-ac-sous,html[data-sz-theme="epure"]:not(.jour) .cx-ac-pied{color:#9aa4b5}
+html[data-sz-theme="epure"]:not(.jour) .cx-ac-bonjour{color:#e8ecf2}
+html[data-sz-theme="epure"]:not(.jour) .cx-ac-bonjour em{color:var(--cx-a,#c9a27a)}
+html[data-sz-theme="epure"]:not(.jour) .cx-ac-em svg path{stroke:var(--cx-a,#c9a27a)}
+@media (prefers-reduced-motion:reduce){.cx-ac-em .onde{animation:none;opacity:.35;transform:scale(1.25)}.cx-ac-em svg path{stroke-dashoffset:0;animation:none}}
 .cx-compte{display:flex;justify-content:center;align-items:baseline;gap:0.5rem;flex-wrap:wrap;margin-top:0.8rem;font-size:0.78rem;color:#7a6652}
 .cx-compte span{font-weight:600}
 .cx-lien{background:none;border:0;padding:0;font:inherit;font-weight:600;color:#7d5f3c;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
@@ -553,6 +582,11 @@ ${JS_DIRE()}
       "Attention — il vous reste <strong>{0}</strong> tentatives avant un verrouillage de 15 minutes.": "Careful — you have <strong>{0}</strong> attempts left before a 15-minute lockout.",
       "Se connecter avec ma clé": "Sign in with my passkey",
       "Changer de compte": "Switch account",
+      "Administration": "Administration",
+      "Bon retour": "Welcome back",
+      "Ce n’est pas vous ?": "Not you?",
+      "Connexion sécurisée, réservée au personnel autorisé.": "Secure sign-in, for authorized staff only.",
+      "Windows Hello ou clé de sécurité": "Windows Hello or security key",
       "Revenir à la connexion par clé": "Back to passkey sign-in",
       "Utiliser mon mot de passe": "Use my password",
       "Entrez votre nom d’utilisateur.": "Enter your username.",
@@ -857,7 +891,15 @@ ${JS_DIRE()}
   }
   function ecranLogin(){
     return '<div>'
-      + '<div style="margin-bottom:1.75rem">'
+      // (2026-11-28, maquette approuvée « Application · connexion par clé ») L'ACCUEIL du compte retenu qui a sa clé.
+      + '<div class="cx-accueil" id="sl-accueil" hidden>'
+      + '<div class="cx-ac-marque">SANDRIZA<small>' + T('Administration') + '</small></div>'
+      + '<div class="cx-ac-em" aria-hidden="true"><span class="onde"></span><span class="onde b"></span><span class="rond"></span>'
+      + '<svg viewBox="0 0 24 24"><path d="M12 11v4"/><path d="M8.5 13.5c0-2 1.6-3.5 3.5-3.5s3.5 1.5 3.5 3.5V15"/><path d="M6 12a6 6 0 0 1 12 0v1.5"/><path d="M4 10a8 8 0 0 1 14.5-4.5"/><path d="M9 18.5c.6-.8 1-2 1-3.5"/></svg></div>'
+      + '<div class="cx-ac-bonjour" id="sl-bonjour"></div>'
+      + '<div class="cx-ac-sous">' + T('Connexion sécurisée, réservée au personnel autorisé.') + '</div>'
+      + '</div>'
+      + '<div id="sl-entete" style="margin-bottom:1.75rem">'
       + '<div class="cx-titre">' + T('Connexion sécurisée') + '</div>'
       + '<div class="cx-sous">' + T('Réservé au personnel autorisé uniquement') + '</div>'
       + '</div>'
@@ -887,6 +929,7 @@ ${JS_DIRE()}
       + '<button type="submit" class="cx-btn" id="sl-btn" style="' + btnStyle() + '">' + T('Se connecter') + '</button>'
       + '<div class="cx-compte" id="sl-compte" style="display:none"><span id="sl-compte-nom"></span>'
       + '<button type="button" class="cx-lien" id="sl-changer">' + T('Changer de compte') + '</button></div>'
+      + '<div class="cx-ac-pied" id="sl-ac-pied" hidden>' + IC.cadenas + '<span>' + T('Windows Hello ou clé de sécurité') + '</span></div>'
       + '<button type="button" class="admlogin-back cx-bascule" id="sl-bascule" style="display:none"></button>'
       + '</form>'
       + '<div class="cx-centre cx-recours' + (DEJA_RATE ? '' : ' cx-voile') + '">'
@@ -1552,7 +1595,13 @@ ${JS_DIRE()}
     if (nb) nb.className = 'cx-nom' + (masque ? ' cache' : '');
     if (nm) nm.tabIndex = masque ? -1 : 0;
     if (cp) cp.style.display = masque ? '' : 'none';
-    if (cpn) cpn.textContent = masque && nm ? nm.value.trim() : '';
+    if (cpn) cpn.textContent = masque ? T('Ce n’est pas vous ?') : '';
+    var ac = el('sl-accueil'), et = el('sl-entete'), pd = el('sl-ac-pied'), bj = el('sl-bonjour');
+    if (ac) ac.hidden = !masque;
+    if (et) et.hidden = masque;
+    if (pd) pd.hidden = !masque;
+    // « Bon retour, Prénom » : le prénom vient du POSTE (retenu à la connexion), jamais demandé au serveur ; sinon « Bon retour ».
+    if (bj) bj.innerHTML = T('Bon retour') + (CTX.prenom ? ', <em>' + esc(CTX.prenom) + '</em>' : '');
     if (b && !b.disabled) b.innerHTML = MODE_CLE ? (IC.empreinte(18) + '<span>' + T('Se connecter avec ma clé') + '</span>') : T('Se connecter');
     if (bs) {
       var retour = !CLE_CONNUE && !!(CTX.cle && CTX.prefill);
