@@ -128,6 +128,21 @@ const CSS_ASSISTANT = `
 .as-temps li span{display:block;color:var(--tx2);font-size:.76rem;margin-top:.1rem}
 .as-carte.echec{border-color:var(--tx-err,var(--v16))}
 @media (prefers-reduced-motion:reduce){.as-carte .ph .rond{animation:none}.as-barre i{transition:none}}
+.ban-v{display:flex;flex-direction:column;height:100%;min-height:0;gap:.7rem}
+.ban-tete{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+.ban-tete p{margin:0;font-size:.82rem;color:var(--tx2);max-width:60ch}
+.ban-l{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:.55rem}
+.ban-r{display:grid;grid-template-columns:9rem repeat(4,minmax(0,1fr));gap:.5rem;align-items:stretch}
+.ban-n{display:flex;align-items:center;font-size:.84rem;font-weight:700}
+.ban-c{position:relative;display:flex;flex-direction:column;gap:.25rem;background:var(--v04,var(--v05));border:1px solid var(--v08);border-radius:10px;padding:.35rem;min-width:0}
+.ban-c.cur{border-color:var(--or)}
+.ban-c .im{aspect-ratio:21/9;border-radius:6px;background:#16120F;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:.72rem;color:var(--tx2)}
+.ban-c .im img{width:100%;height:100%;object-fit:cover}
+.ban-c .s{font-size:.72rem;color:var(--tx2);display:flex;justify-content:space-between;gap:.3rem}
+.ban-c .s b{color:var(--tx);font-weight:700}
+.ban-c button{font-size:.72rem;padding:.15rem .45rem}
+.ban-c.occupe{opacity:.55;pointer-events:none}
+.ban-cases{display:grid;grid-template-columns:9rem repeat(4,minmax(0,1fr));gap:.5rem;font-size:.72rem;color:var(--tx2);text-transform:uppercase;letter-spacing:.05em}
 `;
 
 
@@ -145,7 +160,7 @@ function pageImagesBoutique() {
 <style>${CSS}${CSS_ASSISTANT}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.image}</span><h1>${T("Images de la boutique")}</h1>
   <span class="cx-resume" id="sous"></span>
-  <div class="seg" role="group" aria-label="${T("Vue")}"><button type="button" id="v-col" class="on">${T("Collection en ligne")}</button><button type="button" id="v-neuve">${T("Nouvelle collection")}</button></div></div>
+  <div class="seg" role="group" aria-label="${T("Vue")}"><button type="button" id="v-col" class="on">${T("Collection en ligne")}</button><button type="button" id="v-neuve">${T("Nouvelle collection")}</button><button type="button" id="v-ban">${T("Bannières par saison")}</button></div></div>
 <div id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
 <input type="file" id="fichier" accept="image/webp,image/jpeg,image/png" hidden>
@@ -375,6 +390,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           consigneVideo: SZ_DONNEES.video + ' ' + (droite ? SZ_DONNEES.vDroite : SZ_DONNEES.vGauche) });
       }
     });
+    planBannieres().forEach(function(t){ l.push(t); });
     INV.categories.forEach(function(c){
       var acc = c[0] === 'accessoires';
       [['a', acc ? 'cat-accessoires-e' : 'cat-' + c[0] + '-a', '1'], ['b', acc ? 'cat-accessoires-f' : 'cat-' + c[0] + '-b', '2']].forEach(function(x){
@@ -389,6 +405,40 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     INV.vides.forEach(function(p){ l.push({ id: 'v-' + p[0], titre: p[1], groupe: 'vides', chemins: ['assets/img/pages/' + p[0] + '-2x.webp'], format: '3:4',
       a: { sujet: SZ_DONNEES['v_' + nomCle(p[0])] || SZ_DONNEES.sujFav, modele: false } }); });
     return l;
+  }
+  /* (2026-11-28, sa demande : les bannières changent avec la saison, « sans facturer pour rien ») LES BANNIÈRES PAR SAISON DANS
+     LA COLLECTION : 11 pages + les catégories ajoutées, × 4 saisons. Chaque plan d'accueil de la saison est REPRIS (une fois)
+     par la bannière dont le vêtement lui correspond — recadré en 21:9, retourné si la personne est à gauche, 0 $ ; seules les
+     autres sont générées (0,06 $). */
+  var BAN_FIXES = [['robes', '${T("Robes")}'], ['hauts', '${T("Hauts et blouses")}'], ['pantalons', '${T("Pantalons")}'], ['jupes', '${T("Jupes")}'], ['manteaux', '${T("Manteaux")}'],
+    ['chaussures', '${T("Chaussures")}'], ['accessoires', '${T("Accessoires")}'], ['tout', '${T("Toute la collection")}'], ['nouveautes', '${T("Nouveautés")}'], ['soldes', '${T("Soldes")}'], ['promo', '${T("Promotions")}']];
+  var BAN_MOTS = { robes: ['dress'], manteaux: ['coat', 'trench', 'cape', 'jacket'], jupes: ['skirt'], pantalons: ['trousers', 'shorts', 'jeans', 'pants'],
+    hauts: ['blouse', 'shirt', 'sweater', 'cardigan', 'blazer', 'turtleneck', 'knit'], accessoires: ['hat', 'scarf', 'gloves', 'bag'], tout: [''] };
+  var BAN_ORDRE = ['robes', 'manteaux', 'jupes', 'pantalons', 'hauts', 'accessoires', 'tout'];
+  function banCles(){
+    var l = BAN_FIXES.slice();
+    if (BAN && BAN.cles) BAN.cles.forEach(function(k){ if (!l.some(function(x){ return x[0] === k; })) l.splice(7, 0, [k, (BAN.noms && BAN.noms[k] && BAN.noms[k].fr) || k]); });
+    return l;
+  }
+  function planBannieres(){
+    var out = [];
+    INV.saisons.forEach(function(s){
+      var tenues = String(SZ_DONNEES['o_' + s[0]] || '').split('|'), droite = (s[0] === 'printemps' || s[0] === 'hiver'), pris = {}, reprise = {};
+      BAN_ORDRE.forEach(function(k){
+        for (var i = 1; i <= 4; i++) {
+          if (pris[i]) continue;
+          var t = String(tenues[i - 1] || '').toLowerCase();
+          if (BAN_MOTS[k].some(function(m){ return t.indexOf(m) >= 0; })) { pris[i] = k; reprise[k] = i; break; }
+        }
+      });
+      banCles().forEach(function(c){
+        var i = reprise[c[0]];
+        out.push({ id: 'b-' + c[0] + '-' + s[0], titre: c[1] + ' · ' + s[1], groupe: 'bannieres', format: '21:9',
+          chemins: ['assets/img/pages/ban-' + c[0] + '-' + s[0] + '.webp'], banCle: c[0], banSaison: s[0], banNom: c[1],
+          depuis: i ? 's-' + s[0] + '-' + i : '', miroir: !!(i && !droite) });
+      });
+    });
+    return out;
   }
   function gardeesAp(){ var g = {}; APERCU.forEach(function(a){ if (a.gardee && /^data:image\\//.test(a.image || '') && GARDE_ID[a.id]) g[GARDE_ID[a.id]] = a.image; }); return g; }
   function chargerCol(){
@@ -408,14 +458,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var st = t.etat === 'faite' ? (t.video ? (t.video.etat === 'prete' ? '${T("vidéo prête")}' : t.video.etat === 'en_cours' || t.video.etat === 'soumise' ? '${T("vidéo en cours")}' : t.video.etat === 'echec' ? '${T("vidéo en échec")}' : '') : '')
       : t.etat === 'en_cours' ? '${T("en cours")}' : t.etat === 'echec' ? '${T("échec")}' : '${T("en attente")}';
     var refaire = C && (C.etat === 'revue' || C.etat === 'prete' || C.etat === 'pause');
-    return '<div class="as-carte' + (t.etat === 'echec' ? ' echec' : '') + '"><div class="ph" style="aspect-ratio:' + (t.format === '3:4' ? '3/4' : '16/10') + '">'
+    return '<div class="as-carte' + (t.etat === 'echec' ? ' echec' : '') + '"><div class="ph" style="aspect-ratio:' + (t.format === '3:4' ? '3/4' : t.format === '21:9' ? '21/9' : '16/10') + '">'
       + (t.etat === 'en_cours' ? '<span class="rond" role="status" aria-label="${T("Génération en cours")}"></span>' : t.url ? '<img src="' + esc(t.url) + '" alt="" loading="lazy">' : '')
-      + '</div><div class="c"><b>' + esc(t.titre) + '</b>' + (st ? '<span>' + st + '</span>' : '') + (t.erreur ? '<span>' + esc(t.erreur) + '</span>' : '')
+      + '</div><div class="c"><b>' + esc(t.titre) + '</b>' + (st ? '<span>' + st + '</span>' : '') + (t.reprise ? '<span>${T("reprise d’un plan d’accueil · 0 $")}</span>' : (t.depuis && t.etat !== 'faite' ? '<span>${T("attend son plan d’accueil")}</span>' : '')) + (t.erreur ? '<span>' + esc(t.erreur) + '</span>' : '')
       + (refaire && t.etat !== 'en_cours' ? '<input type="text" maxlength="200" data-aj="' + esc(t.id) + '" aria-label="${T("Ajuster (facultatif)")}" placeholder="${T("Ajuster (facultatif)")}" value="' + esc(C_AJ[t.id] || '') + '">'
         + '<div class="gest"><button type="button" data-refaire="' + esc(t.id) + '">${T("Refaire")} · 0,06 $</button></div>' : '')
       + '</div></div>';
   }
-  var GROUPES = [['saisons', '${T("Bannières des saisons")}'], ['categories', '${T("Catégories")}'], ['pages', '${T("Pages")}'], ['apropos', '${T("À propos")}'], ['vides', '${T("Écrans vides")}']];
+  var GROUPES = [['saisons', '${T("Bannières des saisons")}'], ['bannieres', '${T("Bannières par saison")}'], ['categories', '${T("Catégories")}'], ['pages', '${T("Pages")}'], ['apropos', '${T("À propos")}'], ['vides', '${T("Écrans vides")}']];
   function grilleCol(){
     return GROUPES.map(function(g){ var l = C.taches.filter(function(t){ return t.groupe === g[0]; }); if (!l.length) return '';
       return '<h3 class="as-h">' + g[1] + ' <span>' + compte(l, function(t){ return t.etat === 'faite'; }) + ' / ' + l.length + '</span></h3><div class="as-apercus">' + l.map(vignette).join('') + '</div>'; }).join('');
@@ -424,10 +474,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function etape3(){
     if (!C) return '<div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div>';
     if (C.etat === 'aucune') {
-      var pl = planCollection(), g = gardeesAp(), n = pl.length - Object.keys(g).length;
+      var pl = planCollection(), g = gardeesAp(), nRep = compte(pl, function(t){ return !!t.depuis; }), n = pl.length - nRep - Object.keys(g).length;
       var par = function(k){ return compte(pl, function(t){ return t.groupe === k; }); };
       return '<div class="as-bandeau">${T("La collection")} ' + esc(BRIEF.annee) + ' : <b>' + pl.length + ' ${T("images")}</b> — ' + par('saisons') + ' ${T("plans de saison")}, '
-        + par('categories') + ' ${T("photos de catégorie")}, ' + par('pages') + ' ${T("bannières de page")}, ' + par('apropos') + ' ${T("pour À propos")}, ' + par('vides') + ' ${T("écrans vides")}' + '.'
+        + par('categories') + ' ${T("photos de catégorie")}, ' + par('pages') + ' ${T("bannières de page")}, ' + par('apropos') + ' ${T("pour À propos")}, ' + par('vides') + ' ${T("écrans vides")}, ' + par('bannieres') + ' ${T("bannières par saison")}' + '.' + ' ' + nRep + ' ${T("bannières reprennent un plan d’accueil de leur saison : 0 $.")}'
         + (Object.keys(g).length ? ' ' + Object.keys(g).length + ' ${T("images gardées de l’aperçu sont reprises telles quelles.")}' : '') + '</div>'
         + '<ol class="as-temps"><li><b>${T("Les images")}</b> · ' + n + ' × 0,06 $ = ' + argentUS(n * C.prixImage) + '<span>${T("Elles se font en arrière-plan : vous pouvez fermer cette fenêtre. Chacune se refait ensuite seule.")}</span></li>'
         + '<li><b>${T("Les vidéos des saisons")}</b> · 16 × 0,42 $ = ' + argentUS(16 * C.prixVideo) + '<span>${T("Lancées après votre revue des images, à partir des plans retenus.")}</span></li>'
@@ -466,7 +516,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + (C && C.etat !== 'aucune' && C.etat !== 'images' && C.etat !== 'videos' ? '<button type="button" id="as-oublier">${T("Préparer une autre collection")}</button>' : '') + '</span></div>';
     return h;
   }
-  function consigneDe(id){ var t = planCollection().filter(function(x){ return x.id === id; })[0]; if (!t) return ''; var a = Object.assign({}, t.a, { ajout: C_AJ[id] || '' }); return consigne(a); }
+  function consigneDe(id){ var t = planCollection().filter(function(x){ return x.id === id; })[0]; if (!t || !t.a) return ''; var a = Object.assign({}, t.a, { ajout: C_AJ[id] || '' }); return consigne(a); }
   function colAction(op, args, ok){
     return appeler(op, args || []).then(function(r){
       if (!r || !r.ok) {
@@ -517,7 +567,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (t.id === 'as-tout') { genererManquantes(); return; }
     if (t.id === 'as-lancer') {
       var prix = +t.getAttribute('data-prix');
-      var pl = planCollection().map(function(x){ var o = Object.assign({}, x); o.consigne = consigne(x.a); delete o.a; return o; });
+      var pl = planCollection().map(function(x){ var o = Object.assign({}, x); o.consigne = x.a ? consigne(x.a) : ''; delete o.a; return o; });
       szConfirmer({ titre: '${T("Lancer les images")}', texte: '${T("Les images de la collection seront générées en arrière-plan, pour")} ' + argentUSD(prix) + '. ${T("Rien ne change dans la boutique avant l’écriture.")}', oui: '${T("Lancer")}' })
         .then(function(oui){ if (oui) { t.disabled = true; colAction('imagesboutique:lancer', [BRIEF.annee, pl, gardeesAp(), prix], '${T("Génération lancée.")}'); } });
       return;
@@ -564,8 +614,45 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + (remplacable && D && D.peutModifier ? '<div class="gest"><button type="button" data-rempl="' + esc(chemin) + '">${T("Remplacer…")}</button>'
         + (neuve ? '<button type="button" data-retab="' + esc(chemin) + '">${T("Rétablir")}</button>' : '') + '</div>' : '') + '</div>';
   }
+  /* ══ LA VUE « BANNIÈRES PAR SAISON » (2026-11-28) : chaque page × 4 saisons, d'où vient l'image, Générer / Refaire (0,06 $,
+     dans la boutique préparée). La saison en ligne est encadrée. Liste en PAGES (data-pages), jamais de défilement. ══ */
+  var BAN = null, BAN_EN_COURS = false;
+  var SAI = { printemps: '${T("Printemps")}', ete: '${T("Été")}', automne: '${T("Automne")}', hiver: '${T("Hiver")}' };
+  function chargerBan(){
+    return appeler('imagesboutique:bannieres').then(function(r){ if (r && r.ok) BAN = r; else { BAN = null; dire(expliquer(r), 'err'); } if (VUE === 'ban') dessinerBan(); });
+  }
+  function caseBan(k){ return (BAN.cases || []).filter(function(c){ return c.cle === k; }); }
+  function nomBan(k){ var f = BAN_FIXES.filter(function(x){ return x[0] === k; })[0]; return f ? f[1] : ((BAN.noms && BAN.noms[k] && BAN.noms[k].fr) || k); }
+  function dessinerBan(){
+    if (!BAN) { corps.innerHTML = '<div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div>'; return; }
+    var manq = (BAN.cases || []).filter(function(c){ return c.etat === 'manquante'; }).length, prix = BAN.prix || 0.06;
+    var h = '<div class="ban-v"><div class="ban-tete"><p>${T("Chaque bannière de page change avec la saison, une semaine avant son début. Une bannière générée va dans la boutique préparée ; elle paraît en ligne après Publication.")}</p>'
+      + (BAN.peutModifier && manq ? '<button type="button" class="prim" id="ban-manq" data-prix="' + (Math.round(manq * prix * 100) / 100) + '">${T("Générer les manquantes")} (' + manq + ' · ' + argentUSD(manq * prix) + ')</button>' : '') + '</div>'
+      + '<div class="ban-cases"><span></span>' + ['printemps', 'ete', 'automne', 'hiver'].map(function(s){ return '<span>' + SAI[s] + (BAN.saison === s ? ' · ${T("en ligne")}' : '') + '</span>'; }).join('') + '</div>'
+      + '<div class="ban-l" data-pages="bannieres">' + (BAN.cles || []).map(function(k){
+        return '<div class="ban-r"><div class="ban-n">' + esc(nomBan(k)) + '</div>' + ['printemps', 'ete', 'automne', 'hiver'].map(function(s){
+          var c = caseBan(k).filter(function(x){ return x.saison === s; })[0] || { etat: 'manquante' };
+          var et = c.etat === 'generee' ? '${T("Générée")}' : c.etat === 'livree' ? '${T("Livrée")}' : '${T("Manquante")}';
+          var lib = nomBan(k) + ', ' + SAI[s];
+          return '<div class="ban-c' + (BAN.saison === s ? ' cur' : '') + '" data-bc="' + esc(k + '|' + s) + '"><div class="im">' + (c.url ? '<img src="' + esc(c.url) + '" alt="' + esc(lib) + '" loading="lazy">' : esc('${T("Bannière « Toute la collection »")}')) + '</div>'
+            + '<div class="s"><b>' + et + '</b>' + (BAN.peutModifier ? '<button type="button" data-bgen="' + esc(k + '|' + s) + '" aria-label="' + esc((c.etat === 'manquante' ? '${T("Générer la bannière")}' : '${T("Refaire la bannière")}') + ' ' + lib) + '">'
+              + (c.etat === 'manquante' ? '${T("Générer")}' : '${T("Refaire")}') + ' · 0,06 $</button>' : '') + '</div></div>';
+        }).join('') + '</div>';
+      }).join('') + '</div></div>';
+    corps.innerHTML = h;
+  }
+  function genererBan(k, s){
+    var el = corps.querySelector('[data-bc="' + (k + '|' + s).replace(/"/g, '') + '"]'); if (el) el.classList.add('occupe');
+    dire('${T("Génération de la bannière")} ' + nomBan(k) + ' · ' + SAI[s] + '…');
+    return appeler('imagesboutique:banniere', [k, s, nomBan(k), 0.06]).then(function(r){
+      if (el) el.classList.remove('occupe');
+      if (!r || !r.ok) { dire(expliquer(r), 'err'); return false; }
+      return true;
+    });
+  }
   function dessiner(){
     if (!D) return;
+    if (VUE === 'ban') { if (BAN) dessinerBan(); else chargerBan(); return; }
     var n = Object.keys(D.images || {}).length;
     elSous.textContent = '${T("Collection")} ' + (D.collection || '2026') + (n ? ' · ' + n + ' ' + (n > 1 ? '${T("images remplacées")}' : '${T("image remplacée")}') : '');
     if (VUE === 'neuve') {
@@ -597,6 +684,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     appeler('imagesboutique:donnees').then(function(r){
       if (!r || !r.ok) { corps.innerHTML = '<div class="vide">' + esc(expliquer(r)) + '</div>'; return; }
       D = r; dessiner();
+      if (!BAN) chargerBan();
     });
   }
   function occupe(chemin, on){ var v = corps.querySelector('[data-c="' + chemin.replace(/"/g, '') + '"]'); if (v) v.classList.toggle('occupe', !!on); }
@@ -644,15 +732,37 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       return;
     }
     if (t.id === 'b-retour') { basculer('col'); return; }
+    if ((b = t.closest('[data-bgen]'))) {
+      if (BAN_EN_COURS) return;
+      var kv = b.getAttribute('data-bgen').split('|'); BAN_EN_COURS = true;
+      genererBan(kv[0], kv[1]).then(function(ok){ BAN_EN_COURS = false; if (ok) dire('${T("Bannière écrite dans la boutique préparée — publiez-la depuis Publication.")}', 'bon'); chargerBan(); });
+      return;
+    }
+    if (t.id === 'ban-manq') {
+      if (BAN_EN_COURS) return;
+      var liste = (BAN.cases || []).filter(function(c){ return c.etat === 'manquante'; }), prixM = +t.getAttribute('data-prix');
+      szConfirmer({ titre: '${T("Générer les bannières manquantes")}', texte: liste.length + ' ${T("bannière(s), une à la fois, pour")} ' + argentUSD(prixM) + '. ${T("Elles vont dans la boutique préparée.")}', oui: '${T("Générer")}' })
+        .then(function(oui){
+          if (!oui) return;
+          BAN_EN_COURS = true; var i = 0, faites = 0;
+          (function suivant(){
+            if (i >= liste.length) { BAN_EN_COURS = false; dire(faites + ' / ' + liste.length + ' ${T("bannière(s) écrite(s) dans la boutique préparée.")}', faites === liste.length ? 'bon' : 'att'); chargerBan(); return; }
+            var c = liste[i++]; genererBan(c.cle, c.saison).then(function(ok){ if (ok) faites++; suivant(); });
+          })();
+        });
+      return;
+    }
   });
   function basculer(v){
     VUE = v;
     document.getElementById('v-col').classList.toggle('on', v === 'col');
     document.getElementById('v-neuve').classList.toggle('on', v === 'neuve');
+    document.getElementById('v-ban').classList.toggle('on', v === 'ban');
     dessiner();
   }
   document.getElementById('v-col').onclick = function(){ basculer('col'); };
   document.getElementById('v-neuve').onclick = function(){ basculer('neuve'); };
+  document.getElementById('v-ban').onclick = function(){ basculer('ban'); };
   window.szActualiser = function(){ charger(); };
   window.szRevenir = function(){ return charger(); };
   charger();
