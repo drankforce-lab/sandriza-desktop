@@ -93,9 +93,14 @@ if (process.argv.includes('--site-seulement')) {
    n'ouvrent ni Chrome ni Electron, sur le poste, AVANT d'envoyer la construction. Ceux qui ouvrent un navigateur restent
    l'affaire de GitHub, comme le voulait sa question du matin. */
 if (process.argv.includes('--sans-navigateur')) {
-  const NAVIGATEUR = /chrome|require\(['"]electron['"]\)|electron\.exe/i;
+  /* ⚠ (2026-11-28, la 9.2.54 refusée par GitHub — « à toutes les fois tu fais des erreurs ») LE MOT « chrome » ÉTAIT
+     CHERCHÉ DANS TOUT LE FICHIER, COMMENTAIRES COMPRIS : banc-texte-sur-fond (une remarque sur Chrome), banc-pictogrammes
+     (« MONOCHROMES »), verifier-verbes-pont et banc-filtre-pas-releve étaient écartés sans ouvrir aucun navigateur — et
+     c'est banc-texte-sur-fond qui a refusé la construction. On ne lit plus que le CODE, et le mot entier. */
+  const NAVIGATEUR = /chrome(\.exe)?|require\(['"]electron['"]\)|electron\.exe|puppeteer/i;
+  const CODE = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const avant = bancs.length;
-  bancs = bancs.filter((b) => { try { return !NAVIGATEUR.test(fs.readFileSync(path.join(RACINE, b), 'utf8')); } catch (e) { return true; } });
+  bancs = bancs.filter((b) => { try { return !NAVIGATEUR.test(CODE(fs.readFileSync(path.join(RACINE, b), 'utf8'))); } catch (e) { return true; } });
   console.log('  --   --sans-navigateur : ' + bancs.length + ' banc(s) sur le poste ; les ' + (avant - bancs.length)
     + ' qui ouvrent un navigateur tournent dans la construction GitHub.\n');
 }
