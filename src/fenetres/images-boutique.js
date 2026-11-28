@@ -139,7 +139,7 @@ const CSS_ASSISTANT = `
 .ban-n{display:flex;align-items:center;font-size:.84rem;font-weight:700}
 .ban-c{position:relative;display:flex;flex-direction:column;gap:.25rem;background:var(--v04,var(--v05));border:1px solid var(--v08);border-radius:10px;padding:.35rem;min-width:0}
 .ban-c.cur{border-color:var(--or)}
-.ban-c .im{aspect-ratio:21/9;border-radius:6px;background:var(--v08);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:.72rem;color:var(--tx2)}
+.ban-c .im{aspect-ratio:21/9;border-radius:6px;background:var(--v08);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:.72rem;color:var(--tx)}
 .ban-c .im img{width:100%;height:100%;object-fit:cover}
 .ban-c .s{font-size:.72rem;color:var(--tx2);display:flex;justify-content:space-between;gap:.3rem}
 .ban-c .s b{color:var(--tx);font-weight:700}
