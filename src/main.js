@@ -3908,6 +3908,8 @@ const OPS_PONT = new Set([
   // Le calendrier (2026-11-18) : lecture seule, chaque source selon son droit (pont.js, calendrierMois).
   'calendrier:mois',
   // Les images de la boutique (2026-11-28) : manifeste images_cfg, dépôt R2 (pont.js, imagesDonnees…).
+  // Les thèmes d'occasion (2026-11-28) : réglage occasions_cfg, publiable (pont.js, occasionsDonnees / occasionsEcrire).
+  'occasions:donnees', 'occasions:ecrire',
   'imagesboutique:donnees', 'imagesboutique:bannieres', 'imagesboutique:banniere', 'imagesboutique:remplacer', 'imagesboutique:retablir', 'imagesboutique:apercu', 'imagesboutique:collection', 'imagesboutique:lancer', 'imagesboutique:refaire', 'imagesboutique:pause', 'imagesboutique:animer', 'imagesboutique:ecrire', 'imagesboutique:revenir', 'imagesboutique:oublier',
   // La boîte de style (2026-11-23, lot 3) : la règle au serveur (lib-boite.php), le pont relaie.
   'boite:saison', 'boite:proposer', 'boite:composer', 'boite:valider', 'boite:devalider', 'boite:prelever', 'boite:reglages', 'boite:reglagesEcrire', 'boite:produits',
@@ -4703,6 +4705,7 @@ const LIMITES_PONT = {
   'vehicules:deplacement': 30000, 'vehicules:deplacementOter': 30000, 'vehicules:changement': 30000,
   'vehicules:dpa': 30000,
   'calendrier:mois': 15000,
+  'occasions:donnees': 10000, 'occasions:ecrire': 20000,
   'imagesboutique:donnees': 10000, 'imagesboutique:bannieres': 10000, 'imagesboutique:banniere': 150000, 'imagesboutique:remplacer': 120000, 'imagesboutique:retablir': 20000, 'imagesboutique:apercu': 120000, 'imagesboutique:collection': 10000, 'imagesboutique:lancer': 180000, 'imagesboutique:refaire': 10000, 'imagesboutique:pause': 10000, 'imagesboutique:animer': 10000, 'imagesboutique:ecrire': 30000, 'imagesboutique:revenir': 30000, 'imagesboutique:oublier': 10000,
   'boite:saison': 20000, 'boite:proposer': 60000, 'boite:composer': 20000, 'boite:prelever': 600000, 'boite:reglagesEcrire': 20000,
   /* 37 demandes paralleles a la NHTSA (une par marque), puis l ecriture de la
@@ -5573,6 +5576,8 @@ const PAGES_ANCRABLES = () => ({
   boite: ['Boîte de style', () => pageBoite()],
   // (2026-11-28) toutes les images de la BOUTIQUE au même endroit (≠ « images », les photos des produits) ; l'assistant suivra
   'images-boutique': ['Images de la boutique', () => pageImagesBoutique()],
+  // (2026-11-28) les thèmes d'occasion de la boutique : couper une fête, déplacer ses dates (occasions_cfg, publiable)
+  occasions: ['Thèmes d’occasion', () => pageOccasions()],
   // La page Réglages (2026-11-18, maquette) : le menu Configuration mis en page, ouvert par la barre Épuré.
   reglages: ['Réglages', () => pageReglages()],
   atelier: ['Atelier de création', () => pageAtelier('')],
@@ -8294,6 +8299,7 @@ const { pageVehicules } = require('./fenetres/vehicules');
 const { pageCalendrier } = require('./fenetres/calendrier');
 const { pageBoite } = require('./fenetres/boite');
 const { pageImagesBoutique } = require('./fenetres/images-boutique');   // (2026-11-28) les images de la boutique
+const { pageOccasions } = require('./fenetres/occasions');   // (2026-11-28) les thèmes d'occasion
 const { pageReglages } = require('./fenetres/reglages');
 const { pageRappels } = require('./fenetres/rappels');
 const { pageObjectifs } = require('./fenetres/objectifs');
@@ -8642,6 +8648,7 @@ const actionApp = (nom, arg) => {
     case 'calendrier':
     case 'boite':
     case 'images-boutique':
+    case 'occasions':
     case 'reglages':
     // Atelier de creation (2026-10-16) : meme cas, nee native.
     case 'atelier':

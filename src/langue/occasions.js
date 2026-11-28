@@ -1,0 +1,52 @@
+'use strict';
+/*
+ * THÈMES D'OCCASION (administration) — les deux langues (2026-11-28)
+ * ⚠ AUCUNE APOSTROPHE DROITE dans une valeur : chaque phrase est posée dans une chaîne entre apostrophes du script.
+ * ⚠ Les identifiants (noel, apres, black…) et les dates « MM-JJ » qui partent au réglage ne se traduisent jamais.
+ */
+module.exports = {
+  "Thèmes d’occasion — Administration Sandriza": "Occasion themes — Sandriza Administration",
+  "Thèmes d’occasion": "Occasion themes",
+  "Chargement en cours": "Loading",
+  "Tout rétablir par défaut": "Reset everything to default",
+  "Enregistrer dans la boutique de test": "Save to the test shop",
+  "Noël": "Christmas",
+  "Soldes d’après Noël": "Boxing Day sale",
+  "Saint-Valentin": "Valentine’s Day",
+  "Pâques": "Easter",
+  "Fête nationale": "Quebec National Holiday",
+  "Halloween": "Halloween",
+  "Vendredi fou": "Black Friday",
+  "Cyber lundi": "Cyber Monday",
+  "Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.": "An update is being installed: this operation is suspended until the application restarts.",
+  "Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.": "No session is open in the application. Sign in from the main window.",
+  "Votre rôle ne permet pas de changer les thèmes d’occasion.": "Your role does not allow changing the occasion themes.",
+  "La fenêtre principale ne répond pas. Rechargez-la (Ctrl+R).": "The main window is not responding. Reload it (Ctrl+R).",
+  "Ces réglages ne sont pas valides.": "These settings are not valid.",
+  "L’opération a échoué.": "The operation failed.",
+  "du {0} au {1}": "from {0} to {1}",
+  "Indiquez une date de début et une date de fin.": "Enter a start date and an end date.",
+  "Le début doit tomber dans l’année affichée.": "The start must fall within the year shown.",
+  "La fin doit suivre le début.": "The end must come after the start.",
+  "Une occasion dure moins d’un an.": "An occasion lasts less than a year.",
+  "{0} sur {1} en service · année {2}": "{0} of {1} active · year {2}",
+  "En vitrine aujourd’hui": "Showing today",
+  "Coupée": "Turned off",
+  "Dates personnalisées": "Custom dates",
+  "Par défaut :": "Default:",
+  "Début": "Start",
+  "Fin": "End",
+  "Rétablir les dates par défaut": "Restore the default dates",
+  "Dates par défaut": "Default dates",
+  "En service": "Active",
+  "Aujourd’hui ({0}) : {1} est en vitrine, jusqu’au {2}.": "Today ({0}): {1} is showing in the shop, until {2}.",
+  "Aujourd’hui ({0}) : aucune occasion en vitrine.": "Today ({0}): no occasion is showing in the shop.",
+  "Selon les réglages enregistrés. Quand deux occasions se chevauchent, la plus courte l’emporte.": "Based on the saved settings. When two occasions overlap, the shorter one wins.",
+  "L’enregistrement va dans la boutique de test ; la boutique en ligne change seulement après Publication.": "Saving goes to the test shop; the live shop only changes after Publishing.",
+  "Lecture seule : votre rôle ne permet pas de modifier ces réglages.": "Read only: your role does not allow changing these settings.",
+  "Modifications non enregistrées.": "Unsaved changes.",
+  "Toutes les occasions en service, aux dates par défaut. Enregistrez pour confirmer.": "All occasions active, on their default dates. Save to confirm.",
+  "Enregistrement…": "Saving…",
+  "Enregistré dans la boutique de test. Publiez-le avec Publication pour la boutique en ligne.": "Saved to the test shop. Publish it with Publishing for the live shop.",
+  "Lecture…": "Loading…"
+};

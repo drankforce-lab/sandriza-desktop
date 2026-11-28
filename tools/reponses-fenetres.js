@@ -3486,6 +3486,17 @@ const JEU = {
       { t: 'Densité', choix: [{ t: 'Confortable', c: '5.13.0|Confortable', on: true }, { t: 'Compacte', c: '5.13.1|Compacte', on: false }] },
       { t: 'Outils de développement', c: '5.14|Outils de développement', coche: null } ] } ] } },
   /* (2026-11-23) La boîte de style : une saison avec trois abonnées (à composer, proposée, validée en grâce). */
+  // (2026-11-28) Thèmes d'occasion : le Vendredi fou en vitrine, Halloween coupée, Noël décalé, le droit d ecrire.
+  'occasions.js': (function(){
+    var L = [['noel','2026-12-01','2026-12-24','2026-12-05','2026-12-24',false,true],['apres','2026-12-26','2027-01-02','2026-12-26','2027-01-02',false,false],
+      ['valentin','2026-02-07','2026-02-14','2026-02-07','2026-02-14',false,false],['paques','2026-03-30','2026-04-06','2026-03-30','2026-04-06',false,false],
+      ['fete','2026-06-20','2026-06-24','2026-06-20','2026-06-24',false,false],['halloween','2026-10-24','2026-10-31','2026-10-24','2026-10-31',true,false],
+      ['black','2026-11-25','2026-11-29','2026-11-25','2026-11-29',false,false],['cyber','2026-11-30','2026-11-30','2026-11-30','2026-11-30',false,false]]
+      .map(function(x){ return { id: x[0], defDu: x[1], defAu: x[2], du: x[3], au: x[4], coupee: x[5], decalee: x[6] }; });
+    var D = { ok: true, annee: 2026, aujourdhui: '2026-11-28', active: 'black', activeDu: '2026-11-25', activeAu: '2026-11-29', liste: L,
+      cfg: { coupees: ['halloween'], decalages: { noel: { du: '12-05', au: '12-24' } } }, peutModifier: true };
+    return { 'occasions:donnees': D, 'occasions:ecrire': Object.assign({ ecrit: true }, D) };
+  })(),
   // (2026-11-28) Images de la boutique : une collection avec deux images remplacees, le droit d ecrire.
   'images-boutique.js': { 'imagesboutique:donnees': { ok: true, collection: '2026', site: 'https://www.sandriza.com', peutModifier: true,
       images: { 'assets/img/pages/cat-robes-a-2x.webp': 'https://cdn.exemple/boutique/robes-a.webp', 'assets/img/pages/livraison-2400.webp': 'https://cdn.exemple/boutique/livraison.webp' } },

@@ -287,6 +287,7 @@ const MENU_APP_EN = {
   'Calendrier': 'Calendar',
   'Boîte de style': 'Style box',
   'Images de la boutique': 'Shop images',
+  'Thèmes d’occasion': 'Occasion themes',
   'Confortable': 'Comfortable',
   'Compacte': 'Compact',
   'Rechercher partout': 'Search everywhere',

@@ -410,14 +410,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   /* Les sous-clés des valeurs structurées ; une clé absente d'ici s'écrit en mots (« buyMax » donne « Buy max »). */
   var SOUS = { autre: '${T("Autre consigne")}', codes: '${T("Consignes")}', composition: '${T("Composition")}', actif: '${T("Active")}', date: '${T("Date")}',
     max: '${T("Plafond")}', etat: '${T("État")}', texte: '${T("Texte")}', titre: '${T("Titre")}', lien: '${T("Lien")}', couleur: '${T("Couleur")}',
-    accent: '${T("Accent")}', fibre: '${T("Fibre")}', pct: '%', nom: '${T("Nom")}', name: '${T("Nom")}', prix: '${T("Prix")}', debut: '${T("Début")}', fin: '${T("Fin")}' };
+    accent: '${T("Accent")}', fibre: '${T("Fibre")}', pct: '%', nom: '${T("Nom")}', name: '${T("Nom")}', prix: '${T("Prix")}', debut: '${T("Début")}', fin: '${T("Fin")}',
+    coupees: '${T("Occasions coupées")}', decalages: '${T("Dates déplacées")}', du: '${T("Début")}', au: '${T("Fin")}' };
   var ENT = ${JSON.stringify(ENT_LIB)};
   var CLES = { promo_bar_cfg: '${T("Barre promotionnelle")}', promos: '${T("Promotions")}', theme: '${T("Thème")}', apparence: '${T("Apparence")}', store_theme: '${T("Thème de la boutique")}',
     footer_cfg: '${T("Pied de page")}', nav_cfg: '${T("Navigation")}', hp_blocks_v2: '${T("Page d’accueil")}', homepage: '${T("Page d’accueil")}', custom_pages: '${T("Pages")}',
     collections: '${T("Collections")}', ship_cfg: '${T("Livraison")}', intl_ship: '${T("Livraison internationale")}', tax_rules: '${T("Taxes")}', seo: '${T("Référencement")}',
     email_tpl: '${T("Modèles de courriel")}', brand_name: '${T("Nom de la marque")}', banner: '${T("Bannière")}', annonce: '${T("Annonce")}', launch: '${T("Lancement")}',
     /* (2026-11-28, sa capture : « bs_reglages », « ça a besoin d'être plus clair ») chaque réglage de la boutique a son nom */
-    bs_reglages: '${T("Boîte de style — réglages")}', images_cfg: '${T("Images de la boutique")}', vip_cfg: '${T("Liste VIP")}', paliers_cfg: '${T("Paliers de fidélité")}', parrainage_cfg: '${T("Parrainage")}',
+    bs_reglages: '${T("Boîte de style — réglages")}', images_cfg: '${T("Images de la boutique")}', occasions_cfg: '${T("Thèmes d’occasion")}', vip_cfg: '${T("Liste VIP")}', paliers_cfg: '${T("Paliers de fidélité")}', parrainage_cfg: '${T("Parrainage")}',
     seconde_vie_cfg: '${T("Seconde vie")}', cabine_reglages: '${T("Cabine d’essayage")}', cabine_mannequin: '${T("Mannequin de la cabine")}', email_ctrl: '${T("Envois de courriels")}',
     liv_minimums: '${T("Minimums de livraison")}', return_address: '${T("Adresse de retour")}', marque_jeu: '${T("Jeu de la marque")}', inv_cats: '${T("Catégories")}',
     inv_meta: '${T("Attributs des produits")}', photo_lib: '${T("Photothèque")}', atelier_modeles: '${T("Modèles de l’atelier")}', conseillere_cfg: '${T("Conseillère")}',
