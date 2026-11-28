@@ -3486,6 +3486,37 @@ const JEU = {
       { t: 'Densité', choix: [{ t: 'Confortable', c: '5.13.0|Confortable', on: true }, { t: 'Compacte', c: '5.13.1|Compacte', on: false }] },
       { t: 'Outils de développement', c: '5.14|Outils de développement', coche: null } ] } ] } },
   /* (2026-11-23) La boîte de style : une saison avec trois abonnées (à composer, proposée, validée en grâce). */
+  // (2026-11-28) Grandes occasions : le Vendredi fou en cours (préparé, 2 pièces), Noël préparé par catégorie, les autres neuves.
+  'grandes-occasions.js': (function(){
+    var off = { noel: { paliers: { on: true, p2: 10, p3: 15, p4: 20 }, livraison: { on: true, code: 'NOELLIVRAISON', jusqua: '12-18' } },
+      apres: { demarque: { on: true, p1: 30, p2: 40, p3: 60 } }, valentin: { ensemble: { on: true, pct: 20, pieces: [] } },
+      paques: { troisieme: { on: true, pct: 50 } }, fete: { quebec: { on: true, pct: 24 }, livraison: { on: true, code: 'LIVRAISONQC' } },
+      halloween: { frisson: { on: true, code: 'FRISSON', pct: 15 } }, black: { selection: { on: true, pct: 50, bonus: false, bonusPct: 10, bonusQte: 3 } },
+      cyber: { pieces: { on: true, pct: 50, pcts: { p2: 75 } }, livraison: { on: true, code: 'CYBERLIVRAISON' } } };
+    var dates = { noel: ['2026-12-01', '2026-12-24'], apres: ['2026-12-26', '2027-01-02'], valentin: ['2027-02-07', '2027-02-14'], paques: ['2027-03-22', '2027-03-29'],
+      fete: ['2027-06-20', '2027-06-24'], halloween: ['2027-10-24', '2027-10-31'], black: ['2026-11-25', '2026-11-29'], cyber: ['2026-11-30', '2026-11-30'] };
+    var occs = ['noel', 'apres', 'valentin', 'paques', 'fete', 'halloween', 'black', 'cyber'].map(function(id){
+      var conf = id === 'black' || id === 'noel';
+      return { id: id, configuree: conf, coupee: false, du: dates[id][0], au: dates[id][1], enCours: id === 'black',
+        cfg: { produits: id === 'black' ? ['p1', 'p2'] : [], categories: id === 'noel' ? ['robes'] : [], offres: off[id] },
+        pieces: id === 'black' ? ['p1', 'p2'] : id === 'noel' ? ['p1', 'p4'] : [], notes: id === 'valentin' ? [{ cle: 'ensemble', motif: 'pieces' }] : [],
+        conflits: id === 'halloween' ? ['FRISSON'] : [], changements: id === 'noel' ? 2 : 0, offresActives: id === 'black' ? 1 : 0,
+        bilanDu: id === 'halloween' ? '2026-10-24' : '', bilanAu: id === 'halloween' ? '2026-10-31' : '' };
+    });
+    var prods = { p1: { id: 'p1', nom: 'Robe portefeuille en satin', cat: 'robes', prix: 129, sku: 'RB-001', actif: true },
+      p2: { id: 'p2', nom: 'Blouse de soie ivoire', cat: 'hauts', prix: 89, sku: 'HT-014', actif: true },
+      p3: { id: 'p3', nom: 'Collier de perles', cat: 'accessoires', prix: 45, sku: 'AC-003', actif: true },
+      p4: { id: 'p4', nom: 'Robe de soirée velours', cat: 'robes', prix: 189, sku: 'RB-022', actif: true } };
+    var D = { ok: true, aujourdhui: '2026-11-28', annee: 2026, active: 'black', prochaine: 'black', occasions: occs,
+      categories: [{ cle: 'robes', nom: 'Robes', n: 2 }, { cle: 'hauts', nom: 'Hauts et blouses', n: 1 }, { cle: 'accessoires', nom: 'Accessoires', n: 1 }],
+      produits: prods, peutModifier: true, peutAnnoncer: true };
+    return { 'grandesoccasions:donnees': D, 'grandesoccasions:ecrire': Object.assign({ ecrit: true, id: 'black', ecrits: 1, retires: 0, refus: 0 }, D),
+      'grandesoccasions:chercher': { ok: true, total: 4, produits: [prods.p1, prods.p2, prods.p3, prods.p4] },
+      'grandesoccasions:rapport': { ok: true, id: 'black', enCours: true, du: '2026-11-25', au: '2026-11-29', commandes: 14, unites: 19, ventes: 1874.5,
+        offres: [{ nom: 'Vendredi fou 2026 · −50 %', commandes: 12, montant: 812.25 }, { nom: 'FRISSON', code: true, commandes: 2, montant: 31.8 }],
+        top: [{ id: 'p1', nom: 'Robe portefeuille en satin', unites: 9, ventes: 1161 }, { id: 'p2', nom: 'Blouse de soie ivoire', unites: 10, ventes: 713.5 }] },
+      'grandesoccasions:annoncer': { ok: true, id: 'camp_1', nom: 'Vendredi fou 2026 · annonce' } };
+  })(),
   // (2026-11-28) Thèmes d'occasion : le Vendredi fou en vitrine, Halloween coupée, Noël décalé, le droit d ecrire.
   'occasions.js': (function(){
     var L = [['noel','2026-12-01','2026-12-24','2026-12-05','2026-12-24',false,true],['apres','2026-12-26','2027-01-02','2026-12-26','2027-01-02',false,false],

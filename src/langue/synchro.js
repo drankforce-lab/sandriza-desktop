@@ -318,6 +318,10 @@ module.exports = {
   'Thèmes d’occasion': 'Occasion themes',
   'Occasions coupées': 'Occasions turned off',
   'Dates déplacées': 'Moved dates',
+  'Grandes occasions': 'Major occasions',
+  'Occasions': 'Occasions',
+  'Pièces': 'Pieces',
+  'Offres': 'Offers',
   // (2026-11-28) Les bannières par saison.
   "Robes": "Dresses",
   "Hauts et blouses": "Tops and blouses",
