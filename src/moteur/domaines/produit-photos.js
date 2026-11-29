@@ -40,6 +40,39 @@ async function gpFal(ctx, corps) {
 let gpRang = 0;
 
 module.exports = {
+  /* pont.js produitPhotoIa (+ imagetools generateFashionPhoto) : essayage virtuel IDM-VTON — le vêtement porté par un
+     modèle de la photothèque des modèles. ⚠ De l'argent sort : la fenêtre confirme par « Générer ». */
+  'produit:photoIa': async (ctx, vetement, modeleId, categorie, description) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await droitPhotos(ctx))) return non('droit');
+    const apiKey = ctx.magasin.get('elg_fal_key') || '';
+    if (!apiKey) return non('cle_absente');
+    const garment = String(vetement || '');
+    if (!garment) return non('photo_absente');
+    let modeles = [];
+    try { modeles = JSON.parse(ctx.magasin.get('elg_model_photos') || '[]'); } catch (e) { modeles = []; }
+    const modele = modeles.filter((m) => m.id === String(modeleId || ''))[0];
+    if (!modele || !modele.image) return non('modele_absent');
+    const cats = ['one-pieces', 'upper_body', 'lower_body'];
+    const category = cats.indexOf(String(categorie || '')) >= 0 ? String(categorie) : 'one-pieces';
+    try {
+      let brut;
+      if (!String(apiKey).trim()) throw new Error('Clé API Fal.ai manquante');
+      try {
+        const j = await falAppel(ctx, 'fal-ai/idm-vton', {
+          human_image_url: modele.image, garment_image_url: garment,
+          category, description: String(description || '').trim() || 'fashion garment',
+        }, 'essayage');
+        if (!j.image) throw new Error('Le résultat n’a pas pu être rapatrié.');
+        brut = j.image;
+      } catch (e) {
+        throw new Error('Fal.ai : ' + ((e && e.message) || e));
+      }
+      let image = brut;
+      try { image = await ctx.images.normaliser(brut); } catch (e) { image = brut; }
+      return { ok: true, image };
+    } catch (e) { return { ok: false, motif: 'generation', detail: String((e && e.message) || e) }; }
+  },
   // pont.js produitTeinter : la photo recolorée dans la teinte unie de la couleur (refus motivé sans teinte unie).
   'produit:teinter': async (ctx, image, couleur) => {
     if (!(await ctx.session())) return non('session');

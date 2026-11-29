@@ -64,6 +64,28 @@ module.exports = [
   S('produit:teinter', 'couleur en dégradé', [BLEU, 'multicolore'], []),
   S('produit:teinter', 'couleur ajoutée par la boutique', [BLEU, 'saumon fumé'], [], { base: { elg_inv_meta: { customColors: { 'saumon fumé': '#e8967a' } } } }),
   S('produit:teinter', 'image illisible', ['data:image/png;base64,AAAA', 'rouge'], []),
+  // produit:photoIa (essayage virtuel ; relais simulé)
+  ...(() => {
+    const MOD = [{ id: 'm1', name: 'Léa', image: 'https://photos.sandriza.com/modeles/lea.webp' }, { id: 'm2', name: 'Sans photo' }];
+    const B = { elg_fal_key: 'cle-banc', elg_model_photos: MOD };
+    const VT = (json, status) => FAL(json, status, { si: { modele: 'fal-ai/idm-vton' } });
+    const P = (nom, args, serveur, extra) => S('produit:photoIa', nom, args, serveur, Object.assign({ base: B }, extra || {}));
+    return [
+      P('sans session', [BLEU, 'm1'], [], { session: null, staff: null }),
+      P('sans droit', [BLEU, 'm1'], [], { droits: ['products'] }),
+      P('clé absente', [BLEU, 'm1'], [], { base: { elg_model_photos: MOD } }),
+      P('clé faite d’espaces', [BLEU, 'm1', 'upper_body'], [], { base: { elg_fal_key: '   ', elg_model_photos: MOD } }),
+      P('sans vêtement', ['', 'm1'], []),
+      P('modèle inconnu', [BLEU, 'm9'], []),
+      P('modèle sans photo', [BLEU, 'm2'], []),
+      P('photo générée et normalisée', [BLEU, 'm1', 'upper_body', '  Chandail  '], [VT({ ok: true, image: TISSU })]),
+      P('catégorie inconnue', [BLEU, 'm1', 'chapeaux'], [VT({ ok: true, image: BLEU })]),
+      P('résultat sans image', [BLEU, 'm1'], [VT({ ok: true })]),
+      P('plafond', [BLEU, 'm1'], [VT({ ok: false, motif: 'plafond', error: 'Plafond atteint' }, 402)]),
+      P('relais illisible', [BLEU, 'm1'], [VT(null, 502)]),
+      P('image illisible : rendue telle quelle', [BLEU, 'm1'], [VT({ ok: true, image: 'data:image/png;base64,AAAA' })]),
+    ];
+  })(),
   // produit:fonds
   S('produit:fonds', 'sans session', [], [], { session: null, staff: null }),
   S('produit:fonds', 'sans droit', [], [], { droits: ['products'] }),

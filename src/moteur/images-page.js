@@ -235,4 +235,27 @@ const TEINTER = `(src, hex) => new Promise((res) => {
   try { _canvasSrcColorize(src, hex, (u) => res(u || null)); } catch (e) { res(null); }
 })`;
 
-module.exports = { COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU, GP_RECADRER, GP_FINIR, TEINTER };
+/* NORMALISER (imagetools.js normalizeImage) : redressée selon l'EXIF, réduite à 1 400 × 1 867, rehaussée, WebP 0,92.
+   Une image illisible revient telle quelle. Les aides sont recopiées du site (cles.json SRC). */
+const NORMALISER = `(base64) => new Promise((resolve) => {
+  const W = 1400, H = 1867, Q = 0.92;
+  const _exifOrientation = ${CLES.SRC.exifOrientation};
+  const _redresser = ${CLES.SRC.redresser};
+  const _canevasDe = ${CLES.SRC.canevasDe};
+  const _resize = ${CLES.SRC.resize};
+  const _enhance = ${CLES.SRC.enhance};
+  const orient = _exifOrientation(base64);
+  const img = new Image();
+  let fait = false;
+  const draw = () => {
+    if (fait) return; fait = true;
+    try { resolve(_enhance(_resize(_redresser(_canevasDe(img), orient))).toDataURL('image/webp', Q)); }
+    catch (e) { resolve(base64); }
+  };
+  img.onload = draw;
+  img.onerror = () => resolve(base64);
+  img.src = base64;
+  if (img.complete && img.naturalWidth > 0) draw();
+})`;
+
+module.exports = { COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU, GP_RECADRER, GP_FINIR, TEINTER, NORMALISER };

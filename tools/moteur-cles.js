@@ -134,6 +134,9 @@ function sourceFonction(src, nom) {
     gpLab: source(PONT, '_gpLab'), gpRgb: source(PONT, '_gpRgb'), gpMoyenneLab: source(PONT, '_gpMoyenneLab'),
     gpAccorderCouleur: source(PONT, '_gpAccorderCouleur'),
     grosPlanConsigne: expression(PONT, 'GROS_PLAN_CONSIGNE'),
+    // imagetools.js normalizeImage : redresser (EXIF), réduire, rehausser
+    exifOrientation: source(IT, '_exifOrientation'), redresser: source(IT, '_redresser'), canevasDe: source(IT, '_canevasDe'),
+    resize: source(IT, '_resize'), enhance: source(IT, '_enhance'),
     // shop.js : la teinte d'une photo (fond repéré aux coins, vêtement colorisé en TSL)
     hexToHsl: sourceFonction(SHOP, '_hexToHsl'), hslToRgb: sourceFonction(SHOP, '_hslToRgb'), colorize: sourceFonction(SHOP, '_canvasSrcColorize'),
   };
