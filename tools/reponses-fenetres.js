@@ -5391,6 +5391,9 @@ const JEU = {
     {
       nom: 'mediatheque garnie',
       id: '',
+      // (2026-11-28) sans photo choisie, la barre de sélection est dessinée INVISIBLE (sa place gardée) : cocher une
+      // case ne doit plus rétrécir la zone ni changer le nombre de lignes par page.
+      exige: ['lot reserve'],
       reponses: {
         'photos:donnees': {
           ok: true, charge: true, peutModifier: true, bureau: true,

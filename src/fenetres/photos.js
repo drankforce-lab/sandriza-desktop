@@ -253,6 +253,15 @@ body.insp .cmd #p-q{min-width:10rem}
   margin-top:.6rem;padding:.5rem .7rem;background:var(--f-carte);
   border:1px solid rgba(var(--or-rgb),.45);border-radius:11px}
 .lot .cnt{font-weight:700;font-size:.8rem}
+/* (2026-11-28, sa capture : en « Liste compacte », 17 lignes et « Page 1/3 », puis UNE case cochée -> la barre
+   paraît, la zone rétrécit et la page repasse à 14 lignes, « Page 1/4 » — les lignes sautent.) LA BARRE GARDE SA
+   PLACE : sans photo choisie, elle est dessinée quand même, invisible (visibility:hidden — la place reste, rien
+   n est caché derrière), et elle tient sur UNE ligne quel que soit son texte (au singulier comme au pluriel) :
+   sa hauteur ne change jamais, la pagination non plus. */
+.lot{flex-wrap:nowrap;min-width:0}
+.lot .cnt{white-space:nowrap;flex:0 0 auto}
+.lot .mini{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.lot.reserve{visibility:hidden}
 .lot .av{flex:1 0 100%;font-size:.7rem;color:var(--tx2)}
 input.chx{width:auto;cursor:pointer;accent-color:var(--or)}
 /* ── LE CENTRE DE COMMANDE ─────────────────────────────────────────────── */
@@ -850,6 +859,78 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   }
 
   function nbChoisies(){ return Object.keys(CHOIX).length; }
+
+  /* ══ LE CHOIX AU CLAVIER ET A LA SOURIS, COMME DANS L EXPLORATEUR (2026-11-28, sa demande) ══════════════
+     Maj+clic : toutes les photos ENTRE la derniere cliquee et celle-ci — dans l ORDRE FILTRE COMPLET (recherche,
+     tri, filtre Attachees/Libres), pas seulement la page visible : la plage peut couvrir plusieurs pages, on lit
+     alors les pages qu il faut (photos:donnees, 500 par appel). Comme l Explorateur, Maj+clic REMPLACE le choix
+     par la plage ; Ctrl+Maj+clic l AJOUTE. Ctrl+clic : une photo bascule sans toucher aux autres. Clic sur la case :
+     elle bascule, comme avant. Ctrl+A (le foyer dans la liste, pas dans un champ) : toutes les photos filtrees.
+     Échap : plus rien de choisi. Trois vues, memes gestes (memes attributs data-id / data-chx).
+     ⚠ LE POINT DE DEPART (ANCRE) est un rang dans l ordre filtre : il ne vaut que pour la recherche, le tri et le
+       filtre ou il a ete pose — changer l un d eux l oublie (sinon la plage partirait d une autre photo). */
+  var ANCRE = null;
+  function cleFiltre(){ return Q + '|' + TRI + '|' + ATT; }
+  function indexGlobal(id){
+    var L = (D && D.lignes) || [];
+    for (var j = 0; j < L.length; j++) if (L[j].id === id) return (D.page || 0) * (D.taille || TAILLE) + j;
+    return -1;
+  }
+  function poserAncre(id){ var i = indexGlobal(id); ANCRE = i >= 0 ? { i: i, cle: cleFiltre() } : null; }
+  function basculerChoix(id){
+    if (CHOIX[id]) { delete CHOIX[id]; return; }
+    var l = null;
+    ((D && D.lignes) || []).forEach(function(x){ if (x.id === id) l = x; });
+    CHOIX[id] = l ? { code: l.code, nom: l.nom } : { code: '', nom: id };
+  }
+  /* Les lignes de l ordre filtre, du rang de a au rang a (inclus). La page affichee suffit souvent. */
+  function lignesFiltrees(de, a, fin){
+    var L = (D && D.lignes) || [], base = (D.page || 0) * (D.taille || TAILLE);
+    if (de >= base && a < base + L.length) { fin(L.slice(de - base, a - base + 1)); return; }
+    var t = 500, p0 = Math.floor(de / t), p1 = Math.floor(a / t), acc = [];
+    var suite = function(p){
+      if (p > p1) { fin(acc.slice(de - p0 * t, a - p0 * t + 1)); return; }
+      appeler('photos:donnees', [{ q: Q, tri: TRI, taille: t, page: p, attache: ATT }]).then(function(r){
+        if (!r || !r.ok) { fin(null); return; }
+        acc = acc.concat(r.lignes || []);
+        suite(p + 1);
+      });
+    };
+    suite(p0);
+  }
+  function choisirPlage(i, ajouter){
+    if (i < 0) return;
+    var a0 = (ANCRE && ANCRE.cle === cleFiltre()) ? ANCRE.i : i;
+    lignesFiltrees(Math.min(a0, i), Math.max(a0, i), function(l){
+      if (!l) { dire('${T("La plage choisie n’a pas pu être lue — réessayez.")}', 'err'); return; }
+      if (!ajouter) CHOIX = {};
+      l.forEach(function(x){ CHOIX[x.id] = { code: x.code, nom: x.nom }; });
+      SUP_LOT_ARME = false;
+      dessiner();
+    });
+  }
+  function toutChoisirFiltre(){
+    var n = (D && (D.trouvees || (D.lignes || []).length)) || 0;
+    if (!n) return;
+    lignesFiltrees(0, n - 1, function(l){
+      if (!l) { dire('${T("La plage choisie n’a pas pu être lue — réessayez.")}', 'err'); return; }
+      l.forEach(function(x){ CHOIX[x.id] = { code: x.code, nom: x.nom }; });
+      SUP_LOT_ARME = false;
+      dessiner();
+    });
+  }
+  document.addEventListener('keydown', function(ev){
+    if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || String(ev.key || '').toLowerCase() !== 'a') return;
+    if (!D || DETAIL || ASSIST || SCENE_OUVERT || RETRAIT_OUVERT || LOTS || VISIO || document.querySelector('.voile.cj, .szc-voile')) return;
+    var ae = document.activeElement;
+    var saisie = ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable
+      || (ae.tagName === 'INPUT' && String(ae.type || '').toLowerCase() !== 'checkbox'));
+    if (saisie) return;   // dans un champ, Ctrl+A garde son sens : tout le texte du champ
+    var z = document.getElementById('p-zone');
+    if (ae && ae !== document.body && !(z && z.contains(ae))) return;
+    ev.preventDefault();
+    toutChoisirFiltre();
+  });
 
   /* ══════════════════════════════════════════════════════════════════════════
      L ASSISTANT — dessin et conduite
@@ -1644,7 +1725,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
 
   function barreLot(){
     var n = nbChoisies();
-    if (!n || !D.peutModifier) return '';
+    if (!D.peutModifier) return '';
+    /* La place de la barre est GARDÉE sans photo choisie (voir .lot.reserve) : même gabarit, invisible, inerte. */
+    if (!n) return '<div class="lot reserve" aria-hidden="true"><span class="cnt">0 ${T("photos choisies")}</span>'
+      + '<button class="mini" tabindex="-1" disabled>${T("Envoyer ces photos au studio virtuel")}</button>'
+      + '<button class="mini dgr" tabindex="-1" disabled>${T("Supprimer")}</button>'
+      + '<button class="mini" tabindex="-1" disabled>${T("Tout décocher")}</button></div>';
     return '<div class="lot"><span class="cnt">' + n + ' '
       + (n > 1 ? '${T("photos choisies")}' : '${T("photo choisie")}') + '</span>'
       // (2026-10-17) les traitements en lot sont passés au studio virtuel : il n en reste que le passage
@@ -2769,7 +2855,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     /* ⚠ LA CASE NE DOIT PAS OUVRIR LA PHOTO : la ligne entiere est cliquable,
        et sans ce garde, cocher ouvrirait le panneau de detail par-dessus. */
     Array.prototype.forEach.call(corps.querySelectorAll('[data-chx]'), function(c){
-      c.onclick = function(ev){ ev.stopPropagation(); };
+      /* (2026-11-28) Maj+clic : la plage depuis la derniere case cliquee (Ctrl+Maj : ajoutee au choix) ; Ctrl+clic et
+         clic simple : la case seule bascule, comme avant — et devient le point de depart d une plage. */
+      c.onclick = function(ev){
+        ev.stopPropagation();
+        var id = c.getAttribute('data-chx');
+        if (ev.shiftKey) { ev.preventDefault(); choisirPlage(indexGlobal(id), ev.ctrlKey || ev.metaKey); return; }
+        poserAncre(id);
+      };
       c.onchange = function(){
         var id = c.getAttribute('data-chx');
         if (!c.checked) { delete CHOIX[id]; dessiner(); return; }
@@ -3340,6 +3433,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
          second clic, lui, ne refait PAS le simple clic : il n y a donc qu un
          seul dessin, et la visionneuse s ouvre par-dessus. */
       clearTimeout(_inspT);
+      /* (2026-11-28) LES MODIFICATEURS CHOISISSENT, ILS N OUVRENT PAS : Maj+clic = la plage depuis la derniere ligne
+         cliquee (Ctrl+Maj : ajoutee), Ctrl+clic = cette ligne bascule sans toucher aux autres. */
+      if (ev.shiftKey) { choisirPlage(indexGlobal(id), ev.ctrlKey || ev.metaKey); return; }
+      if (ev.ctrlKey || ev.metaKey) { basculerChoix(id); poserAncre(id); dessiner(); return; }
+      poserAncre(id);
       if (ev.detail >= 2) { visioOuvrir(id); return; }
       var r = (D.lignes || []).filter(function(x){ return x.id === id; })[0];
       /* (2026-11-27) L inspecteur est une fenetre modale : ouverte au PREMIER clic, elle prendrait le
@@ -3511,6 +3609,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       if (SCENE_OUVERT) { sceneFermer(); return; }
       if (RETRAIT_OUVERT) { retraitFermer(); return; }
       if (LOTS) { lotsFermer(); return; }
+      // (2026-11-28) Échap vide d abord le choix (comme l Explorateur) ; la fenetre ne se ferme qu ensuite.
+      if (nbChoisies()) { CHOIX = {}; SUP_LOT_ARME = false; dessiner(); return; }
       P.fermer();
     }
   });

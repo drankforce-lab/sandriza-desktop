@@ -757,4 +757,5 @@ module.exports = {
   "de plus": "more",
   "Effacer": "Delete",
   "Non liées du": "Unlinked from",
+  "La plage choisie n’a pas pu être lue — réessayez.": "The chosen range could not be read — try again.",
 };
