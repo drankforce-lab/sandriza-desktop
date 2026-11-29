@@ -3657,6 +3657,8 @@ const OPS_PONT = new Set([
   // affichera, d ou un second droit exige cote site.
   'photos:donnees', 'photos:importer', 'photos:isoler', 'photos:fond',
   'photos:attacher', 'photos:produits', 'photos:supprimer', 'photos:vider', 'photos:rattraper', 'photos:rattraper',
+  // (2026-11-28) plusieurs photos d un coup : un aller-retour par tranche (au plus 200, le site decoupe en 50)
+  'photos:supprimerLot',
   'photos:usb', 'photos:enregistrer',
   // Traitements nommes (detourage, mannequin retire, porte par un mannequin)
   // et le meme geste sur un LOT.
@@ -4451,7 +4453,7 @@ const LIMITES_PONT = {
      << delai >>, affichait un verdict, et le travail CONTINUAIT derriere — d ou
      une phototheque a moitie vide et un ecran qui pretendait avoir fini.
      Un plafond trop court ne rate pas une operation : il ment sur son sort. */
-  'photos:vider': 600000, 'photos:rattraper': 240000, 'photos:supprimer': 45000, 'photos:toutes': 30000,
+  'photos:vider': 600000, 'photos:rattraper': 240000, 'photos:supprimer': 45000, 'photos:supprimerLot': 120000, 'photos:toutes': 30000,
   'photos:pivoter': 90000, 'photos:ranger': 180000, 'photos:espace': 60000,
   'lot:jeter': 600000, 'lot:sources': 90000, 'lot:vignette': 30000,
   'lot:importer': 90000, 'lot:traiter': 360000, 'lot:liste': 30000,
