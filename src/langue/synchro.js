@@ -281,6 +281,7 @@ module.exports = {
   'changement(s)': 'change(s)',
   'Vous pouvez l’annuler depuis l’historique tant qu’elle n’est pas partie.': 'You can cancel it from the history until it goes out.',
   'est en ligne': 'is live',
+  'La publication est en ligne': 'The publication is live',
   'Annuler cette publication': 'Undo this publication',
   'Rien à annuler pour cette publication.': 'Nothing to undo for this publication.',
   'Planifiées': 'Scheduled',

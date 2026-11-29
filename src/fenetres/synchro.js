@@ -1186,7 +1186,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     function fin(){
       FINI = true;
       appeler('config:bt:sync', ['fin', { n: l.length, erreurs: err }]);
-      document.getElementById('ph').textContent = err ? ('${T("Publication terminée avec")}' + ' ' + err + ' ' + '${T("échec(s)")}') : ((nom ? '« ' + nom + ' » ' : '') + '${T("est en ligne")}');
+      document.getElementById('ph').textContent = err ? ('${T("Publication terminée avec")}' + ' ' + err + ' ' + '${T("échec(s)")}') : (nom ? '« ' + nom + ' » ' + '${T("est en ligne")}' : '${T("La publication est en ligne")}');
       document.getElementById('pc').textContent = (l.length - err) + ' ' + '${T("changement(s) en ligne.")}' + (err ? ' ' + '${T("Ceux en échec restent dans À publier : leur ligne ci-dessus dit pourquoi ; corrigez, puis publiez-les de nouveau.")}' : '');
       var pf = document.getElementById('pf'); pf.hidden = false;
       /* (2026-11-25) L'ÉCRAN DE FIN : « Annuler cette publication » tout de suite, sans aller chercher dans l'historique. */

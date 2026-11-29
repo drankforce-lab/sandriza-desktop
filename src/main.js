@@ -1597,8 +1597,11 @@ ipcMain.handle('boite:ouvrir', (e, o) => new Promise((resolve) => {
     const L = Math.max(380, Math.min(wa.l - 60, (l || 0) || 720));
     const H = Math.max(200, Math.min(Math.round(wa.h * 0.9), h || 0));
     // On ne rétrécit pas une fenêtre déjà montrée (un formulaire qui se replie ne doit pas sauter) : on grandit seulement.
-    if (etat.montree && L <= etat.l && H <= etat.h) return;
-    etat.l = Math.max(etat.l, L); etat.h = Math.max(etat.h, H);
+    /* (2026-11-28, sa capture : « ta fenêtre n'est pas bien cadrée ») … SAUF quand le contenu a nettement raccourci
+       (l'écran de fin d'une publication après la liste qui défilait) : au-delà de 60 px de vide, la fenêtre se resserre. */
+    const resserrer = etat.montree && H < etat.h - 60;
+    if (etat.montree && L <= etat.l && H <= etat.h && !resserrer) return;
+    etat.l = Math.max(etat.l, L); etat.h = resserrer ? H : Math.max(etat.h, H);
     try { win.setContentSize(etat.montree ? etat.l : L, etat.montree ? etat.h : H); } catch (er) {}
     if (!etat.montree) { etat.l = L; etat.h = H; etat.montrer(); } else centrer();
   };
