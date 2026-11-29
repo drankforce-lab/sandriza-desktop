@@ -31,8 +31,12 @@ function enregistrer(domaine) {
 /** L'interrupteur de retour : les opérations listées repartent par l'ancien moteur (la page), sans relivrer. */
 function retour(liste) { _retour = new Set((Array.isArray(liste) ? liste : []).map(String)); }
 
+/* DEUX NIVEAUX. « migrée » = écrite ici ET prouvée au banc de parité. « basculée » = réellement exécutée ici dans
+   l'application (bascule.js). Une opération qui lit le MAGASIN de données (le miroir local) n'est basculée qu'une fois
+   le chargement natif de ce magasin porté et prouvé à son tour : migrer n'est pas basculer. */
+const BASCULE = require('./bascule');
 const a = (nom) => typeof OPS[nom] === 'function';
-const actif = (nom) => a(nom) && !_retour.has(String(nom));
+const actif = (nom) => a(nom) && BASCULE.has(String(nom)) && !_retour.has(String(nom));
 const liste = () => Object.keys(OPS).sort();
 
 async function executer(nom, args, ctx) {
@@ -44,5 +48,6 @@ async function executer(nom, args, ctx) {
 
 // Les domaines migrés (un fichier par domaine, dans l'ordre du plan).
 enregistrer(require('./domaines/config'));
+enregistrer(require('./domaines/produit'));
 
-module.exports = { enregistrer, retour, a, actif, liste, executer, non };
+module.exports = { enregistrer, retour, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };

@@ -35,8 +35,11 @@ const couvertes = new Set(SCEN.map((s) => s.op));
 const sansPreuve = choisis.length ? [] : MOTEUR.liste().filter((op) => !couvertes.has(op));
 
 // ── le faux serveur (une règle : fichier, et op / action du corps) ──
-function repondre(regles, fichier, corps) {
-  const r = (regles || []).find((x) => x.fichier === fichier && (x.op == null || x.op === corps.op) && (x.action == null || x.action === corps.action));
+// L'adresse appelée → { fichier, action } (l'action peut venir de l'adresse : fal-proxy.php?action=couts).
+const lireAdresse = (u) => { const m = String(u).match(/([a-z0-9_-]+\.php)(\?[^#]*)?/i) || []; let qa = null; try { qa = new URLSearchParams(m[2] || '').get('action'); } catch (e) {} return { fichier: m[1] || '', action: qa || undefined }; };
+function repondre(regles, fichier, corps, qa) {
+  const act = corps.action != null ? corps.action : qa;
+  const r = (regles || []).find((x) => x.fichier === fichier && (x.op == null || x.op === corps.op) && (x.action == null || x.action === act));
   return r ? { status: r.status || 200, json: r.json } : { status: 500, json: { error: 'sans_regle' } };
 }
 
@@ -44,11 +47,12 @@ function repondre(regles, fichier, corps) {
 async function cotéNatif(s) {
   const journal = [];
   const transport = async (url, init) => {
-    const fichier = String(url).replace(/^.*\//, '');
-    const rep = repondre(s.serveur, fichier, JSON.parse(init.body || '{}'));
+    const ad = lireAdresse(url), corps = JSON.parse(init.body || '{}');
+    journal.push({ fichier: ad.fichier, action: ad.action, corps });
+    const rep = repondre(s.serveur, ad.fichier, corps, ad.action);
     return { ok: rep.status >= 200 && rep.status < 300, status: rep.status, json: async () => JSON.parse(JSON.stringify(rep.json)) };
   };
-  const srv = serveur.creer({ base: 'https://banc/', transport, journal,
+  const srv = serveur.creer({ base: 'https://banc/', transport,
     jeton: async () => (s.session && s.session.token) || null,
     acteur: async () => { const p = s.staff; if (!p) return ''; return (((p.firstName || '') + ' ' + (p.lastName || '')).trim()) || p.email || ''; } });
   const ctx = {
@@ -57,7 +61,7 @@ async function cotéNatif(s) {
     turso: srv.turso, post: srv.post, siteRafraichir: async () => {},
   };
   const resultat = await MOTEUR.executer(s.op, s.args || [], ctx);
-  return { resultat, journal: journal.map((j) => ({ fichier: j.fichier, corps: j.corps })) };
+  return { resultat, journal };
 }
 
 // ── l'ANCIEN moteur : un Chrome, le site servi en local, fetch remplacé ──
@@ -75,13 +79,15 @@ const STUB = `(function(){
   const vrai = window.fetch.bind(window);
   window.fetch = async function (u, o) {
     const s = String((u && u.url) || u);
-    const m = s.match(/([a-z0-9_-]+\\.php)/i);
+    const m = s.match(/([a-z0-9_-]+\\.php)(\\?[^#]*)?/i);
     if (!m) return vrai(u, o);
     const P = window.__PARITE;
     if (!P) return new Response('{}', { status: 503 });
     let corps = {}; try { corps = JSON.parse((o && o.body) || '{}'); } catch (e) {}
-    P.journal.push({ fichier: m[1], corps });
-    const r = (P.serveur || []).find((x) => x.fichier === m[1] && (x.op == null || x.op === corps.op) && (x.action == null || x.action === corps.action));
+    let qa = null; try { qa = new URLSearchParams(m[2] || '').get('action'); } catch (e) {}
+    P.journal.push({ fichier: m[1], action: qa || undefined, corps });
+    const act = corps.action != null ? corps.action : qa;
+    const r = (P.serveur || []).find((x) => x.fichier === m[1] && (x.op == null || x.op === corps.op) && (x.action == null || x.action === act));
     const rep = r ? { status: r.status || 200, json: r.json } : { status: 500, json: { error: 'sans_regle' } };
     return new Response(JSON.stringify(rep.json), { status: rep.status, headers: { 'Content-Type': 'application/json' } });
   };
