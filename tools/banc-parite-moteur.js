@@ -89,6 +89,7 @@ async function cotéNatif(s) {
       zoneTissu: async (d) => evalPage('(' + IP.ZONE_TISSU + ')(' + JSON.stringify(d) + ')'),
       gpRecadrer: async (d, z, j, pro) => evalPage('(' + IP.GP_RECADRER + ')(' + [d, z, j, !!pro].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'),
       gpFinir: async (j, im, pro) => evalPage('(' + IP.GP_FINIR + ')(' + [j, im || null, !!pro].map((v) => JSON.stringify(v)).join(',') + ')'),
+      teinter: async (d, hex) => evalPage('(' + IP.TEINTER + ')(' + JSON.stringify(d) + ',' + JSON.stringify(hex) + ')'),
       poserFond: async (d, bg) => evalPage('(' + IP.POSER_FOND + ')(' + JSON.stringify(d) + ',' + JSON.stringify(bg) + ')') },
     avis: (message, genre, duree) => { effets.push(['avis', message, genre, duree]); },
     effets: {

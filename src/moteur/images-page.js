@@ -227,4 +227,12 @@ const GP_FINIR = `(jeton, image, pro) => new Promise((ok) => {
   im.src = image;
 })`;
 
-module.exports = { COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU, GP_RECADRER, GP_FINIR };
+/* LA TEINTE (shop.js _canvasSrcColorize, recopiée dans cles.json SRC) : rend l'image colorisée, ou null. */
+const TEINTER = `(src, hex) => new Promise((res) => {
+  ${CLES.SRC.hexToHsl}
+  ${CLES.SRC.hslToRgb}
+  ${CLES.SRC.colorize}
+  try { _canvasSrcColorize(src, hex, (u) => res(u || null)); } catch (e) { res(null); }
+})`;
+
+module.exports = { COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU, GP_RECADRER, GP_FINIR, TEINTER };

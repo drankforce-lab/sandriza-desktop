@@ -4,7 +4,7 @@ const SESSION = { token: 'jeton-banc', staffId: 's1', expiresAt: 9999999999999 }
 const STAFF = { id: 's1', firstName: 'Bobby', lastName: 'Banc', email: 'banc@exemple.ca' };
 const IMG = 'https://photos.sandriza.com/products/2026/face.webp';
 const FAL = (json, status, extra) => Object.assign({ fichier: 'fal-proxy.php', json, status }, extra || {});
-const { uni: UNI, bruit: BRUIT, tissu: TISSU } = require('./images-banc.json');
+const { uni: UNI, bruit: BRUIT, tissu: TISSU, bleu: BLEU } = require('./images-banc.json');
 const S = (op, nom, args, serveur, extra) => Object.assign({ nom, op, args, session: SESSION, staff: STAFF, serveur }, extra || {});
 
 module.exports = [
@@ -53,6 +53,17 @@ module.exports = [
       G('photo illisible', ['data:image/png;base64,AAAA', Z, false, 'prod_001'], []),
     ];
   })(),
+  // produit:teinter
+  S('produit:teinter', 'sans session', [BLEU, 'rouge'], [], { session: null, staff: null }),
+  S('produit:teinter', 'sans droit', [BLEU, 'rouge'], [], { droits: ['products'] }),
+  S('produit:teinter', 'sans photo', ['', 'rouge'], []),
+  S('produit:teinter', 'sans couleur', [BLEU, '  '], []),
+  S('produit:teinter', 'teinte rouge', [BLEU, 'Rouge'], []),
+  S('produit:teinter', 'teinte achromatique (noir)', [BLEU, 'noir'], []),
+  S('produit:teinter', 'couleur inconnue', [BLEU, 'licorne'], []),
+  S('produit:teinter', 'couleur en dégradé', [BLEU, 'multicolore'], []),
+  S('produit:teinter', 'couleur ajoutée par la boutique', [BLEU, 'saumon fumé'], [], { base: { elg_inv_meta: { customColors: { 'saumon fumé': '#e8967a' } } } }),
+  S('produit:teinter', 'image illisible', ['data:image/png;base64,AAAA', 'rouge'], []),
   // produit:fonds
   S('produit:fonds', 'sans session', [], [], { session: null, staff: null }),
   S('produit:fonds', 'sans droit', [], [], { droits: ['products'] }),

@@ -40,6 +40,26 @@ async function gpFal(ctx, corps) {
 let gpRang = 0;
 
 module.exports = {
+  // pont.js produitTeinter : la photo recolorée dans la teinte unie de la couleur (refus motivé sans teinte unie).
+  'produit:teinter': async (ctx, image, couleur) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await droitPhotos(ctx))) return non('droit');
+    const src = String(image || '');
+    if (!src) return non('photo_absente');
+    const nom = String(couleur || '').trim();
+    if (!nom) return non('couleur_absente');
+    const hex = D.couleurHex(ctx.magasin, nom) || '';
+    if (!hex || hex === '#CCC' || hex.indexOf('linear-gradient') === 0) {
+      return { ok: false, motif: 'couleur_non_mappee',
+        detail: '« ' + nom + ' » n’a pas de teinte unie attribuée — attribuez-lui '
+          + 'un code couleur dans Inventaire → Références, ou déposez sa photo à la main.' };
+    }
+    try {
+      const resultat = await ctx.images.teinter(src, hex);
+      if (!resultat) return non('echec');
+      return { ok: true, image: resultat, hex };
+    } catch (e) { return { ok: false, motif: 'teinte', detail: String((e && e.message) || e) }; }
+  },
   /* pont.js produitGrosPlan : le carré choisi, recadré ; « pro » = macro refaite par FLUX Kontext (couleur ramenée sur la
      vraie), sinon agrandi ×4 (Real-ESRGAN) sous 1 200 px ; repli sur l'agrandissement si le filtre de contenu refuse. */
   'produit:grosPlan': async (ctx, image, zone, agrandir, produit, prix) => {

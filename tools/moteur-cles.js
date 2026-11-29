@@ -110,20 +110,38 @@ function source(src, nom) {
   }
   return src.slice(j, e);
 }
+// Une déclaration `function NOM(…) { … }` recopiée à l'octet près (commentaires et chaînes sautés).
+function sourceFonction(src, nom) {
+  const i = src.indexOf('function ' + nom + '(');
+  if (i < 0) throw new Error(nom + ' introuvable');
+  let e = src.indexOf('{', i), d = 0, chaine = null;
+  for (; e < src.length; e++) {
+    const c = src[e];
+    if (chaine) { if (c === '\\') { e++; continue; } if (c === chaine) chaine = null; continue; }
+    if (c === "'" || c === '"' || c === '`') { chaine = c; continue; }
+    if (c === '/' && src[e + 1] === '*') { e = src.indexOf('*/', e + 2) + 1; continue; }
+    if (c === '/' && src[e + 1] === '/') { e = src.indexOf('\n', e); continue; }
+    if (c === '{') d++; else if (c === '}') { d--; if (!d) break; }
+  }
+  return src.slice(i, e + 1);
+}
 {
   const IT = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'imagetools.js'), 'utf8');
   const PONT = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'pont.js'), 'utf8');
+  const SHOP = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'shop.js'), 'utf8');
   cles.SRC = {
     zoneTissu: source(IT, 'zoneTissu'),
     gpLab: source(PONT, '_gpLab'), gpRgb: source(PONT, '_gpRgb'), gpMoyenneLab: source(PONT, '_gpMoyenneLab'),
     gpAccorderCouleur: source(PONT, '_gpAccorderCouleur'),
     grosPlanConsigne: expression(PONT, 'GROS_PLAN_CONSIGNE'),
+    // shop.js : la teinte d'une photo (fond repéré aux coins, vêtement colorisé en TSL)
+    hexToHsl: sourceFonction(SHOP, '_hexToHsl'), hslToRgb: sourceFonction(SHOP, '_hslToRgb'), colorize: sourceFonction(SHOP, '_canvasSrcColorize'),
   };
 }
 const texte = JSON.stringify(cles, null, 1) + '\n';
 if (process.argv.includes('--verifier')) {
   const actuel = fs.existsSync(SORTIE) ? fs.readFileSync(SORTIE, 'utf8') : '';
-  if (actuel !== texte) { console.error('✗ src/moteur/cles.json n\'est plus identique au site (data.js a changé) : node tools/moteur-cles.js'); process.exit(1); }
+  if (actuel !== texte) { console.error('✗ src/moteur/cles.json n\'est plus identique au site (data.js, admin.js, pont.js, imagetools.js ou shop.js a changé) : node tools/moteur-cles.js'); process.exit(1); }
   console.log('✓ cles.json identique au site (' + Object.keys(cles.CFG_MAP).length + ' clés de configuration)');
 } else {
   fs.writeFileSync(SORTIE, texte);
