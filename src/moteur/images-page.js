@@ -150,4 +150,27 @@ const POSER_FOND = `(transparentBase64, bg) => new Promise((resolve) => {
   if (garment.complete && garment.naturalWidth > 0) garment.onload();
 })`;
 
-module.exports = { COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND };
+/* LA ZONE DE TISSU (pont.js produitGrosPlanZone, la partie canevas) : la fonction pure du site (zoneTissu, recopiée
+   dans cles.json SRC) sur l'image ramenée à 320 px, puis l'aperçu du carré à 480 px. Rend { motif } en cas d'échec. */
+const CLES = require('./cles.json');
+const ZONE_TISSU = `(d) => new Promise((ok) => {
+  const zoneTissu = ${CLES.SRC.zoneTissu};
+  if (!/^data:image\\//i.test(d)) { ok({ motif: 'photo_format' }); return; }
+  const im = new Image();
+  im.onload = () => {
+    const W = im.naturalWidth, H = im.naturalHeight;
+    const k = Math.min(1, 320 / Math.max(W, H)), aw = Math.max(1, Math.round(W * k)), ah = Math.max(1, Math.round(H * k));
+    const cv = document.createElement('canvas'); cv.width = aw; cv.height = ah;
+    const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, aw, ah);
+    const z = zoneTissu(cx.getImageData(0, 0, aw, ah).data, aw, ah);
+    if (!z) { ok({ motif: 'zone_introuvable' }); return; }
+    const zone = { x: Math.round(z.x / k), y: Math.round(z.y / k), c: Math.round(z.c / k) };
+    const ap = document.createElement('canvas'); ap.width = 480; ap.height = 480;
+    const a = ap.getContext('2d'); a.imageSmoothingQuality = 'high'; a.drawImage(im, zone.x, zone.y, zone.c, zone.c, 0, 0, 480, 480);
+    ok({ zone, source: { l: W, h: H }, apercu: ap.toDataURL('image/jpeg', 0.9), detouree: !!z.alpha });
+  };
+  im.onerror = () => ok({ motif: 'photo_illisible' });
+  im.src = d;
+})`;
+
+module.exports = { COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU };

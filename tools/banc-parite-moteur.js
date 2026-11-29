@@ -86,6 +86,7 @@ async function cotéNatif(s) {
     images: { compresser: async (d) => evalPage('(' + COMPRESSER + ')(' + JSON.stringify(d) + ')'), versJpeg: async (d) => evalPage('(' + VERS_JPEG + ')(' + JSON.stringify(d) + ')'),
       retirerFond: async (d) => evalPage('(' + IP.RETIRER_FOND + ')(' + JSON.stringify(d) + ')'),
       partTransparente: async (d) => evalPage('(' + IP.PART_TRANSPARENTE + ')(' + JSON.stringify(d) + ')'),
+      zoneTissu: async (d) => evalPage('(' + IP.ZONE_TISSU + ')(' + JSON.stringify(d) + ')'),
       poserFond: async (d, bg) => evalPage('(' + IP.POSER_FOND + ')(' + JSON.stringify(d) + ',' + JSON.stringify(bg) + ')') },
     avis: (message, genre, duree) => { effets.push(['avis', message, genre, duree]); },
     effets: {

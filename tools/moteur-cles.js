@@ -92,6 +92,34 @@ const cles = { CFG_MAP: objet(src, '_CFG_MAP'), LOGO_RENOMMES: objet(src, '_LOGO
   // imagetools.js : les décors du détourage (libellé, couleur unie ou image et sa couleur de repli)
   cles.BG_SCENES = objet(fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'imagetools.js'), 'utf8'), 'BG_SCENES');
 }
+// LE CODE D'IMAGE DU SITE, EN TEXTE (2026-11-29) : la page d'images du moteur l'évalue tel quel. Une déclaration
+// `const NOM = <expression>;` recopiée à l'octet près — elle ne peut pas dériver du site sans que le banc le dise.
+function source(src, nom) {
+  const i = src.indexOf('const ' + nom + ' = ');
+  if (i < 0) throw new Error(nom + ' introuvable');
+  let j = i + ('const ' + nom + ' = ').length, d = 0, e = j, chaine = null, rx = false;
+  for (; e < src.length; e++) {
+    const c = src[e];
+    if (chaine) { if (c === '\\') { e++; continue; } if (c === chaine) chaine = null; continue; }
+    if (rx) { if (c === '\\') { e++; continue; } if (c === '/') rx = false; continue; }
+    if (c === "'" || c === '"' || c === '`') { chaine = c; continue; }
+    if (c === '/' && src[e + 1] === '*') { e = src.indexOf('*/', e + 2) + 1; continue; }
+    if (c === '/' && src[e + 1] === '/') { e = src.indexOf('\n', e); continue; }
+    if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--;
+    else if (c === ';' && d === 0) break;
+  }
+  return src.slice(j, e);
+}
+{
+  const IT = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'imagetools.js'), 'utf8');
+  const PONT = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'pont.js'), 'utf8');
+  cles.SRC = {
+    zoneTissu: source(IT, 'zoneTissu'),
+    gpLab: source(PONT, '_gpLab'), gpRgb: source(PONT, '_gpRgb'), gpMoyenneLab: source(PONT, '_gpMoyenneLab'),
+    gpAccorderCouleur: source(PONT, '_gpAccorderCouleur'),
+    grosPlanConsigne: expression(PONT, 'GROS_PLAN_CONSIGNE'),
+  };
+}
 const texte = JSON.stringify(cles, null, 1) + '\n';
 if (process.argv.includes('--verifier')) {
   const actuel = fs.existsSync(SORTIE) ? fs.readFileSync(SORTIE, 'utf8') : '';

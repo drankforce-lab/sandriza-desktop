@@ -3,6 +3,7 @@
    Chacune passe par le relais fal (fal.js) : payantes, prix annoncé contrôlé au relais. Au banc, le relais est simulé. */
 const { non } = require('../outils');
 const { falAppel } = require('../fal');
+const PE = require('../produits-ecriture');
 const CLES = require('../cles.json');
 const droitPhotos = async (ctx) => (await ctx.droit('products:edit')) || (await ctx.droit('inventory:edit')) || (await ctx.droit('inventory:add'));
 
@@ -10,7 +11,26 @@ const droitPhotos = async (ctx) => (await ctx.droit('products:edit')) || (await 
 // réapplique sur la transparente déjà calculée.
 const DET = { src: null, transparente: null };
 
+/* pont.js _imageChargee, la partie hors canevas : une adresse https est relue dans R2 (fetchObjectDataUrl, avec son
+   cache de séance) ; il faut ensuite une donnée image — la page d'images la décode. */
+async function imageDonnee(ctx, src) {
+  let d = String(src || '');
+  if (/^https:\/\//i.test(d)) d = await PE.relireObjet(ctx, d);
+  if (!/^data:image\//i.test(d)) throw Object.assign(new Error('photo_format'), { motif: 'photo_format' });
+  return d;
+}
+
 module.exports = {
+  // pont.js produitGrosPlanZone : la zone de tissu proposée pour le gros plan (aucun appel payant).
+  'produit:grosPlanZone': async (ctx, image) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await droitPhotos(ctx))) return non('droit');
+    let d;
+    try { d = await imageDonnee(ctx, image); } catch (e) { return non(e.motif || 'photo_illisible'); }
+    const r = await ctx.images.zoneTissu(d);
+    if (!r || r.motif) return non((r && r.motif) || 'photo_illisible');
+    return { ok: true, zone: r.zone, source: r.source, apercu: r.apercu, detouree: r.detouree };
+  },
   // pont.js produitDetourer : retrait LOCAL du fond (fonds unis seulement, mesuré), puis le décor choisi.
   'produit:detourer': async (ctx, image, fondCle) => {
     if (!(await ctx.session())) return non('session');
