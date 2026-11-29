@@ -4,7 +4,51 @@ const SESSION = { token: 'jeton-banc', staffId: 's1', expiresAt: 9999999999999 }
 const STAFF = { id: 's1', firstName: 'Bobby', lastName: 'Banc', email: 'banc@exemple.ca' };
 const T = (op, json, status) => ({ fichier: 'turso-proxy.php', op, json, status });
 
+// Une base de magasin : des produits (stock à nettoyer : objets, chaînes), des catégories, des modèles, des retours.
+const P1 = { id: 'prod_001', sku: 'MAN-000001', name: 'Chandail Kamouraska', category: 'manteaux', price: 75, sizes: ['L', 'XL'], colors: ['camel'],
+  stock: { 'L-camel': 5, 'XL-camel': { qty: '3' }, 'M-camel': '2', 'S-camel': null }, ajustement: 'petit' };
+const P2 = { id: 'prod_002', sku: 'ROB-000003', name: 'Robe cintrée', category: 'robes', price: 129.95, sizes: ['36', '38', '40'], colors: ['noir'] };
+const P3 = { id: 'prod_003', sku: 'MAN-000004', name: 'Manteau', category: 'manteaux', price: 200, sizes: ['M'] };
+const CATS = [{ id: 'ic_manteaux', catKey: 'manteaux', code: 'MAN' }, { id: 'ic_robes', catKey: 'robes', code: 'ROB' }, { id: 'ic_x', catKey: 'vestes', code: 'VES' }];
+const RETOURS = [
+  { reason: 'Taille incorrecte', items: [{ productId: 'prod_001', size: 'L' }], exchange: { size: 'XL' } },
+  { reason: 'Wrong size', items: [{ productId: 'prod_001', size: 'XL' }], exchange: { productId: 'prod_001', size: 'L' } },
+  { reason: 'taille incorrecte', items: [{ productId: 'prod_001', size: 'L' }], description: 'Beaucoup trop serré aux épaules' },
+  { reason: 'Taille incorrecte', items: [{ productId: 'prod_001', size: 'L' }], description: 'too tight' },
+  { reason: 'Défaut', items: [{ productId: 'prod_001', size: 'L' }], description: 'trop petit' },
+  { reason: 'Taille incorrecte', items: [{ productId: 'prod_002', size: '38' }], exchange: { size: '40' } },
+  { reason: 'Taille incorrecte', items: [{ productId: 'prod_001' }], description: 'pas à mon goût' },
+  null,
+];
+const BASE = { elg_products: [P1, P2, P3], elg_inv_cats: CATS, elg_return_requests: RETOURS, elg_return_address: { ajustementSeuil: '2', windowDays: 31 },
+  elg_model_photos: [{ id: 'm1', name: 'Sophia', image: 'https://img/m1.jpg' }, { id: 'm2' }], elg_fal_key: 'fal-xxx' };
+
 module.exports = [
+  // produit:lire
+  { nom: 'sans session', op: 'produit:lire', args: ['prod_001'], session: null, staff: null, base: BASE, serveur: [] },
+  { nom: 'sans droit', op: 'produit:lire', args: ['prod_001'], session: SESSION, staff: STAFF, droits: ['orders'], base: BASE, serveur: [] },
+  { nom: 'par inventory seulement, stock nettoyé', op: 'produit:lire', args: ['prod_001'], session: SESSION, staff: STAFF, droits: ['inventory'], base: BASE, serveur: [] },
+  { nom: 'id vide : fiche neuve', op: 'produit:lire', args: [''], session: SESSION, staff: STAFF, base: BASE, serveur: [] },
+  { nom: 'introuvable', op: 'produit:lire', args: ['prod_999'], session: SESSION, staff: STAFF, base: BASE, serveur: [] },
+  { nom: 'id numérique', op: 'produit:lire', args: [2], session: SESSION, staff: STAFF, base: { elg_products: [{ id: '2', name: 'x' }] }, serveur: [] },
+  { nom: 'magasin vide', op: 'produit:lire', args: ['prod_001'], session: SESSION, staff: STAFF, base: {}, serveur: [] },
+  // produit:sku
+  { nom: 'prochain numéro libre (trou)', op: 'produit:sku', args: ['manteaux'], session: SESSION, staff: STAFF, base: BASE, serveur: [] },
+  { nom: 'catégorie sans code', op: 'produit:sku', args: ['chaussures'], session: SESSION, staff: STAFF, base: BASE, serveur: [] },
+  { nom: 'catégories absentes : les défauts sont posés', op: 'produit:sku', args: ['robes'], session: SESSION, staff: STAFF, base: { elg_products: [P2] }, observer: ['elg_inv_cats'], serveur: [] },
+  { nom: 'catégorie vide', op: 'produit:sku', args: [null], session: SESSION, staff: STAFF, base: BASE, serveur: [] },
+  { nom: 'sans droit', op: 'produit:sku', args: ['robes'], session: SESSION, staff: STAFF, droits: [], base: BASE, serveur: [] },
+  // produit:modeles
+  { nom: 'modèles et clé', op: 'produit:modeles', session: SESSION, staff: STAFF, base: BASE, serveur: [] },
+  { nom: 'rien de configuré', op: 'produit:modeles', session: SESSION, staff: STAFF, droits: ['inventory:add'], base: {}, serveur: [] },
+  { nom: 'liste illisible', op: 'produit:modeles', session: SESSION, staff: STAFF, base: { elg_model_photos: '{pas du json' }, serveur: [] },
+  { nom: 'sans droit', op: 'produit:modeles', session: SESSION, staff: STAFF, droits: ['products'], base: BASE, serveur: [] },
+  // produit:ajustement
+  { nom: 'retours dans les deux sens (seuil 2)', op: 'produit:ajustement', args: ['prod_001'], session: SESSION, staff: STAFF, base: BASE, serveur: [] },
+  { nom: 'tailles numériques', op: 'produit:ajustement', args: ['prod_002'], session: SESSION, staff: STAFF, base: BASE, serveur: [] },
+  { nom: 'produit introuvable', op: 'produit:ajustement', args: ['prod_404'], session: SESSION, staff: STAFF, base: BASE, serveur: [] },
+  { nom: 'sans retours ni politique', op: 'produit:ajustement', args: ['prod_003'], session: SESSION, staff: STAFF, base: { elg_products: [P3] }, serveur: [] },
+  { nom: 'politique illisible', op: 'produit:ajustement', args: ['prod_001'], session: SESSION, staff: STAFF, base: Object.assign({}, BASE, { elg_return_address: '{oups' }), serveur: [] },
   // produit:nip
   { nom: 'sans session', op: 'produit:nip', args: ['1234'], session: null, staff: null, serveur: [] },
   { nom: 'NIP valide', op: 'produit:nip', args: ['1234'], session: SESSION, staff: STAFF, serveur: [T('fee_pin_check', { ok: true, valide: true, exige: true, restant: 5 })] },

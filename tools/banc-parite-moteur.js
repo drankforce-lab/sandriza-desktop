@@ -33,6 +33,8 @@ for (const f of fs.readdirSync(DOS).filter((x) => x.endsWith('.js')).sort()) {
   for (const s of require(path.join(DOS, f))) SCEN.push(Object.assign({ domaine: f.replace(/\.js$/, '') }, s));
 }
 const couvertes = new Set(SCEN.map((s) => s.op));
+// Les clés du magasin observées après une opération : celles de la base du scénario, plus celles qu'il désigne.
+const observes = (s) => [...new Set(Object.keys(s.base || {}).concat(s.observer || []))].sort();
 // Ce que la page écrit pour SA synchronisation (pas des données) : le magasin du moteur n'en a pas besoin.
 const IGNORE_MIROIR = ['elg_users_seen', 'elg_orders_seen', 'elg_sync_log', 'elg_last_sync', 'elg_bg_sync'];
 const sansPreuve = choisis.length ? [] : MOTEUR.liste().filter((op) => !couvertes.has(op));
@@ -60,9 +62,11 @@ async function cotéNatif(s) {
     acteur: async () => { const p = s.staff; if (!p) return ''; return (((p.firstName || '') + ' ' + (p.lastName || '')).trim()) || p.email || ''; } });
   const ctx = {
     session: async () => s.session || null,
-    droit: async (perm) => s.droits === true || (Array.isArray(s.droits) && s.droits.includes(perm)),
+    droit: async (perm) => s.droits === undefined || s.droits === true || (Array.isArray(s.droits) && s.droits.includes(perm)),
     turso: srv.turso, post: srv.post, siteRafraichir: async () => {},
+    magasin: new Magasin(), etat: {},
   };
+  Object.entries(s.base || {}).forEach(([k, v]) => ctx.magasin.set(k, typeof v === 'string' ? v : JSON.stringify(v)));
   if (s.charge) {
     const mg = new Magasin(); let erreur = null;
     try { await mg.charger(ctx); } catch (e) { erreur = String(e && e.message || e); }
@@ -70,7 +74,8 @@ async function cotéNatif(s) {
     return { resultat: erreur ? { erreur } : contenu, journal };
   }
   const resultat = await MOTEUR.executer(s.op, s.args || [], ctx);
-  return { resultat, journal };
+  const apres = {}; observes(s).forEach((k) => { apres[k] = ctx.magasin.get(k); });
+  return { resultat, journal, apres };
 }
 
 // ── l'ANCIEN moteur : un Chrome, le site servi en local, fetch remplacé ──
@@ -122,16 +127,35 @@ async function main() {
     ws.addEventListener('message', (m) => { const d = JSON.parse(m.data); if (d.id && A[d.id]) { A[d.id](d); delete A[d.id]; } });
     const cdp = (method, params = {}) => new Promise((r) => { const i = ++n; A[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
     await cdp('Page.enable'); await cdp('Page.addScriptToEvaluateOnNewDocument', { source: STUB });
+    // Le banc n'a besoin que des SCRIPTS : images, vidéos, polices et feuilles externes bloquées (chaque page neuve en est allégée).
+    await cdp('Network.enable');
+    await cdp('Network.setBlockedURLs', { urls: ['*.webp', '*.jpg', '*.jpeg', '*.png', '*.gif', '*.svg', '*.mp4', '*.webm', '*.woff', '*.woff2', '*.ttf', '*fonts.googleapis.com*', '*fonts.gstatic.com*', '*.ico'] });
     const ouvrir = async () => {
       await cdp('Page.navigate', { url: 'http://127.0.0.1:' + srv.address().port + '/index.html' });
-      for (let i = 0; i < 60; i++) { await att(300); const r = await cdp('Runtime.evaluate', { expression: '!!(window.SzPont&&window.Staff)', returnByValue: true }); if (r.result && r.result.result && r.result.result.value) break; }
+      for (let i = 0; i < 300; i++) { await att(60); const r = await cdp('Runtime.evaluate', { expression: '!!(window.SzPont&&window.Staff&&window.TursoDB&&window.DB)', returnByValue: true }); if (r.result && r.result.result && r.result.result.value) break; }
     };
     await ouvrir();
     for (const s of SCEN) {
       // Un chargement part d'une page NEUVE : le site ne charge ses données privées qu'une fois par séance.
+      /* Un CHARGEMENT part d'une page neuve (le site ne charge ses données privées qu'une fois par séance). Les autres
+         scénarios partent d'un stockage VIDÉ EN ENTIER (Storage.clear) puis semé : mesuré le 2026-11-29, l'effacement clé
+         par clé laissait elg_model_photos d'un scénario au suivant — un banc qui se laisse contaminer ne prouve rien.
+         Recharger la page à chaque scénario isolait aussi, mais à 20 s la page (7 min 30 pour 52 scénarios). */
       if (s.charge) await ouvrir();
       const expr = `(async () => {
-        const S = ${JSON.stringify({ session: s.session || null, staff: s.staff || null, droits: s.droits === undefined ? true : s.droits, serveur: s.serveur || [], op: s.op, args: s.args || [], charge: !!s.charge })};
+        const S = ${JSON.stringify({ session: s.session || null, staff: s.staff || null, droits: s.droits === undefined ? true : s.droits, serveur: s.serveur || [], op: s.op, args: s.args || [], charge: !!s.charge, base: s.base || {}, observes: observes(s) })};
+        if (!S.charge) {
+          /* ⚠ PAR LA VOIE BRUTE (Storage.prototype) : le site INTERCEPTE localStorage.setItem/removeItem pour pousser au
+             serveur les clés synchronisées (elg_model_photos…). Semer par là déclenchait une synchronisation différée
+             qui reposait la clé dans le scénario SUIVANT. */
+          const brut = { set: Storage.prototype.setItem, del: Storage.prototype.removeItem };
+          const sess = localStorage.getItem('elg_staff_session');
+          Storage.prototype.clear.call(localStorage);
+          if (sess != null) brut.set.call(localStorage, 'elg_staff_session', sess);
+          Object.entries(S.base).forEach(([k, v]) => brut.set.call(localStorage, k, typeof v === 'string' ? v : JSON.stringify(v)));
+          try { if (DB.resetHotCache) DB.resetHotCache(); } catch (e) {}
+          try { if (DB.produitsPrivesPoser) DB.produitsPrivesPoser([]); } catch (e) {}
+        }
         window.__PARITE = { serveur: S.serveur, journal: [] };
         try { if (S.session) localStorage.setItem('elg_staff_session', JSON.stringify(S.session)); else localStorage.removeItem('elg_staff_session'); } catch (e) {}
         try { sessionStorage.removeItem('elg_staff_pending_token'); localStorage.removeItem('elg_session'); } catch (e) {}
@@ -151,7 +175,8 @@ async function main() {
         } else {
           try { resultat = await SzPont.executer(S.op, ...S.args); } catch (e) { resultat = { exception: String(e && e.message || e) }; }
         }
-        return JSON.stringify({ resultat, journal: window.__PARITE.journal });
+        const apres = {}; if (!S.charge) S.observes.forEach((k) => { apres[k] = localStorage.getItem(k); });
+        return JSON.stringify(S.charge ? { resultat, journal: window.__PARITE.journal } : { resultat, journal: window.__PARITE.journal, apres });
       })()`;
       const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true, timeout: 60000 });
       const ancien = JSON.parse((r.result && r.result.result && r.result.result.value) || '{"resultat":{"exception":"page"},"journal":[]}');

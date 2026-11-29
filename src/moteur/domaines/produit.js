@@ -2,8 +2,98 @@
 /* ══ DOMAINE PRODUIT (étape 1) ══ Porté de assets/js/pont.js, opération par opération — mêmes contrôles, mêmes motifs,
    mêmes appels au serveur (prouvé par tools/parite/produit.js). */
 const { non } = require('../outils');
+const D = require('../donnees');
+
+// pont.js _ajustementCalcul (+ _AJ_ORDRE) : le sens des retours « taille incorrecte » d'un produit.
+const AJ_ORDRE = ['XXXS', 'XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4XL'];
+function ajustementCalcul(produit, demandes, seuil) {
+  const pid = String((produit && produit.id) || '');
+  const tailles = ((produit && produit.sizes) || []).map((x) => String(x).trim().toUpperCase());
+  const rang = (t) => {
+    const u = String(t || '').trim().toUpperCase();
+    if (!u) return null;
+    const i = tailles.indexOf(u);
+    if (i >= 0 && tailles.length > 1) return i;
+    const j = AJ_ORDRE.indexOf(u);
+    if (j >= 0) return j;
+    const n = parseFloat(u.replace(',', '.'));
+    return isFinite(n) ? n : null;
+  };
+  const sansAccents = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const motifTaille = (m) => ['taille incorrecte', 'wrong size'].includes(sansAccents(m).trim());
+  const RE_PETIT = /\btrop (petit|petite|serre|serree|etroit|etroite|court|courte|juste)\b|\btoo (small|tight|short)\b|\bruns small\b/;
+  const RE_GRAND = /\btrop (grand|grande|large|ample|long|longue)\b|\btoo (big|large|loose|long)\b|\bruns (big|large)\b/;
+  let total = 0, petit = 0, grand = 0;
+  (Array.isArray(demandes) ? demandes : []).forEach((r) => {
+    if (!r || !motifTaille(r.reason)) return;
+    const art = (r.items || []).find((it) => it && String(it.productId) === pid);
+    if (!art) return;
+    total++;
+    let sens = null;
+    const x = r.exchange;
+    if (x && String(x.productId || pid) === pid && x.size && art.size) {
+      const a = rang(art.size), b = rang(x.size);
+      if (a != null && b != null && a !== b) sens = b > a ? 'petit' : 'grand';
+    }
+    if (!sens) {
+      const c = sansAccents(r.description);
+      const p1 = RE_PETIT.test(c), g1 = RE_GRAND.test(c);
+      if (p1 !== g1) sens = p1 ? 'petit' : 'grand';
+    }
+    if (sens === 'petit') petit++; else if (sens === 'grand') grand++;
+  });
+  const s = Math.max(1, parseInt(seuil, 10) || 3);
+  const fort = Math.max(petit, grand);
+  const suggestion = (total >= s && fort > 0 && petit !== grand && fort / total >= 0.6) ? (petit > grand ? 'petit' : 'grand') : null;
+  return { total, petit, grand, seuil: s, suggestion };
+}
+const droitProduits = async (ctx) => (await ctx.droit('products')) || (await ctx.droit('inventory'));
 
 module.exports = {
+  // pont.js produitLire. La référence de la fiche (détection d'un conflit à l'enregistrement) est gardée par le moteur.
+  'produit:lire': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await droitProduits(ctx))) return non('droit');
+    if (!id) return { ok: true, fiche: null };
+    let p = null;
+    try { p = D.produit(ctx.magasin, String(id)) || null; } catch (e) { p = null; }
+    if (!p) return non('introuvable');
+    try { ctx.etat.basesProduits = ctx.etat.basesProduits || {}; ctx.etat.basesProduits[String(p.id)] = JSON.parse(JSON.stringify(p)); ctx.etat.ouvertLe = ctx.etat.ouvertLe || {}; ctx.etat.ouvertLe[String(p.id)] = Date.now(); } catch (e) {}
+    return { ok: true, fiche: p };
+  },
+
+  // pont.js produitSku : « null » n'est pas une erreur, il dit qu'aucun code n'est configuré pour la catégorie.
+  'produit:sku': async (ctx, categorie) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await droitProduits(ctx))) return non('droit');
+    let code = null;
+    try { code = D.prochainSku(ctx.magasin, String(categorie || '')); } catch (e) { code = null; }
+    return { ok: true, sku: code || '', configure: !!code };
+  },
+
+  // pont.js produitModeles
+  'produit:modeles': async (ctx) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('products:edit')) && !(await ctx.droit('inventory:edit')) && !(await ctx.droit('inventory:add'))) return non('droit');
+    let modeles = [];
+    try { modeles = JSON.parse(ctx.magasin.get('elg_model_photos') || '[]'); } catch (e) { modeles = []; }
+    return { ok: true, cleConfiguree: !!ctx.magasin.get('elg_fal_key'), modeles: modeles.map((m) => ({ id: m.id, nom: m.name || '', image: m.image || '' })) };
+  },
+
+  // pont.js produitAjustement : proposer « taille petit / grand » d'après les retours (la liste privée reste ici).
+  'produit:ajustement': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await droitProduits(ctx))) return non('droit');
+    let p = null;
+    try { p = id ? (D.produit(ctx.magasin, String(id)) || null) : null; } catch (e) { p = null; }
+    if (!p) return { ok: true, total: 0, petit: 0, grand: 0, seuil: 3, suggestion: null, actuel: '' };
+    let demandes = [];
+    try { demandes = JSON.parse(ctx.magasin.get('elg_return_requests') || '[]') || []; } catch (e) { demandes = []; }
+    let seuil = 3;
+    try { seuil = D.politiqueRetours(ctx.magasin).ajustementSeuil || 3; } catch (e) { seuil = 3; }
+    return Object.assign({ ok: true, actuel: p.ajustement || '' }, ajustementCalcul(p, demandes, seuil));
+  },
+
   // pont.js produitNip : le NIP des frais. On REFUSE quand on ne sait pas (une panne ne doit pas valoir « valide »).
   'produit:nip': async (ctx, saisi) => {
     if (!(await ctx.session())) return non('session');
