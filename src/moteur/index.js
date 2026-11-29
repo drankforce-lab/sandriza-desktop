@@ -39,11 +39,24 @@ const a = (nom) => typeof OPS[nom] === 'function';
 const actif = (nom) => a(nom) && BASCULE.has(String(nom)) && !_retour.has(String(nom));
 const liste = () => Object.keys(OPS).sort();
 
+/* SzPont.executer, à l'identique : une opération d'ÉCRITURE ouvre son journal ; son « ok » ne sort que si toutes ses
+   écritures ont été prises par le serveur (ecritures.js). Une exception rend « erreur », comme la page. */
+const ECR = require('./ecritures');
 async function executer(nom, args, ctx) {
   const f = OPS[nom];
   if (!f) return non('operation_inconnue');
-  try { return await f(ctx, ...(Array.isArray(args) ? args : [])); }
-  catch (e) { return non('erreur', { detail: String((e && e.message) || e).slice(0, 300) }); }
+  const garder = ECR.garderVerdict(nom);
+  const journal = [];
+  const c = Object.assign(Object.create(ctx), { journalEcritures: journal });
+  let r;
+  try { r = await f(c, ...(Array.isArray(args) ? args : [])); }
+  catch (e) { return non('erreur'); }
+  if (garder && r && r.ok === true) {
+    let v = { ok: true, refus: '' };
+    try { v = await ECR.verdicts(journal); } catch (e) { v = { ok: false, refus: '' }; }
+    if (!v.ok) return { ok: false, motif: 'echec', detail: v.refus || 'le serveur a refusé ou n’a pas confirmé l’enregistrement — vérifiez avant de recommencer' };
+  }
+  return r;
 }
 
 // Les domaines migrés (un fichier par domaine, dans l'ordre du plan).

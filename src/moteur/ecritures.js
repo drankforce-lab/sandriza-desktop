@@ -1,0 +1,84 @@
+'use strict';
+/* ══ LES ÉCRITURES FIABLES DU MOTEUR (portées de assets/js/data.js et de SzPont.executer, pont.js) ══════════════════
+   Mise au jour par le banc de parité le 2026-11-29 : écrire le brouillon d'une fiche POUSSE la clé au serveur
+   (elg_pf_draft ↔ pf_draft), et l'opération ÉCHOUE si le serveur ne confirme pas. Trois mécanismes du site, ici à l'identique :
+     1. l'appel fiable (_reliableCall0) : un second essai 0,9 s après une panne passagère — jamais après un refus de
+        droit, un verrou, un refus nommé ou un 413 lisible ;
+     2. le VERDICT de chaque écriture (_reliableCall / _jvNoter) : vrai, le texte lisible d'un refus, ou faux — noté dans
+        le journal de l'opération en cours (ctx.journalEcritures) ;
+     3. l'opération qui attend ses verdicts (SzPont.executer + _OP_VERDICT/_OP_LECTURE/_OP_EFFET) : un « ok » ne sort
+        que si TOUTES ses écritures ont été prises par le serveur.
+   Et la clé SYNCHRONISÉE du magasin (le remplacement de localStorage.setItem) : écrite, puis poussée par set_config,
+   sauf les clés que le serveur tient entrée par entrée (SANS_BLOC) ; un refus de DROIT remet la valeur d'avant. */
+const CLES = require('./cles.json');
+
+const msg = (e) => String((e && e.message) || e);
+const estDroit = (e) => /droit_insuffisant|lecture_seule|forbidden|gc_par_serveur|argent_par_entree/.test(msg(e));
+const estVerrou = (e) => msg(e).indexOf('record_locked') >= 0;
+const estRefus = (e) => {
+  const m = msg(e);
+  return m.indexOf('last_superadmin') >= 0 || m.indexOf('password_reused') >= 0 || m.indexOf('staff_droit') >= 0
+    || m.indexOf('photos_nip_') >= 0
+    || m === 'numero_pris' || m === 'id_existe' || m === 'sku_pris'
+    || m === 'cabine_requise'
+    || m === 'modele_modifie' || m === 'modele_absent';
+};
+// data.js refusLisible — les textes du site, mot pour mot.
+const refusLisible = (e) => {
+  const d = (e && e.data) || {}, code = d.error || String((e && e.message) || '');
+  if (code === 'plafond_atteint') return d.message || ('La liste « ' + (d.cle || '?') + ' » est pleine (' + (d.plafond || '?') + ' entrées) : rien n’a été ajouté ni effacé. Faites le ménage des anciennes entrées, puis recommencez.');
+  if (code === 'conflit') return 'Un collègue modifiait la même liste au même moment : votre changement n’a pas été enregistré. Recommencez.';
+  if (code === 'numero_pris') return 'Ce numéro venait d’être attribué ailleurs : rien n’a été écrasé. Recommencez.';
+  if (code === 'id_existe') return 'Cet identifiant existe déjà : la fiche existante n’a pas été remplacée.';
+  if (code === 'cabine_requise') return d.motif === 'essayages_manquants'
+    ? 'La cabine d’essayage de cet article n’est pas prête : préparez-la dans la fiche (étape Photos), puis enregistrez. Rien n’a été enregistré.'
+    : 'La cabine d’essayage est obligatoire pour cet article : la face et le dos doivent être des photos « sans mannequin » faites au Studio. Rien n’a été enregistré.';
+  if (code === 'sku_pris') return 'Le SKU ' + (d.sku || '') + ' est déjà porté par un autre article' + (d.libre ? ' (premier libre : ' + d.libre + ')' : '') + ' : rien n’a été enregistré.';
+  return '';
+};
+const JV_HORS = new Set(['sync_seq', 'product_history']);
+const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+async function fiable0(ctx, op, params) {
+  try { return await ctx.turso(op, params); }
+  catch (e1) {
+    if (estDroit(e1)) { if (ctx.avis) ctx.avis('droit', op); throw e1; }
+    if (estVerrou(e1) || estRefus(e1)) throw e1;
+    if (e1 && e1.status === 413 && refusLisible(e1)) throw e1;
+    await attendre(900);
+    return await ctx.turso(op, params);
+  }
+}
+/** data.js _reliableCall : l'écriture, et son verdict noté au journal de l'opération en cours. */
+function fiable(ctx, op, params) {
+  const p = fiable0(ctx, op, params);
+  if (!JV_HORS.has(op) && Array.isArray(ctx.journalEcritures)) ctx.journalEcritures.push(p.then(() => true, (e) => refusLisible(e) || false));
+  return p;
+}
+
+// La clé du magasin → la clé du serveur (l'inverse de _CFG_MAP), comme _lsToTurso.
+const LS_VERS_SERVEUR = {};
+Object.entries(CLES.CFG_MAP).forEach(([tk, lsk]) => { LS_VERS_SERVEUR[lsk] = tk; });
+const SANS_BLOC = new Set(CLES.SANS_BLOC);
+
+/** Le remplacement de localStorage.setItem (data.js) : écrire, puis pousser la clé synchronisée. */
+function ecrireCle(ctx, cle, valeur) {
+  const tk = LS_VERS_SERVEUR[cle];
+  const avant = tk ? ctx.magasin.get(cle) : null;
+  ctx.magasin.set(cle, valeur);
+  if (!tk || SANS_BLOC.has(tk)) return;
+  fiable(ctx, 'set_config', { key: tk, value: valeur }).catch((e) => {
+    if (/droit_insuffisant|lecture_seule|forbidden/.test(msg(e))) { if (avant === null) ctx.magasin.del(cle); else ctx.magasin.set(cle, avant); }
+  });
+}
+
+// SzPont.executer : quelles opérations attendent le verdict de leurs écritures.
+const OP_LECTURE = new RegExp(CLES.OP_LECTURE), OP_EFFET = new RegExp(CLES.OP_EFFET), OP_VERDICT = new Set(CLES.OP_VERDICT);
+const garderVerdict = (nom) => OP_VERDICT.has(nom) || (!OP_LECTURE.test(nom) && !OP_EFFET.test(nom));
+async function verdicts(ps) {
+  if (!ps.length) return { ok: true, refus: '' };
+  const rs = await Promise.all(ps.map((p) => Promise.resolve(p).catch(() => false)));
+  return { ok: rs.every((v) => v === true), refus: rs.find((v) => typeof v === 'string' && v) || '' };
+}
+
+module.exports = { fiable, ecrireCle, refusLisible, estDroit, estVerrou, estRefus, garderVerdict, verdicts, LS_VERS_SERVEUR };

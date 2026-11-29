@@ -24,6 +24,32 @@ const BASE = { elg_products: [P1, P2, P3], elg_inv_cats: CATS, elg_return_reques
   elg_model_photos: [{ id: 'm1', name: 'Sophia', image: 'https://img/m1.jpg' }, { id: 'm2' }], elg_fal_key: 'fal-xxx' };
 
 module.exports = [
+  // produit:brouillon* (la clé de profil vient de la session : « app:<id> » ou « app:default »)
+  { nom: 'aucun brouillon', op: 'produit:brouillonLire', session: SESSION, staff: STAFF, base: {}, observer: ['elg_pf_draft'], serveur: [] },
+  { nom: 'brouillon récent', op: 'produit:brouillonLire', session: Object.assign({ id: 's1' }, SESSION), staff: STAFF,
+    base: { elg_pf_draft: { 'app:s1': { ts: Date.now() - 5 * 60000 - 20000, nom: 'Chandail' }, 'app:autre': { ts: 1 } } }, serveur: [] },
+  { nom: 'brouillon périmé : retiré', op: 'produit:brouillonLire', session: SESSION, staff: STAFF,
+    base: { elg_pf_draft: { 'app:default': { ts: Date.now() - 40 * 60000 }, 'app:s9': { ts: 2 } } }, serveur: [] },
+  { nom: 'brouillons illisibles', op: 'produit:brouillonLire', session: SESSION, staff: STAFF, base: { elg_pf_draft: 'pas du json' }, serveur: [] },
+  { nom: 'sans session', op: 'produit:brouillonLire', session: null, staff: null, base: {}, serveur: [] },
+  { nom: 'écrire', op: 'produit:brouillonEcrire', args: [{ ts: 1700000000000, nom: 'Robe', photos: ['data:image/png;base64,AAAA'] }], session: SESSION, staff: STAFF,
+    base: { elg_pf_draft: { 'app:autre': { ts: 3 } } }, serveur: [] },
+  { nom: 'écrire sans droit d’ajout', op: 'produit:brouillonEcrire', args: [{ ts: 1 }], session: SESSION, staff: STAFF, droits: ['products:edit'], base: {}, observer: ['elg_pf_draft'], serveur: [] },
+  { nom: 'écrire rien', op: 'produit:brouillonEcrire', args: ['texte'], session: SESSION, staff: STAFF, base: {}, observer: ['elg_pf_draft'], serveur: [] },
+  { nom: 'jeter', op: 'produit:brouillonJeter', session: Object.assign({ id: 's1' }, SESSION), staff: STAFF, base: { elg_pf_draft: { 'app:s1': { ts: 4 }, 'app:s2': { ts: 5 } } }, serveur: [] },
+  { nom: 'jeter sans brouillon', op: 'produit:brouillonJeter', session: SESSION, staff: STAFF, base: {}, observer: ['elg_pf_draft'], serveur: [] },
+  // produit:videoEtat / videoOublier
+  { nom: 'aucune vidéo', op: 'produit:videoEtat', args: ['p1'], session: SESSION, staff: STAFF, base: {}, serveur: [] },
+  { nom: 'vidéo prête', op: 'produit:videoEtat', args: ['p1'], session: SESSION, staff: STAFF,
+    base: { elg_videos_ia: { p1: { etat: 'prete', url: 'https://v/p1.mp4', depuis: 1700000000000 }, p2: { etat: 'en_cours', position: 0 } } }, serveur: [] },
+  { nom: 'vidéo en file (position 0)', op: 'produit:videoEtat', args: ['p2'], session: SESSION, staff: STAFF,
+    base: { elg_videos_ia: { p2: { etat: 'en_cours', position: 0, rapatriable: 1, erreur: '' } } }, serveur: [] },
+  { nom: 'sans droit', op: 'produit:videoEtat', args: ['p1'], session: SESSION, staff: STAFF, droits: ['products'], base: {}, serveur: [] },
+  { nom: 'oublier une vidéo prête', op: 'produit:videoOublier', args: ['p1'], session: SESSION, staff: STAFF,
+    base: { elg_videos_ia: { p1: { etat: 'prete' }, p2: { etat: 'en_cours' } } }, serveur: [] },
+  { nom: 'oublier une vidéo en cours : refusé', op: 'produit:videoOublier', args: ['p2'], session: SESSION, staff: STAFF,
+    base: { elg_videos_ia: { p2: { etat: 'en_cours' } } }, serveur: [] },
+  { nom: 'oublier sans rien', op: 'produit:videoOublier', args: [''], session: SESSION, staff: STAFF, base: {}, observer: ['elg_videos_ia'], serveur: [] },
   // produit:lire
   { nom: 'sans session', op: 'produit:lire', args: ['prod_001'], session: null, staff: null, base: BASE, serveur: [] },
   { nom: 'sans droit', op: 'produit:lire', args: ['prod_001'], session: SESSION, staff: STAFF, droits: ['orders'], base: BASE, serveur: [] },

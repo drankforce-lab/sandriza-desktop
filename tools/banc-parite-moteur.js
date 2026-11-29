@@ -50,11 +50,12 @@ function repondre(regles, fichier, corps, qa) {
 
 // ── le NOUVEAU moteur ──
 async function cotéNatif(s) {
-  const journal = [];
+  const journal = []; let pannes = 0;
   const transport = async (url, init) => {
     const ad = lireAdresse(url), corps = JSON.parse(init.body || '{}');
     journal.push({ fichier: ad.fichier, action: ad.action, corps });
     const rep = repondre(s.serveur, ad.fichier, corps, ad.action);
+    if (rep.status >= 500) pannes++;
     return { ok: rep.status >= 200 && rep.status < 300, status: rep.status, json: async () => JSON.parse(JSON.stringify(rep.json)) };
   };
   const srv = serveur.creer({ base: 'https://banc/', transport,
@@ -74,6 +75,8 @@ async function cotéNatif(s) {
     return { resultat: erreur ? { erreur } : contenu, journal };
   }
   const resultat = await MOTEUR.executer(s.op, s.args || [], ctx);
+  // Une panne rendue déclenche un NOUVEL ESSAI 0,9 s plus tard (data.js _reliableCall0) : on l'attend, des deux côtés.
+  if (pannes) await att(1300);
   const apres = {}; observes(s).forEach((k) => { apres[k] = ctx.magasin.get(k); });
   return { resultat, journal, apres };
 }
@@ -103,6 +106,7 @@ const STUB = `(function(){
     const act = corps.action != null ? corps.action : qa;
     const r = (P.serveur || []).find((x) => x.fichier === m[1] && (x.op == null || x.op === corps.op) && (x.action == null || x.action === act));
     const rep = r ? { status: r.status || 200, json: r.json } : { status: 500, json: { error: 'sans_regle' } };
+    if (rep.status >= 500) P.pannes = (P.pannes || 0) + 1;
     return new Response(JSON.stringify(rep.json), { status: rep.status, headers: { 'Content-Type': 'application/json' } });
   };
 })();`;
@@ -175,6 +179,7 @@ async function main() {
         } else {
           try { resultat = await SzPont.executer(S.op, ...S.args); } catch (e) { resultat = { exception: String(e && e.message || e) }; }
         }
+        if (window.__PARITE.pannes) await new Promise((ok) => setTimeout(ok, 1300));
         const apres = {}; if (!S.charge) S.observes.forEach((k) => { apres[k] = localStorage.getItem(k); });
         return JSON.stringify(S.charge ? { resultat, journal: window.__PARITE.journal } : { resultat, journal: window.__PARITE.journal, apres });
       })()`;

@@ -3,6 +3,7 @@
    mêmes appels au serveur (prouvé par tools/parite/produit.js). */
 const { non } = require('../outils');
 const D = require('../donnees');
+const ECR = require('../ecritures');
 
 // pont.js _ajustementCalcul (+ _AJ_ORDRE) : le sens des retours « taille incorrecte » d'un produit.
 const AJ_ORDRE = ['XXXS', 'XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4XL'];
@@ -49,7 +50,60 @@ function ajustementCalcul(produit, demandes, seuil) {
 }
 const droitProduits = async (ctx) => (await ctx.droit('products')) || (await ctx.droit('inventory'));
 
+// pont.js : le brouillon de l'assistant Produit (CLE_BROUILLON, BROUILLON_TTL, _brProfil/_brTout/_brPoser).
+const CLE_BROUILLON = 'elg_pf_draft';
+const BROUILLON_TTL = 15 * 60 * 1000;
+const brProfil = (s) => 'app:' + ((s && s.id) || 'default');
+const brTout = (mg) => { try { return JSON.parse(mg.get(CLE_BROUILLON) || '{}') || {}; } catch (e) { return {}; } };
+// L'écriture passe par ecrireCle : elg_pf_draft est une clé SYNCHRONISÉE (pf_draft), poussée au serveur comme sur le site.
+const brPoser = (ctx, tout) => { try { ECR.ecrireCle(ctx, CLE_BROUILLON, JSON.stringify(tout)); return true; } catch (e) { return false; } };
+// pont.js : les vidéos par l'IA (_VID_LS, _vidLire/_vidEcrire, _vidDroit, VIDEO_PRIX).
+const VID_LS = 'elg_videos_ia', VIDEO_PRIX = 0.42;
+const vidLire = (mg) => { try { const v = JSON.parse(mg.get(VID_LS) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; } };
+const vidEcrire = (ctx, v) => { try { ECR.ecrireCle(ctx, VID_LS, JSON.stringify(v)); } catch (e) {} };
+const vidDroit = async (ctx) => (!(await ctx.session()) ? non('session')
+  : (!(await ctx.droit('products:edit')) && !(await ctx.droit('inventory:edit')) && !(await ctx.droit('inventory:add'))) ? non('droit') : null);
+
 module.exports = {
+  // pont.js produitBrouillonLire / Ecrire / Jeter
+  'produit:brouillonLire': async (ctx) => {
+    const s = await ctx.session(); if (!s) return non('session');
+    const tout = brTout(ctx.magasin), cle = brProfil(s), d = tout[cle] || null;
+    if (!d) return { ok: true, brouillon: null };
+    const age = Date.now() - (d.ts || 0);
+    if (age > BROUILLON_TTL) { delete tout[cle]; brPoser(ctx, tout); return { ok: true, brouillon: null }; }
+    return { ok: true, brouillon: d, ilYaMin: Math.max(1, Math.round(age / 60000)) };
+  },
+  'produit:brouillonEcrire': async (ctx, brouillon) => {
+    const s = await ctx.session(); if (!s) return non('session');
+    if (!(await ctx.droit('products:add')) && !(await ctx.droit('inventory:add'))) return non('droit');
+    const d = (brouillon && typeof brouillon === 'object') ? brouillon : null;
+    if (!d) return non('echec');
+    const tout = brTout(ctx.magasin); tout[brProfil(s)] = d;
+    return brPoser(ctx, tout) ? { ok: true } : non('quota');
+  },
+  'produit:brouillonJeter': async (ctx) => {
+    const s = await ctx.session(); if (!s) return non('session');
+    const tout = brTout(ctx.magasin); delete tout[brProfil(s)]; brPoser(ctx, tout);
+    return { ok: true };
+  },
+
+  // pont.js produitVideoEtat / produitVideoOublier
+  'produit:videoEtat': async (ctx, produit) => {
+    const g = await vidDroit(ctx); if (g) return g;
+    const t = vidLire(ctx.magasin)[String(produit || '')];
+    if (!t) return { ok: true, etat: 'aucune', prix: VIDEO_PRIX };
+    return { ok: true, etat: t.etat, url: t.url || '', erreur: t.erreur || '', rapatriable: !!t.rapatriable, position: t.position == null ? null : t.position,
+      depuis: t.depuis || 0, prix: VIDEO_PRIX };
+  },
+  'produit:videoOublier': async (ctx, produit) => {
+    const g = await vidDroit(ctx); if (g) return g;
+    const v = vidLire(ctx.magasin), pid = String(produit || '');
+    if (v[pid] && v[pid].etat === 'en_cours') return non('deja_en_cours');
+    delete v[pid]; vidEcrire(ctx, v);
+    return { ok: true };
+  },
+
   // pont.js produitLire. La référence de la fiche (détection d'un conflit à l'enregistrement) est gardée par le moteur.
   'produit:lire': async (ctx, id) => {
     if (!(await ctx.session())) return non('session');

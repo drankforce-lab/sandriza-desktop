@@ -25,8 +25,33 @@ function objet(src, nom) {
   return vm.runInNewContext('(' + src.slice(j, e + 1) + ')');
 }
 
+// Une déclaration `const NOM = <expression>;` de premier niveau de bloc, évaluée dans un bac à sable (avec ses dépendances).
+function expression(src, nom, bac) {
+  const i = src.indexOf('const ' + nom + ' = ');
+  if (i < 0) throw new Error(nom + ' introuvable');
+  let j = i + ('const ' + nom + ' = ').length, d = 0, e = j, chaine = null, rx = false;
+  for (; e < src.length; e++) {
+    const c = src[e];
+    if (chaine) { if (c === '\\') { e++; continue; } if (c === chaine) chaine = null; continue; }
+    if (rx) { if (c === '\\') { e++; continue; } if (c === '/') rx = false; continue; }
+    if (c === "'" || c === '"' || c === '`') { chaine = c; continue; }
+    if (c === '/' && src[e + 1] === '*') { e = src.indexOf('*/', e + 2) + 1; continue; }
+    if (c === '/' && src[e + 1] === '/') { e = src.indexOf('\n', e); continue; }
+    if (c === '/' && e === j) { rx = true; continue; }
+    if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--;
+    else if (c === ';' && d === 0) break;
+  }
+  return vm.runInNewContext('(' + src.slice(j, e) + ')', Object.assign({ Set }, bac || {}));
+}
 const src = fs.readFileSync(DATA, 'utf8');
-const cles = { CFG_MAP: objet(src, '_CFG_MAP'), LOGO_RENOMMES: objet(src, '_LOGO_RENOMMES') };
+const PONT = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'pont.js'), 'utf8');
+const SERVER_OWNED = expression(src, '_SERVER_OWNED');
+const cles = { CFG_MAP: objet(src, '_CFG_MAP'), LOGO_RENOMMES: objet(src, '_LOGO_RENOMMES'),
+  // data.js : les clés que l'écriture locale ne pousse JAMAIS en bloc (le serveur les tient entrée par entrée)
+  SANS_BLOC: [...expression(src, '_SANS_BLOC', { _SERVER_OWNED: SERVER_OWNED })].sort(),
+  // pont.js : quelles opérations attendent le verdict du serveur sur leurs écritures (SzPont.executer)
+  OP_LECTURE: expression(PONT, '_OP_LECTURE').source, OP_EFFET: expression(PONT, '_OP_EFFET').source,
+  OP_VERDICT: [...expression(PONT, '_OP_VERDICT')].sort() };
 const texte = JSON.stringify(cles, null, 1) + '\n';
 if (process.argv.includes('--verifier')) {
   const actuel = fs.existsSync(SORTIE) ? fs.readFileSync(SORTIE, 'utf8') : '';
@@ -34,5 +59,5 @@ if (process.argv.includes('--verifier')) {
   console.log('✓ cles.json identique au site (' + Object.keys(cles.CFG_MAP).length + ' clés de configuration)');
 } else {
   fs.writeFileSync(SORTIE, texte);
-  console.log('cles.json écrit : ' + Object.keys(cles.CFG_MAP).length + ' clés de configuration, ' + Object.keys(cles.LOGO_RENOMMES).length + ' logos renommés');
+  console.log('cles.json écrit : ' + Object.keys(cles.CFG_MAP).length + ' clés de configuration, ' + Object.keys(cles.LOGO_RENOMMES).length + ' logos renommés, ' + cles.SANS_BLOC.length + ' clés sans bloc, ' + cles.OP_VERDICT.length + ' opérations à verdict nommées');
 }
