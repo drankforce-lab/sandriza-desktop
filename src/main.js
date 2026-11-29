@@ -5281,11 +5281,20 @@ let _opsSiteEnVol = 0;
 const MOTEUR = require('./moteur');
 let _ctxMoteur = null;
 const ctxMoteur = () => (_ctxMoteur || (_ctxMoteur = require('./moteur/contexte').creer({ siteWC, appUrl, BrowserWindow })));
+/* Les deux réglages du poste : « moteurRetour » (renvoyer des opérations à l'ancien moteur) et « moteurEssai » (en activer
+   d'autres, sur la boutique de TEST seulement — jamais en production). Le mot « produit » vaut tout le domaine. */
+function moteurReglages() {
+  try { MOTEUR.retour(reglages.get('moteurRetour') || []); } catch (e) {}
+  try {
+    const l = enTest() ? (reglages.get('moteurEssai') || []) : [];
+    MOTEUR.essai([].concat(...(Array.isArray(l) ? l : []).map((x) => (/^[a-z]+$/.test(String(x)) ? MOTEUR.liste().filter((o) => o.startsWith(x + ':')) : [String(x)]))));
+  } catch (e) { MOTEUR.essai([]); }
+}
 /* Une page du site (re)chargée, ce que le moteur prend en charge DOIT le lui dire avant qu'elle ne le refasse : la sonde
    des vidéos (deux sondes rapatrieraient deux fois une vidéo payée) — puis le moteur reprend la sienne. */
 async function moteurApresChargementSite() {
   try {
-    MOTEUR.retour(reglages.get('moteurRetour') || []);
+    moteurReglages();
     if (!MOTEUR.actif('produit:videoLancer')) return;
     const wc = siteWC(); if (!wc) return;
     await wc.executeJavaScript('window.szMoteurNatif=Object.assign(window.szMoteurNatif||{},{videos:true});true', true).catch(() => {});
@@ -5296,7 +5305,7 @@ async function moteurApresChargementSite() {
 async function executerOpSite0(nom, args, emetteur) {
   _opsSiteEnVol++;
   try {
-    try { MOTEUR.retour(reglages.get('moteurRetour') || []); } catch (e) {}
+    moteurReglages();
     if (MOTEUR.actif(nom)) {
       // un contexte NEUF par opération (le stockage de la page lu d'un coup), refermé après : ses écritures y sont reposées
       const ctx = await ctxMoteur().ouvrir();

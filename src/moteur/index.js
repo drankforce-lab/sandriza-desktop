@@ -36,7 +36,12 @@ function retour(liste) { _retour = new Set((Array.isArray(liste) ? liste : []).m
    le chargement natif de ce magasin porté et prouvé à son tour : migrer n'est pas basculer. */
 const BASCULE = require('./bascule');
 const a = (nom) => typeof OPS[nom] === 'function';
-const actif = (nom) => a(nom) && BASCULE.has(String(nom)) && !_retour.has(String(nom));
+/* L'ESSAI SUR LA BOUTIQUE DE TEST (étape 3 de la méthode) : des opérations migrées, actives sur CE poste seulement, et
+   seulement quand l'application est sur la boutique de test (main.js ne passe la liste qu'en environnement « test »).
+   Rien de livré : la production garde bascule.js. */
+let _essai = new Set();
+function essai(liste) { _essai = new Set((Array.isArray(liste) ? liste : []).map(String)); }
+const actif = (nom) => a(nom) && (BASCULE.has(String(nom)) || _essai.has(String(nom))) && !_retour.has(String(nom));
 const liste = () => Object.keys(OPS).sort();
 
 /* SzPont.executer, à l'identique : une opération d'ÉCRITURE ouvre son journal ; son « ok » ne sort que si toutes ses
@@ -66,4 +71,4 @@ enregistrer(require('./domaines/produit-enregistrer'));
 enregistrer(require('./domaines/produit-decrire'));
 enregistrer(require('./domaines/produit-photos'));
 
-module.exports = { enregistrer, retour, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };
+module.exports = { enregistrer, retour, essai, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };
