@@ -8,6 +8,49 @@ const F = require('../fibres');
 const CAB = require('../cabine');
 const CLES = require('../cles.json');
 const ENTRETIEN_CONNUS = new Set(CLES.ENTRETIEN.map((c) => c.cle));
+const PE = require('../produits-ecriture');
+const { histFmt } = require('../produits-format');
+
+// pont.js _coutsRattacher : les coûts engagés pendant la saisie (« brouillon:… ») et ceux des photos liées passent au produit.
+async function coutsRattacher(ctx, prodId, brouillon) {
+  try {
+    const p = D.produit(ctx.magasin, String(prodId));
+    let emp = [];
+    try { emp = (ctx.effets.photosLiees(p) || []).map((x) => x && x.empreinte).filter(Boolean); } catch (e) {}
+    const de = /^brouillon:[A-Za-z0-9_.-]{4,60}$/.test(String(brouillon || '')) ? [String(brouillon)] : [];
+    if (!de.length && !emp.length) return;
+    await ctx.post('fal-proxy.php?action=rattacher', { produit: String(prodId), de, photos: emp });
+  } catch (e) { /* au mieux : un coût non rattaché reste au journal */ }
+}
+
+// ── PHASE c) : après l'enregistrement (pont.js, fin de produitEnregistrer) ──
+async function apresEnregistrement(ctx, { modif, id, nom, d, verdict, impAvant }) {
+  let vId = '';
+  try {
+    const v = verdict;
+    if (v && v.ok && v.id) vId = String(v.id);
+    if (v && !v.ok && /^photos_nip_/.test(v.motif || '')) return { ok: false, motif: v.motif, restant: v.restant, minutes: v.minutes };
+    if (v && !v.ok) return { ok: false, motif: 'non_enregistre', detail: v.detail || v.motif || '' };
+  } catch (e) {}
+  try {
+    if (modif) {
+      const apres = D.produit(ctx.magasin, String(id));
+      if (!apres || apres.name !== nom) return non('non_enregistre');
+      await coutsRattacher(ctx, apres.id, d.brouillonCouts);
+    } else {
+      const dernier = vId ? D.produit(ctx.magasin, vId) : null;
+      if (!dernier || dernier.name !== nom) return non('non_enregistre');
+      await coutsRattacher(ctx, dernier.id, d.brouillonCouts);
+      if (impAvant) {
+        let fin = null;
+        try { fin = await ctx.effets.importFinaliser(String(d.importId), dernier.id, impAvant); } catch (e) { fin = null; }
+        return { ok: true, modifie: modif, id: dernier.id, import: fin || { ok: false, motif: 'echec' } };
+      }
+      return { ok: true, modifie: modif, id: dernier.id };
+    }
+  } catch (e) { return non('non_enregistre'); }
+  return { ok: true, modifie: modif };
+}
 
 async function produitEnregistrer(ctx, id, saisie) {
   if (!(await ctx.session())) return non('session');
@@ -201,12 +244,12 @@ async function produitEnregistrer(ctx, id, saisie) {
 
   // ── PHASE b) : la routine d'enregistrement (Admin._pfDoSave), qui rend son VERDICT ──
   let verdict = null;
-  try { verdict = await ctx.sauvegarderFiche(modif ? String(id) : null, fiche, Object.assign({ pont: true }, d.photosNip ? { photosNip: String(d.photosNip).slice(0, 12) } : {})); }
+  const sauver = ctx.sauvegarderFiche || ((i, f, o) => PE.sauvegarderFiche(ctx, i, f, o, histFmt));
+  try { verdict = await sauver(modif ? String(id) : null, fiche, Object.assign({ pont: true }, d.photosNip ? { photosNip: String(d.photosNip).slice(0, 12) } : {})); }
   catch (e) { return non('echec'); }
   finally { try { if (modif && ctx.verrous && ctx.verrous.arreterRenouvellement) ctx.verrous.arreterRenouvellement(); } catch (e) {} }
 
-  // ── PHASE c) : après l'enregistrement — à porter (verdict, coûts rattachés, import finalisé). ──
-  return ctx.apresEnregistrement(ctx, { modif, id, nom, d, verdict, impAvant });
+  return apresEnregistrement(ctx, { modif, id, nom, d, verdict, impAvant });
 }
 
 module.exports = { 'produit:enregistrer': produitEnregistrer };

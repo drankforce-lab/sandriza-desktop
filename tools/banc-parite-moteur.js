@@ -18,6 +18,10 @@ const fs = require('fs'), path = require('path'), http = require('http'), os = r
 const { spawn, execFileSync } = require('child_process');
 const MOTEUR = require('../src/moteur');
 const { Magasin } = require('../src/moteur/magasin');
+const { COMPRESSER } = require('../src/moteur/images-page');
+// Octets « au hasard » tirés du générateur figé, dans le même ordre que crypto.getRandomValues de la page.
+const remplirAlea = (alea, t) => { const max = Math.pow(2, 8 * t.BYTES_PER_ELEMENT); for (let i = 0; i < t.length; i++) t[i] = Math.floor(alea() * max); return t; };
+let evalPage = null;   // posé une fois la page ouverte : le travail d'image du moteur s'y exécute (comme dans sa page locale)
 const serveur = require('../src/moteur/serveur');
 
 const SITE = path.resolve(__dirname, '..', '..', 'Sandriza');
@@ -48,17 +52,20 @@ const sansPreuve = choisis.length ? [] : MOTEUR.liste().filter((op) => !couverte
 const lireAdresse = (u) => { const m = String(u).match(/([a-z0-9_-]+\.php)(\?[^#]*)?/i) || []; let qa = null; try { qa = new URLSearchParams(m[2] || '').get('action'); } catch (e) {} return { fichier: m[1] || '', action: qa || undefined }; };
 function repondre(regles, fichier, corps, qa) {
   const act = corps.action != null ? corps.action : qa;
-  const r = (regles || []).find((x) => x.fichier === fichier && (x.op == null || x.op === corps.op) && (x.action == null || x.action === act));
+  // `max` : une règle qui ne répond qu'un nombre de fois (ex. « numéro pris » une fois, puis accepté)
+  const r = (regles || []).find((x) => x.fichier === fichier && (x.op == null || x.op === corps.op) && (x.action == null || x.action === act) && (x.max == null || (x.__u || 0) < x.max));
+  if (r) r.__u = (r.__u || 0) + 1;
   return r ? { status: r.status || 200, json: r.json } : { status: 500, json: { error: 'sans_regle' } };
 }
 
 // ── le NOUVEAU moteur ──
 async function cotéNatif(s) {
-  const journal = []; let pannes = 0;
+  const journal = []; let pannes = 0; const effets = [];
+  const regles = JSON.parse(JSON.stringify(s.serveur || []));
   const transport = async (url, init) => {
     const ad = lireAdresse(url), corps = JSON.parse(init.body || '{}');
     journal.push({ fichier: ad.fichier, action: ad.action, corps });
-    const rep = repondre(s.serveur, ad.fichier, corps, ad.action);
+    const rep = repondre(regles, ad.fichier, corps, ad.action);
     if (rep.status >= 500) pannes++;
     return { ok: rep.status >= 200 && rep.status < 300, status: rep.status, json: async () => JSON.parse(JSON.stringify(rep.json)) };
   };
@@ -73,7 +80,20 @@ async function cotéNatif(s) {
     maintenant: () => (s.horloge != null ? s.horloge : Date.now()),
     aleatoire: s.graine != null ? mulberry(s.graine) : Math.random,
     jeton: async () => (s.session && s.session.token) || null,
+    personnel: () => !!s.staff,
+    acteurNom: () => { const p = s.staff; return p ? ((((p.firstName || '') + ' ' + (p.lastName || '')).trim()) || p.email || '') : ''; },
+    images: { compresser: async (d) => evalPage('(' + COMPRESSER + ')(' + JSON.stringify(d) + ')') },
+    avis: (message, genre, duree) => { effets.push(['avis', message, genre, duree]); },
+    effets: {
+      social: (type, c) => { effets.push(['social', type, c.product && c.product.id, c.imageUrl]); },
+      traduire: (id, nom, desc) => { effets.push(['traduire', nom]); if (desc) effets.push(['traduire', desc]); },
+      attacherOrigines: (id, liste) => { effets.push(['origines', id, liste]); },
+      photosLiees: () => [],
+      importFinaliser: async () => ({ ok: false, motif: 'banc' }),
+    },
+    verrous: { prendre: async () => ({ ok: false, motif: 'banc_sans_verrou' }) },
   };
+  ctx.aleaOctets = (t) => (s.graine != null ? remplirAlea(ctx.aleatoire, t) : require('crypto').webcrypto.getRandomValues(t));
   let capture = null;
   if (s.capture) ctx.sauvegarderFiche = async (id, fiche, opts) => { capture = JSON.parse(JSON.stringify({ id, fiche, opts })); throw new Error('capture'); };
   Object.entries(s.base || {}).forEach(([k, v]) => ctx.magasin.set(k, typeof v === 'string' ? v : JSON.stringify(v)));
@@ -86,8 +106,9 @@ async function cotéNatif(s) {
   const resultat = await MOTEUR.executer(s.op, s.args || [], ctx);
   // Une panne rendue déclenche un NOUVEL ESSAI 0,9 s plus tard (data.js _reliableCall0) : on l'attend, des deux côtés.
   if (pannes) await att(1300);
+  if (s.effets) await att(150);   // les écritures « sans attendre » (historique, réserve) partent avant de clore
   const apres = {}; observes(s).forEach((k) => { apres[k] = ctx.magasin.get(k); });
-  return s.capture ? { resultat, journal, apres, capture } : { resultat, journal, apres };
+  return s.capture ? { resultat, journal, apres, capture } : (s.effets ? { resultat, journal, apres, effets } : { resultat, journal, apres });
 }
 
 // ── l'ANCIEN moteur : un Chrome, le site servi en local, fetch remplacé ──
@@ -108,6 +129,8 @@ const STUB = `(function(){
   FausseDate.prototype = DateVraie.prototype; FausseDate.now = () => (window.__HORLOGE != null ? window.__HORLOGE : DateVraie.now()); FausseDate.UTC = DateVraie.UTC; FausseDate.parse = DateVraie.parse;
   window.Date = FausseDate;
   Math.random = function () { return window.__ALEA ? window.__ALEA() : aleaVrai(); };
+  const grvVrai = crypto.getRandomValues.bind(crypto);
+  crypto.getRandomValues = function (t) { if (!window.__ALEA) return grvVrai(t); const max = Math.pow(2, 8 * t.BYTES_PER_ELEMENT); for (let i = 0; i < t.length; i++) t[i] = Math.floor(window.__ALEA() * max); return t; };
   window.__MULBERRY = (${MULBERRY});
   const vrai = window.fetch.bind(window);
   window.fetch = async function (u, o) {
@@ -120,7 +143,8 @@ const STUB = `(function(){
     let qa = null; try { qa = new URLSearchParams(m[2] || '').get('action'); } catch (e) {}
     P.journal.push({ fichier: m[1], action: qa || undefined, corps });
     const act = corps.action != null ? corps.action : qa;
-    const r = (P.serveur || []).find((x) => x.fichier === m[1] && (x.op == null || x.op === corps.op) && (x.action == null || x.action === act));
+    const r = (P.serveur || []).find((x) => x.fichier === m[1] && (x.op == null || x.op === corps.op) && (x.action == null || x.action === act) && (x.max == null || (x.__u || 0) < x.max));
+    if (r) r.__u = (r.__u || 0) + 1;
     const rep = r ? { status: r.status || 200, json: r.json } : { status: 500, json: { error: 'sans_regle' } };
     if (rep.status >= 500) P.pannes = (P.pannes || 0) + 1;
     return new Response(JSON.stringify(rep.json), { status: rep.status, headers: { 'Content-Type': 'application/json' } });
@@ -153,18 +177,36 @@ async function main() {
     const ouvrir = async () => {
       await cdp('Page.navigate', { url: 'http://127.0.0.1:' + srv.address().port + '/index.html' });
       for (let i = 0; i < 300; i++) { await att(60); const r = await cdp('Runtime.evaluate', { expression: '!!(window.SzPont&&window.Staff&&window.TursoDB&&window.DB)', returnByValue: true }); if (r.result && r.result.result && r.result.result.value) break; }
+      /* LE REPOS après l'ouverture : la page lance ses tâches de démarrage. L'une est une MIGRATION UNIQUE (pont.js, fin :
+         numéro CA par défaut, dates de mise en vente) qui attend une session ET des produits — elle tombait sur le premier
+         scénario qui les avait. On la déclenche ici, avec une session et un produit fictifs, puis tout est effacé. */
+      await cdp('Runtime.evaluate', { expression: "try{localStorage.setItem('elg_staff_session',JSON.stringify({token:'echauffement',expiresAt:9999999999999}));localStorage.setItem('elg_products',JSON.stringify([{id:'prod_echauffement'}]));if(window.DB&&DB.resetHotCache)DB.resetHotCache();}catch(e){}" });
+      await att(3000);
+      await cdp('Runtime.evaluate', { expression: 'try{Storage.prototype.clear.call(localStorage);if(window.DB&&DB.resetHotCache)DB.resetHotCache();}catch(e){}' });
     };
     await ouvrir();
+    evalPage = async (expr) => { const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); return r.result && r.result.result ? r.result.result.value : undefined; };
+    let domainePrecedent = null;
     for (const s of SCEN) {
       // Un chargement part d'une page NEUVE : le site ne charge ses données privées qu'une fois par séance.
       /* Un CHARGEMENT part d'une page neuve (le site ne charge ses données privées qu'une fois par séance). Les autres
          scénarios partent d'un stockage VIDÉ EN ENTIER (Storage.clear) puis semé : mesuré le 2026-11-29, l'effacement clé
          par clé laissait elg_model_photos d'un scénario au suivant — un banc qui se laisse contaminer ne prouve rien.
          Recharger la page à chaque scénario isolait aussi, mais à 20 s la page (7 min 30 pour 52 scénarios). */
-      if (s.charge) await ouvrir();
+      // …et une page NEUVE au début de chaque domaine : les tâches de fond et les caches d'un domaine (validation de
+      // session, cache des métadonnées d'inventaire…) ne doivent pas déborder sur le suivant (mesuré le 2026-11-29).
+      if (s.charge || s.domaine !== domainePrecedent) { await ouvrir(); domainePrecedent = s.domaine; }
       const expr = `(async () => {
         const S = ${JSON.stringify({ session: s.session || null, staff: s.staff || null, droits: s.droits === undefined ? true : s.droits, serveur: s.serveur || [], op: s.op, args: s.args || [], charge: !!s.charge, base: s.base || {}, observes: observes(s), capture: !!s.capture })};
         window.__capture = null;
+        window.__effets = [];
+        if (${!!s.effets}) {
+          window.__vrais = window.__vrais || { toast: Toast.show, trad: Lang.autoTranslate, soc: (typeof Social !== 'undefined' && Social.triggerPattern), orig: (typeof Photos !== 'undefined' && Photos._attacherOriginesCoeur), liees: (typeof Photos !== 'undefined' && Photos.lieesAuProduit) };
+          Toast.show = (m, g, d) => { window.__effets.push(['avis', m, g, d]); };
+          Lang.autoTranslate = async (t) => { window.__effets.push(['traduire', t]); return t; };
+          if (typeof Social !== 'undefined') Social.triggerPattern = (type, c) => { window.__effets.push(['social', type, c.product && c.product.id, c.imageUrl]); };
+          if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = async (id, l) => { window.__effets.push(['origines', id, l]); }; Photos.lieesAuProduit = () => []; }
+        } else if (window.__vrais) { Toast.show = window.__vrais.toast; Lang.autoTranslate = window.__vrais.trad; if (typeof Social !== 'undefined') Social.triggerPattern = window.__vrais.soc; if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = window.__vrais.orig; Photos.lieesAuProduit = window.__vrais.liees; } }
         window.__HORLOGE = ${s.horloge != null ? s.horloge : 'null'}; window.__ALEA = ${s.graine != null ? 'window.__MULBERRY(' + s.graine + ')' : 'null'};
         if (S.capture) { window.__pfDoSaveVrai = window.__pfDoSaveVrai || Admin._pfDoSave; Admin._pfDoSave = async (id, fiche, opts) => { window.__capture = JSON.parse(JSON.stringify({ id, fiche, opts })); throw new Error('capture'); }; }
         else if (window.__pfDoSaveVrai) Admin._pfDoSave = window.__pfDoSaveVrai;
@@ -200,9 +242,10 @@ async function main() {
           try { resultat = await SzPont.executer(S.op, ...S.args); } catch (e) { resultat = { exception: String(e && e.message || e) }; }
         }
         if (window.__PARITE.pannes) await new Promise((ok) => setTimeout(ok, 1300));
+        if (${!!s.effets}) await new Promise((ok) => setTimeout(ok, 150));
         window.__HORLOGE = null; window.__ALEA = null;
         const apres = {}; if (!S.charge) S.observes.forEach((k) => { apres[k] = localStorage.getItem(k); });
-        return JSON.stringify(S.charge ? { resultat, journal: window.__PARITE.journal } : (S.capture ? { resultat, journal: window.__PARITE.journal, apres, capture: window.__capture } : { resultat, journal: window.__PARITE.journal, apres }));
+        return JSON.stringify(S.charge ? { resultat, journal: window.__PARITE.journal } : (S.capture ? { resultat, journal: window.__PARITE.journal, apres, capture: window.__capture } : (${!!s.effets} ? { resultat, journal: window.__PARITE.journal, apres, effets: window.__effets } : { resultat, journal: window.__PARITE.journal, apres })));
       })()`;
       const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true, timeout: 60000 });
       const ancien = JSON.parse((r.result && r.result.result && r.result.result.value) || '{"resultat":{"exception":"page"},"journal":[]}');
@@ -211,7 +254,12 @@ async function main() {
          partie (cron_jetons : les automatisations ; prod_id_reserver : la réserve de numéros des créations de produits)
          — elles sont portées avec leurs domaines. */
       if (s.charge) { const CH = ['fetch_all', 'products_fetch_full', 'admin_private_config']; ancien.journal = ancien.journal.filter((j) => CH.includes(j.corps.op)); }
+      /* Les requêtes de FOND (lancées sans être attendues : la réserve de numéros) partent dans un ordre qui dépend du
+         réseau, pas du code : elles sont comparées à part, en ensemble, et non à leur place dans le journal. */
+      const FOND = ['prod_id_reserver'];
+      [ancien, nouveau].forEach((x) => { if (!Array.isArray(x.journal)) return; x.fond = x.journal.filter((j) => FOND.includes(j.corps && j.corps.op)).map((j) => JSON.stringify(j)).sort(); x.journal = x.journal.filter((j) => !FOND.includes(j.corps && j.corps.op)); if (!x.fond.length) delete x.fond; });
       const a = JSON.stringify(ancien), b = JSON.stringify(nouveau);
+      if (a !== b && process.env.JOURNAL) Object.keys(Object.assign({}, ancien, nouveau)).forEach((k) => { if (JSON.stringify(ancien[k]) !== JSON.stringify(nouveau[k])) console.log('      diffère : ' + k + ' | site   ' + JSON.stringify(ancien[k]).slice(0, 700) + ' | moteur ' + JSON.stringify(nouveau[k]).slice(0, 700)); });
       if (a === b) { justes++; console.log('  ✓ ' + (s.op || 'chargement') + ' — ' + s.nom); }
       else {
         fautes++;

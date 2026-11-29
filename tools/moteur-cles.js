@@ -80,6 +80,13 @@ const cles = { CFG_MAP: objet(src, '_CFG_MAP'), LOGO_RENOMMES: objet(src, '_LOGO
   cles.ENTRETIEN_MODELES = expression(SHOP, 'SZ_ENTRETIEN_MODELES').map((m) => ({ cle: m.cle, fr: m.fr, en: m.en, codes: m.codes.slice() }));
   cles.MOTS_FIBRES = expression(FIBRES, 'MOTS_FIBRES').map(([cle, mots]) => ({ cle, mots: mots.slice() }));
 }
+// admin.js / data.js : l'enregistrement d'une fiche (champs de l'historique, libellés des champs, alphabet des références).
+{
+  const ADMIN = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'admin.js'), 'utf8');
+  cles.PROD_HIST_FIELDS = expression(ADMIN, '_PROD_HIST_FIELDS');
+  cles.PROD_LABELS = objet(ADMIN, '_PROD_LABELS');
+  cles.REF_ALPHA = expression(src, '_REF_ALPHA');
+}
 const texte = JSON.stringify(cles, null, 1) + '\n';
 if (process.argv.includes('--verifier')) {
   const actuel = fs.existsSync(SORTIE) ? fs.readFileSync(SORTIE, 'utf8') : '';

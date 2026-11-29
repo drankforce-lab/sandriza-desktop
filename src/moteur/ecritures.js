@@ -39,19 +39,34 @@ const refusLisible = (e) => {
 const JV_HORS = new Set(['sync_seq', 'product_history']);
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
-async function fiable0(ctx, op, params) {
+// data.js _notifyDroit / _notifySyncFailure : les avis du site, mot pour mot, avec leur anti-répétition (8 s, 15 s).
+function avisDroit(ctx, libelle) {
+  const t = ctx.maintenant(), e = ctx.etat; if (t - (e.dernierAvisDroit || 0) < 8000) return; e.dernierAvisDroit = t;
+  if (ctx.avis) ctx.avis('⛔ Refusé par le serveur (' + libelle + ') : votre rôle ne permet pas cette modification. Rien n’a été enregistré.', 'error', 11000);
+}
+function avisPanne(ctx, libelle) {
+  const t = ctx.maintenant(), e = ctx.etat; if (t - (e.dernierAvisPanne || 0) < 15000) return; e.dernierAvisPanne = t;
+  if (!ctx.personnel || !ctx.personnel()) return;
+  if (ctx.avis) ctx.avis('⚠ Sauvegarde dans le nuage échouée (' + libelle + ') — vos changements récents ne sont PAS à l\'abri. Vérifiez la connexion ou reconnectez-vous.', 'error', 13000);
+}
+async function fiable0(ctx, op, params, libelle) {
   try { return await ctx.turso(op, params); }
   catch (e1) {
-    if (estDroit(e1)) { if (ctx.avis) ctx.avis('droit', op); throw e1; }
+    if (estDroit(e1)) { avisDroit(ctx, libelle); throw e1; }
     if (estVerrou(e1) || estRefus(e1)) throw e1;
-    if (e1 && e1.status === 413 && refusLisible(e1)) throw e1;
+    if (e1 && e1.status === 413 && refusLisible(e1)) { if (ctx.avis) ctx.avis('⛔ ' + refusLisible(e1), 'error', 13000); throw e1; }
     await attendre(900);
-    return await ctx.turso(op, params);
+    try { return await ctx.turso(op, params); }
+    catch (e2) {
+      if (estVerrou(e2) || estRefus(e2)) throw e2;
+      avisPanne(ctx, libelle); throw e2;
+    }
   }
 }
-/** data.js _reliableCall : l'écriture, et son verdict noté au journal de l'opération en cours. */
-function fiable(ctx, op, params) {
-  const p = fiable0(ctx, op, params);
+/** data.js _reliableCall : l'écriture, et son verdict noté au journal de l'opération en cours.
+    `libelle` : ce que l'avis nomme (« table products », « configuration : pf_draft », « stock »…). */
+function fiable(ctx, op, params, libelle) {
+  const p = fiable0(ctx, op, params, libelle);
   if (!JV_HORS.has(op) && Array.isArray(ctx.journalEcritures)) ctx.journalEcritures.push(p.then(() => true, (e) => refusLisible(e) || false));
   return p;
 }
@@ -67,7 +82,7 @@ function ecrireCle(ctx, cle, valeur) {
   const avant = tk ? ctx.magasin.get(cle) : null;
   ctx.magasin.set(cle, valeur);
   if (!tk || SANS_BLOC.has(tk)) return;
-  fiable(ctx, 'set_config', { key: tk, value: valeur }).catch((e) => {
+  fiable(ctx, 'set_config', { key: tk, value: valeur }, 'configuration : ' + tk).catch((e) => {
     if (/droit_insuffisant|lecture_seule|forbidden/.test(msg(e))) { if (avant === null) ctx.magasin.del(cle); else ctx.magasin.set(cle, avant); }
   });
 }

@@ -1102,5 +1102,99 @@
     "natural fibers"
    ]
   }
- ]
+ ],
+ "PROD_HIST_FIELDS": [
+  [
+   "name",
+   "Nom"
+  ],
+  [
+   "category",
+   "Catégorie"
+  ],
+  [
+   "brand",
+   "Marque"
+  ],
+  [
+   "tag",
+   "Étiquette"
+  ],
+  [
+   "active",
+   "Visible en boutique"
+  ],
+  [
+   "price",
+   "Prix régulier"
+  ],
+  [
+   "salePrice",
+   "Prix soldé"
+  ],
+  [
+   "acquisitionCost",
+   "Coût d'acquisition"
+  ],
+  [
+   "genre",
+   "Genre"
+  ],
+  [
+   "ageGroup",
+   "Groupe d'âge"
+  ],
+  [
+   "style",
+   "Style"
+  ],
+  [
+   "sizeGuideId",
+   "Guide des tailles"
+  ],
+  [
+   "description",
+   "Description"
+  ],
+  [
+   "finalSale",
+   "Vente finale"
+  ],
+  [
+   "liquidation",
+   "Liquidation"
+  ]
+ ],
+ "PROD_LABELS": {
+  "name": "Nom",
+  "nameEN": "Nom (EN)",
+  "description": "Description",
+  "descriptionEN": "Description (EN)",
+  "price": "Prix régulier",
+  "salePrice": "Prix soldé",
+  "acquisitionCost": "Coût d’acquisition",
+  "category": "Catégorie",
+  "brand": "Marque",
+  "tag": "Étiquette",
+  "active": "Visible en boutique",
+  "sizes": "Tailles",
+  "colors": "Couleurs",
+  "colorHex": "Couleur (code)",
+  "colorVariants": "Photos par couleur",
+  "image": "Photo principale",
+  "additionalImages": "Photos supplémentaires",
+  "sku": "SKU",
+  "weight": "Poids",
+  "genre": "Genre",
+  "ageGroup": "Groupe d’âge",
+  "style": "Style",
+  "sizeGuideId": "Guide des tailles",
+  "finalSale": "Vente finale",
+  "stock": "Inventaire",
+  "warehouseLocations": "Emplacements",
+  "featured": "Mise en vedette",
+  "lowStock": "Seuil d’alerte",
+  "lowStockVar": "Seuils par variante"
+ },
+ "REF_ALPHA": "abcdefghjkmnpqrstuvwxyz23456789"
 }
