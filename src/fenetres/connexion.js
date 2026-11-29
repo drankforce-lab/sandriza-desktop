@@ -302,9 +302,10 @@ select:focus{border-color:#C49A6C;box-shadow:0 0 0 3px rgba(196,154,108,0.18)}
 .cx-ac-marque small{display:block;margin-top:.4rem;font-family:inherit;letter-spacing:.22em;font-size:.6rem;color:#7a6652;text-transform:uppercase}
 .cx-ac-em{position:relative;width:88px;height:88px;display:grid;place-items:center;margin-bottom:1.4rem}
 .cx-ac-em .rond{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(196,154,108,.7);background:radial-gradient(circle at 50% 40%,rgba(196,154,108,.18),rgba(196,154,108,.03))}
-.cx-ac-em .onde{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(196,154,108,.55);animation:cx-onde 3.2s ease-out infinite}
+.cx-ac-em .onde{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(196,154,108,.55);animation:cx-ac-onde 3.2s ease-out infinite}
 .cx-ac-em .onde.b{animation-delay:1.6s}
-@keyframes cx-onde{from{transform:scale(1);opacity:.9}to{transform:scale(1.65);opacity:0}}
+/* (2026-11-29) Son PROPRE nom : un second @keyframes cx-onde (l emblème de création, plus bas) écrasait celui-ci — les ondes ne s ouvraient qu à 1,25 au lieu de 1,65 comme au portail RH. */
+@keyframes cx-ac-onde{from{transform:scale(1);opacity:.9}to{transform:scale(1.65);opacity:0}}
 .cx-ac-em svg{position:relative;width:40px;height:40px}
 .cx-ac-em svg path{fill:none;stroke:#8a5a2b;stroke-width:1.4;stroke-linecap:round;stroke-dasharray:60;stroke-dashoffset:60;animation:cx-trace 2.2s ease forwards}
 .cx-ac-em svg path:nth-child(2){animation-delay:.25s}.cx-ac-em svg path:nth-child(3){animation-delay:.5s}.cx-ac-em svg path:nth-child(4){animation-delay:.75s}.cx-ac-em svg path:nth-child(5){animation-delay:1s}
@@ -324,7 +325,10 @@ html[data-sz-theme="epure"]:not(.jour) .cx-ac-marque small,html[data-sz-theme="e
 html[data-sz-theme="epure"]:not(.jour) .cx-ac-bonjour{color:#e8ecf2}
 html[data-sz-theme="epure"]:not(.jour) .cx-ac-bonjour em{color:var(--cx-a,#c9a27a)}
 html[data-sz-theme="epure"]:not(.jour) .cx-ac-em svg path{stroke:var(--cx-a,#c9a27a)}
-@media (prefers-reduced-motion:reduce){.cx-ac-em .onde{animation:none;opacity:.35;transform:scale(1.25)}.cx-ac-em svg path{stroke-dashoffset:0;animation:none}}
+/* (2026-11-29, « anime aussi le cercle ici comme pour le portail RH ») Ce poste a les EFFETS D ANIMATION de Windows
+   coupés (SPI_GETCLIENTAREAANIMATION = faux) : Chromium annonce alors prefers-reduced-motion et le cercle restait FIGÉ
+   (l anneau fixe à 1,25 de sa capture). Il le veut vivant : l onde reste animée, plus lente et plus douce, même ainsi. */
+@media (prefers-reduced-motion:reduce){.cx-ac-em .onde{animation-duration:4.4s}.cx-ac-em .onde.b{animation-delay:2.2s}}
 .cx-compte{display:flex;justify-content:center;align-items:baseline;gap:0.5rem;flex-wrap:wrap;margin-top:0.8rem;font-size:0.78rem;color:#7a6652}
 .cx-compte span{font-weight:600}
 .cx-lien{background:none;border:0;padding:0;font:inherit;font-weight:600;color:#7d5f3c;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
