@@ -1,18 +1,73 @@
 'use strict';
 /* ══ LE CONTEXTE DU MOTEUR DANS L'APPLICATION ══
-   Ce que reçoit chaque opération native (`ctx`). PENDANT LA MIGRATION, la session et les droits de la personne vivent
-   encore dans la page du site (sa connexion n'est pas encore migrée — étape 6 du plan) : on les y LIT, en lecture seule,
-   avec un court cache. À l'étape 6, le moteur gardera lui-même la session ; seules ces deux fonctions changeront.
-   ⚠ Les appels au serveur, eux, ne passent PAS par la page : ils partent d'ici, avec la session réseau de la page (ses
-   témoins), vers le même serveur (production ou boutique de test, selon appUrl()). */
-const serveur = require('./serveur');
+   Ce que reçoit chaque opération native (`ctx`) — le même contrat qu'au banc de parité (tools/banc-parite-moteur.js).
 
-function creer({ siteWC, appUrl }) {
-  let cache = { t: 0, s: null, perms: new Map() };
+   PENDANT LA MIGRATION (jusqu'à l'étape 8), d'autres domaines vivent encore dans la page du site. Pour qu'il n'y ait
+   qu'UNE vérité, on s'appuie sur elle, en le disant :
+     · la SESSION et les DROITS de la personne y sont LUS (sa connexion sera migrée à l'étape 6) ;
+     · le MAGASIN de l'opération est une COPIE du stockage local de la page, prise à l'ouverture ; chaque clé écrite
+       par le moteur y est REPOSÉE aussitôt, SANS repasser par la synchronisation de la page (TursoDB.setLocalOnly) —
+       le moteur a déjà écrit au serveur ;
+     · les EFFETS qui appartiennent à des domaines pas encore portés (traduction, photothèque, import) y sont confiés ;
+     · les AVIS s'affichent par la bulle de la page.
+   ⚠ Les appels au SERVEUR, eux, ne passent PAS par la page : ils partent d'ici (serveur.js), avec la session réseau de
+   la page (ses témoins), vers le même serveur (production ou boutique de test, selon appUrl()).
+   ⚠ Le travail d'IMAGE (canevas) se fait dans une page LOCALE cachée (jamais une adresse web) : images-page.js. */
+const crypto = require('crypto');
+const serveur = require('./serveur');
+const { Magasin } = require('./magasin');
+const IP = require('./images-page');
+
+// Le magasin d'une opération : la copie de la page, et chaque écriture reposée dans la page (sans sa synchro).
+class MagasinPage extends Magasin {
+  constructor(lirePage) { super(); this.lirePage = lirePage; this.sales = new Map(); this.minuterie = null; this.enCours = Promise.resolve(); }
+  set(k, v) { super.set(k, v); this.sales.set(k, String(v)); this.planifier(); }
+  del(k) { super.del(k); this.sales.set(k, null); this.planifier(); }
+  planifier() { if (!this.minuterie) this.minuterie = setImmediate(() => { this.minuterie = null; this.vider(); }); }
+  vider() {
+    if (!this.sales.size) return this.enCours;
+    const lot = Object.fromEntries(this.sales); this.sales.clear();
+    this.enCours = this.enCours.then(() => this.lirePage('(function(l){try{for(var k in l){if(l[k]===null)Storage.prototype.removeItem.call(localStorage,k);'
+      + 'else if(typeof TursoDB!=="undefined"&&TursoDB.setLocalOnly)TursoDB.setLocalOnly(k,l[k]);else Storage.prototype.setItem.call(localStorage,k,l[k]);}'
+      + 'if(typeof DB!=="undefined"&&DB.resetHotCache)DB.resetHotCache();return true}catch(e){return false}})(' + JSON.stringify(lot) + ')')).catch(() => {});
+    return this.enCours;
+  }
+}
+
+function creer({ siteWC, appUrl, BrowserWindow }) {
   const lirePage = async (code) => {
     const wc = siteWC(); if (!wc) return null;
     try { return await wc.executeJavaScript(code, true); } catch (e) { return null; }
   };
+
+  // ── la page d'IMAGES : locale, cachée, créée au premier besoin ──
+  let pageImages = null, pagePrete = null;
+  const evalImages = async (code) => {
+    if (!pageImages || pageImages.isDestroyed()) {
+      pageImages = new BrowserWindow({ show: false, width: 64, height: 64, webPreferences: { offscreen: false, backgroundThrottling: false, sandbox: true, contextIsolation: true } });
+      pagePrete = pageImages.loadURL('data:text/html;charset=utf-8,<!doctype html><meta charset=utf-8><title>images</title>');
+    }
+    await pagePrete;
+    return pageImages.webContents.executeJavaScript(code, true);
+  };
+  const appel = (src, ...args) => evalImages('(' + src + ')(' + args.map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')');
+  const images = {
+    compresser: (d) => appel(IP.COMPRESSER, d),
+    versJpeg: (d) => appel(IP.VERS_JPEG, d),
+    retirerFond: (d) => appel(IP.RETIRER_FOND, d),
+    partTransparente: (d) => appel(IP.PART_TRANSPARENTE, d),
+    poserFond: (d, bg) => appel(IP.POSER_FOND, d, bg),
+    zoneTissu: (d) => appel(IP.ZONE_TISSU, d),
+    gpRecadrer: (d, z, j, pro) => appel(IP.GP_RECADRER, d, z, j, !!pro),
+    gpFinir: (j, im, pro) => appel(IP.GP_FINIR, j, im || null, !!pro),
+    teinter: (d, hex) => appel(IP.TEINTER, d, hex),
+    normaliser: (d) => appel(IP.NORMALISER, d),
+  };
+
+  // ── ce qui DURE d'une opération à l'autre ──
+  const etat = {};                                          // la fiche ouverte (bases, heure), le cache des objets R2…
+  const verrous = require('./verrous').creer();
+  let cache = { t: 0, s: null, perms: new Map() };
   const session = async () => {
     if (Date.now() - cache.t < 5000) return cache.s;
     const s = await lirePage('(function(){try{return (typeof Staff!=="undefined"&&Staff.getSession)?Staff.getSession():null}catch(e){return null}})()');
@@ -29,22 +84,65 @@ function creer({ siteWC, appUrl }) {
   const jeton = async () => {
     const s = await session();
     if (s && s.token) return s.token;
-    // le jeton « en attente » (MFA pas fini) et la session cliente : même ordre que data.js (_currentSessionToken)
     return await lirePage('(function(){try{var p=sessionStorage.getItem("elg_staff_pending_token");if(p)return p;var c=JSON.parse(localStorage.getItem("elg_session"));return c&&c.token||null}catch(e){return null}})()');
   };
   const acteur = async () => (await lirePage('(function(){try{var s=(typeof Staff!=="undefined"&&Staff.getCurrentStaff)?Staff.getCurrentStaff():null;if(!s)return "";var n=((s.firstName||"")+" "+(s.lastName||"")).trim();return n||s.email||""}catch(e){return ""}})()')) || '';
   const transport = (url, init) => { const wc = siteWC(); return (wc ? wc.session.fetch(url, init) : fetch(url, init)); };
   const base = () => { try { return new URL(appUrl()).origin + '/'; } catch (e) { return 'https://adm.sandriza.com/'; } };
   const srv = () => serveur.creer({ base: base(), transport, jeton, acteur });
-  return {
-    session, droit, jeton,
-    // L'heure et le hasard passent TOUJOURS par ici (le banc de parité les fige des deux côtés).
-    maintenant: () => Date.now(), aleatoire: Math.random,
-    turso: (op, params) => srv().turso(op, params),
-    post: (fichier, corps) => srv().post(fichier, corps),
-    // Tant que des opérations vivent dans la page, son miroir local doit voir nos écritures.
-    siteRafraichir: async () => { await lirePage('(function(){try{if(typeof TursoDB!=="undefined"&&TursoDB.fetchAll)TursoDB.fetchAll();}catch(e){}})()'); },
+
+  // Les effets d'autres domaines, confiés à la page (chacun rend ce que rendrait la fonction du site).
+  const enPage = (corps) => lirePage('(async function(){try{' + corps + '}catch(e){return null}})()');
+  const effetsPage = {
+    attacherOrigines: (id, liste) => enPage('if(typeof Photos!=="undefined"&&Photos._attacherOriginesCoeur)return await Photos._attacherOriginesCoeur(' + JSON.stringify(id) + ',' + JSON.stringify(liste) + ');return null'),
+    photosLiees: async (p) => (await enPage('if(typeof Photos!=="undefined"&&Photos.lieesAuProduit)return Photos.lieesAuProduit(' + JSON.stringify(p) + ');return []')) || [],
+    importFinaliser: async (importId, prodId, avant) => (await enPage('if(typeof SzPont!=="undefined"&&SzPont.interne&&SzPont.interne.importFinaliser)return await SzPont.interne.importFinaliser('
+      + [importId, prodId, avant].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ');return {ok:false,motif:"indisponible"}')) || { ok: false, motif: 'echec' },
+    grosPlanRanger: (d) => enPage('if(typeof Photos!=="undefined"&&Photos._photoGrosPlanRangerCoeur)return await Photos._photoGrosPlanRangerCoeur(' + JSON.stringify(d) + ');return null'),
   };
+  const traduireTexte = (t) => enPage('if(typeof Lang!=="undefined"&&Lang.autoTranslate)return await Lang.autoTranslate(' + JSON.stringify(String(t || '')) + ');return ""');
+
+  /** Le contexte d'UNE opération : la session et le stockage de la page lus d'un coup, puis le magasin. */
+  async function ouvrir() {
+    const lu = await lirePage('(function(){try{var o={},n=localStorage.length;for(var i=0;i<n;i++){var k=localStorage.key(i);o[k]=Storage.prototype.getItem.call(localStorage,k)}'
+      + 'var s=(typeof Staff!=="undefined"&&Staff.getCurrentStaff)?Staff.getCurrentStaff():null;return {ls:o,staff:s?{firstName:s.firstName||"",lastName:s.lastName||"",email:s.email||""}:null}}catch(e){return null}})()') || { ls: {}, staff: null };
+    const magasin = new MagasinPage(lirePage);
+    for (const k of Object.keys(lu.ls || {})) Magasin.prototype.set.call(magasin, k, lu.ls[k]);
+    const nomActeur = lu.staff ? ((((lu.staff.firstName || '') + ' ' + (lu.staff.lastName || '')).trim()) || lu.staff.email || '') : '';
+    const ctx = {
+      session, droit, jeton, magasin, etat, verrous, images,
+      // L'heure et le hasard passent TOUJOURS par ici (le banc de parité les fige des deux côtés).
+      maintenant: () => Date.now(), aleatoire: Math.random, aleaOctets: (n) => Uint8Array.from(crypto.randomBytes(n)),
+      personnel: () => !!lu.staff, acteurNom: () => nomActeur,
+      turso: (op, params) => srv().turso(op, params),
+      post: (fichier, corps) => srv().post(fichier, corps),
+      avis: (message, genre, duree) => { enPage('if(typeof Toast!=="undefined"&&Toast.show)Toast.show(' + [message, genre, duree].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ');return null'); },
+      // La file des générations 3D vit encore dans la page (étape 3) : son stockage fait foi (_genSauver écrit à chaque changement).
+      generations: async () => { try { return JSON.parse(magasin.get('sz_generations') || '[]'); } catch (e) { return []; } },
+      // Une tâche de fond (la sonde des vidéos) reprend un contexte FRAIS à chaque ronde.
+      renouveler: ouvrir,
+      // Tant que des opérations vivent dans la page, son miroir doit voir nos écritures au serveur.
+      siteRafraichir: async () => { await lirePage('(function(){try{if(typeof TursoDB!=="undefined"&&TursoDB.fetchAll)TursoDB.fetchAll();}catch(e){}})()'); },
+      fermer: () => magasin.vider(),
+    };
+    /* admin.js, après l'enregistrement : le nom et la description traduits par le service de traduction (domaine des
+       langues, encore dans la page), puis une écriture PARTIELLE (nameEN / descriptionEN, sans `expect`). En arrière-plan. */
+    ctx.effets = Object.assign({}, effetsPage, {
+      traduire: (id, nom, desc) => { (async () => {
+        try {
+          const PE = require('./produits-ecriture');
+          const [nameEN, descEN] = await Promise.all([traduireTexte(nom), desc ? traduireTexte(desc) : Promise.resolve('')]);
+          const tr = {};
+          if (nameEN && nameEN !== nom) tr.nameEN = nameEN;
+          if (descEN && descEN !== desc) tr.descriptionEN = descEN;
+          if (Object.keys(tr).length) { PE.produitLocal(ctx, id, tr); await PE.upsertPatch(ctx, 'products', id, tr, null); }
+        } catch (e) {}
+      })(); },
+    });
+    return ctx;
+  }
+
+  return { ouvrir, session, droit, fermerImages: () => { try { if (pageImages && !pageImages.isDestroyed()) pageImages.destroy(); } catch (e) {} } };
 }
 
-module.exports = { creer };
+module.exports = { creer, MagasinPage };

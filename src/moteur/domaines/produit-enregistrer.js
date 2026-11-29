@@ -16,7 +16,7 @@ async function coutsRattacher(ctx, prodId, brouillon) {
   try {
     const p = D.produit(ctx.magasin, String(prodId));
     let emp = [];
-    try { emp = (ctx.effets.photosLiees(p) || []).map((x) => x && x.empreinte).filter(Boolean); } catch (e) {}
+    try { emp = ((await ctx.effets.photosLiees(p)) || []).map((x) => x && x.empreinte).filter(Boolean); } catch (e) {}
     const de = /^brouillon:[A-Za-z0-9_.-]{4,60}$/.test(String(brouillon || '')) ? [String(brouillon)] : [];
     if (!de.length && !emp.length) return;
     await ctx.post('fal-proxy.php?action=rattacher', { produit: String(prodId), de, photos: emp });

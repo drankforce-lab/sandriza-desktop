@@ -106,9 +106,11 @@ const vidFal = async (ctx, corps) => {
 const vidMaj = (ctx, pid, fn) => { const v = vidLire(ctx.magasin); if (!v[pid]) return; fn(v[pid]); vidEcrire(ctx, v); };
 const VID = { minuterie: null, enCours: false, ctx: null };
 async function vidSonder() {
-  const ctx = VID.ctx;
-  if (VID.enCours || !ctx) return;
+  if (VID.enCours || !VID.ctx) return;
   VID.enCours = true;
+  // Dans l'application, chaque ronde reprend un contexte FRAIS (le stockage a pu changer entre-temps) ; au banc, le même.
+  let ctx = VID.ctx;
+  try { if (ctx.renouveler) ctx = await ctx.renouveler(); } catch (e) { ctx = VID.ctx; }
   try {
     const v0 = vidLire(ctx.magasin); let actives = 0;
     for (const pid of Object.keys(v0)) {
@@ -136,14 +138,14 @@ async function vidSonder() {
       });
     }
     if (!actives && VID.minuterie) { clearInterval(VID.minuterie); VID.minuterie = null; }
-  } finally { VID.enCours = false; }
+  } finally { VID.enCours = false; try { if (ctx.fermer) await ctx.fermer(); } catch (e) {} }
 }
 const vidArmer = (ctx) => {
   VID.ctx = ctx;
   if (!VID.minuterie) { VID.minuterie = setInterval(() => { vidSonder().catch(() => {}); }, 8000); if (VID.minuterie.unref) VID.minuterie.unref(); }
 };
 
-module.exports = {
+const OPS = {
   /* pont.js produitVideoLancer : produit, image (https ou data:), prix AFFICHÉ, forcer. Réservé AVANT l'envoi. */
   'produit:videoLancer': async (ctx, produit, image, prix, forcer) => {
     const g = await vidDroit(ctx); if (g) return g;
@@ -367,3 +369,9 @@ module.exports = {
     return { ok: true, couts: c };
   },
 };
+/* Au démarrage de l'application (main.js, quand ce domaine est basculé) : une vidéo payée et en cours reprend son suivi.
+   Non énumérable : ce n'est pas une opération. */
+Object.defineProperty(OPS, 'reprendreVideos', { enumerable: false, value: (ctx) => {
+  try { if (Object.values(vidLire(ctx.magasin)).some((t) => t && t.etat === 'en_cours')) setTimeout(() => vidArmer(ctx), 5000); } catch (e) {}
+} });
+module.exports = OPS;

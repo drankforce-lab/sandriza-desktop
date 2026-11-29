@@ -5280,12 +5280,28 @@ let _opsSiteEnVol = 0;
    à l'ancien moteur sans relivrer — l'interrupteur de retour du plan. */
 const MOTEUR = require('./moteur');
 let _ctxMoteur = null;
-const ctxMoteur = () => (_ctxMoteur || (_ctxMoteur = require('./moteur/contexte').creer({ siteWC, appUrl })));
+const ctxMoteur = () => (_ctxMoteur || (_ctxMoteur = require('./moteur/contexte').creer({ siteWC, appUrl, BrowserWindow })));
+/* Une page du site (re)chargée, ce que le moteur prend en charge DOIT le lui dire avant qu'elle ne le refasse : la sonde
+   des vidéos (deux sondes rapatrieraient deux fois une vidéo payée) — puis le moteur reprend la sienne. */
+async function moteurApresChargementSite() {
+  try {
+    MOTEUR.retour(reglages.get('moteurRetour') || []);
+    if (!MOTEUR.actif('produit:videoLancer')) return;
+    const wc = siteWC(); if (!wc) return;
+    await wc.executeJavaScript('window.szMoteurNatif=Object.assign(window.szMoteurNatif||{},{videos:true});true', true).catch(() => {});
+    const ctx = await ctxMoteur().ouvrir();
+    require('./moteur/domaines/produit').reprendreVideos(ctx);
+  } catch (e) {}
+}
 async function executerOpSite0(nom, args, emetteur) {
   _opsSiteEnVol++;
   try {
     try { MOTEUR.retour(reglages.get('moteurRetour') || []); } catch (e) {}
-    if (MOTEUR.actif(nom)) return await MOTEUR.executer(nom, args, ctxMoteur());
+    if (MOTEUR.actif(nom)) {
+      // un contexte NEUF par opération (le stockage de la page lu d'un coup), refermé après : ses écritures y sont reposées
+      const ctx = await ctxMoteur().ouvrir();
+      try { return await MOTEUR.executer(nom, args, ctx); } finally { try { await ctx.fermer(); } catch (e) {} }
+    }
     return await _executerOpSite0Corps(nom, args, emetteur);
   }
   finally { _opsSiteEnVol = Math.max(0, _opsSiteEnVol - 1); }
@@ -7351,6 +7367,7 @@ const poserCadreNatif = () => {
     try { vueSite.setBackgroundColor('#111827'); } catch (e) {}
     mainWindow.contentView.addChildView(vueSite);
     _poserGardesDeSite(vueSite.webContents);
+    vueSite.webContents.on('did-finish-load', () => { moteurApresChargementSite(); });
 
     /* Le CADRE : c est une fenetre NATIVE, donc `pont-preload.js` — celui des
        fenetres, pas celui de la fenetre principale. S y tromper donnerait une
