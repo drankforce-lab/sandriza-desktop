@@ -50,6 +50,56 @@ function ajustementCalcul(produit, demandes, seuil) {
 }
 const droitProduits = async (ctx) => (await ctx.droit('products')) || (await ctx.droit('inventory'));
 
+// admin.js _pfTagLabel / _prodHistFmt / _prodHistLisible : les valeurs du journal des modifications, lisibles (idempotent).
+const CLES = require('../cles.json');
+const tagLibelle = (mg, x) => {
+  if (!x) return '';
+  if (x.startsWith('lbl:')) { try { const l = (D.invMeta(mg).labels || []).find((v) => v.key === x.slice(4)); return (l && l.label) || x.slice(4); } catch (e) { return x.slice(4); } }
+  return x;
+};
+const histFmt = (mg, field, val) => {
+  if (val == null || val === '') return '—';
+  if (field === 'category') return CLES.CAT_LABELS[val] || val;
+  if (field === 'active' || field === 'finalSale' || field === 'liquidation') return val ? 'Oui' : 'Non';
+  if (field === 'price' || field === 'salePrice' || field === 'acquisitionCost') { const n = parseFloat(val); return isNaN(n) ? String(val) : n.toFixed(2) + ' $'; }
+  if (field === 'tag') return tagLibelle(mg, String(val));
+  if (field === 'genre' || field === 'ageGroup' || field === 'style') {
+    const ou = { genre: 'genres', ageGroup: 'ageGroups', style: 'styles' }[field];
+    try { const l = ((D.invMeta(mg) || {})[ou] || []).find((x) => x && x.key === String(val)); if (l && l.label) return l.label; } catch (e) {}
+    return String(val);
+  }
+  if (field === 'sizeGuideId') {
+    try { const g = (D.guidesTailles(mg) || []).find((x) => x && x.id === String(val)); if (g && (g.name || g.nameEN)) return g.name || g.nameEN; } catch (e) {}
+    return String(val);
+  }
+  return String(val);
+};
+const histLisible = (mg, chg) => {
+  if (!chg || !chg.field) return chg;
+  try { return Object.assign({}, chg, { old: histFmt(mg, chg.field, chg.old), new: histFmt(mg, chg.field, chg.new) }); } catch (e) { return chg; }
+};
+// pont.js _entrees / _journal
+const entrees = (mg, r) => (Array.isArray(r && r.entries) ? r.entries : []).map((e) => ({
+  ts: e.ts,
+  par: String(e.by || ''),
+  changements: (Array.isArray(e.changes) ? e.changes : []).map((c0) => {
+    const c = histLisible(mg, c0) || c0;
+    return { libelle: String(c.label == null ? '' : c.label), avant: String(c.old == null ? '' : c.old), apres: String(c.new == null ? '' : c.new) };
+  }),
+}));
+const journalProduit = async (ctx, id, mode) => {
+  if (!(await ctx.session())) return non('session');
+  if (!(await droitProduits(ctx))) return non('droit');
+  const pid = String(id || '');
+  if (!pid) return { ok: true, entrees: [] };
+  try {
+    const r = await ctx.turso('product_history', { mode: mode === 'tout' ? 'list' : 'recent', pid });
+    return { ok: true, entrees: entrees(ctx.magasin, r) };
+  } catch (e) {
+    return { ok: false, motif: 'reseau', detail: String((e && e.message) || 'erreur') };
+  }
+};
+
 // pont.js : le brouillon de l'assistant Produit (CLE_BROUILLON, BROUILLON_TTL, _brProfil/_brTout/_brPoser).
 const CLE_BROUILLON = 'elg_pf_draft';
 const BROUILLON_TTL = 15 * 60 * 1000;
@@ -65,6 +115,10 @@ const vidDroit = async (ctx) => (!(await ctx.session()) ? non('session')
   : (!(await ctx.droit('products:edit')) && !(await ctx.droit('inventory:edit')) && !(await ctx.droit('inventory:add'))) ? non('droit') : null);
 
 module.exports = {
+  // pont.js produitChangements / produitHistorique
+  'produit:changements': (ctx, id) => journalProduit(ctx, id, 'recent'),
+  'produit:historique': (ctx, id) => journalProduit(ctx, id, 'tout'),
+
   // pont.js produitBrouillonLire / Ecrire / Jeter
   'produit:brouillonLire': async (ctx) => {
     const s = await ctx.session(); if (!s) return non('session');

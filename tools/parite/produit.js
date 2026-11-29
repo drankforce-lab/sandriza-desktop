@@ -24,6 +24,23 @@ const BASE = { elg_products: [P1, P2, P3], elg_inv_cats: CATS, elg_return_reques
   elg_model_photos: [{ id: 'm1', name: 'Sophia', image: 'https://img/m1.jpg' }, { id: 'm2' }], elg_fal_key: 'fal-xxx' };
 
 module.exports = [
+  // produit:changements / historique — les valeurs rendues lisibles (catégorie, oui/non, prix, étiquette, genre, guide des tailles)
+  { nom: 'journal récent, valeurs traduites', op: 'produit:changements', args: ['prod_001'], session: SESSION, staff: STAFF,
+    base: { elg_inv_meta: { labels: [{ key: 'ete2026', label: 'Été 2026' }], genres: [{ key: 'femme', label: 'Femme' }] }, elg_size_guides: [{ id: 'sg_0003', name: 'Guide robes' }, { id: 'sg_x', nameEN: 'Tops' }] },
+    serveur: [T('product_history', { ok: true, entries: [
+      { ts: 1700000000000, by: 'Bobby', changes: [
+        { field: 'category', label: 'Catégorie', old: 'robes', new: 'manteaux' }, { field: 'active', label: 'Visible', old: false, new: 1 },
+        { field: 'price', label: 'Prix', old: '75', new: 79.5 }, { field: 'salePrice', label: 'Solde', old: 'abc', new: '' },
+        { field: 'tag', label: 'Étiquette', old: 'lbl:ete2026', new: 'lbl:inconnue' }, { field: 'genre', label: 'Genre', old: 'femme', new: 'Femme' },
+        { field: 'sizeGuideId', label: 'Guide', old: 'sg_0003', new: 'sg_x' }, { field: 'style', label: 'Style', old: 'chic', new: null },
+        { field: 'name', label: 'Nom', old: 'A', new: 'B' }, { label: 'Sans champ', old: 1, new: 2 }, null] },
+      { ts: 1700000001000, changes: 'pas une liste' }] })] },
+  { nom: 'historique complet, métadonnées par défaut', op: 'produit:historique', args: ['prod_001'], session: SESSION, staff: STAFF, base: {},
+    serveur: [T('product_history', { ok: true, entries: [{ ts: 1, by: null, changes: [{ field: 'ageGroup', label: 'Âge', old: 'adulte', new: 'bebe' }, { field: 'genre', old: 'homme' }] }] })] },
+  { nom: 'id vide', op: 'produit:changements', args: [''], session: SESSION, staff: STAFF, base: {}, serveur: [] },
+  { nom: 'réponse sans entrées', op: 'produit:historique', args: ['p9'], session: SESSION, staff: STAFF, base: {}, serveur: [T('product_history', { ok: true })] },
+  { nom: 'réseau en panne', op: 'produit:changements', args: ['p9'], session: SESSION, staff: STAFF, base: {}, serveur: [T('product_history', { error: 'base' }, 500)] },
+  { nom: 'sans droit', op: 'produit:historique', args: ['p9'], session: SESSION, staff: STAFF, droits: ['orders'], base: {}, serveur: [] },
   // produit:brouillon* (la clé de profil vient de la session : « app:<id> » ou « app:default »)
   { nom: 'aucun brouillon', op: 'produit:brouillonLire', session: SESSION, staff: STAFF, base: {}, observer: ['elg_pf_draft'], serveur: [] },
   { nom: 'brouillon récent', op: 'produit:brouillonLire', session: Object.assign({ id: 's1' }, SESSION), staff: STAFF,

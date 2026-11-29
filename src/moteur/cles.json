@@ -295,5 +295,116 @@
   "studio:recadrerExistants",
   "studio:recetteEnregistrer",
   "studio:recetteRetirer"
- ]
+ ],
+ "INV_META_DEFAUTS": {
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL",
+   "XXL",
+   "32",
+   "34",
+   "36",
+   "38",
+   "40",
+   "42",
+   "44",
+   "TU"
+  ],
+  "genres": [
+   {
+    "key": "femme",
+    "label": "Femme",
+    "labelEN": "Women"
+   },
+   {
+    "key": "homme",
+    "label": "Homme",
+    "labelEN": "Men"
+   },
+   {
+    "key": "enfants",
+    "label": "Enfants",
+    "labelEN": "Kids"
+   },
+   {
+    "key": "unisexe",
+    "label": "Unisexe",
+    "labelEN": "Unisex"
+   }
+  ],
+  "ageGroups": [
+   {
+    "key": "adulte",
+    "label": "Adulte",
+    "labelEN": "Adult"
+   },
+   {
+    "key": "juniors",
+    "label": "Juniors (13-17)",
+    "labelEN": "Juniors (13-17)"
+   },
+   {
+    "key": "enfant",
+    "label": "Enfant (3-12)",
+    "labelEN": "Child (3-12)"
+   },
+   {
+    "key": "bebe",
+    "label": "Bébé (0-2)",
+    "labelEN": "Baby (0-2)"
+   }
+  ],
+  "styles": [
+   {
+    "key": "casual",
+    "label": "Casual",
+    "labelEN": "Casual"
+   },
+   {
+    "key": "elegant",
+    "label": "Élégant",
+    "labelEN": "Elegant"
+   },
+   {
+    "key": "business",
+    "label": "Business",
+    "labelEN": "Business"
+   },
+   {
+    "key": "soiree",
+    "label": "Soirée",
+    "labelEN": "Evening"
+   },
+   {
+    "key": "boheme",
+    "label": "Bohème",
+    "labelEN": "Boho"
+   },
+   {
+    "key": "sport",
+    "label": "Sport & Active",
+    "labelEN": "Sport & Active"
+   }
+  ],
+  "customColors": {},
+  "colorCodes": {},
+  "labels": [],
+  "lowStockDefault": 10,
+  "lowStockShow": 5,
+  "buyMax": 10,
+  "hotMinSales": 3,
+  "migr": {}
+ },
+ "CAT_LABELS": {
+  "robes": "Robes",
+  "hauts": "Hauts & Blouses",
+  "pantalons": "Pantalons & Jeans",
+  "jupes": "Jupes",
+  "manteaux": "Manteaux & Vestes",
+  "chaussures": "Chaussures",
+  "accessoires": "Accessoires"
+ }
 }

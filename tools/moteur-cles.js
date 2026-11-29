@@ -51,7 +51,11 @@ const cles = { CFG_MAP: objet(src, '_CFG_MAP'), LOGO_RENOMMES: objet(src, '_LOGO
   SANS_BLOC: [...expression(src, '_SANS_BLOC', { _SERVER_OWNED: SERVER_OWNED })].sort(),
   // pont.js : quelles opérations attendent le verdict du serveur sur leurs écritures (SzPont.executer)
   OP_LECTURE: expression(PONT, '_OP_LECTURE').source, OP_EFFET: expression(PONT, '_OP_EFFET').source,
-  OP_VERDICT: [...expression(PONT, '_OP_VERDICT')].sort() };
+  OP_VERDICT: [...expression(PONT, '_OP_VERDICT')].sort(),
+  // data.js : les métadonnées d'inventaire par défaut (_INV_META_DEFAULTS, une fonction qui rend l'objet)
+  INV_META_DEFAUTS: expression(src, '_INV_META_DEFAULTS')(),
+  // admin.js : les libellés des catégories (journal des modifications)
+  CAT_LABELS: objet(fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'admin.js'), 'utf8'), 'CAT_LABELS') };
 const texte = JSON.stringify(cles, null, 1) + '\n';
 if (process.argv.includes('--verifier')) {
   const actuel = fs.existsSync(SORTIE) ? fs.readFileSync(SORTIE, 'utf8') : '';

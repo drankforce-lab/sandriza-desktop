@@ -62,4 +62,32 @@ const politiqueRetours = (mg) => {
   } catch (e) { return { windowDays: 30, halfDays: 15, splitRefundEnabled: true, ajustementSeuil: 3, bonusCreditPct: 0 }; }
 };
 
-module.exports = { liste, stockPropre, produits, produit, categoriesInventaire, prochainSku, politiqueRetours, INV_DEFAUTS };
+// DB.getInvMeta (+ _invMetaDecoder, _INV_META_DEFAULTS tirés du site dans cles.json) : copie profonde, champ par champ.
+const CLES = require('./cles.json');
+const invMetaDefauts = () => JSON.parse(JSON.stringify(CLES.INV_META_DEFAUTS));
+const invMeta = (mg) => {
+  let r = null; try { r = mg.get('elg_inv_meta'); } catch (e) { r = null; }
+  try {
+    const d = invMetaDefauts();
+    if (!r) return d;
+    const m = JSON.parse(r);
+    return {
+      sizes: Array.isArray(m.sizes) ? m.sizes : d.sizes,
+      genres: Array.isArray(m.genres) ? m.genres : d.genres,
+      ageGroups: Array.isArray(m.ageGroups) ? m.ageGroups : d.ageGroups,
+      styles: Array.isArray(m.styles) ? m.styles : d.styles,
+      customColors: (m.customColors && typeof m.customColors === 'object') ? m.customColors : {},
+      colorCodes: (m.colorCodes && typeof m.colorCodes === 'object') ? m.colorCodes : {},
+      labels: Array.isArray(m.labels) ? m.labels : (d.labels || []),
+      lowStockDefault: (Number(m.lowStockDefault) >= 0 ? Number(m.lowStockDefault) : d.lowStockDefault),
+      lowStockShow: (Number(m.lowStockShow) >= 0 ? Number(m.lowStockShow) : d.lowStockShow),
+      buyMax: (Number(m.buyMax) >= 1 ? Math.floor(Number(m.buyMax)) : d.buyMax),
+      hotMinSales: (Number(m.hotMinSales) >= 0 ? Number(m.hotMinSales) : d.hotMinSales),
+      migr: (m.migr && typeof m.migr === 'object') ? m.migr : {},
+    };
+  } catch (e) { return invMetaDefauts(); }
+};
+// DB.getSizeGuides
+const guidesTailles = (mg) => { try { return JSON.parse(mg.get('elg_size_guides') || '[]'); } catch (e) { return []; } };
+
+module.exports = { liste, stockPropre, produits, produit, categoriesInventaire, prochainSku, politiqueRetours, INV_DEFAUTS, invMeta, guidesTailles };
