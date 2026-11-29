@@ -37,7 +37,9 @@ function creer({ siteWC, appUrl }) {
   const base = () => { try { return new URL(appUrl()).origin + '/'; } catch (e) { return 'https://adm.sandriza.com/'; } };
   const srv = () => serveur.creer({ base: base(), transport, jeton, acteur });
   return {
-    session, droit,
+    session, droit, jeton,
+    // L'heure et le hasard passent TOUJOURS par ici (le banc de parité les fige des deux côtés).
+    maintenant: () => Date.now(), aleatoire: Math.random,
     turso: (op, params) => srv().turso(op, params),
     post: (fichier, corps) => srv().post(fichier, corps),
     // Tant que des opérations vivent dans la page, son miroir local doit voir nos écritures.

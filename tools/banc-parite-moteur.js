@@ -24,6 +24,10 @@ const SITE = path.resolve(__dirname, '..', '..', 'Sandriza');
 const DOS = path.join(__dirname, 'parite');
 const CHROMES = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'];
 const att = (ms) => new Promise((r) => setTimeout(r, ms));
+// HASARD ET HEURE FIGÉS (un scénario peut porter `horloge` et `graine`) : la création d'un produit tire une référence
+// au hasard et date la fiche — sans les figer DES DEUX CÔTÉS, deux moteurs justes rendraient deux fiches différentes.
+const MULBERRY = 'function(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}';
+const mulberry = new Function('return ' + MULBERRY)();
 
 // ── les scénarios ──
 const choisis = process.argv.slice(2);
@@ -66,6 +70,9 @@ async function cotéNatif(s) {
     droit: async (perm) => s.droits === undefined || s.droits === true || (Array.isArray(s.droits) && s.droits.includes(perm)),
     turso: srv.turso, post: srv.post, siteRafraichir: async () => {},
     magasin: new Magasin(), etat: {},
+    maintenant: () => (s.horloge != null ? s.horloge : Date.now()),
+    aleatoire: s.graine != null ? mulberry(s.graine) : Math.random,
+    jeton: async () => (s.session && s.session.token) || null,
   };
   let capture = null;
   if (s.capture) ctx.sauvegarderFiche = async (id, fiche, opts) => { capture = JSON.parse(JSON.stringify({ id, fiche, opts })); throw new Error('capture'); };
@@ -95,6 +102,13 @@ function serveurSite() {
 }
 // Le faux fetch de la page : les règles du scénario courant (window.__PARITE), et le journal des requêtes.
 const STUB = `(function(){
+  const DateVraie = Date, aleaVrai = Math.random;
+  window.__HORLOGE = null; window.__ALEA = null;
+  const FausseDate = function (...a) { if (!(this instanceof FausseDate)) return new DateVraie(window.__HORLOGE != null ? window.__HORLOGE : DateVraie.now()).toString(); return a.length ? new DateVraie(...a) : new DateVraie(window.__HORLOGE != null ? window.__HORLOGE : DateVraie.now()); };
+  FausseDate.prototype = DateVraie.prototype; FausseDate.now = () => (window.__HORLOGE != null ? window.__HORLOGE : DateVraie.now()); FausseDate.UTC = DateVraie.UTC; FausseDate.parse = DateVraie.parse;
+  window.Date = FausseDate;
+  Math.random = function () { return window.__ALEA ? window.__ALEA() : aleaVrai(); };
+  window.__MULBERRY = (${MULBERRY});
   const vrai = window.fetch.bind(window);
   window.fetch = async function (u, o) {
     const s = String((u && u.url) || u);
@@ -151,6 +165,7 @@ async function main() {
       const expr = `(async () => {
         const S = ${JSON.stringify({ session: s.session || null, staff: s.staff || null, droits: s.droits === undefined ? true : s.droits, serveur: s.serveur || [], op: s.op, args: s.args || [], charge: !!s.charge, base: s.base || {}, observes: observes(s), capture: !!s.capture })};
         window.__capture = null;
+        window.__HORLOGE = ${s.horloge != null ? s.horloge : 'null'}; window.__ALEA = ${s.graine != null ? 'window.__MULBERRY(' + s.graine + ')' : 'null'};
         if (S.capture) { window.__pfDoSaveVrai = window.__pfDoSaveVrai || Admin._pfDoSave; Admin._pfDoSave = async (id, fiche, opts) => { window.__capture = JSON.parse(JSON.stringify({ id, fiche, opts })); throw new Error('capture'); }; }
         else if (window.__pfDoSaveVrai) Admin._pfDoSave = window.__pfDoSaveVrai;
         if (!S.charge) {
@@ -185,6 +200,7 @@ async function main() {
           try { resultat = await SzPont.executer(S.op, ...S.args); } catch (e) { resultat = { exception: String(e && e.message || e) }; }
         }
         if (window.__PARITE.pannes) await new Promise((ok) => setTimeout(ok, 1300));
+        window.__HORLOGE = null; window.__ALEA = null;
         const apres = {}; if (!S.charge) S.observes.forEach((k) => { apres[k] = localStorage.getItem(k); });
         return JSON.stringify(S.charge ? { resultat, journal: window.__PARITE.journal } : (S.capture ? { resultat, journal: window.__PARITE.journal, apres, capture: window.__capture } : { resultat, journal: window.__PARITE.journal, apres }));
       })()`;

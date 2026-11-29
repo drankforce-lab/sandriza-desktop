@@ -165,7 +165,7 @@ module.exports = {
     const s = await ctx.session(); if (!s) return non('session');
     const tout = brTout(ctx.magasin), cle = brProfil(s), d = tout[cle] || null;
     if (!d) return { ok: true, brouillon: null };
-    const age = Date.now() - (d.ts || 0);
+    const age = ctx.maintenant() - (d.ts || 0);
     if (age > BROUILLON_TTL) { delete tout[cle]; brPoser(ctx, tout); return { ok: true, brouillon: null }; }
     return { ok: true, brouillon: d, ilYaMin: Math.max(1, Math.round(age / 60000)) };
   },
@@ -207,7 +207,7 @@ module.exports = {
     let p = null;
     try { p = D.produit(ctx.magasin, String(id)) || null; } catch (e) { p = null; }
     if (!p) return non('introuvable');
-    try { ctx.etat.basesProduits = ctx.etat.basesProduits || {}; ctx.etat.basesProduits[String(p.id)] = JSON.parse(JSON.stringify(p)); ctx.etat.ouvertLe = ctx.etat.ouvertLe || {}; ctx.etat.ouvertLe[String(p.id)] = Date.now(); } catch (e) {}
+    try { ctx.etat.basesProduits = ctx.etat.basesProduits || {}; ctx.etat.basesProduits[String(p.id)] = JSON.parse(JSON.stringify(p)); ctx.etat.ouvertLe = ctx.etat.ouvertLe || {}; ctx.etat.ouvertLe[String(p.id)] = ctx.maintenant(); } catch (e) {}
     return { ok: true, fiche: p };
   },
 
