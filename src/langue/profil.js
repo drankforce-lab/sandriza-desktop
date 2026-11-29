@@ -141,5 +141,16 @@ module.exports = {
   'Aucune': 'None',
   'Ce poste en a une : vous entrez ici d’un seul geste.': 'This computer has one: you sign in here with a single gesture.',
   'Aucune sur ce poste — l’onglet Clés d’identification permet d’en ajouter une.': 'None on this computer — the Passkeys tab lets you add one.',
-  'Ce geste n’est pas permis.': 'This action is not allowed.'
+  'Ce geste n’est pas permis.': 'This action is not allowed.',
+
+  /* ── SON PRENOM ET SON NOM (2026-11-28) ─────────────────────────────────── */
+  'Prénom et nom': 'First and last name',
+  'Ils vous nomment dans l’administration, au journal et dans les avis. Le <b>prénom</b> sert aussi à vous accueillir à la connexion.':
+    'They name you in the administration, in the log and in notifications. Your <b>first name</b> is also used to greet you at sign-in.',
+  'Prénom': 'First name',
+  'Nom': 'Last name',
+  'Le prénom est obligatoire.': 'First name is required.',
+  'Le nom est obligatoire.': 'Last name is required.',
+  'Enregistrer mon nom': 'Save my name',
+  'Prénom et nom enregistrés.': 'First and last name saved.'
 };

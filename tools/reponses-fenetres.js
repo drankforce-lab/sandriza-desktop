@@ -2685,7 +2685,7 @@ const JEU = {
   // Mon profil (#30).
   'profil.js': (function(){
     var base = {
-      ok: true, nom: 'Bob Brousseau', role: 'Super-administrateur', roleIcone: '👑',
+      ok: true, nom: 'Bob Brousseau', prenom: 'Bob', nomFamille: 'Brousseau', nomMax: 60, role: 'Super-administrateur', roleIcone: '👑',
       identifiant: 'brousseau', courriel: 'bob@sandriza.com',
       derniereConnexion: '2026-08-13T12:00:00Z',
       questions: ['Dans quelle ville êtes-vous né(e) ?', 'Quel était le nom de votre premier animal de compagnie ?', 'Quel est le nom de votre école primaire ?']
@@ -2694,7 +2694,12 @@ const JEU = {
       { nom: 'questions configurées', reponses: { identite: IDENTITE,
         'profil:donnees': Object.assign({ questionsPosees: true, q1: 'Dans quelle ville êtes-vous né(e) ?', q2: 'Quel était le nom de votre premier animal de compagnie ?' }, base),
         'profil:motdepasse': { ok: true },
+        'profil:nom': Object.assign({ questionsPosees: true, q1: 'Dans quelle ville êtes-vous né(e) ?', q2: 'Quel était le nom de votre premier animal de compagnie ?' }, base, { nom: 'Robert Brousseau', prenom: 'Robert' }),
         'profil:questions': Object.assign({ questionsPosees: true, q1: 'Dans quelle ville êtes-vous né(e) ?', q2: 'Quel était le nom de votre premier animal de compagnie ?' }, base) } },
+      // (2026-11-28) Le nom refusé par le serveur : l'encadré le dit à côté du bouton.
+      { nom: 'nom refusé', reponses: { identite: IDENTITE,
+        'profil:donnees': Object.assign({ questionsPosees: true, q1: 'Dans quelle ville êtes-vous né(e) ?', q2: 'Quel était le nom de votre premier animal de compagnie ?' }, base),
+        'profil:nom': { ok: false, motif: 'refus', detail: 'Le serveur a refusé le changement de nom.' } } },
       // ⚠ L'etat le plus grave : aucune reponse enregistree, donc aucune
       // recuperation possible par cette voie. L'ecran doit le DIRE.
       { nom: 'aucune question', reponses: { identite: IDENTITE,
