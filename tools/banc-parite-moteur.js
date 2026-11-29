@@ -17,6 +17,7 @@
 const fs = require('fs'), path = require('path'), http = require('http'), os = require('os');
 const { spawn, execFileSync } = require('child_process');
 const MOTEUR = require('../src/moteur');
+const { Magasin } = require('../src/moteur/magasin');
 const serveur = require('../src/moteur/serveur');
 
 const SITE = path.resolve(__dirname, '..', '..', 'Sandriza');
@@ -32,6 +33,8 @@ for (const f of fs.readdirSync(DOS).filter((x) => x.endsWith('.js')).sort()) {
   for (const s of require(path.join(DOS, f))) SCEN.push(Object.assign({ domaine: f.replace(/\.js$/, '') }, s));
 }
 const couvertes = new Set(SCEN.map((s) => s.op));
+// Ce que la page écrit pour SA synchronisation (pas des données) : le magasin du moteur n'en a pas besoin.
+const IGNORE_MIROIR = ['elg_users_seen', 'elg_orders_seen', 'elg_sync_log', 'elg_last_sync', 'elg_bg_sync'];
 const sansPreuve = choisis.length ? [] : MOTEUR.liste().filter((op) => !couvertes.has(op));
 
 // ── le faux serveur (une règle : fichier, et op / action du corps) ──
@@ -60,6 +63,12 @@ async function cotéNatif(s) {
     droit: async (perm) => s.droits === true || (Array.isArray(s.droits) && s.droits.includes(perm)),
     turso: srv.turso, post: srv.post, siteRafraichir: async () => {},
   };
+  if (s.charge) {
+    const mg = new Magasin(); let erreur = null;
+    try { await mg.charger(ctx); } catch (e) { erreur = String(e && e.message || e); }
+    const contenu = {}; mg.cles().forEach((k) => { contenu[k] = mg.get(k); });
+    return { resultat: erreur ? { erreur } : contenu, journal };
+  }
   const resultat = await MOTEUR.executer(s.op, s.args || [], ctx);
   return { resultat, journal };
 }
@@ -103,6 +112,9 @@ async function main() {
   spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=' + port, '--user-data-dir=' + profil, 'about:blank'], { stdio: 'ignore' });
   const fermer = () => { try { if (process.platform === 'win32') execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | ? { $_.CommandLine -like '*" + path.basename(profil) + "*' } | % { Stop-Process -Id $_.ProcessId -Force -EA SilentlyContinue }"], { stdio: 'ignore' }); } catch (e) {} };
   let fautes = sansPreuve.length, justes = 0;
+  // Les tables de correspondance du magasin doivent rester celles du site (data.js peut changer sans nous).
+  try { require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'moteur-cles.js'), '--verifier'], { stdio: 'inherit' }); }
+  catch (e) { fautes++; }
   try {
     let c; for (let i = 0; i < 60; i++) { try { c = await (await fetch('http://127.0.0.1:' + port + '/json')).json(); break; } catch (e) { await att(200); } }
     const ws = new WebSocket(c.find((x) => x.type === 'page').webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener('open', r));
@@ -110,28 +122,52 @@ async function main() {
     ws.addEventListener('message', (m) => { const d = JSON.parse(m.data); if (d.id && A[d.id]) { A[d.id](d); delete A[d.id]; } });
     const cdp = (method, params = {}) => new Promise((r) => { const i = ++n; A[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
     await cdp('Page.enable'); await cdp('Page.addScriptToEvaluateOnNewDocument', { source: STUB });
-    await cdp('Page.navigate', { url: 'http://127.0.0.1:' + srv.address().port + '/index.html' });
-    for (let i = 0; i < 60; i++) { await att(300); const r = await cdp('Runtime.evaluate', { expression: '!!(window.SzPont&&window.Staff)', returnByValue: true }); if (r.result && r.result.result && r.result.result.value) break; }
+    const ouvrir = async () => {
+      await cdp('Page.navigate', { url: 'http://127.0.0.1:' + srv.address().port + '/index.html' });
+      for (let i = 0; i < 60; i++) { await att(300); const r = await cdp('Runtime.evaluate', { expression: '!!(window.SzPont&&window.Staff)', returnByValue: true }); if (r.result && r.result.result && r.result.result.value) break; }
+    };
+    await ouvrir();
     for (const s of SCEN) {
+      // Un chargement part d'une page NEUVE : le site ne charge ses données privées qu'une fois par séance.
+      if (s.charge) await ouvrir();
       const expr = `(async () => {
-        const S = ${JSON.stringify({ session: s.session || null, staff: s.staff || null, droits: s.droits === undefined ? true : s.droits, serveur: s.serveur || [], op: s.op, args: s.args || [] })};
+        const S = ${JSON.stringify({ session: s.session || null, staff: s.staff || null, droits: s.droits === undefined ? true : s.droits, serveur: s.serveur || [], op: s.op, args: s.args || [], charge: !!s.charge })};
         window.__PARITE = { serveur: S.serveur, journal: [] };
         try { if (S.session) localStorage.setItem('elg_staff_session', JSON.stringify(S.session)); else localStorage.removeItem('elg_staff_session'); } catch (e) {}
         try { sessionStorage.removeItem('elg_staff_pending_token'); localStorage.removeItem('elg_session'); } catch (e) {}
         Staff.getSession = () => S.session; Staff.getCurrentStaff = () => S.staff;
         Staff.can = (p) => S.droits === true || (Array.isArray(S.droits) && S.droits.includes(p));
-        let resultat; try { resultat = await SzPont.executer(S.op, ...S.args); } catch (e) { resultat = { exception: String(e && e.message || e) }; }
+        let resultat;
+        if (S.charge) {
+          const IGNORE = ${JSON.stringify(IGNORE_MIROIR)};
+          const garde = new Set(['elg_staff_session']);
+          for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.indexOf('elg_') === 0 && !garde.has(k)) localStorage.removeItem(k); }
+          const avant = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); avant[k] = localStorage.getItem(k); }
+          let erreur = null;
+          try { await TursoDB.fetchAll(); await TursoDB.productsEnsureFull(); await TursoDB.privateConfigEnsure(); } catch (e) { erreur = String(e && e.message || e); }
+          const contenu = {};
+          Object.keys(localStorage).sort().forEach((k) => { if (k.indexOf('elg_') === 0 && !IGNORE.includes(k) && avant[k] !== localStorage.getItem(k)) contenu[k] = localStorage.getItem(k); });
+          resultat = erreur ? { erreur } : contenu;
+        } else {
+          try { resultat = await SzPont.executer(S.op, ...S.args); } catch (e) { resultat = { exception: String(e && e.message || e) }; }
+        }
         return JSON.stringify({ resultat, journal: window.__PARITE.journal });
       })()`;
       const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true, timeout: 60000 });
       const ancien = JSON.parse((r.result && r.result.result && r.result.result.value) || '{"resultat":{"exception":"page"},"journal":[]}');
       const nouveau = await cotéNatif(s);
+      /* Un CHARGEMENT ne compare que ses trois appels : après lui, la page lance des tâches de fond qui n'en font pas
+         partie (cron_jetons : les automatisations ; prod_id_reserver : la réserve de numéros des créations de produits)
+         — elles sont portées avec leurs domaines. */
+      if (s.charge) { const CH = ['fetch_all', 'products_fetch_full', 'admin_private_config']; ancien.journal = ancien.journal.filter((j) => CH.includes(j.corps.op)); }
       const a = JSON.stringify(ancien), b = JSON.stringify(nouveau);
-      if (a === b) { justes++; console.log('  ✓ ' + s.op + ' — ' + s.nom); }
+      if (a === b) { justes++; console.log('  ✓ ' + (s.op || 'chargement') + ' — ' + s.nom); }
       else {
         fautes++;
-        console.log('  ✗ ' + s.op + ' — ' + s.nom);
-        console.log('      ancien  : ' + a.slice(0, 600));
+        console.log('  ✗ ' + (s.op || 'chargement') + ' — ' + s.nom);
+        if (s.charge) { const ka = Object.keys(ancien.resultat || {}), kb = Object.keys(nouveau.resultat || {});
+          ka.concat(kb).filter((k, i, t) => t.indexOf(k) === i).forEach((k) => { if ((ancien.resultat || {})[k] !== (nouveau.resultat || {})[k]) console.log('      clé ' + k + ' : site=' + String((ancien.resultat || {})[k]).slice(0, 120) + ' | moteur=' + String((nouveau.resultat || {})[k]).slice(0, 120)); }); }
+        console.log('      ancien  : ' + a.slice(0, 600)); if (process.env.JOURNAL) { console.log('      journal site   : ' + JSON.stringify(ancien.journal.map((j) => j.fichier + ':' + (j.corps.op || j.action)))); console.log('      journal moteur : ' + JSON.stringify(nouveau.journal.map((j) => j.fichier + ':' + (j.corps.op || j.action)))); }
         console.log('      nouveau : ' + b.slice(0, 600));
       }
     }
