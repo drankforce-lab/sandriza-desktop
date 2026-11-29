@@ -1406,7 +1406,7 @@ const _ckListe = () => {
     const lab = String(it.label || '');
     if (!lab || lab.startsWith('__')) return;
     if (it.sub) { marcher(it.sub, section); return; }
-    if (it.accel) out.push({ s: section, t: tr(lab), k: enAnglais ? String(it.accel).replace(/Maj/g, 'Shift') : String(it.accel) });
+    if (it.accel) out.push({ s: section, t: tr(lab), k: enAnglais ? String(it.accel).replace(/\bMaj\b/g, 'Shift') : String(it.accel) });
   });
   try { _sansPseudo(_modele.menus).forEach((m) => marcher(m.items, tr(String(m.label || '')))); } catch (e) {}
   return out;
@@ -5286,7 +5286,9 @@ const ctxMoteur = () => (_ctxMoteur || (_ctxMoteur = require('./moteur/contexte'
 function moteurReglages() {
   try { MOTEUR.retour(reglages.get('moteurRetour') || []); } catch (e) {}
   try {
-    const l = enTest() ? (reglages.get('moteurEssai') || []) : [];
+    // Sur la boutique de TEST, le domaine en cours d'essai est actif par défaut (réglage absent) ; une liste vide l'éteint.
+    const v = reglages.get('moteurEssai');
+    const l = enTest() ? (Array.isArray(v) ? v : ['produit']) : [];
     MOTEUR.essai([].concat(...(Array.isArray(l) ? l : []).map((x) => (/^[a-z]+$/.test(String(x)) ? MOTEUR.liste().filter((o) => o.startsWith(x + ':')) : [String(x)]))));
   } catch (e) { MOTEUR.essai([]); }
 }

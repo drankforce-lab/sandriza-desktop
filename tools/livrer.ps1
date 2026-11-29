@@ -202,7 +202,7 @@ if ($SansControles) {
     if ($LASTEXITCODE -ne 0) { Mauvais "un banc refuse — rien n'est livre" }
     # (2026-11-29) LE MOTEUR NATIF : chaque operation migree, ancien et nouveau moteur cote a cote (un Chrome, le site
     # local). Il lit le depot du site et ouvre un navigateur : ni bancs.js --sans-navigateur ni GitHub ne le lancent.
-    & node (Join-Path $racine 'toolsanc-parite-moteur.js')
+    & node (Join-Path $racine 'tools\banc-parite-moteur.js')
     if ($LASTEXITCODE -ne 0) { Mauvais "le banc de parite du moteur refuse — rien n'est livre" }
   } finally { Pop-Location }
   Bon "les bancs passent"

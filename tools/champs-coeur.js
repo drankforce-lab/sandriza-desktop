@@ -286,7 +286,7 @@
     if (/(^|[-_ ])(tel|phone|telephone)([-_ ]|$)/i.test(nom)) return 'tel';
     return '';
   }
-  var ANNONCE_NOMBRE = /\((\$|%|cm|mm|m|kg|g|lb|oz|jours?|j|h|heures?|min|minutes|s|sec|secondes|px|km|°|ans?|mois)\)|\$\s*$|^\s*(prix|montant|co[uû]t|quantit[eé]|qt[eé]|taux|pourcentage|poids|nombre de|seuil|plafond|solde|salaire|code postal|t[eé]l[eé]phone|no de t[eé]l|fond|odom[eè]tre|kilom[eè]tres?|jour du mois)|budget annuel|montant|solde|prix/i;
+  var ANNONCE_NOMBRE = /\((\$|%|cm|mm|m|kg|g|lb|oz|jours?|j|h|heures?|min|minutes|s|sec|secondes|px|km|°|ans?|mois)\)|\$\s*$|^\s*(prix|montant|co[uû]t|quantit[eé]|qt[eé]|taux|pourcentage|poids|nombre de|seuil|plafond|solde|salaire|code postal|t[eé]l[eé]phone|no de t[eé]l|fond|odom[eè]tre|kilom[eè]tres?|jour du mois)\b|budget annuel|montant|\bsolde\b|\bprix\b/i;
   function filtres(champs, stat) {
     stat.filtres = { eprouves: 0, larges: [] };
     champs.forEach(function (el) {

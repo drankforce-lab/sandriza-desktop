@@ -97,7 +97,7 @@ if (process.argv.includes('--sans-navigateur')) {
      CHERCHÉ DANS TOUT LE FICHIER, COMMENTAIRES COMPRIS : banc-texte-sur-fond (une remarque sur Chrome), banc-pictogrammes
      (« MONOCHROMES »), verifier-verbes-pont et banc-filtre-pas-releve étaient écartés sans ouvrir aucun navigateur — et
      c'est banc-texte-sur-fond qui a refusé la construction. On ne lit plus que le CODE, et le mot entier. */
-  const NAVIGATEUR = /chrome(\.exe)?|require\(['"]electron['"]\)|electron\.exe|puppeteer/i;
+  const NAVIGATEUR = /\bchrome(\.exe)?\b|require\(['"]electron['"]\)|electron\.exe|puppeteer/i;
   const CODE = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const avant = bancs.length;
   bancs = bancs.filter((b) => { try { return !NAVIGATEUR.test(CODE(fs.readFileSync(path.join(RACINE, b), 'utf8'))); } catch (e) { return true; } });
