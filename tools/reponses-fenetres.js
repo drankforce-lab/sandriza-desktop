@@ -10131,6 +10131,35 @@ for (const c of CAS_REPRISE) {
         elements: [{ tbl: 'products', cle: 'v5bvahbb2nx3', titre: 'Chemise Walla' }] }]) } },
     { nom: 'rien de planifié', id: '', reponses: { 'config:bt:sync': SYNC([]) } },
     { nom: 'analyse refusée', id: '', reponses: { 'config:bt:sync': { ok: false, motif: 'refus' } } },
+    /* (2026-11-28, sa capture : « Photothèque — 1 champ modifié » et un bloc VALEUR en JSON) LES RÉGLAGES SE LISENT : une
+       liste arrive avec son DELTA (éléments nommés), un champ technique est marqué tech, une valeur simple suit son champ.
+       tools/banc-publication-lisible.js relit ce cas et refuse tout JSON, toute empreinte, tout identifiant interne. */
+    { nom: 'réglages lisibles (listes, technique, valeurs simples)', id: '', reponses: { 'config:bt:sync': { ok: true, envois: [], noms: {}, planifs: [],
+      elements: [
+        { tbl: 'config', cle: 'promos', titre: 'Promotions', sens: 'test', type: 'modif', jeton: 'r1', champs: [{ champ: '(valeur)', sens: 'test',
+          prod: '[{"id":"p1","name":"Hiver 20 %","discountValue":20}]', test: '[{"id":"p1","name":"Hiver 30 %","discountValue":30}]',
+          delta: { n: { ajoutes: 1, retires: 1, modifies: 1 }, tech: 0, ordre: false,
+            ajoutes: [{ lib: 'Noël en rouge' }], retires: [{ lib: 'Vieille vente' }],
+            modifies: [{ it: { lib: 'Hiver 30 %' }, champs: [{ champ: 'active', avant: true, apres: false }, { champ: 'endDate', avant: '2026-12-24', apres: '2027-01-05' }, { champ: 'discountType', avant: 'percent', apres: 'fixed' }] }] } }] },
+        { tbl: 'config', cle: 'photo_lib', titre: 'Photothèque', sens: 'test', type: 'modif', jeton: 'r2', champs: [{ champ: '(valeur)', sens: 'test', tech: true,
+          prod: '[{"bgKey":"","code":"PH-000001","empreinte":"54c3aa","id":"ph1"}]', test: '[{"bgKey":"k","code":"PH-000001","empreinte":"99ff00","id":"ph1"}]',
+          delta: { n: { ajoutes: 0, retires: 0, modifies: 0 }, ajoutes: [], retires: [], modifies: [], tech: 1, ordre: false } }] },
+        { tbl: 'config', cle: 'ship_cfg', titre: 'Livraison', sens: 'test', type: 'modif', jeton: 'r3', champs: [
+          { champ: 'freeThreshold', sens: 'test', prod: '100', test: '89' }, { champ: 'international', sens: 'test', prod: 'false', test: 'true' },
+          { champ: 'maj', sens: 'test', tech: true, prod: '2026-11-01T10:00:00Z', test: '2026-11-28T10:00:00Z' }] },
+        { tbl: 'config', cle: 'brand_name', titre: 'Nom de la marque', sens: 'test', type: 'modif', jeton: 'r4', champs: [{ champ: '(valeur)', sens: 'test', prod: 'SANDRIZA', test: 'Sandriza' }] },
+        { tbl: 'config', cle: 'cabine_mannequin', titre: 'Mannequin de la cabine', sens: 'test', type: 'modif', jeton: 'r5', champs: [{ champ: '(valeur)', sens: 'test', prod: '', test: 'ferme' }] },
+        { tbl: 'config', cle: 'rec_manual', titre: 'Recommandations choisies', sens: 'test', type: 'modif', jeton: 'r6', champs: [
+          { champ: 'p_walla', sens: 'test', prod: '["p_a"]', test: '["p_a","p_b"]' }, { champ: 'p_franklin', sens: 'test', prod: '["p_c"]', test: '[]' }] },
+        { tbl: 'config', cle: 'nav_cfg', titre: 'Navigation', sens: 'prod', type: 'modif', jeton: 'r7', champs: [{ champ: '(valeur)', sens: 'prod',
+          prod: '[]', test: '[]', delta: { n: { ajoutes: 0, retires: 1, modifies: 0 }, ajoutes: [], retires: [{ lib: 'Cabine d’essayage' }], modifies: [], tech: 0, ordre: false } }] },
+        { tbl: 'config', cle: 'tax_rules', titre: 'Taxes', sens: 'test', type: 'modif', jeton: 'r8', champs: [{ champ: 'lastReviewed', sens: 'test', prod: '2026-01-15', test: '2026-11-28' }] },
+        { tbl: 'products', cle: 'p-robe', titre: 'Robe Mila', sens: 'test', type: 'modif', jeton: 'r9', controles: ['sous_cout'], champs: [
+          { champ: 'price', sens: 'test', prod: '89', test: '69' }, { champ: 'active', sens: 'test', prod: 'false', test: 'true' },
+          { champ: 'publieLe', sens: 'test', prod: null, test: '2026-12-01' }, { champ: 'colorVariants', sens: 'test', prod: '[]', test: '[]',
+            delta: { n: { ajoutes: 2, retires: 0, modifies: 0 }, ajoutes: [{ lib: 'Rouge' }, { lib: 'Noir' }], retires: [], modifies: [], tech: 0, ordre: false } }] },
+      ] } },
+      exige: ['Promotions', 'Noël en rouge', 'Vieille vente', 'Changement technique sans effet visible', 'Livraison', 'Nom de la marque'] },
   ];
   JEU['nips.js'] = [
     { nom: 'deux NIP posés, un non', id: '', reponses: { 'nip:etat': { ok: true,

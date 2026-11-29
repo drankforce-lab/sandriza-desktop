@@ -868,6 +868,9 @@ jobs:
           # ⚠⚠ (9.1.7) L'AIGUILLAGE DU MENU : un `case` posé au milieu de la liste des écrans ancrables
           # capturait tous ceux d'avant — Tableau de bord, Inventaire, Commandes… ouvraient les attributs.
           node tools/banc-aiguillage-menu.js
+          # (2026-11-28) LA PUBLICATION SE LIT : listes résumées et nommées, champs techniques tus, jamais de JSON ;
+          # chaque réglage publiable du site a son nom ici (la partie « site » passe son tour sur un runner).
+          node tools/banc-publication-lisible.js
 
       - name: Construire (${{ matrix.arch }})
         shell: bash

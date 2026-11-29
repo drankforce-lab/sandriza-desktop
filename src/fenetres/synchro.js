@@ -22,7 +22,7 @@
  *   ni le français ni l'anglais n'y portent d'apostrophe droite ni de guillemet droit (src/langue/synchro.js).
  */
 
-const { JS_ACTIVITE, JS_DIRE, JS_MESURES, CSS_JOUR, TETE } = require('./socle.js');
+const { JS_ACTIVITE, JS_DIRE, JS_MESURES, CSS_JOUR, TETE, SEP_DEC, LIEU } = require('./socle.js');
 const T = require('../langue').tr('synchro');
 /* (2026-11-25) Sa remarque : « c'est pas beau ça, je ne veux pas voir de code » (le détail montrait le JSON de
    l'entretien). Les valeurs se LISENT désormais : consignes en mots, listes en pastilles, objets en lignes
@@ -217,6 +217,8 @@ html.jour .sy-pl-i{color:#2a5794}
 .sy-fc-l.ch .b{font-weight:600}
 .sy-fc-h{position:sticky;top:0;background:var(--f-carte);z-index:1;font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;color:var(--tx3);font-weight:650}
 .sy-fc-l .pas,.sy-fc-l .kvs,.sy-fc-l .obs,.sy-fc-l .sy-pas{white-space:normal}
+.sy-fc-k{display:block;font-size:.64rem;font-weight:500;text-transform:none;letter-spacing:0;color:var(--tx3);font-family:ui-monospace,Consolas,monospace}
+.sy-brut{display:block;white-space:pre-wrap;font:.72rem/1.45 ui-monospace,Consolas,monospace;color:var(--tx2);max-height:16rem;overflow:auto}
 .sy-hd .sy-tuiles{grid-template-columns:repeat(auto-fill,minmax(13rem,1fr))}
 .sy-hd-att{font-size:.76rem;color:var(--tx3)}
 .lot .el.annule + .sy-hd{opacity:.55}
@@ -256,6 +258,23 @@ html.jour .sy-pl-i{color:#2a5794}
 .sy-img .ph{width:112px;height:48px;flex:none}
 .sy-ph-site{display:inline-grid;place-items:center;font-size:.68rem;color:var(--tx2);text-align:center}
 .ph.moins{opacity:.35;filter:grayscale(1)}
+/* (2026-11-28) Une LISTE se lit en éléments nommés : ajoutés, retirés, modifiés (champ par champ). */
+.sy-dl{display:flex;flex-direction:column;gap:.55rem}
+.sy-dl-n{font-weight:600;font-size:.84rem}
+.sy-dl-g{display:flex;flex-direction:column;gap:.3rem}
+.sy-dl-t{font-size:.66rem;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--tx3)}
+.sy-dl-its{display:flex;flex-wrap:wrap;gap:.3rem}
+.sy-dl-it{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;line-height:1.3;padding:.22rem .6rem;border-radius:999px;background:var(--v05);border:1px solid var(--v08);max-width:100%}
+.sy-dl-it small{color:var(--tx2);font-size:.72rem}
+.sy-dl-it .ph.mini{width:22px;height:22px;border-radius:5px}
+.sy-dl-it.plus{border-color:var(--tx-ok)}
+.sy-dl-it.moins{text-decoration:line-through;text-decoration-color:var(--v30);color:var(--tx2)}
+.sy-dl-m{border-left:2px solid var(--v10);padding:.1rem 0 .1rem .6rem;display:flex;flex-direction:column;gap:.2rem;font-size:.8rem}
+.sy-dl-m > b{font-weight:600}
+.sy-dl-c{display:flex;flex-wrap:wrap;gap:.1rem .4rem;align-items:baseline}
+.sy-dl-c .kk{min-width:6rem}
+.sy-tech{color:var(--tx3);font-style:italic;font-size:.8rem}
+.sy-ctrl-a{display:flex;flex-direction:column;gap:.2rem;font-size:.76rem;color:var(--tx2);margin-top:.2rem;flex-basis:100%}
 .avert{margin:0 0 1rem;padding:.65rem .85rem;border-radius:10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.22);color:var(--tx-att);font-size:.78rem}
 .choix{margin:1.2rem 0 0;padding:1rem;border-radius:12px;background:var(--v03);border:1px solid var(--v07)}
 .choix .q{font-size:.8rem;font-weight:600;margin-bottom:.6rem}
@@ -371,25 +390,38 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (!p || typeof p.then !== 'function') return Promise.resolve({ ok: false, motif: 'pont_indisponible' });
     return p.then(function(r){ return r || { ok: false, motif: 'echec' }; }).catch(function(e){ return { ok: false, motif: 'echec', detail: (e && e.message) || e }; });
   }
+  /* (2026-11-28, sa demande : chaque message dit CE QUI S EST PASSE et QUOI FAIRE) Chaque code que le serveur ou le
+     pont peut rendre a sa phrase ; un code inconnu reste lisible et se signale. */
   var MOTIFS = {
-    session: '${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
-    droit: '${T("La publication est réservée aux super-administrateurs.")}',
-    jamais_copie: '${T("La boutique de test n’a jamais été copiée depuis la production : faites d’abord la copie (Configuration › Base de données).")}',
-    jeton_test_absent: '${T("La boutique de test n’est pas branchée sur le serveur.")}',
-    change_depuis_analyse: '${T("Changé depuis l’analyse : relancez-la.")}',
-    modifie_depuis: '${T("Modifié en production depuis cette publication : l’annuler écraserait ce changement.")}',
-    production_occupee: '${T("La production change en ce moment (ventes ?) : réessayez dans un instant.")}',
-    deja_annule: '${T("Déjà annulé.")}',
+    session: '${T("Aucune session ouverte : connectez-vous dans la fenêtre principale, puis relancez l’analyse.")}',
+    droit: '${T("La publication est réservée aux super-administrateurs : demandez à l’un d’eux de publier ces changements.")}',
+    jamais_copie: '${T("La boutique préparée n’a jamais été copiée depuis la boutique en ligne : faites d’abord la copie (Configuration › Base de données), puis revenez ici.")}',
+    jeton_test_absent: '${T("La boutique préparée n’est pas branchée sur le serveur (son accès manque) : rien ne peut être publié. Prévenez la personne qui gère l’hébergement.")}',
+    change_depuis_analyse: '${T("Cet élément a encore changé depuis l’analyse : relancez l’analyse (bouton en haut à droite), vérifiez-le, puis publiez-le de nouveau.")}',
+    modifie_depuis: '${T("Cet élément a été modifié en ligne depuis cette publication : l’annuler effacerait ce changement plus récent. Rien n’a été annulé.")}',
+    production_occupee: '${T("La boutique en ligne a changé pendant l’envoi (des ventes en cours ?) : rien n’est parti. Réessayez dans une minute.")}',
+    deja_annule: '${T("Cet envoi est déjà annulé : il n’y a rien d’autre à faire.")}',
     quand_passe: '${T("Choisissez une date et une heure à venir (dans plus d’une minute).")}',
-    quand_loin: '${T("Une publication se planifie au plus 90 jours à l’avance.")}',
-    deja_partie: '${T("Cette publication planifiée est déjà partie (ou annulée).")}',
-    limite: '${T("Trop d’opérations d’affilée : patientez une minute.")}',
-    delai: '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    pont_indisponible: '${T("La fenêtre principale ne répond pas.")}',
-    indisponible: '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
-    echec: '${T("L’opération a échoué.")}'
+    quand_loin: '${T("Une publication se planifie au plus 90 jours à l’avance : choisissez une date plus proche.")}',
+    deja_partie: '${T("Cette publication planifiée est déjà partie, ou a déjà été annulée : consultez l’historique.")}',
+    limite: '${T("Trop d’opérations d’affilée : le serveur demande une pause. Patientez une minute, puis réessayez.")}',
+    delai: '${T("La fenêtre principale n’a pas répondu à temps : vérifiez qu’elle est ouverte et connectée, puis réessayez.")}',
+    pont_indisponible: '${T("La fenêtre principale ne répond pas : rouvrez-la (ou redémarrez l’application), puis réessayez.")}',
+    indisponible: '${T("L’administration n’est pas encore chargée dans la fenêtre principale : attendez quelques secondes, puis réessayez.")}',
+    echec: '${T("L’opération n’a pas abouti (connexion au serveur interrompue ?) : vérifiez la connexion Internet, puis réessayez.")}',
+    bad_params: '${T("La demande envoyée au serveur était incomplète : relancez l’analyse, puis réessayez. Si cela se répète, signalez-le.")}',
+    base_test_injoignable: '${T("La boutique préparée ne répond pas : réessayez dans quelques minutes. Rien n’a changé.")}',
+    production_illisible: '${T("La boutique en ligne n’a pas pu être lue : réessayez dans quelques minutes. Rien n’a changé.")}',
+    lecture_impossible: '${T("Les deux boutiques n’ont pas pu être lues jusqu’au bout : réessayez dans un instant. Rien n’a changé.")}',
+    choix_refuse: '${T("Une fiche entière ne se fusionne pas : choisissez la version en ligne ou la version préparée.")}',
+    cle_refusee: '${T("Ce réglage ne passe pas par la Publication : il s’enregistre directement en ligne. Rien n’a été envoyé.")}',
+    ecriture_prod_refusee: '${T("La boutique en ligne a refusé l’enregistrement : rien n’a changé. Relancez l’analyse, puis réessayez.")}',
+    ecriture_test_refusee: '${T("La boutique préparée a refusé l’enregistrement : rien n’a changé. Réessayez dans un instant.")}',
+    ugs_double: '${T("Cette UGS est déjà utilisée par un autre produit en ligne : changez-la dans la fiche du produit, puis publiez de nouveau. Rien n’est parti.")}',
+    introuvable: '${T("Cet envoi n’existe plus dans l’historique : rechargez l’historique.")}',
+    etape_inconnue: '${T("Le serveur ne reconnaît pas cette opération (l’application et le site ne sont pas à la même version ?) : mettez l’application à jour, puis réessayez.")}'
   };
-  function motif(r){ var m = r && r.motif; return MOTIFS[m] || ('${T("Erreur inattendue")}' + (m ? ' (' + esc(m) + ')' : '') + '.'); }
+  function motif(r){ var m = r && r.motif; return MOTIFS[m] || ('${T("Erreur inattendue")}' + (m ? ' (' + esc(m) + ')' : '') + ' : ' + '${T("réessayez ; si cela se répète, notez ce code et signalez-le.")}'); }
 
   /* ── Les mots ── */
   var CHAMPS = { name: '${T("Nom")}', price: '${T("Prix")}', salePrice: '${T("Prix soldé")}', compareAtPrice: '${T("Prix barré")}', cost: '${T("Coût")}',
@@ -399,7 +431,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     delaiInscriptionJ: '${T("Délai d’inscription (jours)")}', renouvAvantJ: '${T("Renouvellement (jours avant)")}', graceJ: '${T("Grâce (jours)")}',
     reflexionJ: '${T("Réflexion (jours)")}', avisPrelevementJ: '${T("Avis avant prélèvement (jours)")}', avisRenouvJ: '${T("Avis de renouvellement (jours)")}',
     reportsParAn: '${T("Reports par année")}',
-    visible: '${T("Visible")}', featured: '${T("En vedette")}', brand: '${T("Marque")}', material: '${T("Matière")}', '(fiche)': '${T("Fiche entière")}', '(valeur)': '${T("Valeur")}',
+    visible: '${T("Visible")}', featured: '${T("En vedette")}', brand: '${T("Marque")}', material: '${T("Matière")}', '(fiche)': '${T("Fiche entière")}', '(valeur)': '${T("Ancienne → nouvelle valeur")}',
     entretien: '${T("Entretien")}', genre: '${T("Genre")}', ageGroup: '${T("Groupe d’âge")}', style: '${T("Style")}', sizeGuideId: '${T("Guide des tailles")}',
     tag: '${T("Étiquette")}', supplierId: '${T("Fournisseur")}', ajustement: '${T("Ajustement")}', acquisitionCost: '${T("Coût d’acquisition")}', weight: '${T("Poids")}',
     lowStock: '${T("Seuil de stock bas")}', buyMaxClient: '${T("Achat maximal par client")}', regime: '${T("Régime fiscal")}', retours: '${T("Retours")}',
@@ -413,26 +445,52 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     accent: '${T("Accent")}', fibre: '${T("Fibre")}', pct: '%', nom: '${T("Nom")}', name: '${T("Nom")}', prix: '${T("Prix")}', debut: '${T("Début")}', fin: '${T("Fin")}',
     coupees: '${T("Occasions coupées")}', decalages: '${T("Dates déplacées")}', du: '${T("Début")}', au: '${T("Fin")}',
     occ: '${T("Occasions")}', produits: '${T("Pièces")}', categories: '${T("Catégories")}', offres: '${T("Offres")}', on: '${T("Active")}' };
+  /* (2026-11-28) LES CHAMPS DES RÉGLAGES DE LA BOUTIQUE, en mots (un nom de champ absent d ici s écrit en mots par motCle). */
+  var CHAMPS_CFG = { tagline: '${T("Slogan")}', address: '${T("Adresse")}', addressEN: '${T("Adresse (anglais)")}', email: '${T("Courriel")}', phone: '${T("Téléphone")}', tps: '${T("Numéro de TPS")}', tvq: '${T("Numéro de TVQ")}', templates: '${T("Modèles")}', assignments: '${T("Modèle utilisé par chaque courriel")}', headerBgFrom: '${T("Dégradé de l’en-tête (début)")}', headerBgTo: '${T("Dégradé de l’en-tête (fin)")}', footerBg: '${T("Fond du pied du courriel")}', footerTextColor: '${T("Texte du pied du courriel")}', headerSubtitle: '${T("Sous-titre de l’en-tête")}', animated: '${T("Animation")}', gifBanner: '${T("Bannière animée")}', logoSz: '${T("Logo Sz")}', orderConfirmation: '${T("Confirmation de commande")}', shipping: '${T("Avis d’expédition")}', delivery: '${T("Avis de livraison")}', welcomeOffer: '${T("Offre de bienvenue")}', giftCard: '${T("Carte-cadeau")}', chatOffline: '${T("Clavardage hors ligne")}', passwordReset: '${T("Réinitialisation du mot de passe")}', chains: '${T("Chaînes automatiques")}', supportTicket: '${T("Demande de soutien")}', freeThreshold: '${T("Livraison gratuite dès (Canada)")}', freeThresholdIntl: '${T("Livraison gratuite dès (international)")}', shippingCost: '${T("Frais de livraison")}', priorityCost: '${T("Livraison prioritaire")}', international: '${T("Livraison internationale")}', exclus: '${T("Pays et États exclus")}', kg: '${T("Poids de référence")}', canada: '${T("Taxes par province")}', lastReviewed: '${T("Dernière révision")}', rate: '${T("Taux")}', remitTo: '${T("Versée à")}', code: '${T("Code")}', intervalSec: '${T("Délai entre les messages")}', street: '${T("Rue")}', city: '${T("Ville")}', province: '${T("Province")}', postal: '${T("Code postal")}', country: '${T("Pays")}', windowDays: '${T("Délai de retour")}', splitRefundEnabled: '${T("Remboursement partagé")}', ajustementSeuil: '${T("Seuil d’ajustement")}', bonusCreditPct: '${T("Bonus en crédit")}', reprise: '${T("Reprise des vêtements")}', pctMax: '${T("Pourcentage maximal")}', conditions: '${T("Conditions")}', conditionsEN: '${T("Conditions (anglais)")}', titreEN: '${T("Titre (anglais)")}', texteEN: '${T("Texte (anglais)")}', anticipeAuto: '${T("Accès anticipé automatique")}', anticipeHeures: '${T("Durée de l’accès anticipé")}', seuil: '${T("Seuil de dépenses (12 mois)")}', avantages: '${T("Avantages")}', livraisonGratuite: '${T("Livraison gratuite")}', bonusPointsPct: '${T("Bonus de points")}', nomEN: '${T("Nom (anglais)")}', montantAmie: '${T("Montant offert à l’amie")}', montantMarraine: '${T("Montant offert à la marraine")}', minimumCommande: '${T("Commande minimale")}', delaiJours: '${T("Délai")}', rabaisPct: '${T("Rabais")}', validiteJours: '${T("Validité")}', types: '${T("Types de vêtements")}', superpositions: '${T("Superpositions permises")}', fond: '${T("Fond")}', fonds: '${T("Fonds programmés")}', textes: '${T("Textes")}', titreFr: '${T("Titre (français)")}', titreEn: '${T("Titre (anglais)")}', sousFr: '${T("Sous-titre (français)")}', sousEn: '${T("Sous-titre (anglais)")}', promo: '${T("Promotion")}', angles: '${T("Vues du mannequin")}', prixSaison: '${T("Prix par saison")}', prixAnnuel: '${T("Prix annuel")}', valeurVisee: '${T("Valeur visée")}', morceaux: '${T("Morceaux")}', vedette: '${T("En vedette")}', catKey: '${T("Clé de catégorie")}', color: '${T("Couleur")}', aiColorGen: '${T("Couleurs par IA")}', photoMode: '${T("Mode photo")}', nameEN: '${T("Nom (anglais)")}', genres: '${T("Genres")}', ageGroups: '${T("Groupes d’âge")}', styles: '${T("Styles")}', customColors: '${T("Couleurs personnalisées")}', colorCodes: '${T("Codes de couleur")}', labels: '${T("Étiquettes")}', lowStockDefault: '${T("Seuil de stock bas")}', lowStockShow: '${T("Afficher le stock bas dès")}', buyMax: '${T("Achat maximal")}', hotMinSales: '${T("Ventes pour être « populaire »")}', ref: '${T("Référence")}', categorie: '${T("Catégorie")}', base: '${T("Base")}', tailleBase: '${T("Taille de base")}', tailles: '${T("Tailles")}', options: '${T("Options")}', tableau: '${T("Tableau des mesures")}', aisances: '${T("Aisances")}', notes: '${T("Notes")}', produitId: '${T("Produit lié")}', pieces: '${T("Pièces du patron")}', assemblages: '${T("Assemblages")}', motif: '${T("Motif")}', design3d: '${T("Modèle 3D")}', photo3d: '${T("Photo 3D")}', planche: '${T("Planche")}', collection: '${T("Collection")}', saisons: '${T("Vidéos des saisons")}', budgetJour: '${T("Budget par jour")}', quotaMembre: '${T("Recherches par membre")}', quotaVisiteur: '${T("Recherches par visiteuse")}', season: '${T("Saison")}', year: '${T("Année")}', coverImage: '${T("Image de couverture")}', productIds: '${T("Produits")}', lancement: '${T("Lancement")}', anticipe: '${T("Accès anticipé")}', descriptionEN: '${T("Description (anglais)")}', title: '${T("Titre")}', titleEN: '${T("Titre (anglais)")}', subtitle: '${T("Sous-titre")}', subtitleEN: '${T("Sous-titre (anglais)")}', footerLabel: '${T("Libellé dans le pied de page")}', footerVisible: '${T("Visible dans le pied de page")}', content: '${T("Contenu")}', contentEN: '${T("Contenu (anglais)")}', publie: '${T("Publiée")}', slug: '${T("Adresse de la page")}', label: '${T("Libellé")}', labelEN: '${T("Libellé (anglais)")}', order: '${T("Position")}', href: '${T("Lien")}', fixed: '${T("Fixe")}', mega: '${T("Méga-menu")}', children: '${T("Sous-menus")}', columns: '${T("Colonnes")}', items: '${T("Liens")}', eyebrow: '${T("Surtitre")}', ctaText: '${T("Texte du bouton")}', ctaHref: '${T("Lien du bouton")}', slides: '${T("Diapositives")}', sliderEffect: '${T("Effet du diaporama")}', sliderInterval: '${T("Délai du diaporama")}', sliderAutoplay: '${T("Défilement automatique")}', gradient: '${T("Dégradé")}', overlay: '${T("Voile")}', cta1Text: '${T("Texte du 1er bouton")}', cta1Href: '${T("Lien du 1er bouton")}', cta2Text: '${T("Texte du 2e bouton")}', cta2Href: '${T("Lien du 2e bouton")}', enabled: '${T("Activation")}', maxItems: '${T("Nombre maximal")}', priority: '${T("Priorité")}', displayOn: '${T("Affiché sur")}', config: '${T("Paramètres")}', r: '${T("Réglages de la recette")}', voie: '${T("Voie")}', preset: '${T("Préréglage")}', modele: '${T("Modèle")}', pose: '${T("Pose")}', retentionMonths: '${T("Conservation des demandes")}', mode: '${T("Mode")}', jeux: '${T("Jeux d’identifiants")}', apiKey: '${T("Clé d’API")}', fromEmail: '${T("Adresse d’envoi")}', fromName: '${T("Nom d’envoi")}', replyTo: '${T("Adresse de réponse")}', companyName: '${T("Entreprise")}', companyAddress: '${T("Adresse de l’entreprise")}', websiteUrl: '${T("Site web")}', fromEmailTransactional: '${T("Adresse d’envoi (transactionnel)")}', fromNameTransactional: '${T("Nom d’envoi (transactionnel)")}', testEmail: '${T("Courriel d’essai")}', testTel: '${T("Téléphone d’essai")}', testMode: '${T("Mode essai")}', cta: '${T("Texte du bouton")}', legal: '${T("Mentions légales")}', imageUrl: '${T("Image")}', discountValue: '${T("Valeur du rabais")}', mensuel: '${T("Plafond mensuel")}', reference: '${T("Référence")}', lieuId: '${T("Lieu")}', casier: '${T("Casier")}', section: '${T("Section")}', discountType: '${T("Type de rabais")}', startDate: '${T("Début")}', endDate: '${T("Fin")}', bogoBuyQty: '${T("Quantité achetée")}', bogoFreeQty: '${T("Quantité offerte")}', tiers: '${T("Paliers de rabais")}', percent: '${T("Pourcentage")}', appliesTo: '${T("S’applique à")}', categories: '${T("Catégories")}', perCustomer: '${T("Une fois par cliente")}', bannerMessage: '${T("Message de la bannière")}', bannerMessageEN: '${T("Message de la bannière (anglais)")}', bannerBgColor: '${T("Fond de la bannière")}', bannerTextColor: '${T("Texte de la bannière")}', bannerCtaText: '${T("Bouton de la bannière")}', bannerCtaUrl: '${T("Lien de la bannière")}', showBanner: '${T("Bannière affichée")}', pageTitre: '${T("Titre de la page promo")}', pageSous: '${T("Sous-titre de la page promo")}', message: '${T("Message")}', messageEN: '${T("Message (anglais)")}', bgColor: '${T("Couleur de fond")}', textColor: '${T("Couleur du texte")}', ctaUrl: '${T("Lien du bouton")}', badgeText: '${T("Texte de la pastille")}', badgeColor: '${T("Couleur de la pastille")}', autoExpirePerProduct: '${T("Expiration par produit")}', autoExpireDays: '${T("Expiration après")}', headers: '${T("En-têtes")}', rows: '${T("Lignes")}', type: '${T("Type")}', version: '${T("Version")}', m: '${T("Mois")}', j: '${T("Jour")}', qty: '${T("Quantité")}', nameFr: '${T("Nom (français)")}', lienEN: '${T("Lien (anglais)")}', video: '${T("Vidéo")}', poster: '${T("Image d’attente")}', cx: '${T("Cadrage")}', misEnVenteLe: '${T("Mis en vente le")}', finalSale: '${T("Vente finale")}', liquidation: '${T("Liquidation")}', noReturn: '${T("Non retournable")}', emoji: '${T("Émoji")}', colorHex: '${T("Couleur (code)")}', lowStockVar: '${T("Seuil de stock bas par variante")}', intl: '${T("International")}' };
+  Object.keys(CHAMPS_CFG).forEach(function(c){ if (!CHAMPS[c]) CHAMPS[c] = CHAMPS_CFG[c]; });
+  var SOUS_CFG = { QC: '${T("Québec")}', ON: '${T("Ontario")}', BC: '${T("Colombie-Britannique")}', AB: '${T("Alberta")}', MB: '${T("Manitoba")}', SK: '${T("Saskatchewan")}', NS: '${T("Nouvelle-Écosse")}', NB: '${T("Nouveau-Brunswick")}', NL: '${T("Terre-Neuve-et-Labrador")}', PE: '${T("Île-du-Prince-Édouard")}', NT: '${T("Territoires du Nord-Ouest")}', NU: '${T("Nunavut")}', YT: '${T("Yukon")}', CA: '${T("Canada")}', US: '${T("États-Unis")}', _: '${T("Ailleurs (prix de repli)")}', 'postes-canada': '${T("Postes Canada")}', order_confirm: '${T("Confirmation de commande")}', return: '${T("Retour")}', back_in_stock: '${T("Retour en stock")}', gift_card: '${T("Carte-cadeau")}', noel: '${T("Noël")}', apres: '${T("Après-Fêtes")}', valentin: '${T("Saint-Valentin")}', paques: '${T("Pâques")}', fete: '${T("Fête nationale")}', halloween: '${T("Halloween")}', black: '${T("Vendredi fou")}', cyber: '${T("Cyberlundi")}', printemps: '${T("Printemps")}', ete: '${T("Été")}', automne: '${T("Automne")}', hiver: '${T("Hiver")}', fedex: 'FedEx', purolator: 'Purolator', intelcom: 'Intelcom', eshipper: 'eShipper', ups: 'UPS', canpar: 'Canpar' };
+  Object.keys(SOUS_CFG).forEach(function(c){ if (!SOUS[c]) SOUS[c] = SOUS_CFG[c]; });
+  /* Les VALEURS codées, en mots : par nom de champ (VALEURS), et par réglage quand la valeur est le réglage entier (FMT, plus bas). */
+  var VALEURS = { type: { discount: '${T("Rabais")}', announcement: '${T("Annonce")}', badge: '${T("Pastille")}' }, discountType: { percent: '${T("Pourcentage")}', fixed: '${T("Montant fixe")}', bogo: '${T("Achetez-en, obtenez-en")}', tiered: '${T("Par paliers")}', ensemble: '${T("Prix d’ensemble")}' }, appliesTo: { all: '${T("Toute la boutique")}', category: '${T("Catégories choisies")}', products: '${T("Produits choisis")}' }, mode: { sandbox: '${T("Bac à sable (essai)")}', production: '${T("Production")}' }, displayOn: { product: '${T("Fiche produit")}', cart: '${T("Panier")}', home: '${T("Accueil")}' }, coupees: { noel: '${T("Noël")}', apres: '${T("Après-Fêtes")}', valentin: '${T("Saint-Valentin")}', paques: '${T("Pâques")}', fete: '${T("Fête nationale")}', halloween: '${T("Halloween")}', black: '${T("Vendredi fou")}', cyber: '${T("Cyberlundi")}' } };
+  /* La lecture propre à un réglage : argent partout (liv_minimums), taux en fraction (tax_rules), pourcentage (nl_offer)… */
+  var FMT = { liv_minimums: { '*': 'argent', kg: 'kg' }, tax_rules: { rate: 'fraction' }, nl_offer: { discountValue: 'pct' }, promo_bar_cfg: { intervalSec: 's' },
+    paliers_cfg: { anticipeHeures: 'h' }, support_cfg: { retentionMonths: 'mois' }, cabine_reglages: { debut: 'date', fin: 'date' }, bs_reglages: { delaiInscriptionJ: 'j', renouvAvantJ: 'j', graceJ: 'j', reflexionJ: 'j', avisPrelevementJ: 'j' },
+    marque_jeu: { '(valeur)': { 'nouveau': '${T("Nouveaux logos")}', 'ancien': '${T("Anciens logos")}' } }, cabine_mannequin: { '(valeur)': { 'ferme': '${T("Cabine fermée")}', '': '${T("Mannequin par défaut")}' } }, launched: { '(valeur)': { '1': '${T("Boutique lancée")}', '0': '${T("Pas encore lancée")}' } } };
   var ENT = ${JSON.stringify(ENT_LIB)};
   var CLES = { promo_bar_cfg: '${T("Barre promotionnelle")}', promos: '${T("Promotions")}', theme: '${T("Thème")}', apparence: '${T("Apparence")}', store_theme: '${T("Thème de la boutique")}',
     footer_cfg: '${T("Pied de page")}', nav_cfg: '${T("Navigation")}', hp_blocks_v2: '${T("Page d’accueil")}', homepage: '${T("Page d’accueil")}', custom_pages: '${T("Pages")}',
     collections: '${T("Collections")}', ship_cfg: '${T("Livraison")}', intl_ship: '${T("Livraison internationale")}', tax_rules: '${T("Taxes")}', seo: '${T("Référencement")}',
-    email_tpl: '${T("Modèles de courriel")}', brand_name: '${T("Nom de la marque")}', banner: '${T("Bannière")}', annonce: '${T("Annonce")}', launch: '${T("Lancement")}',
+    email_tpl: '${T("Modèles de courriel")}', brand_name: '${T("Nom de la marque")}', banner: '${T("Bannière")}', annonce: '${T("Annonce")}', launch: '${T("Lancement de la boutique")}', launched: '${T("Lancement de la boutique")}',
+    size_guides: '${T("Guides des tailles")}', grandes_occasions: '${T("Grandes occasions")}',
     /* (2026-11-28, sa capture : « bs_reglages », « ça a besoin d'être plus clair ») chaque réglage de la boutique a son nom */
     bs_reglages: '${T("Boîte de style — réglages")}', images_cfg: '${T("Images de la boutique")}', occasions_cfg: '${T("Thèmes d’occasion")}', grandes_occasions: '${T("Grandes occasions")}', vip_cfg: '${T("Liste VIP")}', paliers_cfg: '${T("Paliers de fidélité")}', parrainage_cfg: '${T("Parrainage")}',
     seconde_vie_cfg: '${T("Seconde vie")}', cabine_reglages: '${T("Cabine d’essayage")}', cabine_mannequin: '${T("Mannequin de la cabine")}', email_ctrl: '${T("Envois de courriels")}',
-    liv_minimums: '${T("Minimums de livraison")}', return_address: '${T("Adresse de retour")}', marque_jeu: '${T("Jeu de la marque")}', inv_cats: '${T("Catégories")}',
+    liv_minimums: '${T("Minimums de livraison")}', return_address: '${T("Retours (adresse et politique)")}', marque_jeu: '${T("Logos de la marque")}', inv_cats: '${T("Catégories")}',
     inv_meta: '${T("Attributs des produits")}', photo_lib: '${T("Photothèque")}', atelier_modeles: '${T("Modèles de l’atelier")}', conseillere_cfg: '${T("Conseillère")}',
     recherche_photo_cfg: '${T("Recherche par photo")}', rec_rules: '${T("Règles des recommandations")}', rec_manual: '${T("Recommandations choisies")}',
     rec_deleted: '${T("Recommandations retirées")}', studio_modeles: '${T("Modèles du studio")}', studio_recettes: '${T("Recettes du studio")}', support_cfg: '${T("Soutien à la clientèle")}',
-    carriers_cfg: '${T("Transporteurs")}', nl_cfg: '${T("Infolettre")}', nl_offer: '${T("Offre de l’infolettre")}', img_plafond: '${T("Taille des images")}', warehouses: '${T("Entrepôts")}' };
+    carriers_cfg: '${T("Transporteurs")}', nl_cfg: '${T("Infolettre")}', nl_offer: '${T("Offre de l’infolettre")}', img_plafond: '${T("Plafond des images générées")}', warehouses: '${T("Entrepôts")}' };
   var PHOTO = /^(image|images|additionalImages|photoDos|photos)$/;
   /* (2026-11-25) LE CONTRÔLE AVANT DÉPART (calculé au serveur, bt_controles) : rien n'est bloqué, tout est montré. */
   var CTRL = { sans_nom: '${T("Sans nom")}', sans_photo: '${T("Sans photo")}', prix_nul: '${T("Prix à zéro")}', solde_invalide: '${T("Prix soldé au-dessus du prix")}',
     sous_cout: '${T("Vendu sous le coût")}', stock_vide: '${T("Aucun stock")}', ugs_double: '${T("UGS déjà prise en ligne")}' };
+  /* (2026-11-28) La même alerte, en phrase : ce qui cloche et quoi faire (montrée dans la carte, sous les étiquettes). */
+  var CTRL_AIDE = { sans_nom: '${T("Ce produit n’a pas de nom : donnez-lui un nom dans sa fiche avant de le publier.")}',
+    sans_photo: '${T("Ce produit n’a aucune photo : il paraîtra vide dans la boutique. Ajoutez au moins une photo.")}',
+    prix_nul: '${T("Le prix est à zéro : le produit serait offert gratuitement. Vérifiez le prix.")}',
+    solde_invalide: '${T("Le prix soldé dépasse le prix courant : la cliente paierait plus cher en solde. Corrigez l’un des deux prix.")}',
+    sous_cout: '${T("Le prix de vente est sous le coût : chaque vente fera perdre de l’argent. Vérifiez le prix ou indiquez la raison dans la fiche.")}',
+    stock_vide: '${T("Aucune pièce en stock : le produit s’affichera épuisé. Ajoutez du stock ou activez la précommande.")}',
+    ugs_double: '${T("Cette UGS est déjà prise par un autre produit en ligne : la publication sera refusée tant qu’elle n’est pas changée.")}' };
   function alertes(e){ var a = (e.controles || []).slice(); if (e.avert === 'ugs_double') a.push('ugs_double'); return a; }
   // une clé encore inconnue s'écrit en mots (« gift_cfg » → « Gift ») plutôt qu'en nom de base de données
-  function nomCle(e){ return e.tbl === 'products' ? (e.titre || e.cle) : (CLES[e.cle] || motCle(String(e.cle).replace(/(?:_cfg|_reglages)$/, ''))); }
+  function nomCle(e){
+    if (e.tbl === 'products') return e.titre || e.cle;
+    if (CLES[e.cle]) return CLES[e.cle];
+    var pre = Object.keys(CLES).filter(function(k){ return String(e.cle).indexOf(k) === 0; }).sort(function(a, b){ return b.length - a.length; })[0];
+    if (pre) return CLES[pre];
+    return (e.titre && e.titre !== e.cle) ? e.titre : motCle(String(e.cle).replace(/(?:_cfg|_reglages)$/, ''));
+  }
   function etiquette(e){
     if (e.sens === 'conflit') return ['conflit', '${T("Conflit")}'];
     if (e.sens === 'prod') return ['enligne', '${T("Changé en ligne")}'];
@@ -478,7 +536,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function texteDe(x){
     x = lire(x);
     if (x == null) return '';
-    if (typeof x !== 'object') { var s0 = String(x); return s0 + (ENT[s0] ? ' ' + ENT[s0] : '') + (x === true ? ' ' + '${T("Oui")}' : (x === false ? ' ' + '${T("Non")}' : '')); }
+    if (typeof x !== 'object') { var s0 = String(x); return s0 + (ENT[s0] ? ' ' + ENT[s0] : '') + (x === true ? ' ' + ACTIVE + ' ' + '${T("Oui")}' : (x === false ? ' ' + DESACTIVE + ' ' + '${T("Non")}' : '')); }
     if (Array.isArray(x)) return x.map(texteDe).join(' ');
     return Object.keys(x).map(function(k){ return motCle(k) + ' ' + texteDe(x[k]); }).join(' ');
   }
@@ -486,7 +544,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function trouveDans(e, q){
     if (!q) return [];
     return (e.champs || []).filter(function(c){
-      return ((CHAMPS[c.champ] || c.champ) + ' ' + texteDe(c.prod) + ' ' + texteDe(c.test)).toLowerCase().indexOf(q) >= 0;
+      var libs = c.delta ? ['ajoutes', 'retires', 'modifies'].map(function(g){ return (c.delta[g] || []).map(function(it){ it = it.it || it; return (it.lib || '') + ' ' + (it.sous || ''); }).join(' '); }).join(' ') : '';
+      return (nomChamp(c.champ) + ' ' + texteDe(c.prod) + ' ' + texteDe(c.test) + ' ' + libs).toLowerCase().indexOf(q) >= 0;
     }).map(function(c){ return c.champ; });
   }
   function selection(){ return R ? R.elements.filter(function(e){ return aPublier(e) && SEL[cle(e)] && (e.sens !== 'conflit' || choixDe(e)); }) : []; }
@@ -503,7 +562,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     return '<span class="' + (cl || 'vig') + '">' + SVG_REG + '</span>';
   }
   function sousTitre(e){
-    var n = (e.champs || []).map(function(c){ return CHAMPS[c.champ] || c.champ; });
+    var n = visiblesDe(e).map(function(c){ return nomChamp(c.champ); });
     if (e.type === 'ajout') return '${T("Nouveau dans la boutique préparée")}';
     if (e.type === 'suppression') return '${T("Retiré de la boutique préparée")}';
     return n.slice(0, 4).join(' · ') + (n.length > 4 ? ' · +' + (n.length - 4) : '');
@@ -548,7 +607,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     h += '</div>';
     var sel = selection(), sansChoix = R.elements.filter(function(e){ return e.sens === 'conflit' && SEL[cle(e)] && !choixDe(e); }).length;
     h += '<div class="pied"><div class="r">' + (sel.length ? '<b>' + sel.length + '</b> ' + '${T("changement(s) sélectionné(s)")}' : '${T("Rien de sélectionné")}')
-      + (sansChoix ? ' · <span style="color:var(--tx-att)">' + sansChoix + ' ' + '${T("conflit(s) à trancher")}' + '</span>' : '')
+      + (sansChoix ? ' · <span style="color:var(--tx-att)">' + sansChoix + ' ' + '${T("conflit(s) à trancher : dans chaque carte marquée Conflit, choisissez la version à garder.")}' + '</span>' : '')
       + (R.ms ? ' <span class="msg">· ' + '${T("analysé en")}' + ' ' + (R.ms / 1000).toFixed(1) + ' s</span>' : '') + '</div>'
       + '<span class="sy-kbd" title="' + esc('${T("↑ ↓ naviguer · Espace inclure · Entrée déplier · / chercher · V affichage · Ctrl + Entrée publier")}') + '"><kbd>↑</kbd><kbd>↓</kbd> <kbd>' + '${T("Espace")}' + '</kbd> <kbd>Ctrl</kbd>+<kbd>↵</kbd></span>'
       + '<button type="button" class="btn pri" id="publier"' + (sel.length ? '' : ' disabled') + '><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
@@ -561,6 +620,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (focus) { var ri = document.getElementById('rech'); ri.focus(); try { ri.setSelectionRange(pos, pos); } catch (e) {} }
   }
   var VIDE = '<span class="nul">' + '${T("(vide)")}' + '</span>';
+  var ACTIVE = '${T("Activé")}', DESACTIVE = '${T("Désactivé")}';
+  /* (2026-11-28) LES CHAMPS TECHNIQUES : le serveur les marque (tech) ; à l intérieur d une valeur, on les reconnaît à leur nom.
+     Ils ne s affichent pas — sauf s ils sont seuls à changer, et alors on le DIT (« changement technique sans effet visible »). */
+  var TECH = /^(_.*|id|empreinte|hash|ts|maj|lotTs|lotId|bgKey|seq|createdAt|created_at|creeLe|cree|updatedAt|updated_at|modifiedAt|lastModified|updatedBy|modifiePar|creePar|rev|etag|r2Key|cacheKey|uid|majPar|majLe)$/;
+  var TECH_TXT = '${T("Changement technique sans effet visible.")}';
+  function nomChamp(k){ return CHAMPS[k] || motCle(k); }
   function lire(v){
     if (typeof v !== 'string') return v;
     var t = v.trim();
@@ -572,7 +637,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function estPrim(x){ return x == null || typeof x !== 'object'; }
   function motCle(k){ return SOUS[k] || String(k).replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, function(c){ return c.toUpperCase(); }).replace(/ [A-Z](?=[a-z])/g, function(c){ return c.toLowerCase(); }); }
   function prim(x){
-    if (x === true) return '${T("Oui")}'; if (x === false) return '${T("Non")}';
+    if (x === true) return ACTIVE; if (x === false) return DESACTIVE;
     if (x == null || x === '') return VIDE;
     var s = String(x);
     if (ENT[s]) return esc(ENT[s]);
@@ -580,37 +645,41 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (/^#[0-9a-f]{3,8}$/i.test(s)) return '<span class="pastille" style="background:' + esc(s) + '"></span>' + esc(s);
     return esc(s);
   }
-  function resume(o){
-    if (estPrim(o)) return prim(o);
-    if (Array.isArray(o)) return o.map(resume).join(', ');
+  function resume(o, champ){
+    if (estPrim(o)) return primC(o, champ);
+    if (Array.isArray(o)) return o.map(function(x){ return resume(x, champ); }).join(', ');
     var n = o.name || o.nom || o.label || o.titre || o.title;
+    if (n != null && typeof n === 'object') n = n.fr || n.en || null;
     if (n != null && typeof n !== 'object') return esc(n);
     if (o.fibre != null && o.pct != null) return esc(o.pct + ' % ' + o.fibre);
-    return Object.keys(o).filter(function(k){ return !estVide(o[k]); }).map(function(k){ return '<span class="kk">' + esc(motCle(k)) + '</span> ' + resume(o[k]); }).join(' · ') || VIDE;
+    if (o._lourd) return esc('${T("contenu détaillé")}');
+    if (Object.keys(o).length === 2 && o.m != null && o.j != null) { var mj = enDate('du', (o.m < 10 ? '0' : '') + o.m + '-' + (o.j < 10 ? '0' : '') + o.j); if (mj) return esc(mj); }
+    return Object.keys(o).filter(function(k){ return !estVide(o[k]) && !TECH.test(k); }).map(function(k){ return '<span class="kk">' + esc(nomChamp(k)) + '</span> ' + resume(o[k], k); }).join(' · ') || VIDE;
   }
   function egal(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
   /* cote : 'av' (en ligne) ou 'ap' (préparée) ; autre : la valeur d'en face, pour marquer ce qui part et ce qui arrive. */
-  function rendre(x, autre, cote){
+  function rendre(x, autre, cote, champ){
     if (estVide(x)) return VIDE;
     if (Array.isArray(x)) {
       var ao = Array.isArray(autre) ? autre.map(function(i){ return JSON.stringify(i); }) : null;
       var marque = function(i){ return ao && ao.indexOf(JSON.stringify(i)) < 0 ? (cote === 'ap' ? ' plus' : ' moins') : ''; };
-      if (x.every(estPrim)) return '<div class="sy-pas">' + x.map(function(i){ return '<span class="sy-pa' + marque(i) + '">' + prim(i) + '</span>'; }).join('') + '</div>';
-      return '<div class="obs">' + x.map(function(i){ return '<div class="ob' + marque(i) + '">' + resume(i) + '</div>'; }).join('') + '</div>';
+      if (x.every(estPrim)) return '<div class="sy-pas">' + x.map(function(i){ return '<span class="sy-pa' + marque(i) + '">' + primC(i, champ) + '</span>'; }).join('') + '</div>';
+      return '<div class="obs">' + x.map(function(i){ return '<div class="ob' + marque(i) + '">' + resume(i, champ) + '</div>'; }).join('') + '</div>';
     }
     if (typeof x === 'object') {
       var face = (autre && typeof autre === 'object' && !Array.isArray(autre)) ? autre : null;
-      var cles = Object.keys(x); if (face) Object.keys(face).forEach(function(k){ if (cles.indexOf(k) < 0) cles.push(k); });
+      var cles = Object.keys(x).filter(function(k){ return !TECH.test(k); }); if (face) Object.keys(face).forEach(function(k){ if (cles.indexOf(k) < 0 && !TECH.test(k)) cles.push(k); });
       var dif = face ? cles.filter(function(k){ return !egal(x[k], face[k]) && !(estVide(x[k]) && estVide(face[k])); }) : cles.filter(function(k){ return !estVide(x[k]); });
       if (!dif.length) dif = cles;
-      return '<div class="kvs">' + dif.map(function(k){ return '<div class="kv"><span class="kk">' + esc(motCle(k)) + '</span><span class="vv">' + rendre(x[k], face ? face[k] : undefined, cote) + '</span></div>'; }).join('') + '</div>';
+      if (!dif.length) return '<span class="sy-tech">' + TECH_TXT + '</span>';
+      return '<div class="kvs">' + dif.map(function(k){ return '<div class="kv"><span class="kk">' + esc(nomChamp(k)) + '</span><span class="vv">' + rendre(x[k], face ? face[k] : undefined, cote, k) + '</span></div>'; }).join('') + '</div>';
     }
-    return prim(x);
+    return primC(x, champ);
   }
   function valeur(v, autre, cote){ return rendre(lire(v), lire(autre), cote); }
   /* ── L'avant → après d'un champ, lisible (option A) ── */
   /* (2026-11-25) L'ARGENT se lit en dollars (« 67,50 $ », pas « 67.5 ») ; le rabais et la marge se calculent du contexte. */
-  var ARGENT = /^(price|salePrice|compareAtPrice|cost|acquisitionCost|prix|solde|cout)$/;
+  var ARGENT = /^(price|salePrice|compareAtPrice|cost|acquisitionCost|prix|solde|cout|freeThreshold|freeThresholdIntl|shippingCost|priorityCost|montantAmie|montantMarraine|minimumCommande|seuil|prixSaison|prixAnnuel|valeurVisee|budgetJour|mensuel)$/;
   // la mise en forme du socle (szArgent, JS_MESURES) : le symbole suit la langue de la page
   function argent(v){ if (v === null || v === '' || v === undefined || !isFinite(Number(v))) return v; return szArgent(v); }
   function pct(n){ return Math.round(n) + ' %'; }
@@ -628,7 +697,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (champ === 'salePrice' && b && b.prix) h += '<span><em>' + '${T("sur un prix de vente de")}' + '</em> ' + esc(argent(b.prix)) + '</span>';
     return h ? '<div class="sy-ctx">' + h + '</div>' : '';
   }
-  function court(x){ x = lire(x); if (x == null || x === '') return '—'; if (x === true) return '${T("Oui")}'; if (x === false) return '${T("Non")}'; var s0 = String(x); return ENT[s0] || s0; }
+  function court(x, champ){ x = lire(x); if (x == null || x === '') return '—'; if (x === true) return ACTIVE; if (x === false) return DESACTIVE; var s0 = String(x); return ENT[s0] ? esc(ENT[s0]) : primC(x, champ).replace(/<span class="(pastille|ph mini)"[^>]*><[/]span>/g, ''); }
   function motsDiff(x, y){
     var A = x.split(' '), B = y.split(' '), n = A.length, m = B.length, i, j;
     if (n * m > 250000) return null;
@@ -644,37 +713,145 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     while (j < m) o.push('<ins>' + esc(B[j++]) + '</ins>');
     return o.join(' ');
   }
-  function listeDelta(A, B){
+  function listeDelta(A, B, champ){
     var jA = A.map(function(x){ return JSON.stringify(x); }), jB = B.map(function(x){ return JSON.stringify(x); });
     var prims = A.concat(B).every(estPrim);
-    var bloc = function(x, cl){ return prims ? '<span class="sy-pa' + cl + '">' + prim(x) + '</span>' : '<div class="ob' + cl + '">' + resume(x) + '</div>'; };
+    var bloc = function(x, cl){ return prims ? '<span class="sy-pa' + cl + '">' + primC(x, champ) + '</span>' : '<div class="ob' + cl + '">' + resume(x, champ) + '</div>'; };
     var h = B.map(function(x, i){ return bloc(x, jA.indexOf(jB[i]) < 0 ? ' plus' : ''); })
       .concat(A.filter(function(x, i){ return jB.indexOf(jA[i]) < 0; }).map(function(x){ return bloc(x, ' moins'); }));
     return h.length ? (prims ? '<div class="sy-pas">' : '<div class="obs">') + h.join('') + '</div>' : VIDE;
   }
-  function deltaVal(a, b){
+  function sansBalises(t){ return /<[a-z][^>]*>/i.test(t) ? t.replace(/<(br|p|div|li|h[1-6])[^>]*>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/ +/g, ' ').trim() : t; }
+  function deltaVal(a, b, champ){
     if (estVide(a) && estVide(b)) return VIDE;
+    if ((a && a._lourd) || (b && b._lourd)) return '<span class="sy-tech">' + '${T("Contenu détaillé modifié — le détail est dans les données techniques.")}' + '</span>';
+    if (champ && /Ids$/.test(champ) && (Array.isArray(a) || estVide(a)) && (Array.isArray(b) || estVide(b))) {
+      var iA = (Array.isArray(a) ? a : []).map(String), iB = (Array.isArray(b) ? b : []).map(String);
+      var nP = iB.filter(function(x){ return iA.indexOf(x) < 0; }).length, nM = iA.filter(function(x){ return iB.indexOf(x) < 0; }).length;
+      var pr = []; if (nP) pr.push(nbMots(nP, '${T("ajouté")}', '${T("ajoutés")}')); if (nM) pr.push(nbMots(nM, '${T("retiré")}', '${T("retirés")}'));
+      return esc((pr.join(' · ') || '${T("ordre changé")}') + ' — ' + nbMots(iB.length, '${T("élément")}', '${T("éléments")}') + ' ' + '${T("en tout")}');
+    }
     if (estPrim(a) && estPrim(b)) {
-      var sa = a == null ? '' : String(a), sb = b == null ? '' : String(b);
+      var sa = a == null ? '' : sansBalises(String(a)), sb = b == null ? '' : sansBalises(String(b));
       if (sa.length > 60 || sb.length > 60) {
         var d = (sa && sb) ? motsDiff(sa, sb) : null;
         if (d) return '<div class="sy-long">' + d + '</div>';
-        return '<div class="sy-long"><div class="sy-avt">' + prim(a) + '</div><div class="sy-apt">' + prim(b) + '</div></div>';
+        return '<div class="sy-long"><div class="sy-avt">' + (sa ? esc(sa) : VIDE) + '</div><div class="sy-apt">' + (sb ? esc(sb) : VIDE) + '</div></div>';
       }
-      return '<span class="sy-avt">' + prim(a) + '</span><span class="sy-fl">→</span><span class="sy-apt">' + prim(b) + '</span>';
+      return '<span class="sy-avt">' + primC(a, champ) + '</span><span class="sy-fl">→</span><span class="sy-apt">' + primC(b, champ) + '</span>';
     }
     var la = Array.isArray(a) || estVide(a), lb = Array.isArray(b) || estVide(b);
-    if (la && lb) return listeDelta(Array.isArray(a) ? a : [], Array.isArray(b) ? b : []);
+    if (la && lb) return listeDelta(Array.isArray(a) ? a : [], Array.isArray(b) ? b : [], champ);
     var oa = (a && typeof a === 'object' && !Array.isArray(a)) ? a : (estVide(a) ? {} : null);
     var ob = (b && typeof b === 'object' && !Array.isArray(b)) ? b : (estVide(b) ? {} : null);
     if (oa && ob) {
       var cles = Object.keys(ob); Object.keys(oa).forEach(function(k){ if (cles.indexOf(k) < 0) cles.push(k); });
       var dif = cles.filter(function(k){ return !egal(oa[k], ob[k]) && !(estVide(oa[k]) && estVide(ob[k])); });
       if (!dif.length) return VIDE;
-      return '<div class="kvs">' + dif.map(function(k){ return '<div class="kv"><span class="kk">' + esc(motCle(k)) + '</span><span class="vv">' + deltaVal(oa[k], ob[k]) + '</span></div>'; }).join('') + '</div>';
+      var difV = dif.filter(function(k){ return !TECH.test(k); });
+      if (!difV.length) return '<span class="sy-tech">' + TECH_TXT + '</span>';
+      return '<div class="kvs">' + difV.map(function(k){ return '<div class="kv"><span class="kk">' + esc(nomChamp(k)) + '</span><span class="vv">' + deltaVal(oa[k], ob[k], k) + '</span></div>'; }).join('') + '</div>';
     }
-    return '<div class="sy-long"><div class="sy-avt">' + rendre(a, b, 'av') + '</div><div class="sy-apt">' + rendre(b, a, 'ap') + '</div></div>';
+    return '<div class="sy-long"><div class="sy-avt">' + rendre(a, b, 'av', champ) + '</div><div class="sy-apt">' + rendre(b, a, 'ap', champ) + '</div></div>';
   }
+  /* ── (2026-11-28, sa demande : « revois chaque code que la Publication peut recevoir ») LES VALEURS EN MOTS ──
+     Une valeur simple se lit selon son CHAMP : l argent en dollars, une date en toutes lettres, un pourcentage avec
+     son signe, un interrupteur en Activé / Désactivé, une couleur en pastille. Une LISTE (promotions, pages, menus,
+     transporteurs…) arrive du serveur déjà comparée (delta) : on dit combien d éléments sont ajoutés, retirés,
+     modifiés, on les NOMME, et pour chaque élément modifié on dit chaque champ qui change. Jamais de JSON. */
+  var LANG = '${LIEU()}';   // la langue de la fenêtre (fr-CA / en-CA), pas celle du système
+  var ARGENT_X = /[a-z](Price|Prix|Montant|Amount|Cost|Cout|Total|Minimum|Seuil|Frais|Fee|Tarif)$/;
+  var POURCENT = /^(pct|pourcent|pourcentage|percent|percentage|taux|pctMax)$|Pct$/;
+  var DATE_CHAMP = /^(date|du|au|debut|fin|start|end|quand|expire|expires|expiry|depuis|jusqua|launch|le|jour)$|[a-z](Date|Le|At|Quand|Depuis|Jusqu|Until|Expire|Expires|Debut|Fin|Start|End|Du|Au)$/;
+  var ISO = /^([0-9]{4})-([0-9]{2})-([0-9]{2})(?:[T ]([0-9]{2}):([0-9]{2})(?::[0-9]{2}(?:[.][0-9]+)?)?(Z|[+-][0-9]{2}:?[0-9]{2})?)?$/;
+  function dateMots(d, heure){
+    try { var t = d.toLocaleDateString(LANG, { day: 'numeric', month: 'long', year: 'numeric' }); if (heure) t += ' · ' + d.toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' }); return t; }
+    catch (e) { return d.toISOString().slice(0, 10); }
+  }
+  function enDate(champ, x){
+    if (typeof x === 'string') {
+      var t = x.trim(), m = ISO.exec(t);
+      if (m) {
+        if (!m[4]) return dateMots(new Date(+m[1], +m[2] - 1, +m[3]), false);
+        var d = new Date(t); if (!isNaN(d.getTime())) return dateMots(d, !(d.getHours() === 0 && d.getMinutes() === 0));
+      }
+      if (/^[0-9][0-9]-[0-9][0-9]$/.test(t) && DATE_CHAMP.test(champ || '')) {
+        var mm = +t.slice(0, 2), jj = +t.slice(3);
+        if (mm >= 1 && mm <= 12 && jj >= 1 && jj <= 31) { try { return new Date(2000, mm - 1, jj).toLocaleDateString(LANG, { day: 'numeric', month: 'long' }); } catch (e) { return t; } }
+      }
+      return null;
+    }
+    if (typeof x === 'number' && DATE_CHAMP.test(champ || '')) {
+      if (x > 1e11 && x < 1e14) return dateMots(new Date(x), true);
+      if (x > 1e9 && x < 1e10) return dateMots(new Date(x * 1000), true);
+    }
+    return null;
+  }
+  function estArgent(champ){ return !!champ && (ARGENT.test(champ) || ARGENT_X.test(champ) || /Cents$/.test(champ)); }
+  var CTX = {};
+  function primC(x, champ){
+    var f = champ ? (CTX[champ] || (champ !== '(valeur)' ? CTX['*'] : null)) : null;
+    if (f && typeof f === 'object' && Object.prototype.hasOwnProperty.call(f, String(x == null ? '' : x))) return esc(f[String(x == null ? '' : x)]);
+    if (champ && VALEURS[champ] && x != null && VALEURS[champ][String(x)]) return esc(VALEURS[champ][String(x)]);
+    if (x === true) return ACTIVE; if (x === false) return DESACTIVE;
+    if (x == null || x === '') return VIDE;
+    var nb = String(x).trim() !== '' && isFinite(Number(x)) ? Number(x) : null;
+    if (f && nb != null) {
+      if (f === 'argent') return esc(argent(nb));
+      if (f === 'pct') return esc(String(nb).replace('.', '${SEP_DEC()}') + ' %');
+      if (f === 'fraction') return esc(String(Math.round(nb * 100000) / 1000).replace('.', '${SEP_DEC()}') + ' %');
+      if (f === 'kg') return esc(String(nb).replace('.', '${SEP_DEC()}') + ' kg');
+      if (f === 's') return esc(nb + ' s');
+      if (f === 'h') return esc(nb + ' h');
+      if (f === 'j') return esc(nbMots(nb, '${T("jour")}', '${T("jours")}'));
+      if (f === 'mois') return esc(nb + ' ' + '${T("mois")}');
+    }
+    if (f === 'date' && typeof x === 'string' && /^[0-9][0-9]-[0-9][0-9]$/.test(x.trim())) { var dd = enDate('du', x); if (dd) return esc(dd); }
+    if (champ && nb != null && /(Jours|Days)$/.test(champ)) return esc(nbMots(nb, '${T("jour")}', '${T("jours")}'));
+    var dt = enDate(champ || '', x); if (dt) return esc(dt);
+    if (champ && estArgent(champ) && String(x).trim() !== '' && isFinite(Number(x))) return esc(argent(/Cents$/.test(champ) ? Number(x) / 100 : Number(x)));
+    if (champ && POURCENT.test(champ) && String(x).trim() !== '' && isFinite(Number(x))) return esc(String(x).replace('.', '${SEP_DEC()}') + ' %');
+    return prim(x);
+  }
+  function nbMots(n, un, plusieurs){ return n + ' ' + (n > 1 ? plusieurs : un); }
+  function deltaResume(d){
+    if (!d || !d.n) return '';
+    var p = [];
+    if (d.n.ajoutes) p.push(nbMots(d.n.ajoutes, '${T("ajouté")}', '${T("ajoutés")}'));
+    if (d.n.retires) p.push(nbMots(d.n.retires, '${T("retiré")}', '${T("retirés")}'));
+    if (d.n.modifies) p.push(nbMots(d.n.modifies, '${T("modifié")}', '${T("modifiés")}'));
+    if (!p.length && d.ordre) p.push('${T("ordre changé")}');
+    if (!p.length) p.push('${T("changement technique sans effet visible")}');
+    return p.join(' · ');
+  }
+  // Un changement fait EN LIGNE se lit dans son sens : de la version préparée (l ancienne) à la version en ligne (la nouvelle).
+  function inverser(d){
+    return { n: { ajoutes: d.n.retires, retires: d.n.ajoutes, modifies: d.n.modifies }, ajoutes: d.retires || [], retires: d.ajoutes || [], tech: d.tech, ordre: d.ordre,
+      modifies: (d.modifies || []).map(function(m){ return { it: m.it, champs: (m.champs || []).map(function(c){ return { champ: c.champ, avant: c.apres, apres: c.avant }; }) }; }) };
+  }
+  function deltaDe(c, e){ return c && c.delta ? ((e && e.sens === 'prod') ? inverser(c.delta) : c.delta) : null; }
+  function itemHtml(it, cl){
+    it = it || {};
+    return '<span class="sy-dl-it' + cl + '">' + (it.img ? '<span class="ph mini" style="background-image:url(&quot;' + esc(it.img) + '&quot;)"></span>' : '')
+      + esc(it.lib || '${T("Élément sans nom")}') + (it.sous ? ' <small>' + esc(it.sous) + '</small>' : '') + '</span>';
+  }
+  function deltaListe(d){
+    if (!d || !d.n) return VIDE;
+    var n = d.n, tot = (n.ajoutes || 0) + (n.retires || 0) + (n.modifies || 0);
+    if (!tot) return '<span class="sy-tech">' + (d.ordre ? '${T("Seul l’ordre des éléments a changé.")}' : TECH_TXT) + '</span>';
+    var reste = function(k, montres){ var r = (n[k] || 0) - montres; return r > 0 ? '<span class="sy-mut">+ ' + r + ' ' + '${T("autre(s)")}' + '</span>' : ''; };
+    var h = '<div class="sy-dl"><div class="sy-dl-n">' + esc(deltaResume(d)) + '</div>';
+    if (n.ajoutes) h += '<div class="sy-dl-g"><span class="sy-dl-t">' + '${T("Ajoutés")}' + '</span><div class="sy-dl-its">' + (d.ajoutes || []).map(function(it){ return itemHtml(it, ' plus'); }).join('') + reste('ajoutes', (d.ajoutes || []).length) + '</div></div>';
+    if (n.retires) h += '<div class="sy-dl-g"><span class="sy-dl-t">' + '${T("Retirés")}' + '</span><div class="sy-dl-its">' + (d.retires || []).map(function(it){ return itemHtml(it, ' moins'); }).join('') + reste('retires', (d.retires || []).length) + '</div></div>';
+    if (n.modifies) h += '<div class="sy-dl-g"><span class="sy-dl-t">' + '${T("Modifiés")}' + '</span>' + (d.modifies || []).map(function(m){
+      return '<div class="sy-dl-m"><b>' + esc((m.it && m.it.lib) || '${T("Élément sans nom")}') + '</b>' + (m.champs || []).map(function(c){
+        return '<div class="sy-dl-c"><span class="kk">' + esc(nomChamp(c.champ)) + '</span>' + deltaVal(lire(c.avant), lire(c.apres), c.champ) + '</div>';
+      }).join('') + '</div>';
+    }).join('') + reste('modifies', (d.modifies || []).length) + '</div>';
+    if (d.ordre) h += '<div class="sy-mut">' + '${T("L’ordre des éléments a aussi changé.")}' + '</div>';
+    return h + '</div>';
+  }
+  function visiblesDe(e){ return (e.champs || []).filter(function(c){ return !c.tech; }); }
   function photosDelta(av, ap){
     var h = ap.map(function(u){ return '<span class="ph' + (av.indexOf(u) < 0 ? ' plus' : '') + '" style="background-image:url(&quot;' + esc(u) + '&quot;)"></span>'; })
       .concat(av.filter(function(u){ return ap.indexOf(u) < 0; }).map(function(u){ return '<span class="ph moins" style="background-image:url(&quot;' + esc(u) + '&quot;)"></span>'; }));
@@ -706,22 +883,26 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     }).join('') + '</div>';
   }
   function tuile(e, c, trouves){
-    var nom = CHAMPS[c.champ] || motCle(c.champ), v;
+    CTX = (e.tbl === 'config' && FMT[e.cle]) || {};
+    var dl = deltaDe(c, e), entier = /^(ajout|ajout_prod|suppression|suppression_prod)$/.test(e.type);
+    var nom = c.champ === '(valeur)' ? (dl ? '${T("Éléments de la liste")}' : (entier ? '${T("Valeur")}' : '${T("Ancienne → nouvelle valeur")}')) : nomChamp(c.champ), v;
+    var conf = c.sens === 'conflit' ? '<span class="et conflit">' + '${T("Conflit")}' + '</span>' : '';
     if (e.cle === 'images_cfg' && c.champ === 'images') {
-      v = imagesDelta(lire(c.prod), lire(c.test));
+      v = e.sens === 'prod' ? imagesDelta(lire(c.test), lire(c.prod)) : imagesDelta(lire(c.prod), lire(c.test));
       return '<div class="sy-tuile sy-large"><span class="n">' + esc('${T("Images")}') + '</span><div class="v">' + v + '</div></div>';
     }
-    if (/^(ajout|ajout_prod|suppression|suppression_prod)$/.test(e.type) && c.champ !== '(fiche)') {
-      v = rendre(lire(c.test != null ? c.test : c.prod));
+    if (dl) return '<div class="sy-tuile sy-large' + (conf ? ' sy-tconf' : '') + (trouves.indexOf(c.champ) >= 0 ? ' sy-trouve' : '') + '"><span class="n">' + esc(nom) + conf + '</span><div class="v">' + deltaListe(dl) + '</div></div>';
+    if (entier && c.champ !== '(fiche)') {
+      v = rendre(lire(c.test != null ? c.test : c.prod), undefined, undefined, c.champ);
       return '<div class="sy-tuile' + (/class="(kvs|obs|sy-pas)"/.test(v) || v.length > 420 ? ' sy-large' : '') + '"><span class="n">' + esc(nom) + '</span><div class="v">' + v + '</div></div>';
     }
-    if (e.tbl === 'products' && PHOTO.test(c.champ) && e.photos && ((e.photos.test || []).length || (e.photos.prod || []).length)) v = photosDelta(e.photos.prod || [], e.photos.test || []);
-    else if (ARGENT.test(c.champ)) v = deltaVal(argent(lire(c.prod)), argent(lire(c.test)));
-    else v = deltaVal(lire(c.prod), lire(c.test));
+    var av = e.sens === 'prod' ? c.test : c.prod, ap = e.sens === 'prod' ? c.prod : c.test;
+    if (e.tbl === 'products' && PHOTO.test(c.champ) && e.photos && ((e.photos.test || []).length || (e.photos.prod || []).length)) v = e.sens === 'prod' ? photosDelta(e.photos.test || [], e.photos.prod || []) : photosDelta(e.photos.prod || [], e.photos.test || []);
+    else v = deltaVal(lire(av), lire(ap), c.champ);
     var lc = ligneCtx(e, c.champ); v += lc;
     var large = v.length > 420 || /class="(sy-long|kvs|obs|photos)"/.test(v);
     return '<div class="sy-tuile' + (large ? ' sy-large' : (lc ? ' sy-ctxw' : '')) + (c.sens === 'conflit' ? ' sy-tconf' : '') + (trouves.indexOf(c.champ) >= 0 ? ' sy-trouve' : '') + '">'
-      + '<span class="n">' + esc(nom) + (c.sens === 'conflit' ? '<span class="et conflit">' + '${T("Conflit")}' + '</span>' : '') + '</span><div class="v">' + v + '</div></div>';
+      + '<span class="n">' + esc(nom) + conf + '</span><div class="v">' + v + '</div></div>';
   }
   function sousCarte(e){
     if (e.type === 'ajout') return '${T("Nouveau dans la boutique préparée")}';
@@ -730,29 +911,39 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (e.type === 'suppression_prod') return '${T("Retiré directement en ligne")}';
     if (e.sens === 'prod') return '${T("Changé directement en ligne")}';
     if (e.sens === 'conflit') return '${T("Changé aussi en ligne depuis la préparation")}';
-    var n = (e.champs || []).length;
+    var vis = visiblesDe(e);
+    if (!vis.length) return '${T("Changement technique sans effet visible")}';
+    if (vis.length === 1 && vis[0].delta) return deltaResume(deltaDe(vis[0], e));
+    if (e.cle === 'rec_manual') return nbMots(vis.length, '${T("produit concerné")}', '${T("produits concernés")}');
+    var n = vis.length;
     return n + ' ' + (n > 1 ? '${T("champs modifiés")}' : '${T("champ modifié")}');
   }
   /* Le résumé d'une ligne compacte : « Prix soldé 89 → 69 · Tailles +XS · Entretien ». */
   function resumeLigne(e){
     if (e.type === 'ajout' || e.type === 'suppression') return esc(sousTitre(e));
-    return (e.champs || []).map(function(c){
-      var nom = '<b>' + esc(CHAMPS[c.champ] || c.champ) + '</b>', a = lire(c.prod), b = lire(c.test);
+    var vis = visiblesDe(e);
+    if (!vis.length) return esc('${T("Changement technique sans effet visible")}');
+    if (e.cle === 'rec_manual') return esc(nbMots(vis.length, '${T("produit concerné")}', '${T("produits concernés")}'));
+    CTX = (e.tbl === 'config' && FMT[e.cle]) || {};
+    return vis.map(function(c){
+      var nom = c.champ === '(valeur)' ? '' : '<b>' + esc(nomChamp(c.champ)) + '</b>', a = lire(e.sens === 'prod' ? c.test : c.prod), b = lire(e.sens === 'prod' ? c.prod : c.test);
+      if (c.delta) return nom + (nom ? ' ' : '') + esc(deltaResume(deltaDe(c, e)));
+      if (/Ids$/.test(c.champ)) return nom + ' ' + deltaVal(a, b, c.champ);
       if (estPrim(a) && estPrim(b)) {
-        var ca = ARGENT.test(c.champ) ? String(argent(a) == null ? '—' : argent(a)) : court(a), cb = ARGENT.test(c.champ) ? String(argent(b) == null ? '—' : argent(b)) : court(b);
-        if (ca.length <= 24 && cb.length <= 24) return nom + ' <span class="sy-mut">' + esc(ca) + ' →</span> ' + esc(cb);
-        return nom;
+        var ca = court(a, c.champ), cb = court(b, c.champ);
+        if (ca.length <= 32 && cb.length <= 32) return nom + (nom ? ' ' : '') + '<span class="sy-mut">' + ca + ' →</span> ' + cb;
+        return nom || esc('${T("Valeur modifiée")}');
       }
       if ((Array.isArray(a) || estVide(a)) && (Array.isArray(b) || estVide(b))) {
         var A = Array.isArray(a) ? a : [], B = Array.isArray(b) ? b : [];
         if (A.concat(B).every(estPrim)) {
           var sA = A.map(String), sB = B.map(String);
-          var pl = sB.filter(function(x){ return sA.indexOf(x) < 0; }).map(function(x){ return '+' + court(x); });
-          var mo = sA.filter(function(x){ return sB.indexOf(x) < 0; }).map(function(x){ return '−' + court(x); });
-          var t = pl.concat(mo); if (t.length) return nom + ' ' + esc(t.slice(0, 3).join(' ') + (t.length > 3 ? ' …' : ''));
+          var pl = sB.filter(function(x){ return sA.indexOf(x) < 0; }).map(function(x){ return '+' + court(x, c.champ); });
+          var mo = sA.filter(function(x){ return sB.indexOf(x) < 0; }).map(function(x){ return '−' + court(x, c.champ); });
+          var t = pl.concat(mo); if (t.length) return nom + ' ' + t.slice(0, 3).join(' ') + (t.length > 3 ? ' …' : '');
         }
       }
-      return nom;
+      return nom || esc('${T("Valeur modifiée")}');
     }).join('<span class="sy-mut"> · </span>');
   }
   function teteHtml(e, compact){
@@ -769,19 +960,23 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       ? '${T("Ce réglage a été enregistré directement dans la boutique en ligne : la boutique préparée ne l’a pas encore. Voici ce qu’il contient en ligne. « Reprendre » le copie dans la boutique préparée ; rien ne change en ligne.")}'
       : '${T("Ce changement a été fait directement en ligne : la boutique préparée a encore l’ancienne version. « Reprendre » la met à jour ; rien ne change en ligne.")}') + '</div>';
     var ctl = (e.controles || []);
-    if (ctl.length) h += '<div class="sy-ctrl"><span>' + '${T("Contrôle avant départ :")}' + '</span>' + ctl.map(function(a){ return '<b>' + esc(CTRL[a] || a) + '</b>'; }).join('') + '</div>';
-    if (e.type === 'ajout' || e.type === 'suppression') {
+    if (ctl.length) h += '<div class="sy-ctrl"><span>' + '${T("Contrôle avant départ :")}' + '</span>' + ctl.map(function(a){ return '<b>' + esc(CTRL[a] || a) + '</b>'; }).join('')
+      + '<div class="sy-ctrl-a">' + ctl.map(function(a){ return '<span>' + esc(CTRL_AIDE[a] || CTRL[a] || a) + '</span>'; }).join('') + '</div></div>';
+    if ((e.type === 'ajout' || e.type === 'suppression') && e.tbl === 'products') {   // un réglage neuf ou retiré montre son contenu (tuiles)
       var ph = e.photos ? (e.type === 'ajout' ? (e.photos.test || []) : (e.photos.prod || [])) : [];
       h += '<div class="sy-tuiles"><div class="sy-tuile large"><span class="n">' + (e.type === 'ajout' ? '${T("Nouvelle fiche")}' : '${T("Fiche retirée")}') + '</span><div class="v">'
         + (e.type === 'ajout' ? '${T("Elle sera ajoutée à la boutique en ligne.")}' : '${T("Elle sera retirée de la boutique en ligne.")}')
         + (ph.length ? '<div class="photos" style="margin-top:.5rem">' + ph.map(function(u){ return '<span class="ph" style="background-image:url(&quot;' + esc(u) + '&quot;)"></span>'; }).join('') + '</div>' : '') + '</div></div></div>';
     } else {
-      h += '<div class="sy-tuiles">' + (e.champs || []).map(function(c){ return tuile(e, c, tr); }).join('') + '</div>';
+      var vis = visiblesDe(e);
+      if (e.cle === 'rec_manual' && vis.length) h += '<div class="sy-tuiles"><div class="sy-tuile sy-large"><div class="v">' + esc(nbMots(vis.length, '${T("produit dont les recommandations choisies à la main changent")}', '${T("produits dont les recommandations choisies à la main changent")}')) + '</div></div></div>';
+      else h += '<div class="sy-tuiles">' + (vis.length ? vis.map(function(c){ return tuile(e, c, tr); }).join('')
+        : '<div class="sy-tuile sy-large"><div class="v"><span class="sy-tech">' + '${T("Changement technique sans effet visible : rien ne change pour la clientèle. Le publier garde simplement les deux boutiques alignées.")}' + '</span></div></div>') + '</div>';
     }
     if (e.sens === 'conflit') {
       var ch = choixDe(e), entier = /^(ajout|suppression|ajout_prod|suppression_prod)$/.test(e.type);
       var opt = function(v, t, ti){ return '<button type="button" class="opt' + (ch === v ? ' on' : '') + '" data-o="' + v + '" data-k="' + esc(k) + '"' + (ti ? ' title="' + esc(ti) + '"' : '') + '>' + t + '</button>'; };
-      h += '<div class="choix"><span class="q">' + '${T("Les deux versions ont changé. Laquelle garder ?")}' + '</span><div class="opts">'
+      h += '<div class="choix"><span class="q">' + '${T("Ce changement a été fait dans la boutique préparée ET directement en ligne. Choisissez la version à garder :")}' + '</span><div class="opts">'
         + opt('prod', '${T("La version en ligne")}', '${T("La boutique préparée reprend la version en ligne.")}')
         + (entier ? '' : opt('fusion', '${T("Fusionner")}', '${T("Le reste de la version préparée part ; la version en ligne garde ses valeurs en conflit.")}'))
         + opt('test', '${T("La version préparée")}', '${T("Elle remplace la version en ligne.")}') + '</div></div>';
@@ -790,7 +985,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     } else {
       h += '<div class="actions-d"><button type="button" class="lien" data-ab="' + esc(k) + '">' + '${T("Abandonner ce changement")}' + '</button></div>';
     }
-    if (e.type !== 'ajout_prod' && e.type !== 'suppression_prod') h += '<div class="sy-plus"><button type="button" class="btn" data-fc="' + esc(k) + '">' + SVG_FICHE + ' ' + '${T("Afficher la fiche complète")}' + '</button></div>';
+    if (e.type !== 'ajout_prod' && e.type !== 'suppression_prod') h += '<div class="sy-plus"><button type="button" class="btn" data-fc="' + esc(k) + '" title="' + esc('${T("Les valeurs telles qu’elles sont enregistrées, champ par champ")}') + '">' + SVG_FICHE + ' ' + '${T("Afficher la fiche complète")}' + ' <span class="sy-mut">· ' + '${T("Données techniques")}' + '</span></button></div>';
     return h + '</div>';
   }
   function carteHtml(e){
@@ -856,12 +1051,20 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       return { k: k, ch: ch && !viv, viv: viv, va: va, vb: vb };
     }).filter(function(l){ return !(estVide(l.va) && estVide(l.vb)); });
     var n = lignes.filter(function(l){ return l.ch; }).length;
-    var aff = function(v, k){ if (ARGENT.test(k) && estPrim(v)) return esc(argent(v) == null ? '' : argent(v)) || VIDE; if (PHOTO.test(k)) return photosDelta([], [].concat(v || []).filter(function(u){ return typeof u === 'string'; })); return rendre(lire(v), undefined, 'ap'); };
-    h += '<p>' + n + ' ' + (n > 1 ? '${T("champs modifiés")}' : '${T("champ modifié")}') + ' ' + '${T("sur")}' + ' ' + lignes.length + '</p>'
+    /* (2026-11-28) LA SEULE VUE BRUTE de la Publication, et elle le dit : « Données techniques ». Les valeurs simples
+       gardent leur lecture (argent, dates) ; une liste ou un objet s affiche tel qu enregistré. */
+    var aff = function(v, k){
+      if (PHOTO.test(k)) return photosDelta([], [].concat(v || []).filter(function(u){ return typeof u === 'string'; }));
+      var x = lire(v);
+      if (estPrim(x)) return primC(x, k);
+      var j = JSON.stringify(x, null, 1); return '<code class="sy-brut">' + esc(j.length > 6000 ? j.slice(0, 6000) + ' …' : j) + '</code>';
+    };
+    h += '<p><b>' + '${T("Données techniques")}' + '</b> · ' + '${T("les valeurs telles qu’elles sont enregistrées. Le résumé de la carte suffit pour décider.")}' + '</p>'
+      + '<p>' + n + ' ' + (n > 1 ? '${T("champs modifiés")}' : '${T("champ modifié")}') + ' ' + '${T("sur")}' + ' ' + lignes.length + '</p>'
       + '<div class="sy-quand" role="group"><button type="button" data-fct="0" class="' + (FC_TOUT ? '' : 'on') + '">' + '${T("Seulement les changements")}' + '</button><button type="button" data-fct="1" class="' + (FC_TOUT ? 'on' : '') + '">' + '${T("Toute la fiche")}' + '</button></div></div>'
       + '<div class="sy-fc"><div class="sy-fc-l sy-fc-h"><span></span><span>' + esc(libA) + '</span><span>' + esc(libB) + '</span></div>'
       + lignes.filter(function(l){ return FC_TOUT || l.ch; }).map(function(l){
-        return '<div class="sy-fc-l' + (l.ch ? ' ch' : '') + '"><span class="n">' + esc(CHAMPS[l.k] || motCle(l.k)) + (l.viv ? ' <i>' + '${T("vivant")}' + '</i>' : '') + '</span>'
+        return '<div class="sy-fc-l' + (l.ch ? ' ch' : '') + '"><span class="n">' + esc(nomChamp(l.k)) + (l.viv ? ' <i>' + '${T("vivant")}' + '</i>' : '') + (nomChamp(l.k) !== l.k ? '<small class="sy-fc-k">' + esc(l.k) + '</small>' : '') + '</span>'
           + '<span class="a">' + (estVide(l.va) ? VIDE : aff(l.va, l.k)) + '</span><span class="b">' + (estVide(l.vb) ? VIDE : aff(l.vb, l.k)) + '</span></div>';
       }).join('') + '</div>'
       + '<div class="ff"><button type="button" class="btn pri" id="fcok">' + '${T("Fermer")}' + '</button></div>';
@@ -984,7 +1187,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       FINI = true;
       appeler('config:bt:sync', ['fin', { n: l.length, erreurs: err }]);
       document.getElementById('ph').textContent = err ? ('${T("Publication terminée avec")}' + ' ' + err + ' ' + '${T("échec(s)")}') : ((nom ? '« ' + nom + ' » ' : '') + '${T("est en ligne")}');
-      document.getElementById('pc').textContent = (l.length - err) + ' ' + '${T("changement(s) en ligne.")}' + (err ? ' ' + '${T("Ceux en échec restent à publier.")}' : '');
+      document.getElementById('pc').textContent = (l.length - err) + ' ' + '${T("changement(s) en ligne.")}' + (err ? ' ' + '${T("Ceux en échec restent dans À publier : leur ligne ci-dessus dit pourquoi ; corrigez, puis publiez-les de nouveau.")}' : '');
       var pf = document.getElementById('pf'); pf.hidden = false;
       /* (2026-11-25) L'ÉCRAN DE FIN : « Annuler cette publication » tout de suite, sans aller chercher dans l'historique. */
       pf.innerHTML = (faits.length ? '<button type="button" class="btn dgr" id="annl">' + '${T("Annuler cette publication")}' + '</button><span style="flex:1"></span>' : '')
@@ -1080,10 +1283,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var d = DET[x.id];
     if (!d) return '<div class="sy-hd"><span class="sy-hd-att">' + '${T("Lecture du détail…")}' + '</span></div>';
     if (!d.ok) return '<div class="sy-hd"><span class="sy-hd-att">' + esc(motif(d)) + '</span></div>';
-    if (!d.champs.length) return '<div class="sy-hd"><span class="sy-hd-att">' + '${T("Aucun champ visible n’a changé (stock ou horodatage seulement).")}' + '</span></div>';
-    var e = { tbl: x.tbl, photos: d.photos ? { prod: d.photos.avant || [], test: d.photos.apres || [] } : null, ctx: d.ctx || null };
-    return '<div class="sy-hd"><div class="sy-tuiles">' + d.champs.map(function(c){ return tuile(e, { champ: c.champ, prod: c.avant, test: c.apres }, []); }).join('') + '</div>'
-      + '<div class="sy-plus"><button type="button" class="btn" data-hfc="' + x.id + '">' + SVG_FICHE + ' ' + '${T("Afficher la fiche complète")}' + '</button></div></div>';
+    var visH = (d.champs || []).filter(function(c){ return !c.tech; });
+    if (!visH.length) return '<div class="sy-hd"><span class="sy-hd-att">' + '${T("Aucun champ visible n’a changé (stock, horodatage ou donnée technique seulement).")}' + '</span></div>';
+    var e = { tbl: x.tbl, cle: x.cle, type: 'modif', photos: d.photos ? { prod: d.photos.avant || [], test: d.photos.apres || [] } : null, ctx: d.ctx || null };
+    return '<div class="sy-hd"><div class="sy-tuiles">' + visH.map(function(c){ return tuile(e, { champ: c.champ, prod: c.avant, test: c.apres, delta: c.delta }, []); }).join('') + '</div>'
+      + '<div class="sy-plus"><button type="button" class="btn" data-hfc="' + x.id + '">' + SVG_FICHE + ' ' + '${T("Afficher la fiche complète")}' + ' <span class="sy-mut">· ' + '${T("Données techniques")}' + '</span></button></div></div>';
   }
   function chargerDetails(k){
     var g = lots().filter(function(y){ return y.k === k; })[0]; if (!g) return;
