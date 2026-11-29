@@ -98,6 +98,7 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     photosLiees: async (p) => (await enPage('if(typeof Photos!=="undefined"&&Photos.lieesAuProduit)return Photos.lieesAuProduit(' + JSON.stringify(p) + ');return []')) || [],
     importFinaliser: async (importId, prodId, avant) => (await enPage('if(typeof SzPont!=="undefined"&&SzPont.interne&&SzPont.interne.importFinaliser)return await SzPont.interne.importFinaliser('
       + [importId, prodId, avant].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ');return {ok:false,motif:"indisponible"}')) || { ok: false, motif: 'echec' },
+    courrielsRetourStock: (notifs, id) => enPage('if(typeof Admin!=="undefined"&&Admin._sendBackInStockEmails)return await Admin._sendBackInStockEmails(' + JSON.stringify(notifs) + ',' + JSON.stringify(id) + ',{stay:true});return {sent:0,failed:' + ((notifs && notifs.length) || 0) + '}'),
     grosPlanRanger: (d) => enPage('if(typeof Photos!=="undefined"&&Photos._photoGrosPlanRangerCoeur)return await Photos._photoGrosPlanRangerCoeur(' + JSON.stringify(d) + ');return null'),
   };
   const traduireTexte = (t) => enPage('if(typeof Lang!=="undefined"&&Lang.autoTranslate)return await Lang.autoTranslate(' + JSON.stringify(String(t || '')) + ');return ""');

@@ -129,6 +129,7 @@ function sourceFonction(src, nom) {
   const IT = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'imagetools.js'), 'utf8');
   const PONT = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'pont.js'), 'utf8');
   const SHOP = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'shop.js'), 'utf8');
+  const PAL = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'paliers.js'), 'utf8');
   cles.SRC = {
     zoneTissu: source(IT, 'zoneTissu'),
     gpLab: source(PONT, '_gpLab'), gpRgb: source(PONT, '_gpRgb'), gpMoyenneLab: source(PONT, '_gpMoyenneLab'),
@@ -137,6 +138,17 @@ function sourceFonction(src, nom) {
     // imagetools.js normalizeImage : redresser (EXIF), réduire, rehausser
     exifOrientation: source(IT, '_exifOrientation'), redresser: source(IT, '_redresser'), canevasDe: source(IT, '_canevasDe'),
     resize: source(IT, '_resize'), enhance: source(IT, '_enhance'),
+    // data.js : codes couleur, SKU de variante, seuils de réachat (évalués sur le magasin : site-data.js)
+    colorKey: source(src, '_colorKey'), autoColorCode: source(src, 'autoColorCode'), colorCode: source(src, 'colorCode'),
+    variantSku: source(src, 'variantSku'), num: source(src, '_num'), lowStockThreshold: source(src, 'lowStockThreshold'),
+    validStockKeys: source(src, 'validStockKeys'), lowStockVariants: source(src, 'lowStockVariants'),
+    // pont.js : la pagination des listes
+    skuCle: source(PONT, '_skuCle'), varianteDuCode: source(PONT, '_varianteDuCode'),
+    skuPad6: source(src, 'skuPad6'),
+    pageDemandee: source(PONT, '_pageDemandee'), couper: source(PONT, '_couper'), qTient: source(PONT, '_qTient'),
+    // paliers.js : l'accès anticipé (réglages bornés, instant d'ouverture à tous)
+    palDefaut: source(PAL, 'DEFAUT_PALIERS'), palMax: source(PAL, 'MAX'), palBorner: source(PAL, '_borner'),
+    palReglages: source(PAL, 'reglages'), finAnticipeMs: source(PAL, 'finAnticipeMs'), enAccesAnticipe: source(PAL, 'enAccesAnticipe'),
     // shop.js : la teinte d'une photo (fond repéré aux coins, vêtement colorisé en TSL)
     hexToHsl: sourceFonction(SHOP, '_hexToHsl'), hslToRgb: sourceFonction(SHOP, '_hslToRgb'), colorize: sourceFonction(SHOP, '_canvasSrcColorize'),
   };
