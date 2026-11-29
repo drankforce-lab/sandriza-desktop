@@ -173,4 +173,58 @@ const ZONE_TISSU = `(d) => new Promise((ok) => {
   im.src = d;
 })`;
 
-module.exports = { COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU };
+/* LE GROS PLAN (pont.js produitGrosPlan, les parties canevas). Le recadrage est GARDÉ dans la page (window.__szGp, par
+   jeton) : la fin le reprend tel quel, sans repasser par un PNG — à l'octet près comme le site, qui garde son canevas. */
+const GP_RECADRER = `(d, zone, jeton, pro) => new Promise((ok) => {
+  if (!/^data:image\\//i.test(d)) { ok({ motif: 'photo_format' }); return; }
+  const im = new Image();
+  im.onload = () => {
+    const W = im.naturalWidth, H = im.naturalHeight, z = zone || {};
+    const c = Math.round(Math.min(W, H, Math.max(64, parseInt(z.c, 10) || 0)));
+    const x = Math.round(Math.max(0, Math.min(W - c, parseInt(z.x, 10) || 0))), y = Math.round(Math.max(0, Math.min(H - c, parseInt(z.y, 10) || 0)));
+    const cc = Math.min(c, 600), rec = document.createElement('canvas'); rec.width = cc; rec.height = cc;
+    const r = rec.getContext('2d'); r.imageSmoothingQuality = 'high'; r.drawImage(im, x, y, c, c, 0, 0, cc, cc);
+    (window.__szGp || (window.__szGp = {}))[jeton] = rec;
+    const out = { x, y, c };
+    if (pro) {
+      const big = document.createElement('canvas'); big.width = 1024; big.height = 1024;
+      const bg = big.getContext('2d'); bg.imageSmoothingQuality = 'high'; bg.drawImage(rec, 0, 0, 1024, 1024);
+      out.grand = big.toDataURL('image/jpeg', 0.92);
+    }
+    out.png = rec.toDataURL('image/png');
+    ok(out);
+  };
+  im.onerror = () => ok({ motif: 'photo_illisible' });
+  im.src = d;
+})`;
+const GP_FINIR = `(jeton, image, pro) => new Promise((ok) => {
+  ${'const _gpLab = ' + CLES.SRC.gpLab + ';'}
+  ${'const _gpRgb = ' + CLES.SRC.gpRgb + ';'}
+  ${'const _gpMoyenneLab = ' + CLES.SRC.gpMoyenneLab + ';'}
+  ${'const _gpAccorderCouleur = ' + CLES.SRC.gpAccorderCouleur + ';'}
+  const rec = (window.__szGp || {})[jeton];
+  if (window.__szGp) delete window.__szGp[jeton];
+  if (!rec) { ok({ motif: 'fal' }); return; }
+  const finir = (source) => {
+    const fin = document.createElement('canvas'); fin.width = 900; fin.height = 1200;
+    const f = fin.getContext('2d'); f.imageSmoothingQuality = 'high';
+    if (pro) {
+      { const sw = source.naturalWidth || source.width, sh = source.naturalHeight || source.height, cw = Math.min(sw, sh * 3 / 4);
+        f.drawImage(source, (sw - cw) / 2, 0, cw, sh, 0, 0, 900, 1200); }
+      const accord = _gpAccorderCouleur(rec, fin);
+      ok({ image: fin.toDataURL('image/jpeg', 0.93), accord });
+      return;
+    }
+    { const sw = source.width || source.naturalWidth, sh = source.height || source.naturalHeight, cw = Math.min(sw, sh * 3 / 4);
+      f.drawImage(source, (sw - cw) / 2, 0, cw, sh, 0, 0, 900, 1200); }
+    ok({ image: fin.toDataURL('image/jpeg', 0.92) });
+  };
+  if (!image) { finir(rec); return; }
+  if (!/^data:image\\//i.test(image)) { ok({ motif: 'fal' }); return; }
+  const im = new Image();
+  im.onload = () => finir(im);
+  im.onerror = () => ok({ motif: 'fal' });
+  im.src = image;
+})`;
+
+module.exports = { COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU, GP_RECADRER, GP_FINIR };

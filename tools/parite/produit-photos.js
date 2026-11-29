@@ -27,6 +27,32 @@ module.exports = [
   S('produit:grosPlanZone', 'photo R2 introuvable', ['https://photos.sandriza.com/products/2026/zone-b.webp'], [{ fichier: 'r2-upload.php', action: 'fetch', json: { ok: false, error: 'absent' } }]),
   S('produit:grosPlanZone', 'pas une image', ['http://x/a.jpg'], []),
   S('produit:grosPlanZone', 'image illisible', ['data:image/png;base64,AAAA'], []),
+  // produit:grosPlan (le rangement en photothèque est un effet comparé ; aucun appel payant)
+  ...(() => {
+    const Z = { x: 50, y: 60, c: 100 }, BASE = { elg_products: [{ id: 'prod_001', name: 'Chandail Kamouraska' }] };
+    const KON = (json, status) => FAL(json, status, { si: { modele: 'fal-ai/flux-pro/kontext' } });
+    const ESR = (json, status) => FAL(json, status, { si: { modele: 'fal-ai/esrgan' } });
+    const G = (nom, args, serveur, extra) => S('produit:grosPlan', nom, args, serveur, Object.assign({ effets: true, base: BASE }, extra || {}));
+    const MOD = KON({ ok: false, motif: 'fal', error: 'content_policy_violation: flagged (sexual)' }, 422);
+    return [
+      G('sans session', [TISSU, Z, false, 'prod_001'], [], { session: null, staff: null }),
+      G('sans droit', [TISSU, Z, false, 'prod_001'], [], { droits: ['products'] }),
+      G('recadrage seul', [TISSU, Z, false, 'prod_001'], []),
+      G('recadrage, zone absente', [TISSU, null, false, ''], []),
+      G('agrandi ×4', [TISSU, Z, true, 'prod_001', 0.002], [ESR({ ok: true, image: TISSU })]),
+      G('agrandissement refusé', [TISSU, Z, true, 'prod_001'], [ESR({ ok: false, motif: 'plafond', error: 'Plafond atteint' }, 402)]),
+      G('agrandissement : prix changé', [TISSU, Z, true, 'prod_001', 0.002], [ESR({ ok: false, motif: 'prix_change', prixReel: 0.003, prixAnnonce: 0.002 }, 409)]),
+      G('agrandi : image illisible', [TISSU, Z, true, 'prod_001'], [ESR({ ok: true, image: 'data:image/png;base64,AAAA' })]),
+      G('pro : macro et couleur ramenée', [TISSU, Z, 'pro', 'prod_001', 0.04], [KON({ ok: true, image: UNI })]),
+      G('pro : filtre de contenu, repli agrandi', [TISSU, Z, 'pro', 'prod_001', 0.04], [MOD, ESR({ ok: true, image: TISSU })]),
+      G('pro : filtre, puis agrandissement raté', [TISSU, Z, 'pro', 'prod_001', 0.04], [MOD, ESR({ ok: false, error: 'esrgan en panne' }, 500)]),
+      G('pro : refus', [TISSU, Z, 'pro', 'prod_001'], [KON({ ok: false, motif: 'plafond', error: 'Plafond atteint' }, 402)]),
+      G('pro : prix changé', [TISSU, Z, 'pro', 'prod_001', 0.04], [KON({ ok: false, motif: 'prix_change', prixReel: 0.05, prixAnnonce: 0.04 }, 409)]),
+      G('pro : relais illisible', [TISSU, Z, 'pro', 'prod_001'], [KON(null, 502)]),
+      G('photo R2 relue, produit inconnu', ['https://photos.sandriza.com/products/2026/gp-a.webp', Z, false, 'prod_zz'], [{ fichier: 'r2-upload.php', action: 'fetch', json: { ok: true, dataUrl: TISSU } }]),
+      G('photo illisible', ['data:image/png;base64,AAAA', Z, false, 'prod_001'], []),
+    ];
+  })(),
   // produit:fonds
   S('produit:fonds', 'sans session', [], [], { session: null, staff: null }),
   S('produit:fonds', 'sans droit', [], [], { droits: ['products'] }),

@@ -4,7 +4,9 @@
 const { non } = require('../outils');
 const { falAppel } = require('../fal');
 const PE = require('../produits-ecriture');
+const D = require('../donnees');
 const CLES = require('../cles.json');
+const GROS_PLAN_CONSIGNE = CLES.SRC.grosPlanConsigne;
 const droitPhotos = async (ctx) => (await ctx.droit('products:edit')) || (await ctx.droit('inventory:edit')) || (await ctx.droit('inventory:add'));
 
 // Le détourage est gardé pour la DERNIÈRE image (pont.js produitDetourer._src / _transparente) : changer de décor
@@ -20,7 +22,70 @@ async function imageDonnee(ctx, src) {
   return d;
 }
 
+/* pont.js _grosPlanRanger : le gros plan rangé dans la photothèque (domaine Photos — `ctx.effets.grosPlanRanger`) ; la
+   fenêtre reçoit son ADRESSE. Dépôt raté : l'image reste en donnée. */
+async function grosPlanRanger(ctx, res, produit) {
+  try {
+    if (!ctx.effets || !ctx.effets.grosPlanRanger) return res;
+    const p = D.produit(ctx.magasin, String(produit || '')) || null;
+    const ph = await ctx.effets.grosPlanRanger({ image: res.image, produit: p ? p.id : '', produitNom: p ? (p.name || p.id) : '' });
+    if (ph && ph.ok && ph.url) { res.image = ph.url; res.photo = ph.code; }
+  } catch (e) {}
+  return res;
+}
+// Le relais du gros plan : l'appel brut du site (pas _falAppel) — un JSON illisible vaut null.
+async function gpFal(ctx, corps) {
+  try { const r = await ctx.post('fal-proxy.php', corps); return r.illisible ? null : r.json; } catch (e) { return null; }
+}
+let gpRang = 0;
+
 module.exports = {
+  /* pont.js produitGrosPlan : le carré choisi, recadré ; « pro » = macro refaite par FLUX Kontext (couleur ramenée sur la
+     vraie), sinon agrandi ×4 (Real-ESRGAN) sous 1 200 px ; repli sur l'agrandissement si le filtre de contenu refuse. */
+  'produit:grosPlan': async (ctx, image, zone, agrandir, produit, prix) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await droitPhotos(ctx))) return non('droit');
+    let d;
+    try { d = await imageDonnee(ctx, image); } catch (e) { return non(e.motif || 'photo_illisible'); }
+    const jeton = 'gp' + (++gpRang);
+    const rc = await ctx.images.gpRecadrer(d, zone || {}, jeton, agrandir === 'pro');
+    if (!rc || rc.motif) return non((rc && rc.motif) || 'photo_illisible');
+    const { x, y, c } = rc;
+    let repliModeration = false, source = null;
+    if (agrandir === 'pro') {
+      const j = await gpFal(ctx, Object.assign({ modele: 'fal-ai/flux-pro/kontext', geste: 'gros_plan_pro', produit: String(produit || ''), rapatrier: true },
+        (prix != null && isFinite(Number(prix))) ? { prixAnnonce: Number(prix) } : {},
+        { entree: { image_url: rc.grand, prompt: GROS_PLAN_CONSIGNE, guidance_scale: 3.5, num_images: 1, output_format: 'jpeg', safety_tolerance: '5', aspect_ratio: '1:1' } }));
+      if (j && j.motif === 'prix_change') { await ctx.images.gpFinir(jeton, null, false).catch(() => {}); return { ok: false, motif: 'prix_change', prixReel: j.prixReel, prixAnnonce: j.prixAnnonce }; }
+      const modere = !!(j && !j.ok && /content_policy_violation|content checker|flagged/i.test(String(j.error || '') + ' ' + String(j.motif || '')));
+      if (modere) { agrandir = true; prix = null; repliModeration = true; }
+      else if (!j || !j.ok || !j.image) { await ctx.images.gpFinir(jeton, null, false).catch(() => {}); return { ok: false, motif: (j && j.motif) || 'fal', detail: String((j && j.error) || '') }; }
+      else {
+        let im;
+        try { im = await imageDonnee(ctx, j.image); } catch (e) { await ctx.images.gpFinir(jeton, null, false).catch(() => {}); return non('fal'); }
+        const f = await ctx.images.gpFinir(jeton, im, true);
+        if (!f || f.motif) return non('fal');
+        return grosPlanRanger(ctx, Object.assign({ ok: true, image: f.image, agrandi: true, pro: true, zone: { x, y, c } },
+          f.accord ? { ecartAvant: f.accord.avant, ecartApres: f.accord.apres } : {}), produit);
+      }
+    }
+    let agrandi = false;
+    if (agrandir && c < 1200) {
+      const j = await gpFal(ctx, Object.assign({ modele: 'fal-ai/esrgan', geste: 'gros_plan', produit: String(produit || ''), rapatrier: true },
+        (prix != null && isFinite(Number(prix))) ? { prixAnnonce: Number(prix) } : {},
+        { entree: { image_url: rc.png, scale: 4, model: 'RealESRGAN_x4plus', output_format: 'png' } }));
+      if (j && j.motif === 'prix_change') { await ctx.images.gpFinir(jeton, null, false).catch(() => {}); return { ok: false, motif: 'prix_change', prixReel: j.prixReel, prixAnnonce: j.prixAnnonce }; }
+      if (!j || !j.ok || !j.image) { await ctx.images.gpFinir(jeton, null, false).catch(() => {}); return { ok: false, motif: (j && j.motif) || 'fal', detail: repliModeration
+        ? 'Le filtre de contenu du service a refusé ce tissu, et l’agrandissement simple a échoué aussi : ' + String((j && j.error) || '')
+        : String((j && j.error) || '') }; }
+      try { source = await imageDonnee(ctx, j.image); } catch (e) { await ctx.images.gpFinir(jeton, null, false).catch(() => {}); return non('fal'); }
+      agrandi = true;
+    }
+    const f = await ctx.images.gpFinir(jeton, source, false);
+    if (!f || f.motif) return non('fal');
+    return grosPlanRanger(ctx, Object.assign({ ok: true, image: f.image, agrandi, zone: { x, y, c } },
+      repliModeration ? { repli: 'moderation', note: 'Le filtre de contenu du service a refusé la reconstitution IA de ce tissu : gros plan fait par agrandissement simple.' } : {}), produit);
+  },
   // pont.js produitGrosPlanZone : la zone de tissu proposée pour le gros plan (aucun appel payant).
   'produit:grosPlanZone': async (ctx, image) => {
     if (!(await ctx.session())) return non('session');

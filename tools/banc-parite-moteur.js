@@ -87,6 +87,8 @@ async function cotéNatif(s) {
       retirerFond: async (d) => evalPage('(' + IP.RETIRER_FOND + ')(' + JSON.stringify(d) + ')'),
       partTransparente: async (d) => evalPage('(' + IP.PART_TRANSPARENTE + ')(' + JSON.stringify(d) + ')'),
       zoneTissu: async (d) => evalPage('(' + IP.ZONE_TISSU + ')(' + JSON.stringify(d) + ')'),
+      gpRecadrer: async (d, z, j, pro) => evalPage('(' + IP.GP_RECADRER + ')(' + [d, z, j, !!pro].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'),
+      gpFinir: async (j, im, pro) => evalPage('(' + IP.GP_FINIR + ')(' + [j, im || null, !!pro].map((v) => JSON.stringify(v)).join(',') + ')'),
       poserFond: async (d, bg) => evalPage('(' + IP.POSER_FOND + ')(' + JSON.stringify(d) + ',' + JSON.stringify(bg) + ')') },
     avis: (message, genre, duree) => { effets.push(['avis', message, genre, duree]); },
     effets: {
@@ -95,6 +97,7 @@ async function cotéNatif(s) {
       attacherOrigines: (id, liste) => { effets.push(['origines', id, liste]); },
       photosLiees: () => [],
       importFinaliser: async () => ({ ok: false, motif: 'banc' }),
+      grosPlanRanger: async (d) => { effets.push(['grosPlanRanger', d.produit, d.produitNom, d.image]); return { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/gros-plan.jpg', code: 'PH-000777' }; },
     },
     verrous: require('../src/moteur/verrous').creer(),
   };
@@ -207,12 +210,12 @@ async function main() {
         window.__capture = null;
         window.__effets = [];
         if (${!!s.effets}) {
-          window.__vrais = window.__vrais || { toast: Toast.show, trad: Lang.autoTranslate, soc: (typeof Social !== 'undefined' && Social.triggerPattern), orig: (typeof Photos !== 'undefined' && Photos._attacherOriginesCoeur), liees: (typeof Photos !== 'undefined' && Photos.lieesAuProduit) };
+          window.__vrais = window.__vrais || { toast: Toast.show, trad: Lang.autoTranslate, soc: (typeof Social !== 'undefined' && Social.triggerPattern), orig: (typeof Photos !== 'undefined' && Photos._attacherOriginesCoeur), liees: (typeof Photos !== 'undefined' && Photos.lieesAuProduit), gp: (typeof Photos !== 'undefined' && Photos._photoGrosPlanRangerCoeur) };
           Toast.show = (m, g, d) => { window.__effets.push(['avis', m, g, d]); };
           Lang.autoTranslate = async (t) => { window.__effets.push(['traduire', t]); return t; };
           if (typeof Social !== 'undefined') Social.triggerPattern = (type, c) => { window.__effets.push(['social', type, c.product && c.product.id, c.imageUrl]); };
-          if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = async (id, l) => { window.__effets.push(['origines', id, l]); }; Photos.lieesAuProduit = () => []; }
-        } else if (window.__vrais) { Toast.show = window.__vrais.toast; Lang.autoTranslate = window.__vrais.trad; if (typeof Social !== 'undefined') Social.triggerPattern = window.__vrais.soc; if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = window.__vrais.orig; Photos.lieesAuProduit = window.__vrais.liees; } }
+          if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = async (id, l) => { window.__effets.push(['origines', id, l]); }; Photos.lieesAuProduit = () => []; Photos._photoGrosPlanRangerCoeur = async (d) => { window.__effets.push(['grosPlanRanger', d.produit, d.produitNom, d.image]); return { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/gros-plan.jpg', code: 'PH-000777' }; }; }
+        } else if (window.__vrais) { Toast.show = window.__vrais.toast; Lang.autoTranslate = window.__vrais.trad; if (typeof Social !== 'undefined') Social.triggerPattern = window.__vrais.soc; if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = window.__vrais.orig; Photos.lieesAuProduit = window.__vrais.liees; Photos._photoGrosPlanRangerCoeur = window.__vrais.gp; } }
         window.__HORLOGE = ${s.horloge != null ? s.horloge : 'null'}; window.__ALEA = ${s.graine != null ? 'window.__MULBERRY(' + s.graine + ')' : 'null'};
         if (S.capture) { window.__pfDoSaveVrai = window.__pfDoSaveVrai || Admin._pfDoSave; Admin._pfDoSave = async (id, fiche, opts) => { window.__capture = JSON.parse(JSON.stringify({ id, fiche, opts })); throw new Error('capture'); }; }
         else if (window.__pfDoSaveVrai) Admin._pfDoSave = window.__pfDoSaveVrai;
