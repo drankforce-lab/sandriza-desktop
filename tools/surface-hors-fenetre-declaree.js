@@ -44,10 +44,12 @@ module.exports = {
        commentaire, et deux des appels du veilleur aussi. Un releve qui compte
        les citations accuse la documentation qui garde la regle. */
     'src/main.js|dialog.showMessageBox': {
+      // 13 (2026-11-29) : - la proposition « Installer maintenant / Plus tard » et l avertissement des fenetres non
+      //    enregistrees (la fenetre native maj, avec son controle, les remplace — Aide › Verifier les mises a jour aussi)
       // 15 (2026-11-25, lot 5) : + les trois boites de la bascule test/production (basculer ?, revenir ?, acces refuse) — textes par TA(), traduits dans langue/apropos.js
       // 12 (2026-10-17) : + la proposition d installation, l avertissement des fenetres non enregistrees,
       // l echec du telechargement ; - la boite « version disponible » du menu (remplacee par la proposition)
-      n: 15,
+      n: 13,
       banc: 'tools/banc-langue-processus-principal.js',
       quoi: 'Les questions posees par le processus principal (quitter, restaurer, '
           + 'remplacer un fichier, confirmer une purge). Elles sortent AVANT toute '

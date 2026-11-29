@@ -2135,6 +2135,35 @@ ${JS_DIRE()}
     z.style.setProperty('--cxb-trait', sombre ? 'rgba(255,255,255,0.09)'
       : 'rgba(0,0,0,0.10)');
   }
+  /* ══ TIRER LA BARRE DÉPLACE LA FENÊTRE (2026-11-29, sa demande) ═══════════════
+     La vue de connexion couvre toute la fenêtre : sans ceci, aucune zone ne la
+     déplaçait. Le vide de la barre (pas ses boutons) se tire, comme la barre du
+     site ; le double-clic agrandit ou restaure. -webkit-app-region n est pas
+     honoré par cette coquille : on passe par le pont (début / bouge / fin). */
+  function barreGlisser(z){
+    if (!P || !P.fenetreGlisserDebut) return;
+    var glisse = false, raf = 0;
+    var vide = function(ev){ return !(ev.target && ev.target.closest && ev.target.closest('button,a,input,select')); };
+    z.addEventListener('pointerdown', function(ev){
+      if (ev.button !== 0 || !vide(ev)) return;
+      ev.preventDefault(); glisse = true;
+      try { P.fenetreGlisserDebut(); } catch (e) {}
+      try { z.setPointerCapture(ev.pointerId); } catch (e) {}
+    });
+    z.addEventListener('pointermove', function(){
+      if (!glisse || raf) return;
+      raf = requestAnimationFrame(function(){ raf = 0; if (glisse) { try { P.fenetreGlisserBouge(); } catch (e) {} } });
+    });
+    var fin = function(ev){
+      if (!glisse) return; glisse = false;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      try { P.fenetreGlisserFin(); } catch (e) {}
+      try { z.releasePointerCapture(ev.pointerId); } catch (e) {}
+    };
+    z.addEventListener('pointerup', fin); z.addEventListener('pointercancel', fin);
+    z.addEventListener('dblclick', function(ev){ if (vide(ev) && P.fenetreBasculerMax) { try { P.fenetreBasculerMax(); } catch (e) {} } });
+  }
+
   function barrePoser(){
     if (BARRE_FAITE || !P || !P.menuLabels) return;
     P.menuLabels().then(function(noms){
@@ -2176,6 +2205,7 @@ ${JS_DIRE()}
       };
       document.body.appendChild(z);
       document.body.className = (document.body.className + ' cx-abarre').replace(/^ /, '');
+      barreGlisser(z);
     }).catch(function(){});
   }
 

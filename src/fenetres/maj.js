@@ -7,8 +7,12 @@
  * natif ».
  *
  * Deux écrans, et un seul mécanisme derrière :
- *   · PROPOSITION — la version est prête. Installer maintenant, ou plus tard
- *     (2 h / 4 h / 8 h, les trois valeurs qu'il a demandées).
+ *   · PROPOSITION — la version est prête (téléchargée en arrière-plan). Installer
+ *     maintenant, ou AU REDÉMARRAGE (2026-11-29, sa demande ; les reports de
+ *     2 h / 4 h / 8 h sont partis de l'écran).
+ *   · REFUS — « maintenant », mais le contrôle a trouvé des fenêtres ouvertes ou
+ *     des données non enregistrées : la liste, puis deux sorties (enregistrer et
+ *     réessayer ; tout fermer sans enregistrer et installer).
  *   · DÉCOMPTE — les trente secondes avant le redémarrage forcé, « pour donner
  *     le temps de finaliser ses documents ».
  *
@@ -35,7 +39,9 @@
  * 2026-09-09 — « elle interrompait le travail pour une mise à jour qui peut
  * attendre ».
  *
- * ⚠ LES TROIS VALEURS D'HEURES VIENNENT DU PRINCIPAL, pas d'ici. Il les filtre à
+ * ⚠ LES CODES DE DÉCISION : 0 = maintenant, -1 = au redémarrage, -2 = tout fermer
+ * sans enregistrer et installer (voir maj:decision dans main.js).
+ * ⚠ (historique) LES TROIS VALEURS D'HEURES VIENNENT DU PRINCIPAL, pas d'ici. Il les filtre à
  * la réception (MAJ_HEURES.indexOf(h) < 0) : une fenêtre est un document, elle
  * peut envoyer n'importe quoi, et « 9999 » écrirait une échéance dans onze ans.
  * Les recopier ici en aurait fait deux listes à tenir d'accord.
@@ -97,6 +103,14 @@ p.fine{font-size:.76rem;color:var(--tx2)}
 .heures{display:flex;gap:.5rem;margin:.2rem 0 0}
 .heures button{flex:1 1 0;justify-content:center;text-align:center}
 ul.bl{margin:.35rem 0 0;padding-left:1.1rem;font-size:.84rem;line-height:1.55}
+/* (2026-11-29) Les deux sorties de l ecran de refus, cote a cote ; le geste qui jette du travail en rouge, jamais plein. */
+.choix{display:flex;gap:.6rem;flex-wrap:wrap}
+.choix .bloc{flex:1 1 200px;display:flex;flex-direction:column;gap:.45rem}
+.choix .bloc p{margin:0}
+.choix .bloc button{align-self:flex-start;margin-top:auto}
+button.danger{background:transparent;border-color:var(--tx-err);color:var(--tx-err);font-weight:600}
+button.danger:hover:not(:disabled){background:var(--v05)}
+body.bloque .corps{overflow:auto}
 ul.bl li{margin:.1rem 0}
 .bloc{background:var(--v03);border:1px solid var(--v08);border-radius:10px;
   padding:.8rem .85rem;margin:.85rem 0 0}
@@ -140,7 +154,6 @@ ${JS_DIRE()}
   var ECRAN = '${ecran}';
   var VERSION = '${version}';
   var TOTAL = ${secondes};
-  var HEURES = [2, 4, 8];
   var BLOQUANTS = ${JSON.stringify(bloquants).replace(/</g, '\\u003c')};
   var depart = Date.now();
   var tic = null;
@@ -166,72 +179,35 @@ ${JS_DIRE()}
         message: String((e && e.message) || e) }; });
   }
 
-  /* ══ L ECRAN DE PROPOSITION ══════════════════════════════════════════════
-     ⚠ << PLUS TARD >> NE FERME PAS LA FENETRE : il ouvre le choix des heures,
-     dans le meme ecran. C etait le defaut du premier mecanisme, retire le
-     2026-09-09 : son << Plus tard >> ne menait a rien, aucune suite, aucune
-     echeance. On demande MAINTENANT quand. */
+  /* ══ L ECRAN DE PROPOSITION (2026-11-29, sa demande : « maintenant ou au redemarrage ») ══════════════
+     La version a ete telechargee en arriere-plan pendant qu on travaillait. Deux choix, rien d autre :
+     · MAINTENANT : la coquille controle d abord (fenetres ouvertes, donnees non enregistrees, operation en cours) ;
+       si quelque chose bloque, l ecran de refus le liste et propose ses deux sorties ;
+     · AU REDEMARRAGE : rien ne s interrompt ; elle s installe a la fermeture de l application. */
   function dessinerProposition(){
     el('titre').textContent = '${T("Mise à jour disponible")}';
     el('corps').innerHTML =
       '<div class="ver"><span class="pill">' + esc(VERSION || '?') + '</span>'
       + '<div class="txt"><b>${T("Cette version est téléchargée et prête.")}</b>'
       + '<span>${T("L’installation redémarre l’application.")}</span></div></div>'
-      /* Un PARAGRAPHE ENTIER dans un seul litteral : coupe en trois, il se
-         traduirait en trois morceaux qui ne se recollent pas. */
       + '<p>'
-      + '${T("Vous pouvez l’installer tout de suite, ou choisir un moment plus tard dans la journée. Votre travail en cours n’est pas touché tant que vous n’avez pas décidé.")}'
-      + '</p>'
-      + '<div class="bloc" id="zone-heures" hidden>'
-      + '<div class="t">${T("Installer dans")}</div>'
-      + '<div class="heures">'
-      + '<button data-h="2">${T("2 heures")}</button>'
-      + '<button data-h="4">${T("4 heures")}</button>'
-      + '<button data-h="8">${T("8 heures")}</button>'
-      + '</div>'
-      + '<p class="fine" style="margin:.6rem 0 0">'
-      + '${T("À l’heure choisie, un compte à rebours de 30 secondes s’affichera avant le redémarrage — le temps d’enregistrer ce qui est ouvert.")}'
-      + '</p>'
-      + '</div>';
+      + '${T("Installez-la maintenant, ou laissez-la s’installer au prochain redémarrage de l’application. Avant d’installer maintenant, l’application vérifie qu’aucune fenêtre n’est ouverte et que rien n’attend d’être enregistré.")}'
+      + '</p>';
     el('pied').innerHTML =
-      '<button id="b-tard">${T("Plus tard…")}</button>'
+      '<button id="b-tard">${T("Au redémarrage")}</button>'
       + '<span class="ecart"></span>'
       + '<button class="prim" id="b-maintenant">${T("Installer maintenant")}</button>'
       + '<span class="msg" id="msg"></span>';
-    brancherProposition();
+    var t = el('b-tard'); if (t) t.onclick = function(){ envoyer(-1, t); };
+    var m = el('b-maintenant'); if (m) { m.onclick = function(){ envoyer(0, m); }; m.focus(); }
   }
 
-  function brancherProposition(){
-    var t = el('b-tard');
-    if (t) t.onclick = function(){
-      var z = el('zone-heures');
-      if (!z) return;
-      /* ⚠ ON NE CACHE PAS AVEC style.display : la fenetre est chargee dans un
-         document ou l attribut hidden porte une regle du socle, et basculer
-         l attribut laisse le CSS decider. */
-      z.hidden = false;
-      t.disabled = true;
-      var b = z.querySelector('button');
-      if (b) b.focus();
-      szDire('${T("Choisissez dans combien de temps.")}');
-    };
-    var m = el('b-maintenant');
-    if (m) m.onclick = function(){ envoyer(0, m); };
-    var z2 = el('zone-heures');
-    if (z2) {
-      var bs = z2.querySelectorAll('button');
-      for (var i = 0; i < bs.length; i++) {
-        (function(b){
-          b.onclick = function(){ envoyer(parseInt(b.getAttribute('data-h'), 10) || 0, b); };
-        })(bs[i]);
-      }
-    }
-    if (m) m.focus();
-  }
-
-  /* ══ L ECRAN « INSTALLATION REPORTEE » (2026-11-28, sa demande) ══════════════
-     Le controle de la coquille a trouve une fenetre ouverte, une donnee non enregistree ou une operation en cours :
-     on NE desactive rien, on le dit, et l installation se fera a la fermeture de l application. */
+  /* ══ L ECRAN DE REFUS (2026-11-29, sa demande) ══════════════════════════════════════════════════════
+     Le controle a trouve une fenetre ouverte, une donnee non enregistree ou une operation en cours : on N installe PAS.
+     On liste ce qui est encore actif, et on offre DEUX sorties :
+     1. ENREGISTRER D ABORD : la personne enregistre et ferme ce qui est liste, puis « Reessayer » refait le controle ;
+     2. FERMER SANS ENREGISTRER ET INSTALLER : tout se ferme, les modifications sont perdues — un second clic le confirme.
+     « Au redemarrage » reste possible : rien ne se perd, elle s installera a la fermeture. */
   function dessinerBloque(liste){
     var l = liste || [];
     var lib = function(b){
@@ -239,48 +215,72 @@ ${JS_DIRE()}
       if (b.quoi === 'operation') return esc(b.nom);
       return '${T("Fenêtre ouverte : ")}' + esc(b.nom);
     };
-    el('titre').textContent = '${T("Installation reportée")}';
+    document.body.className = 'bloque';
+    el('titre').textContent = '${T("Installation impossible pour l’instant")}';
     el('corps').innerHTML =
       '<div class="ver"><span class="pill">' + esc(VERSION || '?') + '</span>'
-      + '<div class="txt"><b>${T("La mise à jour n’a pas été installée maintenant.")}</b>'
-      + '<span>${T("Pour ne rien perdre, elle ne s’installe que lorsque tout est fermé et enregistré.")}</span></div></div>'
+      + '<div class="txt"><b>${T("Des éléments sont encore ouverts.")}</b>'
+      + '<span>${T("Pour ne rien perdre, la mise à jour ne s’installe que lorsque tout est fermé et enregistré.")}</span></div></div>'
       + '<div class="bloc"><div class="t">${T("Encore actif")}</div><ul class="bl">'
-      + l.slice(0, 12).map(function(b){ return '<li>' + lib(b) + '</li>'; }).join('')
-      + (l.length > 12 ? '<li>' + (l.length - 12) + ' ${T("autre(s)")}</li>' : '') + '</ul></div>'
-      + '<p class="fine">${T("Fermez ces fenêtres et enregistrez votre travail, puis réessayez. Sinon, elle s’installera d’elle-même à la fermeture de l’application, avant son prochain démarrage.")}</p>';
+      + l.slice(0, 8).map(function(b){ return '<li>' + lib(b) + '</li>'; }).join('')
+      + (l.length > 8 ? '<li>' + (l.length - 8) + ' ${T("autre(s)")}</li>' : '') + '</ul></div>'
+      + '<div class="choix">'
+      + '<div class="bloc"><div class="t">${T("1. Enregistrer d’abord")}</div>'
+      + '<p class="fine">${T("Enregistrez et fermez les éléments ci-dessus, puis cliquez « Réessayer ».")}</p>'
+      + '<button class="prim" id="b-reessayer">${T("Réessayer")}</button></div>'
+      + '<div class="bloc"><div class="t">${T("2. Fermer sans enregistrer")}</div>'
+      + '<p class="fine">${T("Tout se ferme et la mise à jour s’installe. Les modifications non enregistrées seront perdues.")}</p>'
+      + '<button class="danger" id="b-forcer">${T("Fermer sans enregistrer et installer")}</button></div>'
+      + '</div>';
     el('pied').innerHTML =
-      '<button id="b-fermer">${T("Fermer")}</button>'
+      '<button id="b-tard">${T("Au redémarrage")}</button>'
       + '<span class="ecart"></span>'
-      + '<button class="prim" id="b-reessayer">${T("Réessayer")}</button>'
       + '<span class="msg" id="msg"></span>';
-    var f = el('b-fermer'); if (f) f.onclick = function(){ try { P.fermer(); } catch (e) {} };
+    var t = el('b-tard'); if (t) t.onclick = function(){ envoyer(-1, t); };
     var r = el('b-reessayer'); if (r) { r.onclick = function(){ envoyer(0, r); }; r.focus(); }
+    var f = el('b-forcer');
+    if (f) f.onclick = function(){
+      /* Un geste qui jette du travail se confirme, dans une VRAIE boite (la regle de l application :
+         jamais un bouton qui change de texte sur place). La boite reprend la liste de ce qui sera perdu. */
+      var q = null;
+      try {
+        if (P && typeof P.dialogue === 'function') q = P.dialogue({ genre: 'confirmer', danger: true,
+          titre: '${T("Fermer sans enregistrer ?")}',
+          texte: '${T("Tout se ferme et la mise à jour s’installe. Les modifications non enregistrées seront perdues.")}',
+          listeTitre: '${T("Encore actif")}', liste: l.slice(0, 8).map(function(b){ return String(b.nom || ''); }),
+          oui: '${T("Fermer sans enregistrer et installer")}', non: '${T("Annuler")}' });
+      } catch (e) { q = null; }
+      Promise.resolve(q).then(function(r){
+        var oui = (r === undefined || r === null) ? window.confirm('${T("Fermer sans enregistrer ?")}') : (r === 'oui');
+        if (oui) envoyer(-2, f);
+      });
+    };
   }
 
   /* ⚠ TOUS LES BOUTONS SE FIGENT PENDANT L ENVOI, pas seulement celui qu on a
      clique : deux decisions envoyees coup sur coup ecriraient deux echeances,
      et la seconde ecraserait la premiere sans que personne le sache. */
-  function envoyer(heures, bouton){
+  function envoyer(code, bouton){
     var tous = document.querySelectorAll('button');
     for (var i = 0; i < tous.length; i++) tous[i].disabled = true;
-    if (bouton) bouton.textContent = heures ? '${T("Planification…")}' : '${T("Installation…")}';
-    szDire(heures ? '${T("Planification…")}' : '${T("Préparation de l’installation…")}');
-    decider(heures).then(function(r){
-      if (r && r.ok) {
-        if (!heures) {
-          /* L application va redemarrer : on n a rien d autre a dire, et
-             surtout rien a reactiver. */
-          szDire('${T("L’application redémarre…")}', 'bon');
-          return;
-        }
-        szDire('${T("Planifié. La fenêtre se ferme.")}', 'bon');
-        setTimeout(function(){ try { P.fermer(); } catch (e) {} }, 900);
+    var avant = bouton ? bouton.textContent : '';
+    if (code === -1) szDire('${T("Un instant…")}');
+    else { if (bouton) bouton.textContent = '${T("Vérification…")}'; szDire('${T("Vérification des fenêtres et des enregistrements…")}'); }
+    decider(code).then(function(r){
+      if (r && r.ok && r.redemarrage) {
+        szDire('${T("Elle s’installera à la fermeture de l’application.")}', 'bon');
+        setTimeout(function(){ try { P.fermer(); } catch (e) {} }, 1400);
         return;
       }
-      if (r && r.motif === 'bloque') { dessinerBloque(r.bloquants || []); return; }
+      if (r && r.ok) {
+        /* L application va redemarrer : rien a reactiver. */
+        if (bouton) bouton.textContent = '${T("Installation…")}';
+        szDire('${T("L’application redémarre…")}', 'bon');
+        return;
+      }
+      if (r && r.motif === 'bloque') { dessinerBloque(r.bloquants || []); szDire('${T("Installation refusée : des éléments sont encore ouverts.")}', 'err'); return; }
       for (var j = 0; j < tous.length; j++) tous[j].disabled = false;
-      var t2 = el('b-tard'); if (t2) t2.disabled = true;   // le choix reste ouvert
-      if (bouton) bouton.textContent = heures ? (heures + '${T(" heures")}') : '${T("Installer maintenant")}';
+      if (bouton) bouton.textContent = avant;
       szDire((r && r.message) || ('${T("Refusé (")}' + ((r && r.motif) || 'inconnu') + ').'), 'err');
     });
   }

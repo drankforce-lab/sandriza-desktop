@@ -651,8 +651,22 @@ ipcMain.on('win:minimize', (e) => BrowserWindow.fromWebContents(e.sender)?.minim
 // grande. On repose donc à CHAQUE image la MÊME taille (celle du début), avec
 // `setBounds`, ce qui neutralise tout redimensionnement dû au changement de DPI.
 let _glisseFenetre = null;   // { dx, dy, width, height }
+/* (2026-11-29) La fenêtre qui PORTE l'expéditeur. `fromWebContents` ne connaît que la page propre d'une fenêtre : la
+   vue de CONNEXION (une WebContentsView posée sur la principale) rendait null, et rien ne bougeait — sa barre
+   « Fichier Affichage Aide » ne déplaçait pas la fenêtre. On cherche donc aussi parmi les vues posées. */
+const _fenDeExpediteur = (wc) => {
+  try { const w = BrowserWindow.fromWebContents(wc); if (w) return w; } catch (e) {}
+  try {
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (w.isDestroyed()) continue;
+      const kids = (w.contentView && w.contentView.children) || [];
+      if (kids.some((v) => v && v.webContents === wc)) return w;
+    }
+  } catch (e) {}
+  return null;
+};
 ipcMain.on('win:glisse:debut', (e) => {
-  const w = BrowserWindow.fromWebContents(e.sender);
+  const w = _fenDeExpediteur(e.sender);
   if (!w || w.isDestroyed() || !w.isMovable()) return;
   if (w.isMaximized()) w.unmaximize();   // sinon le déplacement est ignoré
   const { screen } = require('electron');
@@ -670,7 +684,7 @@ ipcMain.on('win:glisse:debut', (e) => {
   _glisseFenetre = { dx: c.x - b.x, dy: c.y - b.y, width: b.width, height: b.height };
 });
 ipcMain.on('win:glisse:bouge', (e) => {
-  const w = BrowserWindow.fromWebContents(e.sender);
+  const w = _fenDeExpediteur(e.sender);
   if (!w || w.isDestroyed() || !w.isMovable() || !_glisseFenetre) return;
   const { screen } = require('electron');
   const c = screen.getCursorScreenPoint();
@@ -702,7 +716,7 @@ ipcMain.on('win:glisse:fin', () => { _glisseFenetre = null; });
 // barre de titre. `-webkit-app-region:drag` n'étant pas honoré ici (voir win:move),
 // ce geste natif est perdu aussi — la barre du site le rejoue par ce canal.
 ipcMain.on('win:togglemax', (e) => {
-  const w = BrowserWindow.fromWebContents(e.sender);
+  const w = _fenDeExpediteur(e.sender);
   if (!w || w.isDestroyed() || !w.isMaximizable()) return;
   if (w._szPleineZone) { _pleineZoneQuitter(w); return; }
   if (w.isMaximized()) w.unmaximize(); else w.maximize();
@@ -1605,6 +1619,7 @@ ipcMain.handle('boite:ouvrir', (e, o) => new Promise((resolve) => {
     try { win.setContentSize(etat.montree ? etat.l : L, etat.montree ? etat.h : H); } catch (er) {}
     if (!etat.montree) { etat.l = L; etat.h = H; etat.montrer(); } else centrer();
   };
+  etat.win = win;   // (2026-11-29) pour « fermer sans enregistrer » de la mise à jour
   _boites.set(id, etat);
   win.on('page-title-updated', (ev) => { ev.preventDefault(); });
   win.on('closed', () => etat.finir({ fini: true, ferme: true }));
@@ -7428,6 +7443,9 @@ const MAJ_HEURES = [2, 4, 8];
 const MAJ_GRACE_S = 30;
 let _majMinuterie = null;
 let _majVersionPrete = '';
+// (2026-11-29) la version en cours de prétéléchargement, et le choix « au redémarrage » (la question ne revient plus)
+let _majFondEnCours = '';
+let _majAuRedemarrage = '';
 // La version annoncee par update-available, pour la barre d etat (majEtat).
 let _majVersionVue = '';
 let _majDetecteeA = 0;
@@ -7545,6 +7563,24 @@ const _majProposer = async (version) => {
 /* La page répond. `heures` nul ou 0 = installer maintenant. */
 ipcMain.handle('maj:decision', async (e, heures) => {
   const h = parseInt(heures, 10) || 0;
+  /* (2026-11-29, sa demande) « AU REDÉMARRAGE » : rien ne s'installe maintenant ; `autoInstallOnAppQuit` installe la
+     version prête à la fermeture de l'application (la fenêtre de suivi de copie l'accompagne), donc avant le prochain
+     démarrage. La question ne revient pas pour cette version. */
+  if (h === -1) {
+    try { reglages.set('majPlanifiee', null); } catch {}
+    _majAuRedemarrage = _majVersionPrete || '';
+    try { const u = autoUpdaterCourant || getUpdater(); u.autoInstallOnAppQuit = true; } catch {}
+    return { ok: true, redemarrage: true };
+  }
+  /* (2026-11-29, sa demande) « FERMER SANS ENREGISTRER ET INSTALLER » : le second choix de l'écran de refus. Les
+     brouillons sont abandonnés SCIEMMENT (la page l'a fait confirmer) ; une opération critique en vol est quand même
+     attendue par installerEtRelancer — une vente ne se coupe pas en deux. */
+  if (h === -2) {
+    try { reglages.set('majPlanifiee', null); } catch {}
+    try { _majToutFermerSansEnregistrer(); } catch (er) {}
+    try { installerEtRelancer(autoUpdaterCourant || getUpdater()); } catch {}
+    return { ok: true, quand: null };
+  }
   if (!h) {
     /* (2026-11-28) LE CONTRÔLE AVANT D'INSTALLER : une fenêtre ouverte, une donnée non enregistrée ou une opération en
        vol, et l'installation est REFUSÉE ; la mise à jour s'installera à la fermeture de l'application. */
@@ -7715,6 +7751,17 @@ const _majLancerSuivi = (version) => {
       { detached: true, stdio: 'ignore', windowsHide: true });
     p.unref();
   } catch (e) { try { console.error('[maj] suivi de copie :', e && e.message); } catch (er) {} }
+};
+/* (2026-11-29) Tout fermer SANS ENREGISTRER : on oublie les brouillons déclarés, on lève le garde de chaque fenêtre et on
+   les détruit (destroy ne passe ni par « close » ni par beforeunload). La principale reste : quitAndInstall la ferme. */
+const _majToutFermerSansEnregistrer = () => {
+  try { fenSale.clear(); } catch (e) {}
+  const tuer = (w) => { try { if (w && !w.isDestroyed()) { w._szFermeOk = true; w.destroy(); } } catch (e) {} };
+  try { Array.from(fenetresNatives.entries()).forEach(([k, w]) => { if (k !== 'maj') tuer(w); }); } catch (e) {}
+  try { ancrees.forEach((a) => { if (a && a.fenetre) tuer(a.fenetre); }); } catch (e) {}
+  try { _boites.forEach((b) => { tuer(b && b.win ? b.win : b); }); } catch (e) {}
+  // les vues ANCRÉES dans la principale : leur brouillon ne doit plus rien retenir
+  try { ancrees.forEach((a) => { if (a && a.view && !a.view.webContents.isDestroyed()) a.view.webContents.executeJavaScript('try{window.onbeforeunload=null}catch(e){}', true).catch(() => {}); }); } catch (e) {}
 };
 const installerEtRelancer = async (autoUpdater, opts) => {
   const o = opts || {};
@@ -7894,7 +7941,8 @@ const getUpdater = () => {
          laisserait la mise à jour en suspens sans que personne le sache — et
          `_majProposer` rend faux aussi bien quand la fenêtre est absente que
          quand le site est plus ancien que la coquille. */
-      if (_installDemandee) { installerEtRelancer(autoUpdater); return; }   // la personne a déjà dit oui (proposerInstallation)
+      _majFondEnCours = '';
+      if (_majAuRedemarrage && _majAuRedemarrage === version) return;      // « au redémarrage » : elle s'installera à la fermeture
       if (!(await _majProposer(version))) {
         if (process.platform === 'darwin') return;   // rien à installer ici
         installerEtRelancer(autoUpdater);
@@ -8021,9 +8069,18 @@ const checkForUpdates = async (manual) => {
       return;
     }
     if (!manual) {
-      // la veille s arrete a l avis : la barre (« disponible ») et le veilleur ont parle
-      _updBusy = false; _veilleEnCours = false;
+      /* (2026-11-29, sa demande) LA PREMIÈRE PHASE : la version trouvée pendant l'utilisation se TÉLÉCHARGE EN ARRIÈRE-PLAN,
+         sans rien interrompre ; `update-downloaded` pose ensuite la question « maintenant ou au redémarrage » (_majProposer).
+         ⚠ Une seule fois par version : la veille repasse toutes les 15 minutes, et la question ne doit pas revenir — ni
+         après « au redémarrage » (_majAuRedemarrage), ni tant que la version est déjà prête. Le lancement n'est PAS touché. */
+      _veilleEnCours = false;
       try { updater.autoDownload = true; } catch {}
+      const rv = String(remote);
+      if (_majVersionPrete === rv || _majFondEnCours === rv) { _updBusy = false; return; }
+      _majFondEnCours = rv;
+      if (_majEtape !== 'prete') majEtat({ etape: 'telechargement', version: rv, percent: 0 });
+      try { await updater.downloadUpdate(); }
+      catch (e) { _majFondEnCours = ''; _updBusy = false; majEtat({ etape: 'disponible', version: rv }); }
       return;
     }
     if (manual) {
@@ -8070,40 +8127,10 @@ const checkForUpdates = async (manual) => {
 // electron-builder.yml). Y bloquer l'entrée enfermerait le poste dans une
 // impasse : la version est périmée ET ne peut pas être remplacée. Sur Mac, on
 // avertit et on laisse passer, jusqu'à ce qu'il y ait un certificat Apple.
-/* ══ PROPOSER L'INSTALLATION (2026-10-17, sa demande : « l avis : seulement “Nouvelle version X disponible”, en gras ;
-   si on clique dessus, on demande : voulez-vous installer la mise à jour ? Si, au moment de la lancer, des fenêtres de
-   l application NON ENREGISTRÉES sont ouvertes, tu dois avertir et proposer de les fermer avant ; et ce processus doit
-   aussi passer par Aide › Vérifier les mises à jour ») ══
-   UNE fonction, deux portes (le clic sur l avis de la barre d état, et le menu Aide). Les fenêtres « sales » sont
-   celles qui l ont déclaré (fenSale : szPont.brouillonSale) ; les FERMER passe par leur garde de fermeture, qui demande
-   d enregistrer. Une fois la personne d accord, le téléchargement part et l installation suit SANS reposer la question
-   (_installDemandee) — sinon la bannière « prête » la reposerait. */
-let _installDemandee = false;
-const fenetresNonEnregistrees = () => {
-  const out = [];
-  Array.from(fenSale).forEach((id) => {
-    try {
-      const wc = require('electron').webContents.fromId(id);
-      if (!wc || wc.isDestroyed()) { fenSale.delete(id); return; }
-      const w = BrowserWindow.fromWebContents(wc) || null;
-      /* ⚠ SEULEMENT CE QUI EST À L ÉCRAN (2026-10-17, sa capture : « Studio virtuel » signalé alors qu aucune fenêtre
-         n était ouverte). Un module ANCRÉ reste chargé, caché, après qu on l a quitté — son brouillon est gardé sur le
-         poste, rien ne se perd. On ne compte donc que les fenêtres détachées visibles et le module AFFICHÉ. */
-      if (w && !w.isDestroyed() && !w.isVisible()) return;
-      if (!w || w === mainWindow) {
-        let visible = false;
-        ancrees.forEach((a, cle) => {
-          if (!a || !a.view || a.view.webContents !== wc) return;
-          if (a.fenetre) { try { visible = !a.fenetre.isDestroyed() && a.fenetre.isVisible(); } catch (e) {} }   // détachée
-          else visible = (cle === ancreeVisible);                                                                // ancrée et affichée
-        });
-        if (!visible && wc !== siteWC()) return;
-      }
-      out.push({ wc, w, titre: String((w && !w.isDestroyed() && w !== mainWindow && w.getTitle()) || wc.getTitle() || 'Administration Sandriza') });
-    } catch (e) {}
-  });
-  return out;
-};
+/* ══ PROPOSER L'INSTALLATION — Aide › Vérifier les mises à jour, et le clic sur l'avis de la barre d'état ══
+   (2026-11-29) Les boîtes natives et `fenetresNonEnregistrees` sont parties avec la passe « deux temps » : le contrôle
+   des fenêtres et des brouillons se fait désormais au clic sur « Installer maintenant » (_majControler), pour toutes
+   les portes à la fois. Voir proposerInstallation, plus bas. */
 /* ⚠ LA VERSION SE REVÉRIFIE AU MOMENT D INSTALLER (2026-10-18, sa capture : « Cannot download … 404 ») : la barre
    annonçait la version vue à la dernière veille ; une version plus récente publiée entre-temps remplace l ancienne
    sur le serveur, et le téléchargement de celle qu on avait vue échouait en 404. On redemande donc au serveur la
@@ -8126,35 +8153,17 @@ const rafraichirVersionMaj = async (updater) => {
 };
 
 const proposerInstallation = async (version) => {
+  /* (2026-11-29, sa demande) LA MÊME QUESTION QUE LA VEILLE. Les boîtes natives « Installer maintenant / Plus tard » puis
+     « Installer quand même » sont parties : elles court-circuitaient le contrôle. Version déjà prête → la fenêtre
+     « maintenant ou au redémarrage » ; sinon on télécharge, et `update-downloaded` la pose. */
   const parent = (mainWindow && !mainWindow.isDestroyed()) ? mainWindow : undefined;
+  if (_majVersionPrete) { _majAuRedemarrage = ''; return _majProposer(_majVersionPrete); }
   let updater0 = null; try { updater0 = getUpdater(); } catch (e) {}
   const fraiche = updater0 && !_updBusy ? await rafraichirVersionMaj(updater0) : null;
   const v = String(fraiche || _majVersionVue || version || '');
-  const { response } = await dialog.showMessageBox(parent, {
-    type: 'question', buttons: [TP('Installer maintenant'), TP('Plus tard')], defaultId: 0, cancelId: 1,
-    title: TP('Mise à jour'), message: TP('Nouvelle version {0} disponible.', v),
-    detail: TP('Voulez-vous installer la mise à jour ? L’application redémarrera.'),
-  });
-  if (response !== 0) return false;
-  let sales = fenetresNonEnregistrees();
-  while (sales.length) {
-    const r2 = await dialog.showMessageBox(parent, {
-      type: 'warning', buttons: [TP('Fermer ces fenêtres'), TP('Installer quand même'), TP('Annuler')], defaultId: 0, cancelId: 2,
-      title: TP('Mise à jour'), message: TP('Des fenêtres ont des modifications non enregistrées.'),
-      detail: sales.map((x) => '• ' + x.titre).join('\n') + '\n\n' + TP('Enregistrez-les ou fermez-les avant d’installer : sinon ce travail sera perdu.'),
-    });
-    if (r2.response === 2) return false;
-    if (r2.response === 1) break;
-    // « Fermer » : chaque fenêtre passe par SON garde (qui demande d enregistrer) ; une vue posée dans la principale
-    // ne se ferme pas — on la montre, pour qu on l enregistre
-    sales.forEach((x) => { try { if (x.w && !x.w.isDestroyed() && x.w !== mainWindow) x.w.close(); else { x.wc.focus(); } } catch (e) {} });
-    await new Promise((r) => setTimeout(r, 1500));
-    sales = fenetresNonEnregistrees();
-  }
-  _installDemandee = true;
-  majVerrouiller();   // l'installation est décidée : plus de vente ni d'étiquette pendant le téléchargement
+  _majAuRedemarrage = '';
   let updater; try { updater = getUpdater(); } catch (e) { return false; }
-  if (_majVersionPrete) { installerEtRelancer(updater); return true; }
+  if (_majFondEnCours) return true;   // le prétéléchargement est déjà parti : la question suivra
   majEtat({ etape: 'telechargement', version: v, percent: 0 });
   try { _updBusy = true; updater.autoDownload = true; await updater.downloadUpdate(); }
   catch (e) {
@@ -8167,7 +8176,7 @@ const proposerInstallation = async (version) => {
         catch (e2) { e = e2; }
       }
     }
-    _updBusy = false; _installDemandee = false; majEtat(null);
+    _updBusy = false; majEtat(null);
     dialog.showMessageBox(parent, { type: 'error', title: TP('Mise à jour'), message: TP('Le téléchargement de la mise à jour a échoué.'), detail: String((e && e.message) || e) }); }
   return true;
 };

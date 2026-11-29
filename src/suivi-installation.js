@@ -88,22 +88,44 @@ $note.Font = New-Object System.Drawing.Font('Segoe UI', 8)
 $note.Location = New-Object System.Drawing.Point(26, 204)
 $f.Controls.Add($note)
 
-# Le rond : un arc dore qui tourne, dessine a la main (un PictureBox repeint 25 fois par seconde).
+# (2026-11-29, sa demande : « une fenetre avec un rond et un pourcentage d'installation »)
+# Le total de reference : les fichiers de la version INSTALLEE (la nouvelle en a presque autant). Le pourcentage est
+# donc une estimation honnete — plafonnee a 99 tant que la nouvelle application n'a pas demarre, 100 a la fin.
+$script:total = 0
+try { $script:total = @(Get-ChildItem -LiteralPath $Dossier -Recurse -File -ErrorAction SilentlyContinue).Count } catch { $script:total = 0 }
+if ($script:total -lt 1) { $script:total = 1 }
+$script:pct = 0
+
+# Le rond : l'anneau se REMPLIT avec le pourcentage, ecrit au centre. Avant le premier fichier copie, un arc qui tourne
+# (l'installateur demarre : il n'y a encore rien a compter). Dessine a la main (un PictureBox repeint 25 fois par seconde).
 $rond = New-Object System.Windows.Forms.PictureBox
-$rond.Size = New-Object System.Drawing.Size(52, 52)
-$rond.Location = New-Object System.Drawing.Point(30, 34)
+$rond.Size = New-Object System.Drawing.Size(60, 60)
+$rond.Location = New-Object System.Drawing.Point(26, 30)
 $rond.BackColor = $carte
 $script:angle = 0
 $script:fini = $false
+$script:echec = $false
+$policePct = New-Object System.Drawing.Font('Segoe UI Semibold', 10.5)
 $rond.Add_Paint({
   param($s, $e)
   $g = $e.Graphics
   $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-  $fond = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(50, 201, 165, 126), 4)
-  $g.DrawEllipse($fond, 4, 4, 44, 44)
-  $p = New-Object System.Drawing.Pen($or, 4)
+  $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+  $fond = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(50, 201, 165, 126), 5)
+  $g.DrawEllipse($fond, 4, 4, 52, 52)
+  $p = New-Object System.Drawing.Pen($or, 5)
   $p.StartCap = 'Round'; $p.EndCap = 'Round'
-  if ($script:fini) { $g.DrawEllipse($p, 4, 4, 44, 44) } else { $g.DrawArc($p, 4, 4, 44, 44, $script:angle, 100) }
+  $n = $script:pct
+  if ($script:fini -and -not $script:echec) { $n = 100 }
+  if ($script:fini -and -not $script:echec) { $g.DrawEllipse($p, 4, 4, 52, 52) }
+  elseif ($script:echec) { }
+  elseif ($script:vus.Count -eq 0) { $g.DrawArc($p, 4, 4, 52, 52, $script:angle, 100) }
+  elseif ($n -gt 0) { $g.DrawArc($p, 4, 4, 52, 52, -90, [single]($n * 3.6)) }
+  $txt = ($n.ToString() + ' %')
+  $fmt = New-Object System.Drawing.StringFormat
+  $fmt.Alignment = 'Center'; $fmt.LineAlignment = 'Center'
+  $br = New-Object System.Drawing.SolidBrush($blanc)
+  $g.DrawString($txt, $policePct, $br, (New-Object System.Drawing.RectangleF(0, 0, 60, 60)), $fmt)
 })
 $f.Controls.Add($rond)
 
@@ -123,7 +145,8 @@ $quandFichier = {
   $script:dernier = Get-Date
   $fichier.Text = $rel
   $etat.Text = L 'Copie des fichiers…' 'Copying files…'
-  $compte.Text = ($script:vus.Count.ToString() + (L ' fichiers copiés' ' files copied'))
+  $script:pct = [Math]::Min(99, [int][Math]::Floor($script:vus.Count * 100 / $script:total))
+  $compte.Text = ($script:vus.Count.ToString() + ' / ' + $script:total.ToString() + (L ' fichiers copiés' ' files copied'))
 }
 $w.Add_Created($quandFichier)
 $w.Add_Changed($quandFichier)
@@ -145,6 +168,8 @@ $t.Add_Tick({
   $calme = ($script:dernier -ne [DateTime]::MinValue) -and (($maintenant - $script:dernier).TotalSeconds -ge 2)
   if ($neuve -and ($calme -or $script:vus.Count -eq 0) -and -not $script:fini) {
     $script:fini = $true
+    $script:pct = 100
+    $rond.Invalidate()
     $etat.Text = L "Installation terminée — l’application redémarre." 'Installation complete — the application is restarting.'
     $fichier.Text = ''
     $script:fermerA = $maintenant.AddSeconds(2)
@@ -152,6 +177,7 @@ $t.Add_Tick({
   if ($script:fini -and $script:fermerA -and $maintenant -gt $script:fermerA) { $f.Close() }
   if (-not $script:fini -and $script:vus.Count -eq 0 -and $ecoule -gt 120) {
     $script:fini = $true
+    $script:echec = $true
     $etat.Text = L "L’installateur n’a pas démarré (autorisation Windows refusée ?)." 'The installer did not start (Windows permission declined?).'
     $script:fermerA = $maintenant.AddSeconds(8)
   }

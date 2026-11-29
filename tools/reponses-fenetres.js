@@ -9621,9 +9621,16 @@ const JEU = {
   'maj.js': [
     {
       /* La proposition : la version est prête, on choisit. */
-      nom: 'proposition — installer maintenant ou plus tard',
+      nom: 'proposition — installer maintenant ou au redémarrage',
       id: 'proposition|5.11.0',
-      exige: ['5.11.0', 'id="b-maintenant"', 'id="b-tard"', '2 heures'],
+      exige: ['5.11.0', 'id="b-maintenant"', 'id="b-tard"', 'Au redémarrage'],
+      reponses: { identite: IDENTITE },
+    },
+    {
+      /* (2026-11-29) Le refus : ce qui est encore ouvert, et ses deux sorties (enregistrer et réessayer ; tout fermer). */
+      nom: 'refus — éléments ouverts, deux sorties',
+      id: 'bloque|5.11.0|' + encodeURIComponent(JSON.stringify([{ quoi: 'fenetre', nom: 'Produits' }, { quoi: 'donnees', nom: 'Coupons' }, { quoi: 'operation', nom: 'Vente, étiquette ou envoi en cours' }])),
+      exige: ['Produits', 'Coupons', 'id="b-reessayer"', 'id="b-forcer"', 'Fermer sans enregistrer et installer'],
       reponses: { identite: IDENTITE },
     },
     {

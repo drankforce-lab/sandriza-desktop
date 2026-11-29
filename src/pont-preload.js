@@ -218,6 +218,13 @@ contextBridge.exposeInMainWorld('szPont', {
     String(label || ''), Math.round(x) || 0, Math.round(y) || 0, 'bas'),
   menuPanneauFermer: () => ipcRenderer.send('menu:panneau:fermer'),
   fermer: () => ipcRenderer.send('pont:fermer'),
+  /* (2026-11-29, sa demande : « à la connexion, on n'est pas capable de déplacer la fenêtre ») La vue de connexion
+     couvre toute la fenêtre principale : sa barre « Fichier Affichage Aide » doit pouvoir la tirer. Mêmes canaux que la
+     barre du site (win:glisse:*) — aucune coordonnée ne traverse le pont, le principal lit lui-même le curseur. */
+  fenetreGlisserDebut: () => ipcRenderer.send('win:glisse:debut'),
+  fenetreGlisserBouge: () => ipcRenderer.send('win:glisse:bouge'),
+  fenetreGlisserFin: () => ipcRenderer.send('win:glisse:fin'),
+  fenetreBasculerMax: () => ipcRenderer.send('win:togglemax'),
   /* (2026-10-19) La fenêtre se remet AU PREMIER PLAN (restaurée si réduite). La préparation l'appelle
      après la création et l'impression d'une étiquette : elle passait derrière la fenêtre principale. */
   premierPlan: () => ipcRenderer.send('pont:premierPlan'),
