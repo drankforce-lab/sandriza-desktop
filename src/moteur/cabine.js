@@ -1,0 +1,61 @@
+'use strict';
+/* ══ LA CABINE D'ESSAYAGE — CE QUE L'ENREGISTREMENT D'UNE FICHE EN EXIGE (porté de pont.js) ══
+   _tnbAppel, _cabineTableau, _cabineRequise, _cabineVues, _cabineGarde — mêmes règles que la page (et que le serveur,
+   lib-cabine.php). Sans photo du dos, rien n'est exigé (sa décision du 2026-11-29). */
+const D = require('./donnees');
+
+const CABINE_TETE = /chapeau|tuque|casquette|b[ée]ret|capeline|[ée]charpe|foulard|bandeau|turban|cache-cou/i;
+const CABINE_EXEMPTE = /chaussur|soulier|botte|sandale|espadrille|sacs?|sacoche|bijou|accessoir|ceinture|lunette|montre/i;
+const cabineRequise = (categorie, nom) => {
+  const c = String(categorie || ''), n = String(nom || '');
+  if (!c) return false;
+  return CABINE_TETE.test(c + ' ' + n) || !CABINE_EXEMPTE.test(c);
+};
+const cabineVues = (v) => (String(v || '') === '6' ? '6' : 'fd');
+
+// pont.js _tnbAppel : le relais The New Black (et la cabine), réponse illisible = « injoignable ».
+async function tnbAppel(ctx, action, corps) {
+  try {
+    const r = await ctx.post('tnb-proxy.php?action=' + action, Object.assign({ action }, corps || {}));
+    const j = r.json;
+    if (!j) return { ok: false, motif: 'tnb_injoignable', detail: 'HTTP ' + r.status };
+    if (!j.ok) return Object.assign({}, j, { ok: false, motif: j.motif || 'tnb_erreur', detail: j.error || ('HTTP ' + r.status) });
+    return j;
+  } catch (e) { return { ok: false, motif: 'tnb_injoignable', detail: String((e && e.message) || e) }; }
+}
+
+async function cabineTableau(ctx, face, dos, vues) {
+  const t = await tnbAppel(ctx, 'cabineEtat', { face: String(face || ''), dos: String(dos || ''), vues: cabineVues(vues) });
+  if (t && t.ok) return Object.assign({ ouverte: true }, t);
+  if (t && t.motif === 'mannequin_absente') return { ok: true, ouverte: false };
+  if (t && t.motif === 'empreinte') return { ok: true, ouverte: true, pret: false, photosManquantes: true, aFaire: cabineVues(vues) === '6' ? 6 : 2 };
+  return { ok: false, motif: (t && t.motif) || 'cabine_injoignable', detail: (t && (t.error || t.detail)) || '' };
+}
+
+// pont.js _cabineGarde : null = rien n'est exigé, sinon le refus.
+async function cabineGarde(ctx, d, id) {
+  if (!cabineRequise(d.category, d.name)) return null;
+  const mg = ctx.magasin;
+  try {
+    const av = id ? D.produit(mg, String(id)) : null;
+    if (av) {
+      const dosDe = (x) => String(x.photoDos || ((x.additionalImages && !Array.isArray(x.additionalImages)) ? (x.additionalImages.derriere || '') : '') || '');
+      const pareil = (k) => !(k in d) || JSON.stringify(d[k] == null ? null : d[k]) === JSON.stringify(av[k] == null ? null : av[k]);
+      const dosN = ('photoDos' in d || 'additionalImages' in d) ? dosDe(Object.assign({}, av, d)) : dosDe(av);
+      if (pareil('image') && pareil('category') && pareil('name') && pareil('cabineVues') && dosN === dosDe(av)) return null;
+    }
+  } catch (e) { /* en cas de doute : la règle stricte */ }
+  let dos = String(d.photoDos || '');
+  if (!dos && d.additionalImages && !Array.isArray(d.additionalImages)) dos = String(d.additionalImages.derriere || '');
+  if (!dos && id && !('photoDos' in d)) { try { dos = String((D.produit(mg, String(id)) || {}).photoDos || ''); } catch (e) { dos = ''; } }
+  if (!dos.trim()) return null;
+  let vues = d.cabineVues;
+  if (!('cabineVues' in d) && id) { try { vues = (D.produit(mg, String(id)) || {}).cabineVues; } catch (e) { vues = null; } }
+  const t = await cabineTableau(ctx, d.image, dos, vues);
+  if (!t.ok) return { ok: false, motif: 'cabine_injoignable', detail: t.detail || t.motif };
+  if (!t.ouverte || t.pret) return null;
+  return { ok: false, motif: 'cabine_requise', aFaire: t.aFaire, photosManquantes: !!t.photosManquantes,
+    faceReconnue: !!(t.face && t.face.reconnue), dosReconnue: !!(t.dos && t.dos.reconnue) };
+}
+
+module.exports = { cabineRequise, cabineVues, tnbAppel, cabineTableau, cabineGarde };

@@ -62,5 +62,6 @@ async function executer(nom, args, ctx) {
 // Les domaines migrés (un fichier par domaine, dans l'ordre du plan).
 enregistrer(require('./domaines/config'));
 enregistrer(require('./domaines/produit'));
+enregistrer(require('./domaines/produit-enregistrer'));
 
 module.exports = { enregistrer, retour, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };

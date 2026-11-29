@@ -67,6 +67,8 @@ async function cotéNatif(s) {
     turso: srv.turso, post: srv.post, siteRafraichir: async () => {},
     magasin: new Magasin(), etat: {},
   };
+  let capture = null;
+  if (s.capture) ctx.sauvegarderFiche = async (id, fiche, opts) => { capture = JSON.parse(JSON.stringify({ id, fiche, opts })); throw new Error('capture'); };
   Object.entries(s.base || {}).forEach(([k, v]) => ctx.magasin.set(k, typeof v === 'string' ? v : JSON.stringify(v)));
   if (s.charge) {
     const mg = new Magasin(); let erreur = null;
@@ -78,7 +80,7 @@ async function cotéNatif(s) {
   // Une panne rendue déclenche un NOUVEL ESSAI 0,9 s plus tard (data.js _reliableCall0) : on l'attend, des deux côtés.
   if (pannes) await att(1300);
   const apres = {}; observes(s).forEach((k) => { apres[k] = ctx.magasin.get(k); });
-  return { resultat, journal, apres };
+  return s.capture ? { resultat, journal, apres, capture } : { resultat, journal, apres };
 }
 
 // ── l'ANCIEN moteur : un Chrome, le site servi en local, fetch remplacé ──
@@ -147,7 +149,10 @@ async function main() {
          Recharger la page à chaque scénario isolait aussi, mais à 20 s la page (7 min 30 pour 52 scénarios). */
       if (s.charge) await ouvrir();
       const expr = `(async () => {
-        const S = ${JSON.stringify({ session: s.session || null, staff: s.staff || null, droits: s.droits === undefined ? true : s.droits, serveur: s.serveur || [], op: s.op, args: s.args || [], charge: !!s.charge, base: s.base || {}, observes: observes(s) })};
+        const S = ${JSON.stringify({ session: s.session || null, staff: s.staff || null, droits: s.droits === undefined ? true : s.droits, serveur: s.serveur || [], op: s.op, args: s.args || [], charge: !!s.charge, base: s.base || {}, observes: observes(s), capture: !!s.capture })};
+        window.__capture = null;
+        if (S.capture) { window.__pfDoSaveVrai = window.__pfDoSaveVrai || Admin._pfDoSave; Admin._pfDoSave = async (id, fiche, opts) => { window.__capture = JSON.parse(JSON.stringify({ id, fiche, opts })); throw new Error('capture'); }; }
+        else if (window.__pfDoSaveVrai) Admin._pfDoSave = window.__pfDoSaveVrai;
         if (!S.charge) {
           /* ⚠ PAR LA VOIE BRUTE (Storage.prototype) : le site INTERCEPTE localStorage.setItem/removeItem pour pousser au
              serveur les clés synchronisées (elg_model_photos…). Semer par là déclenchait une synchronisation différée
@@ -181,7 +186,7 @@ async function main() {
         }
         if (window.__PARITE.pannes) await new Promise((ok) => setTimeout(ok, 1300));
         const apres = {}; if (!S.charge) S.observes.forEach((k) => { apres[k] = localStorage.getItem(k); });
-        return JSON.stringify(S.charge ? { resultat, journal: window.__PARITE.journal } : { resultat, journal: window.__PARITE.journal, apres });
+        return JSON.stringify(S.charge ? { resultat, journal: window.__PARITE.journal } : (S.capture ? { resultat, journal: window.__PARITE.journal, apres, capture: window.__capture } : { resultat, journal: window.__PARITE.journal, apres }));
       })()`;
       const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true, timeout: 60000 });
       const ancien = JSON.parse((r.result && r.result.result && r.result.result.value) || '{"resultat":{"exception":"page"},"journal":[]}');
