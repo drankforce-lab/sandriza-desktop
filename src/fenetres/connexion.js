@@ -582,7 +582,6 @@ ${JS_DIRE()}
       "Attention — il vous reste <strong>{0}</strong> tentatives avant un verrouillage de 15 minutes.": "Careful — you have <strong>{0}</strong> attempts left before a 15-minute lockout.",
       "Se connecter avec ma clé": "Sign in with my passkey",
       "Changer de compte": "Switch account",
-      "Administration": "Administration",
       "Bon retour": "Welcome back",
       "Ce n’est pas vous ?": "Not you?",
       "Connexion sécurisée, réservée au personnel autorisé.": "Secure sign-in, for authorized staff only.",
@@ -893,7 +892,7 @@ ${JS_DIRE()}
     return '<div>'
       // (2026-11-28, maquette approuvée « Application · connexion par clé ») L'ACCUEIL du compte retenu qui a sa clé.
       + '<div class="cx-accueil" id="sl-accueil" hidden>'
-      + '<div class="cx-ac-marque">SANDRIZA<small>' + T('Administration') + '</small></div>'
+      + ''   // (2026-11-28, sa capture : « retire ça ») plus de « SANDRIZA / ADMINISTRATION » au-dessus de l'emblème
       + '<div class="cx-ac-em" aria-hidden="true"><span class="onde"></span><span class="onde b"></span><span class="rond"></span>'
       + '<svg viewBox="0 0 24 24"><path d="M12 11v4"/><path d="M8.5 13.5c0-2 1.6-3.5 3.5-3.5s3.5 1.5 3.5 3.5V15"/><path d="M6 12a6 6 0 0 1 12 0v1.5"/><path d="M4 10a8 8 0 0 1 14.5-4.5"/><path d="M9 18.5c.6-.8 1-2 1-3.5"/></svg></div>'
       + '<div class="cx-ac-bonjour" id="sl-bonjour"></div>'
