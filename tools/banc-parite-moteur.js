@@ -18,7 +18,8 @@ const fs = require('fs'), path = require('path'), http = require('http'), os = r
 const { spawn, execFileSync } = require('child_process');
 const MOTEUR = require('../src/moteur');
 const { Magasin } = require('../src/moteur/magasin');
-const { COMPRESSER, VERS_JPEG } = require('../src/moteur/images-page');
+const IP = require('../src/moteur/images-page');
+const { COMPRESSER, VERS_JPEG } = IP;
 // Octets « au hasard » tirés du générateur figé, dans le même ordre que crypto.getRandomValues de la page.
 const remplirAlea = (alea, t) => { const max = Math.pow(2, 8 * t.BYTES_PER_ELEMENT); for (let i = 0; i < t.length; i++) t[i] = Math.floor(alea() * max); return t; };
 let evalPage = null;   // posé une fois la page ouverte : le travail d'image du moteur s'y exécute (comme dans sa page locale)
@@ -82,7 +83,10 @@ async function cotéNatif(s) {
     jeton: async () => (s.session && s.session.token) || null,
     personnel: () => !!s.staff,
     acteurNom: () => { const p = s.staff; return p ? ((((p.firstName || '') + ' ' + (p.lastName || '')).trim()) || p.email || '') : ''; },
-    images: { compresser: async (d) => evalPage('(' + COMPRESSER + ')(' + JSON.stringify(d) + ')'), versJpeg: async (d) => evalPage('(' + VERS_JPEG + ')(' + JSON.stringify(d) + ')') },
+    images: { compresser: async (d) => evalPage('(' + COMPRESSER + ')(' + JSON.stringify(d) + ')'), versJpeg: async (d) => evalPage('(' + VERS_JPEG + ')(' + JSON.stringify(d) + ')'),
+      retirerFond: async (d) => evalPage('(' + IP.RETIRER_FOND + ')(' + JSON.stringify(d) + ')'),
+      partTransparente: async (d) => evalPage('(' + IP.PART_TRANSPARENTE + ')(' + JSON.stringify(d) + ')'),
+      poserFond: async (d, bg) => evalPage('(' + IP.POSER_FOND + ')(' + JSON.stringify(d) + ',' + JSON.stringify(bg) + ')') },
     avis: (message, genre, duree) => { effets.push(['avis', message, genre, duree]); },
     effets: {
       social: (type, c) => { effets.push(['social', type, c.product && c.product.id, c.imageUrl]); },
@@ -174,7 +178,7 @@ async function main() {
     await cdp('Page.enable'); await cdp('Page.addScriptToEvaluateOnNewDocument', { source: STUB });
     // Le banc n'a besoin que des SCRIPTS : images, vidéos, polices et feuilles externes bloquées (chaque page neuve en est allégée).
     await cdp('Network.enable');
-    await cdp('Network.setBlockedURLs', { urls: ['*.webp', '*.jpg', '*.jpeg', '*.png', '*.gif', '*.svg', '*.mp4', '*.webm', '*.woff', '*.woff2', '*.ttf', '*fonts.googleapis.com*', '*fonts.gstatic.com*', '*.ico'] });
+    await cdp('Network.setBlockedURLs', { urls: ['*.webp', '*.jpg', '*.jpeg', '*.png', '*.gif', '*.svg', '*.mp4', '*.webm', '*.woff', '*.woff2', '*.ttf', '*fonts.googleapis.com*', '*fonts.gstatic.com*', '*.ico', '*images.unsplash.com*'] });
     const ouvrir = async () => {
       await cdp('Page.navigate', { url: 'http://127.0.0.1:' + srv.address().port + '/index.html' });
       for (let i = 0; i < 300; i++) { await att(60); const r = await cdp('Runtime.evaluate', { expression: '!!(window.SzPont&&window.Staff&&window.TursoDB&&window.DB)', returnByValue: true }); if (r.result && r.result.result && r.result.result.value) break; }

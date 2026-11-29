@@ -1331,5 +1331,46 @@
    "wrap",
    "portefeuille"
   ]
- ]
+ ],
+ "BG_SCENES": {
+  "studio": {
+   "label": "🤍 Studio",
+   "color": "#F8F8F8"
+  },
+  "jardin": {
+   "label": "🌿 Jardin fleuri",
+   "url": "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=480&h=640&fit=crop&auto=format&q=75",
+   "fallback": "#c8e6c9"
+  },
+  "paris": {
+   "label": "🗼 Paris",
+   "url": "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=480&h=640&fit=crop&auto=format&q=75",
+   "fallback": "#c9b99a"
+  },
+  "boutique": {
+   "label": "🛍️ Boutique",
+   "url": "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=480&h=640&fit=crop&auto=format&q=75",
+   "fallback": "#f0e6d3"
+  },
+  "plage": {
+   "label": "🌊 Bord de mer",
+   "url": "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=480&h=640&fit=crop&auto=format&q=75",
+   "fallback": "#87ceeb"
+  },
+  "foret": {
+   "label": "🌲 Forêt",
+   "url": "https://images.unsplash.com/photo-1448375240586-882707db888b?w=480&h=640&fit=crop&auto=format&q=75",
+   "fallback": "#2d5a1b"
+  },
+  "nuit": {
+   "label": "✨ Nuit étoilée",
+   "url": "https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=480&h=640&fit=crop&auto=format&q=75",
+   "fallback": "#0d0d2b"
+  },
+  "urbain": {
+   "label": "🌆 Ville",
+   "url": "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=480&h=640&fit=crop&auto=format&q=75",
+   "fallback": "#607d8b"
+  }
+ }
 }

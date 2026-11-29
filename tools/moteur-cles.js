@@ -89,6 +89,8 @@ const cles = { CFG_MAP: objet(src, '_CFG_MAP'), LOGO_RENOMMES: objet(src, '_LOGO
   // « Rédiger avec l'IA » : les tons et les anglicismes interdits (avec leur équivalent français)
   cles.TONS_DESC = objet(ADMIN, '_TONS_DESC');
   cles.ANGLICISMES = expression(ADMIN, '_ANGLICISMES');
+  // imagetools.js : les décors du détourage (libellé, couleur unie ou image et sa couleur de repli)
+  cles.BG_SCENES = objet(fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'imagetools.js'), 'utf8'), 'BG_SCENES');
 }
 const texte = JSON.stringify(cles, null, 1) + '\n';
 if (process.argv.includes('--verifier')) {
