@@ -28,4 +28,19 @@ const COMPRESSER = `(dataUrl) => new Promise((resolve) => {
   } catch (e) { resolve(dataUrl); }
 })`;
 
-module.exports = { COMPRESSER };
+/* VERS_JPEG — admin.js _enDataUrl : la photo envoyée à l'IA d'écriture, 1 280 px au plus, sur fond blanc, JPEG 0,86.
+   Rend null si l'image ne se lit pas (le moteur en fait « photo_illisible »). */
+const VERS_JPEG = `(s) => new Promise((ok) => {
+  const im = new Image();
+  im.onload = () => {
+    const k = Math.min(1, 1280 / Math.max(im.naturalWidth || 1, im.naturalHeight || 1));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round((im.naturalWidth || 1) * k)); c.height = Math.max(1, Math.round((im.naturalHeight || 1) * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    ok(c.toDataURL('image/jpeg', 0.86));
+  };
+  im.onerror = () => ok(null);
+  im.src = s;
+})`;
+
+module.exports = { COMPRESSER, VERS_JPEG };

@@ -18,7 +18,7 @@ const fs = require('fs'), path = require('path'), http = require('http'), os = r
 const { spawn, execFileSync } = require('child_process');
 const MOTEUR = require('../src/moteur');
 const { Magasin } = require('../src/moteur/magasin');
-const { COMPRESSER } = require('../src/moteur/images-page');
+const { COMPRESSER, VERS_JPEG } = require('../src/moteur/images-page');
 // Octets « au hasard » tirés du générateur figé, dans le même ordre que crypto.getRandomValues de la page.
 const remplirAlea = (alea, t) => { const max = Math.pow(2, 8 * t.BYTES_PER_ELEMENT); for (let i = 0; i < t.length; i++) t[i] = Math.floor(alea() * max); return t; };
 let evalPage = null;   // posé une fois la page ouverte : le travail d'image du moteur s'y exécute (comme dans sa page locale)
@@ -52,10 +52,10 @@ const sansPreuve = choisis.length ? [] : MOTEUR.liste().filter((op) => !couverte
 const lireAdresse = (u) => { const m = String(u).match(/([a-z0-9_-]+\.php)(\?[^#]*)?/i) || []; let qa = null; try { qa = new URLSearchParams(m[2] || '').get('action'); } catch (e) {} return { fichier: m[1] || '', action: qa || undefined }; };
 function repondre(regles, fichier, corps, qa) {
   const act = corps.action != null ? corps.action : qa;
-  // `si` : des champs du corps exigés (ex. fal-proxy { file: 'etat' }) ; `max` : une règle qui ne répond qu'un nombre de fois (ex. « numéro pris » une fois, puis accepté)
+  // `brut` : un corps qui n'est pas du JSON (page d'erreur) ; `si` : des champs du corps exigés (ex. fal-proxy { file: 'etat' }) ; `max` : une règle qui ne répond qu'un nombre de fois (ex. « numéro pris » une fois, puis accepté)
   const r = (regles || []).find((x) => x.fichier === fichier && (x.op == null || x.op === corps.op) && (x.action == null || x.action === act) && (x.si == null || Object.keys(x.si).every((k) => corps[k] === x.si[k])) && (x.max == null || (x.__u || 0) < x.max));
   if (r) r.__u = (r.__u || 0) + 1;
-  return r ? { status: r.status || 200, json: r.json } : { status: 500, json: { error: 'sans_regle' } };
+  return r ? { status: r.status || 200, json: r.json, brut: r.brut } : { status: 500, json: { error: 'sans_regle' } };
 }
 
 // ── le NOUVEAU moteur ──
@@ -67,7 +67,7 @@ async function cotéNatif(s) {
     journal.push({ fichier: ad.fichier, action: ad.action, corps });
     const rep = repondre(regles, ad.fichier, corps, ad.action);
     if (rep.status >= 500) pannes++;
-    return { ok: rep.status >= 200 && rep.status < 300, status: rep.status, json: async () => JSON.parse(JSON.stringify(rep.json)) };
+    return { ok: rep.status >= 200 && rep.status < 300, status: rep.status, json: async () => JSON.parse(rep.brut != null ? rep.brut : JSON.stringify(rep.json)) };
   };
   const srv = serveur.creer({ base: 'https://banc/', transport,
     jeton: async () => (s.session && s.session.token) || null,
@@ -82,7 +82,7 @@ async function cotéNatif(s) {
     jeton: async () => (s.session && s.session.token) || null,
     personnel: () => !!s.staff,
     acteurNom: () => { const p = s.staff; return p ? ((((p.firstName || '') + ' ' + (p.lastName || '')).trim()) || p.email || '') : ''; },
-    images: { compresser: async (d) => evalPage('(' + COMPRESSER + ')(' + JSON.stringify(d) + ')') },
+    images: { compresser: async (d) => evalPage('(' + COMPRESSER + ')(' + JSON.stringify(d) + ')'), versJpeg: async (d) => evalPage('(' + VERS_JPEG + ')(' + JSON.stringify(d) + ')') },
     avis: (message, genre, duree) => { effets.push(['avis', message, genre, duree]); },
     effets: {
       social: (type, c) => { effets.push(['social', type, c.product && c.product.id, c.imageUrl]); },
@@ -146,9 +146,9 @@ const STUB = `(function(){
     const act = corps.action != null ? corps.action : qa;
     const r = (P.serveur || []).find((x) => x.fichier === m[1] && (x.op == null || x.op === corps.op) && (x.action == null || x.action === act) && (x.si == null || Object.keys(x.si).every((k) => corps[k] === x.si[k])) && (x.max == null || (x.__u || 0) < x.max));
     if (r) r.__u = (r.__u || 0) + 1;
-    const rep = r ? { status: r.status || 200, json: r.json } : { status: 500, json: { error: 'sans_regle' } };
+    const rep = r ? { status: r.status || 200, json: r.json, brut: r.brut } : { status: 500, json: { error: 'sans_regle' } };
     if (rep.status >= 500) P.pannes = (P.pannes || 0) + 1;
-    return new Response(JSON.stringify(rep.json), { status: rep.status, headers: { 'Content-Type': 'application/json' } });
+    return new Response(rep.brut != null ? rep.brut : JSON.stringify(rep.json), { status: rep.status, headers: { 'Content-Type': 'application/json' } });
   };
 })();`;
 

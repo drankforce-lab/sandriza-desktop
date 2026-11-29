@@ -86,6 +86,9 @@ const cles = { CFG_MAP: objet(src, '_CFG_MAP'), LOGO_RENOMMES: objet(src, '_LOGO
   cles.PROD_HIST_FIELDS = expression(ADMIN, '_PROD_HIST_FIELDS');
   cles.PROD_LABELS = objet(ADMIN, '_PROD_LABELS');
   cles.REF_ALPHA = expression(src, '_REF_ALPHA');
+  // « Rédiger avec l'IA » : les tons et les anglicismes interdits (avec leur équivalent français)
+  cles.TONS_DESC = objet(ADMIN, '_TONS_DESC');
+  cles.ANGLICISMES = expression(ADMIN, '_ANGLICISMES');
 }
 const texte = JSON.stringify(cles, null, 1) + '\n';
 if (process.argv.includes('--verifier')) {

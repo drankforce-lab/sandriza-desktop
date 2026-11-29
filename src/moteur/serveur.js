@@ -42,13 +42,16 @@ function creer({ base, transport, jeton, acteur, journal }) {
     return res.json();
   }
 
-  /** Un autre point PHP (fal-proxy, tnb-proxy, r2-upload…) : rend { ok HTTP, status, json }. */
+  /** Un autre point PHP (fal-proxy, tnb-proxy, r2-upload…) : rend { httpOk, status, json, illisible }. */
   async function post(fichier, corps) {
     if (journal) journal.push({ fichier, corps });
     const res = await envoyerDansLOrdre(async () => [url(fichier), {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(corps || {}),
     }], transport);
-    return { httpOk: res.ok, status: res.status, json: await lire(res) };
+    // `illisible` : le corps n'était pas du JSON (le site distingue `await r.json()` qui lève de la valeur JSON null)
+    let json = null, illisible = false;
+    try { json = await res.json(); } catch (e) { illisible = true; }
+    return { httpOk: res.ok, status: res.status, json, illisible };
   }
 
   return { turso, post };

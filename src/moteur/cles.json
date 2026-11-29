@@ -1196,5 +1196,140 @@
   "lowStock": "Seuil d’alerte",
   "lowStockVar": "Seuils par variante"
  },
- "REF_ALPHA": "abcdefghjkmnpqrstuvwxyz23456789"
+ "REF_ALPHA": "abcdefghjkmnpqrstuvwxyz23456789",
+ "TONS_DESC": {
+  "chaleureux": "chaleureuse et concrète, de 2 à 3 phrases",
+  "sobre": "sobre, élégante et factuelle, de 2 phrases, sans exclamation",
+  "court": "très courte : une seule phrase de moins de 25 mots"
+ },
+ "ANGLICISMES": [
+  [
+   "crop",
+   "court, écourté"
+  ],
+  [
+   "cropped",
+   "court, écourté"
+  ],
+  [
+   "oversize",
+   "ample, surdimensionné"
+  ],
+  [
+   "oversized",
+   "ample"
+  ],
+  [
+   "casual",
+   "décontracté"
+  ],
+  [
+   "look",
+   "allure, style, tenue"
+  ],
+  [
+   "outfit",
+   "tenue"
+  ],
+  [
+   "top",
+   "haut"
+  ],
+  [
+   "tops",
+   "hauts"
+  ],
+  [
+   "slim",
+   "ajusté, étroit"
+  ],
+  [
+   "skinny",
+   "très ajusté"
+  ],
+  [
+   "fit",
+   "coupe"
+  ],
+  [
+   "boyfriend",
+   "ample, décontracté"
+  ],
+  [
+   "trendy",
+   "tendance"
+  ],
+  [
+   "fashion",
+   "mode"
+  ],
+  [
+   "must-have",
+   "incontournable"
+  ],
+  [
+   "must have",
+   "incontournable"
+  ],
+  [
+   "hoodie",
+   "chandail à capuchon"
+  ],
+  [
+   "sweat",
+   "molleton, chandail"
+  ],
+  [
+   "sweatshirt",
+   "chandail molletonné"
+  ],
+  [
+   "streetwear",
+   "mode urbaine"
+  ],
+  [
+   "basic",
+   "essentiel"
+  ],
+  [
+   "basics",
+   "essentiels"
+  ],
+  [
+   "cool",
+   "décontracté"
+  ],
+  [
+   "vintage",
+   "d’époque, rétro"
+  ],
+  [
+   "design",
+   "conception, style"
+  ],
+  [
+   "color block",
+   "blocs de couleur"
+  ],
+  [
+   "shopping",
+   "magasinage"
+  ],
+  [
+   "week-end",
+   "fin de semaine"
+  ],
+  [
+   "weekend",
+   "fin de semaine"
+  ],
+  [
+   "dressing",
+   "garde-robe"
+  ],
+  [
+   "wrap",
+   "portefeuille"
+  ]
+ ]
 }

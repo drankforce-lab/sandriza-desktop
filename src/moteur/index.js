@@ -63,5 +63,6 @@ async function executer(nom, args, ctx) {
 enregistrer(require('./domaines/config'));
 enregistrer(require('./domaines/produit'));
 enregistrer(require('./domaines/produit-enregistrer'));
+enregistrer(require('./domaines/produit-decrire'));
 
 module.exports = { enregistrer, retour, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };
