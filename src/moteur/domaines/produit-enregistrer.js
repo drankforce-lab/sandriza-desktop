@@ -153,7 +153,7 @@ async function produitEnregistrer(ctx, id, saisie) {
   }
 
   if (modif) {
-    const v = await ctx.verrous.prendre('products', String(id));
+    const v = await ctx.verrous.prendre(ctx, 'products', String(id));
     if (!v.ok) return v;
     if (!v.obtenu) return { ok: false, motif: 'verrou', parQui: v.parQui || '' };
   }

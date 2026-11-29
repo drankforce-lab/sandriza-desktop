@@ -91,7 +91,7 @@ async function cotéNatif(s) {
       photosLiees: () => [],
       importFinaliser: async () => ({ ok: false, motif: 'banc' }),
     },
-    verrous: { prendre: async () => ({ ok: false, motif: 'banc_sans_verrou' }) },
+    verrous: require('../src/moteur/verrous').creer(),
   };
   ctx.aleaOctets = (t) => (s.graine != null ? remplirAlea(ctx.aleatoire, t) : require('crypto').webcrypto.getRandomValues(t));
   let capture = null;
@@ -107,6 +107,7 @@ async function cotéNatif(s) {
   // Une panne rendue déclenche un NOUVEL ESSAI 0,9 s plus tard (data.js _reliableCall0) : on l'attend, des deux côtés.
   if (pannes) await att(1300);
   if (s.effets) await att(150);   // les écritures « sans attendre » (historique, réserve) partent avant de clore
+  if (s.attente) await att(s.attente);   // un scénario dont l'opération écrit en arrière-plan (et réessaie) après avoir rendu
   const apres = {}; observes(s).forEach((k) => { apres[k] = ctx.magasin.get(k); });
   return s.capture ? { resultat, journal, apres, capture } : (s.effets ? { resultat, journal, apres, effets } : { resultat, journal, apres });
 }
@@ -222,6 +223,8 @@ async function main() {
           try { if (DB.resetHotCache) DB.resetHotCache(); } catch (e) {}
           try { if (DB.produitsPrivesPoser) DB.produitsPrivesPoser([]); } catch (e) {}
         }
+        // Les verrous tenus par la page d'un scénario à l'autre sont rendus AVANT (le faux serveur est muet à cet instant).
+        window.__PARITE = null; try { if (typeof Admin !== 'undefined' && Admin._lockDrop) Admin._lockDrop(undefined, undefined, { tout: true }); } catch (e) {}
         window.__PARITE = { serveur: S.serveur, journal: [] };
         try { if (S.session) localStorage.setItem('elg_staff_session', JSON.stringify(S.session)); else localStorage.removeItem('elg_staff_session'); } catch (e) {}
         try { sessionStorage.removeItem('elg_staff_pending_token'); localStorage.removeItem('elg_session'); } catch (e) {}
@@ -243,6 +246,7 @@ async function main() {
         }
         if (window.__PARITE.pannes) await new Promise((ok) => setTimeout(ok, 1300));
         if (${!!s.effets}) await new Promise((ok) => setTimeout(ok, 150));
+        if (${+s.attente || 0}) await new Promise((ok) => setTimeout(ok, ${+s.attente || 0}));
         window.__HORLOGE = null; window.__ALEA = null;
         const apres = {}; if (!S.charge) S.observes.forEach((k) => { apres[k] = localStorage.getItem(k); });
         return JSON.stringify(S.charge ? { resultat, journal: window.__PARITE.journal } : (S.capture ? { resultat, journal: window.__PARITE.journal, apres, capture: window.__capture } : (${!!s.effets} ? { resultat, journal: window.__PARITE.journal, apres, effets: window.__effets } : { resultat, journal: window.__PARITE.journal, apres })));
@@ -254,12 +258,15 @@ async function main() {
          partie (cron_jetons : les automatisations ; prod_id_reserver : la réserve de numéros des créations de produits)
          — elles sont portées avec leurs domaines. */
       if (s.charge) { const CH = ['fetch_all', 'products_fetch_full', 'admin_private_config']; ancien.journal = ancien.journal.filter((j) => CH.includes(j.corps.op)); }
+      /* Les MINUTERIES de la page (app.js, auth.js : la session revalidée toutes les quelques minutes) tombent au hasard
+         dans un scénario : elles ne viennent pas de l'opération, et le moteur n'en a pas (l'application garde la session). */
+      ancien.journal = (ancien.journal || []).filter((j) => !(j.corps && j.corps.op === 'session_validate'));
       /* Les requêtes de FOND (lancées sans être attendues : la réserve de numéros) partent dans un ordre qui dépend du
          réseau, pas du code : elles sont comparées à part, en ensemble, et non à leur place dans le journal. */
       const FOND = ['prod_id_reserver'];
       [ancien, nouveau].forEach((x) => { if (!Array.isArray(x.journal)) return; x.fond = x.journal.filter((j) => FOND.includes(j.corps && j.corps.op)).map((j) => JSON.stringify(j)).sort(); x.journal = x.journal.filter((j) => !FOND.includes(j.corps && j.corps.op)); if (!x.fond.length) delete x.fond; });
       const a = JSON.stringify(ancien), b = JSON.stringify(nouveau);
-      if (a !== b && process.env.JOURNAL) Object.keys(Object.assign({}, ancien, nouveau)).forEach((k) => { if (JSON.stringify(ancien[k]) !== JSON.stringify(nouveau[k])) console.log('      diffère : ' + k + ' | site   ' + JSON.stringify(ancien[k]).slice(0, 700) + ' | moteur ' + JSON.stringify(nouveau[k]).slice(0, 700)); });
+      if (a !== b && process.env.JOURNAL) Object.keys(Object.assign({}, ancien, nouveau)).forEach((k) => { if (JSON.stringify(ancien[k]) !== JSON.stringify(nouveau[k]) && Array.isArray(ancien[k]) && Array.isArray(nouveau[k])) { const n = Math.max(ancien[k].length, nouveau[k].length); for (let q = 0; q < n; q++) if (JSON.stringify(ancien[k][q]) !== JSON.stringify(nouveau[k][q])) { console.log('      diffère : ' + k + '[' + q + '] (' + ancien[k].length + ' / ' + nouveau[k].length + ') | site   ' + JSON.stringify(ancien[k][q]).slice(0, 500) + ' | moteur ' + JSON.stringify(nouveau[k][q]).slice(0, 500)); break; } } else if (JSON.stringify(ancien[k]) !== JSON.stringify(nouveau[k])) console.log('      diffère : ' + k + ' | site   ' + JSON.stringify(ancien[k]).slice(0, 700) + ' | moteur ' + JSON.stringify(nouveau[k]).slice(0, 700)); });
       if (a === b) { justes++; console.log('  ✓ ' + (s.op || 'chargement') + ' — ' + s.nom); }
       else {
         fautes++;

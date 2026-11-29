@@ -206,7 +206,8 @@ function jsonStable(v) {
     if (x && typeof x === 'object') { const o = {}; Object.keys(x).sort().forEach((k) => { o[k] = norm(x[k]); }); return o; }
     return x;
   };
-  return JSON.stringify(norm(v));
+  // « absent » et « vide » sont égaux (undefined → null) ; une valeur non sérialisable se compare en texte.
+  try { return JSON.stringify(norm(v === undefined ? null : v)); } catch (e) { return String(v); }
 }
 function histEnregistrer(ctx, id, avant, apres, histFmt) {
   if (!id || !avant || !apres) return;

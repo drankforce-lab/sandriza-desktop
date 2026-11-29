@@ -1,0 +1,93 @@
+'use strict';
+/* ══ LES VERROUS DE FICHE DU MOTEUR (portés de admin.js : _lockTake, _lockRenewStart, _lockRenewStop, _lockDrop ;
+   pont.js : verrouPrendre, _verrouNom ; data.js : lockAcquire/lockRenew/lockRelease) ══
+   Un verrou pris par une FENÊTRE est renouvelé toutes les 30 s ; sans nouvelle prise pendant 20 min, on cesse de le
+   renouveler (le serveur le libère à l'échéance). Un instance par application (contexte.js) — au banc, une par scénario. */
+const { non } = require('./outils');
+const RENOUVELER_MS = 30000;
+
+function creer() {
+  const tenus = new Map();   // 'portée|id' → { scope, id, timer, fenetre, touche }
+  const cle = (s, i) => String(s) + '|' + String(i);
+  const nomMoi = async (ctx) => { const s = await ctx.session(); return s ? ((s.firstName || '') + ' ' + (s.lastName || '')).trim() : ''; };
+  const cibles = (s, i) => (s === undefined || s === null) ? Array.from(tenus.values()) : [tenus.get(cle(s, i))].filter(Boolean);
+
+  async function acquerir(ctx, scope, id, nom) {                       // data.js lockAcquire
+    try { return await ctx.turso('lock_acquire', { scope, id, name: nom || '' }); }
+    catch (e) { return { ok: false, offline: true, error: (e && e.message) || 'hors ligne' }; }
+  }
+  async function renouveler(ctx, scope, id, nom) {                     // data.js lockRenew
+    try { return await ctx.turso('lock_renew', { scope, id, name: nom || '' }); } catch (e) { return { ok: false, offline: true }; }
+  }
+  async function liberer(ctx, scope, id) {                             // data.js lockRelease
+    try { await ctx.turso('lock_release', { scope, id }); return true; } catch (e) { return false; }
+  }
+  function demarrerRenouvellement(ctx, scope, id) {                     // _lockRenewStart
+    for (const h of cibles(scope, id)) {
+      if (h.timer) continue;
+      h.touche = ctx.maintenant();
+      h.timer = setInterval(async () => {
+        if (tenus.get(cle(h.scope, h.id)) !== h) { clearInterval(h.timer); return; }
+        if (h.fenetre && ctx.maintenant() - (h.touche || 0) > 20 * 60000) { clearInterval(h.timer); tenus.delete(cle(h.scope, h.id)); return; }
+        renouveler(ctx, h.scope, h.id, await nomMoi(ctx));
+      }, RENOUVELER_MS);
+      if (h.timer && h.timer.unref) h.timer.unref();
+    }
+  }
+  function arreterRenouvellement(scope, id) {                           // _lockRenewStop (sans argument : garde ceux des fenêtres)
+    for (const h of cibles(scope, id)) {
+      if ((scope === undefined || scope === null) && h.fenetre) continue;
+      if (h.timer) { clearInterval(h.timer); h.timer = null; }
+    }
+  }
+  function rendre(ctx, scope, id) {                                    // _lockDrop(portée, id)
+    for (const h of cibles(scope, id)) {
+      tenus.delete(cle(h.scope, h.id));
+      try { clearInterval(h.timer); } catch (e) {}
+      liberer(ctx, h.scope, h.id).catch(() => {});
+    }
+  }
+  async function prendreVerrou(ctx, scope, id) {                        // _lockTake(scope, id, { fenetre: true })
+    scope = String(scope); id = String(id);
+    const deja = tenus.get(cle(scope, id));
+    if (deja) { deja.fenetre = true; deja.touche = ctx.maintenant(); demarrerRenouvellement(ctx, scope, id); return { mine: true }; }
+    const r = await acquerir(ctx, scope, id, await nomMoi(ctx));
+    if (!r || !r.ok) {
+      if (r && r.offline) return { mine: true, offline: true };
+      return { mine: false, heldBy: r && r.heldBy };
+    }
+    tenus.set(cle(scope, id), { scope, id, timer: null, fenetre: true });
+    demarrerRenouvellement(ctx, scope, id);
+    return { mine: true };
+  }
+  // pont.js _verrouNom : le nom court de la personne (staff_users du magasin), sinon le repli.
+  const verrouNom = (ctx, staffId, repli) => {
+    try {
+      const l = JSON.parse(ctx.magasin.get('elg_staff_users') || '[]') || [];
+      const s = (Array.isArray(l) ? l : []).find((x) => x && x.id === staffId) || null;
+      if (s) return s.username || String(s.email || '').split('@')[0] || repli || 'un collègue';
+    } catch (e) {}
+    return repli || 'un collègue';
+  };
+  // pont.js verrouPrendre
+  async function prendre(ctx, portee, id) {
+    const s = await ctx.session();
+    if (!s) return non('session');
+    try {
+      if (!portee || id === undefined || id === null || String(id) === '') return non('portee_requise');
+      const r = await prendreVerrou(ctx, String(portee || ''), String(id || ''));
+      const aMoi = !!(r && r.mine);
+      let parQui = '';
+      if (!aMoi && r && r.heldBy) parQui = verrouNom(ctx, r.heldBy.staffId, r.heldBy.staffName || '');
+      let par = '';
+      if (aMoi) {
+        const s2 = await ctx.session();
+        par = s2 ? (verrouNom(ctx, s2.id, [s2.firstName, s2.lastName].filter(Boolean).join(' ')) || 'vous') : 'vous';
+      }
+      return { ok: true, obtenu: aMoi, horsLigne: !!(r && r.offline), parQui, par };
+    } catch (e) { return non('echec'); }
+  }
+  return { prendre, rendre, arreterRenouvellement, tenus: () => Array.from(tenus.keys()) };
+}
+
+module.exports = { creer };

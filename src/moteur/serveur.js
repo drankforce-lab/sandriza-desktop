@@ -6,16 +6,33 @@
    Le TRANSPORT est injecté : dans l'application, la session de la page du site (ses témoins : la porte IP de la
    boutique de test) ; au banc de parité, le faux serveur. */
 
+/* L'ORDRE DES DEMANDES (relevé par le banc le 2026-11-29) : sur le site, une requête part DÈS qu'elle est demandée (fetch est
+   appelé sans attendre). Ici, le jeton et le nom se lisent d'abord : une requête demandée plus tard pouvait doubler une plus
+   ancienne (l'effacement d'une photo orpheline avant l'historique). Chaque demande prend donc son RANG à l'appel, et ne part
+   qu'après celles d'avant — partagé par toutes les liaisons (contexte.js en crée une par appel). */
+let precedente = Promise.resolve();
+function envoyerDansLOrdre(preparer, transport) {
+  const avant = precedente; let liberer; precedente = new Promise((r) => { liberer = r; });
+  const prep = preparer();
+  return (async () => {
+    let p;
+    // une demande dont la préparation ne finit jamais (jeton d'une session fermée) ne doit pas bloquer les suivantes : 2 s au plus
+    try { const [url, init] = await prep; await Promise.race([avant, new Promise((r) => { const t = setTimeout(r, 2000); if (t.unref) t.unref(); })]); p = transport(url, init); }
+    finally { liberer(); }
+    return p;
+  })();
+}
+
 function creer({ base, transport, jeton, acteur, journal }) {
   const url = (f) => String(base || '') + f;
   const lire = async (res) => { try { return await res.json(); } catch (e) { return null; } };
 
   async function turso(op, params) {
-    const corps = Object.assign({ op, session: (await jeton()) || null, actor: (await acteur()) || '' }, params || {});
-    if (journal) journal.push({ fichier: 'turso-proxy.php', corps });
-    const res = await transport(url('turso-proxy.php'), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps),
-    });
+    const res = await envoyerDansLOrdre(async () => {
+      const corps = Object.assign({ op, session: (await jeton()) || null, actor: (await acteur()) || '' }, params || {});
+      if (journal) journal.push({ fichier: 'turso-proxy.php', corps });
+      return [url('turso-proxy.php'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) }];
+    }, transport);
     if (!res.ok) {
       const data = await lire(res);
       const err = new Error((data && data.error) || ('Turso HTTP ' + res.status));
@@ -28,9 +45,9 @@ function creer({ base, transport, jeton, acteur, journal }) {
   /** Un autre point PHP (fal-proxy, tnb-proxy, r2-upload…) : rend { ok HTTP, status, json }. */
   async function post(fichier, corps) {
     if (journal) journal.push({ fichier, corps });
-    const res = await transport(url(fichier), {
+    const res = await envoyerDansLOrdre(async () => [url(fichier), {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(corps || {}),
-    });
+    }], transport);
     return { httpOk: res.ok, status: res.status, json: await lire(res) };
   }
 

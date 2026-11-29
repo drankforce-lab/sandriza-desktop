@@ -53,7 +53,7 @@ module.exports = [
   { nom: 'brouillon récent', op: 'produit:brouillonLire', session: Object.assign({ id: 's1' }, SESSION), staff: STAFF,
     base: { elg_pf_draft: { 'app:s1': { ts: Date.now() - 5 * 60000 - 20000, nom: 'Chandail' }, 'app:autre': { ts: 1 } } }, serveur: [] },
   { nom: 'brouillon périmé : retiré', op: 'produit:brouillonLire', session: SESSION, staff: STAFF,
-    base: { elg_pf_draft: { 'app:default': { ts: Date.now() - 40 * 60000 }, 'app:s9': { ts: 2 } } }, serveur: [] },
+    base: { elg_pf_draft: { 'app:default': { ts: Date.now() - 40 * 60000 }, 'app:s9': { ts: 2 } } }, serveur: [], attente: 1300 },
   { nom: 'brouillons illisibles', op: 'produit:brouillonLire', session: SESSION, staff: STAFF, base: { elg_pf_draft: 'pas du json' }, serveur: [] },
   { nom: 'sans session', op: 'produit:brouillonLire', session: null, staff: null, base: {}, serveur: [] },
   { nom: 'écrire', op: 'produit:brouillonEcrire', args: [{ ts: 1700000000000, nom: 'Robe', photos: ['data:image/png;base64,AAAA'] }], session: SESSION, staff: STAFF,
