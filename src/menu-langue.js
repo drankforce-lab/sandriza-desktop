@@ -288,6 +288,7 @@ const MENU_APP_EN = {
   'Boîte de style': 'Style box',
   'Images de la boutique': 'Shop images',
   'Thèmes d’occasion': 'Occasion themes',
+  'Grandes occasions': 'Major occasions',
   'Confortable': 'Comfortable',
   'Compacte': 'Compact',
   'Rechercher partout': 'Search everywhere',
