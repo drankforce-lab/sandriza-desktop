@@ -263,6 +263,9 @@ contextBridge.exposeInMainWorld('szPont', {
      retenue du poste photo, la mesure IA déjà payée, la vue de la photothèque ne
      survivaient pas à la fermeture. Canal ÉTROIT : une clé d une liste fermée
      (validée côté principal) et une valeur JSON bornée. Lire : valeur omise. */
+  /* (2026-11-29) La dernière image du tableau de bord (voir tableau:cache, main.js) : il s'ouvre dessus. */
+  tableauCacheLire: () => ipcRenderer.invoke('tableau:cache', {}).catch(() => null),
+  tableauCacheEcrire: (valeur) => ipcRenderer.invoke('tableau:cache', { ecrire: true, valeur: valeur }).catch(() => false),
   memoPosteLire: (cle) => ipcRenderer.invoke('poste:memo', { cle: String(cle || '') }).catch(() => null),
   memoPosteEcrire: (cle, valeur) => ipcRenderer.invoke('poste:memo', { cle: String(cle || ''), ecrire: true, valeur: valeur })
     .catch(() => null),

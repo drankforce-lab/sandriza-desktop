@@ -427,9 +427,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
 
   var D = null;              // les donnees du site (tableau:lire)
   // La derniere lecture reussie, gardee sur le poste pour l ouverture suivante (voir plus bas, au demarrage).
-  function garderTableau(r){
-    if (PERIODE !== 'jour') return;
-    try { var t = JSON.stringify({ le: Date.now(), periode: PERIODE, r: r }); if (t.length < 1500000) localStorage.setItem('sz-tb-dernier', t); } catch (e) {}
+  /* (2026-11-29) GARDEE PAR LA COQUILLE (tableau:cache), plus dans localStorage : cette page est en data:text/html, ou
+     localStorage leve SecurityError — la copie n etait JAMAIS ecrite, et le tableau s ouvrait toujours sur un squelette.
+     Une ecriture par minute au plus (la relecture revient toutes les 12 s). */
+  var GARDE_T = 0;
+  function garderTableau(r, force){
+    if (PERIODE !== 'jour' || !P || !P.tableauCacheEcrire) return;
+    if (!force && Date.now() - GARDE_T < 60000) return;
+    GARDE_T = Date.now();
+    try { P.tableauCacheEcrire({ le: Date.now(), periode: PERIODE, r: r, soldes: (SOLDES && SOLDES.ok) ? SOLDES : null }); } catch (e) {}
   }
   var PERIODE = 'jour';      // jour | 7j | mois — la courbe et ses chiffres
   var ZEROS = false;         // la pastille des zeros est ouverte
@@ -569,13 +575,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      soient déjà disponibles »). Les derniers soldes lus sont GARDÉS sur ce poste et affichés tout de suite ; la relecture
      se fait derrière et les remplace. Un échec n efface jamais des soldes déjà connus : il se réessaie (4 s, 10 s, puis
      20 s) et l info-bulle dit l heure de la dernière lecture. */
-  var SOLDES = (function(){ try { var c = JSON.parse(localStorage.getItem('sz-tb-soldes') || 'null'); return c && c.ok ? c : null; } catch (e) { return null; } })();
+  var SOLDES = null;   // (2026-11-29) repris de la derniere image gardee par la coquille (voir le demarrage)
   var SOLDES_TIMER = null, SOLDES_ESSAIS = 0;
   function chargerSoldes(){
     appeler('tableau:soldes', []).then(function(r){
       if (r && r.ok) {
         SOLDES = r; SOLDES.lu = Date.now(); SOLDES_ESSAIS = 0;
-        try { localStorage.setItem('sz-tb-soldes', JSON.stringify(SOLDES)); } catch (e) {}
+        if (D) garderTableau(D, true);
       } else {
         // ⚠ un échec SE VOIT (2026-10-17) — mais seulement s il n y a rien de connu à montrer
         if (!SOLDES || SOLDES.echec) SOLDES = { echec: expliquer(r) };
@@ -1279,7 +1285,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       CHARGE_EN_COURS = false;
       if (RELANCE) { RELANCE = false; return charger(); }
       if (!r || !r.ok) {
-        if (!D && r && PASSAGERES[r.motif] && ESSAIS < 10) { ESSAIS++; setTimeout(charger, Math.min(8000, 1500 * ESSAIS)); return; }
+        /* (2026-11-29, sa remarque : 5 a 8 s apres l ecran de chargement) TANT QUE L ADMINISTRATION SE CHARGE
+           (« indisponible », « pont_indisponible »), on reessaie toutes les 0,4 s pendant 30 s : l attente croissante
+           (1,5 s, 3 s, 4,5 s…) laissait passer le moment ou le site devenait pret, et le tableau attendait l essai
+           suivant. Un « delai » (le site a mis 12 s a repondre) garde l attente croissante : il est occupe. */
+        if (!D && r && PASSAGERES[r.motif] && ESSAIS < 85) {
+          ESSAIS++;
+          var vite = r.motif !== 'delai' && ESSAIS <= 75;
+          setTimeout(charger, vite ? 400 : Math.min(8000, 1500 * Math.max(1, ESSAIS - 75)));
+          return;
+        }
         if (!D) vide('${T("Tableau de bord indisponible")}', expliquer(r));
         return;
       }
@@ -1451,9 +1466,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      (comme les soldes) et dessinée AUSSITÔT ; la lecture du serveur la remplace dès qu'elle arrive (12 s plus tard au
      plus, d'ordinaire moins d'une). Le squelette ne paraît plus qu'au tout premier démarrage d'un poste. Rien de vieux de
      plus de 7 jours n'est montré ; la période doit être la même. */
+  /* (2026-11-29) la derniere image vient de la coquille (tableau:cache) : localStorage n existe pas ici (data:). */
   try {
-    var _dern = JSON.parse(localStorage.getItem('sz-tb-dernier') || 'null');
-    if (_dern && _dern.r && _dern.r.ok && _dern.periode === PERIODE && Date.now() - (_dern.le || 0) < 7 * 86400000) { D = _dern.r; dessiner(); }
+    if (P && P.tableauCacheLire) P.tableauCacheLire().then(function(_dern){
+      if (!_dern) return;
+      if (!SOLDES && _dern.soldes && _dern.soldes.ok) { SOLDES = _dern.soldes; var b = document.getElementById('tb-soldes'); if (b) b.outerHTML = soldesHtml(); }
+      if (D) return;   // la vraie lecture est deja arrivee : elle gagne
+      if (_dern.r && _dern.r.ok && _dern.periode === PERIODE && Date.now() - (_dern.le || 0) < 7 * 86400000) { D = _dern.r; dessiner(); }
+    }).catch(function(){});
   } catch (e) {}
   window.szPret = charger();
   demarrerVerrous();

@@ -6162,6 +6162,21 @@ const _memoPosteTout = () => {
   if (typeof _memoPoste !== 'object' || Array.isArray(_memoPoste)) _memoPoste = {};
   return _memoPoste;
 };
+/* ══ LA DERNIÈRE IMAGE DU TABLEAU DE BORD, SUR LE POSTE (2026-11-29, sa remarque : « l'écran de chargement disparaît
+   et le tableau de bord se charge encore 5 à 8 s ») ══
+   Le tableau gardait ses derniers chiffres dans localStorage pour s'ouvrir dessus — mais il est chargé en data:text/html,
+   où localStorage lève SecurityError : l'erreur était avalée, et il s'ouvrait TOUJOURS sur un squelette. Son propre
+   fichier (pas memo-poste.json, réécrit en entier à chaque écriture) : { le, periode, r, soldes }, borné à 3 Mo,
+   écrit sans bloquer. */
+const _tbCacheChemin = () => path.join(app.getPath('userData'), 'tableau-dernier.json');
+ipcMain.handle('tableau:cache', async (_e, o) => {
+  if (o && o.ecrire) {
+    let s; try { s = JSON.stringify(o.valeur == null ? null : o.valeur); } catch { return false; }
+    if (s.length > 3000000) return false;
+    try { await fs.promises.writeFile(_tbCacheChemin(), s, 'utf8'); return true; } catch { return false; }
+  }
+  try { return JSON.parse(await fs.promises.readFile(_tbCacheChemin(), 'utf8')); } catch { return null; }
+});
 ipcMain.handle('poste:memo', (_e, o) => {
   const c = String((o && o.cle) || '');
   if (!Object.prototype.hasOwnProperty.call(MEMO_POSTE_PLAFONDS, c)) return null;
