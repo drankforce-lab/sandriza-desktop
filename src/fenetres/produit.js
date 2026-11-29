@@ -1470,7 +1470,11 @@ function pageProduit(id, importId) {
   // Comparé aux valeurs de la FICHE ouverte (pas au formulaire au chargement : une liste pas encore garnie fausserait tout).
   function cabInchangee(){ var o = CAB.orig; return !!o && (IMAGE || '') === o.i && (photoDos() || '') === o.d && String(val('p-cat') || '') === o.c
     && String(val('p-nom') || '').trim() === o.n && CAB.vues === o.v; }
-  function cabExigee(){ if (!CAB) return false; var t = CAB.t; return !!(t && t.ok && t.requise && t.ouverte) && !cabInchangee(); }
+  /* (2026-11-29, sa décision : « la cabine d'essayage ne devrait pas être obligatoire si on n'a pas de dos — juste ne pas
+     rendre l'option disponible, la laisser grisée ») Sans photo du dos, rien n'est exigé (le pont et le serveur, lib-cabine.php,
+     appliquent la même règle). */
+  function cabSansDos(){ return !String(photoDos() || '').trim(); }
+  function cabExigee(){ if (!CAB || cabSansDos()) return false; var t = CAB.t; return !!(t && t.ok && t.requise && t.ouverte) && !cabInchangee(); }
   function majCabine(force){
     if (!CAB) return;   // appelée par majFiche avant que la cabine soit posée (premier dessin)
     var k = cleCab();
@@ -1544,6 +1548,13 @@ function pageProduit(id, importId) {
          rend). Celles d'une fiche faite avant la cabine, ou retouchées hors de l'application, ne le sont pas — elles
          existent bien (l'aperçu 3D les voit), mais la cabine ne peut pas s'en servir. Une fiche existante dont rien
          d'essentiel ne change n'exige rien (cabInchangee) : on le dit en une ligne, sans bouton grisé ni croix. */
+      // Sans dos : l'option GRISÉE, rien d'exigé (sa décision du 2026-11-29)
+      if (!t.pret && cabSansDos()) {
+        h = tete('${T("facultative")}', '') + '<div class="cab-l">${T("Ajoutez une photo du dos (« sans mannequin » du Studio) pour rendre la cabine disponible.")}</div>'
+          + '<div class="pf-med-l"><button type="button" disabled><span class="ic">👗</span> ${T("Préparer la cabine")}</button></div>';
+        if (z.getAttribute('data-h') !== h) { z.setAttribute('data-h', h); z.innerHTML = h; }
+        return;
+      }
       if (!t.pret && cabInchangee() && (t.photosManquantes || !rec(t.face) || !rec(t.dos))) {
         h = tete('${T("facultative")}', '') + (t.photosManquantes ? '<div class="cab-l">${T("Il manque la face ou le dos. Rien n’est exigé tant que la photo, le dos, le nom et la catégorie restent les mêmes.")}</div>'
           : '<div class="cab-l">${T("Ces photos ne sont pas inscrites comme « sans mannequin » du Studio — sans doute faites avant l’arrivée de la cabine. Si elles viennent bien du Studio, reconnaissez-les : la cabine pourra s’en servir.")}</div>'
