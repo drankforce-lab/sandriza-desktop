@@ -712,7 +712,7 @@ module.exports = {
   "; seules celles de cette page sont cochées — agrandissez la fenêtre pour en voir davantage.": "; only the ones on this page are ticked — enlarge the window to see more.",
   "Aucune photo de ce lot sur cette page — passez aux autres pages, ou agrandissez la fenêtre.": "No photo from this batch on this page — go to the other pages, or enlarge the window.",
   "Code, nom, article": "Code, name, item",
-  "Code, nom, article…": "Code, name, item…",
+  "Rechercher…": "Search…",
   "Lot": "Batch",
   "Traitement": "Processing",
   "interrompu": "interrupted",

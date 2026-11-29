@@ -742,7 +742,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
          plus bas ne trouve plus le bouton (garde « if (stud) »). */
       + '<span class="sep"></span>'
       // (2026-10-25, audit) Phrases entières dans T() ; le tri n est pas « Nombre de photos par page ».
-      + '<input aria-label="${T("Code, nom, article")}" type="search" id="p-q" placeholder="${T("Code, nom, article…")}" value="' + esc(Q) + '">'
+      + '<input aria-label="${T("Code, nom, article")}" type="search" id="p-q" placeholder="${T("Rechercher…")}" value="' + esc(Q) + '">'
       + '<select id="p-tri" aria-label="${T("Ordre de tri")}">'
       + opt('recent', '${T("Plus récentes")}') + opt('code', '${T("Par code")}') + opt('name', '${T("Par nom")}')
       + opt('linked', '${T("Liées d’abord")}') + opt('size', '${T("Plus lourdes")}')
