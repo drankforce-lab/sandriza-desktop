@@ -42,7 +42,7 @@ input:focus,select:focus{outline:none;border-color:var(--or)}
 .go-cal{flex:none;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.35rem}
 .go-jour{display:flex;flex-direction:column;align-items:flex-start;gap:.05rem;text-align:left;padding:.35rem .5rem;border-radius:10px;min-width:0}
 .go-jour b{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.go-jour span{font-size:.7rem;color:var(--tx2);white-space:nowrap}
+.go-jour span{font-size:.7rem;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .go-jour i{font-style:normal;font-size:.64rem;font-weight:700;padding:0 .4rem;border-radius:99px;border:1px solid var(--v16);color:var(--tx)}
 .go-jour i.on{border-color:var(--or)}
 .go-jour[aria-pressed="true"]{border-color:var(--or);background:var(--v10)}
