@@ -3242,6 +3242,12 @@ function pageProduit(id, importId) {
         if (!echelle) { if (!silence) dire('${T("Posez d’abord l’échelle.")}', 'att'); return; }
         var o = null;
         try { o = mvMesurerAuto(propre(), ty, echelle, feuille); } catch (e) { o = null; }
+        /* (2026-11-29, sa capture : « vraiment trop compliqué, je veux un système capable de capturer les mesures sans
+           casse-tête ») La silhouette LOCALE (gratuite) ne vaut que sur un fond uni. Quand elle ne donne pas l essentiel —
+           décor, mannequin, fond de la couleur du tissu — LE MÊME BOUTON demande le contour du vêtement à l IA
+           (produit:mesureMasque, ≈ 0,007 $, une seule fois par photo : le résultat est gardé sur le poste) et mesure
+           dessus. Plus de renvoi vers une autre étape. */
+        if (!silence && (!o || o.erreur || !o.n || o.n < 2) && P && P.appeler) { autoIA(); return; }
         if (!o || o.erreur || !o.n) {
           dire(o && o.erreur === 'decor'
             ? '${T("Le fond de la photo n’est pas uni (du décor autour du vêtement) : mesurer tout seul donnerait des chiffres faux. Cliquez les mesures, ou utilisez le contour par l’IA dans l’étape Mesures.")}'
@@ -3252,6 +3258,34 @@ function pageProduit(id, importId) {
         }
         res = o.mesures; iDim = 0; peindre(); resume(); suivante();
         dire(o.n + '${T(" mesure(s) estimée(s) d’après la silhouette. Vérifiez chaque trait sur la photo ; cliquez une mesure en bas pour la refaire.")}', 'bon');
+      }
+      function autoIA(){
+        var srcIA = String(img.src || ''), cleIA = 'dlg|' + srcIA.length + '|' + srcIA.slice(-80) + '|' + ty;
+        var poser3 = function(r3){
+          res = r3.mesures; iDim = 0; peindre(); resume(); suivante();
+          dire(r3.n + '${T(" mesure(s) prises sur le contour du vêtement (IA). Vérifiez chaque trait sur la photo ; cliquez une mesure en bas pour la refaire.")}', 'bon');
+        };
+        var memo = mvMemoIA(cleIA);
+        if (memo && memo.n && memo.mesures) { poser3(memo); return; }
+        var b = $('mv-auto'); if (b) b.disabled = true;
+        dire('${T("Le fond n’est pas uni : le contour du vêtement est demandé au service d’images (≈ 0,007 $, une fois par photo)…")}');
+        P.appeler('produit:mesureMasque', srcIA, ty).then(function(rm){
+          if (b) b.disabled = false;
+          if (!rm || !rm.ok || !rm.masque) {
+            dire(rm && rm.motif === 'plafond' ? '${T("Plafond des traitements d’images atteint : mesure automatique impossible pour le moment.")}'
+              : '${T("Le contour par l’IA n’a rien donné : cliquez les mesures sur la photo.")}', 'att');
+            return;
+          }
+          var mi = new Image();
+          mi.onload = function(){
+            var mc = document.createElement('canvas'); mc.width = cv.width; mc.height = cv.height, r3 = null;
+            try { mc.getContext('2d').drawImage(mi, 0, 0, mc.width, mc.height); r3 = mvMesurerMasque(mc, ty, echelle, propre()); } catch (e) { r3 = null; }
+            if (!r3 || !r3.n) { dire('${T("Le contour par l’IA n’a rien donné : cliquez les mesures sur la photo.")}', 'att'); return; }
+            mvMemoIA(cleIA, r3); poser3(r3);
+          };
+          mi.onerror = function(){ dire('${T("Le contour par l’IA n’a rien donné : cliquez les mesures sur la photo.")}', 'att'); };
+          mi.src = rm.masque;
+        }, function(){ if (b) b.disabled = false; dire('${T("Le contour par l’IA n’a rien donné : cliquez les mesures sur la photo.")}', 'att'); });
       }
       function fermer(){ v.remove(); }
       function peindre(){

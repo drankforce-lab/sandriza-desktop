@@ -7401,6 +7401,15 @@ const _siteCalme = () => {
   const wc = siteWC();
   if (!wc || wc.isLoading() || !_surAdmin(wc)) return false;
   if (_opsSiteEnVol > 0 || fenSale.size > 0) return false;
+  /* (2026-11-29, sa capture : « Brouillon non conservé — la fenêtre principale n'a pas répondu à temps ») Une fenêtre de
+     travail OUVERTE (une fiche, une caisse…) parle au site même sans saisie « sale » : brouillon, verrou, lectures. Tant
+     qu'il y en a une, on ne recharge pas — le rechargement attend qu'elles soient toutes fermées. */
+  let ouvertes = 0;
+  try { fenetresNatives.forEach((w, k) => { if (!MAJ_FEN_IGNOREES.has(k) && w && !w.isDestroyed() && w.isVisible()) ouvertes++; }); } catch (e) {}
+  try { _boites.forEach((b) => { const w = b && b.win; if (w && !w.isDestroyed()) ouvertes++; }); } catch (e) {}
+  // les fenêtres ANCRÉES dans la principale aussi (une fiche s'y ouvre) — sauf le tableau de bord, toujours là
+  try { ancrees.forEach((x, k) => { if (String(k) === 'tableau') return; const v = x && (x.fenetre || x.view); if (v && !(v.webContents && v.webContents.isDestroyed())) ouvertes++; }); } catch (e) {}
+  if (ouvertes > 0) return false;
   let repos = 0; try { repos = require('electron').powerMonitor.getSystemIdleTime(); } catch (e) {}
   if (repos >= 90) return true;
   const focus = mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused();

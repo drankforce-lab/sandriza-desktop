@@ -90,6 +90,9 @@ module.exports = {
   'Cette couleur n’a pas de teinte unie attribuée.': 'This colour has no solid shade assigned.',
   /* ⚠⚠ ELLE DIT QUE RIEN N A ETE ECRIT, ET POURQUOI. La reduire a « echec »
      ferait rouvrir la fiche en croyant avoir enregistre. */
+  ' mesure(s) prises sur le contour du vêtement (IA). Vérifiez chaque trait sur la photo ; cliquez une mesure en bas pour la refaire.': ' measurement(s) taken on the garment outline (AI). Check each line on the photo; click a measurement below to redo it.',
+  'Le fond n’est pas uni : le contour du vêtement est demandé au service d’images (≈ 0,007 $, une fois par photo)…': 'The background isn’t plain: the garment outline is requested from the image service (≈ $0.007, once per photo)…',
+  'Le contour par l’IA n’a rien donné : cliquez les mesures sur la photo.': 'The AI outline gave nothing: click the measurements on the photo.',
   'La fiche n’a PAS été enregistrée :': 'The product was NOT saved:',
   'La fiche n’a PAS été enregistrée. Voyez l’avis dans la fenêtre principale — le plus souvent, un collègue vient de modifier la même fiche.':
     'The record was NOT saved. See the notice in the main window — most often, a colleague has just changed the same record.',
