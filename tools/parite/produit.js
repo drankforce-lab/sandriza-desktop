@@ -107,6 +107,16 @@ module.exports = [
   { nom: 'NIP bloqué sans minutes', op: 'produit:nip', args: ['0000'], session: SESSION, staff: STAFF, serveur: [T('fee_pin_check', { ok: false, motif: 'bloque' })] },
   { nom: 'refus non motivé', op: 'produit:nip', args: [null], session: SESSION, staff: STAFF, serveur: [T('fee_pin_check', { ok: false })] },
   { nom: 'panne du serveur', op: 'produit:nip', args: ['1'], session: SESSION, staff: STAFF, serveur: [T('fee_pin_check', { error: 'base' }, 500)] },
+  // produit:photosVerrou (le verrou vu du serveur ; la file locale des générations relève de l'étape 3)
+  { nom: 'sans session', op: 'produit:photosVerrou', args: ['prod_001'], session: null, staff: null, serveur: [] },
+  { nom: 'sans produit', op: 'produit:photosVerrou', args: [''], session: SESSION, staff: STAFF, serveur: [] },
+  { nom: 'tenu sur un autre poste', op: 'produit:photosVerrou', args: ['prod_001'], session: SESSION, staff: STAFF,
+    serveur: [T('gen_verrou_liste', { ok: true, verrous: { prod_001: { par: 'marie', etape: '3/11 · Téléchargement du modèle' } } })] },
+  { nom: 'tenu, sans nom ni étape', op: 'produit:photosVerrou', args: ['prod_001'], session: SESSION, staff: STAFF,
+    serveur: [T('gen_verrou_liste', { ok: true, verrous: { prod_001: {} } })] },
+  { nom: 'libre', op: 'produit:photosVerrou', args: ['prod_001'], session: SESSION, staff: STAFF, serveur: [T('gen_verrou_liste', { ok: true, verrous: {} })] },
+  { nom: 'serveur en panne', op: 'produit:photosVerrou', args: ['prod_001'], session: SESSION, staff: STAFF, serveur: [T('gen_verrou_liste', { error: 'base' }, 500)] },
+  { nom: 'réponse refusée', op: 'produit:photosVerrou', args: ['prod_001'], session: SESSION, staff: STAFF, serveur: [T('gen_verrou_liste', { ok: false })] },
   // produit:nipExige
   { nom: 'sans session', op: 'produit:nipExige', session: null, staff: null, serveur: [] },
   { nom: 'exigé', op: 'produit:nipExige', session: SESSION, staff: STAFF, serveur: [T('fee_pin_etat', { ok: true, exige: true })] },

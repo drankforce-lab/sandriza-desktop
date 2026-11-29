@@ -173,6 +173,27 @@ module.exports = {
     return { ok: true };
   },
 
+  /* pont.js produitPhotosVerrou : le verrou des photos d'un produit (une génération 3D en cours ici ou sur un autre poste).
+     La file des générations (_genCharger, clé sz_generations) appartient au domaine des générations (étape 3) : tant qu'il
+     n'est pas porté, `ctx.generations()` la fournit si l'application la connaît, sinon la clé du magasin. */
+  'produit:photosVerrou': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    const produit = String(id || '');
+    if (!produit) return { ok: true, verrou: null };
+    let gens = [];
+    try {
+      const l = ctx.generations ? await ctx.generations() : JSON.parse(ctx.magasin.get('sz_generations') || '[]');
+      gens = (Array.isArray(l) ? l : []).filter((g) => g && (g.genre === '3d' || g.genre === 'fantome' || g.genre === 'atelier' || g.genre === 'atelier3d'));
+    } catch (e) { gens = []; }
+    const local = gens.find((x) => x.genre === '3d' && x.produit === produit && x.etat === 'cours');
+    if (local) return { ok: true, verrou: { par: local.par, etape: (local.etapeCourante + 1) + '/' + local.etapes.length + ' · ' + local.etapes[local.etapeCourante].lib, ici: true, id: local.id } };
+    let r = null;
+    try { r = await ctx.turso('gen_verrou_liste', { produits: [produit] }); }
+    catch (e) { r = { ok: false, erreur: (e && e.message) || 'hors ligne' }; }
+    const v = r && r.ok && r.verrous ? r.verrous[produit] : null;
+    return { ok: true, verrou: v ? { par: v.par || '', etape: v.etape || '', ici: false } : null };
+  },
+
   // pont.js produitLire. La référence de la fiche (détection d'un conflit à l'enregistrement) est gardée par le moteur.
   'produit:lire': async (ctx, id) => {
     if (!(await ctx.session())) return non('session');
