@@ -5275,9 +5275,19 @@ const ATTENDRE_LE_SITE = new Set(['encan:vendre']);
 /* (2026-11-29) LES OPÉRATIONS EN VOL : le rechargement du site (voir « LE SITE A CHANGÉ ») n'a lieu que si aucune n'attend
    une réponse — recharger au milieu d'une génération ou d'un enregistrement perdrait son résultat. */
 let _opsSiteEnVol = 0;
+/* (2026-11-29) LE MOTEUR NATIF (src/moteur/) : une opération qu'il connaît s'exécute dans l'application, sans la page du
+   site ; les autres passent par la page comme avant. « moteurRetour » (réglage du poste, liste d'opérations) les renvoie
+   à l'ancien moteur sans relivrer — l'interrupteur de retour du plan. */
+const MOTEUR = require('./moteur');
+let _ctxMoteur = null;
+const ctxMoteur = () => (_ctxMoteur || (_ctxMoteur = require('./moteur/contexte').creer({ siteWC, appUrl })));
 async function executerOpSite0(nom, args, emetteur) {
   _opsSiteEnVol++;
-  try { return await _executerOpSite0Corps(nom, args, emetteur); }
+  try {
+    try { MOTEUR.retour(reglages.get('moteurRetour') || []); } catch (e) {}
+    if (MOTEUR.actif(nom)) return await MOTEUR.executer(nom, args, ctxMoteur());
+    return await _executerOpSite0Corps(nom, args, emetteur);
+  }
   finally { _opsSiteEnVol = Math.max(0, _opsSiteEnVol - 1); }
 }
 async function _executerOpSite0Corps(nom, args, emetteur) {

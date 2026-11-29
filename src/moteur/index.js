@@ -1,0 +1,48 @@
+'use strict';
+/* ══ LE MOTEUR NATIF (chantier « application 100 % autonome », décidé le 2026-11-29) ══════════════════════════════════
+   Sa décision : « l'application ne doit plus passer aucunement par le web, elle doit être 100 % autonome » — réécriture
+   complète, « avec vérification granulaire de chaque action et fonctionnalité, et sauvegarde aussi ».
+   Plan et avancement : .claude/memory/project_application_autonome.md (dépôt du site).
+
+   AUJOURD'HUI les 820 opérations s'exécutent dans la page cachée adm.sandriza.com (SzPont.executer, via
+   executerOpSite0 dans main.js). Ce module les reprend UNE PAR UNE :
+     · une opération présente ici ET non renvoyée à l'ancien moteur (réglage du poste « moteurRetour ») s'exécute ici ;
+     · toutes les autres continuent de passer par la page — rien ne casse pendant la migration ;
+     · aucune opération n'entre ici sans son banc de PARITÉ vert (tools/banc-parite-moteur.js) : la même opération,
+       ancien et nouveau moteur, mêmes réponses du serveur → même résultat ET mêmes appels au serveur.
+
+   Une opération native reçoit (ctx, ...args). `ctx` (voir contexte.js) donne : session(), droit(perm), turso(op, params),
+   post(fichier, corps), et siteRafraichir(tables) tant que des opérations vivent encore dans la page (son miroir local
+   doit voir ce que le moteur a écrit). */
+
+const OPS = Object.create(null);
+let _retour = new Set();
+
+const { non } = require('./outils');
+
+function enregistrer(domaine) {
+  for (const [nom, f] of Object.entries(domaine || {})) {
+    if (typeof f !== 'function') throw new Error('moteur : ' + nom + ' n\'est pas une fonction');
+    if (OPS[nom]) throw new Error('moteur : ' + nom + ' enregistrée deux fois');
+    OPS[nom] = f;
+  }
+}
+
+/** L'interrupteur de retour : les opérations listées repartent par l'ancien moteur (la page), sans relivrer. */
+function retour(liste) { _retour = new Set((Array.isArray(liste) ? liste : []).map(String)); }
+
+const a = (nom) => typeof OPS[nom] === 'function';
+const actif = (nom) => a(nom) && !_retour.has(String(nom));
+const liste = () => Object.keys(OPS).sort();
+
+async function executer(nom, args, ctx) {
+  const f = OPS[nom];
+  if (!f) return non('operation_inconnue');
+  try { return await f(ctx, ...(Array.isArray(args) ? args : [])); }
+  catch (e) { return non('erreur', { detail: String((e && e.message) || e).slice(0, 300) }); }
+}
+
+// Les domaines migrés (un fichier par domaine, dans l'ordre du plan).
+enregistrer(require('./domaines/config'));
+
+module.exports = { enregistrer, retour, a, actif, liste, executer, non };

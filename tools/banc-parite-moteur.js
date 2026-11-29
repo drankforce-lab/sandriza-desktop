@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+'use strict';
+/* ══ LE BANC DE PARITÉ DU MOTEUR NATIF (chantier « application autonome », 2026-11-29) ══════════════════════════════
+   Sa demande : « vérification granulaire de chaque action et fonctionnalité ». Pour CHAQUE opération migrée
+   (src/moteur/), et pour chacun de ses scénarios (tools/parite/<domaine>.js) :
+     · l'ANCIEN moteur : le vrai code du site (dépôt ../Sandriza, index.html complet) dans UN Chrome sans tête, son
+       `fetch` remplacé par le FAUX SERVEUR du scénario ; on appelle SzPont.executer(op, ...args) ;
+     · le NOUVEAU moteur : src/moteur dans Node, devant le MÊME faux serveur ;
+     · VERT seulement si les deux rendent le MÊME résultat ET envoient au serveur les MÊMES requêtes (fichier + corps).
+   Une opération du moteur SANS scénario fait échouer le banc : aucune opération n'entre sans sa preuve.
+
+   Un scénario : { nom, op, args, session (objet de session ou null), staff (la personne), droits (true | [perms]),
+                   serveur: [ { fichier, op?, action?, status?, json } ] } — la première règle qui correspond répond ;
+   une requête sans règle répond 500 { error: 'sans_regle' } (et se voit dans les journaux comparés).
+   Usage : node tools/banc-parite-moteur.js [domaine…]
+   Règle du poste : UN seul Chrome, fermé par son profil. */
+const fs = require('fs'), path = require('path'), http = require('http'), os = require('os');
+const { spawn, execFileSync } = require('child_process');
+const MOTEUR = require('../src/moteur');
+const serveur = require('../src/moteur/serveur');
+
+const SITE = path.resolve(__dirname, '..', '..', 'Sandriza');
+const DOS = path.join(__dirname, 'parite');
+const CHROMES = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'];
+const att = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ── les scénarios ──
+const choisis = process.argv.slice(2);
+const SCEN = [];
+for (const f of fs.readdirSync(DOS).filter((x) => x.endsWith('.js')).sort()) {
+  if (choisis.length && !choisis.includes(f.replace(/\.js$/, ''))) continue;
+  for (const s of require(path.join(DOS, f))) SCEN.push(Object.assign({ domaine: f.replace(/\.js$/, '') }, s));
+}
+const couvertes = new Set(SCEN.map((s) => s.op));
+const sansPreuve = choisis.length ? [] : MOTEUR.liste().filter((op) => !couvertes.has(op));
+
+// ── le faux serveur (une règle : fichier, et op / action du corps) ──
+function repondre(regles, fichier, corps) {
+  const r = (regles || []).find((x) => x.fichier === fichier && (x.op == null || x.op === corps.op) && (x.action == null || x.action === corps.action));
+  return r ? { status: r.status || 200, json: r.json } : { status: 500, json: { error: 'sans_regle' } };
+}
+
+// ── le NOUVEAU moteur ──
+async function cotéNatif(s) {
+  const journal = [];
+  const transport = async (url, init) => {
+    const fichier = String(url).replace(/^.*\//, '');
+    const rep = repondre(s.serveur, fichier, JSON.parse(init.body || '{}'));
+    return { ok: rep.status >= 200 && rep.status < 300, status: rep.status, json: async () => JSON.parse(JSON.stringify(rep.json)) };
+  };
+  const srv = serveur.creer({ base: 'https://banc/', transport, journal,
+    jeton: async () => (s.session && s.session.token) || null,
+    acteur: async () => { const p = s.staff; if (!p) return ''; return (((p.firstName || '') + ' ' + (p.lastName || '')).trim()) || p.email || ''; } });
+  const ctx = {
+    session: async () => s.session || null,
+    droit: async (perm) => s.droits === true || (Array.isArray(s.droits) && s.droits.includes(perm)),
+    turso: srv.turso, post: srv.post, siteRafraichir: async () => {},
+  };
+  const resultat = await MOTEUR.executer(s.op, s.args || [], ctx);
+  return { resultat, journal: journal.map((j) => ({ fichier: j.fichier, corps: j.corps })) };
+}
+
+// ── l'ANCIEN moteur : un Chrome, le site servi en local, fetch remplacé ──
+const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2' };
+function serveurSite() {
+  return http.createServer((q, r) => {
+    const u = decodeURIComponent(q.url.split('?')[0]);
+    const f = path.join(SITE, u === '/' ? 'index.html' : u);
+    if (!f.startsWith(SITE)) { r.writeHead(403); return r.end(); }
+    fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(d); });
+  });
+}
+// Le faux fetch de la page : les règles du scénario courant (window.__PARITE), et le journal des requêtes.
+const STUB = `(function(){
+  const vrai = window.fetch.bind(window);
+  window.fetch = async function (u, o) {
+    const s = String((u && u.url) || u);
+    const m = s.match(/([a-z0-9_-]+\\.php)/i);
+    if (!m) return vrai(u, o);
+    const P = window.__PARITE;
+    if (!P) return new Response('{}', { status: 503 });
+    let corps = {}; try { corps = JSON.parse((o && o.body) || '{}'); } catch (e) {}
+    P.journal.push({ fichier: m[1], corps });
+    const r = (P.serveur || []).find((x) => x.fichier === m[1] && (x.op == null || x.op === corps.op) && (x.action == null || x.action === corps.action));
+    const rep = r ? { status: r.status || 200, json: r.json } : { status: 500, json: { error: 'sans_regle' } };
+    return new Response(JSON.stringify(rep.json), { status: rep.status, headers: { 'Content-Type': 'application/json' } });
+  };
+})();`;
+
+async function main() {
+  if (sansPreuve.length) { console.error('✗ opération(s) du moteur SANS scénario de parité : ' + sansPreuve.join(', ')); }
+  if (!SCEN.length) { console.error('✗ aucun scénario'); process.exit(1); }
+  const chrome = CHROMES.find((c) => fs.existsSync(c));
+  if (!chrome) { console.error('✗ Chrome introuvable'); process.exit(1); }
+  const srv = serveurSite(); await new Promise((r) => srv.listen(0, r));
+  const profil = fs.mkdtempSync(path.join(os.tmpdir(), 'sz-parite-')), port = 9300 + Math.floor(Math.random() * 400);
+  spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=' + port, '--user-data-dir=' + profil, 'about:blank'], { stdio: 'ignore' });
+  const fermer = () => { try { if (process.platform === 'win32') execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | ? { $_.CommandLine -like '*" + path.basename(profil) + "*' } | % { Stop-Process -Id $_.ProcessId -Force -EA SilentlyContinue }"], { stdio: 'ignore' }); } catch (e) {} };
+  let fautes = sansPreuve.length, justes = 0;
+  try {
+    let c; for (let i = 0; i < 60; i++) { try { c = await (await fetch('http://127.0.0.1:' + port + '/json')).json(); break; } catch (e) { await att(200); } }
+    const ws = new WebSocket(c.find((x) => x.type === 'page').webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener('open', r));
+    let n = 0; const A = {};
+    ws.addEventListener('message', (m) => { const d = JSON.parse(m.data); if (d.id && A[d.id]) { A[d.id](d); delete A[d.id]; } });
+    const cdp = (method, params = {}) => new Promise((r) => { const i = ++n; A[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
+    await cdp('Page.enable'); await cdp('Page.addScriptToEvaluateOnNewDocument', { source: STUB });
+    await cdp('Page.navigate', { url: 'http://127.0.0.1:' + srv.address().port + '/index.html' });
+    for (let i = 0; i < 60; i++) { await att(300); const r = await cdp('Runtime.evaluate', { expression: '!!(window.SzPont&&window.Staff)', returnByValue: true }); if (r.result && r.result.result && r.result.result.value) break; }
+    for (const s of SCEN) {
+      const expr = `(async () => {
+        const S = ${JSON.stringify({ session: s.session || null, staff: s.staff || null, droits: s.droits === undefined ? true : s.droits, serveur: s.serveur || [], op: s.op, args: s.args || [] })};
+        window.__PARITE = { serveur: S.serveur, journal: [] };
+        try { if (S.session) localStorage.setItem('elg_staff_session', JSON.stringify(S.session)); else localStorage.removeItem('elg_staff_session'); } catch (e) {}
+        try { sessionStorage.removeItem('elg_staff_pending_token'); localStorage.removeItem('elg_session'); } catch (e) {}
+        Staff.getSession = () => S.session; Staff.getCurrentStaff = () => S.staff;
+        Staff.can = (p) => S.droits === true || (Array.isArray(S.droits) && S.droits.includes(p));
+        let resultat; try { resultat = await SzPont.executer(S.op, ...S.args); } catch (e) { resultat = { exception: String(e && e.message || e) }; }
+        return JSON.stringify({ resultat, journal: window.__PARITE.journal });
+      })()`;
+      const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true, timeout: 60000 });
+      const ancien = JSON.parse((r.result && r.result.result && r.result.result.value) || '{"resultat":{"exception":"page"},"journal":[]}');
+      const nouveau = await cotéNatif(s);
+      const a = JSON.stringify(ancien), b = JSON.stringify(nouveau);
+      if (a === b) { justes++; console.log('  ✓ ' + s.op + ' — ' + s.nom); }
+      else {
+        fautes++;
+        console.log('  ✗ ' + s.op + ' — ' + s.nom);
+        console.log('      ancien  : ' + a.slice(0, 600));
+        console.log('      nouveau : ' + b.slice(0, 600));
+      }
+    }
+  } finally { fermer(); await att(400); fermer(); try { fs.rmSync(profil, { recursive: true, force: true }); } catch (e) {} srv.close(); }
+  console.log('');
+  console.log(fautes ? '✗ PARITÉ : ' + fautes + ' faute(s), ' + justes + ' juste(s)' : '✓ PARITÉ : ' + justes + ' scénario(s) identiques, ' + MOTEUR.liste().length + ' opération(s) du moteur couvertes');
+  process.exit(fautes ? 1 : 0);
+}
+main().catch((e) => { console.error(e); process.exit(1); });
