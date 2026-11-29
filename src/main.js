@@ -7638,8 +7638,15 @@ const _majProposer = async (version) => {
   _majVersionPrete = String(version || '');
   try {
     actionApp('maj', 'proposition|' + _majVersionPrete);
-    const w = fenetresNatives.get('maj');
-    return !!(w && !w.isDestroyed());
+    /* (2026-11-29, sa capture : « Installation de la mise à jour — Préparation… » par-dessus sa fiche, SANS qu'on lui ait
+       demandé) La fenêtre ne s'ouvre pas forcément dans le même tour : la lire aussitôt la disait absente, et l'appelant
+       installait d'office. On lui laisse jusqu'à 4 s pour paraître. */
+    for (let i = 0; i < 20; i++) {
+      const w = fenetresNatives.get('maj');
+      if (w && !w.isDestroyed()) return true;
+      await new Promise((ok) => setTimeout(ok, 200));
+    }
+    return false;
   } catch (e) { return false; }
 };
 
@@ -8028,7 +8035,13 @@ const getUpdater = () => {
       if (_majAuRedemarrage && _majAuRedemarrage === version) return;      // « au redémarrage » : elle s'installera à la fermeture
       if (!(await _majProposer(version))) {
         if (process.platform === 'darwin') return;   // rien à installer ici
-        installerEtRelancer(autoUpdater);
+        /* (2026-11-29, sa capture et sa règle : on DEMANDE « maintenant ou au redémarrage ») En pleine session, une
+           fenêtre de proposition qui ne paraît pas n'autorise JAMAIS une installation d'office : quelqu'un travaille
+           peut-être dans une fiche. La version prête s'installera à la fermeture de l'application (« au redémarrage »).
+           (À la PORTE, personne ne travaille : ce cas est traité plus haut, il installe.) */
+        _majAuRedemarrage = String(version || '');
+        try { autoUpdater.autoInstallOnAppQuit = true; } catch (e) {}
+        try { console.log('[maj] proposition non affichée — installation à la fermeture de l’application'); } catch (e) {}
       }
     });
 

@@ -2681,6 +2681,13 @@ function pageProduit(id, importId) {
     /* Le pourtour n est pas tout fond (2026-10-20, sa photo : un cadre de porte à gauche, de la brique à
        droite) : l écart se lit sur la MOITIÉ du pourtour la plus proche de la médiane, le vrai fond. */
     var seuil = Math.max(30, db[Math.floor(db.length * 0.45)] + 14);
+    /* (2026-11-29, sa capture : une veste sur mannequin devant un écran blanc, une porte à gauche, de la brique et le pied
+       d une lampe à droite — « Manche : 82 cm » mesurée sur le PIED DE LA LAMPE) Le fond n est lu que sur le pourtour : quand
+       ce pourtour est surtout du DÉCOR, la silhouette se mêle au décor et la mesure invente. Moins de 60 % du pourtour proche
+       de sa médiane : on ne mesure rien tout seul (erreur « decor ») — le contour par l IA, lui, sait le faire. */
+    var procheFond = 0;
+    for (var kb = 0; kb < bord.length; kb++) if (dist(bord[kb]) < 40) procheFond++;
+    if (procheFond < bord.length * 0.6) return { erreur: 'decor', uni: Math.round(procheFond / bord.length * 100) };
     var dans = function(xx, yy){
       if (!feuille) return false;
       var dx = xx * pas - feuille.cx, dy = yy * pas - feuille.cy, c = Math.cos(-feuille.ang), s = Math.sin(-feuille.ang);
@@ -3236,7 +3243,9 @@ function pageProduit(id, importId) {
         var o = null;
         try { o = mvMesurerAuto(propre(), ty, echelle, feuille); } catch (e) { o = null; }
         if (!o || o.erreur || !o.n) {
-          dire(o && o.erreur === 'bord'
+          dire(o && o.erreur === 'decor'
+            ? '${T("Le fond de la photo n’est pas uni (du décor autour du vêtement) : mesurer tout seul donnerait des chiffres faux. Cliquez les mesures, ou utilisez le contour par l’IA dans l’étape Mesures.")}'
+            : o && o.erreur === 'bord'
             ? '${T("Le vêtement touche le bord de la photo (ou le fond n’est pas uni) : les mesures ne peuvent pas se prendre toutes seules. Cliquez-les.")}'
             : '${T("Le vêtement ne se détache pas assez du fond pour être mesuré tout seul. Cliquez les mesures, ou reprenez la photo à plat sur un fond uni qui tranche.")}', 'att');
           return;
@@ -6189,6 +6198,16 @@ function pageProduit(id, importId) {
           Assist.aller(7);
           dire('${T("Sélectionnez un emplacement d’entrepôt pour :")} '
             + (r.manquants || []).join(', ') + '.', 'err');
+          return;
+        }
+        /* (2026-11-29, sa capture : « La fiche n'a PAS été enregistrée… un collègue vient de modifier la même fiche » —
+           « je suis le seul dans la fiche ») Le pont rend la VRAIE raison dans « detail » (le verdict de l'enregistrement :
+           cabine exigée, téléversement raté, création refusée par le serveur…) ; la fenêtre la jetait et devinait un
+           collègue. Elle la dit maintenant, traduite quand c'est un motif connu. */
+        if (r && r.motif === 'non_enregistre' && r.detail) {
+          var dd = String(r.detail), dm = MOTIFS[dd] || MOTIFS[dd.replace(/^.*(cabine_requise|photos_non_studio|photos_manquantes|dos_identique|essayages_manquants).*$/, '$1')];
+          if (/cabine_requise|photos_non_studio|photos_manquantes|essayages_manquants|dos_identique/.test(dd)) dm = MOTIFS.cabine_requise;
+          dire('${T("La fiche n’a PAS été enregistrée :")} ' + esc(dm || dd), 'err');
           return;
         }
         dire(expliquer(r), 'err');

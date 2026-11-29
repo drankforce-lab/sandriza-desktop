@@ -90,6 +90,7 @@ module.exports = {
   'Cette couleur n’a pas de teinte unie attribuée.': 'This colour has no solid shade assigned.',
   /* ⚠⚠ ELLE DIT QUE RIEN N A ETE ECRIT, ET POURQUOI. La reduire a « echec »
      ferait rouvrir la fiche en croyant avoir enregistre. */
+  'La fiche n’a PAS été enregistrée :': 'The product was NOT saved:',
   'La fiche n’a PAS été enregistrée. Voyez l’avis dans la fenêtre principale — le plus souvent, un collègue vient de modifier la même fiche.':
     'The record was NOT saved. See the notice in the main window — most often, a colleague has just changed the same record.',
   'Enregistrement bloqué : cette fiche est ouverte ailleurs.':
@@ -895,6 +896,7 @@ module.exports = {
   "Effacer les mesures": "Clear the measurements",
   "Mesurer automatiquement": "Measure automatically",
   "Posez d’abord l’échelle.": "Set the scale first.",
+  "Le fond de la photo n’est pas uni (du décor autour du vêtement) : mesurer tout seul donnerait des chiffres faux. Cliquez les mesures, ou utilisez le contour par l’IA dans l’étape Mesures.": "The photo background isn’t plain (there is scenery around the garment): measuring on its own would give wrong figures. Click the measurements, or use the AI outline in the Measurements step.",
   "Le vêtement touche le bord de la photo (ou le fond n’est pas uni) : les mesures ne peuvent pas se prendre toutes seules. Cliquez-les.": "The garment touches the edge of the photo (or the background is not plain): the measurements cannot be taken automatically. Click them.",
   "Le vêtement ne se détache pas assez du fond pour être mesuré tout seul. Cliquez les mesures, ou reprenez la photo à plat sur un fond uni qui tranche.": "The garment does not stand out enough from the background to be measured automatically. Click the measurements, or retake the photo laid flat on a plain, contrasting background.",
   " mesure(s) estimée(s) d’après la silhouette. Vérifiez chaque trait sur la photo ; cliquez une mesure en bas pour la refaire.": " measurement(s) estimated from the outline. Check each line on the photo; click a measurement below to redo it.",
