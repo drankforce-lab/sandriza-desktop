@@ -5437,6 +5437,7 @@ const JEU = {
           enAttente: false, isole: false, fond: '', lieId: null, lieNom: '', lieSku: '',
           poids: 87000, poidsSrc: 5100000, statut: 'importée' } },
         'photos:supprimer': { ok: true, code: 'PH-000001', lie: false },
+        'photos:supprimerLot': { ok: true, retirees: ['ph_a1'], refusees: {}, codes: { ph_a1: 'PH-000001' } },
         'photos:vider': { ok: true, retirees: 3, echecs: 0 },
         'photos:usb': { ok: true, trouvees: 12, importees: 12, lecteur: 'E:' },
         'photos:enregistrer': { ok: true, code: 'PH-000003', fichier: 'PH-000003.png' },

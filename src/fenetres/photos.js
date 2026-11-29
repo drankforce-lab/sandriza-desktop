@@ -194,6 +194,16 @@ html.jour .boite .apercu{background:conic-gradient(#e6e1d6 25%,#f4f2ec 0 50%,#e6
 .jetons button{font-size:.75rem;padding:.16rem .5rem}
 .jetons button.on{border-color:var(--or);background:rgba(var(--or-rgb),.16)}
 .boite .pied-boite{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem;justify-content:flex-end}
+/* (2026-11-28) « Effacer les photos non liées » : la date d import se choisit dans une boite au milieu (une vraie
+   fenetre fille quand le pont le permet — szBoite ; dessinee ici sinon). */
+.voile.cj{left:0;width:auto;background:rgba(0,0,0,.45);border:0;box-shadow:none;align-items:center;justify-content:center;z-index:60}
+.voile.cj .boite{width:min(27rem,94vw);height:auto;max-height:92vh;border:1px solid var(--v12);border-radius:12px}
+.cj label{display:block;font-size:.78rem;color:var(--tx2);margin:.6rem 0 .25rem}
+.cj input[type=date]{font:inherit;padding:.35rem .5rem;border-radius:8px;border:1px solid var(--v16);background:var(--f-carte);color:var(--tx)}
+.cj .cj-n{margin:.55rem 0 .2rem;font-weight:600}
+.cj .cj-jours{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.35rem;max-height:11rem;overflow:auto}
+.cj .cj-jours button.on{outline:2px solid var(--accent,#c9a96e)}
+.cj .cj-note{font-size:.8rem;color:var(--tx2);margin:.2rem 0 0}
 /* ══ L INSPECTEUR REFAIT (2026-11-22) ═══════════════════════════════════════ */
 .insp2{display:flex;flex-direction:column;gap:.65rem}
 .insp2 .i-tete{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
@@ -750,6 +760,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
          et les journaux ne s'ouvrent plus depuis d'autres fenêtres — ils vivront
          dans la fenêtre Journaux unifiée (palier 5). L'écran reste accessible par
          le menu Configuration en attendant. */
+      + (D.total && !ro
+          ? '<button class="mini" id="p-effacer-nl" title="${T("Retirer les photos importées un jour donné qui ne sont liées à aucun article")}">'
+            + '${T("Effacer les photos non liées…")}' + '</button>'
+          : '')
       + (D.total && !ro
           ? '<button class="mini danger" id="p-vider">' + '${T("Tout vider")}' + '</button>'
           : '')
@@ -2273,6 +2287,194 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     try { if (SUIVI) DERNIER_SUIVI = SUIVI.innerHTML; } catch (e) {}
   }
 
+  /* ══ LE RETRAIT PAR TRANCHES (2026-11-28, sa remarque : « la suppression de photo prend un temps fou » —
+     78 photos, une toutes les quelques secondes) ══════════════════════════════════════════════════════════
+     photos:supprimerLot retire jusqu a LOT_SUP photos en UN aller-retour (une ecriture au serveur, les memes
+     controles photo par photo) et rend le sort de chacune : la ligne du suivi dit toujours, photo par photo,
+     « retirée », « attachée — gardée » ou « refusée ».
+     ⚠ UN SITE PLUS ANCIEN ne connait pas l operation (operation_inconnue) : on retombe alors sur l ancienne
+       boucle, une photo a la fois — plus lente, mais juste.
+     ⚠ ANNULER abandonne les tranches SUIVANTES ; celle en cours va au bout (un seul appel, deja parti).
+     o.retiree(id) : rappel pour chaque photo retiree ; o.etapes : detailler fiche + images dans le suivi.
+     fin({ faits, gardees, rates, abandon }). */
+  var LOT_SUP = 20;
+  function retirerParTranches(ids, o, fin){
+    o = o || {};
+    var n = ids.length, b = { faits: 0, gardees: 0, rates: 0, abandon: 0 }, uneParUne = false;
+    var marquer = function(k, r){
+      if (r && r.ok) {
+        b.faits++;
+        if (o.retiree) o.retiree(ids[k]);
+        suiviLigne(k, 'faite', '${T("retirée")}');
+        if (o.etapes) suiviEtapes(k, [{ nom: 'fiche', ok: true }, { nom: '${T("images du stockage")}', ok: true }]);
+      } else if (r && (r.motif === 'photo_attachee' || r.motif === 'generation_en_cours')) {
+        b.gardees++;
+        suiviLigne(k, 'echec', r.motif === 'generation_en_cours' ? '${T("génération en cours — gardée")}' : '${T("attachée — gardée")}');
+        suiviEtapes(k, [{ nom: '${T("utilisée par")}', ok: false, chiffre: (r.produits || []).join(', ') }]);
+      } else {
+        b.rates++;
+        suiviLigne(k, 'echec', '${T("refusée")}');
+        suiviEtapes(k, [{ nom: o.etapes ? 'fiche' : 'retrait', ok: false, chiffre: (r && (r.detail || r.motif)) || '' }]);
+      }
+    };
+    var pas = function(k){
+      suiviCompte(k, n);
+      if (ANNULE && k < n) {
+        b.abandon = n - k;
+        for (var z = k; z < n; z++) suiviLigne(z, 'echec', '${T("abandonnée")}');
+        k = n;
+      }
+      if (k >= n) { fin(b); return; }
+      var tranche = ids.slice(k, k + LOT_SUP);
+      tranche.forEach(function(id, j){ suiviLigne(k + j, 'cours', '${T("en cours")}'); });
+      occuper('${T("Retrait")} ' + (k + 1) + (tranche.length > 1 ? '–' + (k + tranche.length) : '') + ' / ' + n + '…');
+      if (uneParUne) { parUne(k, k + tranche.length); return; }
+      appeler('photos:supprimerLot', [tranche]).then(function(r){
+        if (r && r.motif === 'operation_inconnue') { uneParUne = true; parUne(k, k + tranche.length); return; }
+        if (!r || !r.ok) { tranche.forEach(function(id, j){ marquer(k + j, r); }); pas(k + tranche.length); return; }
+        var ret = r.retirees || [], ref = r.refusees || {};
+        tranche.forEach(function(id, j){
+          if (ret.indexOf(id) >= 0) marquer(k + j, { ok: true });
+          else marquer(k + j, Object.assign({ ok: false }, ref[id] || { motif: 'refus' }));
+        });
+        pas(k + tranche.length);
+      });
+    };
+    // l ancienne boucle (site d avant photos:supprimerLot)
+    var parUne = function(k, jusque){
+      if (k >= jusque) { pas(jusque); return; }
+      appeler('photos:supprimer', [ids[k]]).then(function(r){ marquer(k, r); parUne(k + 1, jusque); });
+    };
+    pas(0);
+  }
+  function bilanRetrait(b){
+    var t = b.faits + ' ' + (b.faits > 1 ? '${T("retirées")}' : '${T("retirée")}');
+    if (b.gardees) t += ' · ' + b.gardees + ' ' + (b.gardees > 1 ? '${T("attachées, gardées")}' : '${T("attachée, gardée")}');
+    if (b.rates) t += ' · ' + b.rates + ' ' + (b.rates > 1 ? '${T("refusées")}' : '${T("refusée")}');
+    if (b.abandon) t += ' · ' + b.abandon + ' ' + (b.abandon > 1 ? '${T("abandonnées")}' : '${T("abandonnée")}');
+    return t;
+  }
+
+  /* ══ « EFFACER LES PHOTOS NON LIÉES… » (2026-11-28, sa demande) ══════════════════════════════════════════
+     Toutes les photos importees UN JOUR DONNE qui ne sont liees a AUCUN article partent, d un geste.
+     ⚠ LA DATE D IMPORT est celle du LOT (lotTs, a defaut l heure de creation ts) — la meme que la colonne
+       « Date » de l historique des lots : c est ce que photos:toutes rend dans lotTs.
+     ⚠ JAMAIS UNE PHOTO ATTACHEE : le tri se fait sur « attachee » (au sens de la suppression : lien pose OU
+       adresse citee par une fiche) ; un site plus ancien ne rend que « lie » (le lien pose) — et de toute
+       facon le site, puis le serveur, refusent une photo attachee qu on ne confirme pas (rien ne l est ici).
+     ⚠ Une photo en cours de traitement (« isolation… ») est laissee ; celle dont la fiche est en generation
+       est gardee par le site (generation_en_cours).
+     ⚠ Deux boites, comme toute suppression (regle du 2026-10-15) : la DATE d abord (une vraie fenetre fille
+       quand le pont le permet), puis la CONFIRMATION (szConfirmer, danger) qui dit combien partent. */
+  function jourDe(ms){
+    if (!ms) return '';
+    var d = new Date(ms);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function msDeJour(j){
+    var p = String(j || '').split('-');
+    return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2], 12).getTime() : 0;
+  }
+  var NL_PAR_JOUR = null;
+  function effacerNonLiees(){
+    if (!D || !D.peutModifier) { dire(MOTIFS.droit, 'err'); return; }
+    if (occupeDeja('${T("Effacer les photos non liées")}')) return;
+    occuper('${T("Lecture de ce qu’il y a à retirer…")}');
+    appeler('photos:toutes', []).then(function(t){
+      liberer();
+      if (!t.ok) { dire(expliquer(t), 'err'); return; }
+      var parJour = {};
+      (t.photos || []).forEach(function(x){
+        var attachee = (x.attachee !== undefined) ? !!x.attachee : !!x.lie;
+        if (attachee || x.enCours) return;
+        var j = jourDe(x.lotTs || 0);
+        if (!j) return;
+        (parJour[j] = parJour[j] || []).push({ id: x.id, code: x.code || '', nom: x.nom || '' });
+      });
+      NL_PAR_JOUR = parJour;
+      var jours = Object.keys(parJour).sort().reverse().map(function(j){ return { jour: j, n: parJour[j].length }; });
+      if (!jours.length) { dire('${T("Aucune photo non liée à effacer.")}', 'att'); return; }
+      var args = { jours: jours, defaut: jourDe(Date.now()) };
+      szBoite('effacerNonLiees', args, function(){ choixJourIci(args, confirmerNonLiees); })
+        .then(function(res){ if (res && res.valeur && res.valeur.jour) confirmerNonLiees(res.valeur.jour); });
+    });
+  }
+  /* La boite de la date. En fenetre fille, le choix est RENDU a la mere (szBoiteRendre), qui confirme. */
+  function choixJourIci(a, suite){
+    var jours = (a && a.jours) || [], n = {};
+    jours.forEach(function(x){ n[x.jour] = x.n; });
+    var v = document.createElement('div');
+    v.className = 'voile cj';
+    v.innerHTML = '<div class="boite cj" role="dialog" aria-modal="true" aria-labelledby="cj-t">'
+      + '<h3 id="cj-t">${T("Effacer les photos non liées")}</h3>'
+      + '<p class="cj-note">${T("Toutes les photos importées ce jour-là qui ne sont liées à aucun article seront retirées. Une photo attachée à un article n’est jamais touchée.")}</p>'
+      + '<label for="cj-date">${T("Date d’import")}</label>'
+      + '<input type="date" id="cj-date" value="' + esc((a && a.defaut) || '') + '">'
+      + '<div class="cj-n" id="cj-n" aria-live="polite"></div>'
+      + '<div class="cj-note" id="cj-lj">${T("Dates d’import qui ont des photos non liées :")}</div>'
+      + '<div class="cj-jours" role="group" aria-labelledby="cj-lj">'
+      + jours.map(function(x){
+          return '<button type="button" class="mini" data-cj="' + esc(x.jour) + '">' + esc(dateFr(msDeJour(x.jour))) + ' · ' + x.n + '</button>';
+        }).join('')
+      + '</div>'
+      + '<div class="pied-boite"><button type="button" class="mini" id="cj-non">${T("Annuler")}</button>'
+      + '<button type="button" class="mini dgr" id="cj-oui">${T("Continuer…")}</button></div></div>';
+    document.body.appendChild(v);
+    var champ = v.querySelector('#cj-date'), oui = v.querySelector('#cj-oui');
+    var maj = function(){
+      var j = champ.value, c = n[j] || 0;
+      v.querySelector('#cj-n').textContent = c
+        ? c + ' ' + (c > 1 ? '${T("photos non liées importées ce jour-là")}' : '${T("photo non liée importée ce jour-là")}')
+        : '${T("Aucune photo non liée importée ce jour-là.")}';
+      oui.disabled = !c;
+      Array.prototype.forEach.call(v.querySelectorAll('[data-cj]'), function(b){ b.classList.toggle('on', b.getAttribute('data-cj') === j); });
+    };
+    var fermer = function(){ document.removeEventListener('keydown', clavier, true); if (v.parentNode) v.parentNode.removeChild(v); };
+    var clavier = function(ev){ if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fermer(); } };
+    document.addEventListener('keydown', clavier, true);
+    champ.oninput = maj; champ.onchange = maj;
+    Array.prototype.forEach.call(v.querySelectorAll('[data-cj]'), function(b){
+      b.onclick = function(){ champ.value = b.getAttribute('data-cj'); maj(); };
+    });
+    v.querySelector('#cj-non').onclick = fermer;
+    oui.onclick = function(){
+      var j = champ.value;
+      if (!n[j]) return;
+      if (window.__szBoite) szBoiteRendre({ jour: j });
+      fermer();
+      if (!window.__szBoite && suite) suite(j);
+    };
+    maj();
+    try { champ.focus(); } catch (e) {}
+  }
+  function confirmerNonLiees(j){
+    var l = (NL_PAR_JOUR && NL_PAR_JOUR[j]) || [];
+    if (!l.length) { dire('${T("Aucune photo non liée importée ce jour-là.")}', 'att'); return; }
+    var quand = dateFr(msDeJour(j));
+    szConfirmer({ danger: true, titre: '${T("Effacer les photos non liées")}',
+      texte: l.length + ' ' + (l.length > 1 ? '${T("photos importées ce jour-là, liées à aucun article, seront retirées de la photothèque avec leurs images. Les photos attachées à un article sont gardées. Cette action est irréversible.")}'
+                                            : '${T("photo importée ce jour-là, liée à aucun article, sera retirée de la photothèque avec ses images. Les photos attachées à un article sont gardées. Cette action est irréversible.")}'),
+      details: [['${T("Date d’import")}', quand], ['${T("Photos")}', String(l.length)]],
+      liste: l.slice(0, 12).map(function(x){ return x.code + (x.nom && x.nom !== x.code ? ' · ' + x.nom : ''); })
+        .concat(l.length > 12 ? ['… ' + (l.length - 12) + ' ${T("de plus")}'] : []),
+      oui: '${T("Effacer")} ' + l.length + ' ' + szPl(l.length, '${T("photo")}', '${T("photos")}') }).then(function(ok){
+        if (!ok) return;
+        if (occupeDeja('${T("Effacer les photos non liées")}')) return;
+        occuper('${T("Suppression de")} ' + l.length + ' ' + szPl(l.length, '${T("photo")}', '${T("photos")}') + '…');
+        suiviOuvrir(l.map(function(x){ return x.code + ' · ' + x.nom; }),
+          '${T("Non liées du")} ' + quand + ' · ' + l.length + ' ' + szPl(l.length, '${T("photo")}', '${T("photos")}'));
+        retirerParTranches(l.map(function(x){ return x.id; }), { etapes: true, retiree: function(id){ delete CHOIX[id]; } }, function(b){
+          liberer();
+          var m = bilanRetrait(b);
+          suiviFin(m + '.', b.abandon ? '${T("Suppression interrompue")}' : '${T("Suppression terminée")}');
+          if (!b.rates && !b.abandon) suiviAutoFermer(2500);
+          dire(m + '.', b.rates ? 'att' : 'bon');
+          charger();
+        });
+      });
+  }
+
   function importer(fichiers){
     if (!D || !D.peutModifier) { dire(MOTIFS.droit, 'err'); return; }
     var liste = [];
@@ -2593,9 +2795,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     if (rien) rien.onclick = function(){ CHOIX = {}; SUP_LOT_ARME = false; dessiner(); };
 
     /* Supprimer les photos cochees.
-       ⚠ ON SUPPRIME UNE A UNE ET L ON REND COMPTE : sur trente photos dont deux
-       sont attachees a un article, un total muet ferait croire que tout est
-       parti. Le panneau de suivi nomme chaque ligne. */
+       ⚠ ON REND COMPTE PHOTO PAR PHOTO : sur trente photos dont deux sont
+       attachees a un article, un total muet ferait croire que tout est parti.
+       Le panneau de suivi nomme chaque ligne.
+       (2026-11-28, « la suppression de photo prend un temps fou ») Le travail part
+       PAR TRANCHES de 20 (photos:supprimerLot : un aller-retour par tranche) —
+       voir retirerParTranches. */
     var supLot = document.getElementById('p-lot-sup');
     if (supLot) supLot.onclick = function(){
       var ids = Object.keys(CHOIX);
@@ -2617,43 +2822,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       });
       occuper('${T("Suppression de")} ' + ids.length + ' ' + szPl(ids.length, '${T("photo")}', '${T("photos")}') + '…');
       suiviOuvrir(titres, '${T("Suppression ·")} ' + ids.length + ' ' + szPl(ids.length, '${T("photo")}', '${T("photos")}'));
-      var faits = 0, rates = 0, abandon = 0, gardees = 0;
-      var pas = function(k){
-        suiviCompte(k, ids.length);
-        if (ANNULE && k < ids.length) {
-          abandon = ids.length - k;
-          for (var z = k; z < ids.length; z++) suiviLigne(z, 'echec', '${T("abandonnée")}');
-          k = ids.length;
-        }
-        if (k >= ids.length) {
-          liberer();
-          var t = faits + ' ' + (faits > 1 ? '${T("retirées")}' : '${T("retirée")}');
-          if (gardees) t += ' · ' + gardees + ' ' + (gardees > 1 ? '${T("attachées, gardées")}' : '${T("attachée, gardée")}');
-          if (rates) t += ' · ' + rates + ' ' + (rates > 1 ? '${T("refusées")}' : '${T("refusée")}');
-          if (abandon) t += ' · ' + abandon + ' ' + (abandon > 1 ? '${T("abandonnées")}' : '${T("abandonnée")}');
-          suiviFin(t + '.', abandon ? '${T("Suppression interrompue")}' : '${T("Suppression terminée")}');
-          if (!rates && !abandon) suiviAutoFermer(2500);
-          dire(t + '.', rates ? 'att' : 'bon');
-          charger();
-          return;
-        }
-        suiviLigne(k, 'cours', '${T("en cours")}');
-        appeler('photos:supprimer', [ids[k]]).then(function(r){
-          if (r && r.ok) { faits++; delete CHOIX[ids[k]]; suiviLigne(k, 'faite', '${T("retirée")}'); }
-          else if (r && (r.motif === 'photo_attachee' || r.motif === 'generation_en_cours')) {
-            gardees++;
-            suiviLigne(k, 'echec', '${T("attachée — gardée")}');
-            suiviEtapes(k, [{ nom: '${T("utilisée par")}', ok: false, chiffre: (r.produits || []).join(', ') }]);
-          }
-          else {
-            rates++;
-            suiviLigne(k, 'echec', '${T("refusée")}');
-            suiviEtapes(k, [{ nom: 'retrait', ok: false, chiffre: (r && (r.detail || r.motif)) || '' }]);
-          }
-          pas(k + 1);
-        });
-      };
-      pas(0);
+      retirerParTranches(ids, { retiree: function(id){ delete CHOIX[id]; } }, function(b){
+        liberer();
+        var t = bilanRetrait(b);
+        suiviFin(t + '.', b.abandon ? '${T("Suppression interrompue")}' : '${T("Suppression terminée")}');
+        if (!b.rates && !b.abandon) suiviAutoFermer(2500);
+        dire(t + '.', b.rates ? 'att' : 'bon');
+        charger();
+      });
     };
     Array.prototype.forEach.call(corps.querySelectorAll('[data-lot]'), function(b){
       b.onclick = function(){ lancerLot(b.getAttribute('data-lot')); };
@@ -2732,6 +2908,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       });
     };
 
+    var enl = document.getElementById('p-effacer-nl');
+    if (enl) enl.onclick = effacerNonLiees;
+
     var vd = document.getElementById('p-vider');
     if (vd) vd.onclick = function(){
       /* ⚠ LA CONFIRMATION EST UNE BOITE A PART (2026-10-15), et elle dit COMBIEN disparaissent. */
@@ -2758,49 +2937,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
         if (!l.length) { liberer(); dire('${T("La photothèque est déjà vide.")}', 'att'); return; }
         var titres = l.map(function(x){ return x.code + ' · ' + x.nom; });
         suiviOuvrir(titres, '${T("Vidage ·")} ' + l.length + ' ' + szPl(l.length, '${T("photo")}', '${T("photos")}'));
-        var faits = 0, rates = 0, abandon = 0, gardees = 0;
-        var pas = function(k){
-          suiviCompte(k, l.length);
-          if (ANNULE && k < l.length) {
-            abandon = l.length - k;
-            for (var z = k; z < l.length; z++) suiviLigne(z, 'echec', '${T("abandonnée")}');
-            k = l.length;
-          }
-          if (k >= l.length) {
-            liberer();
-            var m = faits + ' ' + (faits > 1 ? '${T("retirées")}' : '${T("retirée")}');
-            if (gardees) m += ' · ' + gardees + ' ' + (gardees > 1 ? '${T("attachées, gardées")}' : '${T("attachée, gardée")}');
-            if (rates) m += ' · ' + rates + ' ' + (rates > 1 ? '${T("refusées")}' : '${T("refusée")}');
-            if (abandon) m += ' · ' + abandon + ' '
-              + (abandon > 1 ? '${T("abandonnées")}' : '${T("abandonnée")}');
-            suiviFin(m + '.', abandon ? '${T("Vidage interrompu")}' : '${T("Vidage terminé")}');
-            if (!rates && !abandon) suiviAutoFermer(2500);
-            dire(m + '${T(". Les fiches produits gardent leurs images.")}', rates ? 'att' : 'bon');
-            CHOIX = {};
-            charger();
-            return;
-          }
-          suiviLigne(k, 'cours', '${T("en cours")}');
-          suiviEtapes(k, [{ nom: 'fiche', etat: 'encours' }]);
-          occuper('${T("Retrait")} ' + (k + 1) + ' / ' + l.length + '…');
-          appeler('photos:supprimer', [l[k].id]).then(function(r){
-            if (r && (r.motif === 'photo_attachee' || r.motif === 'generation_en_cours')) {
-              gardees++;
-              suiviLigne(k, 'echec', '${T("attachée — gardée")}');
-              suiviEtapes(k, [{ nom: '${T("utilisée par")}', ok: false, chiffre: (r.produits || []).join(', ') }]);
-            } else if (r && r.ok) {
-              faits++;
-              suiviLigne(k, 'faite', '${T("retirée")}');
-              suiviEtapes(k, [{ nom: 'fiche', ok: true }, { nom: '${T("images du stockage")}', ok: true }]);
-            } else {
-              rates++;
-              suiviLigne(k, 'echec', '${T("refusée")}');
-              suiviEtapes(k, [{ nom: 'fiche', ok: false, chiffre: (r && (r.detail || r.motif)) || '' }]);
-            }
-            pas(k + 1);
-          });
-        };
-        pas(0);
+        // (2026-11-28) par tranches de 20, comme la suppression cochée (retirerParTranches)
+        retirerParTranches(l.map(function(x){ return x.id; }), { etapes: true }, function(b){
+          liberer();
+          var m = bilanRetrait(b);
+          suiviFin(m + '.', b.abandon ? '${T("Vidage interrompu")}' : '${T("Vidage terminé")}');
+          if (!b.rates && !b.abandon) suiviAutoFermer(2500);
+          dire(m + '${T(". Les fiches produits gardent leurs images.")}', b.rates ? 'att' : 'bon');
+          CHOIX = {};
+          charger();
+        });
       });
       return;
       // (2026-10-25, audit) L ancien vidage en bloc (photos:vider), inatteignable après ce return, est retiré.
@@ -3287,6 +3433,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       else dessiner();
       // En fenetre fille (szBoite) : on rouvre l inspecteur de la photo demandee, seul a l ecran.
       szBoiteSiDemandee({
+        // (2026-11-28) la date des photos non liées a effacer : la boite seule, le choix rendu a la mere
+        effacerNonLiees: function(a){ choixJourIci(a, null); },
         inspecteur: function(a){
           if (!a || !a.id) return;
           var t = lignePar(a.id);
