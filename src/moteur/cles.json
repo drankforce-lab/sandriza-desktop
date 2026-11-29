@@ -406,5 +406,701 @@
   "manteaux": "Manteaux & Vestes",
   "chaussures": "Chaussures",
   "accessoires": "Accessoires"
- }
+ },
+ "COLOR_MAP": {
+  "noir": "#1C1C1E",
+  "blanc": "#F5F5F5",
+  "blanc cassé": "#FAF8F5",
+  "blanc optique": "#F8F8F8",
+  "blanc lunaire": "#F4FEFE",
+  "ivoire": "#FFFFF0",
+  "écru": "#F5F0E8",
+  "crème": "#FFF8E7",
+  "nude": "#E8C9A0",
+  "gris": "#9E9E9E",
+  "gris clair": "#E0E0E0",
+  "gris chiné": "#BDBDBD",
+  "gris perle": "#D3D3D3",
+  "gris souris": "#808080",
+  "gris foncé": "#616161",
+  "gris anthracite": "#424242",
+  "gris acier": "#AFAFAF",
+  "gris fer": "#7F7F7F",
+  "gris de payne": "#677179",
+  "anthracite": "#303030",
+  "acier": "#71797E",
+  "ardoise": "#708090",
+  "fumée": "#BBD2E1",
+  "tourterelle": "#BBACAC",
+  "beige": "#E8D5B7",
+  "sable": "#C2A47E",
+  "champagne": "#F7E7CE",
+  "vanille": "#F3E5AB",
+  "lin": "#C7B69A",
+  "ficelle": "#C3A882",
+  "camel": "#C49A6C",
+  "paille": "#FEE347",
+  "chamois": "#D0C07A",
+  "grège": "#BBAE98",
+  "mastic": "#B3B191",
+  "beurre": "#F0E36B",
+  "bisque": "#FFE4C4",
+  "coquille d'œuf": "#FDE9E0",
+  "cuisse de nymphe": "#FEE7F0",
+  "nacre": "#F0EAD6",
+  "jaune": "#FDD835",
+  "jaune pâle": "#FFF59D",
+  "jaune moutarde": "#F9A825",
+  "jaune canari": "#E7F00D",
+  "jaune citron": "#F7FF3C",
+  "jaune de cobalt": "#FDEE00",
+  "jaune de mars": "#EED153",
+  "jaune de naples": "#FFF0BC",
+  "jaune impérial": "#FFE436",
+  "jaune mimosa": "#FEF86C",
+  "bouton d'or": "#FCDC12",
+  "nankin": "#F7E269",
+  "soufre": "#FFFF6B",
+  "blé": "#E8D630",
+  "maïs": "#FFDE75",
+  "topaze": "#FAEA73",
+  "orpiment": "#FCD21C",
+  "orange": "#FF9800",
+  "orange brûlé": "#BF5700",
+  "abricot": "#FBCBA0",
+  "mandarine": "#F28500",
+  "capucine": "#FF5E4D",
+  "carotte": "#F4661B",
+  "citrouille": "#DF6D14",
+  "aurore": "#FFCB60",
+  "isabelle": "#FEA777",
+  "rouge": "#D32F2F",
+  "rouge vif": "#F44336",
+  "rouge bordeaux": "#722F37",
+  "vermillon": "#E34234",
+  "vermeil": "#FF0921",
+  "carmin": "#960018",
+  "cramoisi": "#DC143C",
+  "écarlate": "#ED0000",
+  "cinabre": "#DB1702",
+  "rouge feu": "#FF4901",
+  "rouge tomate": "#DE2916",
+  "ponceau": "#C60800",
+  "garance": "#EE1010",
+  "groseille": "#CF0A1D",
+  "rouge cerise": "#BB0B0B",
+  "rouge sang": "#850606",
+  "rouge cardinal": "#B82010",
+  "rouge anglais": "#F7230C",
+  "rouge indien": "#CD5C5C",
+  "rouge de falun": "#801818",
+  "rouge tomette": "#AE4A34",
+  "rouge d'andrinople": "#A91101",
+  "sanguine": "#850606",
+  "nacarat": "#FC5D5D",
+  "rose": "#FFB6C1",
+  "rose poudré": "#F4C2C2",
+  "rose vif": "#E91E8C",
+  "rose nude": "#F0C4B0",
+  "rose gold": "#D4A0A0",
+  "rose bonbon": "#FF69B4",
+  "rose mountbatten": "#997A8D",
+  "incarnat": "#FF6F7D",
+  "pelure d'oignon": "#D58490",
+  "corail": "#FF7F5E",
+  "saumon": "#F88E55",
+  "pêche": "#FFCBA4",
+  "terracotta": "#E07B54",
+  "marron": "#795548",
+  "brun": "#6D4C41",
+  "chocolat": "#5D3A1A",
+  "noisette": "#9B7721",
+  "moka": "#6B3A2A",
+  "cognac": "#9B5523",
+  "caramel": "#7E3300",
+  "cannelle": "#7E5835",
+  "fauve": "#AD4F09",
+  "acajou": "#884201",
+  "tabac": "#9F551E",
+  "brou de noix": "#3F2204",
+  "cachou": "#2F1B0C",
+  "cacao": "#614B3A",
+  "café": "#462E01",
+  "bistre": "#856D4D",
+  "bitume": "#4E3D28",
+  "sépia": "#AE8964",
+  "taupe": "#967969",
+  "lavallière": "#8F5922",
+  "poil de chameau": "#B67823",
+  "rouille": "#B7410E",
+  "brique": "#CB4154",
+  "tomette": "#CC5533",
+  "puce": "#4E1609",
+  "chaudron": "#85530F",
+  "sang de bœuf": "#730800",
+  "ocre jaune": "#DFAF2C",
+  "ocre rouge": "#DD985C",
+  "terre d'ombre": "#926D27",
+  "basané": "#8B6C42",
+  "bordeaux": "#722F37",
+  "grenat": "#6E0B14",
+  "lie de vin": "#AC1E44",
+  "prune": "#5E2D57",
+  "aubergine": "#4A235A",
+  "rubis": "#E0115F",
+  "grenadine": "#E9383F",
+  "framboise": "#C72C48",
+  "fraise": "#BF3030",
+  "violet": "#7B1FA2",
+  "mauve": "#9C6B98",
+  "lavande": "#9575CD",
+  "lilas": "#CE93D8",
+  "parme": "#C0A0C0",
+  "améthyste": "#9966CC",
+  "pourpre": "#800080",
+  "zinzolin": "#6C0277",
+  "amarante": "#91283B",
+  "magenta": "#FF00FF",
+  "fuchsia": "#E91E8C",
+  "héliotrope": "#DF73FF",
+  "orchidée": "#DA70D6",
+  "glycine": "#C9A0DC",
+  "pervenche": "#CCCCFF",
+  "jacinthe": "#514E8A",
+  "indigo teinture": "#2E006C",
+  "violet d'évêque": "#723E64",
+  "bleu": "#4A90D9",
+  "bleu denim": "#4A6FA5",
+  "bleu marine": "#1B2A4A",
+  "marine": "#1B2A4A",
+  "bleu ciel": "#87CEEB",
+  "bleu royal": "#2962FF",
+  "bleu nuit": "#1A237E",
+  "bleu glacier": "#B0D4E8",
+  "bleu pétrole": "#17697A",
+  "indigo": "#3F51B5",
+  "cobalt": "#0047AB",
+  "bleu acier": "#3A8EBA",
+  "bleu bleuet": "#5472AE",
+  "bleu canard": "#048B9A",
+  "bleu charrette": "#8EA2C6",
+  "bleu de cobalt": "#22427C",
+  "bleu de prusse": "#24445C",
+  "bleu électrique": "#2C75FF",
+  "bleu givré": "#80D0D0",
+  "bleu outremer": "#004787",
+  "bleu paon": "#067790",
+  "bleu persan": "#4E63CE",
+  "bleu roi": "#318CE7",
+  "bleu saphir": "#0131B4",
+  "bleu turquin": "#425B8A",
+  "azur": "#007FFF",
+  "safre": "#0131B4",
+  "smalt": "#003399",
+  "lapis-lazuli": "#26619C",
+  "cœruleum": "#357AB7",
+  "vert": "#4CAF50",
+  "vert foncé": "#1B5E20",
+  "émeraude": "#2E7D6E",
+  "sauge": "#89A98A",
+  "vert kaki": "#6B6B3A",
+  "olive": "#808000",
+  "kaki": "#6B6B3A",
+  "pistache": "#BEF574",
+  "anis": "#8DB600",
+  "forêt": "#228B22",
+  "mousse": "#8A9A5B",
+  "vert bouteille": "#096A09",
+  "vert céladon": "#83A697",
+  "vert d'eau": "#B0F2B6",
+  "vert-de-gris": "#95A595",
+  "vert de hooker": "#1B4F08",
+  "vert de vessie": "#22780F",
+  "vert épinard": "#175732",
+  "vert impérial": "#00561B",
+  "vert lichen": "#85C17E",
+  "vert oxyde de chrome": "#18391E",
+  "vert perroquet": "#3AF24B",
+  "vert poireau": "#4CA66B",
+  "vert pomme": "#34C924",
+  "vert prairie": "#57D53B",
+  "vert printemps": "#00FF7F",
+  "vert sapin": "#095228",
+  "vert sauge": "#689D71",
+  "vert tilleul": "#A5D152",
+  "vert véronèse": "#5A6521",
+  "avocat": "#568203",
+  "malachite": "#1FA055",
+  "jade": "#00A86B",
+  "sinople": "#149414",
+  "prasin": "#4CA66B",
+  "viride": "#40826D",
+  "glauque": "#649B88",
+  "lime": "#9EFD38",
+  "amande": "#82C46C",
+  "chartreuse": "#7FFF00",
+  "turquoise": "#40E0D0",
+  "cyan": "#00BCD4",
+  "aqua": "#00BCD4",
+  "menthe": "#98D8C8",
+  "aigue-marine": "#79F8F8",
+  "sarcelle": "#008080",
+  "bis": "#766F64",
+  "or": "#D4AF37",
+  "doré": "#D4AF37",
+  "argent": "#C0C0C0",
+  "argenté": "#C0C0C0",
+  "bronze": "#CD7F32",
+  "cuivre": "#B87333",
+  "safran": "#F4C430",
+  "ambre": "#F0C300",
+  "flave": "#E6E697",
+  "multicolore": "linear-gradient(135deg,#FF6B6B,#4ECDC4,#45B7D1)"
+ },
+ "ENTRETIEN": [
+  {
+   "cle": "lav_froid",
+   "groupe": "lavage",
+   "fr": "Laver à la machine à l’eau froide",
+   "en": "Machine wash cold",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l1.8 10h13.4l1.8-10\"/><path d=\"M3.5 8.5c1.4 1.3 2.8 1.3 4.2 0s2.8-1.3 4.3 0 2.8 1.3 4.2 0 2.8-1.3 4.3 0\"/><circle cx=\"12\" cy=\"14\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/></svg>"
+  },
+  {
+   "cle": "lav_30",
+   "groupe": "lavage",
+   "fr": "Laver à la machine à 30 °C au plus",
+   "en": "Machine wash at 30 °C (86 °F) max",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l1.8 10h13.4l1.8-10\"/><path d=\"M3.5 8.5c1.4 1.3 2.8 1.3 4.2 0s2.8-1.3 4.3 0 2.8 1.3 4.2 0 2.8-1.3 4.3 0\"/><circle cx=\"10.3\" cy=\"14\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"13.7\" cy=\"14\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/></svg>"
+  },
+  {
+   "cle": "lav_delicat",
+   "groupe": "lavage",
+   "fr": "Cycle délicat",
+   "en": "Gentle cycle",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l1.8 10h13.4l1.8-10\"/><path d=\"M3.5 8.5c1.4 1.3 2.8 1.3 4.2 0s2.8-1.3 4.3 0 2.8 1.3 4.2 0 2.8-1.3 4.3 0\"/><circle cx=\"12\" cy=\"14\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M5 21h14\"/></svg>"
+  },
+  {
+   "cle": "lav_main",
+   "groupe": "lavage",
+   "fr": "Laver à la main à l’eau froide",
+   "en": "Hand wash cold",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l1.8 10h13.4l1.8-10\"/><path d=\"M3.5 8.5c1.4 1.3 2.8 1.3 4.2 0s2.8-1.3 4.3 0 2.8 1.3 4.2 0 2.8-1.3 4.3 0\"/><path d=\"M10 13.5v-2.2a.9.9 0 0 1 1.8 0V13m0-1.6a.9.9 0 0 1 1.8 0v1.8m0-1a.9.9 0 0 1 1.8.2v2.2c0 1.5-1.2 2.6-2.7 2.6h-.6c-1 0-1.8-.5-2.3-1.3l-1.2-2\"/></svg>"
+  },
+  {
+   "cle": "lav_couleurs",
+   "groupe": "lavage",
+   "fr": "Laver avec des couleurs semblables",
+   "en": "Wash with similar colours",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l1.8 10h13.4l1.8-10\"/><path d=\"M3.5 8.5c1.4 1.3 2.8 1.3 4.2 0s2.8-1.3 4.3 0 2.8 1.3 4.2 0 2.8-1.3 4.3 0\"/></svg>"
+  },
+  {
+   "cle": "lav_envers",
+   "groupe": "lavage",
+   "fr": "Laver à l’envers",
+   "en": "Wash inside out",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l1.8 10h13.4l1.8-10\"/><path d=\"M3.5 8.5c1.4 1.3 2.8 1.3 4.2 0s2.8-1.3 4.3 0 2.8 1.3 4.2 0 2.8-1.3 4.3 0\"/></svg>"
+  },
+  {
+   "cle": "lav_sac",
+   "groupe": "lavage",
+   "fr": "Laver dans un sac à lessive en filet",
+   "en": "Wash in a mesh laundry bag",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l1.8 10h13.4l1.8-10\"/><path d=\"M3.5 8.5c1.4 1.3 2.8 1.3 4.2 0s2.8-1.3 4.3 0 2.8 1.3 4.2 0 2.8-1.3 4.3 0\"/></svg>"
+  },
+  {
+   "cle": "lav_separe",
+   "groupe": "lavage",
+   "fr": "Laver séparément les premières fois",
+   "en": "Wash separately the first few times",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l1.8 10h13.4l1.8-10\"/><path d=\"M3.5 8.5c1.4 1.3 2.8 1.3 4.2 0s2.8-1.3 4.3 0 2.8 1.3 4.2 0 2.8-1.3 4.3 0\"/></svg>"
+  },
+  {
+   "cle": "pas_lavage",
+   "groupe": "lavage",
+   "fr": "Ne pas laver",
+   "en": "Do not wash",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l1.8 10h13.4l1.8-10\"/><path d=\"M3.5 8.5c1.4 1.3 2.8 1.3 4.2 0s2.8-1.3 4.3 0 2.8 1.3 4.2 0 2.8-1.3 4.3 0\"/><path d=\"M4 4l16 16M20 4L4 20\"/></svg>"
+  },
+  {
+   "cle": "pas_javel",
+   "groupe": "javel",
+   "fr": "Ne pas utiliser de javellisant",
+   "en": "Do not bleach",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4l9 15.5H3z\"/><path d=\"M4 4l16 16M20 4L4 20\"/></svg>"
+  },
+  {
+   "cle": "javel_sans_cl",
+   "groupe": "javel",
+   "fr": "Javellisant sans chlore seulement",
+   "en": "Non-chlorine bleach only",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 4l9 15.5H3z\"/><path d=\"M10 9l-3.5 8M14 9l-3.5 8\"/></svg>"
+  },
+  {
+   "cle": "sech_bas",
+   "groupe": "sechage",
+   "fr": "Sécher par culbutage à basse température",
+   "en": "Tumble dry low",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"1.5\"/><circle cx=\"12\" cy=\"12\" r=\"5.5\"/><circle cx=\"12\" cy=\"12\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/></svg>"
+  },
+  {
+   "cle": "pas_sech",
+   "groupe": "sechage",
+   "fr": "Ne pas sécher par culbutage",
+   "en": "Do not tumble dry",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"1.5\"/><circle cx=\"12\" cy=\"12\" r=\"5.5\"/><path d=\"M4 4l16 16M20 4L4 20\"/></svg>"
+  },
+  {
+   "cle": "sech_plat",
+   "groupe": "sechage",
+   "fr": "Sécher à plat",
+   "en": "Dry flat",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"1.5\"/><path d=\"M7 12h10\"/></svg>"
+  },
+  {
+   "cle": "sech_suspendu",
+   "groupe": "sechage",
+   "fr": "Suspendre pour sécher",
+   "en": "Line dry",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"1.5\"/><path d=\"M7 8c1.6 2.4 8.4 2.4 10 0M12 9.8V17\"/></svg>"
+  },
+  {
+   "cle": "sech_ombre",
+   "groupe": "sechage",
+   "fr": "Sécher à l’ombre",
+   "en": "Dry in the shade",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"1.5\"/><path d=\"M3.5 9l5.5-5.5M3.5 13L13 3.5\"/><path d=\"M12 9v7\"/></svg>"
+  },
+  {
+   "cle": "pas_tordre",
+   "groupe": "sechage",
+   "fr": "Ne pas tordre",
+   "en": "Do not wring",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"1.5\"/><circle cx=\"12\" cy=\"12\" r=\"5.5\"/></svg>"
+  },
+  {
+   "cle": "rep_bas",
+   "groupe": "repassage",
+   "fr": "Repasser à basse température au besoin",
+   "en": "Low iron if needed",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 17.5h16c0-4.5-2.6-8-7-8H8.5\"/><path d=\"M4 17.5c.4-3.5 2.4-6.5 5.5-8\"/><circle cx=\"12\" cy=\"14.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/></svg>"
+  },
+  {
+   "cle": "rep_moyen",
+   "groupe": "repassage",
+   "fr": "Repasser à température moyenne",
+   "en": "Iron on medium heat",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 17.5h16c0-4.5-2.6-8-7-8H8.5\"/><path d=\"M4 17.5c.4-3.5 2.4-6.5 5.5-8\"/><circle cx=\"10.3\" cy=\"14.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"13.7\" cy=\"14.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/></svg>"
+  },
+  {
+   "cle": "rep_envers",
+   "groupe": "repassage",
+   "fr": "Repasser à l’envers",
+   "en": "Iron inside out",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 17.5h16c0-4.5-2.6-8-7-8H8.5\"/><path d=\"M4 17.5c.4-3.5 2.4-6.5 5.5-8\"/></svg>"
+  },
+  {
+   "cle": "pas_rep_deco",
+   "groupe": "repassage",
+   "fr": "Ne pas repasser les imprimés ni les ornements",
+   "en": "Do not iron prints or embellishments",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 17.5h16c0-4.5-2.6-8-7-8H8.5\"/><path d=\"M4 17.5c.4-3.5 2.4-6.5 5.5-8\"/></svg>"
+  },
+  {
+   "cle": "vapeur",
+   "groupe": "repassage",
+   "fr": "Défroisser à la vapeur",
+   "en": "Steam to remove wrinkles",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 17.5h16c0-4.5-2.6-8-7-8H8.5\"/><path d=\"M4 17.5c.4-3.5 2.4-6.5 5.5-8\"/></svg>"
+  },
+  {
+   "cle": "pas_rep",
+   "groupe": "repassage",
+   "fr": "Ne pas repasser",
+   "en": "Do not iron",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 17.5h16c0-4.5-2.6-8-7-8H8.5\"/><path d=\"M4 17.5c.4-3.5 2.4-6.5 5.5-8\"/><path d=\"M4 4l16 16M20 4L4 20\"/></svg>"
+  },
+  {
+   "cle": "sec_ok",
+   "groupe": "sec",
+   "fr": "Nettoyage à sec permis",
+   "en": "Dry clean",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><text x=\"12\" y=\"15.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"700\" fill=\"currentColor\" stroke=\"none\" font-family=\"sans-serif\">P</text></svg>"
+  },
+  {
+   "cle": "sec_seul",
+   "groupe": "sec",
+   "fr": "Nettoyage à sec seulement",
+   "en": "Dry clean only",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><text x=\"12\" y=\"15.6\" text-anchor=\"middle\" font-size=\"10\" font-weight=\"700\" fill=\"currentColor\" stroke=\"none\" font-family=\"sans-serif\">P</text></svg>"
+  },
+  {
+   "cle": "pas_sec",
+   "groupe": "sec",
+   "fr": "Ne pas nettoyer à sec",
+   "en": "Do not dry clean",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M4 4l16 16M20 4L4 20\"/></svg>"
+  },
+  {
+   "cle": "pas_assoupl",
+   "groupe": "soin",
+   "fr": "Ne pas utiliser d’assouplissant",
+   "en": "Do not use fabric softener",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z\"/></svg>"
+  },
+  {
+   "cle": "detacher",
+   "groupe": "soin",
+   "fr": "Détacher localement au besoin",
+   "en": "Spot clean as needed",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z\"/></svg>"
+  },
+  {
+   "cle": "ranger_plie",
+   "groupe": "soin",
+   "fr": "Ranger plié pour garder la forme",
+   "en": "Store folded to keep its shape",
+   "ico": "<svg class=\"sz-ent-ico\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z\"/></svg>"
+  }
+ ],
+ "ENTRETIEN_GROUPES": [
+  {
+   "cle": "lavage",
+   "fr": "Lavage",
+   "en": "Washing"
+  },
+  {
+   "cle": "javel",
+   "fr": "Javellisant",
+   "en": "Bleach"
+  },
+  {
+   "cle": "sechage",
+   "fr": "Séchage",
+   "en": "Drying"
+  },
+  {
+   "cle": "repassage",
+   "fr": "Repassage",
+   "en": "Ironing"
+  },
+  {
+   "cle": "sec",
+   "fr": "Nettoyage à sec",
+   "en": "Dry cleaning"
+  },
+  {
+   "cle": "soin",
+   "fr": "Bons gestes",
+   "en": "Good habits"
+  }
+ ],
+ "ENTRETIEN_MODELES": [
+  {
+   "cle": "machine",
+   "fr": "Lavage à la machine",
+   "en": "Machine wash",
+   "codes": [
+    "lav_froid",
+    "lav_couleurs",
+    "pas_javel",
+    "sech_bas",
+    "sech_suspendu",
+    "rep_bas"
+   ]
+  },
+  {
+   "cle": "main",
+   "fr": "Lavage à la main",
+   "en": "Hand wash",
+   "codes": [
+    "lav_main",
+    "lav_couleurs",
+    "pas_javel",
+    "sech_plat",
+    "rep_bas"
+   ]
+  },
+  {
+   "cle": "aucun",
+   "fr": "Ne se lave pas (cuir, accessoires)",
+   "en": "Not washable (leather, accessories)",
+   "codes": [
+    "pas_lavage",
+    "pas_javel",
+    "pas_sech",
+    "pas_sec",
+    "detacher"
+   ]
+  }
+ ],
+ "MOTS_FIBRES": [
+  {
+   "cle": "coton",
+   "mots": [
+    "coton",
+    "cotons",
+    "cotton"
+   ]
+  },
+  {
+   "cle": "lin",
+   "mots": [
+    "lin",
+    "lins",
+    "linen"
+   ]
+  },
+  {
+   "cle": "laine",
+   "mots": [
+    "laine",
+    "laines",
+    "wool",
+    "woolen",
+    "woollen",
+    "mérinos",
+    "merino",
+    "lambswool"
+   ]
+  },
+  {
+   "cle": "cachemire",
+   "mots": [
+    "cachemire",
+    "cashmere"
+   ]
+  },
+  {
+   "cle": "alpaga",
+   "mots": [
+    "alpaga",
+    "alpaca"
+   ]
+  },
+  {
+   "cle": "mohair",
+   "mots": [
+    "mohair"
+   ]
+  },
+  {
+   "cle": "angora",
+   "mots": [
+    "angora"
+   ]
+  },
+  {
+   "cle": "soie",
+   "mots": [
+    "soie",
+    "soies",
+    "silk"
+   ]
+  },
+  {
+   "cle": "viscose",
+   "mots": [
+    "viscose",
+    "rayonne"
+   ]
+  },
+  {
+   "cle": "modal",
+   "mots": [
+    "modal"
+   ]
+  },
+  {
+   "cle": "lyocell",
+   "mots": [
+    "lyocell",
+    "tencel"
+   ]
+  },
+  {
+   "cle": "acetate",
+   "mots": [
+    "acétate",
+    "acetate"
+   ]
+  },
+  {
+   "cle": "polyester",
+   "mots": [
+    "polyester",
+    "polyesters",
+    "poly"
+   ]
+  },
+  {
+   "cle": "nylon",
+   "mots": [
+    "nylon",
+    "polyamide"
+   ]
+  },
+  {
+   "cle": "acrylique",
+   "mots": [
+    "acrylique",
+    "acrylic"
+   ]
+  },
+  {
+   "cle": "elasthanne",
+   "mots": [
+    "élasthanne",
+    "elasthanne",
+    "élastane",
+    "elastane",
+    "spandex",
+    "lycra"
+   ]
+  },
+  {
+   "cle": "bambou",
+   "mots": [
+    "bambou",
+    "bamboo"
+   ]
+  },
+  {
+   "cle": "chanvre",
+   "mots": [
+    "chanvre",
+    "hemp"
+   ]
+  },
+  {
+   "cle": "ramie",
+   "mots": [
+    "ramie"
+   ]
+  },
+  {
+   "cle": "jute",
+   "mots": [
+    "jute"
+   ]
+  },
+  {
+   "cle": "metallique",
+   "mots": [
+    "lurex"
+   ]
+  },
+  {
+   "cle": "fibre",
+   "mots": [
+    "fibre naturelle",
+    "fibres naturelles",
+    "fibre synthétique",
+    "fibres synthétiques",
+    "natural fibre",
+    "natural fiber",
+    "natural fibres",
+    "natural fibers"
+   ]
+  }
+ ]
 }

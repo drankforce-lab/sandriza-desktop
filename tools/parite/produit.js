@@ -24,6 +24,13 @@ const BASE = { elg_products: [P1, P2, P3], elg_inv_cats: CATS, elg_return_reques
   elg_model_photos: [{ id: 'm1', name: 'Sophia', image: 'https://img/m1.jpg' }, { id: 'm2' }], elg_fal_key: 'fal-xxx' };
 
 module.exports = [
+  // produit:contexte
+  { nom: 'contexte complet (couleurs perso, entrepôts, fournisseurs triés, catégories à modes)', op: 'produit:contexte', session: SESSION, staff: STAFF,
+    base: { elg_inv_meta: { customColors: { 'cassis': '#5b1a3a', rouge: '#ff0000' }, colorCodes: { cassis: 'CS' }, labels: [{ key: 'ete', label: 'Été' }, { key: 'x' }], lowStockDefault: '4', sizes: ['S', 2] },
+      elg_warehouses: [{ id: 'w1', code: 'MTL', reference: 'Casier 1' }, { id: 'w2' }], elg_suppliers: [{ id: 'f2', name: 'Zara' }, { id: 'f1', name: 'Électro' }, { id: 'f3', name: 'Off', active: false }],
+      elg_inv_cats: [{ catKey: 'robes', code: 'ROB', photoMode: 'standard', aiColorGen: false }, { catKey: 'hauts', code: 'HAU' }, { code: 'SANS' }], elg_size_guides: [{ id: 'g1', name: 'Robes' }, { id: 'g2' }] }, serveur: [] },
+  { nom: 'contexte d’un magasin vide (défauts posés)', op: 'produit:contexte', session: SESSION, staff: STAFF, droits: ['inventory', 'inventory:add'], base: {}, observer: ['elg_inv_cats'], serveur: [] },
+  { nom: 'contexte sans droit', op: 'produit:contexte', session: SESSION, staff: STAFF, droits: ['orders'], base: {}, serveur: [] },
   // produit:changements / historique — les valeurs rendues lisibles (catégorie, oui/non, prix, étiquette, genre, guide des tailles)
   { nom: 'journal récent, valeurs traduites', op: 'produit:changements', args: ['prod_001'], session: SESSION, staff: STAFF,
     base: { elg_inv_meta: { labels: [{ key: 'ete2026', label: 'Été 2026' }], genres: [{ key: 'femme', label: 'Femme' }] }, elg_size_guides: [{ id: 'sg_0003', name: 'Guide robes' }, { id: 'sg_x', nameEN: 'Tops' }] },

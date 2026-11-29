@@ -43,6 +43,19 @@ function expression(src, nom, bac) {
   }
   return vm.runInNewContext('(' + src.slice(j, e) + ')', Object.assign({ Set }, bac || {}));
 }
+// Une fonction de premier niveau `function NOM(…) { … }`, rendue exécutable (elle doit être PURE : aucune donnée du site).
+function fonction(src, nom) {
+  const i = src.indexOf('function ' + nom + '(');
+  if (i < 0) throw new Error(nom + ' introuvable');
+  let j = src.indexOf('{', i), d = 0, e = j, chaine = null;
+  for (; e < src.length; e++) {
+    const c = src[e];
+    if (chaine) { if (c === '\\') { e++; continue; } if (c === chaine) chaine = null; continue; }
+    if (c === "'" || c === '"' || c === '`') { chaine = c; continue; }
+    if (c === '{') d++; else if (c === '}') { d--; if (!d) break; }
+  }
+  return vm.runInNewContext('(' + src.slice(i, e + 1) + ')', { Array });
+}
 const src = fs.readFileSync(DATA, 'utf8');
 const PONT = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'pont.js'), 'utf8');
 const SERVER_OWNED = expression(src, '_SERVER_OWNED');
@@ -56,6 +69,17 @@ const cles = { CFG_MAP: objet(src, '_CFG_MAP'), LOGO_RENOMMES: objet(src, '_LOGO
   INV_META_DEFAUTS: expression(src, '_INV_META_DEFAULTS')(),
   // admin.js : les libellés des catégories (journal des modifications)
   CAT_LABELS: objet(fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'admin.js'), 'utf8'), 'CAT_LABELS') };
+// shop.js / fibres.js : les tables FIXES de la fiche produit (couleurs, consignes d'entretien et leurs pictogrammes, mots de fibres).
+{
+  const SHOP = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'shop.js'), 'utf8');
+  const FIBRES = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'fibres.js'), 'utf8');
+  const ico = fonction(SHOP, 'szEntretienIco');
+  cles.COLOR_MAP = objet(SHOP, '_COLOR_MAP');
+  cles.ENTRETIEN = expression(SHOP, 'SZ_ENTRETIEN').map((c) => ({ cle: c.k, groupe: c.g, fr: c.fr, en: c.en, ico: ico(c) }));
+  cles.ENTRETIEN_GROUPES = expression(SHOP, 'SZ_ENTRETIEN_GROUPES').map(([cle, fr, en]) => ({ cle, fr, en }));
+  cles.ENTRETIEN_MODELES = expression(SHOP, 'SZ_ENTRETIEN_MODELES').map((m) => ({ cle: m.cle, fr: m.fr, en: m.en, codes: m.codes.slice() }));
+  cles.MOTS_FIBRES = expression(FIBRES, 'MOTS_FIBRES').map(([cle, mots]) => ({ cle, mots: mots.slice() }));
+}
 const texte = JSON.stringify(cles, null, 1) + '\n';
 if (process.argv.includes('--verifier')) {
   const actuel = fs.existsSync(SORTIE) ? fs.readFileSync(SORTIE, 'utf8') : '';

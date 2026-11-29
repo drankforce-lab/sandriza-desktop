@@ -90,4 +90,25 @@ const invMeta = (mg) => {
 // DB.getSizeGuides
 const guidesTailles = (mg) => { try { return JSON.parse(mg.get('elg_size_guides') || '[]'); } catch (e) { return []; } };
 
-module.exports = { liste, stockPropre, produits, produit, categoriesInventaire, prochainSku, politiqueRetours, INV_DEFAUTS, invMeta, guidesTailles };
+// DB.getWarehouses / getSuppliers / lowStockDefault (+ _num)
+const entrepots = (mg) => { try { return JSON.parse(mg.get('elg_warehouses')) || []; } catch (e) { return []; } };
+const fournisseurs = (mg) => { try { return JSON.parse(mg.get('elg_suppliers')) || []; } catch (e) { return []; } };
+const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+const seuilStockDefaut = (mg) => { const n = num(invMeta(mg).lowStockDefault); return (n !== null && n >= 0) ? n : 10; };
+// shop.js getColorNames / colorNameToHex (_COLOR_MAP tiré du site dans cles.json)
+const nomsCouleurs = (mg) => {
+  const builtin = Object.keys(CLES.COLOR_MAP);
+  const custom = Object.keys(invMeta(mg).customColors || {});
+  return custom.length ? [...new Set([...builtin, ...custom])] : builtin;
+};
+const couleurHex = (mg, nom) => {
+  if (!nom) return '#CCC';
+  const key = nom.toLowerCase();
+  if (CLES.COLOR_MAP[key]) return CLES.COLOR_MAP[key];
+  const cc = invMeta(mg).customColors || {};
+  if (cc[key]) return cc[key];
+  return '#CCC';
+};
+
+module.exports = { liste, stockPropre, produits, produit, categoriesInventaire, prochainSku, politiqueRetours, INV_DEFAUTS, invMeta, guidesTailles,
+  entrepots, fournisseurs, seuilStockDefaut, nomsCouleurs, couleurHex };

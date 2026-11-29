@@ -115,6 +115,47 @@ const vidDroit = async (ctx) => (!(await ctx.session()) ? non('session')
   : (!(await ctx.droit('products:edit')) && !(await ctx.droit('inventory:edit')) && !(await ctx.droit('inventory:add'))) ? non('droit') : null);
 
 module.exports = {
+  // pont.js produitContexte : tout ce que la fiche affiche avant la saisie (listes, couleurs, entretien, fibres, droits).
+  'produit:contexte': async (ctx) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await droitProduits(ctx))) return non('droit');
+    const mg = ctx.magasin;
+    let meta = { sizes: [], genres: [], ageGroups: [], styles: [], customColors: {}, colorCodes: {}, labels: [] };
+    try { meta = D.invMeta(mg) || meta; } catch (e) {}
+    const cats = CLES.CAT_LABELS;
+    let couleurs = [];
+    try { couleurs = (D.nomsCouleurs(mg) || []).map((nom) => ({ nom, libelle: nom, hex: D.couleurHex(mg, nom) || '', code: (meta.colorCodes || {})[nom] || '' })); } catch (e) { couleurs = []; }
+    let entrepots = [], guides = [], fournisseurs = [], etiquettes = [];
+    try { entrepots = (D.entrepots(mg) || []).map((w) => ({ id: w.id, nom: [w.code, w.reference].filter(Boolean).join(' — ') || w.id })); } catch (e) {}
+    let modesPhoto = {};
+    try { (D.categoriesInventaire(mg) || []).forEach((c) => { if (c && c.catKey) modesPhoto[c.catKey] = (c.photoMode === 'standard') ? 'standard' : 'angles'; }); } catch (e) { modesPhoto = {}; }
+    let couleursAuto = {};
+    try { (D.categoriesInventaire(mg) || []).forEach((c) => { if (c && c.catKey) couleursAuto[c.catKey] = (c.aiColorGen !== false); }); } catch (e) { couleursAuto = {}; }
+    try { guides = (D.guidesTailles(mg) || []).map((g) => ({ id: g.id, nom: g.name || g.id })); } catch (e) {}
+    try {
+      fournisseurs = (D.fournisseurs(mg) || []).filter((f) => f && f.active !== false).map((f) => ({ id: f.id, nom: f.name }))
+        .sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'));
+    } catch (e) {}
+    try { etiquettes = (meta.labels || []).map((l) => ({ cle: 'lbl:' + l.key, libelle: l.label || l.key })); } catch (e) {}
+    return {
+      ok: true,
+      categories: Object.entries(cats).map(([cle, libelle]) => ({ cle, libelle })),
+      tailles: (meta.sizes || []).map(String),
+      couleurs, guides, entrepots, fournisseurs, etiquettes, modesPhoto, couleursAuto,
+      vuesAngles: ['devant', 'derriere', 'coteG', 'coteD', 'autres'],
+      genres: (meta.genres || []).map((g) => ({ cle: g.key, libelle: g.label })),
+      groupesAge: (meta.ageGroups || []).map((g) => ({ cle: g.key, libelle: g.label })),
+      styles: (meta.styles || []).map((g) => ({ cle: g.key, libelle: g.label })),
+      seuilDefaut: (() => { try { return D.seuilStockDefaut(mg); } catch (e) { return 3; } })(),
+      entretien: CLES.ENTRETIEN.map((c) => Object.assign({}, c)),
+      entretienGroupes: CLES.ENTRETIEN_GROUPES.map((g) => Object.assign({}, g)),
+      entretienModeles: CLES.ENTRETIEN_MODELES.map((m) => ({ cle: m.cle, fr: m.fr, en: m.en, codes: m.codes.slice() })),
+      motsFibres: CLES.MOTS_FIBRES.map((f) => ({ cle: f.cle, mots: f.mots.slice() })),
+      peutAjouter: (await ctx.droit('products:add')) || (await ctx.droit('inventory:add')),
+      peutModifier: (await ctx.droit('products:edit')) || (await ctx.droit('inventory:edit')),
+    };
+  },
+
   // pont.js produitChangements / produitHistorique
   'produit:changements': (ctx, id) => journalProduit(ctx, id, 'recent'),
   'produit:historique': (ctx, id) => journalProduit(ctx, id, 'tout'),
