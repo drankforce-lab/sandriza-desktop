@@ -5272,7 +5272,15 @@ async function executerOpSite(nom, args, emetteur) {
   }
 }
 const ATTENDRE_LE_SITE = new Set(['encan:vendre']);
+/* (2026-11-29) LES OPÉRATIONS EN VOL : le rechargement du site (voir « LE SITE A CHANGÉ ») n'a lieu que si aucune n'attend
+   une réponse — recharger au milieu d'une génération ou d'un enregistrement perdrait son résultat. */
+let _opsSiteEnVol = 0;
 async function executerOpSite0(nom, args, emetteur) {
+  _opsSiteEnVol++;
+  try { return await _executerOpSite0Corps(nom, args, emetteur); }
+  finally { _opsSiteEnVol = Math.max(0, _opsSiteEnVol - 1); }
+}
+async function _executerOpSite0Corps(nom, args, emetteur) {
   if (!OPS_PONT.has(nom)) return { ok: false, motif: 'operation_inconnue' };
   const wc = siteWC();
   if (!wc) return { ok: false, motif: 'pont_indisponible' };
@@ -7362,9 +7370,69 @@ const poserCadreNatif = () => {
   }
 };
 
+/* ══ LE SITE A CHANGÉ : RECHARGER, SANS RIEN CASSER (2026-11-29, sa demande : « fais que l'application se recharge quand
+   le site change ») ══════════════════════════════════════════════════════════════════════════════════════════════
+   Le CONSTAT : l'application charge le site UNE fois, à l'ouverture, et le garde. Un correctif poussé dans la journée
+   restait donc INACTIF jusqu'au prochain redémarrage — il a relancé trois fois une génération payante (le pantalon
+   caramel) sur l'ancien code, en croyant essayer le nouveau.
+   CE QUI EST FAIT :
+     · la SIGNATURE du site = la liste triée des `assets/(js|css)/…?v=…` de sa page d'accueil (chaque fichier modifié
+       change son ?v= : verifier.ps1 l'exige). Lue une fois le site chargé, puis toutes les 3 minutes ;
+     · elle a changé → un rechargement est EN ATTENTE, et n'a lieu que quand TOUT est calme : aucune opération en vol
+       (génération, enregistrement, paiement), aucune fenêtre avec une saisie non enregistrée (fenSale), le site bien
+       ouvert sur l'administration, et personne au clavier depuis 90 s (ou 20 minutes d'attente, la fenêtre principale
+       n'ayant pas le focus). Sinon on réessaie toutes les 30 s ;
+     · le rechargement ignore le cache ; la nouvelle signature est relue après.
+   ⚠ La signature vient TOUJOURS du serveur (jamais du DOM, où un script ajouté en cours de route la rendrait différente
+     pour toujours, et l'on rechargerait en boucle). */
+let _sigSite = null, _sigSiteAttente = 0, _sigSiteMinuteur = null;
+const _signatureSite = (html) => (String(html || '').match(/assets\/(?:js|css)\/[\w.\-\/]+\?v=[\w.\-]+/g) || []).sort().join('|');
+const _surAdmin = (wc) => { try { const h = new URL(wc.getURL()).hostname; return h === new URL(appUrl()).hostname; } catch (e) { return false; } };
+const _lireSignatureSite = async () => {
+  try {
+    const wc = siteWC(); if (!wc) return null;
+    const r = await wc.session.fetch(appUrl(), { cache: 'no-store' });
+    if (!r.ok) return null;
+    const sig = _signatureSite(await r.text());
+    return sig || null;
+  } catch (e) { return null; }
+};
+const _siteCalme = () => {
+  const wc = siteWC();
+  if (!wc || wc.isLoading() || !_surAdmin(wc)) return false;
+  if (_opsSiteEnVol > 0 || fenSale.size > 0) return false;
+  let repos = 0; try { repos = require('electron').powerMonitor.getSystemIdleTime(); } catch (e) {}
+  if (repos >= 90) return true;
+  const focus = mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused();
+  return _sigSiteAttente && Date.now() - _sigSiteAttente > 20 * 60000 && !focus;
+};
+const _surveillerSite = () => {
+  if (_sigSiteMinuteur) return;
+  const tour = async () => {
+    try {
+      const wc = siteWC();
+      if (wc && _surAdmin(wc) && !wc.isLoading()) {
+        if (!_sigSite) _sigSite = await _lireSignatureSite();
+        else if (!_sigSiteAttente) {
+          const sig = await _lireSignatureSite();
+          if (sig && sig !== _sigSite) { _sigSiteAttente = Date.now(); console.log('[site] nouvelle version publiée — rechargement dès que tout est calme'); }
+        }
+        if (_sigSiteAttente && _siteCalme()) {
+          console.log('[site] rechargement (nouvelle version du site)');
+          _sigSite = null; _sigSiteAttente = 0;
+          wc.reloadIgnoringCache();
+        }
+      }
+    } catch (e) {}
+    _sigSiteMinuteur = setTimeout(tour, _sigSiteAttente ? 30000 : 180000);
+  };
+  _sigSiteMinuteur = setTimeout(tour, 30000);
+};
+
 // Ouvre (enfin) l'administration. Seul endroit qui charge APP_URL après le
 // lancement : si la porte ne l'appelle pas, l'admin ne s'ouvre pas.
 const ouvrirAdmin = () => {
+  _surveillerSite();
   if (!mainWindow || mainWindow.isDestroyed()) return;
   /* UN DERNIER MOT AVANT DE CEDER LA PLACE, ET IL DIT LA VERITE (A5, 2026-09-04).
      Le constat de la charte : << l application recharge tout le site a chaque
