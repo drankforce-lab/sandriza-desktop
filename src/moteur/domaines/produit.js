@@ -88,7 +88,97 @@ const vidEcrire = (ctx, v) => { try { ECR.ecrireCle(ctx, VID_LS, JSON.stringify(
 const vidDroit = async (ctx) => (!(await ctx.session()) ? non('session')
   : (!(await ctx.droit('products:edit')) && !(await ctx.droit('inventory:edit')) && !(await ctx.droit('inventory:add'))) ? non('droit') : null);
 
+/* ══ LA VIDÉO PRODUIT PAR L'IA (pont.js : VIDEO_*, _vidFal, _vidMaj, _vidSonder, _vidArmer) ══
+   Le suivi tourne dans le moteur (une minuterie par application) : la vidéo est payée à la soumission, fermer la fiche
+   ne doit pas la perdre. Une seule ronde à la fois ; chaque mise à jour relit la liste et ne touche que SON produit. */
+const VIDEO_MODELE = 'fal-ai/kling-video/v3/standard/image-to-video';
+const VIDEO_CONSIGNE = 'Professional fashion e-commerce product video. Keep the garment EXACTLY as in the photo: same colours, print,'
+  + ' fabric, texture, cut and details. Gentle, natural motion only: the fabric sways softly as if in a light breeze, with a slow,'
+  + ' smooth camera push-in. If a person wears the garment, she moves subtly and naturally (a small turn, a relaxed pose). Keep the'
+  + ' same background and lighting. No text, no logo, no watermark, no extra garments or accessories.';
+const VIDEO_NEGATIF = 'blur, distort, low quality, colour change, different garment, extra clothing, text, watermark, logo, deformed hands';
+const vidFal = async (ctx, corps) => {
+  try {
+    const r = await ctx.post('fal-proxy.php', Object.assign({ modele: VIDEO_MODELE }, corps));
+    return r.json || { ok: false, error: 'HTTP ' + r.status };
+  } catch (e) { return { ok: false, motif: 'injoignable', error: String((e && e.message) || e) }; }
+};
+const vidMaj = (ctx, pid, fn) => { const v = vidLire(ctx.magasin); if (!v[pid]) return; fn(v[pid]); vidEcrire(ctx, v); };
+const VID = { minuterie: null, enCours: false, ctx: null };
+async function vidSonder() {
+  const ctx = VID.ctx;
+  if (VID.enCours || !ctx) return;
+  VID.enCours = true;
+  try {
+    const v0 = vidLire(ctx.magasin); let actives = 0;
+    for (const pid of Object.keys(v0)) {
+      const t = v0[pid]; if (!t || t.etat !== 'en_cours') continue;
+      actives++;
+      if (!t.etatUrl) {
+        if (ctx.maintenant() - (t.depuis || 0) > 3 * 60000) vidMaj(ctx, pid, (x) => { x.etat = 'echec'; x.erreur = 'lancement interrompu (rien de facturé si fal.ai ne l’a pas reçu)'; });
+        continue;
+      }
+      const e = await vidFal(ctx, { file: 'etat', url: t.etatUrl });
+      if (!e.ok) continue;
+      const st = String(e.etat || '').toUpperCase();
+      if (st === 'FAILED' || st === 'ERROR') { vidMaj(ctx, pid, (x) => { x.etat = 'echec'; x.erreur = 'fal.ai a échoué (rien n’est facturé)'; }); continue; }
+      if (st !== 'COMPLETED') {
+        if (ctx.maintenant() - (t.depuis || 0) > 30 * 60000) vidMaj(ctx, pid, (x) => { x.etat = 'echec'; x.erreur = 'délai dépassé chez fal.ai'; });
+        else vidMaj(ctx, pid, (x) => { x.position = e.position; });
+        continue;
+      }
+      const r = await vidFal(ctx, { file: 'video', url: t.resultatUrl, produit: pid });
+      if (r.ok && r.url) { vidMaj(ctx, pid, (x) => { x.etat = 'prete'; x.url = r.url; x.octets = r.octets || 0; x.fini = ctx.maintenant(); }); continue; }
+      if (r.motif === 'video_absente') continue;
+      vidMaj(ctx, pid, (x) => {
+        x.essaisRap = (x.essaisRap || 0) + 1;
+        if (x.essaisRap >= 10) { x.etat = 'echec'; x.erreur = String(r.error || r.motif || 'échec') + ' — la vidéo est payée : réessayez plus tard (Réessayer le rapatriement).'; x.rapatriable = true; }
+      });
+    }
+    if (!actives && VID.minuterie) { clearInterval(VID.minuterie); VID.minuterie = null; }
+  } finally { VID.enCours = false; }
+}
+const vidArmer = (ctx) => {
+  VID.ctx = ctx;
+  if (!VID.minuterie) { VID.minuterie = setInterval(() => { vidSonder().catch(() => {}); }, 8000); if (VID.minuterie.unref) VID.minuterie.unref(); }
+};
+
 module.exports = {
+  /* pont.js produitVideoLancer : produit, image (https ou data:), prix AFFICHÉ, forcer. Réservé AVANT l'envoi. */
+  'produit:videoLancer': async (ctx, produit, image, prix, forcer) => {
+    const g = await vidDroit(ctx); if (g) return g;
+    const pid = String(produit || ''); if (!pid) return non('produit');
+    const img = String(image || '');
+    if (!(/^https:\/\//i.test(img) || /^data:image\//i.test(img))) return non('photo_absente');
+    const v = vidLire(ctx.magasin);
+    if (v[pid] && v[pid].etat === 'en_cours') return non('deja_en_cours');
+    v[pid] = { etat: 'en_cours', depuis: ctx.maintenant(), cout: VIDEO_PRIX };
+    vidEcrire(ctx, v);
+    const j = await vidFal(ctx, Object.assign({ geste: 'video_produit', produit: pid, forcer: !!forcer },
+      (prix != null && isFinite(Number(prix))) ? { prixAnnonce: Number(prix) } : {},
+      { entree: { start_image_url: img, prompt: VIDEO_CONSIGNE, negative_prompt: VIDEO_NEGATIF } }));
+    if (j.ok && j.etat_url && j.resultat_url) {
+      const v2 = vidLire(ctx.magasin);
+      v2[pid] = { etat: 'en_cours', id: String(j.id || ''), etatUrl: j.etat_url, resultatUrl: j.resultat_url, depuis: ctx.maintenant(), cout: VIDEO_PRIX };
+      vidEcrire(ctx, v2); vidArmer(ctx);
+      return { ok: true, etat: 'en_cours' };
+    }
+    { const v3 = vidLire(ctx.magasin); if (v3[pid] && !v3[pid].etatUrl) { delete v3[pid]; vidEcrire(ctx, v3); } }
+    if (j.avertir) return { ok: false, motif: 'avertir', deja: j.deja || 0, dejaCout: j.deja_cout || 0 };
+    if (j.limite) return { ok: false, motif: 'limite' };
+    if (j.motif === 'prix_change') return { ok: false, motif: 'prix_change', prixReel: j.prixReel, prixAnnonce: j.prixAnnonce };
+    return { ok: false, motif: String(j.motif || 'fal'), detail: String(j.error || '').slice(0, 200) };
+  },
+  // pont.js produitVideoReessayer : réessayer le rapatriement d'une vidéo PAYÉE.
+  'produit:videoReessayer': async (ctx, produit) => {
+    const g = await vidDroit(ctx); if (g) return g;
+    const pid = String(produit || '');
+    let ok = false;
+    vidMaj(ctx, pid, (x) => { if (x.etat === 'echec' && x.rapatriable && x.resultatUrl) { x.etat = 'en_cours'; x.essaisRap = 0; x.erreur = ''; x.depuis = ctx.maintenant(); ok = true; } });
+    if (!ok) return non('echec');
+    vidArmer(ctx);
+    return { ok: true, etat: 'en_cours' };
+  },
   // pont.js produitContexte : tout ce que la fiche affiche avant la saisie (listes, couleurs, entretien, fibres, droits).
   'produit:contexte': async (ctx) => {
     if (!(await ctx.session())) return non('session');

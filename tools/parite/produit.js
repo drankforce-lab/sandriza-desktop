@@ -62,6 +62,35 @@ module.exports = [
   { nom: 'écrire rien', op: 'produit:brouillonEcrire', args: ['texte'], session: SESSION, staff: STAFF, base: {}, observer: ['elg_pf_draft'], serveur: [] },
   { nom: 'jeter', op: 'produit:brouillonJeter', session: Object.assign({ id: 's1' }, SESSION), staff: STAFF, base: { elg_pf_draft: { 'app:s1': { ts: 4 }, 'app:s2': { ts: 5 } } }, serveur: [] },
   { nom: 'jeter sans brouillon', op: 'produit:brouillonJeter', session: SESSION, staff: STAFF, base: {}, observer: ['elg_pf_draft'], serveur: [] },
+  // produit:videoLancer / videoReessayer (et le suivi de fond : une ronde à 8 s, d'où les attentes de 9 s)
+  ...(() => {
+    const H = 4102444800000, IMG = 'https://photos.sandriza.com/products/2026/face.webp';
+    const F = (json, si, status) => ({ fichier: 'fal-proxy.php', json, si, status });
+    const LANCE = F({ ok: true, id: 'req1', etat_url: 'https://queue.fal.run/e1', resultat_url: 'https://queue.fal.run/r1' }, { geste: 'video_produit' });
+    const V = (nom, args, serveur, extra) => Object.assign({ nom, op: 'produit:videoLancer', args, session: SESSION, staff: STAFF, droits: true, horloge: H,
+      base: {}, observer: ['elg_videos_ia'], serveur }, extra || {});
+    return [
+      V('sans session', ['p1', IMG, 0.42], [], { session: null, staff: null }),
+      V('sans droit', ['p1', IMG, 0.42], [], { droits: false }),
+      V('sans produit', ['', IMG, 0.42], []),
+      V('photo absente', ['p1', 'http://x/a.jpg', 0.42], []),
+      V('déjà en cours', ['p1', IMG, 0.42], [], { base: { elg_videos_ia: { p1: { etat: 'en_cours', depuis: H } } } }),
+      V('avertissement (déjà 2 vidéos)', ['p1', IMG, 0.42], [F({ ok: false, avertir: true, deja: 2, deja_cout: 0.84 })]),
+      V('limite atteinte', ['p1', IMG, '0.42', true], [F({ ok: false, limite: true })]),
+      V('prix changé', ['p1', IMG, 0.42], [F({ ok: false, motif: 'prix_change', prixReel: 0.5, prixAnnonce: 0.42 })]),
+      V('relais illisible', ['p1', IMG, null], [F(null, undefined, 502)]),
+      V('refus du relais', ['p1', IMG, 'abc'], [F({ ok: false, motif: 'quota', error: 'x'.repeat(300) })]),
+      V('lancée, puis prête et rapatriée', ['p1', IMG, 0.42],
+        [LANCE, F({ ok: true, etat: 'COMPLETED' }, { file: 'etat' }), F({ ok: true, url: 'https://photos.sandriza.com/videos/p1/v.mp4', octets: 1234 }, { file: 'video' })], { attente: 9000 }),
+      V('lancée, encore en file', ['p1', IMG, 0.42], [LANCE, F({ ok: true, etat: 'IN_QUEUE', position: 3 }, { file: 'etat' })], { attente: 9000 }),
+      V('lancée, échouée chez fal.ai', ['p1', IMG, 0.42], [LANCE, F({ ok: true, etat: 'FAILED' }, { file: 'etat' })], { attente: 9000 }),
+      V('lancée, rapatriement raté', ['p1', IMG, 0.42], [LANCE, F({ ok: true, etat: 'COMPLETED' }, { file: 'etat' }), F({ ok: false, motif: 'r2', error: 'quota' }, { file: 'video' })], { attente: 9000 }),
+      V('réessayer : sans droit', ['p1'], [], { op: 'produit:videoReessayer', droits: false }),
+      V('réessayer : rien à rapatrier', ['p1'], [], { op: 'produit:videoReessayer', base: { elg_videos_ia: { p1: { etat: 'echec', rapatriable: false } } } }),
+      V('réessayer : relancé puis prêt', ['p1'], [F({ ok: true, etat: 'COMPLETED' }, { file: 'etat' }), F({ ok: true, url: 'https://photos.sandriza.com/videos/p1/w.mp4' }, { file: 'video' })],
+        { op: 'produit:videoReessayer', attente: 9000, base: { elg_videos_ia: { p1: { etat: 'echec', rapatriable: true, etatUrl: 'https://queue.fal.run/e1', resultatUrl: 'https://queue.fal.run/r1', essaisRap: 10, erreur: 'x', depuis: 1 } } } }),
+    ];
+  })(),
   // produit:videoEtat / videoOublier
   { nom: 'aucune vidéo', op: 'produit:videoEtat', args: ['p1'], session: SESSION, staff: STAFF, base: {}, serveur: [] },
   { nom: 'vidéo prête', op: 'produit:videoEtat', args: ['p1'], session: SESSION, staff: STAFF,

@@ -52,8 +52,8 @@ const sansPreuve = choisis.length ? [] : MOTEUR.liste().filter((op) => !couverte
 const lireAdresse = (u) => { const m = String(u).match(/([a-z0-9_-]+\.php)(\?[^#]*)?/i) || []; let qa = null; try { qa = new URLSearchParams(m[2] || '').get('action'); } catch (e) {} return { fichier: m[1] || '', action: qa || undefined }; };
 function repondre(regles, fichier, corps, qa) {
   const act = corps.action != null ? corps.action : qa;
-  // `max` : une règle qui ne répond qu'un nombre de fois (ex. « numéro pris » une fois, puis accepté)
-  const r = (regles || []).find((x) => x.fichier === fichier && (x.op == null || x.op === corps.op) && (x.action == null || x.action === act) && (x.max == null || (x.__u || 0) < x.max));
+  // `si` : des champs du corps exigés (ex. fal-proxy { file: 'etat' }) ; `max` : une règle qui ne répond qu'un nombre de fois (ex. « numéro pris » une fois, puis accepté)
+  const r = (regles || []).find((x) => x.fichier === fichier && (x.op == null || x.op === corps.op) && (x.action == null || x.action === act) && (x.si == null || Object.keys(x.si).every((k) => corps[k] === x.si[k])) && (x.max == null || (x.__u || 0) < x.max));
   if (r) r.__u = (r.__u || 0) + 1;
   return r ? { status: r.status || 200, json: r.json } : { status: 500, json: { error: 'sans_regle' } };
 }
@@ -144,7 +144,7 @@ const STUB = `(function(){
     let qa = null; try { qa = new URLSearchParams(m[2] || '').get('action'); } catch (e) {}
     P.journal.push({ fichier: m[1], action: qa || undefined, corps });
     const act = corps.action != null ? corps.action : qa;
-    const r = (P.serveur || []).find((x) => x.fichier === m[1] && (x.op == null || x.op === corps.op) && (x.action == null || x.action === act) && (x.max == null || (x.__u || 0) < x.max));
+    const r = (P.serveur || []).find((x) => x.fichier === m[1] && (x.op == null || x.op === corps.op) && (x.action == null || x.action === act) && (x.si == null || Object.keys(x.si).every((k) => corps[k] === x.si[k])) && (x.max == null || (x.__u || 0) < x.max));
     if (r) r.__u = (r.__u || 0) + 1;
     const rep = r ? { status: r.status || 200, json: r.json } : { status: 500, json: { error: 'sans_regle' } };
     if (rep.status >= 500) P.pannes = (P.pannes || 0) + 1;
