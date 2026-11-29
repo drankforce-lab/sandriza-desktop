@@ -309,7 +309,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* L onglet courant. Il SURVIT a un rechargement de donnees : apres avoir
      enregistre ses questions, on reste sur les questions — se faire renvoyer
      ailleurs par sa propre reussite est desagreable. */
-  var ONGLET = 'pw';
+  var ONGLET = 'nom';
   // La cle en cours de renommage (son id), ou rien.
   var RENOMME = '';
 
@@ -399,6 +399,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       ? '<span class="pill bon">✓</span>'
       : '<span class="pill att">${T("À faire")}</span>';
     return '<div class="onglets" role="tablist">'
+      + '<button type="button" class="onglet' + (ONGLET === 'nom' ? ' on' : '') + '"'
+        + ' data-ong="nom" role="tab" aria-selected="' + (ONGLET === 'nom') + '">${T("Prénom et nom")}</button>'
       + '<button type="button" class="onglet' + (ONGLET === 'pw' ? ' on' : '') + '"'
         + ' data-ong="pw" role="tab" aria-selected="' + (ONGLET === 'pw') + '">${T("Mot de passe")}</button>'
       + '<button type="button" class="onglet' + (ONGLET === 'q' ? ' on' : '') + '"'
@@ -507,6 +509,28 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '</label>';
   }
 
+  /* ══ SON PRENOM ET SON NOM (2026-11-28, sa demande) ══════════════════════
+     << On doit pouvoir entrer notre prenom et nom dans chaque compte et pouvoir
+     le modifier dans le profil ; ce prenom doit servir pour le Bonjour de la
+     connexion. >> Deux champs etiquetes, requis, bornes (D.nomMax, le meme
+     plafond qu au serveur). C est le serveur qui juge : le coeur relit SA fiche
+     (getCurrentStaff), jamais un id recu de cette fenetre. */
+  function panneauNom(){
+    var mx = +D.nomMax || 60;
+    return '<div class="carte">'
+      + '<h3>${T("Prénom et nom")}</h3>'
+      + '<p class="intro">${T("Ils vous nomment dans l’administration, au journal et dans les avis. Le <b>prénom</b> sert aussi à vous accueillir à la connexion.")}</p>'
+      + '<div class="mince"><div class="cols2">'
+      + '<label class="champ"><span class="lbl">${T("Prénom")}</span>'
+        + '<input class="t" id="n-prenom" maxlength="' + mx + '" autocomplete="given-name" required aria-required="true" style="padding-right:.8rem" value="' + esc(D.prenom || '') + '"></label>'
+      + '<label class="champ"><span class="lbl">${T("Nom")}</span>'
+        + '<input class="t" id="n-nom" maxlength="' + mx + '" autocomplete="family-name" required aria-required="true" style="padding-right:.8rem" value="' + esc(D.nomFamille || '') + '"></label>'
+      + '</div>'
+      + '<div class="ferr" id="n-err" role="alert"></div>'
+      + '<div class="actions"><button class="prim" id="n-go">${T("Enregistrer mon nom")}</button></div>'
+      + '</div></div>';
+  }
+
   function panneauMotDePasse(){
     return '<div class="carte">'
       + '<h3>${T("Changer le mot de passe")}</h3>'
@@ -565,7 +589,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
        le geste a gauche, l etat du compte a droite. */
     corps.innerHTML = carteIdentite()
       + '<div class="grille"><div>' + barreOnglets()
-      + (ONGLET === 'q' ? panneauQuestions() : (ONGLET === 'cle' ? panneauCles() : panneauMotDePasse()))
+      + (ONGLET === 'nom' ? panneauNom() : (ONGLET === 'q' ? panneauQuestions() : (ONGLET === 'cle' ? panneauCles() : panneauMotDePasse())))
       + '</div>' + coteDroit() + '</div>';
 
     var ongs = corps.querySelectorAll('.onglet');
@@ -573,7 +597,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       ongs[i].onclick = function(){ ONGLET = this.getAttribute('data-ong'); dessiner(); };
     }
 
-    if (ONGLET === 'cle') {
+    if (ONGLET === 'nom') {
+      document.getElementById('n-go').onclick = enregistrerNom;
+      var nf = function(ev){ if (ev.key === 'Enter') enregistrerNom(); };
+      document.getElementById('n-prenom').onkeydown = nf; document.getElementById('n-nom').onkeydown = nf;
+    } else if (ONGLET === 'cle') {
       var kg = document.getElementById('k-go'); if (kg) kg.onclick = cleAjouter;
       var l = corps.querySelectorAll('[data-k-ren]');
       for (var a = 0; a < l.length; a++) l[a].onclick = function(){ RENOMME = this.getAttribute('data-k-ren'); dessiner();
@@ -643,6 +671,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     appeler('profil:motdepasse',[txv('p-cur'), txv('p-new'), txv('p-cnf')]).then(function(r){ OCCUPE=false;
       if (r&&r.ok){ ONGLET='pw'; dire('${T("Mot de passe modifié.")}', 'bon'); charger(); }
       else ferr('p-err', expliquer(r)); });
+  }
+  function enregistrerNom(){
+    if (OCCUPE) return;
+    var pr = txv('n-prenom').trim(), no = txv('n-nom').trim();
+    if (!pr) { ferr('n-err', '${T("Le prénom est obligatoire.")}'); return; }
+    if (!no) { ferr('n-err', '${T("Le nom est obligatoire.")}'); return; }
+    OCCUPE=true; ferr('n-err',''); dire('${T("Enregistrement…")}');
+    appeler('profil:nom',[pr, no]).then(function(r){ OCCUPE=false;
+      if (r&&r.ok){ if (r.nom) D=r; ONGLET='nom'; dessiner(); dire('${T("Prénom et nom enregistrés.")}', 'bon'); }
+      else ferr('n-err', expliquer(r)); });
   }
   function questions(){
     if (OCCUPE) return; OCCUPE=true; ferr('q-err',''); dire('${T("Enregistrement…")}');

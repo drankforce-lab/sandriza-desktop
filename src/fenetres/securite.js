@@ -935,8 +935,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (cle === 'qui') {
       vol = '<p class="aideOng">${T("Qui est cette personne. Le <b>nom d’utilisateur</b> lui sert à se connecter ; le courriel reçoit l’invitation et les avis de sécurité.")}</p>'
         + '<div class="cols2">'
-        + '<label class="champ"><span class="lbl">${T("Prénom")} <span class="req">*</span></span><input class="t" id="a-first" value="'+esc(A.first)+'"></label>'
-        + '<label class="champ"><span class="lbl">${T("Nom")} <span class="req">*</span></span><input class="t" id="a-last" value="'+esc(A.last)+'"></label>'
+        + '<label class="champ"><span class="lbl">${T("Prénom")} <span class="req">*</span></span><input class="t" id="a-first" maxlength="60" autocomplete="off" required aria-required="true" value="'+esc(A.first)+'"></label>'
+        + '<label class="champ"><span class="lbl">${T("Nom")} <span class="req">*</span></span><input class="t" id="a-last" maxlength="60" autocomplete="off" required aria-required="true" value="'+esc(A.last)+'"></label>'
         + '<label class="champ"><span class="lbl">${T("Nom d’utilisateur")} <span class="req">*</span></span><input class="t" id="a-username" value="'+esc(A.username)+'" placeholder="${T("ex : marie_b")}">'
         + '<span class="sub">${T("Minuscules, chiffres, tiret et soulignement.")}</span></label>'
         + '<label class="champ"><span class="lbl">${T("Courriel")} <span class="req">*</span></span>'
@@ -1184,8 +1184,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
 
     var volIdentite = '<p class="aideOng">${T("Qui est cette personne. Le <b>nom d’utilisateur</b> lui sert à se connecter ; le courriel reçoit l’invitation et les avis de sécurité.")}</p>'
       + '<div class="cols2">'
-      + '<label class="champ"><span class="lbl">${T("Prénom")}</span><input class="t" id="u-first" value="'+esc(c.firstName||'')+'"></label>'
-      + '<label class="champ"><span class="lbl">${T("Nom")}</span><input class="t" id="u-last" value="'+esc(c.lastName||'')+'"></label>'
+      /* (2026-11-28) Le prenom et le nom sont REQUIS, a la creation comme a la modification (le serveur refuse un nom vide, nom_requis) ;
+         60 caracteres chacun, le plafond du serveur (SZ_STAFF_NOM_MAX). */
+      + '<label class="champ"><span class="lbl">${T("Prénom")} <span class="req">*</span></span><input class="t" id="u-first" maxlength="60" autocomplete="off" required aria-required="true" value="'+esc(c.firstName||'')+'"></label>'
+      + '<label class="champ"><span class="lbl">${T("Nom")} <span class="req">*</span></span><input class="t" id="u-last" maxlength="60" autocomplete="off" required aria-required="true" value="'+esc(c.lastName||'')+'"></label>'
       + '<label class="champ"><span class="lbl">${T("Nom d’utilisateur")}</span><input class="t" id="u-username" value="'+esc(c.username||'')+'" placeholder="${T("ex : marie_b")}">'
       + '<span class="sub">${T("Minuscules, chiffres, tiret et soulignement.")}</span></label>'
       + '<label class="champ"><span class="lbl">${T("Courriel")}'+(nouv?' <span class="req">*</span>':'${T(" (non modifiable)")}')+'</span>'
@@ -1307,6 +1309,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       securityQ1: txv('u-q1').trim(), securityA1: txv('u-a1').trim(),
       securityQ2: txv('u-q2').trim(), securityA2: txv('u-a2').trim()
     };
+    if (!d.firstName) { ferr('${T("Le prénom est obligatoire.")}', 'identite'); return; }
+    if (!d.lastName) { ferr('${T("Le nom est obligatoire.")}', 'identite'); return; }
     if (!d.email) { ferr('${T("Le courriel est obligatoire.")}', 'identite'); return; }
     OCCUPE=true; dire('${T("Enregistrement…")}');
     appeler('securite:compte:ecrire',[id||'', d]).then(function(r){ OCCUPE=false;

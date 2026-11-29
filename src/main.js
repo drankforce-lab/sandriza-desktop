@@ -3595,6 +3595,8 @@ const OPS_PONT = new Set([
   'fidelisation:sondage:form', 'fidelisation:sondage:ecrire',
   'listenoire:donnees', 'listenoire:ajouter', 'listenoire:retirer', 'adresse:suggerer',
   'profil:donnees', 'profil:motdepasse', 'profil:questions',
+  // Son prénom et son nom (2026-11-28) : SA fiche seulement — le cœur relit la session, le serveur revérifie.
+  'profil:nom',
   // Ses clés d'identification, une par poste (2026-10-19).
   'profil:cleAjouter', 'profil:cleRetirer', 'profil:cleRenommer',
   'sociaux:liste', 'sociaux:publier', 'sociaux:publierTout', 'sociaux:ignorer', 'sociaux:planifier', 'sociaux:replanifier', 'sociaux:retenir', 'sociaux:liens', 'sociaux:stats', 'sociaux:recyclage', 'sociaux:moments', 'sociaux:miseEnScene', 'sociaux:videoLancer', 'sociaux:videoEtat', 'sociaux:videoDonnees',
@@ -4835,6 +4837,7 @@ const LIMITES_PONT = {
   'listenoire:donnees': 20000, 'listenoire:ajouter': 30000, 'listenoire:retirer': 30000,
   'adresse:suggerer': 15000,
   'profil:donnees': 20000, 'profil:motdepasse': 60000, 'profil:questions': 60000,
+  'profil:nom': 30000,
   // Ajouter une clé attend Windows Hello (ou le téléphone) : le même plafond que connexion:cleAjouter.
   'profil:cleAjouter': 130000, 'profil:cleRetirer': 20000, 'profil:cleRenommer': 20000,
   'sociaux:publierTout': 180000,
