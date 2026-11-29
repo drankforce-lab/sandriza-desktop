@@ -62,7 +62,7 @@ input:focus,select:focus{outline:none;border-color:var(--or)}
 .go-l{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:.25rem}
 .go-r{display:flex;align-items:center;gap:.5rem;padding:.25rem .5rem;border:1px solid var(--v08);border-radius:9px;background:var(--v04,var(--v05));font-size:.8rem}
 .go-r .n{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.go-r .m{color:var(--tx2);font-size:.74rem;white-space:nowrap}
+.go-r .m{color:var(--tx);font-size:.74rem;white-space:nowrap}
 .go-r button{font-size:.74rem;padding:.15rem .5rem}
 .go-r input[type="number"]{width:4.2rem}
 .go-chk{display:flex;align-items:center;gap:.45rem;font-size:.8rem;cursor:pointer}
@@ -87,7 +87,7 @@ input:focus,select:focus{outline:none;border-color:var(--or)}
 .go-kpi{flex:none;display:flex;gap:.5rem}
 .go-kpi div{flex:1 1 0;border:1px solid var(--v08);border-radius:10px;padding:.35rem .6rem;background:var(--v04,var(--v05))}
 .go-kpi b{display:block;font-size:1.05rem}
-.go-kpi span{font-size:.72rem;color:var(--tx2)}
+.go-kpi span{font-size:.72rem;color:var(--tx)}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;padding:.5rem 1.1rem;border-top:1px solid var(--v08);min-height:2.4rem}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0}
 .msg.bon{color:var(--tx-ok)} .msg.err{color:var(--tx-err)} .msg.att{color:var(--tx-att,var(--tx))}

@@ -111,7 +111,7 @@ button{font:inherit;color:inherit}
 .sy-aff button:hover{color:var(--tx)}
 .sy-aff button.on{background:var(--f-carte);color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .sy-aff + .tout{margin-left:0}
-.sy-flux{flex:1 1 auto;min-height:0;overflow-y:auto;padding:1rem 1.5rem 1.5rem;display:flex;flex-direction:column;gap:.8rem;border-top:1px solid var(--v06)}
+.sy-flux{flex:1 1 auto;min-height:0;overflow:hidden;padding:1rem 1.5rem 1.5rem;display:flex;flex-direction:column;gap:.8rem;border-top:1px solid var(--v06)}
 .sy-flux::-webkit-scrollbar{width:8px}.sy-flux::-webkit-scrollbar-thumb{background:var(--v10);border-radius:8px}
 .sy-carte{border:1px solid var(--v08);border-radius:16px;background:var(--v02);padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.85rem;transition:opacity .15s}
 .sy-carte.conflit{border-color:rgba(251,191,36,.45)}
@@ -602,7 +602,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       + '<button type="button" data-aff="liste" class="' + (AFF === 'liste' ? 'on' : '') + '" title="' + esc('${T("Liste compacte")}') + '" aria-label="' + esc('${T("Liste compacte")}') + '" aria-pressed="' + (AFF === 'liste') + '">' + SVG_LISTE + '</button></div>'
       + (pubVis.length ? '<span class="tout" id="toutSel"><button type="button" class="case' + (tousSel ? ' on' : (certains ? ' mi' : '')) + '" aria-label="' + esc('${T("Tout sélectionner")}') + '">' + SVG_OK + '</button>' + '${T("Tout sélectionner")}' + '</span>' : '')
       + '</div>';
-    h += '<div class="sy-flux' + (AFF === 'liste' ? ' sy-compact' : '') + '" id="flux">';
+    h += '<div class="sy-flux' + (AFF === 'liste' ? ' sy-compact' : '') + '" id="flux" data-pages="publication">';   // (2026-11-28) paginée : jamais de glissière (banc-debordement)
     h += vis.map(AFF === 'liste' ? ligneHtml : carteHtml).join('') || '<div class="etat"><div class="in"><p>' + '${T("Aucun résultat.")}' + '</p></div></div>';
     h += '</div>';
     var sel = selection(), sansChoix = R.elements.filter(function(e){ return e.sens === 'conflit' && SEL[cle(e)] && !choixDe(e); }).length;
