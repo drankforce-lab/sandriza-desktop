@@ -10177,6 +10177,19 @@ for (const c of CAS_REPRISE) {
     { nom: 'aucun NIP', id: '', reponses: { 'nip:etat': { ok: true, caisse: { defini: false }, photos: { defini: false }, frais: { defini: false } } } },
     { nom: 'refus (droits)', id: '', reponses: { 'nip:etat': { ok: false, motif: 'forbidden' } } },
   ];
+  /* (2026-11-29, sa capture : la carte « Cabine d'essayage » DÉBORDAIT au bas de la fiche, vignettes coupées) Aucun jeu ne
+     montrait la cabine PRÊTE avec ses vignettes : aucun banc de rendu ne l'avait donc jamais dessinée. Ce cas la pose. */
+  (function () {
+    const m = (JEU['produit.js'] || []).find((c) => c.nom === 'modification, avec journal');
+    if (!m) return;
+    const fiche = Object.assign({}, m.reponses['produit:lire'].fiche, { photoDos: IMAGE });
+    JEU['produit.js'].push({ nom: 'cabine prête (face + dos, vignettes)', id: 'p_0001', reponses: Object.assign({}, m.reponses, {
+      'produit:lire': Object.assign({}, m.reponses['produit:lire'], { fiche }),
+      'cabine:etat': { ok: true, requise: true, ouverte: true, pret: true, mannequin: 'm1', dejaPaye: 0.13, vues: '2', aFaire: 0,
+        face: { reconnue: true }, dos: { reconnue: true }, calques: {},
+        angles: [{ angle: 'a000', etat: 'reussi', exige: true, image: IMAGE }, { angle: 'a180', etat: 'reussi', exige: true, image: IMAGE }] },
+    }) });
+  })();
 })();
 
 module.exports = JEU;

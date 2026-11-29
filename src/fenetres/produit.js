@@ -623,6 +623,13 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 .ligne-photos{display:grid!important;grid-template-columns:var(--pv-main-w,22rem) minmax(0,1fr)!important;grid-template-rows:none!important;column-gap:1.5rem;align-items:start}
 .ligne-photos>.pf-gauche{grid-column:1!important;grid-row:auto!important;display:flex;flex-direction:column;gap:.75rem;min-width:0}
 .ligne-photos>.pf-outils{grid-column:2!important;display:flex;flex-direction:column;gap:.65rem;min-width:0}
+/* (2026-11-29, sa capture : la carte « Cabine d'essayage » coupée au bas de la fiche, ses vignettes sous la barre des boutons)
+   Aperçu 3D et Vidéo, deux cartes courtes, partagent UNE rangée ; la place gagnée revient à la cabine. */
+.ligne-photos>.pf-outils{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start}
+.ligne-photos>.pf-outils>*{grid-column:1 / -1}
+.ligne-photos>.pf-outils>#p-3d-carte,.ligne-photos>.pf-outils>#p-vidia-carte{grid-column:auto}
+.ligne-photos .pf-cab .cab-v img{width:50px;height:75px}
+.ligne-photos .pf-cab .cab-v{margin:.3rem 0}
 .pf-gauche .vue-principale{width:auto!important}
 .pf-gauche .vue-principale .vign{width:100%!important;height:var(--pv-main-h,29rem)!important;border-radius:16px}
 .pf-gauche .lgd-principale{display:none}
