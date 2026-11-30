@@ -340,5 +340,97 @@ async function photoroom(ctx, geste, base64, extra, prog) {
 // photos.js _metaPhoto : ce que le relais note de la photo (son empreinte, son code, son nom).
 const metaPhoto = (it) => ({ photo: (it && (it.empreinte || it.id)) || '', code: (it && it.code) || '', nom: (it && it.name) || '' });
 
-module.exports = { suivreTnb, photoroom, metaPhoto, etatCourant, etatRangeable, urlsProduit, remplacerUrlProduit, instantane, menage, replier, appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
+// photos.js _TRAITEMENTS : ce que l'écran nomme (et la garde anti-relance compte).
+const TRAITEMENTS = {
+  detourage: { libelle: 'Détourage', champ: 'transparent' },
+  fantome: { libelle: 'Mannequin retiré', champ: 'fantome' },
+  humain: { libelle: 'Porté par un mannequin', champ: 'humain' },
+  filigrane: { libelle: 'Filigrane / logo', champ: 'filigrane' },
+};
+/* photos.js _compose : la scène posée sur la détourée (le décor choisi), sinon la détourée elle-même. */
+async function composer(ctx, it) {
+  const SC = require('./cles.json').BG_SCENES;
+  if (it.bgKey && it.bgKey !== '__transp' && it.bgKey !== '__custom' && SC[it.bgKey]) it.result = await appliquerFond(ctx, await donneeLocale(ctx, it.transparent), SC[it.bgKey]);
+  else if (it.bgKey !== '__custom') it.result = it.transparent;
+  poserPoids(it);
+}
+/* photos.js _monterTout : les champs qui portent la MÊME donnée ne font qu'un dépôt (et reçoivent la même adresse). */
+async function monterTout(ctx, it) {
+  const groupes = new Map();
+  ['src', 'transparent', 'result'].forEach((c) => {
+    const v = String(it[c] || '');
+    if (v.indexOf('data:') !== 0) return;
+    if (!groupes.has(v)) groupes.set(v, []);
+    groupes.get(v).push(c);
+  });
+  for (const [donnee, champs] of groupes) {
+    it[champs[0]] = donnee;
+    await monter(ctx, it, champs[0]);
+    const adresse = it[champs[0]];
+    champs.slice(1).forEach((c) => { it[c] = adresse; });
+  }
+}
+// imagetools.js _metaExtra / _reglages : ce que le relais note ; preset et finition SORTIS des options (à la racine).
+const metaExtra = (meta) => ({ photo: (meta && meta.photo) || '', photoCode: (meta && meta.code) || '', photoNom: (meta && meta.nom) || '' });
+function reglagesTnb(options) {
+  const o = Object.assign({}, options || {});
+  const preset = o.preset ? String(o.preset) : '';
+  const finition = (o.finition && typeof o.finition === 'object') ? o.finition : null;
+  delete o.preset; delete o.finition;
+  const extra = {};
+  if (preset) extra.preset = preset;
+  if (finition) extra.finition = finition;
+  return { options: o, extra };
+}
+/* imagetools.js removeBgIA : deux modèles, l'un après l'autre ; une réponse sans image n'est pas un succès ; le PLAFOND
+   n'est pas une panne — le second refuserait pareil : on s'arrête. */
+async function detourerIA(ctx, base64, meta) {
+  const { falAppel } = require('./fal');
+  let derniere = null;
+  for (const m of ['fal-ai/birefnet', 'fal-ai/imageutils/rembg']) {
+    try {
+      const j = await falAppel(ctx, m, { image_url: base64 }, 'detourage', undefined, meta);
+      if (j.image) return j.image;
+      derniere = new Error('Le résultat n’a pas pu être rapatrié.');
+    } catch (e) { derniere = e; if (e && e.motif === 'plafond') break; }
+  }
+  throw derniere || new Error('Détourage indisponible.');
+}
+/* imagetools.js removeBg : le détourage local (canevas) — le repli d'une PANNE des modèles. */
+async function detourerLocal(ctx, base64) {
+  const rr = await ctx.images.retirerFond(base64);
+  if (!rr || rr.err != null) throw new Error((rr && rr.err) || 'Image invalide');
+  return rr.image;
+}
+/* imagetools.js mannequinFantome : The New Black, seul fournisseur ; puis la COULEUR reprise sur l'original (le vêtement
+   détouré si possible) — illisible ou rien à corriger : le rendu reste tel quel. Sans clé : on le dit. */
+async function mannequinFantome(ctx, base64, interieur, meta, options) {
+  const g = reglagesTnb(options);
+  const rendu = await photoroom(ctx, 'fantome', base64, Object.assign({ interieur: interieur || '' }, g.extra, metaExtra(meta)), null);
+  if (rendu) {
+    try {
+      let srcCouleur = base64;
+      try { srcCouleur = await detourerIA(ctx, base64, meta); } catch (e) { srcCouleur = base64; }
+      const c = await ctx.images.assortirCouleur(srcCouleur, rendu);
+      if (c && c.image) return c.image;
+    } catch (e) { /* la couleur de The New Black reste */ }
+    return rendu;
+  }
+  throw new Error('Le retrait de mannequin requiert la clé The New Black. Ajoutez-la dans Configuration, puis relancez.');
+}
+/* imagetools.js mannequinHumain : la mise en scène (modèle, pose, décor) — The New Black seulement. */
+async function mannequinHumain(ctx, base64, options, meta) {
+  const g = reglagesTnb(options);
+  const rendu = await photoroom(ctx, 'humain', base64, Object.assign({ options: g.options }, g.extra, metaExtra(meta)), null);
+  if (rendu) return rendu;
+  throw new Error('La mise en scène sur mannequin requiert la clé The New Black. Ajoutez-la dans Configuration, puis relancez.');
+}
+/* imagetools.js filigraner : au canevas, aucun appel ; une image ou un logo illisible LÈVE. */
+async function filigraner(ctx, source, logo, opts) {
+  const rr = await ctx.images.filigraner(source, logo, opts || {});
+  if (!rr || rr.err != null) throw new Error((rr && rr.err) || 'Image illisible');
+  return rr.image;
+}
+
+module.exports = { TRAITEMENTS, composer, monterTout, detourerIA, detourerLocal, mannequinFantome, mannequinHumain, filigraner, suivreTnb, photoroom, metaPhoto, etatCourant, etatRangeable, urlsProduit, remplacerUrlProduit, instantane, menage, replier, appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
   lier, effacerObjets, oter, retirer, genVerrous };

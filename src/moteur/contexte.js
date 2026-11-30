@@ -17,6 +17,7 @@ const crypto = require('crypto');
 const serveur = require('./serveur');
 const { Magasin } = require('./magasin');
 const IP = require('./images-page');
+const IC = require('./images-couleur');
 
 // Le magasin d'une opération : la copie de la page, et chaque écriture reposée dans la page (sans sa synchro).
 class MagasinPage extends Magasin {
@@ -64,6 +65,8 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     normaliser: (d) => appel(IP.NORMALISER, d),
     vignette: (d, cote) => appel(IP.VIGNETTE, d, cote),
     pivoter: (d, deg) => appel(IP.PIVOTER, d, deg),
+    assortirCouleur: (src, rendu) => appel(IC.ASSORTIR_COULEUR, src, rendu),
+    filigraner: (d, logo, o) => appel(IC.FILIGRANER, d, logo, o || {}),
   };
 
   // ── ce qui DURE d'une opération à l'autre ──

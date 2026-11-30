@@ -2,7 +2,7 @@
 /* Scénarios de parité — domaine Photos (étape 3, réécrit). */
 const SESSION = { token: 'jeton-banc', staffId: 's1', id: 's1', firstName: 'Bobby', lastName: 'Banc', expiresAt: 9999999999999 };
 const STAFF = { id: 's1', firstName: 'Bobby', lastName: 'Banc', email: 'banc@exemple.ca' };
-const { tissu: TISSU, bleu: BLEU, ajoure: AJOURE } = require('./images-banc.json');   // AJOURE : un vêtement sur fond TRANSPARENT
+const { tissu: TISSU, bleu: BLEU, ajoure: AJOURE, caramel: CARAMEL, kaki: KAKI } = require('./images-banc.json');   // CARAMEL/KAKI : le même vêtement, deux teintes   // AJOURE : un vêtement sur fond TRANSPARENT
 const LIB = [
   { id: 'ph1', code: 'PH-000001', name: 'Robe devant', src: 'https://photos.sandriza.com/phototheque/2026/a.webp', linkedName: 'Robe Alizé', linkedSku: 'ROB-000001', sizeBytes: 1200 },
   { id: 'ph2', code: 'PH-000002', src: TISSU, transparent: BLEU },
@@ -63,6 +63,13 @@ const BASEAP = { elg_photo_lib: LIB.concat([
 const BASEQ = { elg_photo_lib: LIB.concat([
   { id: 'pq1', code: 'PH-000901', name: 'Chemise', src: U('pq1'), interieur: U('pq1-int'), empreinte: 'emp-q1' },
   { id: 'pq2', code: 'PH-000902', src: U('pq2'), result: U('pq2-r') }]) };
+// Traiter : chaque scénario a SA photo (photos.js se souvient de la dernière image rangée de chaque photo).
+const TR = (n, extra) => ({ elg_photo_lib: LIB.concat([Object.assign({ id: 'tr' + n, code: 'PH-0011' + String(n).padStart(2, '0'), name: 'Pièce ' + n, src: U('tr' + n), empreinte: 'emp-tr' + n }, extra || {})]) });
+const FAL = (modele, json, status) => ({ fichier: 'fal-proxy.php', si: { modele }, json, status });
+const R2F = (img) => ({ fichier: 'r2-upload.php', action: 'fetch', json: { ok: true, dataUrl: img } });
+const R2D = (n) => ({ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/tr-' + n + '.webp' } });
+const TNB = { fichier: 'tnb-proxy.php', json: { ok: true } };
+const OKTR = [T('config_list_upsert', { ok: true }), TNB];
 // Ranger : une portée (humain), une sans mannequin (fantome), une rien à replier.
 const BASER = { elg_photo_lib: LIB.concat([
   { id: 'pr1', code: 'PH-000501', src: U('pr1'), transparent: U('pr1-t'), fantome: U('pr1-f'), humain: U('pr1-h'), bgKey: 'studio' },
@@ -259,6 +266,40 @@ module.exports = [
     { fichier: 'photoroom-proxy.php', brut: '<html>502</html>', status: 502 }] }),
   S('photos:apercu', 'geste non applicable', ['pq2', 'detourage'], { base: BASEQ }),
   S('photos:apercu', 'introuvable', ['pq9', 'humain'], { base: BASEQ }),
+  // Traiter (relais SIMULÉS)
+  S('photos:traiter', 'détourage par le modèle, décor reposé', ['tr1', 'detourage'], { base: TR(1, { bgKey: 'studio' }), avant: AVANT_FICHES, horloge: HT(),
+    serveur: [R2F(TISSU), FAL('fal-ai/birefnet', { ok: true, image: AJOURE }), R2D(1)].concat(OKTR), observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:traiter', 'détourage : premier modèle en panne, le second répond', ['tr2', 'detourage'], { base: TR(2), avant: AVANT_FICHES, horloge: HT(),
+    serveur: [R2F(TISSU), FAL('fal-ai/birefnet', { ok: false, error: 'surcharge' }, 503), FAL('fal-ai/imageutils/rembg', { ok: true, image: AJOURE }), R2D(2)].concat(OKTR), observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:traiter', 'détourage : modèles en panne, repli local', ['tr3', 'detourage'], { base: TR(3), avant: AVANT_FICHES, horloge: HT(),
+    serveur: [R2F(TISSU), FAL('fal-ai/birefnet', { ok: false, error: 'panne' }, 500), FAL('fal-ai/imageutils/rembg', { ok: true }), R2D(3)].concat(OKTR), observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:traiter', 'détourage : plafond (rien de facturé, rien de rangé)', ['tr4', 'detourage'], { base: TR(4), avant: AVANT_FICHES, horloge: HT(),
+    serveur: [R2F(TISSU), FAL('fal-ai/birefnet', { ok: false, motif: 'plafond', error: 'Plafond du mois', budget: { reste: 0 } }, 402)], observer: ['elg_photo_lib'] }),
+  S('photos:traiter', 'sans mannequin, couleur reprise sur l’original', ['tr5', 'fantome', { preset: 'studio', finition: { decor: 'blanc' }, ambiance: 'douce' }],
+    { base: TR(5, { interieur: U('tr5-int'), precedent: { etat: { src: U('tr5-0') }, quoi: 'pivot' } }), avant: AVANT_FICHES, horloge: HT(),
+    serveur: [{ fichier: 'r2-upload.php', action: 'fetch', si: { url: U('tr5-int') }, json: { ok: true, dataUrl: TISSU } }, R2F(CARAMEL),
+      { fichier: 'photoroom-proxy.php', json: { ok: true, image: KAKI } }, FAL('fal-ai/birefnet', { ok: true, image: CARAMEL }), R2D(5)].concat(OKTR), observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:traiter', 'sans mannequin : clé absente', ['tr6', 'fantome'], { base: TR(6), avant: AVANT_FICHES, horloge: HT(),
+    serveur: [R2F(TISSU), { fichier: 'photoroom-proxy.php', json: { ok: false, motif: 'non_configure' } }], observer: ['elg_photo_lib'] }),
+  S('photos:traiter', 'porté, réglages sortis des options', ['tr7', 'humain', { preset: 'sophia', finition: { fond: 'rue' }, pose: 'face' }], { base: TR(7, { transparent: U('tr7-t'), result: U('tr7-t') }), avant: AVANT_FICHES, horloge: HT(),
+    serveur: [R2F(TISSU), { fichier: 'photoroom-proxy.php', json: { ok: true, image: BLEU } }, R2D(7)].concat(OKTR), observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:traiter', 'filigrane', ['tr8', 'filigrane', { logo: BLEU, position: 'hg', taille: 30, marge: 5, opacite: 0.5 }], { base: TR(8), avant: AVANT_FICHES, horloge: HT(),
+    serveur: [R2F(CARAMEL), R2D(8)].concat(OKTR), observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:traiter', 'filigrane sans logo', ['tr9', 'filigrane', {}], { base: TR(9), avant: AVANT_FICHES, horloge: HT(), serveur: [R2F(TISSU)], observer: ['elg_photo_lib'] }),
+  S('photos:traiter', 'traitement inconnu', ['tr1', 'sepia'], { base: TR(1) }),
+  S('photos:traiter', 'consultation seule', ['tr1', 'detourage'], { base: TR(1), droits: ['photos'] }),
+  // Lot : 2 photos, une traitée, une introuvable ; et plus de 60 demandées.
+  S('photos:lot', 'deux, une introuvable', [['tr10', 'zz'], 'detourage'], { base: TR(10), avant: AVANT_FICHES, horloge: HT(),
+    serveur: [R2F(TISSU), FAL('fal-ai/birefnet', { ok: true, image: AJOURE }), R2D(10)].concat(OKTR), observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:lot', '61 demandées : 60 traitées au plus', [Array.from({ length: 61 }, (_, k) => 'nx' + k), 'humain'], { base: TR(11), horloge: HT() }),
+  S('photos:lot', 'aucune photo', [[], 'detourage']),
+  S('photos:lot', 'traitement inconnu', [['tr1'], 'x']),
+  // Isoler
+  S('photos:isoler', 'déjà détourée : rien de repayé', ['tr12'], { base: TR(12, { transparent: U('tr12-t'), result: U('tr12-t'), bgKey: '__transp' }), avant: AVANT_FICHES }),
+  S('photos:isoler', 'détourée par le modèle', ['tr13'], { base: TR(13), avant: AVANT_FICHES, horloge: HT(),
+    serveur: [R2F(TISSU), FAL('fal-ai/birefnet', { ok: true, image: AJOURE }), R2D(13)].concat(OKTR), observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:isoler', 'plafond', ['tr14'], { base: TR(14), avant: AVANT_FICHES, horloge: HT(),
+    serveur: [R2F(TISSU), FAL('fal-ai/birefnet', { ok: false, motif: 'plafond', error: 'Plafond' }, 402)], observer: ['elg_photo_lib'] }),
   // ⚠ EN DERNIER : un dépôt raté laisse la photo EN DONNÉE, et photos.js la garde en mémoire pour tous les scénarios suivants.
   S('photos:pivoter', 'dépôt raté : rien n’est effacé', ['pv2', 270], { base: BASEPV2, avant: AVANT_FICHES,
     serveur: [{ fichier: 'r2-upload.php', action: 'fetch', json: { ok: true, dataUrl: TISSU } }, { fichier: 'r2-upload.php', json: { ok: false, error: 'quota' } }, T('config_list_upsert', { ok: true })],

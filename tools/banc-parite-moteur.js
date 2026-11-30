@@ -19,6 +19,7 @@ const { spawn, execFileSync } = require('child_process');
 const MOTEUR = require('../src/moteur');
 const { Magasin } = require('../src/moteur/magasin');
 const IP = require('../src/moteur/images-page');
+const IC = require('../src/moteur/images-couleur');
 const { COMPRESSER, VERS_JPEG } = IP;
 // Octets « au hasard » tirés du générateur figé, dans le même ordre que crypto.getRandomValues de la page.
 const remplirAlea = (alea, t) => { const max = Math.pow(2, 8 * t.BYTES_PER_ELEMENT); for (let i = 0; i < t.length; i++) t[i] = Math.floor(alea() * max); return t; };
@@ -100,6 +101,8 @@ async function cotéNatif(s) {
       normaliser: async (d) => evalPage('(' + IP.NORMALISER + ')(' + JSON.stringify(d) + ')'),
       vignette: async (d, c) => evalPage('(' + IP.VIGNETTE + ')(' + JSON.stringify(d) + ',' + JSON.stringify(c) + ')'),
       pivoter: async (d, g) => evalPage('(' + IP.PIVOTER + ')(' + JSON.stringify(d) + ',' + JSON.stringify(g === undefined ? null : g) + ')'),
+      assortirCouleur: async (a, b) => evalPage('(' + IC.ASSORTIR_COULEUR + ')(' + JSON.stringify(a) + ',' + JSON.stringify(b) + ')'),
+      filigraner: async (d, l, o) => evalPage('(' + IC.FILIGRANER + ')(' + JSON.stringify(d) + ',' + JSON.stringify(l) + ',' + JSON.stringify(o || {}) + ')'),
       poserFond: async (d, bg) => evalPage('(' + IP.POSER_FOND + ')(' + JSON.stringify(d) + ',' + JSON.stringify(bg) + ')') },
     avis: (message, genre, duree) => { effets.push(['avis', message, genre, duree]); },
     effets: {

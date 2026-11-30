@@ -79,6 +79,69 @@ async function appliquerUn(ctx, id) {
     return { ok: true, code: it.code, produit: p.name || p.id, sku: p.sku || '', remplacees: r.n, photo: PH.ligne(it, PH.indexFiches(D.produits(ctx.magasin))) };
   } catch (e) { return { ok: false, motif: 'appliquer', detail: String((e && e.message) || e) }; }
 }
+/* photos.js _photoTraiterCoeur : un traitement sur CE QU'ON VOIT (l'image courante) — détourage (modèle, repli local sur
+   panne, jamais sur plafond), sans mannequin, porté, filigrane. Le PRÉCÉDENT n'est posé qu'en cas de succès ; un plafond
+   n'est pas un échec (rien n'a été tenté ni facturé) : son motif part avec la réponse. */
+async function traiterUn(ctx, id, quoi, options) {
+  if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+  const t = PH.TRAITEMENTS[String(quoi || '')];
+  if (!t) return { ok: false, motif: 'traitement_inconnu' };
+  const it = PH.lire(ctx.magasin).items.find((x) => x.id === id);
+  if (!it) return { ok: false, motif: 'introuvable' };
+  PH.replier(ctx, it);
+  const t0 = ctx.maintenant();
+  const avant = PH.instantane(it);
+  const etatAvant = PH.etatCourant(it);
+  let par = 'modèle', repli = '';
+  try {
+    it.status = t.libelle.toLowerCase() + '…';
+    const source = await PH.donneeLocale(ctx, it.result || it.transparent || it.src);
+    if (quoi === 'detourage') {
+      try { it.transparent = await PH.detourerIA(ctx, source, PH.metaPhoto(it)); }
+      catch (e1) {
+        if (e1 && e1.motif === 'plafond') throw e1;
+        par = 'canevas';
+        repli = String((e1 && e1.message) || e1);
+        it.transparent = await PH.detourerLocal(ctx, source);
+      }
+      it.src = it.transparent;
+      await PH.composer(ctx, it);
+    } else if (quoi === 'fantome') {
+      const dedans = it.interieur ? await PH.donneeLocale(ctx, it.interieur) : '';
+      it.transparent = await PH.mannequinFantome(ctx, source, dedans, PH.metaPhoto(it), options || {});
+      it.src = it.transparent;
+      it.bgKey = '__transp';
+      await PH.composer(ctx, it);
+    } else if (quoi === 'filigrane') {
+      const fl = options || {};
+      if (!fl.logo) throw new Error('Aucun logo choisi pour le filigrane.');
+      it.result = await PH.filigraner(ctx, source, String(fl.logo), fl);
+      it.src = it.result;
+      it.bgKey = '__custom';
+    } else {
+      it.result = await PH.mannequinHumain(ctx, source, options || {}, PH.metaPhoto(it));
+      it.src = it.result;
+      it.transparent = null;
+      it.bgKey = '';
+    }
+    PH.poserPoids(it);
+    it.status = (par === 'modèle') ? t.libelle : (t.libelle + ' (local)');
+  } catch (e) {
+    const motif = (e && e.motif) ? e.motif : 'traitement';
+    it.status = (motif === 'plafond') ? 'en attente (plafond)' : 'échec';
+    const out = { ok: false, motif, quoi, detail: String((e && e.message) || e), ms: ctx.maintenant() - t0 };
+    if (e && e.budget) out.budget = e.budget;
+    return out;
+  }
+  it.faits = (it.faits || []).filter((x) => x !== quoi).concat([quoi]);
+  await PH.monterTout(ctx, it);
+  if (PH.etatRangeable(etatAvant)) it.precedent = { etat: etatAvant, quoi, ts: ctx.maintenant() };
+  it.rev = (it.rev || 0) + 1;
+  it.traiteLe = ctx.maintenant();
+  const jetes = PH.menage(ctx, it, avant);
+  await PH.persister(ctx, it);
+  return { ok: true, quoi, par, repli, ms: ctx.maintenant() - t0, jetes, photo: PH.ligne(it, PH.indexFiches(D.produits(ctx.magasin))) };
+}
 // pont.js _droitVitrine : porter à la fiche change l'image vendue.
 const vitrine = async (ctx) => (await ctx.droit('products:edit')) || (await ctx.droit('inventory:edit'));
 const LOT_CHAINE = { detourage: ['detourage'], fantome: ['detourage', 'fantome'], humain: ['detourage', 'fantome', 'humain'] };
@@ -485,5 +548,40 @@ module.exports = {
       if (!img) return { ok: false, motif: 'non_configure', code: it.code, nom: it.name || '' };
       return { ok: true, image: img, code: it.code, nom: it.name || '' };
     } catch (e) { return { ok: false, motif: 'apercu', detail: String((e && e.message) || e), code: it.code, nom: it.name || '' }; }
+  },
+
+  'photos:traiter': async (ctx, id, quoi, options) => {
+    const g = await garde(ctx); if (g) return g;
+    return traiterUn(ctx, String(id || ''), String(quoi || ''), options || {});
+  },
+  /* photos.js _photosLotCoeur : 60 photos au plus (chaque photo est un appel PAYANT) — les demandées et les ignorées
+     partent avec le compte rendu. */
+  'photos:lot': async (ctx, ids, quoi, options) => {
+    const g = await garde(ctx); if (g) return g;
+    quoi = String(quoi || ''); options = options || {};
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    if (!PH.TRAITEMENTS[quoi]) return { ok: false, motif: 'traitement_inconnu' };
+    const demandees = (ids || []).map(String).filter(Boolean);
+    const liste = demandees.slice(0, 60);
+    if (!liste.length) return { ok: false, motif: 'aucune_photo' };
+    const lignes = [];
+    for (const id of liste) {
+      const r = await traiterUn(ctx, id, quoi, options);
+      const it = PH.lire(ctx.magasin).items.find((x) => x.id === id);
+      lignes.push({ id, code: it ? it.code : id, nom: it ? it.name : '', ok: !!r.ok, par: r.par || '', repli: r.repli || '', detail: r.detail || '', ms: r.ms || 0 });
+    }
+    const faites = lignes.filter((l) => l.ok).length;
+    return { ok: true, quoi, total: lignes.length, faites, echecs: lignes.length - faites, lignes, listeTotal: demandees.length, ignorees: demandees.length - liste.length };
+  },
+  /* photos.js _photoIsolerCoeur : « déjà détourée » se juge sur l'image COURANTE (transparente, sans décor) — on ne
+     repaie pas un modèle pour refaire ce qui est fait. */
+  'photos:isoler': async (ctx, id) => {
+    const g = await garde(ctx); if (g) return g;
+    id = String(id || '');
+    const it0 = PH.lire(ctx.magasin).items.find((x) => x.id === id);
+    const deja = !!(it0 && it0.transparent && (it0.bgKey === '__transp' || !it0.bgKey) && it0.result === it0.transparent);
+    if (deja) return { ok: true, photo: PH.ligne(it0, PH.indexFiches(D.produits(ctx.magasin))), deja: true };
+    const r = await traiterUn(ctx, id, 'detourage');
+    return r.ok ? { ok: true, photo: r.photo, par: r.par, repli: r.repli } : r;
   },
 };
