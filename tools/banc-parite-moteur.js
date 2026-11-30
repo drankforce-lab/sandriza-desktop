@@ -153,6 +153,10 @@ async function cotéNatif(s) {
         return { n: A.n, avertissements: A.avertir ? [A.avertir] : [] }; },
       journalPersonnel: (type, action) => { effets.push(['journal', type, action]); },
       voeuInventaire: async () => String(s.voeu || ''),
+      voeuFal: async () => String(s.voeuFal || ''),
+      posDiffuser: async (etat) => { effets.push(['pos', etat]); },
+      posOuvrir: async () => { effets.push(['posOuvrir']); return 'ok'; },
+      ouvrirExplorateur: async () => { effets.push(['explorateur']); return s.dockRefus ? 'echec' : 'ok'; },
       agentEtiquettes: async (L) => { const A = s.agent || {}; if (A.absent) return { absent: true }; effets.push(['prevol', 'barcode']);
         const pf = A.pf || { ok: true, printer: 'Zebra' }; if (!pf.ok) return { pf };
         effets.push(['etiquettes', L, pf.printer]); if (A.erreur) return { pf, erreur: A.erreur };
@@ -300,6 +304,7 @@ async function main() {
         const S = ${JSON.stringify({ session: s.session || null, staff: s.staff || null, droits: s.droits === undefined ? true : s.droits, serveur: s.serveur || [], op: s.op, args: s.args || [], charge: !!s.charge, base: s.base || {}, observes: observes(s), capture: !!s.capture })};
         window.__capture = null;
         window._invVoeu = ${JSON.stringify(String(s.voeu || ''))};
+        window._falVoeu = ${JSON.stringify(String(s.voeuFal || ''))};
         window.__effets = [];
         if (${!!s.effets}) {
           window.__vrais = window.__vrais || { toast: Toast.show, trad: Lang.autoTranslate, soc: (typeof Social !== 'undefined' && Social.triggerPattern), orig: (typeof Photos !== 'undefined' && Photos._attacherOriginesCoeur), liees: (typeof Photos !== 'undefined' && Photos.lieesAuProduit), rap: (typeof Photos !== 'undefined' && Photos._retirerApresProduitCoeur), gp: (typeof Photos !== 'undefined' && Photos._photoGrosPlanRangerCoeur), rs: (typeof Admin !== 'undefined' && Admin._sendBackInStockEmails), imp: (typeof Admin !== 'undefined' && Admin._printOrderDoc) };
@@ -314,14 +319,17 @@ async function main() {
           if (typeof Admin !== 'undefined') Admin._printOrderDoc = async (html, o) => { window.__effets.push(['imprimer', html, o]); };
           if (typeof Admin !== 'undefined') Admin._sendBackInStockEmails = async (n, id) => { window.__effets.push(['retourStock', id, n]); return { sent: n.length, failed: 0 }; };
           Lang.autoTranslate = async (t) => { window.__effets.push(['traduire', t]); return t; };
+          if (typeof PosClient !== 'undefined') { window.__vraiPos = window.__vraiPos || PosClient.diffuser; PosClient.diffuser = (etat) => { window.__effets.push(['pos', etat]); }; }
           if (typeof Social !== 'undefined') Social.triggerPattern = (type, c) => { window.__effets.push(['social', type, c.product && c.product.id, c.imageUrl]); };
           if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = async (id, l) => { window.__effets.push(['origines', id, l]); }; Photos.lieesAuProduit = (p) => (p && p.id === 'z1') ? [{ id: 'ph1', empreinte: 'e1' }, { id: 'ph2', empreinte: 'e2' }] : []; Photos._retirerApresProduitCoeur = async (id) => { window.__effets.push(['photoRetiree', id]); return id === 'ph1'; }; Photos._photoGrosPlanRangerCoeur = async (d) => { window.__effets.push(['grosPlanRanger', d.produit, d.produitNom, d.image]); return { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/gros-plan.jpg', code: 'PH-000777' }; }; }
-        } else if (window.__vrais) { try { delete window.sandrizaDesktop; } catch (e) {} if (window.__vraiSetPref) Staff.setPref = window.__vraiSetPref; if (window.__vraiAddLog) Staff.addLog = window.__vraiAddLog; if (window.__vraiAgent && typeof PrintAgent !== 'undefined') { PrintAgent.preflight = window.__vraiAgent.pf; PrintAgent.printLabels = window.__vraiAgent.pl; } Toast.show = window.__vrais.toast; Lang.autoTranslate = window.__vrais.trad; if (typeof Social !== 'undefined') Social.triggerPattern = window.__vrais.soc; if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = window.__vrais.orig; Photos.lieesAuProduit = window.__vrais.liees; Photos._retirerApresProduitCoeur = window.__vrais.rap; Photos._photoGrosPlanRangerCoeur = window.__vrais.gp; } if (typeof Admin !== 'undefined' && window.__vrais.rs) Admin._sendBackInStockEmails = window.__vrais.rs; if (typeof Admin !== 'undefined' && window.__vrais.imp) Admin._printOrderDoc = window.__vrais.imp; }
+        } else if (window.__vrais) { try { delete window.sandrizaDesktop; } catch (e) {} if (window.__vraiSetPref) Staff.setPref = window.__vraiSetPref; if (window.__vraiAddLog) Staff.addLog = window.__vraiAddLog; if (window.__vraiAgent && typeof PrintAgent !== 'undefined') { PrintAgent.preflight = window.__vraiAgent.pf; PrintAgent.printLabels = window.__vraiAgent.pl; } Toast.show = window.__vrais.toast; Lang.autoTranslate = window.__vrais.trad; if (window.__vraiPos && typeof PosClient !== 'undefined') PosClient.diffuser = window.__vraiPos; if (typeof Social !== 'undefined') Social.triggerPattern = window.__vrais.soc; if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = window.__vrais.orig; Photos.lieesAuProduit = window.__vrais.liees; Photos._retirerApresProduitCoeur = window.__vrais.rap; Photos._photoGrosPlanRangerCoeur = window.__vrais.gp; } if (typeof Admin !== 'undefined' && window.__vrais.rs) Admin._sendBackInStockEmails = window.__vrais.rs; if (typeof Admin !== 'undefined' && window.__vrais.imp) Admin._printOrderDoc = window.__vrais.imp; }
         // l'application de bureau (isDesktop, saveExport) — APRÈS le bloc des effets, qui redéfinit ou retire l'objet
         window.sandrizaDesktop = Object.assign(window.sandrizaDesktop || {}, { isDesktop: true, saveExport: async (nom, d) => { window.__effets.push(['export', nom, String(d).slice(0, 60)]); return ${!!s.exportRefus} ? { ok: false, error: 'code_requis' } : { ok: true, path: 'C:/Exports/' + nom }; },
           scanUsb: async () => { const U = ${JSON.stringify(s.usb || {})}; if (U.panne) throw new Error('usb'); return U.lecteurs || []; },
           vignetteUsb: async (c) => (${JSON.stringify((s.usb || {}).vignettes || {})})[c] || null,
           readImage: async (c) => (${JSON.stringify((s.usb || {}).fichiers || {})})[c] || '',
+          posOuvrir: () => { window.__effets.push(['posOuvrir']); },
+          ouvrirExplorateur: async () => { window.__effets.push(['explorateur']); return ${!!s.dockRefus} ? false : true; },
           dockOuvrir: async (v, m) => { window.__effets.push(['dock', v, m === undefined ? null : m]); return ${!!s.dockRefus} ? false : true; },
           modele3dTnb: ${s.modele3d ? 'async (et, j, a, b) => { window.__effets.push([\'3d\', et]); return (' + JSON.stringify(s.modele3d) + ')[et] || null; }' : 'undefined'} });
         window.__HORLOGE = ${s.horloge != null ? s.horloge : 'null'}; window.__ALEA = ${s.graine != null ? 'window.__MULBERRY(' + s.graine + ')' : 'null'};

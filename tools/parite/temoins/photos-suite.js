@@ -1,0 +1,32 @@
+'use strict';
+/* Les témoins de la fin de l'étape 3 : chaque faute DOIT faire rougir le banc photos-suite. */
+const D = 'src/moteur/domaines/photos-suite.js', P = 'src/moteur/produits-ecriture.js';
+module.exports = [
+  { ops: 'fal:suivi', nom: 'vœu jamais rendu', fichier: D, de: 'return Object.assign(j, voeu ? { voeu } : {});\n    } catch (e) { return { ok: false, motif: \'echec\', detail: msg(e) }; }\n  },\n  \'fal:ouvrir\'', a: 'return j;\n    } catch (e) { return { ok: false, motif: \'echec\', detail: msg(e) }; }\n  },\n  \'fal:ouvrir\'' },
+  { ops: 'fal:suivi', nom: 'journal pris pour le résumé', fichier: D, de: "const q = (String(quoi || '') === 'journal') ? 'journal' : 'resume';", a: "const q = 'resume';" },
+  { ops: 'fal:suivi', nom: 'onglet The New Black ignoré', fichier: D, de: "    if (String(quoi || '') === 'tnb') {", a: '    if (false) {' },
+  { ops: 'fal:suivi', nom: 'suivi sans droit config', fichier: D, de: "  'fal:suivi': async (ctx, quoi) => {\n    if (!(await ctx.session())) return non('session');\n    if (!(await cfgApparence(ctx))) return non('droit');", a: "  'fal:suivi': async (ctx, quoi) => {\n    if (!(await ctx.session())) return non('session');" },
+  { ops: 'fal:ouvrir', nom: 'ouvre le Studio', fichier: D, de: "return dock(ctx, 'fal-suivi');", a: "return dock(ctx, 'studio');" },
+  { ops: 'fal:plafondPoser', nom: 'plafond avec la seule apparence', fichier: D, de: "    if (!(await ctx.droit('config-payments:edit')) && !(await ctx.droit('config-system:edit'))) return non('droit');\n", a: '' },
+  { ops: 'fal:plafondPoser', nom: 'plafond non borné', fichier: D, de: 'Math.min(1000000, Math.max(0, Math.round((parseFloat(s.mensuel) || 0) * 100) / 100));', a: 'Math.round((parseFloat(s.mensuel) || 0) * 100) / 100;' },
+  { ops: 'fal:plafondPoser', nom: 'refus du nuage tu', fichier: D, de: "    catch (e) { return { ok: false, motif: 'nuage', detail: msg(e) }; }\n    return { ok: true, plafond: valeur };", a: '    catch (e) {}\n    return { ok: true, plafond: valeur };' },
+  { ops: 'photoroom:compte', nom: 'refus pris pour bon', fichier: D, de: "      if (!r.httpOk || !j || !j.ok) return { ok: false, motif: 'echec', detail: (j && j.error) || ('HTTP ' + r.status) };\n      return j;", a: '      return j || {};' },
+  { ops: 'explorateur:ouvrir', nom: 'refus de la coquille pris pour un succès', fichier: D, de: "      return (r === false || r === 'echec') ? non('echec') : { ok: true };\n    } catch (e) { return non('echec'); }\n  },\n  // ── le panier", a: "      return { ok: true };\n    } catch (e) { return non('echec'); }\n  },\n  // ── le panier" },
+  { ops: 'panier:poser', nom: 'panier : vides gardés', fichier: D, de: 'const l = (Array.isArray(ids) ? ids : []).map(String).filter(Boolean);\n    lots(ctx).panier', a: 'const l = (Array.isArray(ids) ? ids : []).map(String);\n    lots(ctx).panier' },
+  { ops: 'panier:poser', nom: 'panier sans photos:edit', fichier: D, de: "    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };\n    const l = (Array.isArray(ids)", a: '    const l = (Array.isArray(ids)' },
+  { ops: ['panier:poser', 'panier:lire'], nom: 'panier : disparues gardées', fichier: D, de: '.map((id) => trouver(ctx, id)).filter(Boolean);', a: ".map((id) => trouver(ctx, id) || { id, code: id, name: id });" },
+  { ops: 'lots:creer', nom: 'lots : déjà faites gardées', fichier: D, de: "if (!refaire && (it.faits || []).indexOf(quoi) >= 0) deja.push(id); else retenus.push(id);", a: 'retenus.push(id);' },
+  { ops: 'lots:creer', nom: 'lots : priorité ignorée', fichier: D, de: "priorite: (s.priorite === 1 || s.priorite === '1') ? 1 : 0,", a: 'priorite: 0,' },
+  { ops: 'lots:creer', nom: 'lots : plafond compté en échec', fichier: D, de: "      if (r && r.motif === 'plafond') {", a: '      if (false) {' },
+  { ops: 'lots:creer', nom: 'lots : pause sans raison', fichier: D, de: "vif.motifPause = String((r && r.detail) || 'Plafond mensuel de dépense atteint.');", a: '' },
+  { ops: 'lots:creer', nom: 'lots : jamais fini', fichier: D, de: "if (!vif.restants.length && vif.etat !== 'arrete') { vif.etat = 'fini';", a: "if (false) { vif.etat = 'fini';" },
+  { ops: ['lots:creer', 'lots:etat'], nom: 'résumé : actif faux', fichier: D, de: 'actif: encours.length > 0 || enFile.length > 0,', a: 'actif: false,' },
+  { ops: 'lots:agir', nom: 'reprendre garde la raison de la pause', fichier: D, de: "l.etat = 'file'; l.motifPause = ''; break;", a: "l.etat = 'file'; break;" },
+  { ops: 'lots:agir', nom: 'reprendre sans rien à faire', fichier: D, de: "          if (!(l.restants || []).length) return { ok: false, motif: 'rien_a_reprendre' };\n", a: '' },
+  { ops: 'lots:agir', nom: 'priorité : vrai ignoré', fichier: D, de: "case 'priorite': l.priorite = (valeur === 1 || valeur === '1' || valeur === true) ? 1 : 0; break;", a: "case 'priorite': l.priorite = (valeur === 1) ? 1 : 0; break;" },
+  { ops: 'lots:agir', nom: 'retirer : jamais retiré', fichier: D, de: 'st.liste = st.liste.filter((x) => x.id !== l.id); break;', a: 'break;' },
+  { ops: 'images:etat', nom: 'état avec « products » seulement', fichier: D, de: "  'images:etat': async (ctx) => {\n    if (!(await ctx.session())) return non('session');\n    if (!(await ctx.droit('products:edit'))) return non('droit');", a: "  'images:etat': async (ctx) => {\n    if (!(await ctx.session())) return non('session');" },
+  { ops: 'images:migrer', nom: 'migration : journal muet', fichier: D, de: "addLog: (type, txt) => { if (ctx.effets && ctx.effets.journalPersonnel) ctx.effets.journalPersonnel(type, txt); } },", a: 'addLog: () => {} },' },
+  { ops: 'images:migrer', nom: 'migration : relecture sautée', fichier: D, de: 'fetchObjectDataUrl: (u) => PE.relireObjet(ctx, u) },', a: "fetchObjectDataUrl: async () => 'data:,ok' }," },
+  { ops: 'images:migrer', nom: 'produit : refus tu', fichier: P, de: "ECR.signalerEchec(ctx, 'produit ' + (ligne.name || id), r.erreur); throw", a: 'throw' },
+];

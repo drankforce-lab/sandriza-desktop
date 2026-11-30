@@ -893,4 +893,4 @@ module.exports = {
   }),
 };
 // Les cœurs partagés avec d'autres domaines (le Studio importe comme la photothèque) — NON énumérables : pas des opérations.
-Object.defineProperty(module.exports, 'interne', { value: { importerUn }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { importerUn, traiterUn }, enumerable: false });

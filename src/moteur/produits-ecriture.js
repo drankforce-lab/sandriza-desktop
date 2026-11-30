@@ -86,7 +86,8 @@ function produitMaj(ctx, id, donnees) {                                // update
   const ligne = prods[i];
   upsertPatch(ctx, 'products', id, donnees, null).then((r) => {
     if (r && r.absent) return upsert(ctx, 'products', id, ligne);
-    if (r && !r.ok && !r.conflit) throw new Error(r.erreur || 'échec');
+    // data.js : un refus se DIT (« Sauvegarde dans le nuage échouée (produit …) ») avant d'être levé
+    if (r && !r.ok && !r.conflit) { ECR.signalerEchec(ctx, 'produit ' + (ligne.name || id), r.erreur); throw new Error(r.erreur || 'échec'); }
   }).catch(() => {});
   return prods[i];
 }

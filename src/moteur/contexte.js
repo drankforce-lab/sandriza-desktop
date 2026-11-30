@@ -147,6 +147,14 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     retirerPhotoApresProduit: async (phId) => !!(await enPage('if(typeof Photos!=="undefined"&&Photos._retirerApresProduitCoeur)return await Photos._retirerApresProduitCoeur(' + JSON.stringify(phId) + ');return false')),
     // pont.js stockEtiquettes, la partie agent : prévol puis envoi, par l'agent d'impression de la page.
     agentEtiquettes: (lignes) => enPage('var L=' + JSON.stringify(lignes) + ';' + 'if(typeof PrintAgent==="undefined")return {absent:true};var pf=null;try{pf=await PrintAgent.preflight("barcode")}catch(e){pf=null}if(!pf||!pf.ok)return {pf:pf};var av=[];try{var n=await PrintAgent.printLabels(L,{printer:pf.printer,avertir:function(a){av.push(a)}});return {pf:pf,n:n,avertissements:av}}catch(e){return {pf:pf,erreur:String((e&&e.message)||e)}}'),
+    // le vœu du tableau de bord pour le suivi des dépenses d'images (ouvrir sur un onglet), rendu une fois
+    // posclient.js diffuser : l'afficheur client (la page le relaie à la fenêtre d'affichage et aux autres canaux)
+    posDiffuser: (etat) => enPage('if(typeof PosClient!=="undefined"&&PosClient.diffuser)PosClient.diffuser(' + JSON.stringify(etat) + ');return true'),
+    // preload posOuvrir : l'écran tourné vers la cliente
+    posOuvrir: async () => (await enPage('var d=window.sandrizaDesktop;if(!d||!d.posOuvrir)return "absent";try{d.posOuvrir();return "ok"}catch(e){return "echec"}')) || 'echec',
+    voeuFal: async () => (await enPage('var v=String(window._falVoeu||"");window._falVoeu="";return v')) || '',
+    // preload ouvrirExplorateur : l'explorateur dans sa propre fenêtre
+    ouvrirExplorateur: async () => (await enPage('var d=window.sandrizaDesktop;if(!d||!d.ouvrirExplorateur)return "absent";try{var r=await d.ouvrirExplorateur();return r===false?"echec":"ok"}catch(e){return "echec"}')) || 'echec',
     voeuInventaire: async () => (await enPage('var v=String(window._invVoeu||"");window._invVoeu="";return v')) || '',
     prefEcrire: (key, val) => { enPage('if(typeof Staff!=="undefined"&&Staff.setPref)return Staff.setPref(' + JSON.stringify(key) + ',' + JSON.stringify(val === undefined ? null : val) + ');return false'); },
     journalPersonnel: (type, action, extra) => { enPage('if(typeof Staff!=="undefined"&&Staff.addLog)return Staff.addLog(' + [type, action, extra || {}].map((v) => JSON.stringify(v)).join(',') + ');return null'); },
