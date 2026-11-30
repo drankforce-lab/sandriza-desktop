@@ -6,7 +6,7 @@
 // première occurrence à n'importe quelle profondeur — une variable locale homonyme d'une autre fonction la prendrait.
 function extraire(ADMIN, nom, fichier, retrait) {
   const ind = retrait == null ? '\\s*' : retrait;
-  const re = new RegExp('\\n' + ind + '(?:const|let) ' + nom.replace(/\$/g, '\\$') + ' +=\\s+');
+  const re = new RegExp('\\n' + ind + '(?:const|let) ' + nom.replace(/\$/g, '\\$') + '\\s*=(?![=>])\\s*');   // « const getCamps= () » aussi
   // « function NOM(…) { … } » aussi : elle finit à son accolade fermante (pas de « ; »)
   const reF = new RegExp('\\n' + ind + '(?:async )?function ' + nom.replace(/\$/g, '\\$') + '(?=\\()');
   const mc = re.exec(ADMIN), m = mc || reF.exec(ADMIN), fonction = !mc && !!m;

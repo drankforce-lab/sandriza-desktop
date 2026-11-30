@@ -38,7 +38,13 @@ function fermeture(src, entrees, opts) {
     if (!defs.has(n)) throw new Error('pas une définition de premier niveau : ' + n);
     vus.add(n);
     const t = prendre(n);
-    if (t == null) continue;   // un nom secondaire d'une déclaration multiple : porté par le premier
+    if (t == null) {
+      // Un nom secondaire d'une déclaration multiple (« const a = 1, b = 2; ») est porté par le premier. Tout autre échec
+      // est une définition PERDUE : on refuse, au lieu de rendre un cœur qui lèverait « n is not defined » à l'usage.
+      const multi = new RegExp('\\n {2}(?:const|let) [^\\n;]*,\\s*' + n.replace(/\$/g, '\\$') + '\\s*=').test(src);
+      if (!multi) throw new Error('définition introuvable par l’extracteur : ' + n + ' (' + (o.fichier || 'module') + ')');
+      continue;
+    }
     const ids = new Set(t.match(/[A-Za-z_$][\w$]*/g) || []);
     ids.forEach((id) => { if (id !== n && defs.has(id) && !vus.has(id) && !exclure.has(id)) file.push(id); });
   }

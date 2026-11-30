@@ -210,7 +210,7 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     courrielRetourExpire: (id) => { enPage('if(typeof Admin!=="undefined"&&Admin._retourCourriel)Admin._retourCourriel(' + JSON.stringify(id) + ',"expired_rejected");return true'); },
     // data.js BgSync + syncAndReconcileList : la page relit SA liste privée (une fois par écran) et rend la copie fraîche
     relireListe: async (cle) => {
-      const LS = { return_reqs: 'elg_return_requests', giftcards: 'elg_giftcards', survey_responses: 'elg_survey_responses' }[cle]; if (!LS) return null;
+      const LS = { return_reqs: 'elg_return_requests', giftcards: 'elg_giftcards', survey_responses: 'elg_survey_responses', nl_subs: 'elg_nl_subs', nl_enroll: 'elg_nl_enroll' }[cle]; if (!LS) return null;
       return enPage('try{if(typeof TursoDB!=="undefined"&&TursoDB.syncAndReconcileList&&BgSync.need(' + JSON.stringify(cle) + ')){await new Promise(function(f){BgSync.run(' + JSON.stringify(cle) + ',TursoDB.syncAndReconcileList(' + JSON.stringify(LS) + ',' + JSON.stringify(cle) + '),f)})}}catch(e){}return localStorage.getItem(' + JSON.stringify(LS) + ')');
     },
     voeuFal: async () => (await enPage('var v=String(window._falVoeu||"");window._falVoeu="";return v')) || '',

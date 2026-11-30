@@ -95,5 +95,6 @@ enregistrer(require('./domaines/clients'));
 enregistrer(require('./domaines/fidelisation'));
 enregistrer(require('./domaines/promotions'));
 enregistrer(require('./domaines/promoprint'));
+enregistrer(require('./domaines/newsletter'));
 
 module.exports = { enregistrer, retour, essai, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };
