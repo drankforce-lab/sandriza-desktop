@@ -218,6 +218,9 @@ async function cotéNatif(s) {
   let capture = null;
   if (s.capture) ctx.sauvegarderFiche = async (id, fiche, opts) => { capture = JSON.parse(JSON.stringify({ id, fiche, opts })); throw new Error('capture'); };
   Object.entries(s.base || {}).forEach(([k, v]) => ctx.magasin.set(k, typeof v === 'string' ? v : JSON.stringify(v)));
+  // La session du personnel : en production le magasin est TOUTE la mémoire de la page, elle comprise (staff.js la lit
+  // lui-même : can, getCurrentStaff, getPref). Non observée (pas dans la base) : elle ne change rien aux autres domaines.
+  if (s.session && !(s.base && 'elg_staff_session' in s.base)) ctx.magasin.set('elg_staff_session', JSON.stringify(s.session));
   ctx.magasin.configPriveeChargee = s.configPrivee === true;
   if (s.charge) {
     const mg = new Magasin(); let erreur = null;

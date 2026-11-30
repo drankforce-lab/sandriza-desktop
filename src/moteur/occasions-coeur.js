@@ -2,8 +2,9 @@
 /* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/occasions.js) depuis promo.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, Staff, Newsletter, window, Date, Math, Intl, console } = env;
+const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
-const { call, _reliableCall, setLocalOnly, refusLisible, _lsSetOrig } = env.turso;
+const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
 const setConfig = (key, value) => _reliableCall('set_config', { key, value }, 'configuration : ' + key);
 const configListRemove = async (key, id, extra) => {
     try { await _reliableCall('config_list_remove', Object.assign({ key, id }, extra || {}), 'liste : ' + key); _lastListError = ''; _lastListErrorData = null; return true; }

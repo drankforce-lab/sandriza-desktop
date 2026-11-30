@@ -48,7 +48,9 @@ const productRef = X(corpsModule(DATA, 'const DB = (() => {'), 'productRef', 'da
 const src = "'use strict';\n/* GÉNÉRÉ par tools/newsletter-generer.js depuis newsletter.js, promo.js, social.js, admin.js et data.js — NE PAS MODIFIER À LA MAIN. */\n"
   + 'module.exports = function creer(env) {\n'
   + 'const { ' + ENV.join(', ') + ' } = env;\n'
-  + 'const TursoDB = (() => {\nconst { call, _reliableCall, setLocalOnly, refusLisible, _lsSetOrig } = env.turso;\n' + turso.texte
+  // data.js _lsSetOrig : global du site — visible de tous les modules générés
+  + 'const _lsSetOrig = env.turso._lsSetOrig;\n'
+  + 'const TursoDB = (() => {\nconst { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;\n' + turso.texte
   + '\nreturn Object.assign({}, env.turso, { setLocalOnly, ' + TURSO.join(', ') + ' });\n})();\n'
   // _logEchec : global de data.js (hors de ses modules), employé par les campagnes et les abonnements sur un refus
   + X(DATA, '_logEchec', 'data.js', '') + '\n'

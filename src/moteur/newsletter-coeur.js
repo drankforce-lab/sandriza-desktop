@@ -2,8 +2,9 @@
 /* GÉNÉRÉ par tools/newsletter-generer.js depuis newsletter.js, promo.js, social.js, admin.js et data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, Staff, Lang, fetch, location, setTimeout, document, Date, Math, console } = env;
+const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
-const { call, _reliableCall, setLocalOnly, refusLisible, _lsSetOrig } = env.turso;
+const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
 const setConfig = (key, value) => _reliableCall('set_config', { key, value }, 'configuration : ' + key);
 const reliableConfigSave = async (tursoKey, value) => {
     const s = (typeof value === 'string') ? value : JSON.stringify(value);

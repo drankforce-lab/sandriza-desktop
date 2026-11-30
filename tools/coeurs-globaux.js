@@ -14,7 +14,11 @@ for (const f of fs.readdirSync(require('path').join(__dirname, '..', 'src', 'mot
   const out = [];
   for (const g of G) {
     if (!new RegExp('(^|[^.\\w$])' + esc(g) + '(?![\\w$])').test(code)) continue;
-    const def = new RegExp('(const|let|var|function)\\s+' + esc(g) + '(?![\\w$])|[{,]\\s*' + esc(g) + '\\s*[,}]').test(code);
+    // Défini : une déclaration, ou la déstructuration de TÊTE (« const { … } = env; ») — celle de TursoDB
+    // (« = env.turso; ») ne se voit QUE dans TursoDB : staff.js n'y aurait pas accès (_lsSetOrig, 2026-11-30).
+    const tete = (code.match(/^const \{[^}]*\} = env;$/m) || [''])[0];
+    const def = new RegExp('(const|let|var|function)\\s+' + esc(g) + '(?![\\w$])').test(code)
+      || new RegExp('[{,]\\s*' + esc(g) + '\\s*[,}]').test(tete);
     if (!def) out.push(g);
   }
   if (out.length) console.log(f + ': ' + out.join(' '));

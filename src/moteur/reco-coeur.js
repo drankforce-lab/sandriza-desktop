@@ -2,6 +2,7 @@
 /* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/reco.js) depuis recommendations.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, Staff, Date, Math, console } = env;
+const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
 const isLockedError = (e) => String((e && e.message) || e).indexOf('record_locked') >= 0;

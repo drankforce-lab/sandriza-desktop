@@ -2,6 +2,7 @@
 /* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/moderation.js) depuis auth.js, questions.js, admin.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, sessionStorage, Staff, Date, Math, console } = env;
+const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
 const configListRemove = async (key, id, extra) => {

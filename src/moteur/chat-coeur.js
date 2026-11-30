@@ -2,8 +2,9 @@
 /* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/chat.js) depuis livechat.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, Staff, Toast, Lang, window, fetch, setTimeout, Date, Math, console } = env;
+const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
-const { call, _reliableCall, setLocalOnly, refusLisible, _lsSetOrig } = env.turso;
+const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
 const configListRemove = async (key, id, extra) => {
     try { await _reliableCall('config_list_remove', Object.assign({ key, id }, extra || {}), 'liste : ' + key); _lastListError = ''; _lastListErrorData = null; return true; }
     catch (e) { _lastListError = String((e && e.message) || e || 'inconnu').slice(0, 200); _lastListErrorData = (e && e.data) || null; return false; }

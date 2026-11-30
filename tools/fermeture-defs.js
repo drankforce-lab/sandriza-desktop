@@ -48,7 +48,9 @@ function fermeture(src, entrees, opts) {
     // Les RÉFÉRENCES seulement : ni les commentaires (« voir `deleteOrder` » tirait la corbeille entière), ni les chaînes,
     // ni les accès de propriété (« Object.keys » n'emploie pas la définition `keys`).
     const code = t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:\\])\/\/[^\n]*/g, '$1 ')
-      .replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, '""');
+      .replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, '""')
+      // « ..._tous(…) » est un ÉTALEMENT, pas un accès de propriété : `_tous` y est bien employé.
+      .replace(/\.\.\./g, ' ');
     const ids = new Set((code.match(/(^|[^.\w$])([A-Za-z_$][\w$]*)/g) || []).map((x) => x.replace(/^[^A-Za-z_$]/, '')));
     ids.forEach((id) => { if (id !== n && defs.has(id) && !vus.has(id) && !exclure.has(id)) file.push(id); });
   }

@@ -2,6 +2,7 @@
 /* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/sociaux.js) depuis newsletter.js, social.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, Staff, Lang, fetch, window, location, setTimeout, Date, Math, console } = env;
+const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
 const setConfig = (key, value) => _reliableCall('set_config', { key, value }, 'configuration : ' + key);

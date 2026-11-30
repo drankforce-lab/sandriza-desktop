@@ -25,6 +25,8 @@ function construire(st, plus) {
     setLocalOnly: (k, v) => { try { C().magasin.set(k, typeof v === 'string' ? v : JSON.stringify(v)); return true; } catch (e) { return false; } },
     refusLisible: (e) => ECR.refusLisible(e),
     verdictConfig: (k) => ECR.verdictConfig(C(), k),
+    // data.js sessionToken : le jeton de la session du personnel (relu d'avance par preparer)
+    sessionToken: () => st.jeton || '',
     // data.js _lsSetOrig : écrire au poste SANS renvoi au serveur (après un verdict du serveur), seulement si la valeur change
     _lsSetOrig: (k, v) => { if (C().magasin.get(k) !== String(v)) C().magasin.set(k, String(v)); },
     // data.js uploadObjectIfDataUrl / deleteObject : le stockage d'objets du moteur (chargé à l'usage)
@@ -73,6 +75,7 @@ function instance(ctx, cle, droits, fabrique, plus) {
 async function preparer(ctx, st) {
   st.ctx = ctx;
   for (const p of st.liste) st.droits[p] = !!(await ctx.droit(p));
+  try { st.jeton = ctx.jeton ? ((await ctx.jeton()) || null) : null; } catch (e) { st.jeton = null; }
   return st.api;
 }
 

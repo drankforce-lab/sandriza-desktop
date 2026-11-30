@@ -19,12 +19,14 @@ function generer(nom, site) {
   let src = "'use strict';\n/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/" + nom + ".js) depuis "
     + desc.modules.map((m) => m.fichier).concat(desc.turso ? ['data.js'] : []).join(', ') + " — NE PAS MODIFIER À LA MAIN. */\n"
     + 'module.exports = function creer(env) {\n'
-    + 'const { ' + desc.env.join(', ') + ' } = env;\n';
+    + 'const { ' + desc.env.join(', ') + ' } = env;\n'
+    // data.js _lsSetOrig : global du site (staff.js, cfgVersion…) — visible de TOUS les modules générés, pas du seul TursoDB
+    + 'const _lsSetOrig = env.turso._lsSetOrig;\n';
   if (desc.turso) {
     const t = fermeture(corpsModule(lire('data.js'), 'const TursoDB = (() => {'), desc.turso, { fichier: 'data.js',
       exclure: ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', '_currentSessionToken', '_lsSetOrig'].concat(desc.tursoExclure || []) });
     n += t.noms.length;
-    src += 'const TursoDB = (() => {\nconst { call, _reliableCall, setLocalOnly, refusLisible, _lsSetOrig } = env.turso;\n' + t.texte
+    src += 'const TursoDB = (() => {\nconst { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;\n' + t.texte
       + '\nreturn Object.assign({}, env.turso, { setLocalOnly, ' + desc.turso.join(', ') + ' });\n})();\n';
   } else src += 'const TursoDB = env.turso;\n';
   if (desc.db) {
@@ -55,7 +57,7 @@ function generer(nom, site) {
   });
   // De même pour TursoDB : un nom ni copié de data.js, ni fourni par l'environnement commun (site-env), ni déclaré
   // fourni par le domaine (`tursoFournis`).
-  const tFournis = ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', 'uploadObjectIfDataUrl', 'deleteObject', 'verdictConfig', '_lsSetOrig'].concat(desc.turso || [], desc.tursoFournis || []);
+  const tFournis = ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', 'uploadObjectIfDataUrl', 'deleteObject', 'verdictConfig', '_lsSetOrig', 'sessionToken'].concat(desc.turso || [], desc.tursoFournis || []);
   const reT = /(?:^|[^\w$.])TursoDB\.([A-Za-z_$][\w$]*)/g;
   let y;
   while ((y = reT.exec(src))) if (!tFournis.includes(y[1]) && !manque.includes('TursoDB.' + y[1])) manque.push('TursoDB.' + y[1]);
