@@ -73,5 +73,6 @@ enregistrer(require('./domaines/produit-photos'));
 enregistrer(require('./domaines/stock'));
 enregistrer(require('./domaines/invmeta'));
 enregistrer(require('./domaines/fibres'));
+enregistrer(require('./domaines/photos'));
 
 module.exports = { enregistrer, retour, essai, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };

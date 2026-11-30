@@ -62,6 +62,7 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     gpFinir: (j, im, pro) => appel(IP.GP_FINIR, j, im || null, !!pro),
     teinter: (d, hex) => appel(IP.TEINTER, d, hex),
     normaliser: (d) => appel(IP.NORMALISER, d),
+    vignette: (d, cote) => appel(IP.VIGNETTE, d, cote),
   };
 
   // ── ce qui DURE d'une opération à l'autre ──

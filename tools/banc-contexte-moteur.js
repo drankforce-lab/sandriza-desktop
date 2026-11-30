@@ -47,7 +47,7 @@ const verifier = async (nom, f) => { try { await f(); console.log('  ✓ ' + nom
   await verifier('generations() lit le stockage de la page', async () => { assert.deepStrictEqual(await ctx.generations(), []); });
   const effets = ['traduire', 'attacherOrigines', 'photosLiees', 'importFinaliser', 'grosPlanRanger', 'courrielsRetourStock', 'imprimer', 'ouvrirFenetre', 'retirerPhotoApresProduit', 'agentEtiquettes', 'voeuInventaire', 'prefEcrire', 'journalPersonnel', 'agentPrevol', 'agentImprimer'];
   await verifier('tous les effets du contrat sont là', () => { const m = effets.filter((k) => typeof ctx.effets[k] !== 'function'); assert.deepStrictEqual(m, []); });
-  const imgs = ['compresser', 'versJpeg', 'retirerFond', 'partTransparente', 'poserFond', 'zoneTissu', 'gpRecadrer', 'gpFinir', 'teinter', 'normaliser'];
+  const imgs = ['compresser', 'versJpeg', 'retirerFond', 'partTransparente', 'poserFond', 'zoneTissu', 'gpRecadrer', 'gpFinir', 'teinter', 'normaliser', 'vignette'];
   await verifier('toutes les routines d’image du contrat sont là', () => { const m = imgs.filter((k) => typeof ctx.images[k] !== 'function'); assert.deepStrictEqual(m, []); });
   console.log(fautes.length ? '✗ CONTEXTE : ' + fautes.length + ' faute(s)' : '✓ CONTEXTE : le contexte de l’application respecte le contrat du banc');
   process.exit(fautes.length ? 1 : 0);

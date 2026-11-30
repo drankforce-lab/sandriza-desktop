@@ -258,4 +258,23 @@ const NORMALISER = `(base64) => new Promise((resolve) => {
   if (img.complete && img.naturalWidth > 0) draw();
 })`;
 
-module.exports = { COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU, GP_RECADRER, GP_FINIR, TEINTER, NORMALISER };
+/* LA VIGNETTE D'UNE PHOTO (photos.js _vignetteDe) : jamais agrandie, WebP 0,72 ; '' si l'image ne se lit pas. */
+const VIGNETTE = `(donnee, cote) => new Promise((resolve) => {
+  try {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const r = Math.min(cote / img.width, cote / img.height, 1);
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.width * r));
+        cv.height = Math.max(1, Math.round(img.height * r));
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        resolve(cv.toDataURL('image/webp', 0.72));
+      } catch (e) { resolve(''); }
+    };
+    img.onerror = () => resolve('');
+    img.src = donnee;
+  } catch (e) { resolve(''); }
+})`;
+
+module.exports = { VIGNETTE, COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU, GP_RECADRER, GP_FINIR, TEINTER, NORMALISER };

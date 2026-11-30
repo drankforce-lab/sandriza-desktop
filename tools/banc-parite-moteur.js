@@ -96,6 +96,7 @@ async function cotéNatif(s) {
       gpFinir: async (j, im, pro) => evalPage('(' + IP.GP_FINIR + ')(' + [j, im || null, !!pro].map((v) => JSON.stringify(v)).join(',') + ')'),
       teinter: async (d, hex) => evalPage('(' + IP.TEINTER + ')(' + JSON.stringify(d) + ',' + JSON.stringify(hex) + ')'),
       normaliser: async (d) => evalPage('(' + IP.NORMALISER + ')(' + JSON.stringify(d) + ')'),
+      vignette: async (d, c) => evalPage('(' + IP.VIGNETTE + ')(' + JSON.stringify(d) + ',' + JSON.stringify(c) + ')'),
       poserFond: async (d, bg) => evalPage('(' + IP.POSER_FOND + ')(' + JSON.stringify(d) + ',' + JSON.stringify(bg) + ')') },
     avis: (message, genre, duree) => { effets.push(['avis', message, genre, duree]); },
     effets: {
@@ -284,6 +285,9 @@ async function main() {
         Staff.getSession = () => S.session; Staff.getCurrentStaff = () => S.staff;
         Staff.can = (p) => S.droits === true || (Array.isArray(S.droits) && S.droits.includes(p));
         Staff.hasPermission = (s, p) => Staff.can(p);   // admin.js _hp (le même droit, par la personne)
+        /* (2026-11-30) UN GESTE PRÉALABLE côté site (s.avant) : un module qui garde sa liste EN MÉMOIRE (Photos) la relit à
+           chaque visite de son écran ; au banc, la base est posée après le chargement — on la lui fait relire. */
+        try { ${s.avant ? s.avant : ''} } catch (e) {}
         let resultat;
         if (S.charge) {
           const IGNORE = ${JSON.stringify(IGNORE_MIROIR)};
