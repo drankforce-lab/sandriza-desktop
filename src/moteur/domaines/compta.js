@@ -105,7 +105,9 @@ module.exports = {
       let r = null;
       try { const x = await ctx.post('ia-texte-proxy.php?action=mois', {}); r = x.illisible ? null : x.json; } catch (e) { r = null; }
       if (!r || !r.ok) return non('indisponible');
-      let taux = 1.36; try { taux = instance(ctx).taux() || 1.36; } catch (e) {}
+      // currency.js getRate : le taux que la PAGE tient (elle le rafraîchit au démarrage) ; à défaut, celui du stockage
+      let taux = 1.36;
+      try { const p = ctx.effets && ctx.effets.tauxChange ? await ctx.effets.tauxChange() : null; taux = (p > 0 ? p : instance(ctx).taux()) || 1.36; } catch (e) {}
       return { ok: true, lignes: r.lignes || [], budget: r.budget || null, taux };
     } catch (e) { return non('echec'); }
   },

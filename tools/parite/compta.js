@@ -77,7 +77,8 @@ module.exports = [
   S('compta:livreDonnees', 'l’exercice courant suit l’horloge (2027)', [{}], { horloge: Date.UTC(2027, 1, 10, 12) }),
   // ── les écritures manuelles ──
   S('compta:ecritureAjouter', 'au serveur d’abord', [BONNE], { serveur: [T('config_list_upsert', { ok: true })] }),
-  S('compta:ecritureAjouter', 'refus du serveur (en mots)', [BONNE], { serveur: [T('config_list_upsert', { error: 'conflit' }, 409)] }),
+  // horloge APRÈS l'heure réelle : l'avis « sauvegarde échouée » de la page n'est pas bloqué par son anti-répétition (voir retours.js)
+  S('compta:ecritureAjouter', 'refus du serveur (en mots)', [BONNE], { horloge: Date.UTC(2027, 0, 5, 12), serveur: [T('config_list_upsert', { error: 'conflit' }, 409)] }),
   S('compta:ecritureAjouter', 'déséquilibrée', [{ date: '2026-11-14', libelle: 'x', lignes: [{ compte: '3100', debit: 10 }, { compte: '1000', credit: 9 }] }]),
   S('compta:ecritureAjouter', 'compte inconnu', [{ date: '2026-11-14', libelle: 'x', lignes: [{ compte: '3100', debit: 10 }, { compte: '0042', credit: 10 }] }]),
   S('compta:ecritureAjouter', 'une ligne à deux sens', [{ date: '2026-11-14', libelle: 'x', lignes: [{ compte: '3100', debit: 10, credit: 10 }, { compte: '1000', debit: 0, credit: 0 }] }]),

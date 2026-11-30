@@ -172,6 +172,7 @@ async function cotéNatif(s) {
       // les documents de la banque (PDF, CSV téléchargé, archive) : côté site, des fonctions INTERNES de bankrec.js — neutre des deux côtés
       banqueDocument: () => {},
       // l'imprimé du livre : la MÊME routine de la page que le site (Admin._livreDocumentCoeur)
+      tauxChange: async () => evalPage('(function(){try{return (typeof Currency!=="undefined"&&Currency.getRate)?Currency.getRate():null}catch(e){return null}})()'),
       livreDocument: async (type, annee) => evalPage('(function(){if(typeof Admin==="undefined"||!Admin._livreDocumentCoeur)return null;return Admin._livreDocumentCoeur(' + JSON.stringify(String(type || '')) + ',' + JSON.stringify(annee === undefined ? null : annee) + ')})()'),
       // l'étiquette de retour « maison » : la MÊME routine (copiée d'admin.js), dans la même page que le site
       etiquetteRetourPdf: async (r, o, t, langue) => evalPage('(' + require('../src/moteur/admin-routines').RETOUR_PDF + ')(' + [r, o, t, langue].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'),

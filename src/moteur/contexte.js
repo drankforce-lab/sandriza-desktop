@@ -182,6 +182,8 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     banqueDocument: (quoi, annee, id, json) => { enPage('if(typeof BankRec==="undefined"||!BankRec._banqueDocumentCoeur)return false;try{if(' + JSON.stringify(json != null) + '&&typeof TursoDB!=="undefined"&&TursoDB.setLocalOnly)TursoDB.setLocalOnly(' + JSON.stringify('elg_bankrec_' + annee) + ',' + JSON.stringify(json || '') + ')}catch(e){}return BankRec._banqueDocumentCoeur(' + [annee, id, quoi].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'); },
     // admin.js _livreDocumentCoeur (PATRON « FENÊTRE PILOTE ») : le journal, le grand livre, la balance ou le bilan, composés
     // et ouverts par la page ; son verdict revient tel quel.
+    // currency.js getRate : le taux du jour que la page tient en mémoire (rafraîchi par elle)
+    tauxChange: async () => enPage('try{return (typeof Currency!=="undefined"&&Currency.getRate)?Currency.getRate():null}catch(e){return null}'),
     livreDocument: async (type, annee) => enPage('if(typeof Admin==="undefined"||!Admin._livreDocumentCoeur)return null;return Admin._livreDocumentCoeur(' + JSON.stringify(String(type || '')) + ',' + JSON.stringify(annee === undefined ? null : annee) + ')'),
     courrielRetourExpire: (id) => { enPage('if(typeof Admin!=="undefined"&&Admin._retourCourriel)Admin._retourCourriel(' + JSON.stringify(id) + ',"expired_rejected");return true'); },
     // data.js BgSync + syncAndReconcileList : la page relit SA liste privée (une fois par écran) et rend la copie fraîche
