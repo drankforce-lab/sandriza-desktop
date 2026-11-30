@@ -100,10 +100,15 @@ function ecrireCle(ctx, cle, valeur) {
   if (!tk || SANS_BLOC.has(tk)) return;
   // …mais le serveur reçoit la valeur TELLE QUE l'appelant l'a donnée (data.js : TursoDB.setConfig(tk, value)) — un
   // nombre reste un nombre (promo.js pose elg_pr_seq en nombre).
-  fiable(ctx, 'set_config', { key: tk, value: valeur }, 'configuration : ' + tk).catch((e) => {
+  // data.js _verdictsCfg : le verdict de CHAQUE clé est retenu — un écran l'attend par TursoDB.verdictConfig(clé)
+  const v = fiable(ctx, 'set_config', { key: tk, value: valeur }, 'configuration : ' + tk).then(() => true).catch((e) => {
     if (/droit_insuffisant|lecture_seule|forbidden/.test(msg(e))) { if (avant === null) ctx.magasin.del(cle); else ctx.magasin.set(cle, avant); }
+    return false;
   });
+  if (ctx.etat) (ctx.etat.__verdictsCfg || (ctx.etat.__verdictsCfg = {}))[cle] = v;
 }
+/** data.js TursoDB.verdictConfig : le verdict de la dernière écriture de cette clé (vrai si aucune). */
+const verdictConfig = (ctx, cle) => ((ctx.etat && ctx.etat.__verdictsCfg) || {})[cle] || Promise.resolve(true);
 
 // SzPont.executer : quelles opérations attendent le verdict de leurs écritures.
 const OP_LECTURE = new RegExp(CLES.OP_LECTURE), OP_EFFET = new RegExp(CLES.OP_EFFET), OP_VERDICT = new Set(CLES.OP_VERDICT);
@@ -114,4 +119,4 @@ async function verdicts(ps) {
   return { ok: rs.every((v) => v === true), refus: rs.find((v) => typeof v === 'string' && v) || '' };
 }
 
-module.exports = { fiable, ecrireCle, signalerEchec, avisVerrou, refusLisible, estDroit, estVerrou, estRefus, garderVerdict, verdicts, LS_VERS_SERVEUR };
+module.exports = { fiable, ecrireCle, verdictConfig, signalerEchec, avisVerrou, refusLisible, estDroit, estVerrou, estRefus, garderVerdict, verdicts, LS_VERS_SERVEUR };

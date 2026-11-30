@@ -55,7 +55,7 @@ function generer(nom, site) {
   });
   // De même pour TursoDB : un nom ni copié de data.js, ni fourni par l'environnement commun (site-env), ni déclaré
   // fourni par le domaine (`tursoFournis`).
-  const tFournis = ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', 'uploadObjectIfDataUrl', 'deleteObject'].concat(desc.turso || [], desc.tursoFournis || []);
+  const tFournis = ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', 'uploadObjectIfDataUrl', 'deleteObject', 'verdictConfig', '_lsSetOrig'].concat(desc.turso || [], desc.tursoFournis || []);
   const reT = /(?:^|[^\w$.])TursoDB\.([A-Za-z_$][\w$]*)/g;
   let y;
   while ((y = reT.exec(src))) if (!tFournis.includes(y[1]) && !manque.includes('TursoDB.' + y[1])) manque.push('TursoDB.' + y[1]);
