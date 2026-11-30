@@ -56,9 +56,9 @@ module.exports = {
           + 'fenetre, donc aucun banc de page ne peut les atteindre.',
     },
     'src/main.js|new Notification': {
-      n: 2,
+      n: 3,
       banc: 'tools/banc-langue-processus-principal.js',
-      quoi: 'Les avis du processus principal (mise a jour prete, sauvegarde faite).',
+      quoi: 'Les avis du processus principal (mise a jour prete, sauvegarde faite, bascule vers ou depuis le serveur de secours — textes du dictionnaire de la porte).',
     },
     'src/main.js|Menu.buildFromTemplate': {
       n: 1,

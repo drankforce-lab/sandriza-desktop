@@ -90,7 +90,12 @@ const APP_URL = process.env.ELG_ADMIN_URL || 'https://adm.sandriza.com/';
    n'est sûr qu'une fois l'application nommée. */
 const APP_URL_TEST = 'https://admtest.sandriza.com/';
 const enTest = () => { try { return require('./reglages').get('environnement') === 'test'; } catch { return false; } };
-const appUrl = () => (enTest() ? APP_URL_TEST : APP_URL);
+/* (2026-11-30, sa décision « A ») LE SECOURS : si Render ne répond plus, l'application passe sur le MÊME serveur
+   hébergé chez Google Cloud Run (src/secours.js ; Sandriza : docs/secours-cloudrun.md). Production seulement. */
+const SECOURS = require('./secours');
+let _modeServeur = 'principal';   // 'principal' | 'secours'
+const secoursUrl = () => { if (enTest()) return ''; let r = ''; try { r = require('./reglages').get('secoursUrl'); } catch {} return SECOURS.configuree(process.env, r); };
+const appUrl = () => (enTest() ? APP_URL_TEST : ((_modeServeur === 'secours' && secoursUrl()) ? secoursUrl() : APP_URL));
 
 // Seul le portail admin reste DANS la fenêtre. Tout lien vers la boutique
 // (www.sandriza.com/.ca) ou ailleurs s'ouvre dans le navigateur par défaut :
@@ -134,6 +139,9 @@ const { APP_KEY } = require('./cle-app');
 // aux proxys PHP. Filtré sur les hôtes autorisés — la clé ne fuit jamais vers un
 // domaine tiers (un lien externe part de toute façon au navigateur système).
 const armAppHeader = () => {
+  // L'hôte du SECOURS (borné à *.run.app ou à un sous-domaine de sandriza.com par src/secours.js) : la porte de
+  // l'administration l'exige là-bas aussi. Lu ICI (au démarrage, réglages prêts), avant tout chargement.
+  try { const sh = secoursUrl() ? new URL(secoursUrl()).hostname : ''; if (sh && !ALLOWED_HOSTS.includes(sh)) ALLOWED_HOSTS.push(sh); } catch {}
   const urls = ALLOWED_HOSTS.map((h) => 'https://' + h + '/*');
   session.defaultSession.webRequest.onBeforeSendHeaders({ urls }, (details, callback) => {
     callback({ requestHeaders: { ...details.requestHeaders, 'X-Sandriza-App': APP_KEY } });
@@ -7478,7 +7486,62 @@ const _surveillerSite = () => {
 
 // Ouvre (enfin) l'administration. Seul endroit qui charge APP_URL après le
 // lancement : si la porte ne l'appelle pas, l'admin ne s'ouvre pas.
+const _sondeFetch = (u, o) => require('electron').net.fetch(u, o);
 const ouvrirAdmin = () => {
+  if (!secoursUrl()) { _ouvrirAdminSuite(); return; }
+  montrerPorte(TP('Ouverture de l’administration'), TP('Vérification du serveur…'), 90);
+  SECOURS.choisir({ principal: APP_URL, secours: secoursUrl(), chercher: _sondeFetch, delaiMs: 6000 })
+    .then((c) => {
+      _modeServeur = c.mode;
+      console.log('[secours] au lancement : ' + c.mode + ' (' + c.raison + ')');
+      if (c.mode === 'secours') _avisSecours('partir');
+    })
+    .catch(() => {})
+    .finally(() => { _ouvrirAdminSuite(); _surveillerServeur(); });
+};
+/* PENDANT LA SÉANCE : une sonde du principal par minute (une opération inexistante : rien n'est lu ni écrit). Deux
+   échecs d'affilée avec un secours vivant → on passe au secours ; deux réponses d'affilée du principal → on y revient.
+   Le changement recharge l'administration : il attend donc que tout soit calme (_siteCalme : rien en vol, aucune fenêtre
+   de travail ouverte). En secours, il faut se reconnecter (autre adresse, autre mémoire du navigateur). */
+let _serveurMinuteur = null, _serveurSuiveur = null, _serveurAction = null;
+const _avisSecours = (sens) => {
+  try {
+    if (!Notification.isSupported()) return;
+    new Notification(sens === 'partir'
+      ? { title: TP('Serveur de secours'), body: TP('Le serveur principal ne répond pas : l’administration passe sur le serveur de secours. Reconnectez-vous si on vous le demande.') }
+      : { title: TP('Serveur principal rétabli'), body: TP('L’administration revient sur le serveur principal. Reconnectez-vous si on vous le demande.') }).show();
+  } catch {}
+};
+const _surveillerServeur = () => {
+  if (_serveurMinuteur || !secoursUrl()) return;
+  _serveurSuiveur = SECOURS.suiveur();
+  const tour = async () => {
+    try {
+      if (secoursUrl()) {
+        if (!_serveurAction) {
+          const p = await SECOURS.sonder(APP_URL, _sondeFetch, 8000);
+          const sv = p.etat === 'vivant' && _modeServeur === 'principal' ? true : (await SECOURS.sonder(secoursUrl(), _sondeFetch, 8000)).etat === 'vivant';
+          _serveurAction = _serveurSuiveur.noter(_modeServeur, p.etat, sv);
+          if (_serveurAction) console.log('[secours] ' + _serveurAction + ' (principal : ' + p.raison + ')');
+        }
+        // PARTIR : le principal est tombé, l'administration ne marche déjà plus — on n'attend que les saisies non
+        // enregistrées (ou une page qui n'est déjà plus sur l'administration). REVENIR : on attend le calme complet.
+        const wcs = siteWC();
+        const peut = _serveurAction === 'partir' ? (fenSale.size === 0 || !wcs || !_surAdmin(wcs)) : _siteCalme();
+        if (_serveurAction && peut) {
+          _modeServeur = _serveurAction === 'partir' ? 'secours' : 'principal';
+          _avisSecours(_serveurAction);
+          _serveurAction = null;
+          _sigSite = null; _sigSiteAttente = 0;
+          const wc = siteWC(); if (wc) wc.loadURL(appUrl()).catch(() => {});
+        }
+      }
+    } catch (e) {}
+    _serveurMinuteur = setTimeout(tour, _serveurAction ? 15000 : 60000);
+  };
+  _serveurMinuteur = setTimeout(tour, 60000);
+};
+const _ouvrirAdminSuite = () => {
   _surveillerSite();
   if (!mainWindow || mainWindow.isDestroyed()) return;
   /* UN DERNIER MOT AVANT DE CEDER LA PLACE, ET IL DIT LA VERITE (A5, 2026-09-04).

@@ -40,6 +40,14 @@ module.exports = {
   'Préparation de l’application…': 'Preparing the application…',
   'Ouverture de l’administration': 'Opening the administration',
   'Chargement des écrans…': 'Loading the screens…',
+  // (2026-11-30) LE SECOURS : la sonde du serveur au lancement, et les deux avis de bascule (src/secours.js).
+  'Vérification du serveur…': 'Checking the server…',
+  'Serveur de secours': 'Backup server',
+  'Le serveur principal ne répond pas : l’administration passe sur le serveur de secours. Reconnectez-vous si on vous le demande.':
+    'The main server is not responding: the administration is switching to the backup server. Sign in again if asked.',
+  'Serveur principal rétabli': 'Main server restored',
+  'L’administration revient sur le serveur principal. Reconnectez-vous si on vous le demande.':
+    'The administration is returning to the main server. Sign in again if asked.',
 
   /* ── LA VERIFICATION ────────────────────────────────────────────────────── */
   'Vérification des mises à jour': 'Checking for updates',

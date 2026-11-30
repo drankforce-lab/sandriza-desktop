@@ -874,6 +874,10 @@ jobs:
           # (2026-11-30) LE CONTEXTE DU MOTEUR NATIF respecte le contrat du banc de parité (aleaOctets recevait une
           # longueur au lieu du tableau à remplir : une création de produit échouait dans l'application seulement).
           node tools/banc-contexte-moteur.js
+          # (2026-11-30, décision « A ») LE SECOURS : si Render ne répond plus, bascule sur Cloud Run — sonde (un 200 ou un
+          # 400 étranger n'est pas une preuve de vie), choix, adresses bornées (la clé d'application n'y part qu'ainsi),
+          # pas de bascule sur un hoquet ; 9 témoins.
+          node tools/banc-secours.js
 
       - name: Construire (${{ matrix.arch }})
         shell: bash
