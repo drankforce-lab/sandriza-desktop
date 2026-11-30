@@ -16,6 +16,11 @@ const MODULES = [
   // le compte de paiement (comptepaiement.js) : le fil, le solde, le contrôle — aucune dépendance
   { src: 'comptepaiement.js', ouverture: 'const ComptePaiement = (() => {', dest: 'comptepaiement.js', deps: [] },
   { src: 'conformite.js', ouverture: 'const Conformite = (() => {', dest: 'conformite.js', deps: ['DB', 'TursoDB', 'localStorage'], stockage: true },
+  // la comptabilité (étape 4) : la part d'affaires d'un véhicule (vehicules.js, lue par les dépenses), les rapports et le
+  // budget (compta.js), le livre en partie double (grandlivre.js) — l'arithmétique comptable, mot pour mot
+  { src: 'vehicules.js', global: 'Vehicules', dest: 'vehicules.js', deps: ['Expenses', 'Staff', 'TursoDB', 'localStorage', 'Date', 'Math'], stockage: true },
+  { src: 'compta.js', global: 'Compta', dest: 'compta.js', deps: ['Expenses', 'DB', 'Payments', 'TursoDB', 'localStorage', 'Date', 'Math'], stockage: true },
+  { src: 'grandlivre.js', global: 'GrandLivre', dest: 'grandlivre.js', deps: ['Compta', 'Expenses', 'DB', 'Payments', 'TursoDB', 'localStorage', 'Date', 'Math'], stockage: true },
 ];
 for (const m of MODULES) {
   const texte = fs.readFileSync(path.join(SITE, m.src), 'utf8').replace(/\r\n/g, '\n');

@@ -28,7 +28,7 @@ const SQ = { data: [
 const DEP = [{ id: 'exp1', date: '2026-10-10', amount: 100, tps: 5, tvq: 9.98, category: 'loyer', supplier: 'Proprio', description: 'loyer oct' },
   { id: 'exp2', date: '2026-11-02', amount: '20.5', category: 'inconnue' },
   { id: 'exp3', date: '2025-12-31', amount: 7, category: 'web' }];
-const BASE = { elg_bankrec_2026: [OCT, SEPT, EQUI], elg_bankrec_2019: [{ id: 'rec_vieux', year: 2019, bankEntries: [], squarePayouts: [] }],
+const BASE = { elg_bankrec_2026: [OCT, SEPT, EQUI], elg_bankrec_2020: [{ id: 'rec_vieux', year: 2020, bankEntries: [], squarePayouts: [] }],
   elg_sq_pmts_2026: SQ, elg_expenses: DEP };
 const S = (op, nom, args, extra) => Object.assign({ nom, op, args, session: SESSION, staff: SUPER, base: BASE, serveur: OK, horloge: Date.UTC(2026, 10, 30, 12), graine: 11, effets: true }, extra || {});
 // « Pas super » : la fiche du personnel doit EXISTER (staff.js isSuper lit getStaffById ; sans fiche, il répond « super »)
@@ -38,7 +38,7 @@ const sans = (k) => { const b = Object.assign({}, BASE); delete b[k]; return b; 
 module.exports = [
   // ── les données ──
   S('banque:donnees', 'sans droit « bankrec »', [{}], { droits: ['orders'] }),
-  S('banque:donnees', 'la liste de l’année (purge de 2019)', [{}]),
+  S('banque:donnees', 'la liste de l’année (purge de 2020, à la limite des 6 ans)', [{}]),
   S('banque:donnees', 'une conciliation : l’aperçu du cache Square', [{ annee: '2026', id: 'rec_oct' }]),
   S('banque:donnees', 'introuvable', [{ annee: 2026, id: 'zz' }]),
   S('banque:donnees', 'année hors de la fenêtre (2015), sans être super', [{ annee: 2015 }], NON_SUPER),
@@ -73,6 +73,7 @@ module.exports = [
   // ── compléter, verrouiller ──
   S('banque:completer', 'à écart nul : complétée', [2026, 'rec_eq']),
   S('banque:completer', 'avec un écart : en cours', [2026, 'rec_oct']),
+  S('banque:completer', 'un écart de quelques cents : en cours', [2026, 'rec_eq'], { base: Object.assign({}, BASE, { elg_bankrec_2026: [Object.assign({}, EQUI, { bankEntries: [Object.assign({}, EQUI.bankEntries[0], { amount: 50.4 })] })] }) }),
   S('banque:verrouiller', 'verrouiller', [2026, 'rec_eq']),
   S('banque:verrouiller', 'déjà verrouillée', [2026, 'rec_sep']),
   // ── les imports ──

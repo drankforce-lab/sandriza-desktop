@@ -180,6 +180,9 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     // bankrec.js _openPdfWin / _exportCSV / _exportZipYear (PATRON « FENÊTRE PILOTE ») : la page compose et imprime ou
     // télécharge — après avoir reçu l'année que le moteur tient (setLocalOnly : sans renvoi au serveur).
     banqueDocument: (quoi, annee, id, json) => { enPage('if(typeof BankRec==="undefined"||!BankRec._banqueDocumentCoeur)return false;try{if(' + JSON.stringify(json != null) + '&&typeof TursoDB!=="undefined"&&TursoDB.setLocalOnly)TursoDB.setLocalOnly(' + JSON.stringify('elg_bankrec_' + annee) + ',' + JSON.stringify(json || '') + ')}catch(e){}return BankRec._banqueDocumentCoeur(' + [annee, id, quoi].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'); },
+    // admin.js _livreDocumentCoeur (PATRON « FENÊTRE PILOTE ») : le journal, le grand livre, la balance ou le bilan, composés
+    // et ouverts par la page ; son verdict revient tel quel.
+    livreDocument: async (type, annee) => enPage('if(typeof Admin==="undefined"||!Admin._livreDocumentCoeur)return null;return Admin._livreDocumentCoeur(' + JSON.stringify(String(type || '')) + ',' + JSON.stringify(annee === undefined ? null : annee) + ')'),
     courrielRetourExpire: (id) => { enPage('if(typeof Admin!=="undefined"&&Admin._retourCourriel)Admin._retourCourriel(' + JSON.stringify(id) + ',"expired_rejected");return true'); },
     // data.js BgSync + syncAndReconcileList : la page relit SA liste privée (une fois par écran) et rend la copie fraîche
     relireListe: async (cle) => {

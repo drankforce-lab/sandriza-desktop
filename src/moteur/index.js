@@ -88,5 +88,6 @@ enregistrer(require('./domaines/retours'));
 enregistrer(require('./domaines/paiements'));
 enregistrer(require('./domaines/cartescadeaux'));
 enregistrer(require('./domaines/banque'));
+enregistrer(require('./domaines/compta'));
 
 module.exports = { enregistrer, retour, essai, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };
