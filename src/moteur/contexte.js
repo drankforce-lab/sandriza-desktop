@@ -202,6 +202,9 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     // social.js triggerPattern : la publication automatique (« nouvelle promo »…) composée et mise en file par la page
     social: (type, c) => { enPage('if(typeof Social!=="undefined"&&Social.triggerPattern)Social.triggerPattern(' + JSON.stringify(type) + ',' + JSON.stringify(c === undefined ? null : c) + ');return true'); },
     bandeauRafraichir: () => { enPage('if(typeof Promo!=="undefined"&&Promo.initBar)Promo.initBar();return true'); },
+    // PATRON « FENÊTRE PILOTE » générique : un cœur d'un module du site qui PEINT ou IMPRIME (canevas, agent
+    // d'impression, éditeur web) appelé dans la page — `module` : le fichier à récupérer s'il n'est pas chargé.
+    appelPage: async (objet, nom, args, module) => enPage('var M=window[' + JSON.stringify(objet) + ']||(typeof ' + objet + '!=="undefined"?' + objet + ':null);if((!M||!M[' + JSON.stringify(nom) + '])&&' + JSON.stringify(module || '') + '&&typeof Admin!=="undefined"&&Admin._modRecuperer){try{await Admin._modRecuperer(' + JSON.stringify(module || '') + ')}catch(e){}M=window[' + JSON.stringify(objet) + ']||(typeof ' + objet + '!=="undefined"?' + objet + ':null)}if(!M||!M[' + JSON.stringify(nom) + '])return {ok:false,motif:"indisponible"};return await M[' + JSON.stringify(nom) + '].apply(M,' + JSON.stringify(args || []) + ')'),
     tauxChange: async () => enPage('try{return (typeof Currency!=="undefined"&&Currency.getRate)?Currency.getRate():null}catch(e){return null}'),
     livreDocument: async (type, annee) => enPage('if(typeof Admin==="undefined"||!Admin._livreDocumentCoeur)return null;return Admin._livreDocumentCoeur(' + JSON.stringify(String(type || '')) + ',' + JSON.stringify(annee === undefined ? null : annee) + ')'),
     courrielRetourExpire: (id) => { enPage('if(typeof Admin!=="undefined"&&Admin._retourCourriel)Admin._retourCourriel(' + JSON.stringify(id) + ',"expired_rejected");return true'); },
