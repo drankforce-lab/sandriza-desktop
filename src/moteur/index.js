@@ -77,5 +77,6 @@ enregistrer(require('./domaines/fibres'));
 enregistrer(require('./domaines/photos'));
 enregistrer(require('./domaines/studio'));
 enregistrer(require('./domaines/cabine'));
+enregistrer(require('./domaines/imagesboutique'));
 
 module.exports = { enregistrer, retour, essai, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };

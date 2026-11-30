@@ -166,4 +166,22 @@ const CADRER = `async (donnee) => {
   } catch (e) { return { err: String((e && e.message) || e) }; }
 }`;
 
-module.exports = { COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER };
+/* pont.js _colWebp (Images de la boutique) : WebP 2400 px au plus, qualité 0,88 ; un échec rend l'image telle quelle. */
+const COL_WEBP = `(dataUrl) => new Promise((ok) => {
+  try {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const k = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight));
+        const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+        const w = cv.toDataURL('image/webp', 0.88);
+        ok(/^data:image\\/webp/.test(w) ? w : dataUrl);
+      } catch (e) { ok(dataUrl); }
+    };
+    im.onerror = () => ok(dataUrl);
+    im.src = dataUrl;
+  } catch (e) { ok(dataUrl); }
+})`;
+
+module.exports = { COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP };

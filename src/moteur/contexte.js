@@ -76,6 +76,7 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     harmoniser: (d, ref) => appel(IS.HARMONISER, d, ref),
     couleurFidele: (a, b) => appel(IS.COULEUR_FIDELE, a, b),
     cadrer: (d) => appel(IS.CADRER, d),
+    colWebp: (d) => appel(IS.COL_WEBP, d),
     cabApercu: (base, essai) => appel(ICB.CAB_APERCU, base, essai),
     cabCalque: (cle, essai, ref, silh) => appel(ICB.CAB_CALQUE, cle, essai, ref, silh),
     cabCalibrer: (cle, photo) => appel(ICB.CAB_CALIBRER, cle, photo),

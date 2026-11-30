@@ -116,6 +116,7 @@ async function cotéNatif(s) {
       harmoniser: async (d, r) => evalPage('(' + IS.HARMONISER + ')(' + JSON.stringify(d) + ',' + JSON.stringify(r) + ')'),
       couleurFidele: async (a, b) => evalPage('(' + IS.COULEUR_FIDELE + ')(' + JSON.stringify(a) + ',' + JSON.stringify(b) + ')'),
       cadrer: async (d) => evalPage('(' + IS.CADRER + ')(' + JSON.stringify(d) + ')'),
+      colWebp: async (d) => evalPage('(' + IS.COL_WEBP + ')(' + JSON.stringify(d) + ')'),
       cabApercu: async (b, e) => evalPage('(' + ICB.CAB_APERCU + ')(' + JSON.stringify(b) + ',' + JSON.stringify(e) + ')'),
       cabCalque: async (k, e, r, si) => evalPage('(' + ICB.CAB_CALQUE + ')(' + [k, e, r, si].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'),
       cabCalibrer: async (k, ph) => evalPage('(' + ICB.CAB_CALIBRER + ')(' + JSON.stringify(k) + ',' + JSON.stringify(ph) + ')'),
@@ -219,6 +220,14 @@ const STUB = `(function(){
 async function main() {
   if (sansPreuve.length) { console.error('✗ opération(s) du moteur SANS scénario de parité : ' + sansPreuve.join(', ')); }
   if (!SCEN.length) { console.error('✗ aucun scénario'); process.exit(1); }
+  /* (2026-11-30) CHAQUE ROUTINE D'IMAGE DOIT SE COMPILER : une chaîne abîmée (un « \/ » devenu « / » dans un gabarit) ne
+     lève rien côté moteur — la page rend undefined et le repli « image telle quelle » passe inaperçu. */
+  for (const [nomMod, mod] of [['images-page', IP], ['images-couleur', IC], ['images-studio', IS], ['images-cabine', ICB]]) {
+    for (const [k, src] of Object.entries(mod)) {
+      if (typeof src !== 'string') continue;
+      try { new Function('return (' + src + ')'); } catch (e) { console.error('✗ routine ' + nomMod + '.' + k + ' ne se compile pas : ' + e.message); process.exit(1); }
+    }
+  }
   const chrome = CHROMES.find((c) => fs.existsSync(c));
   if (!chrome) { console.error('✗ Chrome introuvable'); process.exit(1); }
   const srv = serveurSite(); await new Promise((r) => srv.listen(0, r));
