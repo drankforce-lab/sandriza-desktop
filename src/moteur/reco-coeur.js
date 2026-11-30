@@ -448,5 +448,5 @@ const _recoViderLiaisonsCoeur = () => {
   };
 return { _agencementDonnees, _agencementPublierCoeur, _recRuleCreerCoeur, _recRuleEditerCoeur, _recoDonnees, _recoStats, _recoBasculerCoeur, _recoDeplacerCoeur, _recoSupprimerCoeur, _recoRestaurerCoeur, _recoLiaisonsCoeur, _recoViderLiaisonsCoeur };
 })();
-return { Recommendations, TursoDB, __droits: ["recommendations:edit"] };
+return { Recommendations, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["recommendations:edit"] };
 };

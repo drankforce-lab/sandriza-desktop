@@ -445,5 +445,5 @@ const rappelsReporter = (id, jours, date) => _rapAppel(() => Rappels.reporterCoe
 const rappelsSupprimer = (id) => _rapAppel(() => Rappels.supprimerCoeur(String(id || '')));
 return { rappelsDonnees, rappelsEtat, rappelsEcrire, rappelsModele, rappelsFait, rappelsReporter, rappelsSupprimer };
 })();
-return { Expenses, Vehicules, Rappels, Pont, TursoDB, __droits: ["add","bankrec","compta","delete","edit","expenses:view","impot"] };
+return { Expenses, Vehicules, Rappels, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["add","bankrec","compta","delete","edit","expenses:view","impot"] };
 };

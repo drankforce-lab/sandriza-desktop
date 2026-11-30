@@ -1703,5 +1703,5 @@ const catalogioAvis      = (id) => _cio('_avisCoeur', [String(id || '')], 'produ
 const catalogioReinit    = () => _cio('_reinitCoeur', [], 'products');
 return { boiteSaison, boiteProposer, boiteComposer, boiteValider, boiteDevalider, boitePrelever, boiteReglages, boiteReglagesEcrire, boiteProduits, catalogioEtat, catalogioExporter, catalogioModele, catalogioAnalyser, catalogioLignes, catalogioAppliquer, catalogioRapport, catalogioAvis, catalogioReinit };
 })();
-return { Cart, Admin, CatalogIO, Pont, TursoDB, __droits: ["liquidation","photos","products","products:add","products:edit"] };
+return { Cart, Admin, CatalogIO, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["liquidation","photos","products","products:add","products:edit"] };
 };

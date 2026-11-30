@@ -112,7 +112,7 @@ function generer(nom, site) {
     // …et toute chaîne qui EST un droit connu de staff.js (« _liqCoeur('_liquidationDonnees', [], 'liquidation') » : le
     // droit passé en argument à une enveloppe)
     .concat((src.match(/'[a-z][a-z-]*(?::[a-z]+)?'/g) || []).map((x) => x.slice(1, -1)).filter((x) => DROITS_CONNUS.has(x))))].sort();
-  src += 'return { ' + desc.modules.map((m) => m.global).join(', ') + ', TursoDB, __droits: ' + JSON.stringify(droitsNommes) + ' };\n};\n';
+  src += 'return { ' + desc.modules.map((m) => m.global + ', ').join('') + 'TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ' + JSON.stringify(droitsNommes) + ' };\n};\n';
   // Un « Promo.getCoupons() » vers un nom que le module généré n'exporte pas lèverait à l'usage (ou se tairait derrière
   // un typeof) : on refuse ici, au lieu de le découvrir au banc.
   // SZ_BROUILLON=chemin : le source tel qu'assemblé, AVANT les contrôles (l'outil qui complète une description le lit)

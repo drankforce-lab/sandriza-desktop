@@ -471,7 +471,9 @@ async function main() {
           Object.keys(localStorage).sort().forEach((k) => { if (k.indexOf('elg_') === 0 && !IGNORE.includes(k) && avant[k] !== localStorage.getItem(k)) contenu[k] = localStorage.getItem(k); });
           resultat = erreur ? { erreur } : contenu;
         } else {
-          try { resultat = await SzPont.executer(S.op, ...S.args); } catch (e) { resultat = { exception: String(e && e.message || e) }; }
+          // « pageCode » (étape 8) : un geste de la page qui n'a pas de porte au pont (ex. le chargement complet,
+          // TursoDB.fetchAll), comparé à l'opération du moteur qui le réécrit.
+          try { resultat = ${s.pageCode ? '(await (async () => { ' + s.pageCode + ' })())' : 'await SzPont.executer(S.op, ...S.args)'}; } catch (e) { resultat = { exception: String(e && e.message || e) }; }
         }
         if (window.__PARITE.pannes) await new Promise((ok) => setTimeout(ok, 1300));
         if (${!!s.effets}) await new Promise((ok) => setTimeout(ok, 150));

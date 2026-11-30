@@ -517,5 +517,5 @@ const _chatPhotoCoeur = async (donnee) => {
   };
 return { _chatDonneesServeur, _chatDonnees, _chatLireServeur, _chatLire, _chatRepondreCoeur, _chatStatutCoeur, _chatSupprimerCoeur, _chatCfgDonnees, _chatCfgEcrireCoeur, _chatIaEcrireCoeur, _chatPhotoCoeur };
 })();
-return { LiveChat, TursoDB, __droits: ["chat:edit","collections","promotions"] };
+return { LiveChat, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["chat:edit","collections","promotions"] };
 };

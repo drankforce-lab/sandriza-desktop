@@ -206,5 +206,5 @@ const sauvegardePurger      = () => _bkCoeur('_sauvegardePurgerCoeur', []);
 const sauvegardePhotosAdresse = (mode) => _bkCoeur('_photosAdresseCoeur', [mode === 'appliquer' ? 'appliquer' : 'compter']);
 return { sauvegardeDonnees, sauvegardeCreer, sauvegardeProgres, sauvegardeIntegrite, sauvegardeSupprimer, sauvegardePurger, sauvegardePhotosAdresse };
 })();
-return { Backups, Pont, TursoDB, __droits: ["backups"] };
+return { Backups, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["backups"] };
 };

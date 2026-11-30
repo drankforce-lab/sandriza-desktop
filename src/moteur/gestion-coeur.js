@@ -2211,5 +2211,5 @@ const depensesFacture = async (nom, fichier) => {
   };
 return { depensesDonnees, depensesOuvrir, depensesAOuvrir, vehiculesDonnees, vehiculesEcrire, vehiculesOdometre, vehiculesSupprimer, vehiculesDeplacement, vehiculesDeplacementOter, vehiculesChangement, vehiculesDpa, vehiculesCatalogue, depensesLire, depensesTaxes, depensesEnregistrer, depensesSupprimer, depensesRecu, depensesRecuOuvrir, depensesFacture, depensesBrouillonLire, depensesBrouillonEcrire, depensesBrouillonJeter, depensesConvertir, depensesAnnuaire, depensesAnnuaireEcrire, depensesAnnuaireRetirer };
 })();
-return { Expenses, Vehicules, Rappels, Pont, TursoDB, __droits: ["add","delete","edit","expenses","expenses:add","expenses:delete","expenses:edit","photos"] };
+return { Expenses, Vehicules, Rappels, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["add","delete","edit","expenses","expenses:add","expenses:delete","expenses:edit","photos"] };
 };

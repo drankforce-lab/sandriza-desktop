@@ -2236,5 +2236,5 @@ const pagesCustomEcrire = async (id, d) => {
   };
 return { pagesDonnees, pagesFaqEcrire, pagesContactEcrire, pagesSizesEcrire, pagesVedetteAjouter, pagesVedetteRetirer, pagesFooter, pagesCustomFooter, pagesCustomSupprimer, pagesInboxSupprimer, pagesInboxVider, pagesPolitiqueEcrire, pagesPolitiqueApercu, pagesCustomDonnees, pagesCustomEcrire, liensPaquets, liensListe, liensCreer, liensRevoquer, liensSupprimer, liensMotDePasse, liensJournal, liensComptes, liensCourriel, tableauLire, tableauEtiquettesVu, tableauSoldes, tableauVerrous, tableauTuiles, tableauSauvegarde };
 })();
-return { Vehicules, Expenses, Payments, Currency, LiveChat, Compta, Backups, Admin, Pont, TursoDB, __droits: ["backups","chat","compta:edit","customers","dashboard","orders","orders:delete","orders:edit","pages","pages:add","pages:delete","pages:edit","products","returns-mgmt","shipping","shipping:edit","staff","staff:edit"] };
+return { Vehicules, Expenses, Payments, Currency, LiveChat, Compta, Backups, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["backups","chat","compta:edit","customers","dashboard","orders","orders:delete","orders:edit","pages","pages:add","pages:delete","pages:edit","products","returns-mgmt","shipping","shipping:edit","staff","staff:edit"] };
 };

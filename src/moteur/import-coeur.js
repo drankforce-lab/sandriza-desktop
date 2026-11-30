@@ -920,5 +920,5 @@ const importOuvrirFournisseur = (id) => {
   };
 return { importContexte, importFiches, importPreparer, importModifier, importRetirer, importPrefill, importOuvrir, importOuvrirFournisseur, importEstimer, importTraduire };
 })();
-return { Shop, Fibres, Admin, ImportFournisseur, Pont, TursoDB, __droits: ["inventory","inventory:add","photos","products","products:add","suppliers:add","suppliers:edit"] };
+return { Shop, Fibres, Admin, ImportFournisseur, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["inventory","inventory:add","photos","products","products:add","suppliers:add","suppliers:edit"] };
 };

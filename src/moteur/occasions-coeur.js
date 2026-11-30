@@ -274,5 +274,5 @@ const grandesOccasionsAnnoncer = async (id) => {
   };
 return { occasionsDonnees, occasionsEcrire, grandesOccasionsDonnees, grandesOccasionsChercher, grandesOccasionsEcrire, grandesOccasionsRapport, grandesOccasionsAnnoncer };
 })();
-return { Promo, Pont, TursoDB, __droits: ["config-appearance:edit","newsletter","promotions","promotions:edit"] };
+return { Promo, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["config-appearance:edit","newsletter","promotions","promotions:edit"] };
 };

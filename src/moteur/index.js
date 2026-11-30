@@ -120,5 +120,6 @@ enregistrer(require('./domaines/divers'));
 enregistrer(require('./domaines/poste'));
 enregistrer(require('./domaines/sauvegarde'));
 enregistrer(require('./domaines/langue'));
+enregistrer(require('./domaines/memoire'));
 
 module.exports = { enregistrer, retour, essai, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };

@@ -144,5 +144,5 @@ const _messagerieSupprimerCoeur = async (id) => {
   };
 return { _messagerieDonnees, _messagerieLigne, _messagerieTicket, _messagerieRepondreCoeur, _messagerieSupprimerCoeur, _messagerieRetentionEcrire };
 })();
-return { Admin, TursoDB, __droits: ["config-comms:edit"] };
+return { Admin, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["config-comms:edit"] };
 };

@@ -912,5 +912,5 @@ const fournisseurEnregistrer = async (id, saisie) => {
   };
 return { fournisseurContexte, fournisseurLire, fournisseurEnregistrer, bcDonnees, bcPropositions, bcChercher, bcEcrire, bcCreerGroupes, bcEnvoyer, bcAnnuler, bcClore, bcRecevoir, fournisseursListe, fournisseursOuvrir, fournisseursNouveau, fournisseursSupprimer };
 })();
-return { Prevision, ImportFournisseur, BonsCommande, Admin, Pont, TursoDB, __droits: ["inventory","inventory:edit","products","products:edit","suppliers","suppliers:add","suppliers:delete","suppliers:edit"] };
+return { Prevision, ImportFournisseur, BonsCommande, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["inventory","inventory:edit","products","products:edit","suppliers","suppliers:add","suppliers:delete","suppliers:edit"] };
 };

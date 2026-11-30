@@ -641,5 +641,5 @@ const _sociauxTesterCoeur = async (net) => {
   };
 return { _sociauxDonnees, _sociauxPublierCoeur, _sociauxPublierToutCoeur, _sociauxIgnorerCoeur, _sociauxViderHistoriqueCoeur, _sociauxPlanifierCoeur, _sociauxReplanifierCoeur, _sociauxRetenirCoeur, _liensSuivisCoeur, _sociauxStatsCoeur, _sociauxRecyclageCoeur, _meilleursMoments, _sociauxConfigDonnees, _sociauxConfigEcrireCoeur, _sociauxTesterCoeur, _patronsDonnees, _patronEcrireCoeur, _patronBasculerCoeur, _patronSupprimerCoeur, _patronApercuCoeur };
 })();
-return { Newsletter, Social, TursoDB, __droits: ["sociaux","sociaux:edit"] };
+return { Newsletter, Social, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["sociaux","sociaux:edit"] };
 };

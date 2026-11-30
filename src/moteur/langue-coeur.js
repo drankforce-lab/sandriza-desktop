@@ -1018,5 +1018,5 @@ const langueTraduire = async (texte) => {
   };
 return { langueTraduire };
 })();
-return { Lang, Pont, TursoDB, __droits: ["billing","products"] };
+return { Lang, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["billing","products"] };
 };
