@@ -47,8 +47,8 @@ module.exports = [
   { ops: 'photos:vider', nom: 'vider : échecs non comptés', fichier: D, de: 'if (r.ok) retirees++; else echecs++;', a: 'if (r.ok) retirees++;' },
   // photos:attacher
   { ops: 'photos:attacher', nom: 'attacher sans droit produit', fichier: D, de: "if (!(await ctx.droit('products:edit')) && !(await ctx.droit('inventory:edit'))) return non('droit_produit');", a: '' },
-  { ops: 'photos:attacher', nom: 'image non normalisée', fichier: D, de: '      try { data = await ctx.images.normaliser(data); } catch (e) { /* telle quelle */ }', a: '' },
-  { ops: 'photos:attacher', nom: 'déposée dans la photothèque', fichier: D, de: "const url = await PE.deposerSiDonnee(ctx, data, 'products');", a: "const url = await PE.deposerSiDonnee(ctx, data, 'phototheque');" },
+  { ops: 'photos:attacher', nom: 'image non normalisée', fichier: D, de: "      let data = await PH.donneeLocale(ctx, it.result || it.transparent || it.src);\n      try { data = await ctx.images.normaliser(data); } catch (e) { /* telle quelle */ }", a: "      let data = await PH.donneeLocale(ctx, it.result || it.transparent || it.src);" },
+  { ops: 'photos:attacher', nom: 'déposée dans la photothèque', fichier: D, de: "it.sizeBytes = PH.octets(data) || it.sizeBytes;\n      const url = await PE.deposerSiDonnee(ctx, data, 'products');", a: "it.sizeBytes = PH.octets(data) || it.sizeBytes;\n      const url = await PE.deposerSiDonnee(ctx, data, 'phototheque');" },
   { ops: 'photos:attacher', nom: 'toujours en image principale', fichier: D, de: "(v) => ((!v.image) ? { image: url } : { additionalImages: [].concat(v.additionalImages || [], [url]) })", a: '(v) => ({ image: url })' },
   { ops: 'photos:attacher', nom: 'conflit : pas de nouvel essai', fichier: P, de: 'for (let essai = 0; essai < 3; essai++) {', a: 'for (let essai = 0; essai < 1; essai++) {' },
   { ops: 'photos:attacher', nom: 'conflit : valeur du serveur ignorée', fichier: P, de: 'vue = Object.assign({}, vue, actuel);', a: '' },
@@ -124,4 +124,15 @@ module.exports = [
   { ops: 'photos:traiter', nom: 'traiter : filigrane au mauvais coin', fichier: 'src/moteur/images-couleur.js', de: "const p = POS[String(o.position || 'bd')] || POS.bd;", a: 'const p = POS.bd;' },
   { ops: 'photos:lot', nom: 'lot : plafond de 60 relevé', fichier: D, de: 'const liste = demandees.slice(0, 60);', a: 'const liste = demandees.slice(0, 100);' },
   { ops: 'photos:isoler', nom: 'isoler : repaie une photo déjà détourée', fichier: D, de: "    if (deja) return { ok: true, photo: PH.ligne(it0, PH.indexFiches(D.produits(ctx.magasin))), deja: true };\n", a: '' },
+  // fond du catalogue / rattraper
+  { ops: ['photos:fondApercu', 'photos:fondAppliquer'], nom: 'fond : une ajourée retraitée', fichier: D, de: "if (await ctx.images.dejaTransparence(c.avantData)) c.statut = 'deja';\n        else {", a: '{' },
+  { ops: ['photos:fondApercu', 'photos:fondAppliquer'], nom: 'fond : les fiches supprimées comprises', fichier: D, de: 'D.produits(ctx.magasin).filter((p) => p && !p.deleted).forEach', a: 'D.produits(ctx.magasin).filter((p) => p).forEach' },
+  { ops: ['photos:fondApercu', 'photos:fondAppliquer'], nom: 'fond : l’originale non retenue', fichier: D, de: "if (image === c.avant) { image = c.apres; avant[c.apres] = c.avant; posees.add(c); }", a: "if (image === c.avant) { image = c.apres; posees.add(c); }" },
+  { ops: ['photos:fondApercu', 'photos:fondAppliquer'], nom: 'fond : image déplacée remplacée quand même', fichier: D, de: "if (c.champ === 'image' ? p.image !== c.avant : (p.additionalImages || [])[c.index] !== c.avant) { c.statut = 'change'; continue; }", a: '' },
+  { ops: ['photos:fondApercu', 'photos:fondAppliquer'], nom: 'fond : la photothèque ne suit pas', fichier: D, de: '          it.produitUrl = c.apres;\n', a: '' },
+  { ops: ['photos:fondApercu', 'photos:fondAppliquer'], nom: 'fond : journal muet', fichier: D, de: "ctx.effets.journalPersonnel('action', 'Fond uni retiré de '", a: "(() => {})('action', 'Fond uni retiré de '" },
+  { ops: 'photos:rattraper', nom: 'rattraper : plusieurs fois par jour', fichier: D, de: "if (ctx.magasin.get('sz_photos_rattrapage') === jour) return { ok: true, examinees: 0, attachees: [], deja: true };", a: '' },
+  { ops: 'photos:rattraper', nom: 'rattraper : rendus 360 examinés', fichier: D, de: "&& x.genre !== 'rendu360');", a: ');' },
+  { ops: 'photos:rattraper', nom: 'rattraper : seuil abaissé', fichier: D, de: 'score >= 0.97 &&', a: 'score >= 0.5 &&' },
+  { ops: 'photos:rattraper', nom: 'rattraper : galerie ignorée', fichier: D, de: '[p.image].concat(Object.values(p.additionalImages || {}))', a: '[p.image]' },
 ];

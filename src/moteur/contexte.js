@@ -67,6 +67,9 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     pivoter: (d, deg) => appel(IP.PIVOTER, d, deg),
     assortirCouleur: (src, rendu) => appel(IC.ASSORTIR_COULEUR, src, rendu),
     filigraner: (d, logo, o) => appel(IC.FILIGRANER, d, logo, o || {}),
+    dejaTransparence: (d) => appel(IC.DEJA_TRANSPARENCE, d),
+    vignettePng: (d, cote) => appel(IC.VIGNETTE_PNG, d, cote),
+    empreinteVisuelle: (d) => appel(IC.EMPREINTE_VISUELLE, d),
   };
 
   // ── ce qui DURE d'une opération à l'autre ──

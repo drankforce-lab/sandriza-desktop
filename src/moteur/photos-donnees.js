@@ -432,5 +432,5 @@ async function filigraner(ctx, source, logo, opts) {
   return rr.image;
 }
 
-module.exports = { TRAITEMENTS, composer, monterTout, detourerIA, detourerLocal, mannequinFantome, mannequinHumain, filigraner, suivreTnb, photoroom, metaPhoto, etatCourant, etatRangeable, urlsProduit, remplacerUrlProduit, instantane, menage, replier, appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
+module.exports = { urlsDe, TRAITEMENTS, composer, monterTout, detourerIA, detourerLocal, mannequinFantome, mannequinHumain, filigraner, suivreTnb, photoroom, metaPhoto, etatCourant, etatRangeable, urlsProduit, remplacerUrlProduit, instantane, menage, replier, appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
   lier, effacerObjets, oter, retirer, genVerrous };

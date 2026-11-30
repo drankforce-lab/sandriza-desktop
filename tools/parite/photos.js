@@ -70,6 +70,24 @@ const R2F = (img) => ({ fichier: 'r2-upload.php', action: 'fetch', json: { ok: t
 const R2D = (n) => ({ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/tr-' + n + '.webp' } });
 const TNB = { fichier: 'tnb-proxy.php', json: { ok: true } };
 const OKTR = [T('config_list_upsert', { ok: true }), TNB];
+// Fond du catalogue : des fiches aux images grises (à retirer), déjà ajourées (laissées), illisibles (échec).
+const PR = (n) => 'https://photos.sandriza.com/products/2026/fc-' + n + '.webp';
+const BASEFC = { elg_photo_lib: LIB.concat([{ id: 'pfc', code: 'PH-001201', src: U('pfc'), produitUrl: PR('a1'), linkedId: 'f1' }]),
+  elg_products: [
+    { id: 'f1', name: 'Robe grise', sku: 'ROB-000101', image: PR('a1'), additionalImages: [PR('a2'), PR('aj')] },
+    { id: 'f2', name: 'Jupe', sku: 'JUP-000102', image: PR('b1') },
+    { id: 'f3', name: 'Supprimée', sku: 'X', image: PR('c1'), deleted: true },
+    { id: 'f4', name: 'Illisible', sku: 'Y', image: PR('mal') }] };
+const R2U = (u, img) => ({ fichier: 'r2-upload.php', action: 'fetch', si: { url: u }, json: { ok: true, dataUrl: img } });
+const FETCH_FC = [R2U(PR('a1'), TISSU), R2U(PR('a2'), CARAMEL), R2U(PR('aj'), AJOURE), R2U(PR('b1'), KAKI), R2U(PR('mal'), 'data:image/png;base64,AAAA')];
+// Rattraper : des photos LIBRES dont une est la même image qu'une fiche.
+// (toute la LIB : ph2/ph4, des données, sinon restent dans la mémoire du site — elles n'ont pas d'adresse, donc pas examinées)
+const BASERT = { elg_photo_lib: LIB.concat([
+  { id: 'rt1', code: 'PH-001301', src: U('rt1') }, { id: 'rt2', code: 'PH-001302', src: U('rt2') },
+  { id: 'rt3', code: 'PH-001303', src: U('rt3'), genre: 'rendu360' }]),
+  elg_products: [{ id: 'g1', name: 'Pull', sku: 'HAU-000201', image: PR('g1'), additionalImages: { 0: PR('g1b') } }] };
+const FETCH_RT = [R2U(PR('g1'), CARAMEL), R2U(PR('g1b'), BLEU), R2U(U('rt1'), CARAMEL), R2U(U('rt2'), TISSU), R2U(U('rt3'), CARAMEL),
+  R2U('https://photos.sandriza.com/phototheque/2026/a.webp', KAKI)];
 // Ranger : une portée (humain), une sans mannequin (fantome), une rien à replier.
 const BASER = { elg_photo_lib: LIB.concat([
   { id: 'pr1', code: 'PH-000501', src: U('pr1'), transparent: U('pr1-t'), fantome: U('pr1-f'), humain: U('pr1-h'), bgKey: 'studio' },
@@ -300,6 +318,21 @@ module.exports = [
     serveur: [R2F(TISSU), FAL('fal-ai/birefnet', { ok: true, image: AJOURE }), R2D(13)].concat(OKTR), observer: ['elg_photo_lib'], attente: 600 }),
   S('photos:isoler', 'plafond', ['tr14'], { base: TR(14), avant: AVANT_FICHES, horloge: HT(),
     serveur: [R2F(TISSU), FAL('fal-ai/birefnet', { ok: false, motif: 'plafond', error: 'Plafond' }, 402)], observer: ['elg_photo_lib'] }),
+  // Fond du catalogue : l'aperçu PUIS l'application (l'aperçu est gardé entre les deux, comme sur le site)
+  S('photos:fondApercu', 'aperçu : à retirer, déjà ajourée, illisible, supprimée ignorée', [], { base: BASEFC, serveur: FETCH_FC }),
+  S('photos:fondAppliquer', 'les cochées, l’originale gardée', [[0, 2, 1, 99]], { base: BASEFC, horloge: HT(), effets: true,
+    serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/fc-neuve.webp' } }, TNB, T('upsert', { ok: true }), T('config_list_upsert', { ok: true })],
+    observer: ['elg_photo_lib', 'elg_products'], attente: 600 }),
+  S('photos:fondApercu', 'aperçu pour le cas « déplacée »', [], { base: BASEFC, serveur: FETCH_FC }),
+  S('photos:fondAppliquer', 'une image n’est plus à sa place', [[0, 3]], { base: Object.assign({}, BASEFC, { elg_products: BASEFC.elg_products.map((p) => (p.id === 'f1' ? Object.assign({}, p, { image: PR('autre') }) : p)) }),
+    horloge: HT(), effets: true, serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/fc-neuve2.webp' } }, TNB, T('upsert', { ok: true }), T('config_list_upsert', { ok: true })],
+    observer: ['elg_products'], attente: 600 }),
+  S('photos:fondAppliquer', 'rien de coché', [[]], { base: BASEFC }),
+  S('photos:fondApercu', 'sans droit sur la vitrine', [], { base: BASEFC, droits: ['photos', 'photos:edit'] }),
+  // Rattraper (une fois par jour)
+  S('photos:rattraper', 'une photo libre reconnue et attachée', [], { base: BASERT, avant: AVANT_FICHES, horloge: HT(), serveur: FETCH_RT.concat([T('config_list_upsert', { ok: true })]), observer: ['elg_photo_lib', 'sz_photos_rattrapage'] }),
+  S('photos:rattraper', 'déjà fait aujourd’hui', [], { base: Object.assign({}, BASERT, { sz_photos_rattrapage: '2299-12-31' }), horloge: Date.UTC(2299, 11, 31, 12) }),
+  S('photos:rattraper', 'aucune photo libre', [], { base: { elg_photo_lib: [], elg_products: BASERT.elg_products }, horloge: HT(), observer: ['sz_photos_rattrapage'] }),
   // ⚠ EN DERNIER : un dépôt raté laisse la photo EN DONNÉE, et photos.js la garde en mémoire pour tous les scénarios suivants.
   S('photos:pivoter', 'dépôt raté : rien n’est effacé', ['pv2', 270], { base: BASEPV2, avant: AVANT_FICHES,
     serveur: [{ fichier: 'r2-upload.php', action: 'fetch', json: { ok: true, dataUrl: TISSU } }, { fichier: 'r2-upload.php', json: { ok: false, error: 'quota' } }, T('config_list_upsert', { ok: true })],

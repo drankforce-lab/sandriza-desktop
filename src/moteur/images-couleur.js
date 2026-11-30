@@ -227,4 +227,60 @@ const FILIGRANER = `(source, logo, opts) => new Promise((resolve) => {
   img.src = source;
 })`;
 
-module.exports = { ASSORTIR_COULEUR, FILIGRANER };
+/* DEJA_TRANSPARENCE — photos.js _aDejaTransparence : plus de 2 % de pixels translucides (alpha < 250) sur une réduction
+   à 200 px de large ? Une image illisible : non. */
+const DEJA_TRANSPARENCE = `(dataUrl) => new Promise((res) => {
+  const img = new Image();
+  img.onload = () => {
+    try {
+      const w = Math.max(1, Math.min(200, img.naturalWidth)), h = Math.max(1, Math.round(img.naturalHeight * w / img.naturalWidth));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data;
+      let t = 0; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) t++;
+      res(t > w * h * 0.02);
+    } catch (e) { res(false); }
+  };
+  img.onerror = () => res(false);
+  img.src = dataUrl;
+})`;
+/* VIGNETTE_PNG — pont.js _fondVignette : une réduction (côté le plus long ≤ cote) en PNG ; '' si illisible. */
+const VIGNETTE_PNG = `(dataUrl, cote) => new Promise((res) => {
+  try {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, cote / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/png'));
+      } catch (e) { res(''); }
+    };
+    img.onerror = () => res('');
+    img.src = dataUrl;
+  } catch (e) { res(''); }
+})`;
+/* EMPREINTE_VISUELLE — photos.js _empreinteVisuelle : une miniature 24 × 32 en gris sur blanc, centrée-réduite (Float32,
+   rendue en tableau : la ressemblance se calcule hors de la page, sur les MÊMES valeurs) et le rapport largeur/hauteur.
+   null si l'image ne se lit pas. */
+const EMPREINTE_VISUELLE = `(d) => new Promise((resolve) => {
+  if (!/^data:image\\//.test(String(d || ''))) { resolve(null); return; }
+  const i = new Image();
+  i.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = 24; c.height = 32;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, 24, 32);
+      g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, 24, 32);
+      const px = g.getImageData(0, 0, 24, 32).data, v = new Float32Array(768);
+      let m = 0; for (let k = 0; k < 768; k++) { v[k] = px[k * 4] * 0.299 + px[k * 4 + 1] * 0.587 + px[k * 4 + 2] * 0.114; m += v[k]; }
+      m /= 768; let e = 0; for (let k = 0; k < 768; k++) { v[k] -= m; e += v[k] * v[k]; }
+      e = Math.sqrt(e) || 1; for (let k = 0; k < 768; k++) v[k] /= e;
+      resolve({ v: Array.from(v), ratio: i.naturalWidth / Math.max(1, i.naturalHeight) });
+    } catch (x) { resolve(null); }
+  };
+  i.onerror = () => resolve(null);
+  i.src = d;
+})`;
+
+module.exports = { ASSORTIR_COULEUR, FILIGRANER, DEJA_TRANSPARENCE, VIGNETTE_PNG, EMPREINTE_VISUELLE };

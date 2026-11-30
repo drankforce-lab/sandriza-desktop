@@ -584,4 +584,142 @@ module.exports = {
     const r = await traiterUn(ctx, id, 'detourage');
     return r.ok ? { ok: true, photo: r.photo, par: r.par, repli: r.repli } : r;
   },
+
+  /* photos.js _fondCatalogueApercuCoeur (+ pont.js photosFondApercu) : le fond uni retiré des photos DÉJÀ sur les fiches
+     (image et galerie), au détourage LOCAL et gratuit — en APERÇU : rien n'est remplacé sans être vu. Une photo qui a
+     déjà de la transparence est laissée. L'aperçu est gardé (etat) pour « Appliquer ». */
+  'photos:fondApercu': async (ctx) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('photos')) || !(await vitrine(ctx))) return non('droit');
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const cibles = [];
+    D.produits(ctx.magasin).filter((p) => p && !p.deleted).forEach((p) => {
+      if (p.image) cibles.push({ produitId: p.id, nom: p.name || p.id, champ: 'image', index: -1, avant: p.image });
+      (Array.isArray(p.additionalImages) ? p.additionalImages : []).forEach((u, i) => { if (u) cibles.push({ produitId: p.id, nom: p.name || p.id, champ: 'additionalImages', index: i, avant: u }); });
+    });
+    const lot = [];
+    for (const c of cibles) {
+      try {
+        c.avantData = await PH.donneeLocale(ctx, c.avant);
+        if (await ctx.images.dejaTransparence(c.avantData)) c.statut = 'deja';
+        else { c.apresData = await PH.detourerLocal(ctx, c.avantData); c.statut = 'pret'; }
+      } catch (e) { c.statut = 'echec'; c.detail = String((e && e.message) || e); }
+      lot.push(c);
+    }
+    ctx.etat.fondLot = lot;
+    const lignes = [];
+    for (let i = 0; i < lot.length; i++) {
+      const c = lot[i];
+      lignes.push({ i, nom: c.nom, champ: c.champ, index: c.index, statut: c.statut, detail: c.detail || '',
+        avant: /^https?:/i.test(String(c.avant || '')) ? c.avant : '',
+        apres: c.statut === 'pret' && c.apresData ? await ctx.images.vignettePng(c.apresData, 320) : '' });
+    }
+    return { ok: true, total: lot.length, prets: lot.filter((c) => c.statut === 'pret').length, lignes };
+  },
+
+  /* photos.js _fondCatalogueAppliquerCoeur : les photos COCHÉES, fiche par fiche, à la version du serveur ; une image qui
+     n'est plus à sa place n'est pas remplacée ; l'ORIGINALE reste citée (imagesAvantFond : le retour reste possible et
+     le balayeur ne l'efface pas) ; la photothèque suit l'adresse posée. */
+  'photos:fondAppliquer': async (ctx, indices) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('photos')) || !(await vitrine(ctx))) return non('droit');
+    const idx = (Array.isArray(indices) ? indices : []).map(Number).filter((n) => Number.isInteger(n) && n >= 0);
+    if (!idx.length) return non('vide');
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const lot = ctx.etat.fondLot || [];
+    const parProduit = {};
+    idx.forEach((i) => { const c = lot[i]; if (c && c.statut === 'pret') (parProduit[c.produitId] = parProduit[c.produitId] || []).push(c); });
+    let faits = 0; const echecs = [];
+    for (const pid of Object.keys(parProduit)) {
+      const p = D.produit(ctx.magasin, pid);
+      if (!p) { echecs.push(pid); continue; }
+      const prets = [];
+      for (const c of parProduit[pid]) {
+        try {
+          if (c.champ === 'image' ? p.image !== c.avant : (p.additionalImages || [])[c.index] !== c.avant) { c.statut = 'change'; continue; }
+          let data = c.apresData;
+          try { data = await ctx.images.normaliser(data); } catch (e) { /* telle quelle */ }
+          const url = await PE.deposerSiDonnee(ctx, data, 'products');
+          if (!url || String(url).indexOf('data:') === 0) throw new Error('téléversement refusé');
+          c.apres = url; prets.push(c);
+          if (c.avant && url && c.avant !== url) { try { await ctx.post('tnb-proxy.php?action=cabineFiliation', { action: 'cabineFiliation', parent: String(c.avant), image: String(url) }); } catch (e) { /* au mieux */ } }
+        } catch (e) { c.statut = 'echec'; c.detail = String((e && e.message) || e); echecs.push(c.nom); }
+      }
+      if (!prets.length) continue;
+      const posees = new Set();
+      const ec = await PH.ecrireImagesProduit(ctx, pid, (v) => {
+        posees.clear();
+        let image = v.image; const add = Array.isArray(v.additionalImages) ? v.additionalImages.slice() : [];
+        const avant = Object.assign({}, v.imagesAvantFond || {});
+        prets.forEach((c) => {
+          if (c.champ === 'image') { if (image === c.avant) { image = c.apres; avant[c.apres] = c.avant; posees.add(c); } }
+          else if (add[c.index] === c.avant) { add[c.index] = c.apres; avant[c.apres] = c.avant; posees.add(c); }
+        });
+        if (!posees.size) return null;
+        const patch = { imagesAvantFond: avant };
+        if (image !== v.image) patch.image = image;
+        if (JSON.stringify(add) !== JSON.stringify(v.additionalImages || [])) patch.additionalImages = add;
+        return patch;
+      });
+      prets.forEach((c) => {
+        if (ec.ok && ec.patch && posees.has(c)) { c.statut = 'fait'; faits++; }
+        else if (ec.ok || ec.motif === 'conflit') { c.statut = 'change'; }
+        else { c.statut = 'echec'; c.detail = ec.detail || ec.motif; echecs.push(c.nom); }
+      });
+      for (const c of prets) {
+        if (c.statut !== 'fait') continue;
+        for (const it of PH.lire(ctx.magasin).items) {
+          if (it.produitUrl !== c.avant) continue;
+          it.produitUrl = c.apres;
+          try { if (!(await PH.persister(ctx, it))) echecs.push(it.code || it.id); } catch (e) { echecs.push(it.code || it.id); }
+        }
+      }
+    }
+    try { if (ctx.effets && ctx.effets.journalPersonnel) ctx.effets.journalPersonnel('action', 'Fond uni retiré de ' + faits + ' photo(s) du catalogue (originales conservées).'); } catch (e) {}
+    return { ok: true, faits, echecs };
+  },
+
+  /* photos.js _rattraperAttachesCoeur : UNE FOIS PAR JOUR, les photos LIBRES comparées (empreinte visuelle 24 × 32) aux
+     images des fiches ; ressemblance ≥ 0,97 (et même proportion, ±0,12) → la photo est attachée. Rien n'est détaché. */
+  'photos:rattraper': async (ctx) => {
+    const g = await garde(ctx); if (g) return g;
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const jour = new Date(ctx.maintenant()).toISOString().slice(0, 10);
+    if (ctx.magasin.get('sz_photos_rattrapage') === jour) return { ok: true, examinees: 0, attachees: [], deja: true };
+    ctx.magasin.set('sz_photos_rattrapage', jour);
+    const items = PH.lire(ctx.magasin).items;
+    const ix = PH.indexFiches(D.produits(ctx.magasin));
+    const libres = items.filter((x) => !PH.fichesDe(x, ix).length && PH.urlsDe(x).length && x.genre !== 'rendu360');
+    const prods = D.produits(ctx.magasin);
+    if (!libres.length || !prods.length) return { ok: true, examinees: libres.length, attachees: [] };
+    const cibles = [];
+    prods.forEach((p) => { if (!p) return; [p.image].concat(Object.values(p.additionalImages || {})).filter(PH.estAdresse).forEach((u) => cibles.push({ p, u })); });
+    const memo = new Map();
+    const emp = async (u) => {
+      if (!memo.has(u)) {
+        let e = null;
+        try {
+          let d = String(u || '');
+          if (/^https?:/i.test(d)) d = await PE.relireObjet(ctx, d);
+          e = await ctx.images.empreinteVisuelle(d);
+        } catch (er) { e = null; }
+        memo.set(u, e);
+      }
+      return memo.get(u);
+    };
+    for (const c of cibles) c.e = await emp(c.u);
+    const faites = [];
+    for (const it of libres) {
+      const e = await emp(it.result || it.transparent || it.src);
+      if (!e) continue;
+      let mieux = null, score = -1;
+      for (const c of cibles) {
+        if (!c.e || Math.abs(c.e.ratio - e.ratio) > 0.12) continue;
+        let s2 = 0; for (let k = 0; k < 768; k++) s2 += c.e.v[k] * e.v[k];
+        if (s2 > score) { score = s2; mieux = c; }
+      }
+      if (mieux && score >= 0.97 && PH.lier(ctx, it, mieux.p, mieux.u)) { await PH.persister(ctx, it); faites.push({ code: it.code, produit: mieux.p.name || mieux.p.id, ressemblance: +score.toFixed(3) }); }
+    }
+    return { ok: true, examinees: libres.length, attachees: faites };
+  },
 };

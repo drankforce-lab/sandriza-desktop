@@ -103,6 +103,9 @@ async function cotéNatif(s) {
       pivoter: async (d, g) => evalPage('(' + IP.PIVOTER + ')(' + JSON.stringify(d) + ',' + JSON.stringify(g === undefined ? null : g) + ')'),
       assortirCouleur: async (a, b) => evalPage('(' + IC.ASSORTIR_COULEUR + ')(' + JSON.stringify(a) + ',' + JSON.stringify(b) + ')'),
       filigraner: async (d, l, o) => evalPage('(' + IC.FILIGRANER + ')(' + JSON.stringify(d) + ',' + JSON.stringify(l) + ',' + JSON.stringify(o || {}) + ')'),
+      dejaTransparence: async (d) => evalPage('(' + IC.DEJA_TRANSPARENCE + ')(' + JSON.stringify(d) + ')'),
+      vignettePng: async (d, c) => evalPage('(' + IC.VIGNETTE_PNG + ')(' + JSON.stringify(d) + ',' + JSON.stringify(c) + ')'),
+      empreinteVisuelle: async (d) => evalPage('(' + IC.EMPREINTE_VISUELLE + ')(' + JSON.stringify(d) + ')'),
       poserFond: async (d, bg) => evalPage('(' + IP.POSER_FOND + ')(' + JSON.stringify(d) + ',' + JSON.stringify(bg) + ')') },
     avis: (message, genre, duree) => { effets.push(['avis', message, genre, duree]); },
     effets: {
