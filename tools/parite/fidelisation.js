@@ -25,7 +25,8 @@ const CLIENTS = [{ id: 'u1', firstName: 'Marie', lastName: 'Tremblay', email: 'm
 const BASE = { elg_surveys: SONDAGES, elg_survey_responses: REPONSES, elg_survey_invites: INVITES, elg_users: CLIENTS,
   elg_orders: [{ id: 'o1', orderNumber: 'C-1', shipping: { firstName: 'Marie', lastName: 'Tremblay' } }],
   elg_loyalty_pts: { actif: true, ptsParDollar: 2, valeurPoint: 0.01, plafondPct: 50, minPoints: 100, avisActif: true, avisPts: 50, avisPhotoPts: 100 },
-  elg_survey_notify_email: 'equipe@example.com', elg_loy_seq: '7',
+  elg_survey_notify_email: 'equipe@example.com',
+  // ⚠ PAS de elg_loy_seq : loyalty.js le lit UNE fois, au chargement du module (la page l'a lu sur un stockage vide)
   elg_products: [{ id: 'p1', name: 'Robe', active: true, accesAnticipe: true, misEnVenteLe: '2026-11-21T12:00:00.000Z' }, { id: 'p2', name: 'Jupe', active: true }] };
 const S = (op, nom, args, extra) => Object.assign({ nom, op, args, session: SESSION, staff: STAFF, base: BASE, serveur: [], horloge: H, graine: 3, effets: true }, extra || {});
 const OK = [{ fichier: 'turso-proxy.php', json: { ok: true } }];
@@ -55,9 +56,9 @@ module.exports = [
   S('fidelisation:supprimerSondage', 'et ses réponses', ['surv_0001_aaaaaa'], { serveur: OK, attente: 300 }),
   S('fidelisation:supprimerInvite', 'une invitation', ['inv_2'], { serveur: OK, attente: 300 }),
   S('fidelisation:viderInvites', 'toutes', [], { serveur: OK, attente: 300 }),
-  S('fidelisation:notification', 'courriel', [' alertes@example.com ']),
+  S('fidelisation:notification', 'courriel', [' alertes@example.com '], { serveur: OK }),
   S('fidelisation:notification', 'courriel invalide', ['alertes@']),
-  S('fidelisation:notification', 'vidé', ['']),
+  S('fidelisation:notification', 'vidé', [''], { serveur: OK }),
   // ── points ──
   S('fidelisation:points', 'réglages et soldes', []),
   S('fidelisation:points', 'réglages par défaut', [], { base: Object.assign({}, BASE, { elg_loyalty_pts: null }) }),
