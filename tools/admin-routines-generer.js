@@ -12,7 +12,7 @@ const ADMIN = fs.readFileSync(path.join(SITE, 'assets', 'js', 'admin.js'), 'utf8
 
 // La définition « const NOM = … ; » complète, à l'équilibre des accolades (chaînes, gabarits, commentaires sautés).
 function extraire(nom) {
-  const re = new RegExp('\\n\\s*const ' + nom.replace(/\$/g, '\\$') + ' = ');
+  const re = new RegExp('\\n\\s*(?:const|let) ' + nom.replace(/\$/g, '\\$') + ' = ');
   const m = re.exec(ADMIN);
   if (!m) throw new Error('introuvable dans admin.js : ' + nom);
   const debut = m.index + m[0].length;
@@ -49,7 +49,7 @@ function extraire(nom) {
       if (c === '}' && pile.length && pile[pile.length - 1] === prof) { pile.pop(); i--; lireGabarit(); continue; }
       continue;
     }
-    if (c === ';' && prof === 0 && vu) return 'const ' + nom + ' = ' + ADMIN.slice(debut, i + 1);
+    if (c === ';' && prof === 0) return m[0].trim() + ' ' + ADMIN.slice(debut, i + 1);   // « let X = null; » aussi
     i++;
   }
   throw new Error('fin introuvable : ' + nom);
@@ -57,6 +57,8 @@ function extraire(nom) {
 
 const ROUTINES = {
   // admin.js _sendStoreCreditEmail : le courriel « un crédit boutique vous a été émis » (après un remboursement en crédit)
+  // admin.js _buildReturnLabelPdf : l'étiquette de retour « maison » (PDF jsPDF, dans la langue du client) — rend une data URL
+  RETOUR_PDF: { args: ['r', 'order', 'carrierKey', 'lang'], defs: ['CARRIERS', '_jsPDFPromise', '_ensureJsPDF', '_getReturnAddress', '_buildReturnLabelPdf'], appel: '_buildReturnLabelPdf(r, order, carrierKey, lang)' },
   COURRIEL_CREDIT: { args: ['credit', 'to', 'name', 'orderRef'], defs: ['_e', '_storeCreditEmailBlock', '_sendStoreCreditEmail'], appel: '_sendStoreCreditEmail(credit, to, name, orderRef)' },
 };
 

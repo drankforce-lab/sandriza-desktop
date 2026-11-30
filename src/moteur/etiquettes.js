@@ -314,4 +314,147 @@ async function specimen(ctx, x) {
   });
 }
 
-module.exports = { creerCP, creerFedEx, historique, recharger, expediteur, cpErrMsg, deposer };
+
+/* ══ LES ÉTIQUETTES DE RETOUR (admin.js _getReturnAddress, _createReturnLabelCP, _cpCheminEtiquette,
+   _retourReprendreEtiquetteCoeur) ══
+   ⚠ FACTURÉE elle aussi : le même relais que l'expédition, expéditeur (le client) et destinataire (l'adresse de retour)
+   inversés ; le serveur réserve « retour:<id> » (X-SZ-Retour) — une étiquette de retour par demande. */
+function adresseRetour(mg) {
+  let r = {}; try { r = JSON.parse(mg.get('elg_return_address') || '{}') || {}; } catch (e) { r = {}; }
+  const b = (k) => mg.get('elg_biz_' + k) || '';
+  let w = parseInt(r.windowDays) || 30; if (w % 2 !== 0) w += 1;
+  return { name: r.name || b('name') || 'SANDRIZA', street: r.street || b('address'), city: r.city || b('city'), province: r.province || b('province') || 'QC',
+    postal: r.postal || b('postal'), country: r.country || 'Canada', windowDays: w, halfDays: w / 2, splitRefundEnabled: r.splitRefundEnabled !== false };
+}
+// Mute `r` (cpLabelPdf, cpShipmentId, trackingNumber) ; LÈVE avec un message lisible en cas d'échec — comme le site.
+async function creerRetourCP(ctx, r, order, service, weight) {
+  const mg = ctx.magasin;
+  const cp = config(mg)['postes-canada'] || {};
+  if (!cp.enabled || !cp.apiUsername || !cp.customerNumber) throw new Error('Configuration Postes Canada incomplète — Configuration → Transporteurs.');
+  const xmlEsc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const sh = (order && order.shipping) || {}, ca = sh.address || {};
+  const custZip = (ca.postalCode || '').replace(/\s/g, '').toUpperCase();
+  const custName = [sh.firstName, sh.lastName].filter(Boolean).join(' ') || r.customerName || 'Client';
+  const custPhone = (sh.phone || '').replace(/\D/g, '').substring(0, 10);
+  const ra = adresseRetour(mg);
+  const raZip = (ra.postal || '').replace(/\s/g, '').toUpperCase();
+  if (!custZip || custZip.length < 6) throw new Error('Code postal du client manquant ou invalide.');
+  if (!custPhone || custPhone.length < 10) throw new Error('Téléphone du client manquant ou invalide.');
+  if (!raZip || raZip.length < 6 || !ra.street || !ra.city) throw new Error('Adresse de retour incomplète — configurez-la dans Gestion des retours.');
+  const carrier = cpTransporteur(cp), cn = cp.customerNumber, oa = carrier === 'canadapost-oauth';
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<shipment xmlns="http://www.canadapost.ca/ws/shipment-v8">
+  <transmit-shipment/>
+  <requested-shipping-point>${custZip}</requested-shipping-point>
+  <delivery-spec>
+    <service-code>${service}</service-code>
+    <sender>
+      <name>${xmlEsc(custName.substring(0, 44))}</name>
+      <company>${xmlEsc(custName.substring(0, 44))}</company>
+      <contact-phone>${custPhone}</contact-phone>
+      <address-details>
+        <address-line-1>${xmlEsc((ca.street || '').substring(0, 44))}</address-line-1>
+        <city>${xmlEsc((ca.city || 'Montreal').substring(0, 40))}</city>
+        <prov-state>${ca.province || 'QC'}</prov-state>
+        <country-code>CA</country-code>
+        <postal-zip-code>${custZip}</postal-zip-code>
+      </address-details>
+    </sender>
+    <destination>
+      <name>${xmlEsc((ra.name || '').substring(0, 44))}</name>
+      <address-details>
+        <address-line-1>${xmlEsc((ra.street || '').substring(0, 44))}</address-line-1>
+        <city>${xmlEsc((ra.city || 'Montreal').substring(0, 40))}</city>
+        <prov-state>${ra.province || 'QC'}</prov-state>
+        <country-code>CA</country-code>
+        <postal-zip-code>${raZip}</postal-zip-code>
+      </address-details>
+    </destination>
+    <parcel-characteristics>
+      <weight>${weight.toFixed(3)}</weight>
+    </parcel-characteristics>
+    <print-preferences>
+      <output-format>4x6</output-format>
+    </print-preferences>
+    <preferences>
+      <show-packing-instructions>false</show-packing-instructions>
+    </preferences>
+    ${cp.contractId
+    ? `<settlement-info><contract-id>${xmlEsc(cp.contractId)}</contract-id><intended-method-of-payment>Account</intended-method-of-payment></settlement-info>`
+    : '<settlement-info><intended-method-of-payment>CreditCard</intended-method-of-payment></settlement-info>'}
+  </delivery-spec>
+</shipment>`;
+  const relais = (ch) => '/carrier-proxy.php?p=' + encodeURIComponent(ch);
+  const resp = oa
+    ? await ctx.brut(relais(`/shipping/v1/${cn}/${cn}/shipments`), { method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Carrier': carrier, 'X-Carrier-Auth': CLE_SERVEUR, 'X-SZ-Retour': String(r.id || '') },
+      body: JSON.stringify(cpEnvoiJson({ service, origineCp: custZip, poids: weight, contrat: cp.contractId || '', expNom: custName.substring(0, 44), expTel: custPhone,
+        exp: { ligne1: (ca.street || '').substring(0, 44), ville: (ca.city || 'Montreal').substring(0, 40), prov: ca.province || 'QC', cp: custZip },
+        destNom: (ra.name || '').substring(0, 44), dest: { ligne1: (ra.street || '').substring(0, 44), ville: (ra.city || 'Montreal').substring(0, 40), prov: ra.province || 'QC', cp: raZip } })) })
+    : await ctx.brut(relais(`/rs/${cn}/${cn}/shipment`), { method: 'POST',
+      headers: { 'Content-Type': 'application/vnd.cpc.shipment-v8+xml', Accept: 'application/vnd.cpc.shipment-v8+xml', 'X-Carrier': carrier, 'X-Carrier-Auth': CLE_SERVEUR, 'X-SZ-Retour': String(r.id || '') },
+      body: xml });
+  const text = resp.texte;
+  if (!resp.ok) {
+    let m = oa ? cpErrMsg(mg, text, resp.status) : null;
+    if (!oa) { const mm = /<(?:[\w-]+:)?message(?:\s[^>]*)?>([\s\S]*?)<\/(?:[\w-]+:)?message>/.exec(String(text || '')); m = mm ? decoder(mm[1].replace(/<[^>]*>/g, '')) : ('HTTP ' + resp.status); }
+    throw new Error('Postes Canada : ' + m);
+  }
+  let shipmentId = null, trackingPin = null, labelHref = null;
+  if (oa) {
+    const j = JSON.parse(text);
+    shipmentId = j.shipmentId || null; trackingPin = j.trackingPin || null;
+    labelHref = ((j.links || []).find((l) => l && l.rel === 'label') || {}).href || null;
+  } else {
+    shipmentId = xmlTexte(text, 'shipment-id'); trackingPin = xmlTexte(text, 'tracking-pin');
+    const lnk = /<(?:[\w-]+:)?link\b[^>]*\brel=["']label["'][^>]*>/.exec(text);
+    const hr = lnk && /\bhref=(["'])(.*?)\1/.exec(lnk[0]);
+    labelHref = hr ? decoder(hr[2]) : null;
+  }
+  if (!labelHref) throw new Error('Étiquette non fournie par Postes Canada.');
+  const lr = await ctx.brut(relais(labelHref.replace(/^https?:\/\/[^/]+/, '')), { headers: { 'X-Carrier': carrier, 'X-Carrier-Auth': CLE_SERVEUR, 'X-Accept': 'application/pdf' } });
+  if (!lr.ok) throw new Error("Impossible de récupérer le PDF de l'étiquette.");
+  const data = JSON.parse(lr.texte);
+  if (!data.pdf) throw new Error("PDF de l'étiquette introuvable dans la réponse.");
+  r.cpLabelPdf = data.pdf;
+  r.cpShipmentId = shipmentId;
+  r.trackingNumber = trackingPin || shipmentId || r.trackingNumber;
+  r.labelPdfDataUrl = null;   // priorité au vrai PDF de Postes Canada
+}
+// _cpCheminEtiquette : le chemin du PDF d'un envoi DÉJÀ créé (ancienne API : fixe ; nouvelle : le lien `label` de la fiche).
+async function cheminEtiquette(ctx, carrier, cn, shipId) {
+  if (carrier !== 'canadapost-oauth') return `/rs/${cn}/${cn}/shipment/${shipId}/artifact`;
+  const r = await ctx.brut('/carrier-proxy.php?p=' + encodeURIComponent(`/shipping/v1/${cn}/${cn}/shipments/${shipId}`), { headers: { 'X-Carrier': carrier, 'X-Carrier-Auth': CLE_SERVEUR, Accept: 'application/json' } });
+  if (!r.ok) throw new Error(cpErrMsg(ctx.magasin, r.texte, r.status));
+  let href = null;
+  try { href = ((JSON.parse(r.texte).links || []).find((l) => l && l.rel === 'label') || {}).href || null; } catch (e) {}
+  if (!href) throw new Error('Postes Canada ne donne pas de lien d’étiquette pour cet envoi.');
+  return href.replace(/^https?:\/\/[^/]+/, '');
+}
+/* LE RECOURS : le PDF d'une étiquette de retour dont l'ENVOI EXISTE (cpShipmentId), redemandé SANS le recréer —
+   régénérer commanderait un SECOND envoi facturé. La liste est relue APRÈS l'appel (des secondes chez Postes Canada). */
+async function reprendreRetour(ctx, id, ecrireListe) {
+  const lireRet = () => { try { const v = JSON.parse(ctx.magasin.get('elg_return_requests')); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  const cle = String(id || '');
+  const r = lireRet().find((x) => x.id === cle);
+  if (!r) return { ok: false, motif: 'introuvable' };
+  if (!r.cpShipmentId) return { ok: false, motif: 'envoi_absent' };
+  const sec = await recharger(ctx);
+  if (!sec.ok) return { ok: false, motif: 'identifiants', detail: sec.reason || '' };
+  const cp = config(ctx.magasin)['postes-canada'] || {};
+  if (!cp.apiUsername || !cp.apiPassword || !cp.customerNumber) return { ok: false, motif: 'config', detail: [!cp.apiUsername && 'identifiant API', !cp.apiPassword && 'mot de passe API', !cp.customerNumber && 'numéro de client'].filter(Boolean).join(', ') };
+  const carrier = cpTransporteur(cp), cn = cp.customerNumber;
+  try {
+    const ch = await cheminEtiquette(ctx, carrier, cn, r.cpShipmentId);
+    const lr = await ctx.brut('/carrier-proxy.php?p=' + encodeURIComponent(ch), { headers: { 'X-Carrier': carrier, 'X-Carrier-Auth': CLE_SERVEUR, 'X-Accept': 'application/pdf' } });
+    if (!lr.ok) return { ok: false, motif: 'cp_refus', detail: cpErrMsg(ctx.magasin, lr.texte || '', lr.status) };
+    const data = JSON.parse(lr.texte);
+    if (!data.pdf) return { ok: false, motif: 'pdf_absent' };
+    const frais = lireRet(), cible = frais.find((x) => x.id === cle);
+    if (!cible) return { ok: false, motif: 'introuvable' };
+    cible.cpLabelPdf = data.pdf;
+    const enr = (await ecrireListe(frais)) !== false;
+    return { ok: true, pdf: data.pdf, enregistre: enr };
+  } catch (e) { return { ok: false, motif: 'reseau', detail: String((e && e.message) || e) }; }
+}
+module.exports = { creerCP, creerFedEx, historique, recharger, expediteur, cpErrMsg, deposer, adresseRetour, creerRetourCP, reprendreRetour };

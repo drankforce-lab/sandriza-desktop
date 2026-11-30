@@ -175,6 +175,8 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     // admin.js _retourCourriel : le courriel d'un retour (approuvé, reçu, finalisé, expiré…) — composé par la page (étape 5)
     courrielRetour: async (id, statut, note, credit) => (await enPage('if(typeof Admin==="undefined"||!Admin._retourCourriel)return {envoye:false,erreur:"indisponible"};return await Admin._retourCourriel('
       + [id, statut, note, credit].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')')) || { envoye: false, erreur: 'indisponible' },
+    // admin.js _buildReturnLabelPdf (non exporté) : copié tel quel par tools/admin-routines-generer.js, exécuté dans la page
+    etiquetteRetourPdf: async (r, o, t, langue) => enPage('return await (' + require('./admin-routines').RETOUR_PDF + ')(' + [r, o, t, langue].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'),
     courrielRetourExpire: (id) => { enPage('if(typeof Admin!=="undefined"&&Admin._retourCourriel)Admin._retourCourriel(' + JSON.stringify(id) + ',"expired_rejected");return true'); },
     // data.js BgSync + syncAndReconcileList : la page relit SA liste privée (une fois par écran) et rend la copie fraîche
     relireListe: async (cle) => {

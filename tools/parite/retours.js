@@ -61,6 +61,21 @@ const HF = Date.UTC(2027, 0, 5, 12);
 const LISTE_OK = [T('config_list_upsert', { ok: true }), T('config_list_remove', { ok: true })];
 const VR = T('lock_acquire', { ok: true });
 
+// lot 2b : enregistrer (l'étiquette de retour FACTURÉE), reprendre
+const CFG_RET = { 'postes-canada': { enabled: true, mode: 'production', api: 'soa', apiUsername: '●●●●1', apiPassword: '●●●●2', customerNumber: '0009' } };
+const CMD_RET = CMD2.map((o) => o.id === 'o4' ? Object.assign({}, o, { shipping: { firstName: 'Marie', lastName: 'Tremblay', phone: '418-555-0101',
+  address: { street: '1 rue A', city: 'Québec', province: 'QC', postalCode: 'g1r 2b2' } } }) : o);
+const DEM_RET = DEM.concat([
+  { id: 'd8', orderId: 'o4', status: 'pending', items: [{ productId: 'p1', quantity: 1, price: 60 }], exchange: { holdId: 'h8', status: 'held', productId: 'p2' } },
+  { id: 'd9', orderId: 'o4', status: 'pending', customerEmail: 'julie@example.com', items: [], exchange: { holdId: 'h9', status: 'held', productId: 'p1' } },
+  { id: 'd10', orderId: 'o4', status: 'approved', cpShipmentId: 'SH5', cpLabelPdf: 'VIEUX', shippingPaidBy: 'store', items: [] }]);
+const BASE_RET = Object.assign({}, BASE2, { elg_orders: CMD_RET, elg_return_requests: DEM_RET, elg_carriers_cfg: CFG_RET,
+  elg_return_address: { name: 'Sandriza', street: '1020 rue Bouvier', city: 'Québec', province: 'QC', postal: 'G2K 1L4', windowDays: 30 },
+  elg_products: PRODUITS.map((p) => p.id === 'p2' ? Object.assign({}, p, { active: false }) : Object.assign({}, p, { active: true })) });
+const XML_RET = '<shipment-info><shipment-id>SH7</shipment-id><tracking-pin>RET123</tracking-pin><links><link rel="label" href="https://ct.soa-gw.canadapost.ca/ers/artifact/x/4/0"/></links></shipment-info>';
+const CPX_R = (brut, status) => ({ fichier: 'carrier-proxy.php', brut, status, max: 1 });
+const RG = (op, nom, args, extra) => S(op, nom, args, Object.assign({ base: BASE_RET, effets: true, graine: 6 }, extra || {}));
+
 module.exports = [
   // ── l'aperçu ──
   S('remboursement:lire', 'sans droit', ['o1'], { droits: ['products'] }),
@@ -165,4 +180,29 @@ module.exports = [
   R2('retour:supprimerApercu', 'sans droit', ['d6'], { droits: ['returns-mgmt:edit'] }),
   R2('retour:supprimerEcrire', 'supprimée, la photo ensuite', ['d6'], { serveur: [T('config_list_remove', { ok: true }), { fichier: 'r2-upload.php', json: { ok: true } }] }),
   R2('retour:supprimerEcrire', 'refus du serveur : la photo reste', ['d6'], { serveur: [T('config_list_remove', { error: 'droit_insuffisant' }, 403)] }),
+
+  // ══ LOT 2b — enregistrer, reprendre ══
+  RG('retour:enregistrer', 'approuvée à nos frais : étiquette Postes Canada facturée, courriel', ['d1', { statut: 'approved', fraisPayesPar: 'store', notes: 'ok',
+    etiquette: { generer: true, transporteur: 'postes-canada', service: 'DOM.EP', poidsKg: '1.25' } }],
+    { serveur: [VR, CPX_R(XML_RET), CPX_R(JSON.stringify({ pdf: 'JVBERi0x' })), T('config_list_upsert', { ok: true })] }),
+  RG('retour:enregistrer', 'à la charge du client : aucune étiquette', ['d1', { statut: 'approved', fraisPayesPar: 'customer', etiquette: { generer: true, transporteur: 'postes-canada' } }],
+    { serveur: [VR, T('config_list_upsert', { ok: true })] }),
+  RG('retour:enregistrer', 'Postes Canada refuse : l’erreur dite, le dossier enregistré', ['d1', { statut: 'approved', etiquette: { generer: true, transporteur: 'postes-canada' } }],
+    { serveur: [VR, CPX_R('<messages><message><code>9111</code><description>Adresse invalide</description></message></messages>', 400), T('config_list_upsert', { ok: true })] }),
+  RG('retour:enregistrer', 'statut final : par la finalisation seulement', ['d1', { statut: 'refunded' }], { serveur: [VR] }),
+  RG('retour:enregistrer', 'échange : article retiré → indisponible, réserve libérée', ['d8', { statut: 'approved' }], { serveur: [VR, T('exchange_release', { ok: true })] }),
+  RG('retour:enregistrer', 'échange confirmé à l’approbation', ['d9', { statut: 'approved' }], { serveur: [VR, T('config_list_upsert', { ok: true })] }),
+  RG('retour:enregistrer', 'refus : la réserve d’échange libérée', ['d9', { statut: 'rejected', noteRefus: ' trop tard ' }], { serveur: [VR, T('exchange_release', { ok: true }), T('config_list_upsert', { ok: true })] }),
+  RG('retour:enregistrer', 'libération refusée : rien n’est écrit', ['d9', { statut: 'rejected' }], { serveur: [VR, T('exchange_release', { error: 'x' }, 500)] }),
+  RG('retour:enregistrer', 'passée à la charge du client : l’étiquette payée retirée, recours dit', ['d10', { statut: 'approved', fraisPayesPar: 'customer' }],
+    { serveur: [VR, T('config_list_upsert', { ok: true })] }),
+  RG('retour:enregistrer', 'refus du serveur sans étiquette : rétabli, aucun courriel', ['d1', { statut: 'rejected' }],
+    { horloge: HF + 180000, serveur: [VR, T('config_list_upsert', { error: 'retour_statut' }, 409)] }),
+  RG('retour:enregistrer', 'tenue par un collègue', ['d1', { statut: 'approved' }], { serveur: [T('lock_acquire', { ok: false, heldBy: { staffId: 's2', staffName: 'Alice' } })] }),
+  RG('retour:reprendreEtiquette', 'envoi existant : PDF repris sans recréer', ['d10'],
+    { serveur: [VR, T('carriers_fetch_full', { ok: true, carriers: CFG_RET }), CPX_R(JSON.stringify({ pdf: 'NEUF' })), T('config_list_upsert', { ok: true })] }),
+  RG('retour:reprendreEtiquette', 'sans envoi', ['d1'], { serveur: [VR] }),
+  RG('retour:reprendreEtiquette', 'Postes Canada refuse les identifiants', ['d10'],
+    { serveur: [VR, T('carriers_fetch_full', { ok: true, carriers: CFG_RET }), CPX_R('<messages><message><code>AA004</code><description>x</description></message></messages>', 401)] }),
+  RG('retour:reprendreEtiquette', 'session expirée', ['d10'], { serveur: [VR, T('carriers_fetch_full', { error: 'unauthorized' }, 401)] }),
 ];

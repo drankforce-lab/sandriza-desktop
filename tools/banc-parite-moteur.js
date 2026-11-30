@@ -169,6 +169,8 @@ async function cotéNatif(s) {
       relireListe: async () => null,
       // le courriel « expiré » du balayage : côté site, une fonction INTERNE que le banc ne double pas — neutre des deux côtés
       courrielRetourExpire: () => {},
+      // l'étiquette de retour « maison » : la MÊME routine (copiée d'admin.js), dans la même page que le site
+      etiquetteRetourPdf: async (r, o, t, langue) => evalPage('(' + require('../src/moteur/admin-routines').RETOUR_PDF + ')(' + [r, o, t, langue].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'),
       // l'impression d'expédition : les MÊMES effets et verdicts que les doublures de la page (ci-dessous)
       pdfEnImages: async (b64, ppp) => { effets.push(['pdfImages', String(b64).length, ppp]); const P = s.pages || [{ widthIn: 4, heightIn: 6 }]; return P.map((p) => ({ b64: 'QQ==', widthIn: p.widthIn, heightIn: p.heightIn, est4x6: p.widthIn === 4 && p.heightIn === 6 })); },
       imprimerEtiquette: async (id, b64) => { effets.push(['impEtiquette', id, !!b64]); return s.impression || { ok: true, etat: 'ok', imprimante: 'Zebra' }; },

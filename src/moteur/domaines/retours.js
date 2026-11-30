@@ -8,6 +8,7 @@ const RB = require('../remboursement');
 const A = require('../argent');
 const SD = require('../site-data');
 const EXP = require('./expedition').interne;
+const ETQ = require('../etiquettes');
 
 const liste = (mg, k) => { try { const v = JSON.parse(mg.get(k)); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
 const commande = (mg, id) => liste(mg, 'elg_orders').find((o) => o.id === id);
@@ -451,5 +452,102 @@ module.exports = {
       badges(ctx);
       return { ok: true, commande: ap.commande, client: ap.client };
     } catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  },
+  // ══ LOT 2b — enregistrer la demande (avec l'étiquette de retour FACTURÉE), reprendre une étiquette ══
+  /* admin.js _retourEcrire : les statuts FINAUX ne se posent que par la finalisation ; qui paie le retour se décide À
+     L'APPROBATION, par le personnel (à nos frais : étiquette prépayée ; à la charge du client : AUCUNE étiquette) ;
+     l'échange de taille revalidé à l'approbation, libéré au refus ; le verdict du serveur AVANT le courriel. */
+  'retour:enregistrer': async (ctx, id, saisie) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('returns-mgmt:edit'))) return non('droit');
+    const refus = await tenirRetour(ctx, id); if (refus) return refus;
+    try {
+      id = String(id || '');
+      const d = (saisie && typeof saisie === 'object') ? saisie : {};
+      const tous = demandes(ctx.magasin), r = tous.find((x) => x.id === id);
+      if (!r) return { ok: false, motif: 'introuvable' };
+      const avant = r.status, statut = d.statut || '';
+      if (['refunded', 'completed'].includes(statut) && statut !== avant) return { ok: false, motif: 'utiliser_finaliser' };
+      const avantJson = JSON.stringify(tous);
+      const noteRefus = String(d.noteRefus || '').trim();
+      const transp = (d.etiquette && d.etiquette.transporteur) || '';
+      const frais = (statut === 'approved' && (d.fraisPayesPar === 'store' || d.fraisPayesPar === 'customer')) ? d.fraisPayesPar : '';
+      const veutEtiq = statut === 'approved' && !!(d.etiquette && d.etiquette.generer) && (frais ? frais === 'store' : true);
+      if (r.exchange && r.exchange.holdId) {
+        if (statut === 'approved' && r.exchange.status === 'held') {
+          const p = D.produit(ctx.magasin, r.exchange.productId);
+          if (!p || !p.active) {
+            const cfg = politique(ctx.magasin), o = commande(ctx.magasin, r.orderId) || {};
+            const mode = !cfg.splitRefundEnabled ? 'any' : ((ctx.maintenant() - new Date(dateRef(ctx, o)).getTime()) / 86400000 <= cfg.halfDays ? 'any' : 'creditOnly');
+            r.exchange.status = 'unavailable';
+            try { await ctx.turso('exchange_release', { holdId: r.exchange.holdId }); } catch (e) {}
+            return { ok: false, motif: 'echange_indisponible', modeRepli: mode };
+          }
+          r.exchange.status = 'confirmed';
+          r.exchange.confirmedAt = new Date(ctx.maintenant()).toISOString();
+        }
+        if (['rejected', 'cancelled', 'expired_rejected'].includes(statut) && r.exchange.status === 'held') {
+          try { await ctx.turso('exchange_release', { holdId: r.exchange.holdId }); r.exchange.status = 'released'; } catch (e) { return { ok: false, motif: 'liberation_echouee' }; }
+        }
+      }
+      if (statut) r.status = statut;
+      let fraisChange = false, avisFrais = '';
+      if (frais) {
+        if (r.shippingPaidBy !== frais) {
+          const st = ctx.staff ? ctx.staff() : null;
+          r.fraisDecision = { de: r.shippingPaidBy || '', a: frais, par: st ? [st.firstName, st.lastName].filter(Boolean).join(' ') : '', le: new Date(ctx.maintenant()).toISOString() };
+          fraisChange = true;
+        }
+        r.shippingPaidBy = frais;
+        if (frais === 'customer' && (r.labelPdfDataUrl || r.cpLabelPdf)) {
+          if (r.cpShipmentId) avisFrais = 'Une étiquette Postes Canada payée existait : reprenez-la (« Reprendre chez Postes Canada ») pour être remboursé.';
+          r.labelPdfDataUrl = null; r.cpLabelPdf = null;
+        }
+      }
+      r.adminNotes = d.notes || '';
+      if (noteRefus) r.rejectionNote = noteRefus;
+      let etiquetteErreur = '', neuve = false;
+      if (veutEtiq && transp) {
+        const o = commande(ctx.magasin, r.orderId);
+        const langue = (liste(ctx.magasin, 'elg_users').find((u) => u.email === r.customerEmail) || {}).preferredLang || 'fr';
+        r.returnCarrier = transp;
+        r.returnAuthNumber = r.returnAuthNumber || ('RA-' + String(ctx.maintenant()).slice(-8));
+        const cfgT = (() => { try { return JSON.parse(ctx.magasin.get('elg_carriers_cfg') || '{}') || {}; } catch (e) { return {}; } })();
+        const cp = cfgT['postes-canada'] || {};
+        const cpPret = transp === 'postes-canada' && !!(cp.enabled && cp.apiUsername && cp.customerNumber);
+        try {
+          if (cpPret) {
+            const service = (d.etiquette && d.etiquette.service) || 'DOM.RP';
+            const poids = (d.etiquette && parseFloat(d.etiquette.poidsKg) > 0) ? parseFloat(d.etiquette.poidsKg) : poidsRetour(ctx, r);
+            await ETQ.creerRetourCP(ctx, r, o, service, poids);
+          } else {
+            if (!ctx.effets || !ctx.effets.etiquetteRetourPdf) throw new Error('indisponible');
+            r.labelPdfDataUrl = await ctx.effets.etiquetteRetourPdf(r, o || null, transp, langue);
+            r.cpLabelPdf = null; r.cpShipmentId = null;
+          }
+          r.labelGeneratedAt = new Date(ctx.maintenant()).toISOString();
+          neuve = true;
+        } catch (e) { etiquetteErreur = (e && e.message) || 'erreur'; }
+      }
+      r.updatedAt = new Date(ctx.maintenant()).toISOString();
+      const sauve = (await listePrivee(ctx, RET, 'return_reqs', tous)) !== false;
+      // Refusé SANS étiquette achetée : rien d'irréversible — la copie revient à l'état lu. Achetée : ok reste vrai,
+      // `enregistre:false`, et AUCUN courriel.
+      if (!sauve && !neuve) { try { ctx.magasin.set(RET, avantJson); } catch (e) {} return { ok: false, motif: 'refus_serveur' }; }
+      badges(ctx);
+      const res = { ok: true, statut: r.status, etiquetteErreur, enregistre: sauve, suivi: r.trackingNumber || '',
+        courrielRequis: sauve && !!(statut && (statut !== avant || veutEtiq || (fraisChange && statut === 'approved'))), avisFrais };
+      // La fenêtre native VEUT le verdict du courriel : on l'attend ici.
+      const c = res.courrielRequis ? await courriel(ctx, id, d.statut, d.noteRefus) : null;
+      return Object.assign({}, res, { courriel: c });
+    } catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  },
+  // Le RECOURS : redemander à Postes Canada l'imprimé d'un envoi qui EXISTE — jamais le recréer (un second envoi facturé).
+  'retour:reprendreEtiquette': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('returns-mgmt:edit'))) return non('droit');
+    const refus = await tenirRetour(ctx, id); if (refus) return refus;
+    try { return (await ETQ.reprendreRetour(ctx, String(id || ''), (l) => listePrivee(ctx, RET, 'return_reqs', l))) || non('echec'); }
+    catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   },
 };
