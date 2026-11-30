@@ -38,7 +38,8 @@ const R2_DOSSIERS = /\/(receipts|products|logos|docs|backups|returns|divers|acco
 async function effacerObjet(ctx, urlOuCle, groupe) {                   // deleteObject
   if (typeof urlOuCle !== 'string' || !urlOuCle || !R2_DOSSIERS.test(urlOuCle)) return false;
   try {
-    const r = await ctx.post('r2-upload.php', Object.assign({ session: (await ctx.jeton()) || null, action: 'delete', url: urlOuCle }, groupe ? { groupe: String(groupe).slice(0, 64) } : {}));
+    // le jeton se lit APRÈS la prise de rang (serveur.post) : l'effacement part à sa place, comme sur le site
+    const r = await ctx.post('r2-upload.php', Object.assign({ session: Promise.resolve(ctx.jeton()).then((j) => j || null), action: 'delete', url: urlOuCle }, groupe ? { groupe: String(groupe).slice(0, 64) } : {}));
     return !!(r.json && r.json.ok);
   } catch (e) { return false; }
 }

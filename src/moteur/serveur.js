@@ -43,11 +43,20 @@ function creer({ base, transport, jeton, acteur, journal }) {
   }
 
   /** Un autre point PHP (fal-proxy, tnb-proxy, r2-upload…) : rend { httpOk, status, json, illisible }. */
+  /* Un champ du corps peut être une PROMESSE (le jeton de session, lu de façon asynchrone) : la demande prend son RANG à
+     l'appel, comme le fetch du site, et le champ se résout ensuite — l'ordre des envois reste celui des appels. */
+  const resoudre = async (c) => {
+    if (!c || typeof c !== 'object') return c;
+    const o = {};
+    for (const k of Object.keys(c)) o[k] = (c[k] && typeof c[k].then === 'function') ? await c[k] : c[k];
+    return o;
+  };
   async function post(fichier, corps) {
-    if (journal) journal.push({ fichier, corps });
-    const res = await envoyerDansLOrdre(async () => [url(fichier), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(corps || {}),
-    }], transport);
+    const res = await envoyerDansLOrdre(async () => {
+      const c = await resoudre(corps);
+      if (journal) journal.push({ fichier, corps: c });
+      return [url(fichier), { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(c || {}) }];
+    }, transport);
     // `illisible` : le corps n'était pas du JSON (le site distingue `await r.json()` qui lève de la valeur JSON null)
     let json = null, illisible = false;
     try { json = await res.json(); } catch (e) { illisible = true; }

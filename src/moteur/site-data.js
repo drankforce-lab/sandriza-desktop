@@ -36,7 +36,9 @@ const PALIERS = `(function () {
   const reglages = ${S.palReglages};
   const finAnticipeMs = ${S.finAnticipeMs};
   const enAccesAnticipe = ${S.enAccesAnticipe};
-  return { reglages, finAnticipeMs, enAccesAnticipe };
+  const _jourLocal = ${S.jourLocal};
+  const datePublique = ${S.datePublique};
+  return { reglages, finAnticipeMs, enAccesAnticipe, datePublique };
 })`;
 const SKUPAD6 = vm.runInNewContext('(' + S.skuPad6 + ')', { String });
 function paliers(mg, maintenant) {

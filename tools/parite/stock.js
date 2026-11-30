@@ -223,4 +223,68 @@ module.exports = [
       W('stock:entrepotSupprimer', 'introuvable', ['w9']),
     ];
   })(),
+  // stock:skuPad6 / stock:vendre / stock:modifier
+  ...(() => {
+    const H = 4102444800000;
+    const T = (op, json, status, max) => ({ fichier: 'turso-proxy.php', op, json, status, max });
+    const P6 = [{ id: 'k1', sku: 'ROB-0004', active: false, createdAt: new Date(H - 7200000).toISOString() }, { id: 'k2', sku: 'HAU-12' },
+      { id: 'k3', sku: 'ROB-000009' }, { id: 'k4', name: 'Sans', active: false, anticipeExclu: true }];
+    const B6 = { elg_products: P6 };
+    const K = (op, nom, args, serveur, extra) => Object.assign({ nom, op, args, session: SESSION, staff: STAFF, base: B6, observer: ['elg_products'],
+      serveur: serveur || [T('upsert', { ok: true })], effets: true, horloge: H }, extra || {});
+    return [
+      K('stock:skuPad6', 'à six chiffres', []),
+      K('stock:skuPad6', 'rien à faire', [], [], { base: { elg_products: [P6[2]] } }),
+      K('stock:skuPad6', 'collision : refusé en bloc', [], [], { base: { elg_products: P6.concat([{ id: 'k5', sku: 'ROB-000004' }]) } }),
+      K('stock:skuPad6', 'un refusé au serveur', [], [T('upsert', { error: 'base' }, 500, 2), T('upsert', { ok: true })]),
+      K('stock:skuPad6', 'sans droit', [], [], { droits: ['inventory'] }),
+      K('stock:vendre', 'mis en vente, accès anticipé', ['k1']),
+      K('stock:vendre', 'mis en vente, exclu de l’accès anticipé', ['k4']),
+      K('stock:vendre', 'introuvable', ['zz'], []),
+      K('stock:modifier', 'ouvre la fiche', ['k1'], []),
+      K('stock:modifier', 'introuvable', ['zz'], []),
+      K('stock:modifier', 'sans droit', ['k1'], [], { droits: ['inventory'] }),
+    ];
+  })(),
+  // stock:supprimerApercu / stock:supprimer (le serveur d'abord ; R2 sauf la photothèque ; historique purgé)
+  ...(() => {
+    const T = (op, json, status, max) => ({ fichier: 'turso-proxy.php', op, json, status, max });
+    const Z = { id: 'z1', name: 'Robe à supprimer', image: 'https://photos.sandriza.com/products/2026/z1.webp',
+      additionalImages: { derriere: 'https://photos.sandriza.com/products/2026/z1-dos.webp', devant: 'https://photos.sandriza.com/phototheque/2026/lib.webp' },
+      colorVariants: { rouge: { devant: 'https://photos.sandriza.com/products/2026/z1-rouge.webp' } } };
+    const BZ = { elg_products: [Z, { id: 'z2', name: 'Autre' }] };
+    const OK = [T('remove', { ok: true }), T('product_history', { ok: true }), { fichier: 'r2-upload.php', action: 'delete', json: { ok: true } }];
+    const Y = (op, nom, args, serveur, extra) => Object.assign({ nom, op, args, session: SESSION, staff: STAFF, base: BZ, observer: ['elg_products'],
+      serveur: serveur || OK, effets: true }, extra || {});
+    return [
+      Y('stock:supprimerApercu', 'avec photos de la photothèque', ['z1'], []),
+      Y('stock:supprimerApercu', 'sans', ['z2'], []),
+      Y('stock:supprimerApercu', 'introuvable', ['zz'], []),
+      Y('stock:supprimerApercu', 'sans droit', ['z1'], [], { droits: ['inventory:edit'] }),
+      Y('stock:supprimer', 'supprimé, photothèque gardée', ['z1', false]),
+      Y('stock:supprimer', 'supprimé, photothèque retirée aussi', ['z1', true]),
+      Y('stock:supprimer', 'refusé : pris par un collègue', ['z1', true], [T('remove', { error: 'locked', staffName: 'Marie' }, 423)]),
+      Y('stock:supprimer', 'refusé par le serveur', ['z1', false], [T('remove', { error: 'droit_insuffisant' }, 403)]),
+      Y('stock:supprimer', 'introuvable', ['zz', false], []),
+      Y('stock:supprimer', 'sans droit', ['z1', false], [], { droits: ['inventory:edit'] }),
+    ];
+  })(),
+  // stock:etiquettes (l'agent d'impression simulé, le même des deux côtés)
+  ...(() => {
+    const L = [{ sku: 'ROB-000001-S-RO', qty: 2, name: 'Robe' }, { sku: '', qty: 3 }, { sku: 'X', qty: '0' }, null, { sku: 'HAU-1-M-NO', qty: '1' }];
+    const E = (nom, args, agent, extra) => Object.assign({ nom, op: 'stock:etiquettes', args, session: SESSION, staff: STAFF, base: {}, serveur: [], effets: true, agent }, extra || {});
+    return [
+      E('sans droit', [L], {}, { droits: ['inventory'] }),
+      E('aucune étiquette', [[{ sku: '', qty: 2 }]], {}),
+      E('imprimées', [L], { n: 3 }),
+      E('imprimées, nombre non rendu', [L], {}),
+      E('avertissement de lisibilité', [L], { n: 3, avertir: 'code trop long pour 25 mm' }),
+      E('imprimante absente', [L], { pf: { ok: false, reason: 'aucune imprimante d’étiquettes' } }),
+      E('échec de l’envoi', [L], { erreur: 'agent injoignable' }),
+    ];
+  })(),
+  // stock:voeu
+  S('stock:voeu', 'aucun vœu', []),
+  S('stock:voeu', 'un vœu du tableau de bord', [], { voeu: 'reappro' }),
+  S('stock:voeu', 'sans session', [], { session: null, staff: null, voeu: 'reappro' }),
 ];

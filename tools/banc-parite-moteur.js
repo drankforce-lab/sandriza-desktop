@@ -102,9 +102,18 @@ async function cotéNatif(s) {
       social: (type, c) => { effets.push(['social', type, c.product && c.product.id, c.imageUrl]); },
       traduire: (id, nom, desc) => { effets.push(['traduire', nom]); if (desc) effets.push(['traduire', desc]); },
       attacherOrigines: (id, liste) => { effets.push(['origines', id, liste]); },
-      photosLiees: () => [],
+      photosLiees: (p) => (p && p.id === 'z1') ? [{ id: 'ph1', empreinte: 'e1' }, { id: 'ph2', empreinte: 'e2' }] : [],
+      retirerPhotoApresProduit: async (id) => { effets.push(['photoRetiree', id]); return id === 'ph1'; },
       importFinaliser: async () => ({ ok: false, motif: 'banc' }),
       imprimer: async (html, o) => { effets.push(['imprimer', html, o]); },
+      prefEcrire: (key, val) => { effets.push(['pref', key, val]); },
+      journalPersonnel: (type, action) => { effets.push(['journal', type, action]); },
+      voeuInventaire: async () => String(s.voeu || ''),
+      agentEtiquettes: async (L) => { const A = s.agent || {}; if (A.absent) return { absent: true }; effets.push(['prevol', 'barcode']);
+        const pf = A.pf || { ok: true, printer: 'Zebra' }; if (!pf.ok) return { pf };
+        effets.push(['etiquettes', L, pf.printer]); if (A.erreur) return { pf, erreur: A.erreur };
+        return { pf, n: A.n, avertissements: A.avertir ? [A.avertir] : [] }; },
+      ouvrirFenetre: async (quoi, id) => { effets.push(['fenetre', quoi, String(id || '')]); return { ok: true }; },
       courrielsRetourStock: async (n, id) => { effets.push(['retourStock', id, n]); return { sent: n.length, failed: 0 }; },
       grosPlanRanger: async (d) => { effets.push(['grosPlanRanger', d.produit, d.produitNom, d.image]); return { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/gros-plan.jpg', code: 'PH-000777' }; },
     },
@@ -176,7 +185,10 @@ async function main() {
   if (!chrome) { console.error('✗ Chrome introuvable'); process.exit(1); }
   const srv = serveurSite(); await new Promise((r) => srv.listen(0, r));
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), 'sz-parite-')), port = 9300 + Math.floor(Math.random() * 400);
-  spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=' + port, '--user-data-dir=' + profil, 'about:blank'], { stdio: 'ignore' });
+  // (2026-11-30) SANS RALENTISSEMENT DES MINUTERIES : un onglet en arrière-plan voit ses setTimeout regroupés (jusqu'à un par
+  // minute après quelques minutes) — les attentes de 9 s des scénarios vidéo s'étiraient au-delà de 2 minutes.
+  spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+    '--disable-backgrounding-occluded-windows', '--disable-features=IntensiveWakeUpThrottling', '--remote-debugging-port=' + port, '--user-data-dir=' + profil, 'about:blank'], { stdio: 'ignore' });
   const fermer = () => { try { if (process.platform === 'win32') execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | ? { $_.CommandLine -like '*" + path.basename(profil) + "*' } | % { Stop-Process -Id $_.ProcessId -Force -EA SilentlyContinue }"], { stdio: 'ignore' }); } catch (e) {} };
   let fautes = sansPreuve.length, justes = 0;
   // Les tables de correspondance du magasin doivent rester celles du site (data.js peut changer sans nous).
@@ -184,10 +196,20 @@ async function main() {
   catch (e) { fautes++; }
   try {
     let c; for (let i = 0; i < 60; i++) { try { c = await (await fetch('http://127.0.0.1:' + port + '/json')).json(); break; } catch (e) { await att(200); } }
-    const ws = new WebSocket(c.find((x) => x.type === 'page').webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener('open', r));
+    if (!c) throw new Error('Chrome ne répond pas sur le port ' + port + ' (12 s)');
+    const pg = c.find((x) => x.type === 'page'); if (!pg) throw new Error('Chrome sans page (port ' + port + ')');
+    const ws = new WebSocket(pg.webSocketDebuggerUrl);
+    // (2026-11-30) un délai ici aussi : la connexion qui ne s'ouvre pas faisait geler le banc sans un mot
+    await new Promise((ok, ko) => { const t = setTimeout(() => ko(new Error('connexion à Chrome non ouverte (20 s, port ' + port + ')')), 20000);
+      ws.addEventListener('open', () => { clearTimeout(t); ok(); }); ws.addEventListener('error', () => { clearTimeout(t); ko(new Error('connexion à Chrome refusée (port ' + port + ')')); }); });
+    console.error('  · Chrome prêt (port ' + port + ')');
     let n = 0; const A = {};
     ws.addEventListener('message', (m) => { const d = JSON.parse(m.data); if (d.id && A[d.id]) { A[d.id](d); delete A[d.id]; } });
-    const cdp = (method, params = {}) => new Promise((r) => { const i = ++n; A[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
+    /* (2026-11-30) UN DÉLAI À CHAQUE APPEL : un appel sans réponse de Chrome attendait INDÉFINIMENT — trois bancs complets
+       ont gelé sans un mot. Au-delà de 120 s, l'appel rend une erreur nommée et le scénario échoue (« délai »). */
+    const cdp = (method, params = {}) => new Promise((r) => { const i = ++n;
+      const t = setTimeout(() => { if (A[i]) { delete A[i]; console.error('  ⚠ délai dépassé (120 s) : ' + method); r({ error: { message: 'délai dépassé (120 s) : ' + method } }); } }, 120000);
+      A[i] = (d) => { clearTimeout(t); r(d); }; ws.send(JSON.stringify({ id: i, method, params })); });
     await cdp('Page.enable'); await cdp('Page.addScriptToEvaluateOnNewDocument', { source: STUB });
     // Le banc n'a besoin que des SCRIPTS : images, vidéos, polices et feuilles externes bloquées (chaque page neuve en est allégée).
     await cdp('Network.enable');
@@ -203,6 +225,7 @@ async function main() {
       await cdp('Runtime.evaluate', { expression: 'try{Storage.prototype.clear.call(localStorage);if(window.DB&&DB.resetHotCache)DB.resetHotCache();}catch(e){}' });
     };
     await ouvrir();
+    console.error('  · page du site ouverte');
     evalPage = async (expr) => { const r = await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); return r.result && r.result.result ? r.result.result.value : undefined; };
     let domainePrecedent = null;
     for (const s of SCEN) {
@@ -217,16 +240,24 @@ async function main() {
       const expr = `(async () => {
         const S = ${JSON.stringify({ session: s.session || null, staff: s.staff || null, droits: s.droits === undefined ? true : s.droits, serveur: s.serveur || [], op: s.op, args: s.args || [], charge: !!s.charge, base: s.base || {}, observes: observes(s), capture: !!s.capture })};
         window.__capture = null;
+        window._invVoeu = ${JSON.stringify(String(s.voeu || ''))};
         window.__effets = [];
         if (${!!s.effets}) {
-          window.__vrais = window.__vrais || { toast: Toast.show, trad: Lang.autoTranslate, soc: (typeof Social !== 'undefined' && Social.triggerPattern), orig: (typeof Photos !== 'undefined' && Photos._attacherOriginesCoeur), liees: (typeof Photos !== 'undefined' && Photos.lieesAuProduit), gp: (typeof Photos !== 'undefined' && Photos._photoGrosPlanRangerCoeur), rs: (typeof Admin !== 'undefined' && Admin._sendBackInStockEmails), imp: (typeof Admin !== 'undefined' && Admin._printOrderDoc) };
+          window.__vrais = window.__vrais || { toast: Toast.show, trad: Lang.autoTranslate, soc: (typeof Social !== 'undefined' && Social.triggerPattern), orig: (typeof Photos !== 'undefined' && Photos._attacherOriginesCoeur), liees: (typeof Photos !== 'undefined' && Photos.lieesAuProduit), rap: (typeof Photos !== 'undefined' && Photos._retirerApresProduitCoeur), gp: (typeof Photos !== 'undefined' && Photos._photoGrosPlanRangerCoeur), rs: (typeof Admin !== 'undefined' && Admin._sendBackInStockEmails), imp: (typeof Admin !== 'undefined' && Admin._printOrderDoc) };
           Toast.show = (m, g, d) => { window.__effets.push(['avis', m, g, d]); };
+          window.sandrizaDesktop = { ouvrirProduitFiche: (id) => { window.__effets.push(['fenetre', 'produit', String(id || '')]); } };
+          if (typeof PrintAgent !== 'undefined') { window.__vraiAgent = window.__vraiAgent || { pf: PrintAgent.preflight, pl: PrintAgent.printLabels };
+            const A = ${JSON.stringify(s.agent || {})};
+            PrintAgent.preflight = async (k) => { window.__effets.push(['prevol', k]); return A.pf || { ok: true, printer: 'Zebra' }; };
+            PrintAgent.printLabels = async (L, o) => { window.__effets.push(['etiquettes', L, o.printer]); if (A.erreur) throw new Error(A.erreur); if (A.avertir) o.avertir(A.avertir); return A.n; }; }
+          window.__vraiAddLog = window.__vraiAddLog || Staff.addLog; Staff.addLog = async (type, action) => { window.__effets.push(['journal', type, action]); };
+          window.__vraiSetPref = window.__vraiSetPref || Staff.setPref; Staff.setPref = (key, val) => { window.__effets.push(['pref', key, val]); return true; };
           if (typeof Admin !== 'undefined') Admin._printOrderDoc = async (html, o) => { window.__effets.push(['imprimer', html, o]); };
           if (typeof Admin !== 'undefined') Admin._sendBackInStockEmails = async (n, id) => { window.__effets.push(['retourStock', id, n]); return { sent: n.length, failed: 0 }; };
           Lang.autoTranslate = async (t) => { window.__effets.push(['traduire', t]); return t; };
           if (typeof Social !== 'undefined') Social.triggerPattern = (type, c) => { window.__effets.push(['social', type, c.product && c.product.id, c.imageUrl]); };
-          if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = async (id, l) => { window.__effets.push(['origines', id, l]); }; Photos.lieesAuProduit = () => []; Photos._photoGrosPlanRangerCoeur = async (d) => { window.__effets.push(['grosPlanRanger', d.produit, d.produitNom, d.image]); return { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/gros-plan.jpg', code: 'PH-000777' }; }; }
-        } else if (window.__vrais) { Toast.show = window.__vrais.toast; Lang.autoTranslate = window.__vrais.trad; if (typeof Social !== 'undefined') Social.triggerPattern = window.__vrais.soc; if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = window.__vrais.orig; Photos.lieesAuProduit = window.__vrais.liees; Photos._photoGrosPlanRangerCoeur = window.__vrais.gp; } if (typeof Admin !== 'undefined' && window.__vrais.rs) Admin._sendBackInStockEmails = window.__vrais.rs; if (typeof Admin !== 'undefined' && window.__vrais.imp) Admin._printOrderDoc = window.__vrais.imp; }
+          if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = async (id, l) => { window.__effets.push(['origines', id, l]); }; Photos.lieesAuProduit = (p) => (p && p.id === 'z1') ? [{ id: 'ph1', empreinte: 'e1' }, { id: 'ph2', empreinte: 'e2' }] : []; Photos._retirerApresProduitCoeur = async (id) => { window.__effets.push(['photoRetiree', id]); return id === 'ph1'; }; Photos._photoGrosPlanRangerCoeur = async (d) => { window.__effets.push(['grosPlanRanger', d.produit, d.produitNom, d.image]); return { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/gros-plan.jpg', code: 'PH-000777' }; }; }
+        } else if (window.__vrais) { try { delete window.sandrizaDesktop; } catch (e) {} if (window.__vraiSetPref) Staff.setPref = window.__vraiSetPref; if (window.__vraiAddLog) Staff.addLog = window.__vraiAddLog; if (window.__vraiAgent && typeof PrintAgent !== 'undefined') { PrintAgent.preflight = window.__vraiAgent.pf; PrintAgent.printLabels = window.__vraiAgent.pl; } Toast.show = window.__vrais.toast; Lang.autoTranslate = window.__vrais.trad; if (typeof Social !== 'undefined') Social.triggerPattern = window.__vrais.soc; if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = window.__vrais.orig; Photos.lieesAuProduit = window.__vrais.liees; Photos._retirerApresProduitCoeur = window.__vrais.rap; Photos._photoGrosPlanRangerCoeur = window.__vrais.gp; } if (typeof Admin !== 'undefined' && window.__vrais.rs) Admin._sendBackInStockEmails = window.__vrais.rs; if (typeof Admin !== 'undefined' && window.__vrais.imp) Admin._printOrderDoc = window.__vrais.imp; }
         window.__HORLOGE = ${s.horloge != null ? s.horloge : 'null'}; window.__ALEA = ${s.graine != null ? 'window.__MULBERRY(' + s.graine + ')' : 'null'};
         if (S.capture) { window.__pfDoSaveVrai = window.__pfDoSaveVrai || Admin._pfDoSave; Admin._pfDoSave = async (id, fiche, opts) => { window.__capture = JSON.parse(JSON.stringify({ id, fiche, opts })); throw new Error('capture'); }; }
         else if (window.__pfDoSaveVrai) Admin._pfDoSave = window.__pfDoSaveVrai;

@@ -98,6 +98,21 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     photosLiees: async (p) => (await enPage('if(typeof Photos!=="undefined"&&Photos.lieesAuProduit)return Photos.lieesAuProduit(' + JSON.stringify(p) + ');return []')) || [],
     importFinaliser: async (importId, prodId, avant) => (await enPage('if(typeof SzPont!=="undefined"&&SzPont.interne&&SzPont.interne.importFinaliser)return await SzPont.interne.importFinaliser('
       + [importId, prodId, avant].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ');return {ok:false,motif:"indisponible"}')) || { ok: false, motif: 'echec' },
+    // pont.js _ouvrirFenetre : la table des fenêtres natives, ouverte par le même pont que la page (sans attendre).
+    ouvrirFenetre: async (quoi, id) => {
+      const FN = { commande: 'ouvrirCommande', expedition: 'ouvrirExpedition', produit: 'ouvrirProduitFiche', 'produit-import': 'ouvrirProduitImport',
+        remboursement: 'ouvrirRemboursement', 'commande-detail': 'ouvrirCommandeDetail', facture: 'ouvrirFacture', factures: 'ouvrirFactures',
+        client: 'ouvrirClient', retour: 'ouvrirRetour', collection: 'ouvrirCollection', fournisseur: 'ouvrirFournisseur', etatcompte: 'ouvrirEtatCompte' }[quoi];
+      if (!FN) return { ok: false, motif: 'operation_inconnue' };
+      const r = await enPage('var d=window.sandrizaDesktop;if(!d)return "indisponible";try{d.' + FN + '(' + JSON.stringify(String(id || '')) + ');return "ok"}catch(e){return "echec"}');
+      return r === 'ok' ? { ok: true } : { ok: false, motif: r || 'indisponible' };
+    },
+    retirerPhotoApresProduit: async (phId) => !!(await enPage('if(typeof Photos!=="undefined"&&Photos._retirerApresProduitCoeur)return await Photos._retirerApresProduitCoeur(' + JSON.stringify(phId) + ');return false')),
+    // pont.js stockEtiquettes, la partie agent : prévol puis envoi, par l'agent d'impression de la page.
+    agentEtiquettes: (lignes) => enPage('var L=' + JSON.stringify(lignes) + ';' + 'if(typeof PrintAgent==="undefined")return {absent:true};var pf=null;try{pf=await PrintAgent.preflight("barcode")}catch(e){pf=null}if(!pf||!pf.ok)return {pf:pf};var av=[];try{var n=await PrintAgent.printLabels(L,{printer:pf.printer,avertir:function(a){av.push(a)}});return {pf:pf,n:n,avertissements:av}}catch(e){return {pf:pf,erreur:String((e&&e.message)||e)}}'),
+    voeuInventaire: async () => (await enPage('var v=String(window._invVoeu||"");window._invVoeu="";return v')) || '',
+    prefEcrire: (key, val) => { enPage('if(typeof Staff!=="undefined"&&Staff.setPref)return Staff.setPref(' + JSON.stringify(key) + ',' + JSON.stringify(val === undefined ? null : val) + ');return false'); },
+    journalPersonnel: (type, action, extra) => { enPage('if(typeof Staff!=="undefined"&&Staff.addLog)return Staff.addLog(' + [type, action, extra || {}].map((v) => JSON.stringify(v)).join(',') + ');return null'); },
     imprimer: async (html, o) => { const r = await enPage('if(typeof Admin!=="undefined"&&Admin._printOrderDoc){await Admin._printOrderDoc(' + JSON.stringify(html) + ',' + JSON.stringify(o || {}) + ');return true}return false'); if (r !== true) throw new Error('impression indisponible'); },
     courrielsRetourStock: (notifs, id) => enPage('if(typeof Admin!=="undefined"&&Admin._sendBackInStockEmails)return await Admin._sendBackInStockEmails(' + JSON.stringify(notifs) + ',' + JSON.stringify(id) + ',{stay:true});return {sent:0,failed:' + ((notifs && notifs.length) || 0) + '}'),
     grosPlanRanger: (d) => enPage('if(typeof Photos!=="undefined"&&Photos._photoGrosPlanRangerCoeur)return await Photos._photoGrosPlanRangerCoeur(' + JSON.stringify(d) + ');return null'),

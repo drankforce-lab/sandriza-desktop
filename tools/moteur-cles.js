@@ -95,16 +95,23 @@ const cles = { CFG_MAP: objet(src, '_CFG_MAP'), LOGO_RENOMMES: objet(src, '_LOGO
 // LE CODE D'IMAGE DU SITE, EN TEXTE (2026-11-29) : la page d'images du moteur l'évalue tel quel. Une déclaration
 // `const NOM = <expression>;` recopiée à l'octet près — elle ne peut pas dériver du site sans que le banc le dise.
 function source(src, nom) {
-  const i = src.indexOf('const ' + nom + ' = ');
-  if (i < 0) throw new Error(nom + ' introuvable');
-  let j = i + ('const ' + nom + ' = ').length, d = 0, e = j, chaine = null, rx = false;
+  // la déclaration peut être ALIGNÉE (« const setPref    = ») : espaces libres autour du « = »
+  const m = new RegExp('const ' + nom.replace(/[$]/g, '\\$') + '\\s*=\\s*').exec(src);
+  if (!m) throw new Error(nom + ' introuvable');
+  let j = m.index + m[0].length, d = 0, e = j, chaine = null, rx = false, classe = false, prec = '';
+  // (2026-11-30) UNE EXPRESSION RÉGULIÈRE PEUT ÊTRE PARTOUT, pas seulement en tête (« .replace(/['’\s]/g, '') ») : elle
+  // commence par « / » après un opérateur, une parenthèse, une virgule… ou un mot comme `return`. Sans cela, l'apostrophe
+  // d'une classe [...] était prise pour une chaîne et l'extraction filait jusqu'à la fin du fichier.
+  const motAvant = (k) => { const mm = /([A-Za-z_$]+)\s*$/.exec(src.slice(Math.max(j, k - 12), k)); return mm ? mm[1] : ''; };
   for (; e < src.length; e++) {
     const c = src[e];
-    if (chaine) { if (c === '\\') { e++; continue; } if (c === chaine) chaine = null; continue; }
-    if (rx) { if (c === '\\') { e++; continue; } if (c === '/') rx = false; continue; }
+    if (chaine) { if (c === '\\') { e++; continue; } if (c === chaine) { chaine = null; prec = c; } continue; }
+    if (rx) { if (c === '\\') { e++; continue; } if (c === '[') classe = true; else if (c === ']') classe = false; else if (c === '/' && !classe) { rx = false; prec = 'x'; } continue; }
     if (c === "'" || c === '"' || c === '`') { chaine = c; continue; }
     if (c === '/' && src[e + 1] === '*') { e = src.indexOf('*/', e + 2) + 1; continue; }
     if (c === '/' && src[e + 1] === '/') { e = src.indexOf('\n', e); continue; }
+    if (c === '/' && (prec === '' || '(,=:[!&|?{};+-*%<>~^'.includes(prec) || ['return', 'typeof', 'case', 'in', 'of'].includes(motAvant(e)))) { rx = true; classe = false; continue; }
+    if (!/\s/.test(c)) prec = c;
     if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--;
     else if (c === ';' && d === 0) break;
   }
@@ -150,11 +157,17 @@ function sourceFonction(src, nom) {
     // paliers.js : l'accès anticipé (réglages bornés, instant d'ouverture à tous)
     palDefaut: source(PAL, 'DEFAUT_PALIERS'), palMax: source(PAL, 'MAX'), palBorner: source(PAL, '_borner'),
     palReglages: source(PAL, 'reglages'), finAnticipeMs: source(PAL, 'finAnticipeMs'), enAccesAnticipe: source(PAL, 'enAccesAnticipe'),
+    jourLocal: source(PAL, '_jourLocal'), datePublique: source(PAL, 'datePublique'),
     // admin.js : les registres de l'Inventaire (rabais du comptoir, marchandise endommagée)
     posArr: source(ADM, '_posArr'), posRegistreRabais: source(ADM, '_posRegistreRabais'),
     getReturnRequests: source(ADM, '_getReturnRequests'), getDamagedInventoryRows: source(ADM, '_getDamagedInventoryRows'),
     // pont.js : les rapports imprimables de l'Inventaire (la fonction entière, rejouée par le moteur)
     rapportRabais: source(PONT, 'stockRabaisComptoirRapport'), rapportEndommages: source(PONT, 'stockEndommagesRapport'),
+    // admin.js : les cœurs des MÉTADONNÉES D'INVENTAIRE (rejoués par le moteur : invmeta.js) ; data.js : suggestColorCodes
+    invMeta: Object.fromEntries(["_imPeut", "_imProds", "_imColNm", "_imSizeUsed", "_imAttrUsed", "_imLabelUsed", "_imColorUsed", "_imCatUsed", "_invMetaDonneesCoeur", "_imEcrire", "_imAvant", "_invMetaSizeAddCoeur", "_invMetaSizeRemoveCoeur", "_invMetaAttrAddCoeur", "_invMetaAttrRemoveCoeur", "_invMetaLabelAddCoeur", "_invMetaLabelRemoveCoeur", "_invMetaColorAddCoeur", "_invMetaColorEditCoeur", "_invMetaColorRemoveCoeur", "_invMetaCodeSaveCoeur", "_invMetaCodesAssignCoeur", "_invMetaColorSearchCoeur", "_invMetaColToggleCoeur", "_invMetaColMoveCoeur", "_invMetaReachatSaveCoeur", "_invMetaCatSaveCoeur", "_invMetaCatDeleteCoeur", "_labelContrast", "_labelSlug", "_invCatName", "_pref", "setPref"].map((n) => [n, source(ADM, n)])),
+    suggestColorCodes: source(src, 'suggestColorCodes'), knownColorNames: source(src, 'knownColorNames'), colorCodeConflicts: source(src, 'colorCodeConflicts'), buyMax: source(src, 'buyMax'),
+    // transferts.js : le MODULE ENTIER (aucun DOM), rejoué par le moteur (transferts.js du moteur)
+    transferts: fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'transferts.js'), 'utf8'),
     // shop.js : la teinte d'une photo (fond repéré aux coins, vêtement colorisé en TSL)
     hexToHsl: sourceFonction(SHOP, '_hexToHsl'), hslToRgb: sourceFonction(SHOP, '_hslToRgb'), colorize: sourceFonction(SHOP, '_canvasSrcColorize'),
   };

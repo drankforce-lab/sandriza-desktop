@@ -49,6 +49,13 @@ function avisPanne(ctx, libelle) {
   if (!ctx.personnel || !ctx.personnel()) return;
   if (ctx.avis) ctx.avis('⚠ Sauvegarde dans le nuage échouée (' + libelle + ') — vos changements récents ne sont PAS à l\'abri. Vérifiez la connexion ou reconnectez-vous.', 'error', 13000);
 }
+// data.js _notifyLocked : la fiche est prise par un collègue (mot pour mot).
+function avisVerrou(ctx, table, e) {
+  const quoi = { orders: 'Cette commande', refunds: 'Ce remboursement', users: 'Cette fiche client',
+    products: 'Ce produit', invoices: 'Cette facture', store_credits: 'Ce crédit' }[table] || 'Cet enregistrement';
+  if (ctx.avis) ctx.avis('🔒 ' + quoi + ' est pris par un collègue — votre modification n\'a PAS été appliquée. '
+    + 'Réessayez dans un moment.', 'warning', 11000);
+}
 // data.js signalerEchec : l'avis d'un lot dont des écritures n'ont pas été confirmées (droit, ou panne ; jamais un verrou).
 function signalerEchec(ctx, libelle, motif) {
   const e = { message: String(motif || '') };
@@ -101,4 +108,4 @@ async function verdicts(ps) {
   return { ok: rs.every((v) => v === true), refus: rs.find((v) => typeof v === 'string' && v) || '' };
 }
 
-module.exports = { fiable, ecrireCle, signalerEchec, refusLisible, estDroit, estVerrou, estRefus, garderVerdict, verdicts, LS_VERS_SERVEUR };
+module.exports = { fiable, ecrireCle, signalerEchec, avisVerrou, refusLisible, estDroit, estVerrou, estRefus, garderVerdict, verdicts, LS_VERS_SERVEUR };

@@ -233,6 +233,16 @@ const LE = {
   usage: (mg, id) => { let n = 0; D.produits(mg).forEach(p => { Object.values(p.warehouseLocations || {}).forEach(whId => { if (whId === id) n++; }); }); return n; },
 };
 
+// pont.js _trfCoeur : les transferts entre emplacements, par le module du site rejoué (../transferts.js).
+async function trf(ctx, nom, args) {
+  if (!(await ctx.session())) return non('session');
+  if (!(await invLire(ctx))) return non('droit');
+  const T = await require('../transferts').module_(ctx, stockEcrire);
+  if (!T || !T[nom]) return non('indisponible');
+  try { return (await T[nom].apply(null, args || [])) || { ok: true }; }
+  catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+}
+
 module.exports = {
   // pont.js stockEntrepots : les lieux et les emplacements (migration des anciens libellés comprise).
   'stock:entrepots': async (ctx) => {
@@ -673,4 +683,120 @@ module.exports = {
     const r = await module.exports['stock:endommages'](ctx, annee);
     return SD.rapport('endommages', r, (html, o) => ctx.effets.imprimer(html, o), ctx.maintenant)(annee);
   },
+
+  /* pont.js stockSkuPad6 (admin.js _skuPad6Ecrire) : les SKU à 4 chiffres passent à 6 ; une collision refuse le LOT
+     entier (un doublon rendrait le scan ambigu), et seul ce que le serveur a confirmé est compté. */
+  'stock:skuPad6': async (ctx) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('inventory:edit'))) return non('droit');
+    const prods = D.produits(ctx.magasin);
+    const cibles = prods.map(p => ({ p, neuf: SD.skuPad6(p.sku) })).filter(x => x.neuf && x.neuf !== x.p.sku);
+    if (!cibles.length) return { ok: true, n: 0 };
+    const pris = new Set(prods.map(p => String(p.sku || '').toUpperCase()).filter(Boolean));
+    const collisions = cibles.filter(x => pris.has(x.neuf.toUpperCase()));
+    if (collisions.length) {
+      return { ok: false, motif: 'collision', avant: collisions[0].p.sku, apres: collisions[0].neuf };
+    }
+    const r = await PE.produitsLot(ctx, cibles.map(({ p, neuf }) => ({ id: p.id, data: { sku: neuf } })));
+    const echecs = (r && r.echecs) || [];
+    if (echecs.length) {
+      return { ok: false, motif: 'nuage', n: (r && r.confirmes) || 0, echecs,
+        detail: echecs.length + ' SKU non confirmé(s) par le serveur — réessayez (ceux-là gardent leur ancien code au nuage).' };
+    }
+    return { ok: true, n: (r && r.confirmes) || 0 };
+  },
+  /* pont.js stockVendre : mettre UN produit en vente ; s'il entre en accès anticipé, le jour où il s'ouvre à tous. */
+  'stock:vendre': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('inventory:edit'))) return non('droit');
+    const p2 = D.produit(ctx.magasin, String(id || ''));
+    if (!p2) return non('introuvable');
+    const p3 = PE.produitMaj(ctx, p2.id, { active: true }) || p2;
+    let ouvertLe = '';
+    try { const PAL = SD.paliers(ctx.magasin, ctx.maintenant); if (PAL.enAccesAnticipe(p3)) ouvertLe = PAL.datePublique(p3) || ''; } catch (e) {}
+    return { ok: true, nom: p2.name || '', ouvertLe };
+  },
+  // pont.js stockModifier : ouvrir l'assistant Produit natif sur la fiche (la fenêtre d'inventaire ne modifie rien).
+  'stock:modifier': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('inventory:edit'))) return non('droit');
+    if (!D.produit(ctx.magasin, String(id || ''))) return non('introuvable');
+    return ctx.effets.ouvrirFenetre('produit', id);
+  },
+
+  // pont.js stockSupprimerApercu : avant la question, le nom et les photos de la photothèque employées par la fiche.
+  'stock:supprimerApercu': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('inventory:delete'))) return non('droit');
+    const p = D.produit(ctx.magasin, String(id || ''));
+    if (!p) return non('introuvable');
+    let phototheque = [];
+    try { phototheque = (await ctx.effets.photosLiees(p)) || []; } catch (e) { phototheque = []; }
+    return { ok: true, nom: p.name || '', phototheque };
+  },
+  /* pont.js stockSupprimer (admin.js _produitSupprimerEcrire) : le serveur retire la fiche D'ABORD ; puis ses photos dans
+     R2 SAUF la photothèque, le miroir local, l'historique purgé ; et, si demandé, les photos de la photothèque employées. */
+  'stock:supprimer': async (ctx, id, avecPhototheque) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('inventory:delete'))) return non('droit');
+    let liees = [];
+    if (avecPhototheque) { try { liees = (await ctx.effets.photosLiees(D.produit(ctx.magasin, String(id || '')))) || []; } catch (e) { liees = []; } }
+    const r = await (async () => {
+      const pid = String(id || '');
+      if (!(await ctx.droit('inventory:delete'))) return { ok: false, motif: 'droit' };
+      const p = D.produit(ctx.magasin, pid);
+      if (!p) return { ok: false, motif: 'introuvable' };
+      try { await ECR.fiable(ctx, 'remove', { table: 'products', id: pid }, 'table products'); }
+      catch (e) {
+        if (ECR.estVerrou(e)) ECR.avisVerrou(ctx, 'products', e);
+        return { ok: false, motif: 'serveur', detail: String((e && e.message) || e) };
+      }
+      const urls = [];
+      if (p.image) urls.push(p.image);
+      Object.values(p.additionalImages || {}).forEach(v => { if (v) urls.push(v); });
+      Object.values(p.colorVariants || {}).forEach(sl => { if (sl && typeof sl === 'object') Object.values(sl).forEach(v => { if (v) urls.push(v); }); });
+      urls.forEach(u => { if (typeof u === 'string' && u.indexOf('/phototheque/') < 0) PE.effacerObjet(ctx, u).catch(() => {}); });
+      ECR.ecrireCle(ctx, 'elg_products', JSON.stringify(D.produits(ctx.magasin).filter(x => x.id !== pid)));
+      ECR.fiable(ctx, 'product_history', { mode: 'purge', pid }, 'purge de l\'historique du produit').catch(() => {});
+      return { ok: true, nom: p.name || '' };
+    })();
+    if (!r || !r.ok) return r;
+    let retirees = 0;
+    for (const ph of liees) {
+      try { if (await ctx.effets.retirerPhotoApresProduit(ph.id)) retirees++; } catch (e) {}
+    }
+    return { ok: true, nom: r.nom || '', photosRetirees: retirees };
+  },
+
+  /* pont.js stockEtiquettes : les étiquettes de code-barres après un réassort — prévol de l'imprimante, puis envoi, et
+     le verdict (avertissements de lisibilité compris) rendu à la fenêtre. L'agent d'impression vit encore dans la page
+     (domaine Impression) : ctx.effets.agentEtiquettes(lignes) y fait les deux gestes. */
+  'stock:etiquettes': async (ctx, items) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('inventory:edit'))) return non('droit');
+    const lignes = Array.isArray(items) ? items.filter((it) => it && it.sku && (parseInt(it.qty, 10) || 0) > 0) : [];
+    if (!lignes.length) return non('aucune_etiquette');
+    const total = lignes.reduce((n, it) => n + (parseInt(it.qty, 10) || 0), 0);
+    const a = await ctx.effets.agentEtiquettes(lignes);
+    if (!a || a.absent) return non('agent_absent');
+    const pf = a.pf;
+    if (!pf || !pf.ok) return { ok: false, motif: 'imprimante', detail: String((pf && pf.reason) || '') };
+    if (a.erreur != null) return { ok: false, motif: 'impression', imprimante: pf.printer, detail: String(a.erreur) };
+    return { ok: true, envoyees: (a.n || total), imprimante: pf.printer, avertissements: a.avertissements || [] };
+  },
+
+  /* pont.js stockVoeu : le vœu d'ouverture de l'Inventaire, posé par le tableau de bord (domaine encore dans la page :
+     window._invVoeu) — rendu UNE fois, puis oublié. */
+  'stock:voeu': async (ctx) => {
+    if (!(await ctx.session())) return non('session');
+    const v = String((await ctx.effets.voeuInventaire()) || '');
+    return { ok: true, voeu: v };
+  },
+
+  /* pont.js _trfCoeur + transfert* : session, droit de lecture, puis le cœur du module des transferts (rejoué). */
+  'transfert:donnees': (ctx) => trf(ctx, '_transfertsDonnees', []),
+  'transfert:candidats': (ctx, f) => trf(ctx, '_transfertCandidats', [f || {}]),
+  'transfert:partir': (ctx, d) => trf(ctx, '_transfertPartirCoeur', [d || {}]),
+  'transfert:recevoir': (ctx, d) => trf(ctx, '_transfertRecevoirCoeur', [d || {}]),
+  'transfert:annuler': (ctx, d) => trf(ctx, '_transfertAnnulerCoeur', [d || {}]),
 };
