@@ -64,9 +64,16 @@ function generer(nom, site) {
   let src = "'use strict';\n/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/" + nom + ".js) depuis "
     + desc.modules.map((m) => m.fichier).concat(desc.turso ? ['data.js'] : []).join(', ') + " — NE PAS MODIFIER À LA MAIN. */\n"
     + 'module.exports = function creer(env) {\n'
-    + 'const { ' + desc.env.join(', ') + ' } = env;\n'
+    + 'const { ' + desc.env.filter((x) => !(desc.staff && x === 'Staff')).join(', ') + ' } = env;\n'
     // data.js _lsSetOrig : global du site (staff.js, cfgVersion…) — visible de TOUS les modules générés, pas du seul TursoDB
     + 'const _lsSetOrig = env.turso._lsSetOrig;\n';
+  if (desc.staff) {
+    // Des DONNÉES de staff.js (ex. ROLES : le libellé d'un rôle), copiées par fermeture et jointes au Staff de l'env
+    // (qui garde les droits, la session et les préférences).
+    const st = fermeture(corpsModule(lire('staff.js'), 'const Staff = (() => {'), desc.staff, { fichier: 'staff.js' });
+    n += st.noms.length;
+    src += 'const Staff = (() => {\n' + st.texte + '\nreturn Object.assign({}, env.Staff, { ' + desc.staff.join(', ') + ' });\n})();\n';
+  }
   if (desc.turso) {
     const t = fermeture(corpsModule(lire('data.js'), 'const TursoDB = (() => {'), desc.turso, { fichier: 'data.js',
       exclure: ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', '_currentSessionToken', '_lsSetOrig'].concat(desc.tursoExclure || []) });
