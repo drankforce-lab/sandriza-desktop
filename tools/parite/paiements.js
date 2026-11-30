@@ -52,10 +52,10 @@ module.exports = [
   S('paiements:charger', 'Square refuse', [2026], { base: CLAIR, serveur: [SQ({ errors: [{ code: 'UNAUTHORIZED', detail: 'Jeton invalide' }] }, 401, 2)] }),
   S('paiements:charger', 'réponse illisible', [2026], { base: CLAIR, serveur: [{ fichier: 'square-proxy.php', brut: '<html>502</html>', status: 502, max: 2 }] }),
   // ── masquer, réafficher ──
-  S('paiements:masquer', 'bac à sable : tout masqué', [2026], { serveur: [T('set_config', { ok: true })] }),
+  S('paiements:masquer', 'bac à sable : tout masqué', [2026], { attente: 300, serveur: [T('set_config', { ok: true })] }),
   S('paiements:masquer', 'production : refusé', [2026], { base: Object.assign({}, BASE, { elg_sq_mode: 'production' }) }),
   S('paiements:masquer', 'rien en cache', [2024]),
   S('paiements:masquer', 'sans payments:edit', [2026], { droits: ['payments'] }),
-  S('paiements:reafficher', 'réaffichés : la liste vide écrite et synchronisée', [], { base: Object.assign({}, BASE, { elg_sq_hidden_pmts: ['pay_1', 'pay_2'], elg_sq_hidden_rfnds: ['rf1'] }), serveur: [T('set_config', { ok: true })] }),
+  S('paiements:reafficher', 'réaffichés : la liste vide écrite et synchronisée', [], { base: Object.assign({}, BASE, { elg_sq_hidden_pmts: ['pay_1', 'pay_2'], elg_sq_hidden_rfnds: ['rf1'] }), attente: 300, serveur: [T('set_config', { ok: true })] }),
   S('paiements:reafficher', 'production : refusé', [], { base: Object.assign({}, BASE, { elg_sq_mode: 'production' }) }),
 ];
