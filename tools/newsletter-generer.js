@@ -21,8 +21,15 @@ const COEURS = ['_abonnesDonnees', '_abonneAjouterCoeur', '_abonneBasculerCoeur'
   '_campagneFormCoeur', '_campagneEcrireCoeur', '_chaineFormCoeur', '_chaineEcrireCoeur', '_modeleCoeur', '_apercuCourrielCoeur', '_blocsCatalogueCoeur',
   '_blocsHtmlCoeur', '_iaRedigerCoeur', '_iaEtatCoeur', '_epingleDonneesCoeur', '_iaEpingleCoeur', '_epingleNoterCoeur', '_publicationCourrielCoeur',
   '_segmentsDonneesCoeur', '_segmentApercuCoeur', '_segmentEcrireCoeur', '_segmentSupprimerCoeur', '_chainesDonnees', '_chaineBasculerCoeur',
-  '_chaineSupprimerCoeur', '_chainesTraiterCoeur'];
-const TURSO = ['marketing', 'nlTrigger', 'reliableConfigSave', 'setConfig', 'configListRemove', 'configListUpsert', 'lastListError'];
+  '_chaineSupprimerCoeur', '_chainesTraiterCoeur',
+  // réglages, contrôles, offre, tableau de bord (newsletter:*)
+  '_nlDashCoeur', '_nlCfgDonneesCoeur', '_nlCfgEcrireCoeur', '_nlControlsEcrireCoeur', '_nlTestConnCoeur', '_nlOfferDonneesCoeur', '_nlOfferEcrireCoeur',
+  '_nlOfferImageCoeur', '_nlOfferResetCoeur', '_nlProcessChainsCoeur',
+  // ce que Relance (relance.js) emprunte à l'infolettre
+  'getSubs', 'siteUrl', 'getCfg', '_wrap', 'canSend', 'apiSend'];
+// relance.js : les relances des clients (candidats, bilan, aperçu, envoi aux abonnés actifs, réglages)
+const RELANCE = ['_auj', 'candidats', 'bilan', 'getReglages', 'envoiPossible', '_droit', 'apercuCoeur', 'envoyerCoeur', 'reglagesCoeur'];
+const TURSO = ['marketing', 'cfgVersion', 'nlTrigger', 'reliableConfigSave', 'setConfig', 'configListRemove', 'configListUpsert', 'lastListError'];
 const ENV = ['localStorage', 'Staff', 'Lang', 'fetch', 'location', 'setTimeout', 'document', 'Date', 'Math', 'console'];
 const DATA = lire('data.js');
 
@@ -30,7 +37,9 @@ const turso = fermeture(corpsModule(DATA, 'const TursoDB = (() => {'), TURSO, { 
   exclure: ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', '_currentSessionToken', 'syncAndReconcileList', 'uploadInlineImages', 'deleteInlineImages'] });
 const promo = fermeture(corpsModule(lire('promo.js'), 'const Promo = (() => {'), ['getCoupons', '_couponEcrire', 'getPromos', 'isActive'], { fichier: 'promo.js', exclure: ['initBar'] });
 const social = fermeture(corpsModule(lire('social.js'), 'const Social = (() => {'), ['_meilleursMoments'], { fichier: 'social.js' });
-const nl = fermeture(corpsModule(lire('newsletter.js'), 'const Newsletter = (() => {'), COEURS, { fichier: 'newsletter.js' });
+// ⚠ initOfferWidget redessine la fenêtre d'offre DANS LA PAGE (boutique) : exclue, le moteur la demande à la page.
+const nl = fermeture(corpsModule(lire('newsletter.js'), 'const Newsletter = (() => {'), COEURS, { fichier: 'newsletter.js', exclure: ['initOfferWidget'] });
+const relance = fermeture(corpsModule(lire('relance.js'), 'window.Relance = (() => {'), RELANCE, { fichier: 'relance.js' });
 const catLabels = X(lire('admin.js'), 'CAT_LABELS', 'admin.js', '  ');
 const productRef = X(corpsModule(DATA, 'const DB = (() => {'), 'productRef', 'data.js', '  ');
 
@@ -43,8 +52,9 @@ const src = "'use strict';\n/* GÉNÉRÉ par tools/newsletter-generer.js depuis 
   + 'const Admin = (() => {\n' + catLabels + '\nreturn { CAT_LABELS_PONT: () => CAT_LABELS };\n})();\n'
   + 'const Social = (() => {\n' + social.texte + '\nreturn { _meilleursMoments };\n})();\n'
   + 'const Promo = (() => {\nconst initBar = env.initBar;\n' + promo.texte + '\nreturn { getCoupons, _couponEcrire, getPromos, isActive };\n})();\n'
-  + 'const Newsletter = (() => {\n' + nl.texte + '\nreturn { ' + COEURS.join(', ') + ' };\n})();\n'
-  + 'return { Newsletter, TursoDB };\n};\n';
+  + 'const Newsletter = (() => {\nconst initOfferWidget = env.initOfferWidget;\n' + nl.texte + '\nreturn { ' + COEURS.join(', ') + ' };\n})();\n'
+  + 'const Relance = (() => {\n' + relance.texte + '\nreturn { ' + RELANCE.join(', ') + ' };\n})();\n'
+  + 'return { Newsletter, Relance, TursoDB };\n};\n';
 try { new Function('module', src.replace("'use strict';", '')); } catch (e) { throw new Error('newsletter-coeur ne se compile pas : ' + e.message); }
 fs.writeFileSync(path.join(__dirname, '..', 'src', 'moteur', 'newsletter-coeur.js'), src);
 console.log('✓ newsletter-coeur.js : ' + (turso.noms.length + promo.noms.length + social.noms.length + nl.noms.length + 2) + ' définitions');

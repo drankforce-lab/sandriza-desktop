@@ -12,9 +12,10 @@
 const { non } = require('../outils');
 const ECR = require('../ecritures');
 const D = require('../donnees');
+const PE = require('../produits-ecriture');
 const creerNewsletter = require('../newsletter-coeur');
 
-const DROITS = ['newsletter', 'newsletter:edit', 'promotions:edit'];
+const DROITS = ['newsletter', 'newsletter:edit', 'newsletter:add', 'promotions:edit'];
 
 /* Le texte d'un fragment HTML, comme `template.content.textContent` (newsletter.js _envApercu : la ligne d'aperçu d'un
    courriel) : les balises retirées, les commentaires aussi, les entités décodées. ⚠ Le banc le compare au navigateur. */
@@ -58,12 +59,16 @@ function instance(ctx) {
     },
     // data.js uploadInlineImages / deleteInlineImages : la page compresse (canevas) et dépose au stockage
     uploadInlineImages: async (html) => { const c = C(); if (!/data:image\//i.test(String(html || ''))) return html; const r = c.effets && c.effets.appelPage ? await c.effets.appelPage('TursoDB', 'uploadInlineImages', [html]) : null; return (typeof r === 'string') ? r : html; },
+    // data.js uploadObjectIfDataUrl / deleteObject : l'image de l'offre déposée au stockage, l'ancienne retirée
+    uploadObjectIfDataUrl: (v, dossier) => PE.deposerSiDonnee(C(), v, dossier),
+    deleteObject: (u, g) => PE.effacerObjet(C(), u, g),
     deleteInlineImages: async (html) => { const c = C(); if (c.effets && c.effets.appelPage) { try { await c.effets.appelPage('TursoDB', 'deleteInlineImages', [html]); } catch (e) {} } },
   };
   const db = {
     getOrders: () => D.liste(C().magasin, 'elg_orders'),
     getUsers: () => D.liste(C().magasin, 'elg_users'),
     getProducts: () => D.produits(C().magasin),
+    getProductById: (pid) => D.produit(C().magasin, pid),
   };
   const Staff = { can: (p) => !!st.droits[p], getCurrentStaff: () => { const c = C(); return c.staff ? c.staff() : null; } };
   // fetch du site (resend-proxy.php, nl-stats.php, ia-texte-proxy.php, twilio-api.php) : par le serveur du moteur
@@ -79,7 +84,9 @@ function instance(ctx) {
   const MathMoteur = Object.create(global.Math); MathMoteur.random = () => C().aleatoire();
   const muet = { warn: () => {}, error: () => {}, log: () => {} };
   const initBar = () => { const c = C(); try { if (c.effets && c.effets.bandeauRafraichir) c.effets.bandeauRafraichir(); } catch (e) {} };
-  st.api = creerNewsletter({ localStorage, Staff, Lang: undefined, fetch, setTimeout, document, Date: DateMoteur, Math: MathMoteur, console: muet, initBar, turso, db,
+  // newsletter.js initOfferWidget : la fenêtre d'offre de la boutique se redessine DANS LA PAGE
+  const initOfferWidget = () => { const c = C(); try { if (c.effets && c.effets.offreRafraichir) c.effets.offreRafraichir(); } catch (e) {} };
+  st.api = creerNewsletter({ localStorage, Staff, Lang: undefined, fetch, setTimeout, document, Date: DateMoteur, Math: MathMoteur, console: muet, initBar, initOfferWidget, turso, db,
     location: { get hostname() { return st.lieu.hostname || ''; }, get origin() { return st.lieu.origin || ''; }, get protocol() { return st.lieu.protocol || 'https:'; } } });
   return st;
 }
@@ -99,6 +106,15 @@ const brut = (nom, prep) => async (ctx, ...a) => { const g = await garde(ctx); i
 const detail = (nom, prep) => async (ctx, ...a) => { const g = await garde(ctx); if (g) return g; try { return (await (await nl(ctx))[nom](...(prep ? prep(...a) : a))) || non('echec'); } catch (e) { return err(e); } };
 const donnees = (nom) => async (ctx) => { const g = await garde(ctx); if (g) return g; let d = null; try { d = (await nl(ctx))[nom](); } catch (e) { d = null; } return d ? Object.assign({ ok: true }, d) : non('echec'); };
 const id = (x) => (x ? String(x) : '');
+// pont.js _nlOp : rien → échec ; ok:false tel quel ; sinon { ok: true, … }
+const nlOp = (nom, prep) => async (ctx, ...a) => {
+  const g = await garde(ctx); if (g) return g;
+  try {
+    const x = await (await nl(ctx))[nom](...(prep ? prep(...a) : a));
+    if (!x) return non('echec');
+    return x.ok === false ? x : Object.assign({ ok: true }, x);
+  } catch (e) { return err(e); }
+};
 
 module.exports = {
   // ── abonnés : la liste attend la relecture (une liste d'envoi périmée, c'est quelqu'un qui reçoit malgré son refus)
@@ -156,4 +172,39 @@ module.exports = {
     return ctx.effets.appelPage('Newsletter', '_epingleRenduCoeur', [modele || {}]);
   },
   'nl:publicationCourriel': brut('_publicationCourrielCoeur', (e) => [e || {}]),
+  // ── réglages, contrôles, offre, tableau de bord (pont.js _nlOp : lecture `newsletter`, écriture revérifiée au cœur)
+  'newsletter:dash': nlOp('_nlDashCoeur', () => []),
+  'newsletter:cfgDonnees': nlOp('_nlCfgDonneesCoeur', () => []),
+  'newsletter:cfgEcrire': nlOp('_nlCfgEcrireCoeur', (d) => [d || {}]),
+  'newsletter:controls': nlOp('_nlControlsEcrireCoeur', (d) => [(d && d.controls) || {}]),
+  'newsletter:testConn': nlOp('_nlTestConnCoeur', () => []),
+  'newsletter:offerDonnees': nlOp('_nlOfferDonneesCoeur', () => []),
+  'newsletter:offerEcrire': nlOp('_nlOfferEcrireCoeur', (d) => [d || {}]),
+  'newsletter:offerImage': nlOp('_nlOfferImageCoeur', (d) => [String((d && d.dataUrl) || '')]),
+  'newsletter:offerReset': nlOp('_nlOfferResetCoeur', () => []),
+  'newsletter:processChains': nlOp('_nlProcessChainsCoeur', () => []),
+  // ── les relances (relance.js) : la garde du pont n'exige que la session ; le cœur revérifie newsletter:add|edit.
+  // ⚠ L'envoi ne part qu'aux abonnés ACTIFS de l'infolettre (consentement), un courriel à la fois.
+  'relance:donnees': async (ctx) => {
+    if (!(await ctx.session())) return non('session');
+    await nl(ctx); const R = instance(ctx).api.Relance;
+    const auj = R._auj();
+    return { ok: true, aujourdhui: auj, candidats: R.candidats(auj), bilan: R.bilan(auj), reglages: R.getReglages(), envoiPossible: R.envoiPossible(), peutEnvoyer: R._droit() };
+  },
+  'relance:apercu': async (ctx, rid) => {
+    if (!(await ctx.session())) return non('session');
+    await nl(ctx); return instance(ctx).api.Relance.apercuCoeur(String(rid || ''));
+  },
+  'relance:envoyer': async (ctx, ids) => {
+    if (!(await ctx.session())) return non('session');
+    await nl(ctx);
+    try { const r = await instance(ctx).api.Relance.envoyerCoeur(ids); return (r && r.ok) ? r : non((r && r.motif) || 'echec'); }
+    catch (e) { return err(e); }
+  },
+  'relance:reglages': async (ctx, s) => {
+    if (!(await ctx.session())) return non('session');
+    await nl(ctx);
+    try { const r = await instance(ctx).api.Relance.reglagesCoeur(s || {}); return (r && r.ok) ? { ok: true } : non((r && r.motif) || 'echec'); }
+    catch (e) { return err(e); }
+  },
 };

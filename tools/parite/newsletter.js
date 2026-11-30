@@ -66,4 +66,22 @@ module.exports = [
   S('nl:apercu', 'un long texte : l’aperçu se tronque à 120', ['<p>' + 'Les nouveautés de la saison arrivent en boutique cette semaine, avec des robes, des manteaux et des accessoires choisis pour vous. '.repeat(2) + '</p>']),
   S('nl:iaEtat', 'l’état de la rédaction par l’IA', []),
   S('nl:epingleDonnees', 'les données d’une épingle', []),
+  // ── réglages, contrôles, offre, tableau de bord ──
+  S('newsletter:dash', 'le tableau de bord', []),
+  S('newsletter:cfgDonnees', 'les réglages (la clé ne sort pas)', []),
+  S('newsletter:cfgEcrire', 'lecture seule', [{ fromName: 'X' }], { droits: ['newsletter'] }),
+  S('newsletter:controls', 'les interrupteurs d’envoi', [{ controls: { campaigns: false, chains: true } }], { serveur: OK, attente: 300 }),
+  S('newsletter:testConn', 'sans configuration', []),
+  S('newsletter:offerDonnees', 'l’offre d’inscription', []),
+  S('newsletter:offerEcrire', 'l’offre enregistrée', [{ actif: true, titre: '10 % sur votre première commande', delai: 8 }], { serveur: OK, attente: 300 }),
+  S('newsletter:offerReset', 'remise à zéro', [], { serveur: OK, attente: 300 }),
+  S('newsletter:offerImage', 'lecture seule', [{ dataUrl: '' }], { droits: ['newsletter'] }),
+  // ── relances ──
+  S('relance:donnees', 'candidats, bilan, réglages', []),
+  S('relance:donnees', 'sans session', [], { session: null, staff: null }),
+  S('relance:apercu', 'introuvable', ['zz']),
+  S('relance:envoyer', 'sans configuration d’envoi', [['u1']]),
+  S('relance:envoyer', 'lecture seule', [['u1']], { droits: ['newsletter'] }),
+  S('relance:reglages', 'réglages bornés', [{ seuil: 10, plafond: 5000, delai: '30', sujet: ' On s’ennuie de vous ' }], { serveur: OK, attente: 300 }),
+  S('relance:reglages', 'lecture seule', [{ seuil: 60 }], { droits: ['newsletter'] }),
 ];

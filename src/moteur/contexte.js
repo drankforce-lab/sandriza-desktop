@@ -201,6 +201,8 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     // promo.js initBar : le bandeau d'annonces se redessine dans la page après un geste sur les promotions
     // social.js triggerPattern : la publication automatique (« nouvelle promo »…) composée et mise en file par la page
     social: (type, c) => { enPage('if(typeof Social!=="undefined"&&Social.triggerPattern)Social.triggerPattern(' + JSON.stringify(type) + ',' + JSON.stringify(c === undefined ? null : c) + ');return true'); },
+    // newsletter.js initOfferWidget : la fenêtre d'offre de la boutique se redessine dans la page après un réglage
+    offreRafraichir: () => { enPage('if(typeof Newsletter!=="undefined"&&Newsletter.initOfferWidget)Newsletter.initOfferWidget();return true'); },
     bandeauRafraichir: () => { enPage('if(typeof Promo!=="undefined"&&Promo.initBar)Promo.initBar();return true'); },
     // PATRON « FENÊTRE PILOTE » générique : un cœur d'un module du site qui PEINT ou IMPRIME (canevas, agent
     // d'impression, éditeur web) appelé dans la page — `module` : le fichier à récupérer s'il n'est pas chargé.

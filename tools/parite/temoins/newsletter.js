@@ -7,7 +7,7 @@ module.exports = [
   { ops: 'nl:apercu', nom: 'entités non décodées dans l’aperçu', fichier: D, de: "    return Object.prototype.hasOwnProperty.call(ENT, e) ? ENT[e] : m;", a: '    return m;' },
   { ops: 'nl:apercu', nom: 'balises gardées dans l’aperçu', fichier: D, de: ".replace(/<!--[\\s\\S]*?-->/g, '').replace(/<[^>]*>/g, '')", a: ".replace(/<!--[\\s\\S]*?-->/g, '')" },
   { ops: 'abonnes:liste', nom: 'liste sans le droit', fichier: D, de: "(!(await ctx.droit('newsletter')) ? non('droit') : null)", a: 'null' },
-  { ops: 'abonnes:basculer', nom: 'écrire avec la lecture', fichier: D, de: "const DROITS = ['newsletter', 'newsletter:edit', 'promotions:edit'];", a: "const DROITS = ['newsletter', 'promotions:edit'];" },
+  { ops: 'abonnes:basculer', nom: 'écrire avec la lecture', fichier: D, de: "const DROITS = ['newsletter', 'newsletter:edit', 'newsletter:add', 'promotions:edit'];", a: "const DROITS = ['newsletter', 'newsletter:add', 'promotions:edit'];" },
   { ops: 'nl:epingleDonnees', nom: 'adresse du site sans la page', fichier: D, de: "get origin() { return st.lieu.origin || ''; }", a: "get origin() { return ''; }" },
   // le cœur
   { ops: 'campagnes:ecrire', nom: 'campagne sans sujet', fichier: K, de: "if (!sujet) return { ok: false, motif: 'sujet_requis' };", a: '' },
@@ -17,5 +17,9 @@ module.exports = [
   { ops: 'segments:ecrire', nom: 'segment sans critère', fichier: K, de: "if (!crits.length) return { ok: false, motif: 'aucun_critere' };", a: '' },
   { ops: 'chaines:ecrire', nom: 'chaîne sans étape', fichier: K, de: "if (!brutes.length) return { ok: false, motif: 'aucune_etape' };", a: '' },
   { ops: 'chaines:ecrire', nom: 'étape sans sujet', fichier: K, de: "if (brutes.some((s) => !String((s && s.sujet) || '').trim())) return { ok: false, motif: 'sujet_etape_requis' };", a: '' },
+  { ops: 'relance:reglages', nom: 'relance : seuil non borné', fichier: K, de: 'seuil: n(s.seuil, 30, 720, DEF.seuil)', a: 'seuil: n(s.seuil, 1, 720, DEF.seuil)' },
+  { ops: 'relance:envoyer', nom: 'relance sans configuration d’envoi', fichier: K, de: "if (!envoiPossible()) return { ok: false, motif: 'resend' };", a: '' },
+  { ops: 'newsletter:cfgDonnees', nom: 'la clé sort vers la fenêtre', fichier: K, de: "        apiKey: '', hasKey: !!c.apiKey,", a: "        apiKey: c.apiKey || 'cle', hasKey: !!c.apiKey," },
+  { ops: 'relance:donnees', nom: 'relance : droit d’envoyer jamais lu', fichier: D, de: "const DROITS = ['newsletter', 'newsletter:edit', 'newsletter:add', 'promotions:edit'];", a: "const DROITS = ['newsletter', 'promotions:edit'];" },
   { ops: 'nl:apercu', nom: 'aperçu non tronqué', fichier: K, de: "return t.length > 120 ? t.slice(0, 117).trimEnd() + '…' : t;", a: 'return t;' },
 ];

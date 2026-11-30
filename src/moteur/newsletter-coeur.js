@@ -24,8 +24,18 @@ const marketing = async (action, params) => {
     try { const j = await call('mk', Object.assign({ action }, params || {})); return Object.assign({ ok: true }, j || {}); }
     catch (e) { return Object.assign({}, (e && e.data) || {}, { ok: false, status: (e && e.status) || 0, error: ((e && e.data && e.data.error) || (e && e.message) || 'echec') }); }
   };
+const cfgVersion = async (key, lsKey, value) => {
+    let prev = null; try { prev = JSON.parse(localStorage.getItem(lsKey) || 'null'); } catch (e) { prev = null; }
+    const r = await marketing('cfg_cas', { key, prev, value });
+    if (r.ok) { try { _lsSetOrig(lsKey, typeof value === 'string' ? value : JSON.stringify(value)); } catch (e) {} return { ok: true }; }
+    if (r.status === 409 && r.error === 'config_stale') {
+      try { if (r.actuel !== undefined) _lsSetOrig(lsKey, JSON.stringify(r.actuel)); } catch (e) {}
+      return { stale: true, actuel: r.actuel };
+    }
+    return { ok: false, error: r.error };
+  };
 const nlTrigger = (trigger, subId, email, orderId) => call('nl_trigger', { trigger, subId: subId || '', email: email || '', orderId: orderId || '' }).catch(() => null);
-return Object.assign({}, env.turso, { setLocalOnly, marketing, nlTrigger, reliableConfigSave, setConfig, configListRemove, configListUpsert, lastListError });
+return Object.assign({}, env.turso, { setLocalOnly, marketing, cfgVersion, nlTrigger, reliableConfigSave, setConfig, configListRemove, configListUpsert, lastListError });
 })();
 const DB = (() => {
 const productRef = (p) => (p && (p.ref || p.id)) || '';
@@ -141,6 +151,7 @@ const _dernierRefus = () => { try { return (TursoDB.lastListError && TursoDB.las
 return { getCoupons, _couponEcrire, getPromos, isActive };
 })();
 const Newsletter = (() => {
+const initOfferWidget = env.initOfferWidget;
 const KEYS = { cfg:'elg_nl_cfg', subs:'elg_nl_subs', camps:'elg_nl_camps', chains:'elg_nl_chains', logs:'elg_nl_logs', enroll:'elg_nl_enroll', segments:'elg_nl_segments' };
 const RESEND = '/resend-proxy.php?path=';
 let _nlSeq = parseInt(localStorage.getItem('elg_nl_seq')||'0');
@@ -148,6 +159,7 @@ const nid = p => { _nlSeq++; localStorage.setItem('elg_nl_seq',_nlSeq); return `
 const _defBrand = () => localStorage.getItem('elg_brand_name') || 'SANDRIZA';
 const _defAddr  = () => { try { return JSON.parse(localStorage.getItem('elg_footer_cfg')||'{}').address || ''; } catch { return ''; } };
 const getCfg  = () => { try { return JSON.parse(localStorage.getItem(KEYS.cfg))||{ apiKey:'',fromEmail:'',fromName:_defBrand(),replyTo:'',testMode:false,testEmail:'',testTel:'',companyName:_defBrand(),companyAddress:_defAddr(),fromEmailTransactional:'',fromNameTransactional:'',websiteUrl:'' }; } catch { return {}; } };
+const putCfg  = c => TursoDB.cfgVersion('nl_cfg', KEYS.cfg, c).catch(() => ({ ok: false }));
 const getSubs = () => { try { return JSON.parse(localStorage.getItem(KEYS.subs))||[]; } catch { return []; } };
 const putSubs = s => TursoDB.setLocalOnly(KEYS.subs, JSON.stringify(s));
 const getCamps= () => { try { return JSON.parse(localStorage.getItem(KEYS.camps))||[]; } catch { return []; } };
@@ -184,6 +196,11 @@ const putEnroll= e => TursoDB.setLocalOnly(KEYS.enroll, JSON.stringify(e));
 const _pushLogs   = l => TursoDB.reliableConfigSave('nl_logs', (l||[]).slice(-500)).catch(() => false);
 const _EMAIL_CTRL_KEY = 'elg_email_controls';
 const getEmailControls = () => { try { return JSON.parse(localStorage.getItem(_EMAIL_CTRL_KEY)||'{}'); } catch { return {}; } };
+const putEmailControls = c => {
+    const s = JSON.stringify(c);
+    localStorage.setItem(_EMAIL_CTRL_KEY, s);
+    try { if (typeof TursoDB !== 'undefined') TursoDB.setConfig('email_ctrl', s).catch(() => {}); } catch {}
+  };
 const canSend = category => getEmailControls()[category] !== false;
 const subscribe = (email, firstName='', source='footer', extra=null) => {
     const _enNl = typeof Lang!=='undefined' && Lang.isEN && Lang.isEN();
@@ -230,6 +247,16 @@ const apiSend = async (to, subject, html, fromOverride, attachments) => {
     const d = await r.json();
     if (!r.ok) throw new Error(d.message||d.name||`HTTP ${r.status}`);
     return d;
+  };
+const testConnection = async () => {
+    const c = getCfg();
+    const to = c.testEmail || c.fromEmail;
+    if (!to) throw new Error('Configurez un courriel de test ou d\'expéditeur.');
+    // Bilingue, sans émoji (sa règle du 2026-10-06).
+    const _det = `<p style="color:#6B7080;font-size:13px;margin:12px 0 0">${_envE(c.apiKey.slice(0,8))}… · ${_envE(_fromStr())}</p>`;
+    return apiSend(to, `[Test] Connexion Resend réussie  |  Resend connection OK — ${_defBrand()}`, _wrap(bilingualHtml(
+      `<h2 style="font-family:Georgia,serif;font-size:22px;color:#1C2541;margin:0 0 12px">Connexion réussie</h2><p style="color:#33384A;line-height:1.7;margin:0">L’envoi de courriels fonctionne correctement.</p>${_det}`,
+      `<h2 style="font-family:Georgia,serif;font-size:22px;color:#1C2541;margin:0 0 12px">Connection successful</h2><p style="color:#33384A;line-height:1.7;margin:0">Email sending works correctly.</p>${_det}`), null));
   };
 const siteUrl = () => {
     let w = ''; try { w = String((getCfg() || {}).websiteUrl || '').trim(); } catch (e) {}
@@ -1939,7 +1966,362 @@ const _b2hOne = b => {
       default: return '';
     }
   };
-return { _abonnesDonnees, _abonneAjouterCoeur, _abonneBasculerCoeur, _abonneSupprimerCoeur, _abonnesImporterCoeur, _campsRelire, _campagnesDonnees, _campagneEnvoyerCoeur, renvoyerEchecs, _campagneSupprimerCoeur, _campagneDupliquerCoeur, _campagneStatsCoeur, _campagneFormCoeur, _campagneEcrireCoeur, _chaineFormCoeur, _chaineEcrireCoeur, _modeleCoeur, _apercuCourrielCoeur, _blocsCatalogueCoeur, _blocsHtmlCoeur, _iaRedigerCoeur, _iaEtatCoeur, _epingleDonneesCoeur, _iaEpingleCoeur, _epingleNoterCoeur, _publicationCourrielCoeur, _segmentsDonneesCoeur, _segmentApercuCoeur, _segmentEcrireCoeur, _segmentSupprimerCoeur, _chainesDonnees, _chaineBasculerCoeur, _chaineSupprimerCoeur, _chainesTraiterCoeur };
+const _OFFER_KEY = 'elg_nl_offer';
+const _getOfferCfg = () => {
+    try { return JSON.parse(localStorage.getItem(_OFFER_KEY)||'null') || { enabled:false, title:"OBTENEZ\n10% DE RABAIS!", subtitle:"Inscrivez-vous à notre infolettre et recevez votre rabais de bienvenue sur votre première commande !", cta:"JE M'INSCRIS", legal:"En vous inscrivant, vous acceptez de recevoir nos communications.", imageUrl:'', discountValue:10 }; }
+    catch { return { enabled:false, title:'', subtitle:'', cta:'', legal:'', imageUrl:'', discountValue:10 }; }
+  };
+const _saveOfferCfg = c => {
+    const s = JSON.stringify(c);
+    localStorage.setItem(_OFFER_KEY, s);
+    // ⚠ Turso aussi (clé `nl_offer`, lue au chargement par data.js) : la config
+    // de l'offre n'était qu'en localStorage — perdue à un vidage de cache.
+    try { if (typeof TursoDB !== 'undefined') TursoDB.setConfig('nl_offer', s).catch(() => {}); } catch {}
+  };
+const _nlCan = (perm) => { try { return typeof Staff === 'undefined' ? true : Staff.can(perm); } catch { return true; } };
+const _nlPeut = () => ({ vue: _nlCan('newsletter'), edit: _nlCan('newsletter:edit') });
+const _nlDashCoeur = () => {
+    const subs = getSubs(), camps = getCamps(), logs = getLogs(), chains = getChains();
+    const srcLabels = { footer: 'Pied de page', checkout: 'Commande', admin: 'Admin', import: 'Import' };
+    const bySource = {};
+    subs.forEach(s => { bySource[s.source] = (bySource[s.source] || 0) + 1; });
+    return {
+      peut: _nlPeut(), hasKey: !!getCfg().apiKey,
+      active: subs.filter(s => s.status === 'active').length,
+      unsub: subs.filter(s => s.status !== 'active').length,
+      sentCamps: camps.filter(c => c.status === 'sent').length,
+      draftCamps: camps.filter(c => c.status === 'draft').length,
+      totalSent: logs.filter(l => l.status === 'sent').length,
+      failedSent: logs.filter(l => l.status === 'failed').length,
+      activeChains: chains.filter(c => c.status === 'active').length,
+      pendingSteps: getEnroll().filter(e => !e.done).length,
+      recents: camps.slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5)
+        .map(c => ({ name: c.name, sentAt: c.sentAt ? new Date(c.sentAt).toLocaleDateString('fr-CA') : '', sent: (c.stats && c.stats.sent) || 0, failed: (c.stats && c.stats.failed) || 0, status: c.status })),
+      sources: Object.entries(bySource).map(([src, cnt]) => ({ label: srcLabels[src] || src, count: cnt, pct: subs.length ? Math.round(cnt / subs.length * 100) : 0 })),
+    };
+  };
+const _NL_CTRL_KEYS = ['orderConfirmation', 'shipping', 'delivery', 'welcomeOffer', 'giftCard', 'chatOffline', 'passwordReset', 'chains', 'supportTicket'];
+const _nlCfgDonneesCoeur = () => {
+    const c = getCfg(); const edit = _nlCan('newsletter:edit'); const ctrl = getEmailControls();
+    const controls = {}; _NL_CTRL_KEYS.forEach(k => { controls[k] = ctrl[k] !== false; });
+    return {
+      peut: _nlPeut(),
+      cfg: {
+        /* (2026-10-25, audit) LA CLÉ RESEND NE DESCEND PLUS, même à qui peut écrire :
+           elle était lisible par F12 dans la fenêtre native. Comme les autres écrans
+           à secret : sa présence et ses 4 derniers caractères ; un champ laissé vide
+           à l'enregistrement la CONSERVE (`_nlCfgEcrireCoeur`). */
+        apiKey: '', hasKey: !!c.apiKey,
+        apiKeyFin: (edit && c.apiKey) ? String(c.apiKey).slice(-4) : '',
+        fromEmail: c.fromEmail || '', fromName: c.fromName || _defBrand(), replyTo: c.replyTo || '',
+        companyName: c.companyName || _defBrand(), companyAddress: c.companyAddress || '', websiteUrl: c.websiteUrl || '',
+        fromEmailTransactional: c.fromEmailTransactional || '', fromNameTransactional: c.fromNameTransactional || '',
+        testMode: !!c.testMode, testEmail: c.testEmail || '', testTel: c.testTel || '',
+      },
+      controls,
+    };
+  };
+const _nlCfgEcrireCoeur = async (d) => {
+    if (!_nlCan('newsletter:edit')) return { ok: false, motif: 'droit' };
+    d = d || {};
+    /* (2026-10-25, audit) Vide = CONSERVÉE : la fenêtre ne reçoit plus la clé et
+       ne peut donc plus la renvoyer ; un champ vide l'effaçait. */
+    const _cleSaisie = String(d.apiKey || '').trim();
+    /* ⚠ BORNES (2026-10-16) : mêmes chiffres que les maxlength de la fenêtre — à changer DES DEUX CÔTÉS. */
+    const _v = await putCfg({
+      apiKey: _cleSaisie || String((getCfg() || {}).apiKey || ''),
+      fromEmail: String(d.fromEmail || '').trim().slice(0, 120),
+      fromName: String(d.fromName || '').trim().slice(0, 60) || _defBrand(),
+      replyTo: String(d.replyTo || '').trim().slice(0, 120),
+      companyName: String(d.companyName || '').trim().slice(0, 80),
+      companyAddress: String(d.companyAddress || '').trim().slice(0, 200),
+      websiteUrl: String(d.websiteUrl || '').trim().slice(0, 300),
+      fromEmailTransactional: String(d.fromEmailTransactional || '').trim().slice(0, 120),
+      fromNameTransactional: String(d.fromNameTransactional || '').trim().slice(0, 60),
+      testMode: !!d.testMode,
+      testEmail: String(d.testEmail || '').trim().slice(0, 120),
+      // Le téléphone de test : chiffres et « + » seulement (le format de Twilio).
+      testTel: String(d.testTel || '').replace(/[^0-9+]/g, '').slice(0, 16),
+    });
+    // (2026-10-19, lot M) Le verdict du serveur, attendu : version périmée → refus nommé, jamais « enregistré ».
+    if (_v && _v.stale) return { ok: false, motif: 'perime', detail: 'La configuration a été modifiée ailleurs : la version actuelle est rechargée.' };
+    if (!_v || !_v.ok) return { ok: false, motif: 'nuage' };
+    return { ok: true };
+  };
+const _nlControlsEcrireCoeur = (ctrl) => {
+    if (!_nlCan('newsletter:edit')) return { ok: false, motif: 'droit' };
+    const out = {}; _NL_CTRL_KEYS.forEach(k => { out[k] = !!(ctrl && ctrl[k] !== false); });
+    putEmailControls(out);
+    return { ok: true };
+  };
+const _nlTestConnCoeur = async () => {
+    if (!_nlCan('newsletter:edit')) return { ok: false, motif: 'droit' };
+    try { await testConnection(); return { ok: true }; }
+    catch (e) { return { ok: false, motif: 'echec', detail: (e && e.message) || String(e) }; }
+  };
+const _nlOfferDonneesCoeur = () => {
+    const cfg = _getOfferCfg();
+    let stats = null;
+    try {
+      const wb = (typeof Promo !== 'undefined' && Promo.getCoupons ? Promo.getCoupons() : []).filter(c => c.welcomeCoupon);
+      if (wb.length) stats = { total: wb.length, used: wb.filter(c => c.usedCount > 0).length, active: wb.filter(c => c.active && c.usedCount === 0).length };
+    } catch {}
+    return {
+      peut: _nlPeut(),
+      cfg: { enabled: !!cfg.enabled, title: cfg.title || '', subtitle: cfg.subtitle || '', cta: cfg.cta || '', legal: cfg.legal || '', imageUrl: cfg.imageUrl || '', discountValue: cfg.discountValue || 10 },
+      done: localStorage.getItem('elg_nl_offer_done') === '1',
+      stats,
+    };
+  };
+const _nlOfferEcrireCoeur = (d) => {
+    if (!_nlCan('newsletter:edit')) return { ok: false, motif: 'droit' };
+    d = d || {};
+    const cfg = _getOfferCfg();
+    const oldImg = cfg.imageUrl || '';
+    cfg.enabled = !!d.enabled;
+    /* ⚠ BORNES (2026-10-16) : la fenetre pose les memes maxlength, mais le coeur ne
+       s y fie pas — un texte de bouton de 300 caracteres poussait le bouton du popup
+       a 4900 px de large, et une reduction de 999 % passait. */
+    cfg.title = String(d.title || '').slice(0, 120);
+    cfg.subtitle = String(d.subtitle || '').slice(0, 160);
+    cfg.cta = String(d.cta || '').slice(0, 40);
+    cfg.legal = String(d.legal || '').slice(0, 240);
+    cfg.imageUrl = String(d.imageUrl || '').trim().slice(0, 500);
+    cfg.discountValue = Math.min(100, Math.max(1, parseFloat(d.discountValue) || 10));
+    if (oldImg && oldImg !== cfg.imageUrl && typeof TursoDB !== 'undefined' && TursoDB.deleteObject) TursoDB.deleteObject(oldImg).catch(() => {});
+    _saveOfferCfg(cfg);
+    try { initOfferWidget(); } catch {}
+    return { ok: true };
+  };
+const _nlOfferImageCoeur = async (dataUrl) => {
+    if (!_nlCan('newsletter:edit')) return { ok: false, motif: 'droit' };
+    const s = String(dataUrl || '');
+    if (!s.startsWith('data:image/')) return { ok: false, motif: 'format' };
+    try {
+      let url = s;
+      if (typeof TursoDB !== 'undefined' && TursoDB.uploadObjectIfDataUrl) url = await TursoDB.uploadObjectIfDataUrl(url, 'divers');
+      return { ok: true, url };
+    } catch (e) { return { ok: false, motif: 'echec', detail: (e && e.message) || String(e) }; }
+  };
+const _nlOfferResetCoeur = () => {
+    if (!_nlCan('newsletter:edit')) return { ok: false, motif: 'droit' };
+    localStorage.removeItem('elg_nl_offer_done');
+    try { sessionStorage.removeItem('nl_offer_dismissed'); } catch {}
+    try { initOfferWidget(); } catch {}
+    return { ok: true };
+  };
+const _nlProcessChainsCoeur = async () => {
+    if (!_nlCan('newsletter:edit')) return { ok: false, motif: 'droit' };
+    // (2026-10-19, lot M) En pause : REFUS — avant, le traitement marquait les étapes « faites » sans rien envoyer.
+    if (!canSend('chains')) return { ok: false, motif: 'envois_suspendus' };
+    try { const r = await processPending(() => {}); return { ok: true, rien: !r.processed, sent: r.sent || 0, failed: r.failed || 0 }; }
+    catch (e) { return { ok: false, motif: (e && e.motif) || 'echec', detail: (e && e.message) || String(e) }; }
+  };
+return { _abonnesDonnees, _abonneAjouterCoeur, _abonneBasculerCoeur, _abonneSupprimerCoeur, _abonnesImporterCoeur, _campsRelire, _campagnesDonnees, _campagneEnvoyerCoeur, renvoyerEchecs, _campagneSupprimerCoeur, _campagneDupliquerCoeur, _campagneStatsCoeur, _campagneFormCoeur, _campagneEcrireCoeur, _chaineFormCoeur, _chaineEcrireCoeur, _modeleCoeur, _apercuCourrielCoeur, _blocsCatalogueCoeur, _blocsHtmlCoeur, _iaRedigerCoeur, _iaEtatCoeur, _epingleDonneesCoeur, _iaEpingleCoeur, _epingleNoterCoeur, _publicationCourrielCoeur, _segmentsDonneesCoeur, _segmentApercuCoeur, _segmentEcrireCoeur, _segmentSupprimerCoeur, _chainesDonnees, _chaineBasculerCoeur, _chaineSupprimerCoeur, _chainesTraiterCoeur, _nlDashCoeur, _nlCfgDonneesCoeur, _nlCfgEcrireCoeur, _nlControlsEcrireCoeur, _nlTestConnCoeur, _nlOfferDonneesCoeur, _nlOfferEcrireCoeur, _nlOfferImageCoeur, _nlOfferResetCoeur, _nlProcessChainsCoeur, getSubs, siteUrl, getCfg, _wrap, canSend, apiSend };
 })();
-return { Newsletter, TursoDB };
+const Relance = (() => {
+const LS = 'elg_relances';
+const CFG = 'relances';
+const LS_REG = 'elg_relance_reglages';
+const CFG_REG = 'relance_reglages';
+const JOUR = 86400000;
+const DEF = {
+    seuil: 90, plafond: 540, delai: 60,
+    // (2026-11-22, la fidélisation automatique) éteint par défaut : rien ne part sans son réglage
+    auto: false, parJour: 5,
+    // (2026-11-26, revue des courriels) Le texte par défaut (chacun reste modifiable dans le module Relance).
+    sujet: '{prenom}, nous avons choisi ces pièces pour vous',
+    mot: 'Cela fait un moment ! Voici quelques nouveautés choisies dans votre taille : elles vous ressemblent.',
+    code: '',
+  };
+const _droit = () => (typeof Staff === 'undefined' || !Staff.can) ? true : !!(Staff.can('newsletter:add') || Staff.can('newsletter:edit'));
+const _pad = (n) => (n < 10 ? '0' : '') + n;
+const _iso = (d) => d.getFullYear() + '-' + _pad(d.getMonth() + 1) + '-' + _pad(d.getDate());
+const _auj = () => _iso(new Date());
+const _esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const _lireJSON = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || ''); return v == null ? d : v; } catch (e) { return d; } };
+const getRelances = () => { const v = _lireJSON(LS, []); return Array.isArray(v) ? v.filter((x) => x && x.id) : []; };
+const getReglages = () => Object.assign({}, DEF, _lireJSON(LS_REG, {}) || {});
+const _ecrireLocal = (k, v) => {
+    try { if (typeof TursoDB !== 'undefined' && TursoDB.setLocalOnly) TursoDB.setLocalOnly(k, v); else localStorage.setItem(k, JSON.stringify(v)); }
+    catch (e) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e2) {} }
+  };
+const _pousser = async (e) => {
+    if (typeof TursoDB === 'undefined' || !TursoDB.configListUpsert) return true;
+    try { return !!(await TursoDB.configListUpsert(CFG, e)); } catch (x) { return false; }
+  };
+const _cmdOk = (o) => o && o.status !== 'cancelled' && !o.essai && Array.isArray(o.items);
+const _quand = (o) => Date.parse(o.createdAt || o.date || '') || 0;
+const _ht = (o) => Math.max(0, (Number(o.total) || 0) - (Number(o.tps) || 0) - (Number(o.tvq) || 0) - (Number(o.shippingCost) || 0));
+const _courriel = (s) => String(s || '').trim().toLowerCase();
+const _prenom = (u) => String((u && (u.firstName || u.prenom)) || String((u && u.name) || '').split(' ')[0] || '').trim();
+const _nom = (u) => String((u && (u.name || [u.firstName, u.lastName].filter(Boolean).join(' '))) || (u && u.email) || '').trim();
+const _mode = (arr) => {
+    const n = {}; let best = '', max = 0;
+    arr.forEach((v) => { if (!v) return; n[v] = (n[v] || 0) + 1; if (n[v] > max) { max = n[v]; best = v; } });
+    return best;
+  };
+const _dispoTaille = (p, taille) => {
+    const st = (p && p.stock) || {};
+    let n = 0;
+    Object.keys(st).forEach((k) => { if (!taille || String(k).split('-')[0] === taille) n += Math.max(0, Number(st[k]) || 0); });
+    return n;
+  };
+const suggestions = (taille, categorie, produits, deja) => {
+    const vus = deja || {};
+    const L = (produits || []).filter((p) => p && p.active !== false && !p.deleted && !vus[p.id] && _dispoTaille(p, taille) > 0);
+    L.sort((a, b) => ((b.category === categorie) - (a.category === categorie)) || ((Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0)));
+    return L.slice(0, 3).map((p) => ({ id: p.id, nom: p.name || '', prix: Number(p.salePrice || p.price) || 0, image: p.image || '' }));
+  };
+const candidats = (auj) => {
+    const R = getReglages();
+    const tAuj = Date.parse((auj || _auj()) + 'T23:59:59') || Date.now();
+    const users = (typeof DB !== 'undefined' && DB.getUsers) ? DB.getUsers().filter((u) => u && u.role === 'customer' && !u.deleted) : [];
+    const cmds = ((typeof DB !== 'undefined' && DB.getOrders) ? DB.getOrders() : []).filter(_cmdOk);
+    const produits = (typeof DB !== 'undefined' && DB.getProducts) ? DB.getProducts() : [];
+    const subs = {};
+    try { ((typeof Newsletter !== 'undefined' && Newsletter.getSubs) ? Newsletter.getSubs() : []).forEach((s) => { if (s && s.status === 'active' && s.email) subs[_courriel(s.email)] = s; }); } catch (e) {}
+    const rel = getRelances();
+    const derniereRel = {};
+    rel.forEach((r) => { const k = r.clientId; if (!derniereRel[k] || r.date > derniereRel[k].date) derniereRel[k] = r; });
+    const out = [];
+    users.forEach((u) => {
+      const mail = _courriel(u.email);
+      const siens = cmds.filter((o) => o.userId === u.id || (mail && _courriel(o.shipping && o.shipping.email) === mail));
+      if (!siens.length) return;
+      let derniere = 0, total = 0; const tailles = [], cats = [], achetes = {};
+      siens.forEach((o) => {
+        const t = _quand(o); if (t > derniere) derniere = t;
+        total += _ht(o);
+        o.items.forEach((it) => {
+          tailles.push(String(it.size || ''));
+          achetes[it.productId] = true;
+          try { const p = DB.getProductById ? DB.getProductById(it.productId) : null; if (p && p.category) cats.push(p.category); } catch (e) {}
+        });
+      });
+      const jours = Math.floor((tAuj - derniere) / JOUR);
+      if (jours < R.seuil || jours > R.plafond) return;
+      const dr = derniereRel[u.id];
+      const joursRel = dr ? Math.floor((tAuj - (Date.parse(dr.date) || 0)) / JOUR) : null;
+      const sub = subs[mail];
+      const taille = _mode(tailles), categorie = _mode(cats);
+      let etat = 'pret';
+      if (!sub) etat = 'sans_consentement';
+      else if (dr && joursRel < R.delai) etat = 'deja_relance';
+      let segment = '';
+      try { if (typeof Analytics !== 'undefined' && Analytics._segmentCoeur) segment = Analytics._segmentCoeur({ orderCount: siens.length, totalSpent: total, daysSince: jours }); } catch (e) {}
+      out.push({ id: u.id, nom: _nom(u), prenom: _prenom(u), courriel: u.email || '', joursDepuis: jours,
+        derniere: _iso(new Date(derniere)), commandes: siens.length, total: Math.round(total * 100) / 100, segment,
+        taille, categorie, etat, dateRelance: dr ? dr.date.slice(0, 10) : '',
+        suggestions: suggestions(taille, categorie, produits, achetes) });
+    });
+    out.sort((a, b) => b.total - a.total);
+    return out;
+  };
+const bilan = (auj) => {
+    const tAuj = Date.parse((auj || _auj()) + 'T23:59:59') || Date.now();
+    const cmds = ((typeof DB !== 'undefined' && DB.getOrders) ? DB.getOrders() : []).filter(_cmdOk);
+    const users = (typeof DB !== 'undefined' && DB.getUsers) ? DB.getUsers() : [];
+    const mailDe = {}; users.forEach((u) => { if (u && u.id) mailDe[u.id] = _courriel(u.email); });
+    const rel = getRelances().slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    let envoyes90 = 0, revenus = 0, montant = 0;
+    const lignes = rel.map((r) => {
+      const t0 = Date.parse(r.date) || 0;
+      const mail = mailDe[r.clientId] || _courriel(r.courriel);
+      const apres = cmds.filter((o) => { const t = _quand(o); return t > t0 && t <= t0 + 60 * JOUR && (o.userId === r.clientId || (mail && _courriel(o.shipping && o.shipping.email) === mail)); });
+      const m = apres.reduce((s, o) => s + _ht(o), 0);
+      if (tAuj - t0 <= 90 * JOUR) { envoyes90 += 1; if (apres.length) { revenus += 1; montant += m; } }
+      return { id: r.id, clientId: r.clientId, nom: r.nom || '', date: String(r.date).slice(0, 10), revenu: apres.length > 0, montant: Math.round(m * 100) / 100 };
+    });
+    return { envoyes90, revenus, taux: envoyes90 ? Math.round(revenus / envoyes90 * 1000) / 10 : 0, montant: Math.round(montant * 100) / 100, historique: lignes.slice(0, 30) };
+  };
+const _site = () => { try { return (typeof Newsletter !== 'undefined' && Newsletter.siteUrl) ? Newsletter.siteUrl() : (location.origin + location.pathname); } catch (e) { return ''; } };
+const _argent = (n) => { try { return Number(n || 0).toLocaleString('fr-CA', { style: 'currency', currency: 'CAD' }); } catch (e) { return Number(n || 0).toFixed(2) + ' $'; } };
+const _remplir = (t, c) => String(t || '').split('{prenom}').join(c.prenom || '').replace(/^[\s,]+/, '').replace(/\s+,/g, ',');
+const composer = (c, R) => {
+    R = R || getReglages();
+    const site = _site().replace(/#.*$/, '');
+    const prenom = _esc(c.prenom || '');
+    const produits = (c.suggestions || []).map((p) => {
+      const url = site + '#product?id=' + encodeURIComponent(p.id);
+      return '<td style="width:33%;padding:6px;vertical-align:top;text-align:center">'
+        + (p.image && /^https?:/i.test(p.image) ? '<a href="' + _esc(url) + '"><img src="' + _esc(p.image) + '" alt="' + _esc(p.nom) + '" width="170" style="width:100%;max-width:170px;border-radius:8px;display:block;margin:0 auto"></a>' : '')
+        + '<p style="margin:8px 0 2px;font-size:14px;font-weight:600;color:#1c2541">' + _esc(p.nom) + '</p>'
+        + '<p style="margin:0 0 6px;font-size:13px;color:#555">' + _esc(_argent(p.prix)) + '</p>'
+        + '<a href="' + _esc(url) + '" style="font-size:13px;color:#8a6a3e;font-weight:600">Voir la pièce</a></td>';
+    }).join('');
+    const corps = '<p style="font-size:16px;margin:0 0 12px">Bonjour ' + prenom + ',</p>'
+      + '<p style="font-size:15px;line-height:1.6;margin:0 0 18px">' + _esc(_remplir(R.mot, c)) + '</p>'
+      + (produits ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' + produits + '</tr></table>' : '')
+      + (R.code ? '<p style="font-size:15px;margin:20px 0 0;padding:12px 16px;background:#f6f1ea;border-radius:8px;text-align:center">Votre code : <strong>' + _esc(R.code) + '</strong></p>' : '')
+      + '<p style="font-size:15px;margin:22px 0 0">Au plaisir de vous revoir,</p>';
+    const sujet = _remplir(R.sujet, c) || DEF.sujet.split('{prenom}').join('');
+    return { sujet, corps };
+  };
+const _trouver = (id) => candidats().find((c) => c.id === id) || null;
+const _abonne = (mail) => {
+    try { return ((typeof Newsletter !== 'undefined' && Newsletter.getSubs) ? Newsletter.getSubs() : []).find((s) => s && s.status === 'active' && _courriel(s.email) === _courriel(mail)) || null; } catch (e) { return null; }
+  };
+const envoiPossible = () => {
+    try { const c = (typeof Newsletter !== 'undefined' && Newsletter.getCfg) ? (Newsletter.getCfg() || {}) : {}; return !!(c.apiKey && c.fromEmail); } catch (e) { return false; }
+  };
+const apercuCoeur = (id) => {
+    const c = _trouver(String(id || ''));
+    if (!c) return { ok: false, motif: 'introuvable' };
+    const m = composer(c);
+    const sub = _abonne(c.courriel) || { token: 'apercu', email: c.courriel, firstName: c.prenom };
+    const html = (typeof Newsletter !== 'undefined' && Newsletter._wrap) ? Newsletter._wrap(m.corps, sub, 'newsletter') : m.corps;
+    return { ok: true, sujet: m.sujet, html, courriel: c.courriel };
+  };
+const envoyerCoeur = async (ids) => {
+    if (!_droit()) return { ok: false, motif: 'droit' };
+    if (!envoiPossible()) return { ok: false, motif: 'resend' };
+    if (typeof Newsletter !== 'undefined' && Newsletter.canSend && !Newsletter.canSend('chains')) return { ok: false, motif: 'pause' };
+    const liste = (Array.isArray(ids) ? ids : [ids]).map(String).slice(0, 200);
+    const tous = {}; candidats().forEach((c) => { tous[c.id] = c; });
+    const R = getReglages();
+    const L = getRelances();
+    let envoyes = 0; const echecs = [];
+    let nuageOk = true;
+    for (const id of liste) {
+      const c = tous[id];
+      if (!c) { echecs.push({ id, motif: 'introuvable' }); continue; }
+      if (c.etat !== 'pret') { echecs.push({ id, motif: c.etat }); continue; }
+      const sub = _abonne(c.courriel);
+      if (!sub) { echecs.push({ id, motif: 'sans_consentement' }); continue; }
+      const m = composer(c, R);
+      try {
+        await Newsletter.apiSend(c.courriel, m.sujet, Newsletter._wrap(m.corps, sub, 'newsletter'));
+      } catch (e) { echecs.push({ id, motif: 'envoi', detail: String((e && e.message) || e).slice(0, 120) }); continue; }
+      const e = { id: 'rel_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), clientId: c.id, nom: c.nom, courriel: c.courriel,
+        date: new Date().toISOString(), produits: (c.suggestions || []).map((p) => p.id), sujet: m.sujet };
+      L.push(e);
+      _ecrireLocal(LS, L);
+      nuageOk = (await _pousser(e)) && nuageOk;
+      envoyes += 1;
+    }
+    try { if (envoyes && typeof Staff !== 'undefined' && Staff.addLog) Staff.addLog('relance', envoyes + ' client(s) endormi(s) relancé(s)'); } catch (x) {}
+    return { ok: true, envoyes, echecs, nuage: nuageOk };
+  };
+const reglagesCoeur = async (s) => {
+    if (!_droit()) return { ok: false, motif: 'droit' };
+    s = s || {};
+    const n = (v, min, max, d) => { const x = Math.round(Number(v)); return isFinite(x) ? Math.max(min, Math.min(max, x)) : d; };
+    const R = {
+      seuil: n(s.seuil, 30, 720, DEF.seuil), plafond: n(s.plafond, 60, 1825, DEF.plafond), delai: n(s.delai, 14, 365, DEF.delai),
+      sujet: String(s.sujet || '').trim().slice(0, 140) || DEF.sujet,
+      mot: String(s.mot || '').trim().slice(0, 600) || DEF.mot,
+      code: String(s.code || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 30),
+      auto: !!s.auto, parJour: n(s.parJour, 1, 30, DEF.parJour),
+    };
+    if (R.plafond <= R.seuil) return { ok: false, motif: 'plafond' };
+    _ecrireLocal(LS_REG, R);
+    let ok = true;
+    try { if (typeof TursoDB !== 'undefined' && TursoDB.setConfig) ok = !!(await TursoDB.setConfig(CFG_REG, JSON.stringify(R))); } catch (e) { ok = false; }
+    if (!ok) return { ok: false, motif: 'nuage' };
+    return { ok: true, entree: R };
+  };
+return { _auj, candidats, bilan, getReglages, envoiPossible, _droit, apercuCoeur, envoyerCoeur, reglagesCoeur };
+})();
+return { Newsletter, Relance, TursoDB };
 };

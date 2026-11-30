@@ -184,6 +184,7 @@ async function cotéNatif(s) {
       avisMdpClient: async (u) => evalPage('(' + require('../src/moteur/admin-routines').AVIS_MDP_CLIENT + ')(' + JSON.stringify(u === undefined ? null : u) + ')'),
       // le bandeau d'annonces se dessine dans la page : neutre des deux côtés
       bandeauRafraichir: () => {},
+      offreRafraichir: () => {},
       // la MÊME routine que l'application : le cœur du module, dans la même page que le site
       appelPage: async (objet, nom, args, module) => evalPage('(async function(){' + 'var M=window[' + JSON.stringify(objet) + ']||(typeof ' + objet + '!=="undefined"?' + objet + ':null);if((!M||!M[' + JSON.stringify(nom) + '])&&' + JSON.stringify(module || '') + '&&typeof Admin!=="undefined"&&Admin._modRecuperer){try{await Admin._modRecuperer(' + JSON.stringify(module || '') + ')}catch(e){}M=window[' + JSON.stringify(objet) + ']||(typeof ' + objet + '!=="undefined"?' + objet + ':null)}if(!M||!M[' + JSON.stringify(nom) + '])return {ok:false,motif:"indisponible"};return await M[' + JSON.stringify(nom) + '].apply(M,' + JSON.stringify(args || []) + ')' + '})()'),
       tauxChange: async () => evalPage('(function(){try{return (typeof Currency!=="undefined"&&Currency.getRate)?Currency.getRate():null}catch(e){return null}})()'),
