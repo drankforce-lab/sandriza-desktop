@@ -871,6 +871,9 @@ jobs:
           # (2026-11-28) LA PUBLICATION SE LIT : listes résumées et nommées, champs techniques tus, jamais de JSON ;
           # chaque réglage publiable du site a son nom ici (la partie « site » passe son tour sur un runner).
           node tools/banc-publication-lisible.js
+          # (2026-11-30) LE CONTEXTE DU MOTEUR NATIF respecte le contrat du banc de parité (aleaOctets recevait une
+          # longueur au lieu du tableau à remplir : une création de produit échouait dans l'application seulement).
+          node tools/banc-contexte-moteur.js
 
       - name: Construire (${{ matrix.arch }})
         shell: bash

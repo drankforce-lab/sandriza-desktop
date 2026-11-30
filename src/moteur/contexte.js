@@ -114,7 +114,7 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     const ctx = {
       session, droit, jeton, magasin, etat, verrous, images,
       // L'heure et le hasard passent TOUJOURS par ici (le banc de parité les fige des deux côtés).
-      maintenant: () => Date.now(), aleatoire: Math.random, aleaOctets: (n) => Uint8Array.from(crypto.randomBytes(n)),
+      maintenant: () => Date.now(), aleatoire: Math.random, aleaOctets: (t) => crypto.webcrypto.getRandomValues(t),   // comme crypto.getRandomValues du site : REMPLIT le tableau reçu
       personnel: () => !!lu.staff, acteurNom: () => nomActeur,
       turso: (op, params) => srv().turso(op, params),
       post: (fichier, corps) => srv().post(fichier, corps),
