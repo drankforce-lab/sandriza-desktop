@@ -157,6 +157,19 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     lockList: async (scopes) => (await enPage('if(typeof TursoDB==="undefined"||!TursoDB.lockList)return [];try{return await TursoDB.lockList(' + JSON.stringify(scopes) + ')}catch(e){return {erreur:String((e&&e.message)||e)}}')) || [],
     // loyalty.js onOrderEvent : les sondages déclenchés par un statut (étape 5 : clients et marketing) — par la page
     evenementCommande: (id, statut) => { enPage('if(typeof Loyalty!=="undefined"&&Loyalty.onOrderEvent)Loyalty.onOrderEvent(' + JSON.stringify(id) + ',' + JSON.stringify(statut) + ');return true'); },
+    // admin.js _sendShippingEmail : le courriel « en route », composé par la page (étape 5 : infolettre) — une fois
+    courrielExpedition: (id) => { enPage('if(typeof Admin!=="undefined"&&Admin._sendShippingEmail)Admin._sendShippingEmail(' + JSON.stringify(id) + ');return true'); },
+    // admin.js _rafraichirSiSection : l'écran du site se redessine sur place s'il montre ces sections
+    rafraichirSections: (l) => { enPage('if(typeof Admin!=="undefined"&&Admin._rafraichirSiSection)Admin._rafraichirSiSection(' + JSON.stringify(l) + ');return true'); },
+    // admin.js schedulePickup('') : l'assistant de ramassage du site (coquilles sans saisie)
+    planificationWeb: () => { enPage('if(typeof Admin!=="undefined"&&Admin.schedulePickup)Admin.schedulePickup("");return true'); },
+    // L'IMPRESSION D'EXPÉDITION, par la page (agent d'impression, gabarits) : printagent.js pdfEnImages / est4x6,
+    // admin.js _openLabelPrint, printPackingSlip, printPickingSlip (avec _dernierEchecImpression), printLabel.
+    pdfEnImages: async (b64, ppp) => (await enPage('if(typeof PrintAgent==="undefined"||!PrintAgent.pdfEnImages)return {absent:true};var p=await PrintAgent.pdfEnImages(' + JSON.stringify(b64) + ',' + JSON.stringify(ppp) + ');return (p||[]).map(function(x){return {b64:x.b64,widthIn:x.widthIn,heightIn:x.heightIn,est4x6:PrintAgent.est4x6?!!PrintAgent.est4x6(x):true}})')),
+    imprimerEtiquette: async (id, b64) => (await enPage('if(typeof Admin==="undefined"||!Admin._openLabelPrint)return {ok:false,detail:"indisponible"};return await Admin._openLabelPrint(' + JSON.stringify(id) + ',' + JSON.stringify(b64 || null) + ')')),
+    imprimerDoc: async (genre, id) => (await enPage('if(typeof Admin==="undefined")return {ok:false};var m=function(){try{return (Admin._dernierEchecImpression&&Admin._dernierEchecImpression())||""}catch(e){return ""}};var ok=' + (genre === 'prelevement'
+      ? 'await Admin.printPickingSlip(' + JSON.stringify(id) + ',true,true)' : 'await Admin.printPackingSlip(' + JSON.stringify(id) + ')') + ';return ok===false?{ok:false,motif:m()}:{ok:true}')),
+    etiquetteMaison: async (id, t) => { await enPage('if(typeof Admin!=="undefined"&&Admin.printLabel)await Admin.printLabel(' + JSON.stringify(id) + ',' + JSON.stringify(t) + ');return true'); },
     voeuFal: async () => (await enPage('var v=String(window._falVoeu||"");window._falVoeu="";return v')) || '',
     // preload ouvrirExplorateur : l'explorateur dans sa propre fenêtre
     ouvrirExplorateur: async () => (await enPage('var d=window.sandrizaDesktop;if(!d||!d.ouvrirExplorateur)return "absent";try{var r=await d.ouvrirExplorateur();return r===false?"echec":"ok"}catch(e){return "echec"}')) || 'echec',
@@ -195,6 +208,7 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
       turso: (op, params) => srv().turso(op, params),
       post: (fichier, corps) => srv().post(fichier, corps),
       get: (fichier) => srv().get(fichier),
+      brut: (chemin, init, delai) => srv().brut(chemin, init, delai),
       // L'origine du site (location.origin de la page) : les fonds LIVRÉS sont des chemins du site.
       origine: () => base().replace(/\/$/, ''),
       // Un FICHIER du site (cabine/<m>/base-<angle>.webp…), lu en donnée ; absent : une erreur.

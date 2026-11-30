@@ -55,6 +55,8 @@ const IGNORE_MIROIR = ['elg_users_seen', 'elg_orders_seen', 'elg_sync_log', 'elg
 const sansPreuve = choisis.length ? [] : MOTEUR.liste().filter((op) => !couvertes.has(op));
 
 // ── le faux serveur (une règle : fichier, et op / action du corps) ──
+// Les en-têtes X-… d'une requête (les GARDES d'une étiquette : commande, prix affiché, cotation, remplacement) — comparés aussi.
+const gardes = (h) => { const o = {}; Object.keys(h || {}).sort().forEach((k) => { if (/^x-/i.test(k)) o[k] = String(h[k]); }); return Object.keys(o).length ? o : null; };
 // L'adresse appelée → { fichier, action } (l'action peut venir de l'adresse : fal-proxy.php?action=couts).
 const lireAdresse = (u) => { const m = String(u).match(/([a-z0-9_-]+\.php)(\?[^#]*)?/i) || []; let qa = null; try { qa = new URLSearchParams(m[2] || '').get('action'); } catch (e) {} return { fichier: m[1] || '', action: qa || undefined }; };
 function repondre(regles, fichier, corps, qa) {
@@ -75,11 +77,13 @@ async function cotéNatif(s) {
   const journal = []; let pannes = 0; const effets = [];
   const regles = JSON.parse(JSON.stringify(s.serveur || []));
   const transport = async (url, init) => {
-    const ad = lireAdresse(url), corps = JSON.parse(init.body || '{}');
-    journal.push({ fichier: ad.fichier, action: ad.action, corps });
+    const ad = lireAdresse(url); let corps = {}; try { corps = JSON.parse(init.body || '{}'); } catch (e) { corps = { brut: String(init.body).length }; }
+    const g = gardes(init.headers);
+    journal.push(Object.assign({ fichier: ad.fichier, action: ad.action, corps }, g ? { entetes: g } : {}));
     const rep = repondre(regles, ad.fichier, corps, ad.action);
     if (rep.status >= 500) pannes++;
-    return { ok: rep.status >= 200 && rep.status < 300, status: rep.status, json: async () => JSON.parse(rep.brut != null ? rep.brut : JSON.stringify(rep.json)) };
+    const texte = rep.brut != null ? rep.brut : JSON.stringify(rep.json);
+    return { ok: rep.status >= 200 && rep.status < 300, status: rep.status, json: async () => JSON.parse(texte), text: async () => texte };
   };
   const srv = serveur.creer({ base: 'https://banc/', transport,
     jeton: async () => (s.session && s.session.token) || null,
@@ -87,7 +91,7 @@ async function cotéNatif(s) {
   const ctx = {
     session: async () => s.session || null,
     droit: async (perm) => s.droits === undefined || s.droits === true || (Array.isArray(s.droits) && s.droits.includes(perm)),
-    turso: srv.turso, post: srv.post, get: srv.get, siteRafraichir: async () => {},
+    turso: srv.turso, post: srv.post, get: srv.get, brut: srv.brut, siteRafraichir: async () => {},
     origine: () => ORIGINE,
     // les fichiers du site que le scénario fournit (s.fichiers : chemin → donnée) ; les autres sont absents (le banc les bloque)
     fichierSite: async (c) => { const f = (s.fichiers || {})[c]; if (f == null) throw new Error('absent'); return f; },
@@ -157,6 +161,14 @@ async function cotéNatif(s) {
       posDiffuser: async (etat) => { effets.push(['pos', etat]); },
       posOuvrir: async () => { effets.push(['posOuvrir']); return 'ok'; },
       evenementCommande: () => {},
+      courrielExpedition: () => {},
+      rafraichirSections: () => {},
+      planificationWeb: () => {},
+      // l'impression d'expédition : les MÊMES effets et verdicts que les doublures de la page (ci-dessous)
+      pdfEnImages: async (b64, ppp) => { effets.push(['pdfImages', String(b64).length, ppp]); const P = s.pages || [{ widthIn: 4, heightIn: 6 }]; return P.map((p) => ({ b64: 'QQ==', widthIn: p.widthIn, heightIn: p.heightIn, est4x6: p.widthIn === 4 && p.heightIn === 6 })); },
+      imprimerEtiquette: async (id, b64) => { effets.push(['impEtiquette', id, !!b64]); return s.impression || { ok: true, etat: 'ok', imprimante: 'Zebra' }; },
+      imprimerDoc: async (genre, id) => { effets.push(['doc', genre, id]); return s.docRefus ? { ok: false, motif: s.docRefus } : { ok: true }; },
+      etiquetteMaison: async (id, t) => { effets.push(['etqMaison', id, t]); },
       // les cadenas : le même faux serveur que la page (lock_list)
       lockList: async (sc) => { const r = await srv.turso('lock_list', { scopes: sc, rev: -1 }); return (r && r.locks) || []; },
       ouvrirExplorateur: async () => { effets.push(['explorateur']); return s.dockRefus ? 'echec' : 'ok'; },
@@ -224,9 +236,10 @@ const STUB = `(function(){
     if (!m) return vrai(u, o);
     const P = window.__PARITE;
     if (!P) return new Response('{}', { status: 503 });
-    let corps = {}; try { corps = JSON.parse((o && o.body) || '{}'); } catch (e) {}
+    let corps = {}; try { corps = JSON.parse((o && o.body) || '{}'); } catch (e) { corps = { brut: String(o.body).length }; }
     let qa = null; try { qa = new URLSearchParams(m[2] || '').get('action'); } catch (e) {}
-    P.journal.push({ fichier: m[1], action: qa || undefined, corps });
+    const _g = {}; Object.keys((o && o.headers) || {}).sort().forEach((k) => { if (/^x-/i.test(k)) _g[k] = String(o.headers[k]); });
+    P.journal.push(Object.assign({ fichier: m[1], action: qa || undefined, corps }, Object.keys(_g).length ? { entetes: _g } : {}));
     const act = corps.action != null ? corps.action : qa;
     const r = (P.serveur || []).find((x) => x.fichier === m[1] && (x.op == null || x.op === corps.op) && (x.action == null || x.action === act) && (x.si == null || Object.keys(x.si).every((k) => corps[k] === x.si[k])) && (x.max == null || (x.__u || 0) < x.max));
     if (r) r.__u = (r.__u || 0) + 1;
@@ -241,7 +254,7 @@ async function main() {
   if (!SCEN.length) { console.error('✗ aucun scénario'); process.exit(1); }
   /* (2026-11-30) CHAQUE ROUTINE D'IMAGE DOIT SE COMPILER : une chaîne abîmée (un « \/ » devenu « / » dans un gabarit) ne
      lève rien côté moteur — la page rend undefined et le repli « image telle quelle » passe inaperçu. */
-  for (const [nomMod, mod] of [['images-page', IP], ['images-couleur', IC], ['images-studio', IS], ['images-cabine', ICB], ['atelier-moteur', require('../src/moteur/atelier-moteur').ROUTINES]]) {
+  for (const [nomMod, mod] of [['images-page', IP], ['images-couleur', IC], ['images-studio', IS], ['images-cabine', ICB], ['images-expedition', require('../src/moteur/images-expedition')], ['atelier-moteur', require('../src/moteur/atelier-moteur').ROUTINES]]) {
     for (const [k, src] of Object.entries(mod)) {
       if (typeof src !== 'string') continue;
       try { new Function('return (' + src + ')'); } catch (e) { console.error('✗ routine ' + nomMod + '.' + k + ' ne se compile pas : ' + e.message); process.exit(1); }
@@ -313,6 +326,17 @@ async function main() {
         if (${!!s.effets}) {
           window.__vrais = window.__vrais || { toast: Toast.show, trad: Lang.autoTranslate, soc: (typeof Social !== 'undefined' && Social.triggerPattern), orig: (typeof Photos !== 'undefined' && Photos._attacherOriginesCoeur), liees: (typeof Photos !== 'undefined' && Photos.lieesAuProduit), rap: (typeof Photos !== 'undefined' && Photos._retirerApresProduitCoeur), gp: (typeof Photos !== 'undefined' && Photos._photoGrosPlanRangerCoeur), rs: (typeof Admin !== 'undefined' && Admin._sendBackInStockEmails), imp: (typeof Admin !== 'undefined' && Admin._printOrderDoc) };
           Toast.show = (m, g, d) => { window.__effets.push(['avis', m, g, d]); };
+          // l'impression d'expédition : doublée (aucune imprimante au banc), et ses verdicts fixés par le scénario
+          window.__vraisImp = window.__vraisImp || { ol: Admin._openLabelPrint, ps: Admin.printPackingSlip, pk: Admin.printPickingSlip, pl: Admin.printLabel, de: Admin._dernierEchecImpression,
+            pi: (typeof PrintAgent !== 'undefined') && PrintAgent.pdfEnImages, e4: (typeof PrintAgent !== 'undefined') && PrintAgent.est4x6 };
+          { const IMP = ${JSON.stringify({ pages: s.pages || null, impression: s.impression || null, docRefus: s.docRefus || '' })};
+            Admin._openLabelPrint = async (id, b64) => { window.__effets.push(['impEtiquette', id, !!b64]); return IMP.impression || { ok: true, etat: 'ok', imprimante: 'Zebra' }; };
+            Admin.printPackingSlip = async (id) => { window.__effets.push(['doc', 'colisage', id]); return IMP.docRefus ? false : true; };
+            Admin.printPickingSlip = async (id) => { window.__effets.push(['doc', 'prelevement', id]); return IMP.docRefus ? false : true; };
+            Admin._dernierEchecImpression = () => IMP.docRefus;
+            Admin.printLabel = async (id, t) => { window.__effets.push(['etqMaison', id, t]); };
+            if (typeof PrintAgent !== 'undefined') { PrintAgent.pdfEnImages = async (b64, ppp) => { window.__effets.push(['pdfImages', String(b64).length, ppp]); return (IMP.pages || [{ widthIn: 4, heightIn: 6 }]).map((p) => ({ b64: 'QQ==', widthIn: p.widthIn, heightIn: p.heightIn })); };
+              PrintAgent.est4x6 = (p) => p.widthIn === 4 && p.heightIn === 6; } }
           window.sandrizaDesktop = { isDesktop: true };
           // toutes les fenêtres natives de pont.js _ouvrirFenetre (même table que contexte.js ouvrirFenetre)
           Object.entries({ commande: 'ouvrirCommande', expedition: 'ouvrirExpedition', produit: 'ouvrirProduitFiche', 'produit-import': 'ouvrirProduitImport',
@@ -331,7 +355,7 @@ async function main() {
           if (typeof PosClient !== 'undefined') { window.__vraiPos = window.__vraiPos || PosClient.diffuser; PosClient.diffuser = (etat) => { window.__effets.push(['pos', etat]); }; }
           if (typeof Social !== 'undefined') Social.triggerPattern = (type, c) => { window.__effets.push(['social', type, c.product && c.product.id, c.imageUrl]); };
           if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = async (id, l) => { window.__effets.push(['origines', id, l]); }; Photos.lieesAuProduit = (p) => (p && p.id === 'z1') ? [{ id: 'ph1', empreinte: 'e1' }, { id: 'ph2', empreinte: 'e2' }] : []; Photos._retirerApresProduitCoeur = async (id) => { window.__effets.push(['photoRetiree', id]); return id === 'ph1'; }; Photos._photoGrosPlanRangerCoeur = async (d) => { window.__effets.push(['grosPlanRanger', d.produit, d.produitNom, d.image]); return { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/gros-plan.jpg', code: 'PH-000777' }; }; }
-        } else if (window.__vrais) { try { delete window.sandrizaDesktop; } catch (e) {} if (window.__vraiSetPref) Staff.setPref = window.__vraiSetPref; if (window.__vraiAddLog) Staff.addLog = window.__vraiAddLog; if (window.__vraiAgent && typeof PrintAgent !== 'undefined') { PrintAgent.preflight = window.__vraiAgent.pf; PrintAgent.printLabels = window.__vraiAgent.pl; } Toast.show = window.__vrais.toast; Lang.autoTranslate = window.__vrais.trad; if (window.__vraiPos && typeof PosClient !== 'undefined') PosClient.diffuser = window.__vraiPos; if (typeof Social !== 'undefined') Social.triggerPattern = window.__vrais.soc; if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = window.__vrais.orig; Photos.lieesAuProduit = window.__vrais.liees; Photos._retirerApresProduitCoeur = window.__vrais.rap; Photos._photoGrosPlanRangerCoeur = window.__vrais.gp; } if (typeof Admin !== 'undefined' && window.__vrais.rs) Admin._sendBackInStockEmails = window.__vrais.rs; if (typeof Admin !== 'undefined' && window.__vrais.imp) Admin._printOrderDoc = window.__vrais.imp; }
+        } else if (window.__vrais) { try { delete window.sandrizaDesktop; } catch (e) {} if (window.__vraiSetPref) Staff.setPref = window.__vraiSetPref; if (window.__vraiAddLog) Staff.addLog = window.__vraiAddLog; if (window.__vraiAgent && typeof PrintAgent !== 'undefined') { PrintAgent.preflight = window.__vraiAgent.pf; PrintAgent.printLabels = window.__vraiAgent.pl; } Toast.show = window.__vrais.toast; Lang.autoTranslate = window.__vrais.trad; if (window.__vraiPos && typeof PosClient !== 'undefined') PosClient.diffuser = window.__vraiPos; if (typeof Social !== 'undefined') Social.triggerPattern = window.__vrais.soc; if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = window.__vrais.orig; Photos.lieesAuProduit = window.__vrais.liees; Photos._retirerApresProduitCoeur = window.__vrais.rap; Photos._photoGrosPlanRangerCoeur = window.__vrais.gp; } if (typeof Admin !== 'undefined' && window.__vrais.rs) Admin._sendBackInStockEmails = window.__vrais.rs; if (typeof Admin !== 'undefined' && window.__vrais.imp) Admin._printOrderDoc = window.__vrais.imp; if (window.__vraisImp) { const V = window.__vraisImp; Admin._openLabelPrint = V.ol; Admin.printPackingSlip = V.ps; Admin.printPickingSlip = V.pk; Admin.printLabel = V.pl; Admin._dernierEchecImpression = V.de; if (typeof PrintAgent !== 'undefined') { PrintAgent.pdfEnImages = V.pi; PrintAgent.est4x6 = V.e4; } } }
         // l'application de bureau (isDesktop, saveExport) — APRÈS le bloc des effets, qui redéfinit ou retire l'objet
         window.sandrizaDesktop = Object.assign(window.sandrizaDesktop || {}, { isDesktop: true, saveExport: async (nom, d) => { window.__effets.push(['export', nom, String(d).slice(0, 60)]); return ${!!s.exportRefus} ? { ok: false, error: 'code_requis' } : { ok: true, path: 'C:/Exports/' + nom }; },
           scanUsb: async () => { const U = ${JSON.stringify(s.usb || {})}; if (U.panne) throw new Error('usb'); return U.lecteurs || []; },

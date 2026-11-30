@@ -75,7 +75,25 @@ function creer({ base, transport, jeton, acteur, journal }) {
     return { httpOk: res.ok, status: res.status, json, illisible };
   }
 
-  return { turso, post, get };
+  /** Un appel BRUT, comme un fetch du site vers un relais de transporteur (carrier-proxy, fedex-proxy) : la méthode, les
+      EN-TÊTES (dont les gardes X-SZ-* : commande, prix affiché, cotation, remplacement) et le corps tels quels (XML ou
+      JSON) ; rend { ok, status, texte }. `delai` (ms) : au-delà, l'appel lève une AbortError (le délai du site). */
+  async function brut(chemin, init, delai) {
+    const i = Object.assign({ method: 'GET' }, init || {});
+    const appel = envoyerDansLOrdre(async () => {
+      if (journal) { let c = {}; try { c = JSON.parse(i.body || '{}'); } catch (e) {} journal.push({ fichier: String(chemin).split('?')[0], corps: c }); }
+      return [url(String(chemin).replace(/^\//, '')), Object.assign({ credentials: 'include' }, i)];
+    }, transport);
+    let res;
+    if (delai) {
+      let t; const lim = new Promise((_, rej) => { t = setTimeout(() => { const e = new Error('The user aborted a request.'); e.name = 'AbortError'; rej(e); }, delai); if (t.unref) t.unref(); });
+      try { res = await Promise.race([appel, lim]); } finally { clearTimeout(t); }
+    } else res = await appel;
+    const texte = await res.text();
+    return { ok: res.ok, status: res.status, texte };
+  }
+
+  return { turso, post, get, brut };
 }
 
 module.exports = { creer };
