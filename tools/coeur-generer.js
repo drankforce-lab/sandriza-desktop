@@ -28,6 +28,8 @@ function generer(nom, site) {
       + '\nreturn Object.assign({}, env.turso, { setLocalOnly, ' + desc.turso.join(', ') + ' });\n})();\n';
   } else src += 'const TursoDB = env.turso;\n';
   src += 'const DB = env.db;\n';
+  // Les définitions GLOBALES de data.js (hors de ses modules, ex. _logEchec) que les cœurs emploient sans les déclarer.
+  (desc.globaux || []).forEach((g) => { src += require('./extraire-def')(lire('data.js'), g, 'data.js', '') + '\n'; n++; });
   desc.modules.forEach((m) => {
     const T = lire(m.fichier);
     const ouv = [m.ouverture, 'const ' + m.global + ' = (() => {', 'window.' + m.global + ' = (() => {', 'window.' + m.global + ' = (function () {'].find((o) => o && T.indexOf(o) >= 0);

@@ -1,9 +1,48 @@
 'use strict';
-/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/reco.js) depuis recommendations.js — NE PAS MODIFIER À LA MAIN. */
+/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/reco.js) depuis recommendations.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, Staff, Date, Math, console } = env;
-const TursoDB = env.turso;
+const TursoDB = (() => {
+const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const isLockedError = (e) => String((e && e.message) || e).indexOf('record_locked') >= 0;
+const setConfig = (key, value) => _reliableCall('set_config', { key, value }, 'configuration : ' + key);
+const configListRemove = async (key, id, extra) => {
+    try { await _reliableCall('config_list_remove', Object.assign({ key, id }, extra || {}), 'liste : ' + key); _lastListError = ''; _lastListErrorData = null; return true; }
+    catch (e) { _lastListError = String((e && e.message) || e || 'inconnu').slice(0, 200); _lastListErrorData = (e && e.data) || null; return false; }
+  };
+let _lastListError = '', _lastListErrorData = null;
+const lastListError = () => _lastListError;
+const configListUpsert = async (key, item, position) => {
+    try { await _reliableCall('config_list_upsert', { key, item, position: position || 'append' }, 'liste : ' + key); _lastListError = ''; return true; }
+    catch (e) { _lastListError = (refusLisible(e) || String((e && e.message) || e || 'inconnu')).slice(0, 300); return false; }
+  };
+const configMapUpsert = async (key, entry, value) => {
+    try { await _reliableCall('config_map_upsert', { key, entry, value: value === undefined ? null : value }, 'dictionnaire : ' + key); return true; }
+    catch { return false; }
+  };
+const configSetAdd = async (key, value, remove) => {
+    try { await _reliableCall('config_set_add', { key, value, remove: !!remove }, 'ensemble : ' + key); return true; }
+    catch { return false; }
+  };
+const _notifyLocked = (table, e) => {
+    let who = '';
+    try { who = (JSON.parse(String(e.detail || '{}')).staffName) || ''; } catch {}
+    const quoi = { orders: 'Cette commande', refunds: 'Ce remboursement', users: 'Cette fiche client',
+                   products: 'Ce produit', invoices: 'Cette facture', store_credits: 'Ce crédit' }[table] || 'Cet enregistrement';
+    try {
+      Toast.show('🔒 ' + quoi + ' est pris par un collègue — votre modification n\'a PAS été appliquée. '
+        + 'Réessayez dans un moment.', 'warning', 11000);
+    } catch {}
+  };
+const remove = (table, id) =>
+    _reliableCall('remove', { table, id }, 'table ' + table)
+      .catch(e => { if (isLockedError(e)) _notifyLocked(table, e); throw e; });
+return Object.assign({}, env.turso, { setLocalOnly, configSetAdd, setConfig, configListUpsert, configListRemove, configMapUpsert, lastListError });
+})();
 const DB = env.db;
+const _logEchec = (quoi) => (e) => {
+  try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
+};
 const Recommendations = (() => {
 const RULES_KEY   = 'elg_rec_rules';
 const MANUAL_KEY  = 'elg_rec_manual';
