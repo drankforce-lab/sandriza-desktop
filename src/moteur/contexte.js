@@ -170,6 +170,8 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     imprimerDoc: async (genre, id) => (await enPage('if(typeof Admin==="undefined")return {ok:false};var m=function(){try{return (Admin._dernierEchecImpression&&Admin._dernierEchecImpression())||""}catch(e){return ""}};var ok=' + (genre === 'prelevement'
       ? 'await Admin.printPickingSlip(' + JSON.stringify(id) + ',true,true)' : 'await Admin.printPackingSlip(' + JSON.stringify(id) + ')') + ';return ok===false?{ok:false,motif:m()}:{ok:true}')),
     etiquetteMaison: async (id, t) => { await enPage('if(typeof Admin!=="undefined"&&Admin.printLabel)await Admin.printLabel(' + JSON.stringify(id) + ',' + JSON.stringify(t) + ');return true'); },
+    // admin.js _sendStoreCreditEmail (non exporté) : copié tel quel par tools/admin-routines-generer.js, exécuté dans la page
+    courrielCredit: (credit, to, nom, ref) => { enPage('return await (' + require('./admin-routines').COURRIEL_CREDIT + ')(' + [credit, to, nom, ref].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'); },
     voeuFal: async () => (await enPage('var v=String(window._falVoeu||"");window._falVoeu="";return v')) || '',
     // preload ouvrirExplorateur : l'explorateur dans sa propre fenêtre
     ouvrirExplorateur: async () => (await enPage('var d=window.sandrizaDesktop;if(!d||!d.ouvrirExplorateur)return "absent";try{var r=await d.ouvrirExplorateur();return r===false?"echec":"ok"}catch(e){return "echec"}')) || 'echec',

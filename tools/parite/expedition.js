@@ -80,6 +80,10 @@ module.exports = [
   S('expedition:contexte', 'lecture par les commandes', [], { droits: ['orders'] }),
   S('expedition:contexte', 'complet (prêts, cotables, dernier choisi)', []),
   S('expedition:contexte', 'rien de configuré', [], { base: {} }),
+  // (témoins) Postes Canada sans code postal d'origine : pas prêt ; un transporteur cotable par son SEUL jeu de production
+  S('expedition:contexte', 'prêt exige l’origine ; cotable par le jeu de production', [], { base: Object.assign({}, BASE, { elg_carriers_cfg: {
+    'postes-canada': Object.assign({}, CFG['postes-canada'], { originPostal: '' }),
+    purolator: { enabled: true, mode: 'sandbox', jeuxEtat: { production: { complet: true }, sandbox: { complet: false } } } } }) }),
   S('commande:contexte', 'sans droit', [], { droits: ['shipping'] }),
   S('commande:contexte', 'préparer sans expédier', [], { droits: ['orders', 'orders:edit'] }),
   S('commande:contexte', 'complet', []),
@@ -117,6 +121,8 @@ module.exports = [
   S('ramassages:preparer', 'un vendredi : lundi par défaut', [], { horloge: H_VEN }),
   S('ramassages:preparer', 'un samedi', [], { horloge: H_SAM }),
   S('ramassages:preparer', 'Postes Canada non configuré', [], { horloge: H_VEN, base: Object.assign({}, BASE, { elg_carriers_cfg: {} }) }),
+  S('ramassages:preparer', 'un colis déjà demandé : écarté', [], { horloge: H_VEN, base: Object.assign({}, BASE, { elg_orders: COMMANDES.concat([
+    { id: 'o8', orderNumber: 'ELG-1008', status: 'shipped', trackingNumber: 'CP8', pickupRequestedAt: '2026-11-26T10:00:00Z', shipping: {}, items: [] }]) }) }),
 
   // ══ LOT 2a — expédier ══
   S('expedition:confirmer', 'sans droit', ['o1', { carrier: 'fedex', tracking: 'FX9' }], { droits: ['shipping'] }),

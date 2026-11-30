@@ -164,6 +164,7 @@ async function cotéNatif(s) {
       courrielExpedition: () => {},
       rafraichirSections: () => {},
       planificationWeb: () => {},
+      courrielCredit: () => {},
       // l'impression d'expédition : les MÊMES effets et verdicts que les doublures de la page (ci-dessous)
       pdfEnImages: async (b64, ppp) => { effets.push(['pdfImages', String(b64).length, ppp]); const P = s.pages || [{ widthIn: 4, heightIn: 6 }]; return P.map((p) => ({ b64: 'QQ==', widthIn: p.widthIn, heightIn: p.heightIn, est4x6: p.widthIn === 4 && p.heightIn === 6 })); },
       imprimerEtiquette: async (id, b64) => { effets.push(['impEtiquette', id, !!b64]); return s.impression || { ok: true, etat: 'ok', imprimante: 'Zebra' }; },
