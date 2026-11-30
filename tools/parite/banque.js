@@ -31,6 +31,8 @@ const DEP = [{ id: 'exp1', date: '2026-10-10', amount: 100, tps: 5, tvq: 9.98, c
 const BASE = { elg_bankrec_2026: [OCT, SEPT, EQUI], elg_bankrec_2019: [{ id: 'rec_vieux', year: 2019, bankEntries: [], squarePayouts: [] }],
   elg_sq_pmts_2026: SQ, elg_expenses: DEP };
 const S = (op, nom, args, extra) => Object.assign({ nom, op, args, session: SESSION, staff: SUPER, base: BASE, serveur: OK, horloge: Date.UTC(2026, 10, 30, 12), graine: 11, effets: true }, extra || {});
+// « Pas super » : la fiche du personnel doit EXISTER (staff.js isSuper lit getStaffById ; sans fiche, il répond « super »)
+const NON_SUPER = { staff: ADMIN, base: Object.assign({}, BASE, { elg_staff_users: [Object.assign({ active: true }, ADMIN)] }) };
 const sans = (k) => { const b = Object.assign({}, BASE); delete b[k]; return b; };
 
 module.exports = [
@@ -39,12 +41,12 @@ module.exports = [
   S('banque:donnees', 'la liste de l’année (purge de 2019)', [{}]),
   S('banque:donnees', 'une conciliation : l’aperçu du cache Square', [{ annee: '2026', id: 'rec_oct' }]),
   S('banque:donnees', 'introuvable', [{ annee: 2026, id: 'zz' }]),
-  S('banque:donnees', 'année hors de la fenêtre (2015), sans être super', [{ annee: 2015 }], { staff: ADMIN }),
+  S('banque:donnees', 'année hors de la fenêtre (2015), sans être super', [{ annee: 2015 }], NON_SUPER),
   S('banque:donnees', 'cache Square ancien (tableau brut)', [{ annee: 2026, id: 'rec_eq' }], { base: Object.assign({}, BASE, { elg_sq_pmts_2026: SQ.data.slice(0, 1) }) }),
   // ── créer, supprimer ──
   S('banque:creer', 'avec un libellé', [2026, ' Novembre ']),
   S('banque:creer', 'libellé vide : la date du jour', ['2026', '']),
-  S('banque:creer', 'sans être super-administrateur', [2026, 'x'], { staff: ADMIN }),
+  S('banque:creer', 'sans être super-administrateur', [2026, 'x'], NON_SUPER),
   S('banque:creer', 'refus 423 : la dernière version prise', [2026, 'x'], { serveur: [T('set_config', { error: 'verrouillee' }, 423)] }),
   S('banque:creer', 'refus 409 : la version courante', [2026, 'x'], { serveur: [T('set_config', { error: 'config_stale', current: [EQUI] }, 409)] }),
   S('banque:creer', 'refus du serveur (500)', [2026, 'x'], { serveur: [T('set_config', { error: 'panne' }, 500)] }),
@@ -55,7 +57,7 @@ module.exports = [
   S('banque:entree', 'modification (l’appariement reste)', [2026, 'rec_oct', 'be_1', { date: '2026-10-30', amount: 'abc' }]),
   S('banque:entree', 'sur une conciliation verrouillée', [2026, 'rec_sep', '', { amount: 1 }]),
   S('banque:entree', 'conciliation introuvable', [2026, 'zz', '', { amount: 1 }]),
-  S('banque:entree', 'sans être super', [2026, 'rec_oct', '', { amount: 1 }], { staff: ADMIN }),
+  S('banque:entree', 'sans être super', [2026, 'rec_oct', '', { amount: 1 }], NON_SUPER),
   S('banque:entree-jeter', 'appariée : le dépôt est libéré', [2026, 'rec_oct', 'be_1']),
   S('banque:entree-jeter', 'verrouillée', [2026, 'rec_sep', 'be_9']),
   // ── les dépôts ──
@@ -84,5 +86,5 @@ module.exports = [
   // ── le document rendu en texte (les autres sont composés par la page) ──
   S('banque:document', 'CSV en texte', [2026, 'rec_oct', 'csvtexte']),
   S('banque:document', 'CSV : introuvable', [2026, 'zz', 'csvtexte']),
-  S('banque:document', 'sans être super', [2026, 'rec_oct', 'csvtexte'], { staff: ADMIN }),
+  S('banque:document', 'sans être super', [2026, 'rec_oct', 'csvtexte'], NON_SUPER),
 ];
