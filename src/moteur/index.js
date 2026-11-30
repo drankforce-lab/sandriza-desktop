@@ -109,5 +109,6 @@ enregistrer(require('./domaines/journal'));
 enregistrer(require('./domaines/securite'));
 enregistrer(require('./domaines/employes'));
 enregistrer(require('./domaines/profil'));
+enregistrer(require('./domaines/gestion'));
 
 module.exports = { enregistrer, retour, essai, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };

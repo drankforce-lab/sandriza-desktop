@@ -50,14 +50,18 @@ function generer(nom, site) {
   // Un « Promo.getCoupons() » vers un nom que le module généré n'exporte pas lèverait à l'usage (ou se tairait derrière
   // un typeof) : on refuse ici, au lieu de le découvrir au banc.
   const manque = [];
+  // Le CODE seulement : un « onclick="Expenses._receiptFullscreen()" » dans le HTML d'un gabarit n'est pas un appel du
+  // moteur (chaînes simples et doubles retirées ; dans un gabarit `…`, seules les ${…} restent).
+  const codeSeul = src.replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, '""')
+    .replace(/`(?:[^`\\$]|\\.|\$(?!\{))*`/g, '``');
   desc.modules.forEach((m) => {
     const re = new RegExp('\\b' + m.global + '\\.([A-Za-z_$][\\w$]*)', 'g');
     let x;
-    while ((x = re.exec(src))) if (!m.coeurs.includes(x[1]) && !manque.includes(m.global + '.' + x[1])) manque.push(m.global + '.' + x[1]);
+    while ((x = re.exec(codeSeul))) if (!m.coeurs.includes(x[1]) && !manque.includes(m.global + '.' + x[1])) manque.push(m.global + '.' + x[1]);
   });
   // De même pour TursoDB : un nom ni copié de data.js, ni fourni par l'environnement commun (site-env), ni déclaré
   // fourni par le domaine (`tursoFournis`).
-  const tFournis = ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', 'uploadObjectIfDataUrl', 'deleteObject', 'verdictConfig', '_lsSetOrig', 'sessionToken'].concat(desc.turso || [], desc.tursoFournis || []);
+  const tFournis = ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', 'uploadObjectIfDataUrl', 'deleteObject', 'verdictConfig', '_lsSetOrig', 'sessionToken', 'uploadObject'].concat(desc.turso || [], desc.tursoFournis || []);
   const reT = /(?:^|[^\w$.])TursoDB\.([A-Za-z_$][\w$]*)/g;
   let y;
   while ((y = reT.exec(src))) if (!tFournis.includes(y[1]) && !manque.includes('TursoDB.' + y[1])) manque.push('TursoDB.' + y[1]);

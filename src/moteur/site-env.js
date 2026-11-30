@@ -30,6 +30,7 @@ function construire(st, plus) {
     // data.js _lsSetOrig : écrire au poste SANS renvoi au serveur (après un verdict du serveur), seulement si la valeur change
     _lsSetOrig: (k, v) => { if (C().magasin.get(k) !== String(v)) C().magasin.set(k, String(v)); },
     // data.js uploadObjectIfDataUrl / deleteObject : le stockage d'objets du moteur (chargé à l'usage)
+    uploadObject: (dataUrl, dossier) => require('./produits-ecriture').deposer(C(), dataUrl, dossier),
     uploadObjectIfDataUrl: (v, dossier) => require('./produits-ecriture').deposerSiDonnee(C(), v, dossier),
     deleteObject: (u, groupe) => require('./produits-ecriture').effacerObjet(C(), u, groupe),
   };
