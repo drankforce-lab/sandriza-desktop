@@ -464,4 +464,26 @@ module.exports = {
     }
     return { ok: true, total: liste.length, faites, nonLiees, incertaines, echecs };
   },
+
+  /* photos.js _photoApercuCoeur : l'APERÇU (non facturé comme un traitement) d'un retrait de mannequin ou d'une mise en
+     scène, sur l'image courante ; la photo d'intérieur accompagne le retrait. Rien n'est rangé. */
+  'photos:apercu': async (ctx, id, quoi, options) => {
+    const g0 = await garde(ctx); if (g0) return g0;
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const g = String(quoi || '');
+    if (g !== 'fantome' && g !== 'humain') return { ok: false, motif: 'apercu_non_applicable' };
+    const it = PH.lire(ctx.magasin).items.find((x) => x.id === String(id || ''));
+    if (!it) return { ok: false, motif: 'introuvable' };
+    try {
+      const source = await PH.donneeLocale(ctx, it.result || it.transparent || it.src);
+      const m = PH.metaPhoto(it);
+      const meta = { photo: m.photo, photoCode: m.code, photoNom: m.nom };
+      const extra = (g === 'fantome')
+        ? Object.assign({ interieur: it.interieur ? await PH.donneeLocale(ctx, it.interieur) : '' }, meta)
+        : Object.assign({ options: options || {} }, meta);
+      const img = await PH.photoroom(ctx, g, source, Object.assign({ apercu: true }, extra), null);
+      if (!img) return { ok: false, motif: 'non_configure', code: it.code, nom: it.name || '' };
+      return { ok: true, image: img, code: it.code, nom: it.name || '' };
+    } catch (e) { return { ok: false, motif: 'apercu', detail: String((e && e.message) || e), code: it.code, nom: it.name || '' }; }
+  },
 };

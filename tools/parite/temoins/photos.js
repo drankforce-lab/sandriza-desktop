@@ -76,8 +76,8 @@ module.exports = [
   // photos:pivoter
   { ops: 'photos:pivoter', nom: 'pivot : variantes gardées', fichier: D, de: 'perdus.forEach((c) => { it[c] = null; });', a: '' },
   { ops: 'photos:pivoter', nom: 'pivot : toujours un quart de tour', fichier: D, de: 'it.src = await ctx.images.pivoter(source, parseInt(degres, 10) || 90);', a: 'it.src = await ctx.images.pivoter(source, 90);' },
-  { ops: 'photos:pivoter', nom: 'pivot : ménage malgré un dépôt raté', fichier: P, de: "if (['transparent', 'result'].some((c) => String(it[c] || '').indexOf('data:') === 0)) return 0;", a: '' },
-  { ops: 'photos:pivoter', nom: 'pivot : le précédent effacé', fichier: P, de: '.filter(estAdresse).concat(precedentAdresses(it));', a: '.filter(estAdresse);' },
+  { ops: 'photos:ranger', nom: 'ménage malgré une image en mémoire', fichier: P, de: "if (['transparent', 'result'].some((c) => String(it[c] || '').indexOf('data:') === 0)) return 0;", a: '' },
+  { ops: 'photos:annuler', nom: 'le précédent effacé au ménage', fichier: P, de: '.filter(estAdresse).concat(precedentAdresses(it));', a: '.filter(estAdresse);' },
   { ops: 'photos:pivoter', nom: 'pivot : rien d’effacé', fichier: D, de: '    PH.menage(ctx, it, avantPivot);\n', a: '' },
   // photos:ranger
   { ops: 'photos:ranger', nom: 'ranger : la portée cède au sans mannequin', fichier: P, de: "if (it.humain) { it.result = it.humain;", a: "if (it.humain && !it.fantome) { it.result = it.humain;" },
@@ -99,4 +99,12 @@ module.exports = [
   { ops: 'photos:appliquer', nom: 'appliquer : adresse retirée à la main crue', fichier: D, de: "if (ancienne && citees.indexOf(ancienne) < 0) ancienne = '';", a: '' },
   { ops: 'photos:appliquer', nom: 'appliquer : sans le droit vitrine', fichier: D, de: "if (!(await ctx.droit('photos')) || !(await vitrine(ctx))) return non('droit');\n    return appliquerUn", a: "return appliquerUn" },
   { ops: 'photos:appliquerLot', nom: 'appliquerLot : incertaines comptées en échec', fichier: D, de: "if (r.motif === 'lien_incertain') { incertaines++; continue; }", a: '' },
+  // photos:apercu
+  { ops: 'photos:apercu', nom: 'aperçu : facturé comme un traitement', fichier: D, de: "await PH.photoroom(ctx, g, source, Object.assign({ apercu: true }, extra), null);", a: 'await PH.photoroom(ctx, g, source, extra, null);' },
+  { ops: 'photos:apercu', nom: 'aperçu : sans la photo d’intérieur', fichier: D, de: "Object.assign({ interieur: it.interieur ? await PH.donneeLocale(ctx, it.interieur) : '' }, meta)", a: 'Object.assign({}, meta)' },
+  { ops: 'photos:apercu', nom: 'aperçu : options perdues', fichier: D, de: 'Object.assign({ options: options || {} }, meta);', a: 'Object.assign({}, meta);' },
+  { ops: 'photos:apercu', nom: 'aperçu : The New Black jamais suivi', fichier: P, de: '  j = await suivreTnb(ctx, j, prog);\n', a: '' },
+  { ops: 'photos:apercu', nom: 'aperçu : échec TNB pris pour une réussite', fichier: P, de: "if (e.etat === 'failed' || (e.ok === false && e.motif)) return", a: 'if (false) return' },
+  { ops: 'photos:apercu', nom: 'aperçu : non configuré dit comme une erreur', fichier: P, de: "    if (j.motif === 'non_configure') return null;\n", a: '' },
+  { ops: 'photos:apercu', nom: 'aperçu : empreinte non transmise', fichier: P, de: "photo: (it && (it.empreinte || it.id)) || ''", a: "photo: (it && it.id) || ''" },
 ];

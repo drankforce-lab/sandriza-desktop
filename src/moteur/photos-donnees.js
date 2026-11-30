@@ -303,5 +303,42 @@ function remplacerUrlProduit(p, ancienne, neuve) {
   return { patch, n };
 }
 
-module.exports = { etatCourant, etatRangeable, urlsProduit, remplacerUrlProduit, instantane, menage, replier, appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
+/* imagetools.js suivreTnb : une génération The New Black encore en cours se suit (toutes les 4 s, 60 fois au plus) ;
+   un hoquet réseau ne l'arrête pas ; au délai, elle reste payée — on le DIT, sans relancer. */
+async function suivreTnb(ctx, j, prog) {
+  if (!j || j.motif !== 'tnb_en_cours' || !j.id) return j;
+  if (prog) prog('The New Black travaille encore… le suivi continue (ne relancez pas).');
+  for (let i = 0; i < 60; i++) {
+    await new Promise((r) => setTimeout(r, 4000));
+    let e = null;
+    try { const r = await ctx.post('tnb-proxy.php', { action: 'etat', id: j.id }); e = r.illisible ? null : r.json; } catch (x) { e = null; }
+    if (!e) continue;
+    if (e.etat === 'failed' || (e.ok === false && e.motif)) return { ok: false, motif: e.motif || 'tnb_echec', error: e.error || "The New Black n'a pas pu générer l'image." };
+    if (e.ok && e.image) return { ok: true, image: e.image, largeur: e.largeur || 0, hauteur: e.hauteur || 0, ignores: '', essai: false, appels: 1, voie: 'tnb', decorErreur: '', upNote: '' };
+  }
+  return { ok: false, motif: 'tnb_delai', error: 'The New Black tarde toujours (génération ' + j.id + ') : elle reste payée ; retrouvez-la plus tard, sans relancer.' };
+}
+/* imagetools.js _photoroom : un geste confié au relais (photoroom-proxy.php) — l'image, ou null si le relais n'est pas
+   configuré ; un refus LÈVE avec son motif (et le budget) : un lot arrêté par le plafond ne se compte pas en échecs. */
+async function photoroom(ctx, geste, base64, extra, prog) {
+  if (prog) prog(geste === 'humain' ? 'Mise en scène (The New Black)…' : (geste === 'plat' ? 'Produit à plat (The New Black)…' : 'Retrait du mannequin (The New Black)…'));
+  let j = null;
+  try { const r = await ctx.post('photoroom-proxy.php', Object.assign({ image: base64, geste }, extra || {})); j = r.illisible ? null : r.json; } catch (e) { j = null; }
+  if (!j) return null;
+  j = await suivreTnb(ctx, j, prog);
+  if (!j.ok) {
+    if (j.motif === 'non_configure') return null;
+    const err = new Error(j.error || 'Photoroom a refusé la demande.');
+    if (j.motif) err.motif = j.motif;
+    if (j.budget) err.budget = j.budget;
+    throw err;
+  }
+  if (j.ignores && prog) prog('Photoroom a ignoré : ' + j.ignores);
+  if (j.essai && prog) prog('⚠ Clé d’essai : l’image porte un filigrane Photoroom.');
+  return j.image || null;
+}
+// photos.js _metaPhoto : ce que le relais note de la photo (son empreinte, son code, son nom).
+const metaPhoto = (it) => ({ photo: (it && (it.empreinte || it.id)) || '', code: (it && it.code) || '', nom: (it && it.name) || '' });
+
+module.exports = { suivreTnb, photoroom, metaPhoto, etatCourant, etatRangeable, urlsProduit, remplacerUrlProduit, instantane, menage, replier, appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
   lier, effacerObjets, oter, retirer, genVerrous };
