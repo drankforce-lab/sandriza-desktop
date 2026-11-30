@@ -1014,5 +1014,5 @@ const employesPointer = async () => {
   };
 return { employesDonnees, employesPaie, employesPaieCsv, employesPeriode, employesFiche, employesAjouter, employesRetirer, employesReglages, employesQuart, employesQuartSupprimer, employesCopierSemaine, employesPointage, employesPointageSupprimer, employesTaux, employesConge, employesCongeSupprimer, employesApprouver, employesRouvrir, employesPublier, employesDemander, employesDemandeAnnuler, employesMesDemandes, employesDemandeTraiter, employesPolitiques, employesPolitiqueEcrire, employesPolitiqueRetirer, employesDossier, employesDossierEcrire, employesDossierReveler, employesDocs, employesDocTeleverser, employesDocOuvrir, employesDocJournal, employesDocRetirer, employesFeuillets, employesMonEtat, employesPointer };
 })();
-return { Staff, Employes, Pont, TursoDB };
+return { Staff, Employes, Pont, TursoDB, __droits: ["staff:edit"] };
 };

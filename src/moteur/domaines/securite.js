@@ -15,6 +15,13 @@ const inst = (ctx) => E.instance(ctx, 'securite', DROITS, (env) => require('../s
     _session: () => true, _droit: (p) => env.Staff.can(p), _non: (motif) => ({ ok: false, motif }),
     // staff.js _fetchIP : l'adresse IP du poste, demandée par la page (le même service, le même poste)
     _fetchIP: async () => { const c = C(); let r = null; try { r = c.effets && c.effets.ipPoste ? await c.effets.ipPoste() : null; } catch (e) { r = null; } return r || { ip: '—', country: '—', cc: '', city: '—' }; },
+    // admin.js (dans la page) : l'écran du site qui se redessine ; la vérification d'inactivité des CLIENTS (courriels)
+    // qr.js (copié tel quel au moteur) : le code QR de l'enrôlement à la double authentification
+    QR: require('../qr'),
+    Admin: {
+      renderSection: (sec) => { const c = C(); if (c.effets && c.effets.rafraichirSections) c.effets.rafraichirSections([sec]); },
+      checkCustomerInactivity: async () => { const c = C(); if (!c.effets || !c.effets.appelPage) throw new Error('indisponible'); return c.effets.appelPage('Admin', 'checkCustomerInactivity', []); },
+    },
     // le navigateur de la PAGE (le journal d'audit le nomme)
     navigator: { get userAgent() { return String(C().etat.__lieuPage && C().etat.__lieuPage.ua || ''); } },
     // fetch de la page : une adresse du site par son serveur (adm-invite.php) ; une adresse absolue telle quelle

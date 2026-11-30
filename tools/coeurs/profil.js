@@ -6,6 +6,8 @@
 module.exports = {
   env: ['localStorage', 'sessionStorage', 'Toast', 'window', 'fetch', 'navigator', 'Date', 'Math', 'Intl', 'console'],
   turso: ['setConfig', 'configListUpsert', 'configListRemove', 'lastListError', 'staffUpsert', 'staffPwCheck', 'staffMfa'],
+  // Admin.renderSection : l'écran du site redessiné — un geste de la page, sans objet au moteur
+  gardesVoulues: ['Admin'],
   globaux: ['_logEchec'],
   modules: [
     { fichier: 'staff.js', global: 'Staff', coeurs: ['_profilDonnees', '_profilMotDePasseCoeur', '_profilQuestionsCoeur', '_profilNomCoeur',

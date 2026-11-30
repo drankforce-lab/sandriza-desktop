@@ -273,5 +273,5 @@ const grandesOccasionsAnnoncer = async (id) => {
   };
 return { occasionsDonnees, occasionsEcrire, grandesOccasionsDonnees, grandesOccasionsChercher, grandesOccasionsEcrire, grandesOccasionsRapport, grandesOccasionsAnnoncer };
 })();
-return { Promo, Pont, TursoDB };
+return { Promo, Pont, TursoDB, __droits: ["config-appearance:edit","newsletter","promotions","promotions:edit"] };
 };

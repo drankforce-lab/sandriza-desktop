@@ -1,7 +1,7 @@
 'use strict';
-/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/securite.js) depuis staff.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
+/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/securite.js) depuis staff.js, employes.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
-const { localStorage, sessionStorage, Toast, window, fetch, navigator, Date, Math, Intl, console } = env;
+const { localStorage, sessionStorage, Toast, window, fetch, navigator, Admin, QR, Date, Math, Intl, console } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
@@ -1425,7 +1425,50 @@ const _dlLink = async (staffId) => {
       return (j && j.ok && j.url) ? j.url : null; // la langue est ajoutée par le bouton (&lang=fr ou &lang=en, selon la moitié du courriel)
     } catch { return null; }
   };
-return { secDonnees, secPwPolicyEcrireCoeur, secInactiviteEcrireCoeur, secGeoEcrireCoeur, secVerifInactiviteStaffCoeur, secVerifInactiviteClientCoeur, secFormDonnees, secCompteEcrireCoeur, secSupprimerCoeur, secCompteActifCoeur, secInvitationCoeur, secMfaEtatCoeur, secMfaInitCoeur, secMfaExemptCoeur, secMfaDisableCoeur, secMfaConfirmCoeur, secMfaReinitCoeur, secMfaClesRetirerCoeur, secMfaCleReproposerCoeur, secMfaSessionsCoeur, gardienEtatCoeur, gardienDeverrouillerCoeur, gardienReglerCoeur, gardienPaniqueCoeur, gardienRestaurerCoeur };
+return { secDonnees, secPwPolicyEcrireCoeur, secInactiviteEcrireCoeur, secGeoEcrireCoeur, secVerifInactiviteStaffCoeur, secVerifInactiviteClientCoeur, secFormDonnees, secCompteEcrireCoeur, secSupprimerCoeur, secCompteActifCoeur, secInvitationCoeur, secMfaEtatCoeur, secMfaInitCoeur, secMfaExemptCoeur, secMfaDisableCoeur, secMfaConfirmCoeur, secMfaReinitCoeur, secMfaClesRetirerCoeur, secMfaCleReproposerCoeur, secMfaSessionsCoeur, gardienEtatCoeur, gardienDeverrouillerCoeur, gardienReglerCoeur, gardienPaniqueCoeur, gardienRestaurerCoeur, can, getStaffUsers, ROLES };
+})();
+const Employes = (() => {
+const L = { fiches: 'emp_fiches', horaires: 'emp_horaires', pointages: 'emp_pointages' };
+const LS = { fiches: 'elg_emp_fiches', horaires: 'elg_emp_horaires', pointages: 'elg_emp_pointages' };
+const _gere = () => (typeof Staff === 'undefined' || !Staff.can) ? true : !!Staff.can('staff:edit');
+const _arr = (k) => { try { const v = JSON.parse(localStorage.getItem(LS[k]) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const _local = (k, arr) => {
+    try { if (typeof TursoDB !== 'undefined' && TursoDB.setLocalOnly) TursoDB.setLocalOnly(LS[k], arr); else localStorage.setItem(LS[k], JSON.stringify(arr)); }
+    catch (e) { try { localStorage.setItem(LS[k], JSON.stringify(arr)); } catch (e2) {} }
+  };
+const _pousser = async (k, e) => {
+    if (typeof TursoDB === 'undefined' || !TursoDB.configListUpsert) return true;
+    try { return !!(await TursoDB.configListUpsert(L[k], e)); } catch (x) { return false; }
+  };
+const _poser = async (k, e) => {
+    const l = _arr(k); const i = l.findIndex((x) => x && x.id === e.id);
+    const avant = i >= 0 ? l[i] : null;
+    if (i >= 0) l[i] = e; else l.push(e);
+    _local(k, l);
+    if (await _pousser(k, e)) return true;
+    // Refus du nuage : on remet l'état d'avant, pour que l'écran ne mente pas.
+    const l2 = _arr(k); const j = l2.findIndex((x) => x && x.id === e.id);
+    if (avant) { if (j >= 0) l2[j] = avant; } else if (j >= 0) l2.splice(j, 1);
+    _local(k, l2);
+    return false;
+  };
+const _refus = () => ({ ok: false, motif: 'nuage', detail: (typeof TursoDB !== 'undefined' && TursoDB.lastListError) ? TursoDB.lastListError() : '' });
+const _tousComptes = () => {
+    let l = [];
+    try { l = (typeof Staff !== 'undefined' && Staff.getStaffUsers) ? Staff.getStaffUsers() : []; } catch (e) { l = []; }
+    return l.filter((s) => s && s.id).map((s) => ({ id: s.id, nom: ((s.firstName || '') + ' ' + (s.lastName || '')).trim() || s.username || s.email || s.id,
+      role: (typeof Staff !== 'undefined' && Staff.ROLES && Staff.ROLES[s.role] && Staff.ROLES[s.role].label) || s.role || '', actif: s.active !== false }));
+  };
+const _fiche = (id) => _arr('fiches').find((f) => f && f.id === id) || null;
+const employeAjouter = async (id, nouveau) => {
+    if (!_gere()) return { ok: false, motif: 'droit' };
+    id = String(id || '');
+    if (!id || /^(_|per_|pub_)/.test(id)) return { ok: false, motif: 'introuvable' };
+    if (!nouveau && !_tousComptes().some((p) => p.id === id)) return { ok: false, motif: 'introuvable' };
+    const e = Object.assign({ id, taux: 0, commission: 0, inclus: true }, _fiche(id) || {}, { employe: true, maj: new Date().toISOString() });
+    return (await _poser('fiches', e)) ? { ok: true, id } : _refus();
+  };
+return { employeAjouter };
 })();
 const Pont = (() => {
 const _session = env._session;
@@ -1519,5 +1562,5 @@ const securiteCompteInvitation = async (id) => {
   };
 return { securiteDonnees, securitePwPolicyEcrire, securiteInactiviteEcrire, securiteGeoEcrire, securiteVerifStaff, securiteVerifClient, securiteForm, securiteCompteEcrire, securiteCompteSupprimer, securiteCompteActif, securiteCompteInvitation, securiteMfaEtat, securiteMfaInit, securiteMfaConfirmer, securiteMfaExempter, securiteMfaDesactiver, securiteMfaReinit, securiteMfaClesRetirer, securiteMfaCleReproposer, securiteMfaSessions, gardienEtat, gardienDeverrouiller, gardienRegler, gardienPanique, gardienRestaurer };
 })();
-return { Staff, Pont, TursoDB };
+return { Staff, Employes, Pont, TursoDB, __droits: ["staff","staff:edit","staff:view"] };
 };

@@ -1,5 +1,5 @@
 'use strict';
-/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/gestion.js) depuis expenses.js, vehicules.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
+/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/gestion.js) depuis expenses.js, vehicules.js, rappels.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, Date, Math, Intl, console } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
@@ -1918,6 +1918,124 @@ const changementEcrireCoeur = async (saisie) => {
   };
 return { CATALOGUE_BASE, RAISONS, TYPES, TYPE_MAP, bilanCoeur, catalogueMajCoeur, changementEcrireCoeur, classeDpa, cloturerAnneesCoeur, deplacementEcrireCoeur, deplacementSupprimerCoeur, dernierOdometre, dpaCoeur, dpaDemandeeEcrireCoeur, enService, getCatalogue, getChangements, getDeplacements, getVehicules, odometreAnnee, odometreEcrireCoeur, partDepense, relevesOdometre, tableauxBC, vehiculeEcrireCoeur, vehiculeSupprimerCoeur };
 })();
+const Rappels = (() => {
+const LS = 'elg_rappels';
+const CFG = 'rappels';
+const _lire = () => { try { const v = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const _auj = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const NOW = () => new Date().toISOString();
+const _uid = () => 'rap_' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+const _droit = (geste) => (typeof Staff === 'undefined' || !Staff.can) ? true : !!Staff.can('rappels:' + geste) || !!Staff.can('expenses:' + geste);
+const _fin = (a, m) => new Date(Date.UTC(a, m + 1, 0)).getUTCDate();
+const _fmt = (a, m, j) => a + '-' + String(m + 1).padStart(2, '0') + '-' + String(j).padStart(2, '0');
+const _ajouterMois = (iso, n, jour) => {
+    const [a, m] = iso.split('-').map(Number);
+    let mm = (m - 1) + n, aa = a + Math.floor(mm / 12);
+    mm = ((mm % 12) + 12) % 12;
+    return _fmt(aa, mm, Math.min(jour || +iso.slice(8, 10), _fin(aa, mm)));
+  };
+const _ajouterJours = (iso, n) => {
+    const d = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10) + n));
+    return _fmt(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  };
+const suivante = (iso, frequence, jour) => {
+    switch (frequence) {
+      case 'quotidien':    return _ajouterJours(iso, 1);
+      case 'hebdomadaire': return _ajouterJours(iso, 7);
+      case 'mensuel':      return _ajouterMois(iso, 1, jour);
+      case 'trimestriel':  return _ajouterMois(iso, 3, jour);
+      case 'annuel':       return _ajouterMois(iso, 12, jour);
+      default:             return '';
+    }
+  };
+const getRappels = () => _lire();
+const etat = (r, auj) => {
+    const A = auj || _auj();
+    if (!r.actif) return 'termine';
+    if (!r.prochaine) return 'termine';
+    if (r.prochaine < A) return 'retard';
+    if (r.prochaine === A) return 'aujourdhui';
+    if (r.prochaine <= _ajouterJours(A, 7)) return 'bientot';
+    return 'avenir';
+  };
+const dus = (auj) => getRappels().filter((r) => { const e = etat(r, auj); return e === 'retard' || e === 'aujourdhui'; })
+    .sort((a, b) => (a.prochaine || '').localeCompare(b.prochaine || ''));
+const _ecrireLocal = (arr) => {
+    try { if (typeof TursoDB !== 'undefined' && TursoDB.setLocalOnly) TursoDB.setLocalOnly(LS, arr); else localStorage.setItem(LS, JSON.stringify(arr)); }
+    catch (e) { try { localStorage.setItem(LS, JSON.stringify(arr)); } catch (e2) {} }
+  };
+const _pousser = async (e) => {
+    if (typeof TursoDB === 'undefined' || !TursoDB.configListUpsert) return true;
+    try { return !!(await TursoDB.configListUpsert(CFG, e)); } catch (x) { return false; }
+  };
+const _upsert = async (data, id) => {
+    const arr = _lire();
+    let e;
+    if (id) {
+      const i = arr.findIndex((x) => x.id === id);
+      if (i < 0) return { ok: false, motif: 'introuvable' };
+      e = { ...arr[i], ...data, updatedAt: NOW() };
+      arr[i] = e;
+    } else {
+      e = { id: _uid(), createdAt: NOW(), updatedAt: NOW(), historique: [], ...data };
+      arr.push(e);
+    }
+    _ecrireLocal(arr);
+    return (await _pousser(e)) ? { ok: true, entree: e } : { ok: false, motif: 'nuage', entree: e };
+  };
+const _qui = () => { try { const s = (typeof Staff !== 'undefined' && Staff.getCurrentStaff) ? Staff.getCurrentStaff() : null; return s ? ((s.firstName || '') + ' ' + (s.lastName || '')).trim() : ''; } catch (e) { return ''; } };
+const faitCoeur = async (id, auj, geste) => {
+    if (!_droit('edit')) return { ok: false, motif: 'droit' };
+    const r = getRappels().find((x) => x.id === String(id || ''));
+    if (!r) return { ok: false, motif: 'introuvable' };
+    const A = auj || _auj();
+    const hist = (r.historique || []).concat([{ le: NOW(), geste: geste === 'auto' ? 'auto' : 'fait', echeance: r.prochaine, par: _qui() }]).slice(-20);
+    if (r.frequence === 'unique') return _upsert({ actif: false, dernierFait: A, historique: hist }, r.id);
+    let p = r.prochaine || A;
+    for (let i = 0; i < 400 && p <= A; i++) p = suivante(p, r.frequence, r.jour);
+    return _upsert({ prochaine: p, dernierFait: A, historique: hist }, r.id);
+  };
+const _avant = (iso, frequence) => {
+    switch (frequence) {
+      case 'quotidien':    return _ajouterJours(iso, -1);
+      case 'hebdomadaire': return _ajouterJours(iso, -7);
+      case 'mensuel':      return _ajouterMois(iso, -1);
+      case 'trimestriel':  return _ajouterMois(iso, -3);
+      case 'annuel':       return _ajouterMois(iso, -12);
+      default:             return '';
+    }
+  };
+const _entreesDuModule = (r) => {
+    try {
+      if (r.module === 'depenses' && typeof Expenses !== 'undefined' && Expenses.getExpenses) return Expenses.getExpenses() || [];
+      if (r.modele === 'deplacements-semaine' && typeof Vehicules !== 'undefined' && Vehicules.getDeplacements) return Vehicules.getDeplacements() || [];
+    } catch (e) {}
+    return null;
+  };
+const _locale = (isoInstant) => {   // l'instant d'une création, en date du poste (comme _auj)
+    const d = new Date(isoInstant); if (isNaN(d)) return '';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+const autoFaitCoeur = async (auj) => {
+    const A = auj || _auj();
+    const fermes = [];
+    for (const r of dus(A)) {
+      const entrees = _entreesDuModule(r);
+      if (!entrees || !entrees.length) continue;
+      const debut = _avant(r.prochaine || A, r.frequence) || _locale(r.createdAt) || '';
+      const dernier = (r.historique || []).filter((h) => h && (h.geste === 'fait' || h.geste === 'auto')).map((h) => String(h.le || '')).sort().pop() || '';
+      const saisie = entrees.some((e) => {
+        if (!e || e.deleted || !e.createdAt) return false;
+        const c = String(e.createdAt);
+        return _locale(c) >= debut && (!dernier || c > dernier);
+      });
+      if (!saisie) continue;
+      try { const x = await faitCoeur(r.id, A, 'auto'); if (x && x.ok) fermes.push(r.id); } catch (e) {}
+    }
+    return fermes;
+  };
+return { autoFaitCoeur };
+})();
 const Pont = (() => {
 const _session = env._session;
 const _droit = env._droit;
@@ -2092,5 +2210,5 @@ const depensesFacture = async (nom, fichier) => {
   };
 return { depensesDonnees, depensesOuvrir, depensesAOuvrir, vehiculesDonnees, vehiculesEcrire, vehiculesOdometre, vehiculesSupprimer, vehiculesDeplacement, vehiculesDeplacementOter, vehiculesChangement, vehiculesDpa, vehiculesCatalogue, depensesLire, depensesTaxes, depensesEnregistrer, depensesSupprimer, depensesRecu, depensesRecuOuvrir, depensesFacture, depensesBrouillonLire, depensesBrouillonEcrire, depensesBrouillonJeter, depensesConvertir, depensesAnnuaire, depensesAnnuaireEcrire, depensesAnnuaireRetirer };
 })();
-return { Expenses, Vehicules, Pont, TursoDB };
+return { Expenses, Vehicules, Rappels, Pont, TursoDB, __droits: ["add","delete","edit","expenses","expenses:add","expenses:delete","expenses:edit"] };
 };

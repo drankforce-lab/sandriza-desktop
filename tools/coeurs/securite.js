@@ -9,7 +9,7 @@
    ⚠ Le journal d'audit (addLog) est copié TEL QUEL : comme dans la page, il nomme l'adresse IP du poste (demandée PAR LA PAGE au
    service externe, routine IP_POSTE) et nomme le navigateur de la page. « Ma localisation » est demandée à la page. */
 module.exports = {
-  env: ['localStorage', 'sessionStorage', 'Toast', 'window', 'fetch', 'navigator', 'Date', 'Math', 'Intl', 'console'],
+  env: ['localStorage', 'sessionStorage', 'Toast', 'window', 'fetch', 'navigator', 'Admin', 'QR', 'Date', 'Math', 'Intl', 'console'],
   turso: ['setConfig', 'configListUpsert', 'configListRemove', 'lastListError', 'marketing', 'staffUpsert', 'lockAdmin',
     'ecrireConfig', 'staffRemove', 'staffMfa', 'coffreDeposer', 'presence', 'gardien'],
   globaux: ['_logEchec'],
@@ -18,9 +18,13 @@ module.exports = {
       'secVerifInactiviteStaffCoeur', 'secVerifInactiviteClientCoeur', 'secFormDonnees', 'secCompteEcrireCoeur',
       'secSupprimerCoeur', 'secCompteActifCoeur', 'secInvitationCoeur', 'secMfaEtatCoeur', 'secMfaInitCoeur', 'secMfaExemptCoeur', 'secMfaDisableCoeur',
       'secMfaConfirmCoeur', 'secMfaReinitCoeur', 'secMfaClesRetirerCoeur', 'secMfaCleReproposerCoeur', 'secMfaSessionsCoeur',
-      'gardienEtatCoeur', 'gardienDeverrouillerCoeur', 'gardienReglerCoeur', 'gardienPaniqueCoeur', 'gardienRestaurerCoeur'],
+      'gardienEtatCoeur', 'gardienDeverrouillerCoeur', 'gardienReglerCoeur', 'gardienPaniqueCoeur', 'gardienRestaurerCoeur',
+      // ce que la fiche d'employé emprunte à staff.js
+      'can', 'getStaffUsers', 'ROLES'],
       // l'adresse IP du poste : demandée PAR LA PAGE (admin-routines IP_POSTE), comme son journal d'audit
       exclure: ['_fetchIP'] },
+    // un nouveau compte marqué « employé » : sa fiche d'employé (l'horaire, la paie, le portail RH)
+    { fichier: 'employes.js', global: 'Employes', coeurs: ['employeAjouter'] },
     { fichier: 'pont.js', global: 'Pont', ouverture: '(() => {', coeurs: ['securiteDonnees', 'securitePwPolicyEcrire', 'securiteInactiviteEcrire',
       'securiteGeoEcrire', 'securiteVerifStaff', 'securiteVerifClient', 'securiteForm', 'securiteCompteEcrire',
       'securiteCompteSupprimer', 'securiteCompteActif', 'securiteCompteInvitation', 'securiteMfaEtat', 'securiteMfaInit', 'securiteMfaConfirmer',

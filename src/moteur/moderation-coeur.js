@@ -238,5 +238,5 @@ const _listeNoireRetirerCoeur = async (id) => {
   };
 return { _listeNoireDonnees, _listeNoireAjouterCoeur, _listeNoireRetirerCoeur, _recherchesDonnees, _rechercheRetirerCoeur, _rechercheViderCoeur };
 })();
-return { Auth, QuestionsProduits, Admin, TursoDB };
+return { Auth, QuestionsProduits, Admin, TursoDB, __droits: ["blacklist:add","blacklist:delete","marketing","promotions","reviews:delete","reviews:edit"] };
 };

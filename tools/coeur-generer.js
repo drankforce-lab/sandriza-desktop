@@ -46,13 +46,19 @@ function generer(nom, site) {
     const fournis = (m.exclure || []).filter((x) => !(m.absents || []).includes(x)).map((x) => 'const ' + x + ' = env.' + x + ';\n').join('');
     src += 'const ' + m.global + ' = (() => {\n' + fournis + r.texte + '\nreturn { ' + m.coeurs.join(', ') + ' };\n})();\n';
   });
-  src += 'return { ' + desc.modules.map((m) => m.global).join(', ') + ', TursoDB };\n};\n';
+  // LES DROITS NOMMÉS dans le code copié (_droit('x'), can('x'), _peut('x'), _hp('x'), hasPermission(s, 'x')…) : le
+  // domaine les relit d'avance sans avoir à les énumérer à la main (« photos » oublié pour l'import, 2026-11-30).
+  const droitsNommes = [...new Set((src.replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .match(/\b(?:_droit|can|_peut|_hp|_anCan|_can|hasPermission)\(\s*(?:[\w$.]+\s*,\s*)?'[a-z][\w-]*(?::[\w-]+)?'/g) || [])
+    .map((x) => x.match(/'([^']+)'$/)[1]))].sort();
+  src += 'return { ' + desc.modules.map((m) => m.global).join(', ') + ', TursoDB, __droits: ' + JSON.stringify(droitsNommes) + ' };\n};\n';
   // Un « Promo.getCoupons() » vers un nom que le module généré n'exporte pas lèverait à l'usage (ou se tairait derrière
   // un typeof) : on refuse ici, au lieu de le découvrir au banc.
   const manque = [];
   // Le CODE seulement : un « onclick="Expenses._receiptFullscreen()" » dans le HTML d'un gabarit n'est pas un appel du
   // moteur (chaînes simples et doubles retirées ; dans un gabarit `…`, seules les ${…} restent).
-  const codeSeul = src.replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, '""')
+  const codeSeul = src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:\\'"`])\/\/[^\n]*/g, '$1 ')
+    .replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, '""')
     .replace(/`(?:[^`\\$]|\\.|\$(?!\{))*`/g, '``');
   desc.modules.forEach((m) => {
     const re = new RegExp('\\b' + m.global + '\\.([A-Za-z_$][\\w$]*)', 'g');
@@ -65,7 +71,21 @@ function generer(nom, site) {
   const reT = /(?:^|[^\w$.])TursoDB\.([A-Za-z_$][\w$]*)/g;
   let y;
   while ((y = reT.exec(src))) if (!tFournis.includes(y[1]) && !manque.includes('TursoDB.' + y[1])) manque.push('TursoDB.' + y[1]);
+  // De même pour DB : une lecture ni copiée de data.js (`db`), ni fournie par l'environnement commun (site-env : getOrders…).
+  const dFournis = ['getOrders', 'getUsers', 'getRefunds', 'getProducts', 'getProductById', 'getInvCats'].concat(desc.db || [], desc.dbFournis || []);
+  const reD = /(?:^|[^\w$.])DB\.([A-Za-z_$][\w$]*)/g;
+  let z;
+  while ((z = reD.exec(codeSeul))) if (!dFournis.includes(z[1]) && !manque.includes('DB.' + z[1])) manque.push('DB.' + z[1]);
   if (manque.length) throw new Error(nom + ' : appel(s) vers un nom non exporté — ajouter aux cœurs : ' + manque.join(', '));
+  // LES GARDES « typeof X !== 'undefined' » VERS UN MODULE DU SITE que le cœur ne fournit pas : au moteur la branche ne
+  // s'exécute JAMAIS (ainsi Fibres pour la composition d'une fiche importée, 2026-11-30). Signalées (pas refusées : une
+  // garde vers la page — Lang, PrintAgent… — est souvent voulue) ; `gardesVoulues` les reconnaît une à une.
+  const connus = new Set(desc.env.concat(desc.modules.map((m) => m.global), desc.gardesVoulues || [],
+    ['TursoDB', 'DB', 'window', 'document', 'navigator', 'module', 'require', 'crypto', 'Intl', 'globalThis', 'process', 'Buffer', 'Blob', 'File',
+      'URL', 'AbortController', 'structuredClone', 'BgSync', 'Lang', 'PrintAgent', 'Toast', 'Staff', 'Auth', 'App', 'Social', 'Newsletter', 'sessionStorage']));
+  const gardes = [...new Set((codeSeul.match(/typeof\s+([A-Z][\w$]*)\s*[!=]==/g) || []).map((x) => x.replace(/typeof\s+/, '').replace(/\s*[!=]==$/, '')))]
+    .filter((g) => !connus.has(g) && !new RegExp('(?:const|let|var|function)\\s+' + g + '(?![\\w$])').test(codeSeul));
+  if (gardes.length) console.log('⚠ ' + nom + ' : garde(s) typeof vers un module non fourni — ' + gardes.join(', '));
   try { new Function('module', src.replace("'use strict';", '')); } catch (e) { throw new Error(nom + '-coeur ne se compile pas : ' + e.message); }
   fs.writeFileSync(path.join(__dirname, '..', 'src', 'moteur', nom + '-coeur.js'), src);
   console.log('✓ ' + nom + '-coeur.js : ' + n + ' définitions');

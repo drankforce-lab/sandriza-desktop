@@ -1,0 +1,923 @@
+'use strict';
+/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/import.js) depuis shop.js, fibres.js, admin.js, importfournisseur.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
+module.exports = function creer(env) {
+const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
+const _lsSetOrig = env.turso._lsSetOrig;
+const TursoDB = (() => {
+const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const endpoint = '/turso-proxy.php';
+const groqChat = async ({ messages, model, max_tokens, temperature, signal } = {}) => {
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ op: 'groq_chat', messages, model, max_tokens, temperature }),
+        signal,
+      });
+      if (!res.ok) return null;
+      const d = await res.json();
+      return (d && d.ok && typeof d.content === 'string' && d.content) ? d.content : null;
+    } catch { return null; }
+  };
+const setConfig = (key, value) => _reliableCall('set_config', { key, value }, 'configuration : ' + key);
+const configListRemove = async (key, id, extra) => {
+    try { await _reliableCall('config_list_remove', Object.assign({ key, id }, extra || {}), 'liste : ' + key); _lastListError = ''; _lastListErrorData = null; return true; }
+    catch (e) { _lastListError = String((e && e.message) || e || 'inconnu').slice(0, 200); _lastListErrorData = (e && e.data) || null; return false; }
+  };
+let _lastListError = '', _lastListErrorData = null;
+const lastListError = () => _lastListError;
+const configListUpsert = async (key, item, position) => {
+    try { await _reliableCall('config_list_upsert', { key, item, position: position || 'append' }, 'liste : ' + key); _lastListError = ''; return true; }
+    catch (e) { _lastListError = (refusLisible(e) || String((e && e.message) || e || 'inconnu')).slice(0, 300); return false; }
+  };
+const marketing = async (action, params) => {
+    try { const j = await call('mk', Object.assign({ action }, params || {})); return Object.assign({ ok: true }, j || {}); }
+    catch (e) { return Object.assign({}, (e && e.data) || {}, { ok: false, status: (e && e.status) || 0, error: ((e && e.data && e.data.error) || (e && e.message) || 'echec') }); }
+  };
+return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, groqChat });
+})();
+const DB = (() => {
+const getSuppliers    = () => { try { return JSON.parse(localStorage.getItem('elg_suppliers')) || []; } catch { return []; } };
+const getSupplierById = (id) => getSuppliers().find(s => s.id === id);
+const _INV_META_DEFAULTS = () => ({
+    sizes: ['XS','S','M','L','XL','XXL','32','34','36','38','40','42','44','TU'],
+    genres: [
+      { key: 'femme', label: 'Femme', labelEN: 'Women' },
+      { key: 'homme', label: 'Homme', labelEN: 'Men' },
+      { key: 'enfants', label: 'Enfants', labelEN: 'Kids' },
+      { key: 'unisexe', label: 'Unisexe', labelEN: 'Unisex' }
+    ],
+    ageGroups: [
+      { key: 'adulte', label: 'Adulte', labelEN: 'Adult' },
+      { key: 'juniors', label: 'Juniors (13-17)', labelEN: 'Juniors (13-17)' },
+      { key: 'enfant', label: 'Enfant (3-12)', labelEN: 'Child (3-12)' },
+      { key: 'bebe', label: 'Bébé (0-2)', labelEN: 'Baby (0-2)' }
+    ],
+    styles: [
+      { key: 'casual', label: 'Casual', labelEN: 'Casual' },
+      { key: 'elegant', label: 'Élégant', labelEN: 'Elegant' },
+      { key: 'business', label: 'Business', labelEN: 'Business' },
+      { key: 'soiree', label: 'Soirée', labelEN: 'Evening' },
+      { key: 'boheme', label: 'Bohème', labelEN: 'Boho' },
+      { key: 'sport', label: 'Sport & Active', labelEN: 'Sport & Active' }
+    ],
+    customColors: {},
+    // Code court par couleur (nom minuscule → code, ex. "rouge" → "R") pour les
+    // SKU de variante (voir colorCode/variantSku). Vide par défaut : un code est
+    // dérivé automatiquement du nom tant qu'aucun n'est défini dans l'éditeur.
+    colorCodes: {},
+    // Étiquettes produit personnalisées : { key, label (FR), labelEN (EN), color }
+    labels: [],
+    // Seuil d'alerte de stock par défaut, en unités PAR VARIANTE. Dernier recours :
+    // un produit sans seuil et une variante sans exception retombent ici. C'était
+    // un 10 écrit en dur dans huit endroits, le même pour une robe et pour un
+    // foulard (voir lowStockThreshold).
+    lowStockDefault: 10,
+    // ── PLAFOND D'URGENCE EN BOUTIQUE ──────────────────────────────────────
+    // Le seuil de RÉACHAT et le message « faites vite » ne poursuivent pas le
+    // même but : le premier sert à commander (il peut valoir 12 pour un article
+    // acheté par la douzaine), le second à dire à une cliente qu'elle risque de
+    // manquer la pièce. « Plus que 12 en stock, faites vite » ne presse personne
+    // et abîme la confiance. La boutique n'affiche donc l'urgence qu'à partir de
+    // ce nombre — le plus PETIT des deux l'emporte (voir showUrgency).
+    lowStockShow: 5,
+    // ── LIMITE D'ACHAT PAR COMMANDE ────────────────────────────────────────
+    // Nombre maximal d'unités d'une MÊME VARIANTE dans une commande, même si
+    // le stock est plus grand. C'était un 10 écrit en dur dans cinq endroits
+    // de la boutique (fiche produit + panier) — avec 12 en stock, le client ne
+    // pouvait pas en prendre plus de 10 et rien ne l'expliquait (2026-08-08).
+    // Volontairement CONSERVÉE (elle évite de révéler le stock exact), mais
+    // réglable : Inventaire → Attributs produits → Réachat.
+    buyMax: 10,
+    // Ventes minimales avant qu'un article puisse porter la flamme « en feu ».
+    // Le classement seul ne suffit pas : dans une boutique qui démarre, le
+    // premier tiers des articles vendus, c'est parfois un article à une vente.
+    hotMinSales: 3,
+    // Reprises déjà effectuées, pour qu'elles ne rejouent jamais : { clé: true }.
+    // Une reprise qui se rejoue, c'est un renommage silencieux de plus.
+    migr: {}
+  });
+let _imBrut = undefined, _imLu = null;
+const _invMetaLue = () => {
+    let r = null;
+    try { r = localStorage.getItem('elg_inv_meta'); } catch (e) { r = null; }
+    if (r === _imBrut && _imLu) return _imLu;
+    _imBrut = r; _imLu = _invMetaDecoder(r);
+    return _imLu;
+  };
+const getInvMeta = () => {
+    const m = _invMetaLue();
+    try { return JSON.parse(JSON.stringify(m)); } catch (e) { return _INV_META_DEFAULTS(); }
+  };
+const _invMetaDecoder = (r) => {
+    try {
+      const d = _INV_META_DEFAULTS();
+      if (!r) return d;
+      const m = JSON.parse(r);
+      return {
+        sizes: Array.isArray(m.sizes) ? m.sizes : d.sizes,
+        genres: Array.isArray(m.genres) ? m.genres : d.genres,
+        ageGroups: Array.isArray(m.ageGroups) ? m.ageGroups : d.ageGroups,
+        styles: Array.isArray(m.styles) ? m.styles : d.styles,
+        customColors: (m.customColors && typeof m.customColors === 'object') ? m.customColors : {},
+        colorCodes: (m.colorCodes && typeof m.colorCodes === 'object') ? m.colorCodes : {},
+        labels: Array.isArray(m.labels) ? m.labels : (d.labels || []),
+        // ⚠ TOUT CHAMP ABSENT DE CETTE LISTE EST PERDU au premier enregistrement :
+        // getInvMeta recopie champ par champ, l'écran de réglages réenregistre ce
+        // qu'il a lu. Un `lowStockDefault` oublié ici serait revenu à 10 tout seul,
+        // sans erreur nulle part.
+        lowStockDefault: (Number(m.lowStockDefault) >= 0 ? Number(m.lowStockDefault) : d.lowStockDefault),
+        lowStockShow: (Number(m.lowStockShow) >= 0 ? Number(m.lowStockShow) : d.lowStockShow),
+        buyMax: (Number(m.buyMax) >= 1 ? Math.floor(Number(m.buyMax)) : d.buyMax),
+        hotMinSales: (Number(m.hotMinSales) >= 0 ? Number(m.hotMinSales) : d.hotMinSales),
+        migr: (m.migr && typeof m.migr === 'object') ? m.migr : {}
+      };
+    } catch { return _INV_META_DEFAULTS(); }
+  };
+const _num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+const lowStockDefault = () => {
+    const n = _num(_invMetaLue().lowStockDefault);
+    return (n !== null && n >= 0) ? n : 10;
+  };
+const buyMax = () => {
+    const n = _num(_invMetaLue().buyMax);
+    return (n !== null && n >= 1) ? Math.floor(n) : 10;
+  };
+return Object.assign({}, env.db, { getSupplierById, getSuppliers, getInvMeta });
+})();
+const _logEchec = (quoi) => (e) => {
+  try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
+};
+const Shop = (() => {
+const _COLOR_MAP = {
+    // Neutres & bases
+    'noir':'#1C1C1E','blanc':'#F5F5F5','blanc cassé':'#FAF8F5','blanc optique':'#F8F8F8','blanc lunaire':'#F4FEFE','ivoire':'#FFFFF0','écru':'#F5F0E8','crème':'#FFF8E7','nude':'#E8C9A0',
+    // Gris
+    'gris':'#9E9E9E','gris clair':'#E0E0E0','gris chiné':'#BDBDBD','gris perle':'#D3D3D3','gris souris':'#808080','gris foncé':'#616161','gris anthracite':'#424242','gris acier':'#AFAFAF','gris fer':'#7F7F7F','gris de payne':'#677179','anthracite':'#303030','acier':'#71797E','ardoise':'#708090','fumée':'#BBD2E1','tourterelle':'#BBACAC',
+    // Blancs & beiges
+    'beige':'#E8D5B7','sable':'#C2A47E','champagne':'#F7E7CE','vanille':'#F3E5AB','lin':'#C7B69A','ficelle':'#C3A882','camel':'#C49A6C','paille':'#FEE347','chamois':'#D0C07A','grège':'#BBAE98','mastic':'#B3B191','beurre':'#F0E36B','bisque':'#FFE4C4',"coquille d'œuf":'#FDE9E0','cuisse de nymphe':'#FEE7F0','nacre':'#F0EAD6',
+    // Jaunes
+    'jaune':'#FDD835','jaune pâle':'#FFF59D','jaune moutarde':'#F9A825','jaune canari':'#E7F00D','jaune citron':'#F7FF3C','jaune de cobalt':'#FDEE00','jaune de mars':'#EED153','jaune de naples':'#FFF0BC','jaune impérial':'#FFE436','jaune mimosa':'#FEF86C',"bouton d'or":'#FCDC12','nankin':'#F7E269','soufre':'#FFFF6B','blé':'#E8D630','maïs':'#FFDE75','topaze':'#FAEA73','orpiment':'#FCD21C',
+    // Oranges
+    'orange':'#FF9800','orange brûlé':'#BF5700','abricot':'#FBCBA0','mandarine':'#F28500','capucine':'#FF5E4D','carotte':'#F4661B','citrouille':'#DF6D14','aurore':'#FFCB60','isabelle':'#FEA777',
+    // Rouges
+    'rouge':'#D32F2F','rouge vif':'#F44336','rouge bordeaux':'#722F37','vermillon':'#E34234','vermeil':'#FF0921','carmin':'#960018','cramoisi':'#DC143C','écarlate':'#ED0000','cinabre':'#DB1702','rouge feu':'#FF4901','rouge tomate':'#DE2916','ponceau':'#C60800','garance':'#EE1010','groseille':'#CF0A1D','rouge cerise':'#BB0B0B','rouge sang':'#850606','rouge cardinal':'#B82010','rouge anglais':'#F7230C','rouge indien':'#CD5C5C','rouge de falun':'#801818','rouge tomette':'#AE4A34',"rouge d'andrinople":'#A91101','sanguine':'#850606','nacarat':'#FC5D5D',
+    // Roses
+    'rose':'#FFB6C1','rose poudré':'#F4C2C2','rose vif':'#E91E8C','rose nude':'#F0C4B0','rose gold':'#D4A0A0','rose bonbon':'#FF69B4','rose mountbatten':'#997A8D','incarnat':'#FF6F7D','pelure d\'oignon':'#D58490',
+    // Corail & saumon
+    'corail':'#FF7F5E','saumon':'#F88E55','pêche':'#FFCBA4','terracotta':'#E07B54',
+    // Bruns & terres
+    'marron':'#795548','brun':'#6D4C41','chocolat':'#5D3A1A','noisette':'#9B7721','moka':'#6B3A2A','cognac':'#9B5523','caramel':'#7E3300','cannelle':'#7E5835','fauve':'#AD4F09','acajou':'#884201','tabac':'#9F551E','brou de noix':'#3F2204','cachou':'#2F1B0C','cacao':'#614B3A','café':'#462E01','bistre':'#856D4D','bitume':'#4E3D28','sépia':'#AE8964','taupe':'#967969','lavallière':'#8F5922','poil de chameau':'#B67823',
+    // Rouille & brique
+    'rouille':'#B7410E','brique':'#CB4154','tomette':'#CC5533','puce':'#4E1609','chaudron':'#85530F','sang de bœuf':'#730800',
+    // Ocres & terres
+    'ocre jaune':'#DFAF2C','ocre rouge':'#DD985C',"terre d'ombre":'#926D27','basané':'#8B6C42',
+    // Bordeaux & vins
+    'bordeaux':'#722F37','grenat':'#6E0B14','lie de vin':'#AC1E44','prune':'#5E2D57','aubergine':'#4A235A','rubis':'#E0115F','grenadine':'#E9383F',
+    // Roses foncés & framboise
+    'framboise':'#C72C48','fraise':'#BF3030','groseille':'#CF0A1D',
+    // Mauves & violets
+    'violet':'#7B1FA2','mauve':'#9C6B98','lavande':'#9575CD','lilas':'#CE93D8','parme':'#C0A0C0','améthyste':'#9966CC','pourpre':'#800080','zinzolin':'#6C0277','amarante':'#91283B','magenta':'#FF00FF','fuchsia':'#E91E8C','héliotrope':'#DF73FF','orchidée':'#DA70D6','glycine':'#C9A0DC','pervenche':'#CCCCFF','jacinthe':'#514E8A','indigo teinture':'#2E006C',"violet d'évêque":'#723E64',
+    // Bleus
+    'bleu':'#4A90D9','bleu denim':'#4A6FA5','bleu marine':'#1B2A4A','marine':'#1B2A4A','bleu ciel':'#87CEEB','bleu royal':'#2962FF','bleu nuit':'#1A237E','bleu glacier':'#B0D4E8','bleu pétrole':'#17697A','indigo':'#3F51B5','cobalt':'#0047AB','bleu acier':'#3A8EBA','bleu bleuet':'#5472AE','bleu canard':'#048B9A','bleu charrette':'#8EA2C6','bleu de cobalt':'#22427C','bleu de prusse':'#24445C','bleu électrique':'#2C75FF','bleu givré':'#80D0D0','bleu outremer':'#004787','bleu paon':'#067790','bleu persan':'#4E63CE','bleu roi':'#318CE7','bleu saphir':'#0131B4','bleu turquin':'#425B8A','azur':'#007FFF','safre':'#0131B4','smalt':'#003399','lapis-lazuli':'#26619C','cœruleum':'#357AB7',
+    // Verts
+    'vert':'#4CAF50','vert foncé':'#1B5E20','émeraude':'#2E7D6E','sauge':'#89A98A','vert kaki':'#6B6B3A','olive':'#808000','kaki':'#6B6B3A','pistache':'#BEF574','anis':'#8DB600','forêt':'#228B22','mousse':'#8A9A5B','vert bouteille':'#096A09','vert céladon':'#83A697',"vert d'eau":'#B0F2B6','vert-de-gris':'#95A595','vert de hooker':'#1B4F08','vert de vessie':'#22780F','vert épinard':'#175732','vert impérial':'#00561B','vert lichen':'#85C17E','vert oxyde de chrome':'#18391E','vert perroquet':'#3AF24B','vert poireau':'#4CA66B','vert pomme':'#34C924','vert prairie':'#57D53B','vert printemps':'#00FF7F','vert sapin':'#095228','vert sauge':'#689D71','vert tilleul':'#A5D152','vert véronèse':'#5A6521','avocat':'#568203','malachite':'#1FA055','jade':'#00A86B','sinople':'#149414','prasin':'#4CA66B','viride':'#40826D','glauque':'#649B88','lime':'#9EFD38','amande':'#82C46C','chartreuse':'#7FFF00',
+    // Turquoise & cyan
+    'turquoise':'#40E0D0','cyan':'#00BCD4','aqua':'#00BCD4','menthe':'#98D8C8','aigue-marine':'#79F8F8','sarcelle':'#008080','bis':'#766F64',
+    // Métaux & brillants
+    'or':'#D4AF37','doré':'#D4AF37','argent':'#C0C0C0','argenté':'#C0C0C0','bronze':'#CD7F32','cuivre':'#B87333','safran':'#F4C430','ambre':'#F0C300','flave':'#E6E697',
+    // Spéciaux
+    'multicolore':'linear-gradient(135deg,#FF6B6B,#4ECDC4,#45B7D1)',
+  };
+const getColorNames = () => {
+    const builtin = Object.keys(_COLOR_MAP);
+    if (typeof DB !== 'undefined') {
+      const custom = Object.keys(DB.getInvMeta().customColors || {});
+      if (custom.length) return [...new Set([...builtin, ...custom])];
+    }
+    return builtin;
+  };
+return { getColorNames };
+})();
+const Fibres = (() => {
+const LISTE_FIBRES = [
+    { cle: 'coton',      fr: 'Coton',      en: 'Cotton',    famille: 'vegetale' },
+    { cle: 'lin',        fr: 'Lin',        en: 'Linen',     famille: 'vegetale' },
+    { cle: 'laine',      fr: 'Laine',      en: 'Wool',      famille: 'animale' },
+    { cle: 'cachemire',  fr: 'Cachemire',  en: 'Cashmere',  famille: 'animale' },
+    { cle: 'alpaga',     fr: 'Alpaga',     en: 'Alpaca',    famille: 'animale' },
+    { cle: 'mohair',     fr: 'Mohair',     en: 'Mohair',    famille: 'animale' },
+    { cle: 'soie',       fr: 'Soie',       en: 'Silk',      famille: 'animale' },
+    { cle: 'viscose',    fr: 'Viscose',    en: 'Viscose',   famille: 'regeneree' },
+    { cle: 'modal',      fr: 'Modal',      en: 'Modal',     famille: 'regeneree' },
+    { cle: 'lyocell',    fr: 'Lyocell',    en: 'Lyocell',   famille: 'regeneree' },
+    { cle: 'acetate',    fr: 'Acétate',    en: 'Acetate',   famille: 'regeneree' },
+    { cle: 'polyester',  fr: 'Polyester',  en: 'Polyester', famille: 'synthetique' },
+    { cle: 'nylon',      fr: 'Nylon',      en: 'Nylon',     famille: 'synthetique' },
+    { cle: 'acrylique',  fr: 'Acrylique',  en: 'Acrylic',   famille: 'synthetique' },
+    { cle: 'elasthanne', fr: 'Élasthanne', en: 'Spandex',   famille: 'synthetique' },
+    /* (2026-10-25, sa demande) QUAND L'ANALYSE NE CONCLUT PAS : « 100 % fibres mixtes ». Le règlement le permet
+       (art. 32 : teneur « inconnue ou pratiquement indéterminable » → « la présence de fibres inconnues,
+       indéterminées, diverses ou mixtes » et leur quantité totale). Famille « prudente » : l'entretien le plus doux. */
+    { cle: 'mixte',      fr: 'Fibres mixtes', en: 'Mixed fibres', famille: 'prudente' },
+  ];
+const FIBRE = {};
+  LISTE_FIBRES.forEach((f) => { FIBRE[f.cle] = f; });
+const composer = (composition) => {
+    const src = Array.isArray(composition) ? composition : [];
+    const vues = new Set();
+    const brutes = [];
+    for (const x of src) {
+      if (!x || !FIBRE[x.fibre]) continue;
+      const pct = Math.round(+x.pct);
+      if (!isFinite(pct) || pct <= 0) continue;
+      if (pct > 100) return { ok: false, motif: 'pct', lignes: [], total: pct };
+      if (vues.has(x.fibre)) return { ok: false, motif: 'double', fibre: x.fibre, lignes: [], total: 0 };
+      vues.add(x.fibre);
+      brutes.push({ fibre: x.fibre, pct });
+    }
+    const total = brutes.reduce((s, x) => s + x.pct, 0);
+    if (!brutes.length) return { ok: false, motif: 'vide', lignes: [], total: 0 };
+    if (total !== 100) return { ok: false, motif: 'total', lignes: [], total };
+    brutes.sort((a, b) => b.pct - a.pct || LISTE_FIBRES.indexOf(FIBRE[a.fibre]) - LISTE_FIBRES.indexOf(FIBRE[b.fibre]));
+    const grandes = brutes.filter((x) => x.pct >= 5);
+    const petites = brutes.filter((x) => x.pct < 5);
+    const lignes = grandes.map((x) => ({ fibre: x.fibre, pct: x.pct, fr: FIBRE[x.fibre].fr, en: FIBRE[x.fibre].en }));
+    if (petites.length) {
+      const p = petites.reduce((s, x) => s + x.pct, 0);
+      const plus = petites.length > 1;
+      lignes.push({ fibre: 'autre', pct: p, fr: plus ? 'Autres fibres' : 'Autre fibre', en: plus ? 'Other fibres' : 'Other fibre' });
+    }
+    return { ok: true, lignes, total };
+  };
+const resumeComposition = (composition) => {
+    const c = composer(composition);
+    if (!c.ok) return '';
+    return c.lignes.map((l) => l.pct + ' % ' + String(l.fr).toLowerCase()).join(', ');
+  };
+const MOTS_FIBRES = [
+    ['coton', ['coton', 'cotons', 'cotton']],
+    ['lin', ['lin', 'lins', 'linen']],
+    ['laine', ['laine', 'laines', 'wool', 'woolen', 'woollen', 'mérinos', 'merino', 'lambswool']],
+    ['cachemire', ['cachemire', 'cashmere']],
+    ['alpaga', ['alpaga', 'alpaca']],
+    ['mohair', ['mohair']],
+    ['angora', ['angora']],
+    ['soie', ['soie', 'soies', 'silk']],
+    ['viscose', ['viscose', 'rayonne']],
+    ['modal', ['modal']],
+    ['lyocell', ['lyocell', 'tencel']],
+    ['acetate', ['acétate', 'acetate']],
+    ['polyester', ['polyester', 'polyesters', 'poly']],
+    ['nylon', ['nylon', 'polyamide']],
+    ['acrylique', ['acrylique', 'acrylic']],
+    ['elasthanne', ['élasthanne', 'elasthanne', 'élastane', 'elastane', 'spandex', 'lycra']],
+    ['bambou', ['bambou', 'bamboo']],
+    ['chanvre', ['chanvre', 'hemp']],
+    ['ramie', ['ramie']],
+    ['jute', ['jute']],
+    ['metallique', ['lurex']],
+    ['fibre', ['fibre naturelle', 'fibres naturelles', 'fibre synthétique', 'fibres synthétiques', 'natural fibre', 'natural fiber', 'natural fibres', 'natural fibers']],
+  ];
+return { MOTS_FIBRES, resumeComposition };
+})();
+const Admin = (() => {
+const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+return { CAT_LABELS };
+})();
+const ImportFournisseur = (() => {
+const LS = 'elg_import_fiches';
+const CFG_CLE = 'import_fiches';
+const MAX_FICHES = 500;
+const MAJORATION_PALIERS = [{ sous: 5, x: 10 }, { sous: 20, x: 4 }, { sous: Infinity, x: 2.2 }];
+const MAJORATION_MIN = 2.2;
+const MAJORATION_DEFAUT = null;
+const majorationPour = (cout) => {
+    const c = Number(cout);
+    for (const p of MAJORATION_PALIERS) if (c < p.sous) return p.x;
+    return MAJORATION_MIN;
+  };
+const FAMILLES = [
+    { cle: 'vetements', libelle: 'Vêtements' },
+    { cle: 'accessoires', libelle: 'Accessoires' },
+    { cle: 'chaussures', libelle: 'Chaussures' },
+    { cle: 'mixte', libelle: 'Vêtements et accessoires' },
+  ];
+const FAMILLE = {};
+  FAMILLES.forEach((f) => { FAMILLE[f.cle] = f; });
+const familleDe = (cat) => (cat === 'accessoires' ? 'accessoires' : cat === 'chaussures' ? 'chaussures' : 'vetements');
+const _txt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n);
+const _url = (v) => { const s = String(v || '').trim(); return /^https?:\/\/[^\s"'<>]+$/i.test(s) && s.length <= 1000 ? s : ''; };
+const _sansAccent = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const _normal = (t) => _sansAccent(t).replace(/[^a-z0-9]+/g, ' ').trim();
+const configDe = (f) => {
+    if (!f || typeof f !== 'object') return null;
+    const site = _url(f.importSite || '');
+    if (!site) return null;
+    return {
+      site,
+      type: FAMILLE[f.importType] ? f.importType : 'vetements',
+      recherche: _url(String(f.importRecherche || '').replace('{q}', 'QQQ')) ? String(f.importRecherche).trim() : '',
+      majoration: MAJORATION_DEFAUT,
+    };
+  };
+const validerConfig = (d) => {
+    const brut = String((d && d.importSite) || '').trim();
+    if (!brut) return { ok: true, champs: { importSite: '', importType: '', importRecherche: '', importMajoration: null } };
+    const site = _url(/^https?:\/\//i.test(brut) ? brut : 'https://' + brut);
+    // ⚠ Un vrai NOM DE DOMAINE (« javascript:alert(1) » devenait « https://javascript:alert(1) », que la forme acceptait).
+    let hote = '', port = '';
+    try { const u = new URL(site); hote = u.hostname; port = u.port; } catch (e) { hote = ''; }
+    if (!site || !/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(hote) || port) return { ok: false, motif: 'import_site_invalide' };
+    const type = String((d && d.importType) || '');
+    if (!FAMILLE[type]) return { ok: false, motif: 'import_type_requis' };
+    const rech = String((d && d.importRecherche) || '').trim();
+    if (rech && (!_url(rech.replace('{q}', 'QQQ')) || rech.indexOf('{q}') < 0)) return { ok: false, motif: 'import_recherche_invalide' };
+    return { ok: true, champs: { importSite: site, importType: type, importRecherche: rech, importMajoration: null } };
+  };
+const prixPropose = (cout, majoration) => {
+    const c = Number(cout);
+    if (!(c > 0)) return null;
+    const m = Math.max(MAJORATION_MIN, Number(majoration) >= 1 ? Number(majoration) : majorationPour(c));
+    let brut = c * m;
+    // Le lissage (paliers seulement) : jamais sous le plafond d un palier déjà franchi.
+    if (!(Number(majoration) >= 1)) MAJORATION_PALIERS.forEach((t) => { if (c >= t.sous) brut = Math.max(brut, t.sous * t.x); });
+    const p = Math.ceil(brut * 100 - 1e-6) / 100;   // au cent SUPÉRIEUR
+    // Le plus petit « ,99 » qui ne descend PAS sous coût × majoration. ⚠ `ceil(p) - 0,01` rendait 21,99 $ pour
+    // 22,00 $ pile (10 $ × 2,2) : moins que les 120 % promis, chaque fois que le produit tombait sur un rond.
+    return Math.max(0.99, Math.round((Math.ceil(Math.round((p + 0.01) * 100) / 100) - 0.01) * 100) / 100);
+  };
+const _r2 = (n) => Math.round(Number(n) * 100) / 100;
+const estimer = (o) => {
+    const d = (o && typeof o === 'object') ? o : {};
+    const devise = _txt(d.devise, 3).toUpperCase() || 'CAD';
+    const prix = Number(d.prix) > 0 && Number(d.prix) < 100000 ? _r2(d.prix) : null;
+    const t = d.taux && Number(d.taux.taux) > 0 && Number(d.taux.taux) < 1000 ? Number(d.taux.taux) : null;
+    const k = devise === 'CAD' ? 1 : t;
+    const cout = (prix != null && k) ? _r2(prix * k) : null;
+    const paliers = (Array.isArray(d.paliers) ? d.paliers : []).slice(0, 8).map((p) => {
+      const min = parseInt(p && p.min, 10), pp = Number(p && p.prix);
+      if (!(min >= 1) || !(pp > 0) || pp >= 100000) return null;
+      const max = parseInt(p && p.max, 10);
+      return { min, max: max >= min ? max : null, prix: _r2(pp), cout: k ? _r2(pp * k) : null,
+        economie: prix ? Math.round((1 - pp / prix) * 1000) / 10 : 0 };
+    }).filter(Boolean);
+    const bas = paliers.length ? paliers[paliers.length - 1] : null;
+    return {
+      devise, prixFournisseur: prix, taux: devise === 'CAD' ? null : t, tauxDate: devise === 'CAD' ? '' : _txt(d.taux && d.taux.date, 10),
+      cout, prix: prixPropose(cout, d.majoration), majoration: cout != null ? Math.max(MAJORATION_MIN, Number(d.majoration) >= 1 ? Number(d.majoration) : majorationPour(cout)) : null, paliers,
+      qteMin: paliers.length ? paliers[0].min : 1,
+      alerte: (bas && bas.economie >= 1) ? { min: bas.min, prix: bas.prix, cout: bas.cout, economie: bas.economie } : null,
+    };
+  };
+const langueDe = (texte) => {
+    const t = String(texte || '');
+    const n = t.replace(/s+/g, '').length;
+    if (!n) return '';
+    const cjk = (t.match(/[㐀-鿿豈-﫿]/g) || []).length;
+    const kana = (t.match(/[぀-ヿ]/g) || []).length;
+    const hangul = (t.match(/[가-힯]/g) || []).length;
+    if (kana >= 3) return 'ja';
+    if (hangul >= 3) return 'ko';
+    if (cjk >= 2 && cjk / n > 0.05) return 'zh';
+    const m = _sansAccent(t).split(/[^a-z]+/).filter(Boolean);
+    let en = 0, fr = 0;
+    m.forEach((x) => { if (MOTS_EN.has(x)) en++; if (MOTS_FR.has(x)) fr++; });
+    if (/[àâçéèêëîïôûùüÿœ]/i.test(t)) fr += 2;
+    if (en >= 2 && en > fr) return 'en';
+    if (fr >= 2) return 'fr';
+    return m.length >= 3 ? 'en' : '';
+  };
+const SYN_TAILLES = [
+    ['XXS', ['xxs', '2xs', 'xx small', 'xxsmall']],
+    ['XS', ['xs', 'x small', 'xsmall', 'extra small', 'tp', 'tres petit', 'tres petite']],
+    ['S', ['s', 'small', 'petit', 'petite', 'p', 'sm']],
+    ['M', ['m', 'medium', 'moyen', 'moyenne', 'med', 'md']],
+    ['L', ['l', 'large', 'grand', 'grande', 'g', 'lg']],
+    ['XL', ['xl', 'x large', 'xlarge', 'extra large', 'tg', 'tres grand', 'tres grande']],
+    ['XXL', ['xxl', '2xl', 'xx large', 'xxlarge', 'ttg']],
+    ['XXXL', ['xxxl', '3xl', 'xxx large']],
+    ['4XL', ['4xl', 'xxxxl']],
+    ['Taille unique', ['taille unique', 'tu', 'unique', 'one size', 'onesize', 'os', 'o s', 'one size fits all', 'osfa', 'u']],
+  ];
+const _tailleCanon = (t) => {
+    const n = _normal(t);
+    for (const [canon, syn] of SYN_TAILLES) if (syn.indexOf(n) >= 0) return canon;
+    return null;
+  };
+const mapperTailles = (brutes, connues) => {
+    const kn = (connues || []).map(String);
+    const parNormal = {}; kn.forEach((k) => { parNormal[_normal(k)] = k; });
+    const trouvees = [], inconnues = [];
+    (brutes || []).forEach((b) => {
+      const s = _txt(b, 40);
+      if (!s) return;
+      let k = parNormal[_normal(s)];
+      if (!k) {
+        const c = _tailleCanon(s);
+        if (c) {
+          k = parNormal[_normal(c)];
+          // les formes équivalentes de notre côté (XXL / 2XL, Taille unique / TU / Unique / One size)
+          if (!k) { const syn = (SYN_TAILLES.find((x) => x[0] === c) || [0, []])[1]; for (const sy of syn) { if (parNormal[sy]) { k = parNormal[sy]; break; } } }
+        }
+      }
+      // « 6 (US) », « 38 EU », « 2 / 4 » : le premier nombre, s'il est l'une de nos tailles
+      if (!k) { const m = /^(\d{1,2})(\s|$|\/|\()/.exec(s.trim()); if (m && parNormal[m[1]]) k = parNormal[m[1]]; }
+      if (k) { if (trouvees.indexOf(k) < 0) trouvees.push(k); }
+      else if (inconnues.indexOf(s) < 0) inconnues.push(s);
+    });
+    // dans l'ordre de NOTRE référentiel (XS, S, M… et non l'ordre du site)
+    trouvees.sort((a, b) => kn.indexOf(a) - kn.indexOf(b));
+    return { tailles: trouvees, inconnues: inconnues.slice(0, 20) };
+  };
+const EN_FR = {
+    black: 'noir', white: 'blanc', 'off white': 'blanc casse', ivory: 'ivoire', cream: 'creme', ecru: 'ecru', beige: 'beige',
+    sand: 'sable', tan: 'camel', camel: 'camel', taupe: 'taupe', brown: 'brun', chocolate: 'chocolat', coffee: 'cafe', mocha: 'moka',
+    grey: 'gris', gray: 'gris', 'heather grey': 'gris chine', 'heather gray': 'gris chine', charcoal: 'charbon', silver: 'argent',
+    navy: 'marine', 'navy blue': 'bleu marine', blue: 'bleu', 'light blue': 'bleu pale', 'sky blue': 'bleu ciel', 'royal blue': 'bleu royal',
+    indigo: 'indigo', denim: 'denim', teal: 'sarcelle', turquoise: 'turquoise', red: 'rouge', burgundy: 'bourgogne', wine: 'bordeaux',
+    maroon: 'bordeaux', pink: 'rose', 'light pink': 'rose pale', 'hot pink': 'rose vif', fuchsia: 'fuchsia', blush: 'rose poudre',
+    purple: 'violet', violet: 'violet', lilac: 'lilas', lavender: 'lavande', plum: 'prune', mauve: 'mauve', green: 'vert',
+    'olive green': 'vert olive', olive: 'olive', khaki: 'kaki', sage: 'sauge', mint: 'menthe', emerald: 'emeraude', forest: 'vert foret',
+    yellow: 'jaune', mustard: 'moutarde', gold: 'or', orange: 'orange', rust: 'rouille', coral: 'corail', peach: 'peche',
+    multi: 'multicolore', multicolor: 'multicolore', multicolour: 'multicolore', floral: 'fleuri', leopard: 'leopard', striped: 'raye', stripe: 'raye',
+    natural: 'naturel', nude: 'nude', terracotta: 'terracotta', copper: 'cuivre', bronze: 'bronze', champagne: 'champagne',
+  };
+const mapperCouleurs = (brutes, connues) => {
+    const noms = (connues || []).map((c) => (typeof c === 'string' ? c : c && c.nom)).filter(Boolean);
+    const parNormal = {}; noms.forEach((n) => { const k = _normal(n); if (!(k in parNormal)) parNormal[k] = n; });
+    const trouvees = [], inconnues = [];
+    (brutes || []).forEach((b) => {
+      const s = _txt(b, 40);
+      if (!s) return;
+      const n = _normal(s);
+      let k = parNormal[n] || parNormal[EN_FR[n] || ''];
+      if (!k) {
+        // « Dark Indigo », « Bleu nuit chiné » : un mot (ou deux) connu de notre référentiel, du plus long au plus court
+        const mots = n.split(' ');
+        for (let len = Math.min(3, mots.length); len >= 1 && !k; len--) {
+          for (let i = 0; i + len <= mots.length && !k; i++) {
+            const g = mots.slice(i, i + len).join(' ');
+            k = parNormal[g] || parNormal[EN_FR[g] || ''];
+          }
+        }
+      }
+      if (k) { if (trouvees.indexOf(k) < 0) trouvees.push(k); }
+      else if (inconnues.indexOf(s) < 0) inconnues.push(s);
+    });
+    return { couleurs: trouvees, inconnues: inconnues.slice(0, 20) };
+  };
+const lireComposition = (...textes) => {
+    const F = (typeof Fibres !== 'undefined') ? Fibres : null;
+    const lex = (F && F.MOTS_FIBRES) || [];
+    const fibre = (mot) => {
+      const n = _sansAccent(mot).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!n) return null;
+      for (const [cle, mots] of lex) {
+        for (const m of mots) {
+          const mm = _sansAccent(m);
+          if (n === mm || n.indexOf(mm + ' ') === 0 || n.endsWith(' ' + mm) || n.indexOf(' ' + mm + ' ') >= 0) return cle;
+        }
+      }
+      return null;
+    };
+    for (const t of textes) {
+      const s = String(t || '');
+      if (!s) continue;
+      const rx = /(\d{1,3}(?:[.,]\d+)?)\s?%\s?([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’ -]{1,30}?)(?=\s*(?:[,;\/+.\n)]|\bet\b|\band\b|&|\d|$))/g;
+      let m;
+      const parts = [];
+      while ((m = rx.exec(s))) parts.push({ pct: Math.round(parseFloat(m[1].replace(',', '.'))), mot: m[2].trim(), brut: m[0].trim() });
+      // On garde la première suite qui totalise 100 % (une description peut citer deux matières : corps et doublure).
+      for (let i = 0; i < parts.length; i++) {
+        let total = 0;
+        for (let j = i; j < parts.length && total < 100; j++) {
+          total += parts[j].pct;
+          if (total === 100) {
+            const suite = parts.slice(i, j + 1);
+            const cles = suite.map((p) => fibre(p.mot));
+            const brut = suite.map((p) => p.brut).join(', ');
+            if (F && F.resumeComposition && cles.every(Boolean)) {
+              const r = F.resumeComposition(suite.map((p, k) => ({ fibre: cles[k], pct: p.pct })));
+              if (r) return { texte: r, sur: true, brut };
+            }
+            return { texte: brut.slice(0, 200), sur: false, brut };
+          }
+        }
+      }
+    }
+    return { texte: '', sur: false, brut: '' };
+  };
+const MOTS_EN = new Set(['the', 'and', 'with', 'this', 'for', 'your', 'our', 'is', 'made', 'from', 'features', 'perfect', 'wear', 'fit', 'designed']);
+const MOTS_FR = new Set(['le', 'la', 'les', 'et', 'avec', 'pour', 'votre', 'notre', 'est', 'fait', 'une', 'des', 'du', 'parfait', 'coupe']);
+const normaliser = (brut, ctx) => {
+    const b = (brut && typeof brut === 'object') ? brut : {};
+    const c = ctx || {};
+    const t = mapperTailles(Array.isArray(b.tailles) ? b.tailles.slice(0, 40) : [], c.tailles);
+    const co = mapperCouleurs(Array.isArray(b.couleurs) ? b.couleurs.slice(0, 40) : [], c.couleurs);
+    const desc = _txt(b.description, 4000);
+    const compo = lireComposition(b.composition, desc, b.extrait);
+    const devise = _txt(b.devise, 3).toUpperCase();
+    const prix = Number(b.prix) > 0 && Number(b.prix) < 100000 ? Math.round(Number(b.prix) * 100) / 100 : null;
+    // (8.33.2) Une devise étrangère se convertit au taux de la Banque du Canada (c.taux) ; sans taux, rien n'est proposé.
+    const est = estimer({ prix, devise: devise || 'CAD', paliers: b.paliers, majoration: c.majoration, taux: c.taux });
+    const langue = langueDe((b.titre || '') + ' ' + desc.slice(0, 600));
+    return {
+      url: _url(b.url),
+      plateforme: _txt(b.plateforme, 20),
+      nom: _txt(b.titre, 160),
+      description: desc,
+      marque: _txt(b.marque, 60),
+      ref: _txt(b.sku, 60),
+      prixFournisseur: prix,
+      devise,
+      // le coût est en NOTRE devise : converti au taux de la Banque du Canada, ou absent (jamais un dollar US pris pour un canadien)
+      cout: est.cout,
+      prix: est.prix,
+      taux: est.taux, tauxDate: est.tauxDate,
+      paliers: est.paliers, qteMin: est.qteMin, alerte: est.alerte,
+      langue,
+      tailles: t.tailles, taillesInconnues: t.inconnues,
+      couleurs: co.couleurs, couleursInconnues: co.inconnues,
+      composition: compo.texte, compositionSure: compo.sur,
+      anglais: langue === 'en',
+      images: (Array.isArray(b.images) ? b.images : []).map(_url).filter(Boolean).slice(0, 12),
+    };
+  };
+const manquants = (e) => {
+    const f = (e && e.fiche) || {};
+    const m = [];
+    if (!e || !e.categorie) m.push('categorie');
+    if (!f.nom) m.push('nom');
+    if (!(f.photos || []).length) m.push('photo');
+    if (!(f.cout > 0)) m.push('cout');
+    if (!(f.prix > 0)) m.push('prix');
+    if (!(f.tailles || []).length) m.push('tailles');
+    if (!(f.couleurs || []).length) m.push('couleurs');
+    // toujours à saisir dans la fiche : rien chez le fournisseur ne les donne
+    m.push('poids', 'stock');
+    return m;
+  };
+const _lire = () => {
+    try { const v = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  };
+const _ecrireLocal = (arr) => { try { localStorage.setItem(LS, JSON.stringify(arr)); } catch (e) {} };
+const _nuage = async (e) => {
+    if (typeof TursoDB === 'undefined' || !TursoDB.configListUpsert) return true;
+    try { return !!(await TursoDB.configListUpsert(CFG_CLE, e)); } catch (x) { return false; }
+  };
+const _nuageRetirer = async (id) => {
+    if (typeof TursoDB === 'undefined' || !TursoDB.configListRemove) return true;
+    try { return !!(await TursoDB.configListRemove(CFG_CLE, id)); } catch (x) { return false; }
+  };
+const getFiches = () => _lire();
+const getFiche = (id) => _lire().find((x) => x && x.id === String(id || '')) || null;
+const STATUTS = ['a_verifier', 'plusieurs', 'introuvable', 'erreur', 'creee'];
+const _nouvelId = () => 'imp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const borner = (e) => {
+    const x = (e && typeof e === 'object') ? e : {};
+    const f = (x.fiche && typeof x.fiche === 'object') ? x.fiche : null;
+    const images = f ? (Array.isArray(f.images) ? f.images : []).map(_url).filter(Boolean).slice(0, 12) : [];
+    const photos = f ? (Array.isArray(f.photos) ? f.photos : []).map(_url).filter((u) => u && images.indexOf(u) >= 0).slice(0, 5) : [];
+    const nb = (v, max) => (Number(v) > 0 && Number(v) <= max) ? Math.round(Number(v) * 100) / 100 : null;
+    return {
+      id: /^imp_[a-z0-9]{4,24}$/.test(String(x.id || '')) ? String(x.id) : _nouvelId(),
+      fournisseurId: _txt(x.fournisseurId, 60),
+      fournisseurNom: _txt(x.fournisseurNom, 80),
+      recherche: _txt(x.recherche, 120),
+      categorie: _txt(x.categorie, 40),
+      enLigne: !!x.enLigne,
+      statut: STATUTS.indexOf(x.statut) >= 0 ? x.statut : 'a_verifier',
+      motif: _txt(x.motif, 120),
+      candidats: (Array.isArray(x.candidats) ? x.candidats : []).slice(0, 6).map((c) => ({
+        url: _url(c && c.url), titre: _txt(c && c.titre, 160), image: _url(c && c.image),
+        prix: nb(c && c.prix, 100000), score: Math.max(0, Math.min(1, Number(c && c.score) || 0)),
+      })).filter((c) => c.url),
+      choisi: _url(x.choisi),
+      fiche: f ? {
+        url: _url(f.url), plateforme: _txt(f.plateforme, 20), nom: _txt(f.nom, 160), description: _txt(f.description, 4000),
+        marque: _txt(f.marque, 60), ref: _txt(f.ref, 60), prixFournisseur: nb(f.prixFournisseur, 100000), devise: _txt(f.devise, 3),
+        cout: nb(f.cout, 100000), prix: nb(f.prix, 100000),
+        tailles: (Array.isArray(f.tailles) ? f.tailles : []).map((s) => _txt(s, 40)).filter(Boolean).slice(0, 40),
+        taillesInconnues: (Array.isArray(f.taillesInconnues) ? f.taillesInconnues : []).map((s) => _txt(s, 40)).filter(Boolean).slice(0, 20),
+        couleurs: (Array.isArray(f.couleurs) ? f.couleurs : []).map((s) => _txt(s, 40)).filter(Boolean).slice(0, 40),
+        couleursInconnues: (Array.isArray(f.couleursInconnues) ? f.couleursInconnues : []).map((s) => _txt(s, 40)).filter(Boolean).slice(0, 20),
+        composition: _txt(f.composition, 200), compositionSure: !!f.compositionSure, anglais: !!f.anglais,
+        taux: (Number(f.taux) > 0 && Number(f.taux) < 1000) ? Number(f.taux) : null, tauxDate: _txt(f.tauxDate, 10),
+        paliers: (Array.isArray(f.paliers) ? f.paliers : []).slice(0, 8).map((p) => ({
+          min: Math.max(1, Math.min(100000, parseInt(p && p.min, 10) || 1)), max: (parseInt(p && p.max, 10) > 0) ? Math.min(100000, parseInt(p.max, 10)) : null,
+          prix: nb(p && p.prix, 100000), cout: nb(p && p.cout, 100000), economie: Math.max(0, Math.min(100, Number(p && p.economie) || 0)),
+        })).filter((p) => p.prix),
+        qteMin: Math.max(1, Math.min(100000, parseInt(f.qteMin, 10) || 1)),
+        alerte: (f.alerte && nb(f.alerte.prix, 100000)) ? { min: Math.max(1, parseInt(f.alerte.min, 10) || 1), prix: nb(f.alerte.prix, 100000),
+          cout: nb(f.alerte.cout, 100000), economie: Math.max(0, Math.min(100, Number(f.alerte.economie) || 0)) } : null,
+        langue: ['zh', 'ja', 'ko', 'en', 'fr', ''].indexOf(f.langue) >= 0 ? f.langue : '',
+        traduit: _txt(f.traduit, 2),
+        nomOriginal: _txt(f.nomOriginal, 300), descriptionOriginal: _txt(f.descriptionOriginal, 4000),
+        images, photos,
+      } : null,
+      produitId: _txt(x.produitId, 60),
+      produitNom: _txt(x.produitNom, 160),
+      photosCopiees: Math.max(0, Math.min(12, parseInt(x.photosCopiees, 10) || 0)),
+      cree: _txt(x.cree, 30) || new Date().toISOString(),
+      creeLe: _txt(x.creeLe, 30),
+      par: _txt(x.par, 80),
+      maj: new Date().toISOString(),
+    };
+  };
+const ecrireCoeur = async (entree) => {
+    const e = borner(entree);
+    const arr = _lire();
+    const i = arr.findIndex((x) => x && x.id === e.id);
+    if (i < 0 && arr.length >= MAX_FICHES) return { ok: false, motif: 'liste_pleine' };
+    const avant = i >= 0 ? arr[i] : null;
+    if (avant) { e.cree = avant.cree || e.cree; if (!e.par) e.par = avant.par || ''; }
+    if (i >= 0) arr[i] = e; else arr.unshift(e);
+    _ecrireLocal(arr);
+    const ok = await _nuage(e);
+    if (!ok) {
+      // ⚠ UN ÉCHEC D'ÉCRITURE SE DIT, et la copie locale revient à ce que le nuage tient.
+      const a2 = _lire(); const j = a2.findIndex((x) => x && x.id === e.id);
+      if (j >= 0) { if (avant) a2[j] = avant; else a2.splice(j, 1); _ecrireLocal(a2); }
+      return { ok: false, motif: 'nuage' };
+    }
+    return { ok: true, fiche: e };
+  };
+const retirerCoeur = async (id) => {
+    const arr = _lire();
+    const i = arr.findIndex((x) => x && x.id === String(id || ''));
+    if (i < 0) return { ok: false, motif: 'introuvable' };
+    const [e] = arr.splice(i, 1);
+    _ecrireLocal(arr);
+    const ok = await _nuageRetirer(e.id);
+    if (!ok) { const a2 = _lire(); a2.splice(Math.min(i, a2.length), 0, e); _ecrireLocal(a2); return { ok: false, motif: 'nuage' }; }
+    return { ok: true };
+  };
+const prefill = (e, fournisseur) => {
+    const f = (e && e.fiche) || {};
+    const photos = (f.photos && f.photos.length ? f.photos : (f.images || []).slice(0, 5));
+    const avis = [];
+    if ((f.taillesInconnues || []).length) avis.push({ cle: 'tailles', valeurs: f.taillesInconnues });
+    if ((f.couleursInconnues || []).length) avis.push({ cle: 'couleurs', valeurs: f.couleursInconnues });
+    if (f.devise && f.devise !== 'CAD' && f.prixFournisseur) {
+      // (8.33.2) converti : on DIT le taux et sa date, pour que le coût se vérifie ; sinon, on dit qu'il manque
+      // valeurs BRUTES (nombres, devise, date) : la fenêtre les met en forme dans la langue de l'écran
+      if (f.taux && f.cout) avis.push({ cle: 'deviseConvertie', valeurs: [String(f.prixFournisseur), f.devise, String(f.taux), f.tauxDate || '', String(f.cout)] });
+      else avis.push({ cle: 'devise', valeurs: [f.prixFournisseur + ' ' + f.devise] });
+    }
+    if (f.alerte) avis.push({ cle: 'palier', valeurs: [String(f.alerte.min), String(f.alerte.prix), f.devise || 'CAD', String(f.alerte.economie)] });
+    if (f.qteMin > 1) avis.push({ cle: 'qteMin', valeurs: [String(f.qteMin)] });
+    if (f.traduit) avis.push({ cle: 'traduit', valeurs: [f.traduit] });
+    if (f.composition && !f.compositionSure) avis.push({ cle: 'composition', valeurs: [f.composition] });
+    if (f.anglais && !f.traduit) avis.push({ cle: 'anglais', valeurs: [] });
+    return {
+      name: _txt(f.nom, 70),
+      category: e.categorie || '',
+      description: f.description || '',
+      brand: f.marque || '',
+      supplierId: e.fournisseurId || '',
+      acquisitionCost: f.cout || null,
+      price: f.prix || null,
+      sizes: f.tailles || [],
+      colors: f.couleurs || [],
+      // une composition non convertie (fibre inconnue, total ≠ 100 %) est quand même posée : l'avis dit de la vérifier
+      entretien: f.composition ? { codes: [], autre: '', composition: f.composition } : null,
+      active: !!e.enLigne,
+      photos,
+      refFournisseur: f.ref || '',
+      sourceFournisseur: f.url || '',
+      fournisseurNom: e.fournisseurNom || (fournisseur && fournisseur.name) || '',
+      avis,
+    };
+  };
+return { FAMILLES, MAJORATION_DEFAUT, configDe, ecrireCoeur, estimer, familleDe, getFiche, getFiches, langueDe, manquants, normaliser, prefill, retirerCoeur, validerConfig };
+})();
+const Pont = (() => {
+const _session = env._session;
+const _droit = env._droit;
+const _non = env._non;
+const _ouvrirFenetre = env._ouvrirFenetre;
+const _impPret = () => typeof ImportFournisseur !== 'undefined';
+const _impGarde = (ecriture) => {
+    if (!_session()) return _non('session');
+    if (!_droit('products') && !_droit('inventory') && !_droit('products:add') && !_droit('inventory:add')) return _non('droit');
+    if (ecriture && !_droit('products:add') && !_droit('inventory:add')) return _non('droit');
+    if (!_impPret()) return _non('indisponible');
+    return null;
+  };
+const _impCtx = (fournisseur) => {
+    let meta = {}; try { meta = DB.getInvMeta() || {}; } catch (e) { meta = {}; }
+    let couleurs = []; try { couleurs = (typeof Shop !== 'undefined' && Shop.getColorNames) ? (Shop.getColorNames() || []) : []; } catch (e) { couleurs = []; }
+    const cfg = ImportFournisseur.configDe(fournisseur);
+    return { tailles: (meta.sizes || []).map(String), couleurs, majoration: cfg ? cfg.majoration : ImportFournisseur.MAJORATION_DEFAUT };
+  };
+const _impFournisseur = (id) => { try { return DB.getSupplierById(String(id || '')) || null; } catch (e) { return null; } };
+const _impQui = () => { const se = _session() || {}; return String(se.name || se.nom || se.email || '').slice(0, 80); };
+const _impLigne = (e) => Object.assign({}, e, { manquants: ImportFournisseur.manquants(e) });
+const _IMP_TAUX = {};
+const _impTaux = async (devise) => {
+    const dv = String(devise || '').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(dv) || dv === 'CAD') return null;
+    const m = _IMP_TAUX[dv];
+    if (m && Date.now() - m.t < 6 * 3600000) return m.v;
+    try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 8000);
+      const j = await (await fetch('https://www.bankofcanada.ca/valet/observations/FX' + dv + 'CAD/json?recent=1', { signal: ctrl.signal })).json();
+      clearTimeout(tid);
+      const obs = (j && Array.isArray(j.observations)) ? j.observations : [];
+      const o = obs[obs.length - 1];
+      const x = o ? parseFloat((o['FX' + dv + 'CAD'] || {}).v) : NaN;
+      if (x > 0 && x < 1000) { const v = { taux: x, date: String(o.d || '').slice(0, 10) }; _IMP_TAUX[dv] = { t: Date.now(), v }; return v; }
+    } catch (e) {}
+    return null;
+  };
+const _IMP_TRAD = new Map();
+const _impTraduire = async (textes, vers) => {
+    const cible = vers === 'en' ? 'en' : 'fr';
+    const a = (Array.isArray(textes) ? textes : []).slice(0, 12).map((t) => String(t || '').slice(0, 3000));
+    const cle = (t) => cible + '|' + t;
+    const manquent = a.filter((t, i) => t.trim() && !_IMP_TRAD.has(cle(t)) && a.indexOf(t) === i);
+    if (manquent.length && typeof TursoDB !== 'undefined' && TursoDB.groqChat) {
+      const consigne = cible === 'en'
+        ? 'Translate each string of the JSON array into English. They are short product search terms for a women fashion and accessories shop. Answer ONLY with a JSON array of strings, same length, same order.'
+        : 'Traduis chaque chaîne du tableau JSON en français du Québec, registre d’une boutique de mode. Ce sont des titres et des descriptions de produits d’un grossiste (vêtements, bijoux, accessoires), souvent en chinois ou en anglais. Garde EXACTEMENT les nombres, tailles, mesures et pourcentages. Retire le jargon de grossiste (« Wholesale », « Factory direct », « in stock », « spot », « hot sale »). Un titre reste court et naturel (12 mots au plus). Réponds UNIQUEMENT par un tableau JSON de chaînes, même longueur, même ordre.';
+      let raw = null;
+      try {
+        raw = await TursoDB.groqChat({ model: 'openai/gpt-oss-120b', temperature: 0.1, max_tokens: 4000,
+          messages: [{ role: 'system', content: consigne }, { role: 'user', content: JSON.stringify(manquent) }] });
+      } catch (e) { raw = null; }
+      let out = null;
+      try { const m = /\[[\s\S]*\]/.exec(String(raw || '')); out = m ? JSON.parse(m[0]) : null; } catch (e) { out = null; }
+      if (Array.isArray(out) && out.length === manquent.length) {
+        manquent.forEach((src, i) => {
+          const tr = typeof out[i] === 'string' ? out[i].trim() : '';
+          const n1 = src.match(/\d+/g) || [], n2 = tr.match(/\d+/g) || [];
+          if (tr && tr !== src && !/[\u3400-\u9fff]/.test(cible === 'fr' ? tr : '') && n1.every((n) => n2.indexOf(n) >= 0)) _IMP_TRAD.set(cle(src), tr.slice(0, 4000));
+        });
+      }
+    }
+    return a.map((t) => _IMP_TRAD.get(cle(t)) || null);
+  };
+const importTraduire = async (o) => {
+    const g = _impGarde(false); if (g) return g;
+    const d = (o && typeof o === 'object') ? o : {};
+    const textes = Array.isArray(d.textes) ? d.textes : [];
+    if (!textes.length) return { ok: true, traductions: [] };
+    /* siEtranger : seuls les textes qui ne sont PAS en français partent au modèle (les titres d'une recherche) —
+       un titre déjà français rend null, comme un échec : la carte garde le titre du fournisseur. */
+    if (d.siEtranger && d.vers !== 'en') {
+      const a = textes.slice(0, 12).map((t) => String(t || ''));
+      const etr = a.map((t) => { const l = ImportFournisseur.langueDe(t); return !!l && l !== 'fr'; });
+      const aTrad = a.filter((t, i) => etr[i]);
+      const tr = aTrad.length ? await _impTraduire(aTrad, 'fr') : [];
+      let k = 0;
+      return { ok: true, traductions: a.map((t, i) => (etr[i] ? tr[k++] || null : null)) };
+    }
+    return { ok: true, traductions: await _impTraduire(textes, d.vers) };
+  };
+const importEstimer = async (o) => {
+    const g = _impGarde(false); if (g) return g;
+    const d = (o && typeof o === 'object') ? o : {};
+    const f = _impFournisseur(d.fournisseurId);
+    if (!f) return _non('fournisseur_introuvable');
+    const maj = _impCtx(f).majoration;
+    const items = (Array.isArray(d.items) ? d.items : []).slice(0, 12);
+    const taux = {};
+    for (const it of items) { const dv = String((it && it.devise) || 'CAD').toUpperCase(); if (dv !== 'CAD' && !(dv in taux)) taux[dv] = await _impTaux(dv); }
+    return { ok: true, majoration: maj, estimations: items.map((it) => {
+      const dv = String((it && it.devise) || 'CAD').toUpperCase();
+      return ImportFournisseur.estimer({ prix: it && it.prix, devise: dv, paliers: it && it.paliers, majoration: maj, taux: taux[dv] || null });
+    }) };
+  };
+const importContexte = () => {
+    const g = _impGarde(false); if (g) return g;
+    const labels = (typeof Admin !== 'undefined' && Admin.CAT_LABELS) ? Admin.CAT_LABELS : null;
+    if (!labels) return _non('indisponible');
+    let fournisseurs = [];
+    try {
+      fournisseurs = (DB.getSuppliers() || []).filter((f) => f && f.active !== false).map((f) => {
+        const c = ImportFournisseur.configDe(f);
+        return { id: String(f.id), nom: String(f.name || ''), configure: !!c, site: c ? c.site : '', type: c ? c.type : '',
+          recherche: c ? c.recherche : '', majoration: c ? c.majoration : ImportFournisseur.MAJORATION_DEFAUT };
+      }).sort((a, b) => (b.configure - a.configure) || a.nom.localeCompare(b.nom, 'fr'));
+    } catch (e) { fournisseurs = []; }
+    return {
+      ok: true, fournisseurs,
+      familles: ImportFournisseur.FAMILLES.map((f) => ({ cle: f.cle, libelle: f.libelle })),
+      categories: Object.keys(labels).map((k) => ({ cle: k, libelle: labels[k], famille: ImportFournisseur.familleDe(k) })),
+      peutCreer: _droit('products:add') || _droit('inventory:add'),
+      peutConfigurer: _droit('suppliers:edit'),
+      peutAjouterFournisseur: _droit('suppliers:add'),
+      peutPhotos: _droit('photos'),
+    };
+  };
+const importFiches = (fournisseurId) => {
+    const g = _impGarde(false); if (g) return g;
+    const fid = String(fournisseurId || '');
+    const l = ImportFournisseur.getFiches().filter((e) => e && (!fid || e.fournisseurId === fid))
+      .sort((a, b) => String(b.maj || b.cree || '').localeCompare(String(a.maj || a.cree || '')));
+    return { ok: true, fiches: l.map(_impLigne), total: ImportFournisseur.getFiches().length };
+  };
+const importPreparer = async (o) => {
+    const g = _impGarde(true); if (g) return g;
+    const d = (o && typeof o === 'object') ? o : {};
+    const f = _impFournisseur(d.fournisseurId);
+    if (!f) return _non('fournisseur_introuvable');
+    const cfg = ImportFournisseur.configDe(f);
+    if (!cfg) return _non('fournisseur_sans_site');
+    const labels = (typeof Admin !== 'undefined' && Admin.CAT_LABELS) || {};
+    const cat = String(d.categorie || '');
+    if (cat && !(cat in labels)) return _non('categorie_invalide');
+    if (cat && cfg.type !== 'mixte' && ImportFournisseur.familleDe(cat) !== cfg.type) return _non('categorie_hors_famille');
+    const avant = d.id ? ImportFournisseur.getFiche(d.id) : null;
+    if (d.id && !avant) return _non('introuvable');
+    if (avant && avant.statut === 'creee') return _non('deja_creee');
+    let fiche = null;
+    if (d.brut && typeof d.brut === 'object') {
+      const ctx = _impCtx(f);
+      const dv = String(d.brut.devise || '').toUpperCase();
+      if (dv && dv !== 'CAD') ctx.taux = await _impTaux(dv);
+      fiche = ImportFournisseur.normaliser(d.brut, ctx);
+      /* (8.33.2) UN TEXTE QUI N'EST PAS EN FRANÇAIS SE TRADUIT ICI (chinois, anglais…) : la fiche ne garde que le
+         français — l'anglais de la boutique se fait ensuite tout seul à la première visite anglaise (nameEN).
+         L'original reste dans la fiche (nomOriginal, descriptionOriginal), pour relire. Un échec ne bloque rien :
+         la fiche part dans sa langue et le dit (avis « anglais », ou rien de traduit). */
+      if (fiche.langue && fiche.langue !== 'fr') {
+        const tr = await _impTraduire([fiche.nom, fiche.description.slice(0, 3000)], 'fr');
+        if (tr[0]) {
+          fiche.nomOriginal = fiche.nom; fiche.nom = tr[0].slice(0, 160); fiche.traduit = fiche.langue;
+          if (tr[1]) { fiche.descriptionOriginal = fiche.description; fiche.description = tr[1]; }
+        }
+      }
+    } else if (avant) fiche = avant.fiche;
+    // Les photos retenues par défaut : les cinq premières (la fiche produit en porte cinq).
+    if (fiche && d.brut) fiche.photos = (fiche.images || []).slice(0, 5);
+    const e = Object.assign({}, avant || {}, {
+      id: avant ? avant.id : '', fournisseurId: String(f.id), fournisseurNom: String(f.name || ''),
+      recherche: String(d.recherche || (avant && avant.recherche) || ''),
+      categorie: cat || (avant && avant.categorie) || '',
+      enLigne: ('enLigne' in d) ? !!d.enLigne : !!(avant && avant.enLigne),
+      statut: fiche ? 'a_verifier' : (['plusieurs', 'introuvable', 'erreur'].indexOf(d.statut) >= 0 ? d.statut : 'introuvable'),
+      motif: String(d.motif || ''),
+      candidats: Array.isArray(d.candidats) ? d.candidats : (avant ? avant.candidats : []),
+      choisi: fiche ? (fiche.url || '') : '',
+      fiche, par: (avant && avant.par) || _impQui(),
+    });
+    const r = await ImportFournisseur.ecrireCoeur(e);
+    return r.ok ? { ok: true, fiche: _impLigne(r.fiche) } : r;
+  };
+const importModifier = async (id, ch) => {
+    const g = _impGarde(true); if (g) return g;
+    const e = ImportFournisseur.getFiche(id);
+    if (!e) return _non('introuvable');
+    if (e.statut === 'creee') return _non('deja_creee');
+    const c = (ch && typeof ch === 'object') ? ch : {};
+    const n = JSON.parse(JSON.stringify(e));
+    if ('categorie' in c) {
+      const f = _impFournisseur(e.fournisseurId), cfg = ImportFournisseur.configDe(f);
+      const labels = (typeof Admin !== 'undefined' && Admin.CAT_LABELS) || {};
+      const cat = String(c.categorie || '');
+      if (cat && !(cat in labels)) return _non('categorie_invalide');
+      if (cat && cfg && cfg.type !== 'mixte' && ImportFournisseur.familleDe(cat) !== cfg.type) return _non('categorie_hors_famille');
+      n.categorie = cat;
+    }
+    if ('enLigne' in c) n.enLigne = !!c.enLigne;
+    if (n.fiche && Array.isArray(c.photos)) {
+      const ok = c.photos.map(String).filter((u) => n.fiche.images.indexOf(u) >= 0);
+      if (ok.length > 5) return _non('photos_trop');
+      n.fiche.photos = ok;
+    }
+    if (n.fiche && 'nom' in c) n.fiche.nom = String(c.nom || '').trim().slice(0, 160) || n.fiche.nom;
+    const r = await ImportFournisseur.ecrireCoeur(n);
+    return r.ok ? { ok: true, fiche: _impLigne(r.fiche) } : r;
+  };
+const importRetirer = async (id) => {
+    const g = _impGarde(true); if (g) return g;
+    return ImportFournisseur.retirerCoeur(String(id || ''));
+  };
+const importPrefill = (id) => {
+    const g = _impGarde(true); if (g) return g;
+    const e = ImportFournisseur.getFiche(id);
+    if (!e) return _non('introuvable');
+    if (e.statut === 'creee') return { ok: false, motif: 'deja_creee', produitId: e.produitId || '' };
+    if (!e.fiche) return _non('import_sans_fiche');
+    if (!e.categorie) return _non('import_sans_categorie');
+    return { ok: true, fiche: ImportFournisseur.prefill(e, _impFournisseur(e.fournisseurId)), importId: e.id };
+  };
+const importOuvrir = (id) => {
+    const v = importPrefill(id); if (!v.ok) return v;
+    return _ouvrirFenetre('produit-import', String(id || ''));
+  };
+const importOuvrirFournisseur = (id) => {
+    if (!_session()) return _non('session');
+    // Sans identifiant : un NOUVEAU fournisseur (le « + Nouveau fournisseur » de la fenêtre Import).
+    if (!id) return _droit('suppliers:add') ? _ouvrirFenetre('fournisseur', '') : _non('droit');
+    if (!_droit('suppliers:edit')) return _non('droit');
+    if (!_impFournisseur(id)) return _non('fournisseur_introuvable');
+    return _ouvrirFenetre('fournisseur', String(id || ''));
+  };
+return { importContexte, importFiches, importPreparer, importModifier, importRetirer, importPrefill, importOuvrir, importOuvrirFournisseur, importEstimer, importTraduire };
+})();
+return { Shop, Fibres, Admin, ImportFournisseur, Pont, TursoDB, __droits: ["inventory","inventory:add","photos","products","products:add","suppliers:add","suppliers:edit"] };
+};

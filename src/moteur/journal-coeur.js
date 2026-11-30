@@ -46,7 +46,15 @@ const marketing = async (action, params) => {
   };
 return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, staffUpsert, lockAdmin });
 })();
-const DB = env.db;
+const DB = (() => {
+const keys = { users:'elg_users', products:'elg_products', orders:'elg_orders', invoices:'elg_invoices', seq:'elg_seq', refunds:'elg_refunds', storeCredits:'elg_store_credits',
+    // Corbeille des commandes supprimées (#113) — voir `deleteOrder`.
+    ordersCorbeille:'elg_orders_corbeille' };
+const get    = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
+const getOrders      = () => get(keys.orders);
+const getOrderById   = (id)  => getOrders().find(o => o.id === id);
+return Object.assign({}, env.db, { getOrderById });
+})();
 const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
 };
@@ -718,5 +726,5 @@ const journalDeverrouillerTout = async () => {
   };
 return { journauxDonnees, journauxVerrous, jsErreursVues, jsErreursPurger, journalPurgerAcces, journalPurgerPrints, journalPurgerAuto, journalStatsToggle, journalDeverrouiller, journalDeverrouillerTout, journalRecherche, journalSms, journalAppels };
 })();
-return { PrintAgent, Staff, Pont, TursoDB };
+return { PrintAgent, Staff, Pont, TursoDB, __droits: ["staff","staff:edit","staff:view"] };
 };

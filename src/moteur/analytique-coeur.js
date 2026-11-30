@@ -404,5 +404,5 @@ const _analyticsCampDeleteCoeur = (id) => {
   };
 return { _analyticsOverviewCoeur, _analyticsSegmentsCoeur, _analyticsPromosCoeur, _analyticsSocialCoeur, _analyticsSatisfactionCoeur, _analyticsCampaignsCoeur, _analyticsCampFormCoeur, _analyticsAudienceCoeur, _analyticsCampSaveCoeur, _analyticsCampLaunchCoeur, _analyticsCampDeleteCoeur };
 })();
-return { Promo, Loyalty, LiveChat, Analytics, TursoDB };
+return { Promo, Loyalty, LiveChat, Analytics, TursoDB, __droits: ["analytics","analytics:edit"] };
 };

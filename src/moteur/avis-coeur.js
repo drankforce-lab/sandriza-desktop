@@ -150,5 +150,5 @@ const _avisPhotoRetirerCoeur = async (id, idx) => {
   };
 return { _avisDonnees, _avisLigne, _avisApprouverCoeur, _avisMasquerCoeur, _avisRepondreCoeur, _avisSupprimerCoeur, _avisPhotoRetirerCoeur };
 })();
-return { Admin, TursoDB };
+return { Admin, TursoDB, __droits: ["reviews:delete","reviews:edit"] };
 };

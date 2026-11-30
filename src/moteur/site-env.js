@@ -84,7 +84,8 @@ function instance(ctx, cle, droits, fabrique, plus) {
 /** Avant chaque opération : le contexte posé, les droits relus (le site les lit sans attendre — Staff.can). */
 async function preparer(ctx, st) {
   st.ctx = ctx;
-  for (const p of st.liste) st.droits[p] = !!(await ctx.droit(p));
+  // les droits du domaine, et ceux que le cœur généré nomme lui-même (__droits, relevés par le générateur)
+  for (const p of new Set(st.liste.concat((st.api && st.api.__droits) || []))) st.droits[p] = !!(await ctx.droit(p));
   try { st.jeton = ctx.jeton ? ((await ctx.jeton()) || null) : null; } catch (e) { st.jeton = null; }
   return st.api;
 }

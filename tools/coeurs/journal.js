@@ -9,6 +9,10 @@
 module.exports = {
   env: ['localStorage', 'sessionStorage', 'Toast', 'window', 'fetch', 'Date', 'Math', 'Intl', 'console'],
   turso: ['setConfig', 'configListUpsert', 'configListRemove', 'lastListError', 'marketing', 'staffUpsert', 'lockAdmin'],
+  // le libellé d'un verrou de commande (son numéro)
+  db: ['getOrderById'],
+  // Admin.renderSection : l'écran du site redessiné — un geste de la page, sans objet au moteur
+  gardesVoulues: ['Admin'],
   globaux: ['_logEchec'],
   modules: [
     // les libellés des genres d'impression (le journal des impressions)

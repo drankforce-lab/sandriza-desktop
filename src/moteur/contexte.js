@@ -176,6 +176,8 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     // …gardée en cache dans la page une fois obtenue, comme staff.js le fait (le service limite le débit)
     // pont.js bcVoeu (copié tel quel, admin-routines BC_VOEU) : le vœu d'onglet des bons de commande, dans la page
     bcVoeu: async (v) => enPage('return await (' + require('./admin-routines').BC_VOEU + ')(' + JSON.stringify(v === undefined ? null : v) + ')'),
+    // Une adresse EXTERNE (ex. la Banque du Canada) : la page l'appelle, comme le site le fait — rend { ok, status, texte }
+    fetchExterne: async (url) => enPage('try{var r=await fetch(' + JSON.stringify(String(url || '')) + ');return {ok:r.ok,status:r.status,texte:await r.text()}}catch(e){return {ok:false,status:0,texte:""}}'),
     ipPoste: async () => enPage('if(window.__szIpPoste)return window.__szIpPoste;var r=await (' + require('./admin-routines').IP_POSTE + ')();if(r&&r.ip&&r.ip!=="—")window.__szIpPoste=r;return r'),
     courrielBillet: async (tk) => !!(await enPage('return await (' + require('./admin-routines').COURRIEL_BILLET + ')(' + JSON.stringify(tk === undefined ? null : tk) + ')')),
     courrielCredit: (credit, to, nom, ref) => { enPage('return await (' + require('./admin-routines').COURRIEL_CREDIT + ')(' + [credit, to, nom, ref].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'); },

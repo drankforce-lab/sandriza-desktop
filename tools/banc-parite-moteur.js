@@ -182,6 +182,7 @@ async function cotéNatif(s) {
       etatCompteImprimer: async () => ({ ok: true }),
       // l'avis « mot de passe modifié » : la MÊME routine (copiée d'admin.js), dans la même page que le site
       bcVoeu: async (v) => evalPage('(' + require('../src/moteur/admin-routines').BC_VOEU + ')(' + JSON.stringify(v === undefined ? null : v) + ')'),
+      fetchExterne: async (url) => evalPage('(async function(){try{var r=await fetch(' + JSON.stringify(String(url || '')) + ');return {ok:r.ok,status:r.status,texte:await r.text()}}catch(e){return {ok:false,status:0,texte:""}}})()'),
       ipPoste: async () => evalPage('(async function(){if(window.__szIpPoste)return window.__szIpPoste;var r=await (' + require('../src/moteur/admin-routines').IP_POSTE + ')();if(r&&r.ip&&r.ip!=="—")window.__szIpPoste=r;return r})()'),
       courrielBillet: async (tk) => !!(await evalPage('(' + require('../src/moteur/admin-routines').COURRIEL_BILLET + ')(' + JSON.stringify(tk === undefined ? null : tk) + ')')),
       avisMdpClient: async (u) => evalPage('(' + require('../src/moteur/admin-routines').AVIS_MDP_CLIENT + ')(' + JSON.stringify(u === undefined ? null : u) + ')'),
@@ -268,6 +269,8 @@ const STUB = `(function(){
     // L'adresse IP du poste (staff.js, journal d'audit) : un service EXTERNE, à débit limité — au banc, une adresse
     // de documentation fixe (203.0.113.7), des deux côtés, sans aucun appel réseau réel.
     if (/ipapi\\.co|ipify\\.org/i.test(s)) return new Response(JSON.stringify({ ip: '203.0.113.7', country_name: 'Canada', country_code: 'CA', city: 'Montréal' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    // Le taux de change de la Banque du Canada (Valet) : un taux FIXE au banc (1,3950 $ CA), aucun appel réseau réel.
+    if (/bankofcanada\\.ca/i.test(s)) { const dv = (s.match(/FX([A-Z]{3})CAD/) || [])[1] || 'USD'; return new Response(JSON.stringify({ observations: [{ d: '2026-11-19', ['FX' + dv + 'CAD']: { v: '1.3950' } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } }); }
     const m = s.match(/([a-z0-9_-]+\\.php)(\\?[^#]*)?/i);
     if (!m) return vrai(u, o);
     const P = window.__PARITE;
@@ -491,7 +494,7 @@ async function main() {
       const FOND = ['prod_id_reserver'];
       [ancien, nouveau].forEach((x) => { if (!Array.isArray(x.journal)) return; x.fond = x.journal.filter((j) => FOND.includes(j.corps && j.corps.op)).map((j) => JSON.stringify(j)).sort(); x.journal = x.journal.filter((j) => !FOND.includes(j.corps && j.corps.op)); if (!x.fond.length) delete x.fond; });
       const a = JSON.stringify(ancien), b = JSON.stringify(nouveau);
-      if (a !== b && process.env.JOURNAL) Object.keys(Object.assign({}, ancien, nouveau)).forEach((k) => { if (JSON.stringify(ancien[k]) !== JSON.stringify(nouveau[k]) && Array.isArray(ancien[k]) && Array.isArray(nouveau[k])) { const n = Math.max(ancien[k].length, nouveau[k].length); for (let q = 0; q < n; q++) if (JSON.stringify(ancien[k][q]) !== JSON.stringify(nouveau[k][q])) { console.log('      diffère : ' + k + '[' + q + '] (' + ancien[k].length + ' / ' + nouveau[k].length + ') | site   ' + String(JSON.stringify(ancien[k][q])).slice(0, 500) + ' | moteur ' + String(JSON.stringify(nouveau[k][q])).slice(0, 500)); break; } } else if (JSON.stringify(ancien[k]) !== JSON.stringify(nouveau[k])) console.log('      diffère : ' + k + ' | site   ' + String(JSON.stringify(ancien[k])).slice(0, 700) + ' | moteur ' + String(JSON.stringify(nouveau[k])).slice(0, 700)); });
+      if (a !== b && process.env.JOURNAL) Object.keys(Object.assign({}, ancien, nouveau)).forEach((k) => { if (JSON.stringify(ancien[k]) !== JSON.stringify(nouveau[k]) && Array.isArray(ancien[k]) && Array.isArray(nouveau[k])) { const n = Math.max(ancien[k].length, nouveau[k].length); for (let q = 0; q < n; q++) if (JSON.stringify(ancien[k][q]) !== JSON.stringify(nouveau[k][q])) { console.log('      diffère : ' + k + '[' + q + '] (' + ancien[k].length + ' / ' + nouveau[k].length + ') | site   ' + String(JSON.stringify(ancien[k][q])).slice(0, 500) + ' | moteur ' + String(JSON.stringify(nouveau[k][q])).slice(0, 500)); break; } } else if (JSON.stringify(ancien[k]) !== JSON.stringify(nouveau[k])) { const sa = String(JSON.stringify(ancien[k])), sb = String(JSON.stringify(nouveau[k])); let i = 0; while (i < sa.length && i < sb.length && sa[i] === sb[i]) i++; const d0 = Math.max(0, i - 200); console.log('      diffère : ' + k + ' (au caractère ' + i + ') | site   …' + sa.slice(d0, i + 400) + ' | moteur …' + sb.slice(d0, i + 400)); } });
       if (a === b) { justes++; console.log('  ✓ ' + (s.op || 'chargement') + ' — ' + s.nom); }
       else {
         fautes++;

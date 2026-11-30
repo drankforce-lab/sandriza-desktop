@@ -378,6 +378,7 @@ const FAMILLES = [
     { cle: 'mixte', libelle: 'Vêtements et accessoires' },
   ];
 const FAMILLE = {};
+  FAMILLES.forEach((f) => { FAMILLE[f.cle] = f; });
 const _url = (v) => { const s = String(v || '').trim(); return /^https?:\/\/[^\s"'<>]+$/i.test(s) && s.length <= 1000 ? s : ''; };
 const validerConfig = (d) => {
     const brut = String((d && d.importSite) || '').trim();
@@ -910,5 +911,5 @@ const fournisseurEnregistrer = async (id, saisie) => {
   };
 return { fournisseurContexte, fournisseurLire, fournisseurEnregistrer, bcDonnees, bcPropositions, bcChercher, bcEcrire, bcCreerGroupes, bcEnvoyer, bcAnnuler, bcClore, bcRecevoir, fournisseursListe, fournisseursOuvrir, fournisseursNouveau, fournisseursSupprimer };
 })();
-return { Prevision, ImportFournisseur, BonsCommande, Admin, Pont, TursoDB };
+return { Prevision, ImportFournisseur, BonsCommande, Admin, Pont, TursoDB, __droits: ["inventory","inventory:edit","products","products:edit","suppliers","suppliers:add","suppliers:delete","suppliers:edit"] };
 };

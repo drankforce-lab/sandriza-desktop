@@ -543,5 +543,5 @@ const _profilQuestionsCoeur = async (q1, a1, q2, a2) => {
   };
 return { _profilDonnees, _profilMotDePasseCoeur, _profilQuestionsCoeur, _profilNomCoeur, _profilCleRetirerCoeur, _profilCleRenommerCoeur };
 })();
-return { Staff, TursoDB };
+return { Staff, TursoDB, __droits: [] };
 };

@@ -60,6 +60,15 @@ function fermeture(src, entrees, opts) {
   // définition retenue (X[…] = , X.y = , X.push/set/add(), et jamais une qui touche la page (document, minuteries,
   // écouteurs) — celles-là n'ont rien à faire au moteur.
   const instrs = instructions(src);
+  // …et celles écrites SUR LA LIGNE de leur déclaration (« const FIBRE = {}; LISTE_FIBRES.forEach(… FIBRE[k] = …); ») :
+  // l'extracteur s'arrête au « ; » de la déclaration, le reste de la ligne est une instruction comme une autre.
+  for (const [n, pos] of defs) {
+    const t = prendre(n); if (!t) continue;
+    const debut = src.indexOf(t.trim(), pos); if (debut < 0) continue;
+    const fin = debut + t.trim().length, nl = src.indexOf('\n', fin);
+    const reste = src.slice(fin, nl < 0 ? src.length : nl);
+    if (reste.trim() && !/^\s*(\/\/|\/\*)/.test(reste)) instrs.push({ pos: pos + 0.5, texte: '  ' + reste.trim() });
+  }
   const prises = [];
   let ajout = true;
   while (ajout) {
