@@ -21,6 +21,8 @@ const { Magasin } = require('../src/moteur/magasin');
 const IP = require('../src/moteur/images-page');
 const IC = require('../src/moteur/images-couleur');
 const IS = require('../src/moteur/images-studio');
+const ICB = require('../src/moteur/images-cabine');
+let ORIGINE = '';   // l'origine de la page du site (location.origin), posée une fois le serveur local ouvert
 const { COMPRESSER, VERS_JPEG } = IP;
 // Octets « au hasard » tirés du générateur figé, dans le même ordre que crypto.getRandomValues de la page.
 const remplirAlea = (alea, t) => { const max = Math.pow(2, 8 * t.BYTES_PER_ELEMENT); for (let i = 0; i < t.length; i++) t[i] = Math.floor(alea() * max); return t; };
@@ -85,7 +87,10 @@ async function cotéNatif(s) {
   const ctx = {
     session: async () => s.session || null,
     droit: async (perm) => s.droits === undefined || s.droits === true || (Array.isArray(s.droits) && s.droits.includes(perm)),
-    turso: srv.turso, post: srv.post, siteRafraichir: async () => {},
+    turso: srv.turso, post: srv.post, get: srv.get, siteRafraichir: async () => {},
+    origine: () => ORIGINE,
+    // les fichiers du site que le scénario fournit (s.fichiers : chemin → donnée) ; les autres sont absents (le banc les bloque)
+    fichierSite: async (c) => { const f = (s.fichiers || {})[c]; if (f == null) throw new Error('absent'); return f; },
     magasin: new Magasin(), etat: etatDuDomaine(s),
     maintenant: () => (s.horloge != null ? s.horloge : Date.now()),
     aleatoire: s.graine != null ? mulberry(s.graine) : Math.random,
@@ -111,6 +116,10 @@ async function cotéNatif(s) {
       harmoniser: async (d, r) => evalPage('(' + IS.HARMONISER + ')(' + JSON.stringify(d) + ',' + JSON.stringify(r) + ')'),
       couleurFidele: async (a, b) => evalPage('(' + IS.COULEUR_FIDELE + ')(' + JSON.stringify(a) + ',' + JSON.stringify(b) + ')'),
       cadrer: async (d) => evalPage('(' + IS.CADRER + ')(' + JSON.stringify(d) + ')'),
+      cabApercu: async (b, e) => evalPage('(' + ICB.CAB_APERCU + ')(' + JSON.stringify(b) + ',' + JSON.stringify(e) + ')'),
+      cabCalque: async (k, e, r, si) => evalPage('(' + ICB.CAB_CALQUE + ')(' + [k, e, r, si].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'),
+      cabCalibrer: async (k, ph) => evalPage('(' + ICB.CAB_CALIBRER + ')(' + JSON.stringify(k) + ',' + JSON.stringify(ph) + ')'),
+      cabOublier: async (l) => evalPage('(' + ICB.CAB_OUBLIER + ')(' + JSON.stringify(l) + ')'),
       poserFond: async (d, bg) => evalPage('(' + IP.POSER_FOND + ')(' + JSON.stringify(d) + ',' + JSON.stringify(bg) + ')') },
     avis: (message, genre, duree) => { effets.push(['avis', message, genre, duree]); },
     effets: {
@@ -189,6 +198,8 @@ const STUB = `(function(){
   const vrai = window.fetch.bind(window);
   window.fetch = async function (u, o) {
     const s = String((u && u.url) || u);
+    const PF = window.__PARITE;
+    if (PF && PF.fichiers && PF.fichiers[s] != null) { const d = String(PF.fichiers[s]), mm = d.match(/^data:([^;]+);base64,(.*)$/); const bin = atob(mm[2]), oct = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) oct[i] = bin.charCodeAt(i); return new Response(oct, { status: 200, headers: { 'Content-Type': mm[1] } }); }
     const m = s.match(/([a-z0-9_-]+\\.php)(\\?[^#]*)?/i);
     if (!m) return vrai(u, o);
     const P = window.__PARITE;
@@ -211,6 +222,7 @@ async function main() {
   const chrome = CHROMES.find((c) => fs.existsSync(c));
   if (!chrome) { console.error('✗ Chrome introuvable'); process.exit(1); }
   const srv = serveurSite(); await new Promise((r) => srv.listen(0, r));
+  ORIGINE = 'http://127.0.0.1:' + srv.address().port;
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), 'sz-parite-')), port = 9300 + Math.floor(Math.random() * 400);
   // (2026-11-30) SANS RALENTISSEMENT DES MINUTERIES : un onglet en arrière-plan voit ses setTimeout regroupés (jusqu'à un par
   // minute après quelques minutes) — les attentes de 9 s des scénarios vidéo s'étiraient au-delà de 2 minutes.
@@ -308,7 +320,7 @@ async function main() {
         }
         // Les verrous tenus par la page d'un scénario à l'autre sont rendus AVANT (le faux serveur est muet à cet instant).
         window.__PARITE = null; try { if (typeof Admin !== 'undefined' && Admin._lockDrop) Admin._lockDrop(undefined, undefined, { tout: true }); } catch (e) {}
-        window.__PARITE = { serveur: S.serveur, journal: [] };
+        window.__PARITE = { serveur: S.serveur, journal: [], fichiers: ${JSON.stringify(s.fichiers || {})} };
         try { if (S.session) localStorage.setItem('elg_staff_session', JSON.stringify(S.session)); else localStorage.removeItem('elg_staff_session'); } catch (e) {}
         try { sessionStorage.removeItem('elg_staff_pending_token'); localStorage.removeItem('elg_session'); } catch (e) {}
         Staff.getSession = () => S.session; Staff.getCurrentStaff = () => S.staff;

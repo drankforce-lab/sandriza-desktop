@@ -19,6 +19,7 @@ const { Magasin } = require('./magasin');
 const IP = require('./images-page');
 const IC = require('./images-couleur');
 const IS = require('./images-studio');
+const ICB = require('./images-cabine');
 
 // Le magasin d'une opération : la copie de la page, et chaque écriture reposée dans la page (sans sa synchro).
 class MagasinPage extends Magasin {
@@ -75,6 +76,10 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     harmoniser: (d, ref) => appel(IS.HARMONISER, d, ref),
     couleurFidele: (a, b) => appel(IS.COULEUR_FIDELE, a, b),
     cadrer: (d) => appel(IS.CADRER, d),
+    cabApercu: (base, essai) => appel(ICB.CAB_APERCU, base, essai),
+    cabCalque: (cle, essai, ref, silh) => appel(ICB.CAB_CALQUE, cle, essai, ref, silh),
+    cabCalibrer: (cle, photo) => appel(ICB.CAB_CALIBRER, cle, photo),
+    cabOublier: (cles) => appel(ICB.CAB_OUBLIER, cles),
   };
 
   // ── ce qui DURE d'une opération à l'autre ──
@@ -161,6 +166,16 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
       personnel: () => !!lu.staff, acteurNom: () => nomActeur,
       turso: (op, params) => srv().turso(op, params),
       post: (fichier, corps) => srv().post(fichier, corps),
+      get: (fichier) => srv().get(fichier),
+      // L'origine du site (location.origin de la page) : les fonds LIVRÉS sont des chemins du site.
+      origine: () => base().replace(/\/$/, ''),
+      // Un FICHIER du site (cabine/<m>/base-<angle>.webp…), lu en donnée ; absent : une erreur.
+      fichierSite: async (chemin) => {
+        const r = await transport(base() + String(chemin || ''), { method: 'GET' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const type = (r.headers && r.headers.get && r.headers.get('content-type')) || 'application/octet-stream';
+        return 'data:' + type.split(';')[0].trim() + ';base64,' + Buffer.from(await r.arrayBuffer()).toString('base64');
+      },
       avis: (message, genre, duree) => { enPage('if(typeof Toast!=="undefined"&&Toast.show)Toast.show(' + [message, genre, duree].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ');return null'); },
       // La file des générations 3D vit encore dans la page (étape 3) : son stockage fait foi (_genSauver écrit à chaque changement).
       generations: async () => { try { return JSON.parse(magasin.get('sz_generations') || '[]'); } catch (e) { return []; } },

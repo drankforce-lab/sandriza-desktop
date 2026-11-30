@@ -76,5 +76,6 @@ enregistrer(require('./domaines/transfert'));
 enregistrer(require('./domaines/fibres'));
 enregistrer(require('./domaines/photos'));
 enregistrer(require('./domaines/studio'));
+enregistrer(require('./domaines/cabine'));
 
 module.exports = { enregistrer, retour, essai, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };

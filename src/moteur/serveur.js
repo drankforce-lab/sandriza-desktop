@@ -63,7 +63,19 @@ function creer({ base, transport, jeton, acteur, journal }) {
     return { httpOk: res.ok, status: res.status, json, illisible };
   }
 
-  return { turso, post };
+  /** Une LECTURE publique (cabine-vitrine.php…) : GET, sans témoins, sans cache — comme fetch(…, { credentials: 'omit',
+      cache: 'no-store' }) du site. Rend { httpOk, status, json, illisible }. */
+  async function get(fichier) {
+    const res = await envoyerDansLOrdre(async () => {
+      if (journal) journal.push({ fichier, corps: {} });
+      return [url(fichier), { method: 'GET', credentials: 'omit', cache: 'no-store' }];
+    }, transport);
+    let json = null, illisible = false;
+    try { json = await res.json(); } catch (e) { illisible = true; }
+    return { httpOk: res.ok, status: res.status, json, illisible };
+  }
+
+  return { turso, post, get };
 }
 
 module.exports = { creer };

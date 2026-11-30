@@ -1,0 +1,235 @@
+'use strict';
+/* ══ LE DOMAINE CABINE D'ESSAYAGE (étape 3) — RÉÉCRIT d'après pont.js cabine* (sa décision : réécriture complète) ══
+   Tout se décide au SERVEUR (tnb-proxy.php, actions cabine*) : le prix, les photos reconnues, ce qui est déjà payé ; le
+   moteur porte les demandes. Les réglages et les articles se lisent au point PUBLIC de la boutique (cabine-vitrine.php,
+   sans témoins, sans cache) : la fenêtre voit ce que voient les clientes. Les CALQUES se calculent au poste (gratuit). */
+const { non } = require('../outils');
+const D = require('../donnees');
+const PE = require('../produits-ecriture');
+const ECR = require('../ecritures');
+const C = require('../cabine');
+
+const msg = (e) => String((e && e.message) || e);
+const cfgApparence = (ctx) => ctx.droit('config-appearance');
+
+/* pont.js _imageChargee (la partie lecture) : une adresse https relue en donnée ; autre chose qu'une image : photo_format. */
+async function chargeable(ctx, src) {
+  let d = String(src || '');
+  if (/^https:\/\//i.test(d)) d = await PE.relireObjet(ctx, d);
+  if (!/^data:image\//i.test(d)) throw new Error('photo_format');
+  return d;
+}
+
+/* pont.js _cabApercu : la vignette telle que la boutique la montre (la base de la mannequin, l'essayage sans son vert),
+   gardée par essai|mannequin|angle (40 au plus) ; un échec n'est pas gardé et rend ''. */
+function cabApercu(ctx, essai, mannequin, angle) {
+  const cache = ctx.etat.cabApercus || (ctx.etat.cabApercus = new Map());
+  const cle = essai + '|' + mannequin + '|' + angle;
+  if (cache.has(cle)) return cache.get(cle);
+  const p = (async () => {
+    try {
+      const base = await ctx.fichierSite('cabine/' + encodeURIComponent(mannequin) + '/base-' + encodeURIComponent(angle) + '.webp');
+      if (!/^data:image\//i.test(String(base || ''))) throw new Error('photo_format');
+      const ess = await chargeable(ctx, essai);
+      const r = await ctx.images.cabApercu(base, ess);
+      if (!r || r.err != null) throw new Error((r && r.err) || 'echec');
+      return r.image;
+    } catch (er) { cache.delete(cle); return ''; }
+  })();
+  cache.set(cle, p);
+  if (cache.size > 40) cache.delete(cache.keys().next().value);
+  return p;
+}
+
+// pont.js _cabRegLire : les réglages tels que la boutique les reçoit (cabine-vitrine.php, sans cache).
+async function regLire(ctx) {
+  const r = await ctx.get('cabine-vitrine.php?ids=&t=' + ctx.maintenant());
+  const j = r.illisible ? null : r.json;
+  if (!j || !j.ok) throw new Error('HTTP ' + r.status);
+  return j;
+}
+async function reglagesDonnees(ctx) {
+  if (!(await ctx.session())) return non('session');
+  if (!(await cfgApparence(ctx)) && !(await ctx.droit('products'))) return non('droit');
+  try {
+    const j = await regLire(ctx);
+    return { ok: true, ouverte: !!j.ouverte, version: j.version || '', reglages: j.reglages || {}, peutModifier: !!(await ctx.droit('config-appearance:edit')),
+      origine: ctx.origine() };
+  } catch (e) { return { ok: false, motif: 'serveur', detail: msg(e) }; }
+}
+
+module.exports = {
+  /* L'état de la cabine pour une fiche : exigée ou non (vêtements et accessoires de tête), puis le tableau du serveur ;
+     chaque angle montré comme en boutique (l'essayage brut reste dans imageBrute). */
+  'cabine:etat': async (ctx, saisie) => {
+    if (!(await ctx.session())) return non('session');
+    const s = saisie || {};
+    const requise = C.cabineRequise(s.categorie, s.nom);
+    if (!requise && !s.toujours) return { ok: true, requise: false };
+    const t = await C.cabineTableau(ctx, s.face, s.dos, s.vues);
+    if (t && t.ok && t.mannequin && Array.isArray(t.angles)) {
+      await Promise.all(t.angles.map(async (a) => {
+        if (!a || !a.image || !a.angle) return;
+        const ap = await cabApercu(ctx, String(a.image), String(t.mannequin), String(a.angle));
+        if (ap) { a.imageBrute = a.image; a.image = ap; }
+      }));
+    }
+    return Object.assign({ requise }, t);
+  },
+  // Des photos du Studio faites AVANT le registre : le super-administrateur les reconnaît (le serveur décide).
+  'cabine:attester': async (ctx, saisie) => {
+    if (!(await ctx.session())) return non('session');
+    const s = saisie || {};
+    const r = await C.tnbAppel(ctx, 'cabineAttester', { face: String(s.face || ''), dos: String(s.dos || '') });
+    return r && r.ok ? r : { ok: false, motif: (r && r.motif) || 'echec', detail: (r && (r.error || r.detail)) || '' };
+  },
+  // Un essayage COÛTE : droit du Studio, prix ANNONCÉ exigé ; « en cours » ailleurs : on le suit.
+  'cabine:essayer': async (ctx, saisie) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('photos:edit'))) return non('droit');
+    const s = saisie || {};
+    if (s.prixAnnonce == null || !isFinite(Number(s.prixAnnonce))) return non('prix_non_annonce');
+    const r = await C.tnbAppel(ctx, 'cabineEssayer', { face: String(s.face || ''), dos: String(s.dos || ''), angle: String(s.angle || ''),
+      prixAnnonce: Number(s.prixAnnonce), produit: String(s.produit || ''), reprise: s.reprise ? true : undefined, vues: C.cabineVues(s.vues) });
+    if (r && r.ok) return r;
+    if (r && r.motif === 'en_cours' && r.id) return { ok: true, suivre: true, id: String(r.id) };
+    return { ok: false, motif: (r && r.motif) || 'echec', detail: (r && (r.error || r.detail)) || '', prixReel: r && r.prixReel };
+  },
+  // L'état d'un essayage lancé — sans l'image : le tableau du serveur donne son adresse gardée.
+  'cabine:suivre': async (ctx, saisie) => {
+    if (!(await ctx.session())) return non('session');
+    const id = String((saisie && saisie.id) || '');
+    if (!/^[A-Za-z0-9_-]{4,80}$/.test(id)) return non('id');
+    const e = await C.tnbAppel(ctx, 'etat', { id });
+    if (!e.ok) return { ok: false, motif: e.motif || 'tnb_echec', detail: e.detail || e.error || '', termine: e.etat === 'failed' };
+    return { ok: true, etat: e.etat || '', termine: e.etat === 'succeeded', garde: e.garde || '', rate: e.cabineRate || null };
+  },
+  // Rejeter À LA MAIN un essayage raté (gratuit) ; ouvre UNE reprise, payante.
+  'cabine:rejeter': async (ctx, saisie) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('photos:edit'))) return non('droit');
+    const s = saisie || {};
+    const hex = (v) => /^[0-9a-f]{64}$/.test(String(v || ''));
+    if (!hex(s.face) || !hex(s.dos)) return non('empreinte');
+    const r = await C.tnbAppel(ctx, 'cabineRejeter', { face: String(s.face), dos: String(s.dos), angle: String(s.angle || ''), motif: String(s.motif || '').slice(0, 120) });
+    if (r && r.ok) return { ok: true, repriseDisponible: !!r.repriseDisponible };
+    return { ok: false, motif: (r && r.motif) || 'echec', detail: (r && (r.error || r.detail)) || '' };
+  },
+  'cabine:reglages': (ctx) => reglagesDonnees(ctx),
+  /* Écrire les réglages : types (40), superpositions entre types connus (sans doublon), fond par défaut et fonds
+     programmés (nos adresses ou un fond livré ; une période annuelle MM-JJ ou des dates précises), textes sans balises ;
+     ouvrir / fermer (la mannequin « ferme ») seulement si l'état change ; puis relus. */
+  'cabine:reglages:ecrire': async (ctx, saisie) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('config-appearance:edit'))) return non('droit');
+    const s = saisie || {}, mot = (x) => String(x == null ? '' : x).trim().toLowerCase().slice(0, 30);
+    const types = Array.from(new Set((Array.isArray(s.types) ? s.types : []).map(mot).filter((x) => /^[\p{L}0-9 -]{1,30}$/u.test(x)))).slice(0, 40);
+    if (!types.length) return non('types_vides');
+    const sup = (Array.isArray(s.superpositions) ? s.superpositions : []).map((p) => [mot(p && p[0]), mot(p && p[1])])
+      .filter(([a, b]) => a && b && a !== b && types.includes(a) && types.includes(b));
+    const vu = new Set(), paires = sup.filter(([a, b]) => { const k = [a, b].sort().join('|'); if (vu.has(k)) return false; vu.add(k); return true; });
+    const url = (u) => /^https:\/\/(photos|cdn)\.sandriza\.com\/[A-Za-z0-9/_.-]+\.(webp|png|jpe?g)$/.test(String(u || ''))
+      || /^cabine\/fonds\/[a-z0-9-]+\.(webp|jpg)$/.test(String(u || ''));
+    const MD = '(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])';
+    const annuel = (d) => new RegExp('^' + MD + '$').test(String(d || '')), precis = (d) => new RegExp('^20\\d\\d-' + MD + '$').test(String(d || ''));
+    const fonds = (Array.isArray(s.fonds) ? s.fonds : []).filter((f) => f && url(f.image)
+        && ((annuel(f.debut) && annuel(f.fin)) || (precis(f.debut) && precis(f.fin) && String(f.debut) <= String(f.fin)))).slice(0, 30)
+      .map((f) => ({ nom: String(f.nom || '').trim().slice(0, 40), image: String(f.image), debut: String(f.debut), fin: String(f.fin), promo: !!f.promo, actif: f.actif !== false }));
+    const tx = {}, t0 = s.textes || {};
+    [['titreFr', 60], ['titreEn', 60], ['sousFr', 200], ['sousEn', 200]].forEach(([k, n]) => { const v = String(t0[k] || '').replace(/<[^>]*>/g, '').trim().slice(0, n); if (v) tx[k] = v; });
+    const valeur = { types, superpositions: paires, fond: url(s.fond) ? String(s.fond) : 'studio', fonds, textes: tx };
+    try {
+      await ECR.fiable(ctx, 'set_config', { key: 'cabine_reglages', value: JSON.stringify(valeur) }, 'configuration : cabine_reglages');
+      if (typeof s.ouverte === 'boolean') {
+        const avant = await regLire(ctx);
+        if (!!avant.ouverte !== s.ouverte) await ECR.fiable(ctx, 'set_config', { key: 'cabine_mannequin', value: s.ouverte ? '' : 'ferme' }, 'configuration : cabine_mannequin');
+      }
+    } catch (e) { return { ok: false, motif: 'nuage', detail: msg(e) }; }
+    try { if (ctx.effets && ctx.effets.journalPersonnel) ctx.effets.journalPersonnel('action', 'Cabine d’essayage : réglages enregistrés' + (typeof s.ouverte === 'boolean' ? (s.ouverte ? ' (ouverte)' : ' (FERMÉE)') : '') + '.', { section: 'config' }); } catch (e) {}
+    return reglagesDonnees(ctx);
+  },
+  /* Les articles de la cabine : chaque vêtement ou accessoire de tête actif, et ce que la boutique en montre (face + dos,
+     6 angles, ou pas encore préparé) — lu au point public, par lots de 24. Lecture seule. */
+  'cabine:articles': async (ctx) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await cfgApparence(ctx)) && !(await ctx.droit('products'))) return non('droit');
+    const tous = (D.produits(ctx.magasin) || []).filter((p) => p && p.active && C.cabineRequise(p.category, p.name));
+    const lignes = [];
+    try {
+      for (let i = 0; i < tous.length; i += 24) {
+        const lot = tous.slice(i, i + 24);
+        const r = await ctx.get('cabine-vitrine.php?ids=' + encodeURIComponent(lot.map((p) => p.id).join(',')) + '&t=' + ctx.maintenant());
+        if (r.illisible) throw new Error('réponse illisible');
+        const j = r.json;
+        lot.forEach((p) => {
+          const c = (j && j.produits && j.produits[p.id]) || null;
+          lignes.push({ id: String(p.id), nom: String(p.name || ''), categorie: String(p.category || ''), image: String(p.image || ''),
+            etat: c ? (c.rotation ? '6' : 'fd') : 'non', angles: c ? Object.keys(c.calques || {}).length : 0, type: c ? String(c.type || '') : '' });
+        });
+      }
+    } catch (e) { return { ok: false, motif: 'serveur', detail: msg(e) }; }
+    return { ok: true, lignes, prets: lignes.filter((x) => x.etat !== 'non').length, total: lignes.length };
+  },
+  // Un FOND choisi au poste : normalisé (sinon tel quel), déposé dans nos photos (divers) ; son adresse revient.
+  'cabine:fond:deposer': async (ctx, dataUrl) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('config-appearance:edit'))) return non('droit');
+    if (!/^data:image\/(jpeg|png|webp);base64,/.test(String(dataUrl || ''))) return non('photo_format');
+    try {
+      let d = String(dataUrl);
+      try { d = await ctx.images.normaliser(d); } catch (e) { /* telle quelle */ }
+      const u = await PE.deposerSiDonnee(ctx, d, 'divers');
+      if (!u || String(u).indexOf('data:') === 0) return non('stockage');
+      return { ok: true, url: String(u) };
+    } catch (e) { return { ok: false, motif: 'stockage', detail: msg(e) }; }
+  },
+  /* LES CALQUES : pour chaque essayage RÉUSSI et chaque photo de couleur publiée, le calque du vêtement porté recoloré
+     sur la photo de CETTE couleur ; les angles de dos se calent sur la photo du dos. Ce qui est déjà fait n'est pas
+     refait ; un angle sans silhouette est refusé ; le calque d'un angle se calcule une fois. Gratuit. */
+  'cabine:calquer': async (ctx, saisie) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('photos:edit'))) return non('droit');
+    const s = saisie || {};
+    const t = await C.cabineTableau(ctx, s.face, s.dos, s.vues);
+    if (!t.ok) return { ok: false, motif: t.motif || 'cabine_injoignable', detail: t.detail || '' };
+    if (!t.ouverte || !t.empreintes) return { ok: true, faits: 0, restants: 0 };
+    const couleurs = [{ face: String(s.face || ''), dos: String(s.dos || '') }];
+    (Array.isArray(s.couleurs) ? s.couleurs : []).slice(1).forEach((c) => { const m = String((c && c.face) || ''); if (m) couleurs.push({ face: m, dos: String((c && c.dos) || '') }); });
+    const DOS = { a120: 1, a180: 1, a240: 1 };
+    const sil = new Set(t.silhouettes || []);
+    const travail = [];
+    (t.angles || []).filter((a) => a.etat === 'reussi').forEach((a) => {
+      couleurs.forEach((c) => {
+        const photo = (DOS[a.angle] && c.dos) ? c.dos : c.face;
+        if (!/^https:\/\//.test(photo)) return;
+        if (((t.calques || {})[a.angle] || {})[photo]) return;
+        travail.push({ angle: a.angle, photo });
+      });
+    });
+    let faits = 0; const refus = [];
+    const parAngle = {}, cles = [];
+    const leve = (r) => { if (!r || r.err != null) throw new Error((r && r.err) || 'echec'); return r; };
+    try {
+      for (const w of travail) {
+        if (!sil.has(w.angle)) { refus.push({ angle: w.angle, motif: 'silhouette_absente' }); continue; }
+        try {
+          if (!parAngle[w.angle]) {
+            const src = await C.tnbAppel(ctx, 'cabineSources', { face: t.empreintes.face, dos: t.empreintes.dos, angle: w.angle });
+            if (!src || !src.ok) { refus.push({ angle: w.angle, motif: (src && src.motif) || 'echec' }); parAngle[w.angle] = 'non'; continue; }
+            const cle = 'cab' + (ctx.etat.cabN = (ctx.etat.cabN || 0) + 1);
+            cles.push(cle);
+            const c = leve(await ctx.images.cabCalque(cle, src.essai, src.reference, src.silhouette));
+            parAngle[w.angle] = { cle, part: c.part };
+          }
+          if (parAngle[w.angle] === 'non') continue;
+          const photo = await PE.relireObjet(ctx, w.photo);
+          const k = leve(await ctx.images.cabCalibrer(parAngle[w.angle].cle, photo));
+          const r = await C.tnbAppel(ctx, 'cabineCalque', { face: t.empreintes.face, dos: t.empreintes.dos, angle: w.angle, photo: w.photo,
+            part: parAngle[w.angle].part, image: k.image });
+          if (r && r.ok) faits++; else refus.push({ angle: w.angle, motif: (r && r.motif) || 'echec' });
+        } catch (e) { refus.push({ angle: w.angle, motif: 'echec', detail: msg(e) }); }
+      }
+    } finally { if (cles.length) { try { await ctx.images.cabOublier(cles); } catch (e) {} } }
+    return { ok: true, faits, restants: travail.length - faits, refus };
+  },
+};
