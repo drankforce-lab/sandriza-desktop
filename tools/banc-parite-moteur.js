@@ -181,6 +181,7 @@ async function cotéNatif(s) {
       factureVoir: async () => false,
       etatCompteImprimer: async () => ({ ok: true }),
       // l'avis « mot de passe modifié » : la MÊME routine (copiée d'admin.js), dans la même page que le site
+      bcVoeu: async (v) => evalPage('(' + require('../src/moteur/admin-routines').BC_VOEU + ')(' + JSON.stringify(v === undefined ? null : v) + ')'),
       ipPoste: async () => evalPage('(async function(){if(window.__szIpPoste)return window.__szIpPoste;var r=await (' + require('../src/moteur/admin-routines').IP_POSTE + ')();if(r&&r.ip&&r.ip!=="—")window.__szIpPoste=r;return r})()'),
       courrielBillet: async (tk) => !!(await evalPage('(' + require('../src/moteur/admin-routines').COURRIEL_BILLET + ')(' + JSON.stringify(tk === undefined ? null : tk) + ')')),
       avisMdpClient: async (u) => evalPage('(' + require('../src/moteur/admin-routines').AVIS_MDP_CLIENT + ')(' + JSON.stringify(u === undefined ? null : u) + ')'),

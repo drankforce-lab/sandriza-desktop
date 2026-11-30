@@ -20,9 +20,12 @@ const ROUTINES = {
   RETOUR_PDF: { args: ['r', 'order', 'carrierKey', 'lang'], defs: ['CARRIERS', '_jsPDFPromise', '_ensureJsPDF', '_getReturnAddress', '_buildReturnLabelPdf'], appel: '_buildReturnLabelPdf(r, order, carrierKey, lang)' },
   // admin.js _sendCustPwChangedNotice : l'avis « votre mot de passe a été modifié » (fiche client, changement par le personnel)
   AVIS_MDP_CLIENT: { args: ['u'], defs: ['_sendCustPwChangedNotice'], appel: '_sendCustPwChangedNotice(u)' },
-  // admin.js _sendSupportReplyEmail : le courriel « nous avons répondu à votre demande » (messagerie clients) — rend vrai s'il est parti
   // staff.js _fetchIP : l'adresse IP du poste (ipapi.co, repli ipify) — demandée PAR LA PAGE, comme son journal d'audit
   IP_POSTE: { fichier: 'staff.js', args: [], avant: 'let _ipCache = null;', defs: ['_fetchIP'], appel: '_fetchIP()' },
+  // pont.js bcVoeu : le vœu d'onglet des bons de commande (window._bcVoeu, partagé entre les fenêtres) — la session est
+  // vérifiée par le moteur avant
+  BC_VOEU: { fichier: 'pont.js', args: ['v'], avant: 'const _session = () => true; const _non = (motif) => ({ ok: false, motif });', defs: ['bcVoeu'], appel: 'bcVoeu(v)' },
+  // admin.js _sendSupportReplyEmail : le courriel « nous avons répondu à votre demande » (messagerie clients) — rend vrai s'il est parti
   COURRIEL_BILLET: { args: ['tk'], defs: ['_e', '_sendSupportReplyEmail'], appel: '_sendSupportReplyEmail(tk)' },
   COURRIEL_CREDIT: { args: ['credit', 'to', 'name', 'orderRef'], defs: ['_e', '_storeCreditEmailBlock', '_sendStoreCreditEmail'], appel: '_sendStoreCreditEmail(credit, to, name, orderRef)' },
 };

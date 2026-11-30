@@ -174,6 +174,8 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     // admin.js _sendSupportReplyEmail (non exporté) : copié tel quel (admin-routines COURRIEL_BILLET), exécuté dans la page ; rend vrai s'il est parti
     // staff.js _fetchIP (non exporté) : l'adresse IP du poste, demandée PAR LA PAGE (admin-routines IP_POSTE)
     // …gardée en cache dans la page une fois obtenue, comme staff.js le fait (le service limite le débit)
+    // pont.js bcVoeu (copié tel quel, admin-routines BC_VOEU) : le vœu d'onglet des bons de commande, dans la page
+    bcVoeu: async (v) => enPage('return await (' + require('./admin-routines').BC_VOEU + ')(' + JSON.stringify(v === undefined ? null : v) + ')'),
     ipPoste: async () => enPage('if(window.__szIpPoste)return window.__szIpPoste;var r=await (' + require('./admin-routines').IP_POSTE + ')();if(r&&r.ip&&r.ip!=="—")window.__szIpPoste=r;return r'),
     courrielBillet: async (tk) => !!(await enPage('return await (' + require('./admin-routines').COURRIEL_BILLET + ')(' + JSON.stringify(tk === undefined ? null : tk) + ')')),
     courrielCredit: (credit, to, nom, ref) => { enPage('return await (' + require('./admin-routines').COURRIEL_CREDIT + ')(' + [credit, to, nom, ref].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'); },

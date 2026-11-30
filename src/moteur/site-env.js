@@ -46,6 +46,8 @@ function construire(st, plus) {
     can: (p) => !!st.droits[p],
     hasPermission: (s, p) => !!st.droits[p],
     getCurrentStaff: () => { const c = C(); return c.staff ? c.staff() : null; },
+    // staff.js getSession : la session de la personne (nom, courriel) — celle que la page tient pour elle
+    getSession: () => { const c = C(); const p = c.staff ? c.staff() : null; return p ? { id: p.id, firstName: p.firstName, lastName: p.lastName, email: p.email, role: p.role } : null; },
     addLog: (type, action, extra) => { const c = C(); if (c.effets && c.effets.journalPersonnel) c.effets.journalPersonnel(type, action, extra); },
   };
   // sessionStorage : le moteur n'en a pas (une session d'onglet n'existe pas au poste)
@@ -59,8 +61,15 @@ function construire(st, plus) {
   DateMoteur.prototype = DateVraie.prototype;
   DateMoteur.now = () => C().maintenant(); DateMoteur.UTC = DateVraie.UTC; DateMoteur.parse = DateVraie.parse;
   const MathMoteur = Object.create(global.Math); MathMoteur.random = () => C().aleatoire();
+  // crypto du site : le HASARD du moteur (figé au banc des deux côtés, comme crypto.getRandomValues de la page) ; le reste
+  // (subtle, randomUUID) est celui du système.
+  const cryptoMoteur = {
+    getRandomValues: (t) => { const max = Math.pow(2, 8 * t.BYTES_PER_ELEMENT); for (let i = 0; i < t.length; i++) t[i] = Math.floor(C().aleatoire() * max); return t; },
+    get subtle() { return global.crypto && global.crypto.subtle; },
+    randomUUID: () => global.crypto.randomUUID(),
+  };
   const setTimeout = (fn, ms) => { const t = global.setTimeout(fn, ms); if (t && t.unref) t.unref(); return t; };
-  const env = { localStorage, sessionStorage, turso, db, Staff, Toast, Date: DateMoteur, Math: MathMoteur, setTimeout, console: { warn: () => {}, error: () => {}, log: () => {} },
+  const env = { localStorage, sessionStorage, turso, db, Staff, Toast, crypto: cryptoMoteur, Date: DateMoteur, Math: MathMoteur, setTimeout, console: { warn: () => {}, error: () => {}, log: () => {} },
     Lang: undefined, window: {}, C };
   return Object.assign(env, typeof plus === 'function' ? plus(env) : (plus || {}));
 }
