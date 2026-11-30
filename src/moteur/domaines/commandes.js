@@ -9,6 +9,8 @@ const { non } = require('../outils');
 const D = require('../donnees');
 const SD = require('../site-data');
 const A = require('../argent');
+const F = require('../fiches');
+const PE = require('../produits-ecriture');
 
 const liste = (mg, k) => { try { const v = JSON.parse(mg.get(k)); return Array.isArray(v) ? v : (v || []); } catch (e) { return []; } };
 const commandes = (mg) => liste(mg, 'elg_orders');
@@ -88,6 +90,51 @@ const appelRisque = async (ctx, op, p) => {
   try { return await ctx.turso(op, p); }
   catch (e) { return { ok: false, motif: (e && (e.status === 401 || e.status === 403)) ? 'droit' : 'reseau' }; }
 };
+
+// ── Lot 2 : les aides des écritures ──
+const STATUS_ORDER = ['pending', 'confirmed', 'preparing', 'verification', 'shipped', 'delivered'];
+const journal = (ctx, texte, extra) => { try { if (ctx.effets && ctx.effets.journalPersonnel) ctx.effets.journalPersonnel('action', texte, extra || {}); } catch (e) {} };
+// admin.js _deleteOrderLabel : l'étiquette conservée retirée du stockage, puis oubliée par la commande.
+function effacerEtiquette(ctx, id) {
+  const o = commande(ctx.magasin, id);
+  if (!o) return;
+  if (o.labelR2Url) PE.effacerObjet(ctx, o.labelR2Url).catch(() => {});
+  if (o.labelR2Url || o.cpLabelPdf) F.commandeMaj(ctx, id, { labelR2Url: null, cpLabelPdf: null });
+}
+// admin.js _sendDeliveryEmail : une seule fois, si la catégorie « livraison » n'est pas coupée ; rédigé par le serveur.
+async function courrielLivraison(ctx, id) {
+  const o = commande(ctx.magasin, id);
+  if (!o || o.deliveryEmailSent) return;
+  if (!(o.shipping && o.shipping.email)) return;
+  let ctl = {}; try { ctl = JSON.parse(ctx.magasin.get('elg_email_controls') || '{}') || {}; } catch (e) { ctl = {}; }
+  if (ctl.delivery === false) return;
+  try {
+    const r = await ctx.post('courriel-boutique.php', { session: Promise.resolve(ctx.jeton()).then((j) => j || null), type: 'livraison', orderId: id });
+    const d = r.json || {};
+    if (!r.httpOk || d.ok === false) return;
+    if (d.skipped) return false;
+    F.commandeMaj(ctx, id, { deliveryEmailSent: true });
+    return true;
+  } catch (e) {}
+}
+// pont.js commandeVerifEcrire / _verifQui
+async function verifEcrire(ctx, id, comptes) {
+  if (!(await ctx.session())) return non('session');
+  if (!(await ctx.droit('orders:edit'))) return non('droit');
+  const o = commande(ctx.magasin, String(id || '')) || null;
+  if (!o) return non('introuvable');
+  if (['shipped', 'delivered', 'cancelled'].includes(o.status)) return non('deja_expediee');
+  const propre = {};
+  Object.keys((comptes && typeof comptes === 'object') ? comptes : {}).slice(0, 200).forEach((k) => {
+    const n = Math.max(0, Math.min(999, parseInt(comptes[k], 10) || 0));
+    if (n > 0) propre[String(k).slice(0, 300)] = n;
+  });
+  let qui = '';
+  try { const s = ctx.staff && ctx.staff(); qui = s ? String(s.username || s.name || s.email || '') : ''; } catch (e) { qui = ''; }
+  const verifScan = Object.keys(propre).length ? { comptes: propre, par: qui, au: new Date(ctx.maintenant()).toISOString() } : null;
+  try { F.commandeMaj(ctx, o.id, { verifScan }); } catch (e) { return non('echec'); }
+  return { ok: true, au: verifScan ? verifScan.au : '' };
+}
 
 module.exports = {
   'commandes:contexte': async (ctx) => {
@@ -398,6 +445,148 @@ module.exports = {
     const [g, o] = await rqGarde(ctx, id); if (g) return g;
     const r = await appelRisque(ctx, 'risque_verifier', { orderId: String(o.id || ''), oui: !!oui });
     return (r && r.ok) ? { ok: true } : { ok: false, motif: (r && r.motif) || 'reseau' };
+  },
+  /* ══ LOT 2 — LES ÉCRITURES (admin.js _statutApercu/_statutEcrire, _lierClient*Coeur, _fraisRetenusApercu ; pont.js
+     commandeVerifEcrire, commandeStatut, commandePrete). Chaque écriture attend le VERDICT du serveur avant de dire « fait ». */
+  'commandes:statutApercu': async (ctx, id, statut) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('orders:edit'))) return non('droit');
+    const o = commande(ctx.magasin, String(id || ''));
+    if (!o) return { ok: false, motif: 'introuvable' };
+    const de = o.status, a = String(statut || '');
+    if (!a || a === de) return { ok: false, motif: 'inchange' };
+    const oi = STATUS_ORDER.indexOf(de), ni = STATUS_ORDER.indexOf(a);
+    const recul = oi >= 0 && ni >= 0 && ni < oi;
+    const implic = [];
+    if (a === 'shipped' && de !== 'shipped' && de !== 'delivered')
+      implic.push("🚚 Vous serez dirigé vers le flux d'expédition (transporteur + étiquette). Le courriel de suivi n'est envoyé qu'une seule fois.");
+    else if (a === 'delivered' && de !== 'delivered')
+      implic.push("✉️ Un courriel « livrée » est envoyé (une seule fois) et l'étiquette conservée est supprimée du stockage.");
+    if (a === 'cancelled') implic.push('⛔ La commande sera marquée annulée.');
+    if (recul) implic.push('↩️ Retour à une étape antérieure (réinitialisation).');
+    return {
+      ok: true, numero: o.orderNumber, de, a, deLibelle: ORDER_STATUS[de] || de, aLibelle: ORDER_STATUS[a] || a, implications: implic,
+      peutReinitCourriels: recul && !!(o.shippingEmailSent || o.deliveryEmailSent),
+      versExpedition: a === 'shipped' && de !== 'shipped' && de !== 'delivered',
+    };
+  },
+  /* L'écriture du statut : refuse « shipped » (le flux d'expédition), refuse si le statut a bougé depuis l'aperçu, UNE
+     écriture à la version lue — et seulement sur le oui du serveur : étiquette, sondages, points, courriel, journal. */
+  'commandes:statutEcrire': async (ctx, id, ancien, nouveau, reinitCourriels) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('orders:edit'))) return non('droit');
+    id = String(id || ''); let de = String(ancien || ''); const a = String(nouveau || ''); const reinit = !!reinitCourriels;
+    const o0 = commande(ctx.magasin, id);
+    if (!o0) return { ok: false, motif: 'introuvable' };
+    if (de && o0.status !== de) return { ok: false, motif: 'conflit_statut', actuel: o0.status, actuelLibelle: ORDER_STATUS[o0.status] || o0.status };
+    de = o0.status;
+    if (!a || a === de) return { ok: true, inchange: true, statut: de };
+    if (a === 'shipped' && de !== 'shipped' && de !== 'delivered') return { ok: false, motif: 'vers_expedition' };
+    const patch = { status: a };
+    if (reinit) Object.assign(patch, { shippingEmailSent: false, deliveryEmailSent: false });
+    const reinitLivree = de === 'delivered' && ['pending', 'confirmed', 'preparing', 'verification'].includes(a);
+    if (reinitLivree) Object.assign(patch, { labelHistory: [], labelGeneratedAt: null, trackingNumber: null, cpShipmentId: null });
+    const devientLivree = a === 'delivered' && de !== 'delivered';
+    if (devientLivree && !o0.deliveredAt) patch.deliveredAt = new Date(ctx.maintenant()).toISOString().slice(0, 10);
+    F.commandeMaj(ctx, id, patch, { status: de });
+    if (!(await F.verdict(ctx, 'orders', id))) {
+      try { const cur = F.lire(ctx, 'orders'); const j = cur.findIndex((x) => x.id === id); if (j >= 0) { cur[j] = o0; F.poser(ctx, 'orders', cur); } } catch (e) {}
+      return { ok: false, motif: 'nuage' };
+    }
+    if (reinitLivree) effacerEtiquette(ctx, id);
+    try { if (ctx.effets && ctx.effets.evenementCommande) ctx.effets.evenementCommande(id, a); } catch (e) {}
+    if (a === 'delivered') ctx.turso('points_attribuer', { orderId: id }).catch(() => {});
+    if (a === 'cancelled' || a === 'refunded') ctx.turso('points_annuler', { orderId: id }).catch(() => {});
+    if (devientLivree) { courrielLivraison(ctx, id); effacerEtiquette(ctx, id); }
+    const o = commande(ctx.magasin, id);
+    journal(ctx, 'Commande ' + ((o && o.orderNumber) || id) + ' : statut changé de "' + (ORDER_STATUS[de] || de) + '" à "' + (ORDER_STATUS[a] || a) + '"'
+      + (reinit ? ' (courriels réautorisés — tests)' : ''), { section: 'orders' });
+    return { ok: true, statut: a, statutLibelle: ORDER_STATUS[a] || a };
+  },
+  // ── LIER LA COMMANDE À UN CLIENT : la recherche est gardée par le même droit que l'écriture (des comptes clients) ──
+  'commande:lierApercu': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('orders:edit'))) return non('droit');
+    const o = commande(ctx.magasin, String(id || ''));
+    if (!o) return { ok: false, motif: 'introuvable' };
+    const u = o.userId ? client(ctx.magasin, o.userId) : null;
+    return { ok: true, numero: o.orderNumber || o.id,
+      actuel: u ? { id: u.id, nom: ((u.firstName || '') + ' ' + (u.lastName || '')).trim(), courriel: u.email || '' } : null };
+  },
+  'commande:lierChercher': async (ctx, q) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('orders:edit'))) return non('droit');
+    const terme = String(q || '').trim().toLowerCase();
+    if (terme.length < 3) return { ok: true, clients: [] };
+    const clients = A.clients(ctx.magasin).filter((u) => !u.deleted && (String(u.email || '').toLowerCase().includes(terme)
+      || ((u.firstName || '') + ' ' + (u.lastName || '')).toLowerCase().includes(terme))).slice(0, 8)
+      .map((u) => ({ id: u.id, nom: ((u.firstName || '') + ' ' + (u.lastName || '')).trim(), courriel: u.email || '' }));
+    return { ok: true, clients };
+  },
+  // `cible` vide = DÉTACHER (retour en invité). Les statistiques d'achat de l'ancien ET du nouveau titulaire sont recalculées.
+  'commande:lierEcrire': async (ctx, id, clientId) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('orders:edit'))) return non('droit');
+    try {
+      const o = commande(ctx.magasin, String(id || ''));
+      if (!o) return { ok: false, motif: 'introuvable' };
+      const cible = clientId ? String(clientId) : null;
+      const avant = o.userId || null;
+      if (avant === cible) return { ok: false, motif: 'inchange' };
+      const u = cible ? client(ctx.magasin, cible) : null;
+      if (cible && !u) return { ok: false, motif: 'client_introuvable' };
+      F.commandeMaj(ctx, o.id, { userId: cible });
+      if (o.invoiceId) F.factureMaj(ctx, o.invoiceId, { userId: cible });
+      [avant, cible].filter(Boolean).forEach((uid) => {
+        const cmds = commandes(ctx.magasin).filter((x) => x.userId === uid);
+        F.clientMaj(ctx, uid, { orders: cmds.length, totalSpent: parseFloat(cmds.reduce((s, x) => s + (x.total || 0), 0).toFixed(2)) });
+      });
+      return { ok: true, numero: o.orderNumber || o.id, invite: !u, nom: u ? ((u.firstName || '') + ' ' + (u.lastName || '')).trim() : '',
+        prenom: u ? (u.firstName || '') : '', courriel: u ? (u.email || '') : '', aFacture: !!o.invoiceId };
+    } catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  },
+  // Les frais de service retenus : ce qui reste à rendre (l'écriture vit avec les remboursements).
+  'commandes:fraisApercu': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('refunds:add'))) return non('droit');
+    const o = commande(ctx.magasin, String(id || ''));
+    if (!o) return { ok: false, motif: 'introuvable' };
+    if (!o.squarePaymentId) return { ok: false, motif: 'sans_paiement' };
+    const refunds = remboursementsDe(ctx.magasin, o.id);
+    const retenu = parseFloat(refunds.filter((r) => r.retainFees && r.sqFee > 0 && r.type !== 'fees_refund').reduce((s, r) => s + r.sqFee, 0).toFixed(2));
+    const deja = parseFloat(refunds.filter((r) => r.type === 'fees_refund').reduce((s, r) => s + r.total, 0).toFixed(2));
+    const montant = parseFloat(Math.max(0, retenu - deja).toFixed(2));
+    if (montant < 0.01) return { ok: false, motif: 'rien_a_rembourser' };
+    return { ok: true, montant, dejaRembourse: deja, totalRetenu: retenu };
+  },
+  // L'AVANCEMENT DU SCAN : écrit sur la commande, avec qui et quand ; plus rien une fois partie ou annulée.
+  'commande:verifEcrire': async (ctx, id, comptes) => verifEcrire(ctx, id, comptes),
+  'commande:verifEffacer': async (ctx, id) => verifEcrire(ctx, id, {}),
+  // La progression de l'assistant de préparation : liste fermée, et seulement vers l'avant.
+  'commande:statut': async (ctx, id, statut) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('orders:edit'))) return non('droit');
+    const s = String(statut || '');
+    if (['preparing', 'verification'].indexOf(s) < 0) return non('statut_refuse');
+    const o = commande(ctx.magasin, String(id || '')) || null;
+    if (!o) return non('introuvable');
+    const rang = { pending: 0, confirmed: 1, preparing: 2, verification: 3, shipped: 4, delivered: 5, cancelled: 9 };
+    if ((rang[o.status] || 0) >= (rang[s] || 0)) return { ok: true, inchange: true, statut: o.status };
+    try {
+      F.commandeMaj(ctx, String(id || ''), { status: s });
+      if (!(await F.verdict(ctx, 'orders', String(id || '')))) return { ok: false, motif: 'echec', detail: 'le serveur n’a pas pris le statut' };
+      journal(ctx, 'Commande ' + (o.orderNumber || id) + ' : passée à « ' + (s === 'verification' ? 'Vérification' : 'En préparation') + ' » (assistant de préparation)', { section: 'orders' });
+    } catch (e) { return non('echec'); }
+    return { ok: true, statut: s };
+  },
+  'commande:prete': async (ctx, id, valeur) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('orders:edit'))) return non('droit');
+    try {
+      F.commandeMaj(ctx, String(id), { readyToShip: !!valeur, readyToShipAt: valeur ? new Date(ctx.maintenant()).toISOString() : null });
+      if (!(await F.verdict(ctx, 'orders', String(id)))) return { ok: false, motif: 'echec', detail: 'le serveur n’a pas pris la modification' };
+    } catch (e) { return non('echec'); }
+    return { ok: true };
   },
 };
 Object.defineProperty(module.exports, 'interne', { value: { commandes, commande, factures, remboursementsDe, client, statutsPont, verrouNom, verrousPage, filePreparation, rembourses, ouvrir }, enumerable: false });

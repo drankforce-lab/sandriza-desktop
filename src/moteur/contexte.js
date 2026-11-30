@@ -155,6 +155,8 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     // data.js lockList : les cadenas, lus par le sondage temps réel de la PAGE (il applique aussi les changements des
     // autres postes et remet les messages) ; une panne revient en { erreur }.
     lockList: async (scopes) => (await enPage('if(typeof TursoDB==="undefined"||!TursoDB.lockList)return [];try{return await TursoDB.lockList(' + JSON.stringify(scopes) + ')}catch(e){return {erreur:String((e&&e.message)||e)}}')) || [],
+    // loyalty.js onOrderEvent : les sondages déclenchés par un statut (étape 5 : clients et marketing) — par la page
+    evenementCommande: (id, statut) => { enPage('if(typeof Loyalty!=="undefined"&&Loyalty.onOrderEvent)Loyalty.onOrderEvent(' + JSON.stringify(id) + ',' + JSON.stringify(statut) + ');return true'); },
     voeuFal: async () => (await enPage('var v=String(window._falVoeu||"");window._falVoeu="";return v')) || '',
     // preload ouvrirExplorateur : l'explorateur dans sa propre fenêtre
     ouvrirExplorateur: async () => (await enPage('var d=window.sandrizaDesktop;if(!d||!d.ouvrirExplorateur)return "absent";try{var r=await d.ouvrirExplorateur();return r===false?"echec":"ok"}catch(e){return "echec"}')) || 'echec',
@@ -179,7 +181,7 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
   /** Le contexte d'UNE opération : la session et le stockage de la page lus d'un coup, puis le magasin. */
   async function ouvrir() {
     const lu = await lirePage('(function(){try{var o={},n=localStorage.length;for(var i=0;i<n;i++){var k=localStorage.key(i);o[k]=Storage.prototype.getItem.call(localStorage,k)}'
-      + 'var s=(typeof Staff!=="undefined"&&Staff.getCurrentStaff)?Staff.getCurrentStaff():null;return {ls:o,staff:s?{id:s.id||"",firstName:s.firstName||"",lastName:s.lastName||"",email:s.email||"",name:s.name||"",role:s.role||""}:null}}catch(e){return null}})()') || { ls: {}, staff: null };
+      + 'var s=(typeof Staff!=="undefined"&&Staff.getCurrentStaff)?Staff.getCurrentStaff():null;return {ls:o,staff:s?{id:s.id||"",firstName:s.firstName||"",lastName:s.lastName||"",email:s.email||"",name:s.name||"",username:s.username||"",role:s.role||""}:null}}catch(e){return null}})()') || { ls: {}, staff: null };
     const magasin = new MagasinPage(lirePage);
     for (const k of Object.keys(lu.ls || {})) Magasin.prototype.set.call(magasin, k, lu.ls[k]);
     const nomActeur = lu.staff ? ((((lu.staff.firstName || '') + ' ' + (lu.staff.lastName || '')).trim()) || lu.staff.email || '') : '';

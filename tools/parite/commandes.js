@@ -26,7 +26,7 @@ const COMMANDES = [
     verifScan: { comptes: { 'p1|M|Bleu nuit': 1, 'p2|M|noir': 1 }, par: 'Bobby', au: '2026-11-19T10:00:00Z' }, labelR2Url: 'https://x/etiq.pdf', carrier: 'postes-canada', trackingNumber: 'CP123',
     precommande: [{ productId: 'p1', cle: 'M-Bleu nuit', quantite: 1, date: '2026-12-15' }], invoiceId: 'f3', squarePaymentId: 'sq_3', paiementVerifie: { ok: true } },
   { id: 'o4', orderNumber: 'ELG-1004', status: 'shipped', createdAt: '2025-12-01T09:00:00.000Z', shippedAt: '2025-12-03T09:00:00.000Z', total: 57.49, subtotal: 50, shippingCost: 0,
-    shipping: SH('Léa', 'Gagnon', 'Laval', 'QC'), items: [I('p3', '', '', 2, 25)], trackingNumber: 'TRK-998', carrier: 'fedex', labelGeneratedAt: '2025-12-02T09:00:00.000Z' },
+    shipping: SH('Léa', 'Gagnon', 'Laval', 'QC'), items: [I('p3', '', '', 2, 25)], shippingEmailSent: true, trackingNumber: 'TRK-998', carrier: 'fedex', labelGeneratedAt: '2025-12-02T09:00:00.000Z' },
   { id: 'o5', orderNumber: 'ELG-1005', status: 'delivered', createdAt: '2026-10-01T09:00:00.000Z', shippedAt: '2026-10-02T09:00:00.000Z', deliveredAt: '2026-10-04', total: 114.98,
     subtotal: 100, shippingCost: 0, shipping: SH('Marie', 'Tremblay', 'Québec', 'QC'), userId: 'u1', items: [I('p1', 'S', 'Bleu nuit', 1, 50), I('p2', 'M', 'noir', 1, 50)], squarePaymentId: 'sq_5' },
   { id: 'o6', orderNumber: 'ELG-1006', status: 'cancelled', createdAt: '2026-11-25T09:00:00.000Z', total: 20, subtotal: 20, cancelReason: 'Doublon', shipping: SH('Paul', 'Roy', 'Lévis', 'QC'), items: [I('p3', '', '', 1, 20)] },
@@ -47,12 +47,23 @@ const REMB = [
   { id: 'r2', orderId: 'o5', refundNumber: 'RMB-02', createdAt: '2026-10-12T09:00:00.000Z', type: 'fees_refund', total: 0.5, items: [] },
   { id: 'r3', orderId: 'o3', refundNumber: 'RMB-03', createdAt: '2026-11-19T12:00:00.000Z', type: 'credit', total: 57.49, items: [{ productId: 'p2', size: 'M', color: 'noir', qty: 1 }] },
 ];
-const CLIENTS = [{ id: 'u1', firstName: 'Marie', lastName: 'Tremblay', email: 'marie@example.com', noteInterne: 'Préfère Postes Canada' }];
+const CLIENTS = [{ id: 'u1', firstName: 'Marie', lastName: 'Tremblay', email: 'marie@example.com', noteInterne: 'Préfère Postes Canada', orders: 2, totalSpent: 218.45 },
+  { id: 'u2', firstName: 'Julie', lastName: 'Roy', email: 'julie@example.com', orders: 0, totalSpent: 0 },
+  { id: 'u3', firstName: 'Ancienne', lastName: 'Tremblay', email: 'vieux@example.com', deleted: true }];
 const STAFFU = [{ id: 's2', username: 'alice', email: 'alice@sandriza.com' }, { id: 's3', email: 'marc@sandriza.com' }];
 const BASE = { elg_products: PRODUITS, elg_orders: COMMANDES, elg_invoices: FACTURES, elg_refunds: REMB, elg_users: CLIENTS, elg_staff_users: STAFFU };
 const S = (op, nom, args, extra) => Object.assign({ nom, op, args, session: SESSION, staff: STAFF, base: BASE, serveur: [] }, extra || {});
 const VERROUS = T('lock_list', { ok: true, locks: [{ scope: 'orders', id: 'o1', staffId: 's2', staffName: 'Alice B.' }, { scope: 'orders', id: 'o2', staffId: 's1' },
   { scope: 'orders', id: 'o9', staffId: 's9', staffName: '' }], raw: 3 });
+
+// lot 2 : l'heure des écritures, les réponses du serveur, les bases particulières
+const HE = Date.UTC(2026, 10, 30, 16, 0, 0);
+const OK = [T('upsert', { ok: true })];
+const R2_OK = { fichier: 'r2-upload.php', json: { ok: true } };
+const COURRIEL_OK = { fichier: 'courriel-boutique.php', json: { ok: true } };
+const BASE_ETQ = Object.assign({}, BASE, { elg_orders: COMMANDES.map((o) => o.id === 'o3' ? Object.assign({}, o, { labelR2Url: 'https://photos.sandriza.com/docs/etiquettes/o3.pdf', cpLabelPdf: 'JVBER' }) : o) });
+const BASE_LIER = Object.assign({}, BASE, { elg_invoices: FACTURES.concat([{ id: 'f5b', invoiceNumber: 'FAC-0006', orderId: 'o5' }]),
+  elg_orders: COMMANDES.map((o) => o.id === 'o5' ? Object.assign({}, o, { invoiceId: 'f5b' }) : o) });
 
 module.exports = [
   // ── contexte et statuts ──
@@ -135,4 +146,74 @@ module.exports = [
   S('commandes:fileSuivante', 'la plus prioritaire (o2 tenue par moi)', [''], { effets: true, serveur: [VERROUS] }),
   S('commandes:fileSuivante', 'après o2', ['o2'], { effets: true }),
   S('commandes:fileSuivante', 'file vide', [''], { effets: true, base: Object.assign({}, BASE, { elg_orders: [COMMANDES[3]] }) }),
+
+  // ══ LOT 2 — les écritures ══
+  // le statut : aperçu
+  S('commandes:statutApercu', 'sans droit', ['o1', 'confirmed'], { droits: ['orders'] }),
+  S('commandes:statutApercu', 'introuvable', ['zz', 'confirmed']),
+  S('commandes:statutApercu', 'inchangé', ['o1', 'pending']),
+  S('commandes:statutApercu', 'vers l’expédition', ['o3', 'shipped']),
+  S('commandes:statutApercu', 'livrée', ['o2', 'delivered']),
+  S('commandes:statutApercu', 'annulée', ['o1', 'cancelled']),
+  S('commandes:statutApercu', 'recul, courriels réautorisables', ['o4', 'confirmed']),
+  S('commandes:statutApercu', 'recul sans courriel', ['o3', 'pending']),
+  // le statut : écriture
+  S('commandes:statutEcrire', 'sans droit', ['o1', 'pending', 'confirmed'], { droits: ['orders'] }),
+  S('commandes:statutEcrire', 'introuvable', ['zz', 'pending', 'confirmed']),
+  S('commandes:statutEcrire', 'statut changé ailleurs', ['o1', 'confirmed', 'preparing']),
+  S('commandes:statutEcrire', 'inchangé', ['o1', '', 'pending']),
+  S('commandes:statutEcrire', 'vers l’expédition refusé', ['o1', 'pending', 'shipped']),
+  S('commandes:statutEcrire', 'confirmée', ['o1', 'pending', 'confirmed'], { effets: true, horloge: HE, serveur: OK }),
+  S('commandes:statutEcrire', 'annulée : points rendus', ['o9', 'pending', 'cancelled'], { effets: true, horloge: HE + 1000, serveur: OK.concat([T('points_annuler', { ok: true })]) }),
+  S('commandes:statutEcrire', 'livrée : étiquette effacée, courriel, points', ['o3', 'preparing', 'delivered'],
+    { effets: true, horloge: HE + 2000, base: BASE_ETQ, serveur: OK.concat([T('points_attribuer', { ok: true }), R2_OK, COURRIEL_OK]) }),
+  S('commandes:statutEcrire', 'livrée : courriels « livraison » coupés', ['o3', 'preparing', 'delivered'],
+    { effets: true, horloge: HE + 3000, base: Object.assign({}, BASE_ETQ, { elg_email_controls: { delivery: false } }), serveur: OK.concat([T('points_attribuer', { ok: true }), R2_OK]) }),
+  S('commandes:statutEcrire', 'livrée : courriel sauté par le serveur', ['o2', 'confirmed', 'delivered'],
+    { effets: true, horloge: HE + 4000, serveur: OK.concat([T('points_attribuer', { ok: true }), { fichier: 'courriel-boutique.php', json: { ok: true, skipped: true } }]) }),
+  S('commandes:statutEcrire', 'livrée → confirmée : suivi effacé, courriels réautorisés', ['o5', 'delivered', 'confirmed', true], { effets: true, horloge: HE + 5000, serveur: OK }),
+  S('commandes:statutEcrire', 'retour à « confirmée » : la préparation repart du début', ['o3', 'preparing', 'confirmed'],
+    { effets: true, horloge: HE + 6000, staff: Object.assign({}, STAFF, { username: 'bobby' }), serveur: OK }),
+  S('commandes:statutEcrire', 'conflit au serveur : rien n’est envoyé', ['o1', 'pending', 'confirmed'],
+    { effets: true, horloge: HE + 7000, serveur: [T('upsert', { error: 'conflict', current: { status: 'preparing' }, fields: ['status'] }, 409)] }),
+  S('commandes:statutEcrire', 'refus de droit au serveur', ['o1', 'pending', 'confirmed'],
+    { effets: true, horloge: HE + 8000, serveur: [T('upsert', { error: 'droit_insuffisant' }, 403)] }),
+  S('commandes:statutEcrire', 'panne', ['o1', 'pending', 'confirmed'], { effets: true, horloge: HE + 9000, serveur: [T('upsert', { error: 'panne' }, 500)] }),
+
+  // lier à un client
+  S('commande:lierApercu', 'membre', ['o1']),
+  S('commande:lierApercu', 'invitée', ['o2']),
+  S('commande:lierApercu', 'sans droit', ['o1'], { droits: ['orders'] }),
+  S('commande:lierChercher', 'trop court', ['ma']),
+  S('commande:lierChercher', 'par nom (supprimée écartée)', [' TREM ']),
+  S('commande:lierChercher', 'par courriel', ['julie@']),
+  S('commande:lierChercher', 'sans droit', ['marie'], { droits: ['orders'] }),
+  S('commande:lierEcrire', 'inchangé', ['o1', 'u1']),
+  S('commande:lierEcrire', 'client introuvable', ['o2', 'u9']),
+  S('commande:lierEcrire', 'introuvable', ['zz', 'u1']),
+  S('commande:lierEcrire', 'lier une invitée (facture mise à jour)', ['o3', 'u2'], { base: BASE_LIER, serveur: OK }),
+  S('commande:lierEcrire', 'détacher : retour en invité', ['o5', ''], { base: BASE_LIER, serveur: OK }),
+  S('commande:lierEcrire', 'déplacer d’une cliente à l’autre', ['o1', 'u2'], { base: BASE_LIER, serveur: OK }),
+
+  // les frais retenus
+  S('commandes:fraisApercu', 'reste à rendre', ['o5']),
+  S('commandes:fraisApercu', 'sans paiement Square', ['o1']),
+  S('commandes:fraisApercu', 'rien à rendre', ['o3']),
+  S('commandes:fraisApercu', 'sans droit', ['o5'], { droits: ['orders:edit'] }),
+
+  // l'avancement du scan, la progression, « prête »
+  S('commande:verifEcrire', 'compté (borné, nettoyé)', ['o2', { 'p2|M|noir': '2', 'x|y|z': 0, 'p1|S|Bleu nuit': 5000 }], { horloge: HE, staff: Object.assign({}, STAFF, { username: 'bobby' }), serveur: OK }),
+  S('commande:verifEcrire', 'pas une liste', ['o2', 'n’importe'], { horloge: HE, serveur: OK }),
+  S('commande:verifEcrire', 'déjà expédiée', ['o4', { a: 1 }]),
+  S('commande:verifEcrire', 'sans droit', ['o2', {}], { droits: ['orders'] }),
+  S('commande:verifEffacer', 'effacé', ['o2'], { serveur: OK }),
+  S('commande:statut', 'refusé hors de l’assistant', ['o1', 'shipped']),
+  S('commande:statut', 'en préparation', ['o1', 'preparing'], { effets: true, serveur: OK }),
+  S('commande:statut', 'jamais en arrière', ['o3', 'preparing']),
+  S('commande:statut', 'vérification', ['o3', 'verification'], { effets: true, serveur: OK }),
+  S('commande:statut', 'refus du serveur', ['o2', 'preparing'], { effets: true, serveur: [T('upsert', { error: 'record_locked' }, 423)] }),
+  S('commande:prete', 'prête', ['o3', true], { horloge: HE, serveur: OK }),
+  S('commande:prete', 'plus prête', ['o3', 0], { serveur: OK }),
+  S('commande:prete', 'introuvable', ['zz', true]),
+  S('commande:prete', 'refus du serveur', ['o3', true], { horloge: HE, serveur: [T('upsert', { error: 'panne' }, 500)] }),
 ];

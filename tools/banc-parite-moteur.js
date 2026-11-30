@@ -156,6 +156,7 @@ async function cotéNatif(s) {
       voeuFal: async () => String(s.voeuFal || ''),
       posDiffuser: async (etat) => { effets.push(['pos', etat]); },
       posOuvrir: async () => { effets.push(['posOuvrir']); return 'ok'; },
+      evenementCommande: () => {},
       // les cadenas : le même faux serveur que la page (lock_list)
       lockList: async (sc) => { const r = await srv.turso('lock_list', { scopes: sc, rev: -1 }); return (r && r.locks) || []; },
       ouvrirExplorateur: async () => { effets.push(['explorateur']); return s.dockRefus ? 'echec' : 'ok'; },
