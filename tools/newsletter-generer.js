@@ -26,7 +26,9 @@ const COEURS = ['_abonnesDonnees', '_abonneAjouterCoeur', '_abonneBasculerCoeur'
   '_nlDashCoeur', '_nlCfgDonneesCoeur', '_nlCfgEcrireCoeur', '_nlControlsEcrireCoeur', '_nlTestConnCoeur', '_nlOfferDonneesCoeur', '_nlOfferEcrireCoeur',
   '_nlOfferImageCoeur', '_nlOfferResetCoeur', '_nlProcessChainsCoeur',
   // ce que Relance (relance.js) emprunte à l'infolettre
-  'getSubs', 'siteUrl', 'getCfg', '_wrap', 'canSend', 'apiSend'];
+  'getSubs', 'siteUrl', 'getCfg', '_wrap', 'canSend', 'apiSend',
+  // ce que l'annonce d'une grande occasion (pont.js grandesOccasionsAnnoncer) emprunte à l'infolettre
+  'bilingualHtml'];
 // relance.js : les relances des clients (candidats, bilan, aperçu, envoi aux abonnés actifs, réglages)
 const RELANCE = ['_auj', 'candidats', 'bilan', 'getReglages', 'envoiPossible', '_droit', 'apercuCoeur', 'envoyerCoeur', 'reglagesCoeur'];
 const TURSO = ['marketing', 'cfgVersion', 'nlTrigger', 'reliableConfigSave', 'setConfig', 'configListRemove', 'configListUpsert', 'lastListError'];

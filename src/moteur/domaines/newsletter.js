@@ -210,3 +210,5 @@ module.exports = {
     catch (e) { return err(e); }
   },
 };
+// L'infolettre du moteur, pour les autres domaines (l'annonce d'une grande occasion) — non énumérable : pas une opération.
+Object.defineProperty(module.exports, 'nl', { value: nl, enumerable: false });

@@ -103,5 +103,6 @@ enregistrer(require('./domaines/analytique'));
 enregistrer(require('./domaines/moderation'));
 enregistrer(require('./domaines/chat'));
 enregistrer(require('./domaines/messagerie'));
+enregistrer(require('./domaines/occasions'));
 
 module.exports = { enregistrer, retour, essai, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };

@@ -63,6 +63,14 @@ function generer(nom, site) {
   try { new Function('module', src.replace("'use strict';", '')); } catch (e) { throw new Error(nom + '-coeur ne se compile pas : ' + e.message); }
   fs.writeFileSync(path.join(__dirname, '..', 'src', 'moteur', nom + '-coeur.js'), src);
   console.log('✓ ' + nom + '-coeur.js : ' + n + ' définitions');
+  // `scripts` : des fichiers du site ENTIERS, copiés tels quels en texte (src/moteur/<nom>-scripts.js) — le domaine les
+  // exécute dans un bac à sable (vm) avec l'horloge du moteur. Pour ceux qui exportent leur API avant de toucher au DOM.
+  if (desc.scripts && desc.scripts.length) {
+    const sorties = desc.scripts.map((f) => '  ' + JSON.stringify(f) + ': ' + JSON.stringify(lire(f)) + ',\n').join('');
+    fs.writeFileSync(path.join(__dirname, '..', 'src', 'moteur', nom + '-scripts.js'),
+      "'use strict';\n/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/" + nom + ".js) — les fichiers du site, TELS QUELS. NE PAS MODIFIER À LA MAIN. */\nmodule.exports = {\n" + sorties + '};\n');
+    console.log('✓ ' + nom + '-scripts.js : ' + desc.scripts.join(', '));
+  }
 }
 
 if (require.main === module) {
