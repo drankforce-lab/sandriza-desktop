@@ -269,7 +269,24 @@ async function main() {
   if (!chrome) { console.error('✗ Chrome introuvable'); process.exit(1); }
   const srv = serveurSite(); await new Promise((r) => srv.listen(0, r));
   ORIGINE = 'http://127.0.0.1:' + srv.address().port;
+  /* ⚠⚠ JAMAIS UN CHROME ORPHELIN (2026-11-30, sa demande — la 7ᵉ fois qu'il trouvait des Chrome de banc restés ouverts).
+     Le banc fermait son Chrome en FINISSANT ; tué (tâche arrêtée, coupure faute de mémoire, Ctrl+C) — ou son PARENT tué
+     (la file des témoins) —, il ne nettoyait rien, et le banc lui-même survivait en orphelin avec son Chrome.
+       1. au démarrage : les Chrome « sz-parite » dont le banc n'existe plus sont fermés ;
+       2. un CHIEN DE GARDE détaché surveille ce banc ET son parent : dès que l'un des deux disparaît, il ferme le Chrome
+          de ce profil et le banc lui-même. Il ne dépend d'aucun gestionnaire de sortie (un processus tué n'en exécute pas). */
+  if (process.platform === 'win32') {
+    try {
+      execFileSync('powershell', ['-NoProfile', '-Command',
+        "$vivants = @(Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | ? { $_.CommandLine -match 'banc-parite-moteur' } | % { $_.ProcessId }); "
+        + "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | ? { $_.CommandLine -match 'sz-parite-' -and $_.CommandLine -match '--headless' } | % { "
+        + "$p = Get-CimInstance Win32_Process -Filter (\"ProcessId=\" + $_.ParentProcessId); if (-not $p -or ($vivants -notcontains $_.ParentProcessId)) { & taskkill /PID $_.ProcessId /T /F | Out-Null } }"],
+        { stdio: 'ignore', timeout: 20000 });
+    } catch (e) {}
+  }
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), 'sz-parite-')), port = 9300 + Math.floor(Math.random() * 400);
+  // Le chien de garde (tools/garde-chrome.js) : il relève la chaîne des ancêtres du banc et ferme Chrome si l'un d'eux tombe.
+  try { spawn(process.execPath, [path.join(__dirname, 'garde-chrome.js'), path.basename(profil), String(process.pid)], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); } catch (e) {}
   // (2026-11-30) SANS RALENTISSEMENT DES MINUTERIES : un onglet en arrière-plan voit ses setTimeout regroupés (jusqu'à un par
   // minute après quelques minutes) — les attentes de 9 s des scénarios vidéo s'étiraient au-delà de 2 minutes.
   spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
