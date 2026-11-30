@@ -395,4 +395,4 @@ async function produitsLot(ctx, changes) {
   if (echecs.length) { try { ECR.signalerEchec(ctx, echecs.length + ' produit(s) d’un lot', 'non confirmés par le serveur'); } catch (e) {} }
   return { ok: echecs.length === 0 && local, demandes: faits.length, confirmes, echecs, local };
 }
-module.exports = { produitsLot, sauvegarderFiche, deposer, relireObjet, effacerObjet, upsertPatch, upsert, ajusterStock, produitLocal, produitMaj, creerProduit, jsonStable };
+module.exports = { produitsLot, prochainId, sauvegarderFiche, deposer, relireObjet, effacerObjet, upsertPatch, upsert, ajusterStock, produitLocal, produitMaj, creerProduit, jsonStable };

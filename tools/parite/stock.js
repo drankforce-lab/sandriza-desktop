@@ -189,4 +189,38 @@ module.exports = [
       R('stock:endommagesRapport', 'imprimé (une année)', ['2026'], { effets: true, horloge: 4102444800000 }),
     ];
   })(),
+  // stock:entrepots / lieuEcrire / lieuSupprimer / entrepotEcrire / entrepotSupprimer
+  ...(() => {
+    const T = (op, json, status, max) => ({ fichier: 'turso-proxy.php', op, json, status, max });
+    const OK = [T('config_list_upsert', { ok: true }), T('config_list_remove', { ok: true }), T('sync_seq', { ok: true })];
+    const BW = Object.assign({}, BASE, { elg_seq: { lieu: 1, wh: 7 },
+      elg_lieux: [{ id: 'lieu_0001_aa', nom: 'Boutique', adresse: '12 rue Principale' }],
+      elg_warehouses: [{ id: 'w1', code: 'Boutique - Casier 1 - Section A', lieuId: 'lieu_0001_aa', casier: 'Casier 1', section: 'Section A' },
+        { id: 'w2', code: 'Entrepôt Nord - Casier 4 - Section L' }, { id: 'w3', code: 'Mezzanine' }, { id: 'w4', code: 'Boutique - Casier 9 - Section Z' }] });
+    const W = (op, nom, args, extra) => Object.assign({ nom, op, args, session: SESSION, staff: STAFF, base: BW, observer: ['elg_lieux', 'elg_warehouses', 'elg_seq'],
+      serveur: OK, effets: true, horloge: 4102444800000, graine: 5 }, extra || {});
+    return [
+      W('stock:entrepots', 'migration des anciens libellés', []),
+      W('stock:entrepots', 'rien à migrer', [], { base: Object.assign({}, BW, { elg_warehouses: [BW.elg_warehouses[0]] }) }),
+      W('stock:entrepots', 'sans droit', [], { droits: ['orders'] }),
+      W('stock:lieuEcrire', 'nouveau lieu', ['', '  Dépôt Sud ', ' 4 rue X ']),
+      W('stock:lieuEcrire', 'nom requis', ['', '   ']),
+      W('stock:lieuEcrire', 'nom en double', ['', 'boutique']),
+      W('stock:lieuEcrire', 'renommer : les libellés suivent', ['lieu_0001_aa', 'Magasin', '']),
+      W('stock:lieuEcrire', 'introuvable', ['lieu_zz', 'Autre']),
+      W('stock:lieuEcrire', 'sans droit d’ajout', ['', 'Autre'], { droits: ['inventory:edit'] }),
+      W('stock:lieuSupprimer', 'utilisé', ['lieu_0001_aa']),
+      W('stock:lieuSupprimer', 'libre', ['lieu_0001_aa'], { base: Object.assign({}, BW, { elg_warehouses: [] }) }),
+      W('stock:lieuSupprimer', 'serveur en panne', ['lieu_0001_aa'], { base: Object.assign({}, BW, { elg_warehouses: [] }), serveur: [T('config_list_remove', { error: 'base' }, 500)] }),
+      W('stock:entrepotEcrire', 'nouvel emplacement', ['', { lieuId: 'lieu_0001_aa', casier: ' C2 ', section: 'B', reference: 'R-1' }]),
+      W('stock:entrepotEcrire', 'ancienne forme (texte)', ['', ' Arrière ', 'REF']),
+      W('stock:entrepotEcrire', 'code requis', ['', {}]),
+      W('stock:entrepotEcrire', 'lieu introuvable', ['', { lieuId: 'zz', casier: 'C' }]),
+      W('stock:entrepotEcrire', 'modifier', ['w3', { casier: 'Mezz', section: '2' }]),
+      W('stock:entrepotEcrire', 'modifier introuvable', ['w9', { casier: 'Mezz' }]),
+      W('stock:entrepotSupprimer', 'utilisé', ['w1'], { base: Object.assign({}, BW, { elg_products: [{ id: 'p1', warehouseLocations: { 'S-noir': 'w1', 'M-noir': 'w1' } }] }) }),
+      W('stock:entrepotSupprimer', 'libre', ['w3']),
+      W('stock:entrepotSupprimer', 'introuvable', ['w9']),
+    ];
+  })(),
 ];

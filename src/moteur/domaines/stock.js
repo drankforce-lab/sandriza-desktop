@@ -160,7 +160,172 @@ function idsConnus(mg, ids) {
   return liste.map((id) => parId[id]).filter(Boolean);
 }
 
+/* ══ LIEUX ET EMPLACEMENTS (data.js getLieux…deleteWarehouse, warehouseLabel, migrerLieux) ══
+   Écriture ENTRÉE PAR ENTRÉE (config_list_upsert / config_list_remove) : la copie locale est posée SANS sa synchro, le
+   serveur reçoit seulement l'entrée touchée (deux postes ne s'écrasent pas). */
+const ECR = require('../ecritures');
+const lireListe = (mg, k) => { try { return JSON.parse(mg.get(k)) || []; } catch (e) { return []; } };
+const listeUpsert = (ctx, cle, item) => ECR.fiable(ctx, 'config_list_upsert', { key: cle, item, position: 'append' }, 'liste : ' + cle).then(() => true, () => false);
+const listeRetirer = (ctx, cle, id) => ECR.fiable(ctx, 'config_list_remove', { key: cle, id }, 'liste : ' + cle).then(() => true, () => false);
+const LE = {
+  lieux: (mg) => lireListe(mg, 'elg_lieux'),
+  entrepots: (mg) => lireListe(mg, 'elg_warehouses'),
+  lieu: (mg, id) => LE.lieux(mg).find(l => l.id === id),
+  entrepot: (mg, id) => LE.entrepots(mg).find(w => w.id === id),
+  poserLieux: (ctx, l, change) => { ctx.magasin.set('elg_lieux', JSON.stringify(l)); if (change && change.id) listeUpsert(ctx, 'lieux', change); },
+  poserEntrepots: (ctx, w, change) => { ctx.magasin.set('elg_warehouses', JSON.stringify(w)); if (change && change.id) listeUpsert(ctx, 'warehouses', change); },
+  creerLieu: (ctx, data) => {
+    const ls = LE.lieux(ctx.magasin);
+    const l = Object.assign({ id: PE.prochainId(ctx, 'lieu', new Set(ls.map(x => x.id))), createdAt: new Date(ctx.maintenant()).toISOString() }, data);
+    ls.push(l); LE.poserLieux(ctx, ls, l);
+    return l;
+  },
+  majLieu: (ctx, id, data) => {
+    const ls = LE.lieux(ctx.magasin); const i = ls.findIndex(l => l.id === id);
+    if (i < 0) return null;
+    ls[i] = Object.assign({}, ls[i], data); LE.poserLieux(ctx, ls, ls[i]);
+    return ls[i];
+  },
+  retirerLieu: (ctx, id) => { ctx.magasin.set('elg_lieux', JSON.stringify(LE.lieux(ctx.magasin).filter(l => l.id !== id))); return listeRetirer(ctx, 'lieux', id); },
+  creerEntrepot: (ctx, data) => {
+    const ws = LE.entrepots(ctx.magasin);
+    const w = Object.assign({ id: PE.prochainId(ctx, 'wh', new Set(ws.map(x => x.id))), createdAt: new Date(ctx.maintenant()).toISOString() }, data);
+    ws.push(w); LE.poserEntrepots(ctx, ws, w);
+    return w;
+  },
+  majEntrepot: (ctx, id, data) => {
+    const ws = LE.entrepots(ctx.magasin); const i = ws.findIndex(w => w.id === id);
+    if (i < 0) return null;
+    ws[i] = Object.assign({}, ws[i], data); LE.poserEntrepots(ctx, ws, ws[i]);
+    return ws[i];
+  },
+  retirerEntrepot: (ctx, id) => { ctx.magasin.set('elg_warehouses', JSON.stringify(LE.entrepots(ctx.magasin).filter(w => w.id !== id))); return listeRetirer(ctx, 'warehouses', id); },
+  libelle: (mg, w, lieuNom) => {
+    const nom = (lieuNom !== undefined) ? lieuNom
+      : (w && w.lieuId ? ((LE.lieu(mg, w.lieuId) || {}).nom || '') : '');
+    const parts = [nom, (w && w.casier) || '', (w && w.section) || ''].map(s => String(s || '').trim());
+    const compose = parts.filter(Boolean).join(' - ');
+    return compose || String((w && w.code) || '').trim();
+  },
+  migrer: (ctx) => {
+    const ws = LE.entrepots(ctx.magasin);
+    const aFaire = ws.filter(w => w && !w.lieuId);
+    if (!aFaire.length) return { crees: [], repartis: 0 };
+    const parNom = {};
+    LE.lieux(ctx.magasin).forEach(l => { parNom[String(l.nom || '').toLowerCase()] = l; });
+    const crees = [];
+    let repartis = 0;
+    aFaire.forEach((w) => {
+      const parts = String(w.code || '').split(' - ').map(s => s.trim()).filter(Boolean);
+      if (parts.length !== 3) {
+        LE.majEntrepot(ctx, w.id, { casier: String(w.code || '').trim(), section: '', lieuId: '' });
+        return;
+      }
+      const [nom, casier, section] = parts;
+      let lieu = parNom[nom.toLowerCase()];
+      if (!lieu) { lieu = LE.creerLieu(ctx, { nom, adresse: '' }); parNom[nom.toLowerCase()] = lieu; crees.push(nom); }
+      LE.majEntrepot(ctx, w.id, { lieuId: lieu.id, casier, section, code: LE.libelle(ctx.magasin, { casier, section }, nom) });
+      repartis++;
+    });
+    return { crees, repartis };
+  },
+  // admin.js _warehouseUsageCount : combien de variantes rangées à cet emplacement.
+  usage: (mg, id) => { let n = 0; D.produits(mg).forEach(p => { Object.values(p.warehouseLocations || {}).forEach(whId => { if (whId === id) n++; }); }); return n; },
+};
+
 module.exports = {
+  // pont.js stockEntrepots : les lieux et les emplacements (migration des anciens libellés comprise).
+  'stock:entrepots': async (ctx) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await invLire(ctx))) return non('droit');
+    let migre = { crees: [], repartis: 0 };
+    try { migre = LE.migrer(ctx) || migre; } catch (e) {}
+    const lieux = LE.lieux(ctx.magasin).map(l => ({ id: l.id, nom: l.nom || '', adresse: l.adresse || '' }));
+    const parId = {};
+    lieux.forEach(l => { parId[l.id] = l; });
+    return { ok: true,
+      peutAjouter: await ctx.droit('inventory:add'), peutEcrire: await ctx.droit('inventory:edit'),
+      peutSupprimer: await ctx.droit('inventory:delete'),
+      migre,
+      lieux,
+      lignes: LE.entrepots(ctx.magasin).map(w => ({ id: w.id, code: w.code || '',
+        reference: w.reference || '',
+        lieuId: w.lieuId || '', casier: w.casier || '', section: w.section || '',
+        lieuNom: (parId[w.lieuId] || {}).nom || '', adresse: (parId[w.lieuId] || {}).adresse || '',
+        usage: LE.usage(ctx.magasin, w.id) })),
+    };
+  },
+  // pont.js stockLieuEcrire : créer ou renommer un lieu (nom unique) ; ses emplacements recomposent leur libellé.
+  'stock:lieuEcrire': async (ctx, id, nom, adresse) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit(id ? 'inventory:edit' : 'inventory:add'))) return non('droit');
+    const n = String(nom || '').trim();
+    if (!n) return non('nom_requis');
+    const a = String(adresse || '').trim();
+    const double = LE.lieux(ctx.magasin).find(l => l.id !== String(id || '')
+      && String(l.nom || '').trim().toLowerCase() === n.toLowerCase());
+    if (double) return { ok: false, motif: 'nom_double', nom: n };
+    let lieu;
+    if (id) {
+      if (!LE.lieu(ctx.magasin, String(id))) return non('introuvable');
+      lieu = LE.majLieu(ctx, String(id), { nom: n, adresse: a });
+    } else {
+      lieu = LE.creerLieu(ctx, { nom: n, adresse: a });
+    }
+    LE.entrepots(ctx.magasin).forEach((w) => {
+      if (w.lieuId !== lieu.id) return;
+      const code = LE.libelle(ctx.magasin, w, lieu.nom);
+      if (code !== w.code) LE.majEntrepot(ctx, w.id, { code });
+    });
+    return { ok: true, id: lieu.id };
+  },
+  // pont.js stockLieuSupprimer : refusé tant qu'un emplacement y est rattaché.
+  'stock:lieuSupprimer': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('inventory:delete'))) return non('droit');
+    const l = LE.lieu(ctx.magasin, String(id || ''));
+    if (!l) return non('introuvable');
+    const n = LE.entrepots(ctx.magasin).filter(w => w.lieuId === l.id).length;
+    if (n > 0) return { ok: false, motif: 'lieu_utilise', n, nom: l.nom || '' };
+    LE.retirerLieu(ctx, l.id);
+    return { ok: true, nom: l.nom || '' };
+  },
+  // pont.js stockEntrepotEcrire : créer ou modifier un emplacement (lieu + casier + section ; ancienne forme : un texte).
+  'stock:entrepotEcrire': async (ctx, id, champs, referenceHeritee) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit(id ? 'inventory:edit' : 'inventory:add'))) return non('droit');
+    const ancienneForme = (typeof champs === 'string');
+    const d = ancienneForme
+      ? { casier: String(champs || '').trim(), section: '', lieuId: '', reference: String(referenceHeritee || '').trim() }
+      : (champs && typeof champs === 'object' ? champs : {});
+    const lieuId = String(d.lieuId || '').trim();
+    const casier = String(d.casier || '').trim();
+    const section = String(d.section || '').trim();
+    const reference = String(d.reference || '').trim();
+    if (!lieuId && !casier && !section) return non('code_requis');
+    if (lieuId && !LE.lieu(ctx.magasin, lieuId)) return non('lieu_introuvable');
+    const nom = lieuId ? ((LE.lieu(ctx.magasin, lieuId) || {}).nom || '') : '';
+    const code = LE.libelle(ctx.magasin, { casier, section }, nom);
+    if (!code) return non('code_requis');
+    if (id) {
+      if (!LE.entrepot(ctx.magasin, String(id))) return non('introuvable');
+      LE.majEntrepot(ctx, String(id), { code, reference, lieuId, casier, section });
+      return { ok: true, id: String(id) };
+    }
+    const w = LE.creerEntrepot(ctx, { code, reference, lieuId, casier, section });
+    return { ok: true, id: w.id };
+  },
+  // pont.js stockEntrepotSupprimer : refusé tant que des variantes y sont rangées.
+  'stock:entrepotSupprimer': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('inventory:delete'))) return non('droit');
+    const w = LE.entrepot(ctx.magasin, String(id || ''));
+    if (!w) return non('introuvable');
+    const usage = LE.usage(ctx.magasin, w.id);
+    if (usage > 0) return { ok: false, motif: 'emplacement_utilise', n: usage, code: w.code || '' };
+    LE.retirerEntrepot(ctx, w.id);
+    return { ok: true, code: w.code || '' };
+  },
   // pont.js stockSkuUn : le SKU d'un produit (le premier libre de sa catégorie).
   'stock:skuUn': async (ctx, id) => {
     if (!(await ctx.session())) return non('session');
