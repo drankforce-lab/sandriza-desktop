@@ -6,8 +6,10 @@
    TELS QUELS, dans l'ordre du fichier (l'extracteur extraire-def.js découpe chaque définition).
      fermeture(texteDuModule, ['_coeurA', '_coeurB'], { exclure: ['renderAdmin'] }) → { noms, texte } */
 const extraire = require('./extraire-def');
+const lignesPartagees = new Set();   // les noms déclarés en second sur une ligne (voir definitions)
 
 function definitions(src) {
+  lignesPartagees.clear();  // propre à CE source
   const noms = new Map();   // nom → position
   const re = /\n {2}(?:(?:const|let) ([A-Za-z_$][\w$]*)(?:\s*=|,)|(?:async )?function ([A-Za-z_$][\w$]*)\s*\()/g;
   let m;
@@ -15,8 +17,30 @@ function definitions(src) {
   // « const a = 1, b = 2; » : les noms suivants d'une même déclaration (au premier niveau)
   const reMulti = /\n {2}(?:const|let) [^\n;]*?,\s*([A-Za-z_$][\w$]*)\s*=/g;
   while ((m = reMulti.exec(src))) { if (!noms.has(m[1])) noms.set(m[1], m.index); }
+  // « let _jvN = 0; const _jv = []; » : une SECONDE déclaration sur la même ligne (2026-11-30 : _jv perdu, l'import CSV
+  // levait « _jv is not defined »). Elle se rattache à la ligne entière (voir `lignePartagee`).
+  const reLigne = /\n {2}(?:const|let) [^\n]*/g;
+  while ((m = reLigne.exec(src))) {
+    // seulement au NIVEAU ZÉRO de la ligne : un « ; const i = » dans le corps d'une fonction écrite sur une ligne
+    // (« => { …; const i = … } ») n'est pas une déclaration de premier niveau.
+    const ligne = m[0];
+    let prof = 0, q = null;
+    for (let i = 0; i < ligne.length; i++) {
+      const c = ligne[i];
+      if (q) { if (c === '\\') { i++; continue; } if (c === q) q = null; continue; }
+      if (c === '\'' || c === '"' || c === '`') { q = c; continue; }
+      if (c === '/' && ligne[i + 1] === '/') break;
+      if (c === '(' || c === '{' || c === '[') prof++;
+      else if (c === ')' || c === '}' || c === ']') prof--;
+      else if (c === ';' && prof === 0) {
+        const x = /^;\s*(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=/.exec(ligne.slice(i));
+        if (x && !noms.has(x[1])) { noms.set(x[1], m.index); lignesPartagees.add(x[1]); }
+      }
+    }
+  }
   return noms;
 }
+
 
 function fermeture(src, entrees, opts) {
   const o = opts || {};
@@ -27,7 +51,20 @@ function fermeture(src, entrees, opts) {
   const prendre = (n) => {
     if (texteDe.has(n)) return texteDe.get(n);
     let t;
+    if (lignesPartagees.has(n)) {
+      // la ligne ENTIÈRE (les déclarations qu'elle porte) : le premier nom de la ligne porte le même texte
+      const d = defs.get(n) + 1, f = src.indexOf('\n', d);
+      t = src.slice(d, f < 0 ? src.length : f);
+      texteDe.set(n, t);
+      const premier = (t.match(/^\s*(?:const|let)\s+([A-Za-z_$][\w$]*)/) || [])[1];
+      if (premier) texteDe.set(premier, t);
+      return t;
+    }
     try { t = extraire(src, n, o.fichier || 'module', '  '); } catch (e) { t = null; }
+    // si un autre nom de la même ligne a déjà pris la ligne entière, on la garde (pas deux fois la même déclaration)
+    if (t != null && [...lignesPartagees].some((x) => defs.get(x) === defs.get(n))) {
+      const d = defs.get(n) + 1, fl = src.indexOf('\n', d); t = src.slice(d, fl < 0 ? src.length : fl);
+    }
     texteDe.set(n, t);
     return t;
   };

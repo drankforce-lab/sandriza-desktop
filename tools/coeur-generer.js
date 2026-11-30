@@ -97,7 +97,7 @@ function generer(nom, site) {
   });
   // De même pour TursoDB : un nom ni copié de data.js, ni fourni par l'environnement commun (site-env), ni déclaré
   // fourni par le domaine (`tursoFournis`).
-  const tFournis = ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', 'uploadObjectIfDataUrl', 'deleteObject', 'verdictConfig', '_lsSetOrig', 'sessionToken', 'uploadObject'].concat(desc.turso || [], desc.tursoFournis || []);
+  const tFournis = ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', 'uploadObjectIfDataUrl', 'deleteObject', 'verdictConfig', '_lsSetOrig', 'sessionToken', 'uploadObject', 'uploadInlineImages', 'deleteInlineImages', 'syncAndReconcileList'].concat(desc.turso || [], desc.tursoFournis || []);
   const reT = /(?:^|[^\w$.])TursoDB\.([A-Za-z_$][\w$]*)/g;
   let y;
   while ((y = reT.exec(src))) if (!tFournis.includes(y[1]) && !manque.includes('TursoDB.' + y[1])) manque.push('TursoDB.' + y[1]);
@@ -122,7 +122,7 @@ function generer(nom, site) {
     'TypeError', 'RangeError', 'RegExp', 'Symbol', 'Reflect', 'Boolean', 'BigInt', 'Uint8Array', 'Uint16Array', 'Uint32Array', 'Int32Array',
     'Float64Array', 'ArrayBuffer', 'DataView', 'TextEncoder', 'TextDecoder', 'URLSearchParams', 'Proxy', 'Atomics', 'Function']);
   const nus = [...new Set((codeSeul.match(/(?:^|[^\w$.'"`])([A-Z][\w$]*)\.[A-Za-z_$]/g) || []).map((x) => x.replace(/^[^A-Z]*/, '').replace(/\.[\s\S]*$/, '')))]
-    .filter((g) => !JS.has(g) && !connus.has(g)
+    .filter((g) => !JS.has(g) && !connus.has(g) && !gardes.includes(g)   // gardé par typeof : déjà signalé plus haut
       // une déclaration, un nom d'une déclaration multiple, ou un PARAMÈTRE de fonction (« (L) => L.map », « function (A, L) »)
       && !new RegExp('(?:const|let|var|function|class)\\s+' + g + '(?![\\w$])|,\\s*' + g + '\\s*=(?!=)|[(,]\\s*' + g + '\\s*(?:=[^=>]|[,)])|(?:^|[^\\w$.])' + g + '\\s*=>').test(codeSeul)
       && !new RegExp('[{,]\\s*' + g + '\\s*[,}]').test((codeSeul.match(/^const \{[^}]*\} = env;$/m) || [''])[0]));

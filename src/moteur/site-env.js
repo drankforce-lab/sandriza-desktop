@@ -30,6 +30,11 @@ function construire(st, plus) {
     // data.js _lsSetOrig : écrire au poste SANS renvoi au serveur (après un verdict du serveur), seulement si la valeur change
     _lsSetOrig: (k, v) => { if (C().magasin.get(k) !== String(v)) C().magasin.set(k, String(v)); },
     // data.js uploadObjectIfDataUrl / deleteObject : le stockage d'objets du moteur (chargé à l'usage)
+    // data.js uploadInlineImages / deleteInlineImages : la PAGE compresse (canevas) et dépose les images d'un HTML
+    uploadInlineImages: async (html) => { const c = C(); if (!/data:image\//i.test(String(html || ''))) return html; const r = c.effets && c.effets.appelPage ? await c.effets.appelPage('TursoDB', 'uploadInlineImages', [html]) : null; return (typeof r === 'string') ? r : html; },
+    deleteInlineImages: async (html) => { const c = C(); if (c.effets && c.effets.appelPage) { try { await c.effets.appelPage('TursoDB', 'deleteInlineImages', [html]); } catch (e) {} } },
+    // data.js syncAndReconcileList : la page relit SA liste et la réconcilie ; le moteur prend la copie fraîche
+    syncAndReconcileList: async (lsKey, cle) => { const c = C(); try { if (c.effets && c.effets.relireListe) { const frais = await c.effets.relireListe(cle); if (typeof frais === 'string') c.magasin.set(lsKey, frais); } } catch (e) {} },
     uploadObject: (dataUrl, dossier) => require('./produits-ecriture').deposer(C(), dataUrl, dossier),
     uploadObjectIfDataUrl: (v, dossier) => require('./produits-ecriture').deposerSiDonnee(C(), v, dossier),
     deleteObject: (u, groupe) => require('./produits-ecriture').effacerObjet(C(), u, groupe),
@@ -48,6 +53,10 @@ function construire(st, plus) {
     getCurrentStaff: () => { const c = C(); return c.staff ? c.staff() : null; },
     // staff.js getSession : la session de la personne (nom, courriel) — celle que la page tient pour elle
     getSession: () => { const c = C(); const p = c.staff ? c.staff() : null; return p ? { id: p.id, firstName: p.firstName, lastName: p.lastName, email: p.email, role: p.role } : null; },
+    // staff.js getStaffUsers / setPref / getPref : les comptes (le magasin) ; la préférence écrite PAR LA PAGE (son profil)
+    getStaffUsers: () => D.liste(C().magasin, 'elg_staff_users'),
+    setPref: (k, v) => { const c = C(); if (c.effets && c.effets.prefEcrire) c.effets.prefEcrire(k, v); return true; },
+    getPref: (k, def) => { const c = C(); const p = c.staff ? c.staff() : null; const u = p ? D.liste(c.magasin, 'elg_staff_users').find((x) => x && x.id === p.id) : null; const o = (u && u.adminPrefs) || {}; return Object.prototype.hasOwnProperty.call(o, k) ? o[k] : def; },
     addLog: (type, action, extra) => { const c = C(); if (c.effets && c.effets.journalPersonnel) c.effets.journalPersonnel(type, action, extra); },
   };
   // sessionStorage : le moteur n'en a pas (une session d'onglet n'existe pas au poste)

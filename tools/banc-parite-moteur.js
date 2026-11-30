@@ -182,7 +182,7 @@ async function cotéNatif(s) {
       etatCompteImprimer: async () => ({ ok: true }),
       // l'avis « mot de passe modifié » : la MÊME routine (copiée d'admin.js), dans la même page que le site
       bcVoeu: async (v) => evalPage('(' + require('../src/moteur/admin-routines').BC_VOEU + ')(' + JSON.stringify(v === undefined ? null : v) + ')'),
-      fetchExterne: async (url) => evalPage('(async function(){try{var r=await fetch(' + JSON.stringify(String(url || '')) + ');return {ok:r.ok,status:r.status,texte:await r.text()}}catch(e){return {ok:false,status:0,texte:""}}})()'),
+      fetchExterne: async (url, init) => evalPage('(async function(){try{var r=await fetch(' + JSON.stringify(String(url || '')) + ',' + JSON.stringify(init && typeof init === 'object' ? { method: init.method, headers: init.headers, body: typeof init.body === 'string' ? init.body : undefined } : {}) + ');return {ok:r.ok,status:r.status,texte:await r.text()}}catch(e){return {ok:false,status:0,texte:""}}})()'),
       ipPoste: async () => evalPage('(async function(){if(window.__szIpPoste)return window.__szIpPoste;var r=await (' + require('../src/moteur/admin-routines').IP_POSTE + ')();if(r&&r.ip&&r.ip!=="—")window.__szIpPoste=r;return r})()'),
       courrielBillet: async (tk) => !!(await evalPage('(' + require('../src/moteur/admin-routines').COURRIEL_BILLET + ')(' + JSON.stringify(tk === undefined ? null : tk) + ')')),
       avisMdpClient: async (u) => evalPage('(' + require('../src/moteur/admin-routines').AVIS_MDP_CLIENT + ')(' + JSON.stringify(u === undefined ? null : u) + ')'),
@@ -271,6 +271,9 @@ const STUB = `(function(){
     if (/ipapi\\.co|ipify\\.org/i.test(s)) return new Response(JSON.stringify({ ip: '203.0.113.7', country_name: 'Canada', country_code: 'CA', city: 'Montréal' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     // Le taux de change de la Banque du Canada (Valet) : un taux FIXE au banc (1,3950 $ CA), aucun appel réseau réel.
     if (/bankofcanada\\.ca/i.test(s)) { const dv = (s.match(/FX([A-Z]{3})CAD/) || [])[1] || 'USD'; return new Response(JSON.stringify({ observations: [{ d: '2026-11-19', ['FX' + dv + 'CAD']: { v: '1.3950' } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } }); }
+    // TOUTE AUTRE adresse externe (les soldes des fournisseurs d'IA, un réseau social…) : refusée au banc, des deux côtés —
+    // aucun appel réel ne quitte jamais le poste pendant un banc.
+    if (/^https?:\\/\\//i.test(s) && !s.startsWith(location.origin)) return new Response(JSON.stringify({ error: 'externe_bloque_banc' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
     const m = s.match(/([a-z0-9_-]+\\.php)(\\?[^#]*)?/i);
     if (!m) return vrai(u, o);
     const P = window.__PARITE;

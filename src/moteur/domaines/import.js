@@ -22,7 +22,7 @@ const inst = (ctx) => E.instance(ctx, 'import', DROITS, (env) => require('../imp
     fetch: async (url, init) => {
       const u = String(url);
       if (/^https?:\/\//i.test(u)) {
-        const c = C(); const r = (c.effets && c.effets.fetchExterne) ? await c.effets.fetchExterne(u) : { ok: false, status: 0, texte: '' };
+        const c = C(); const r = (c.effets && c.effets.fetchExterne) ? await c.effets.fetchExterne(u, init) : { ok: false, status: 0, texte: '' };
         if (!r || !r.status) throw new Error('réseau');
         return { ok: r.ok, status: r.status, text: async () => r.texte, json: async () => JSON.parse(r.texte) };
       }

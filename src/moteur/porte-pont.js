@@ -1,0 +1,45 @@
+'use strict';
+/* ══ UN DOMAINE FAIT DES PORTES DU PONT (étape 7) ══
+   Pour un cœur GÉNÉRÉ qui copie les portes de pont.js elles-mêmes (module « Pont ») : l'environnement commun des
+   portes — _session (la session du personnel, vérifiée AVANT par le domaine), _droit (les droits relus d'avance),
+   _non, _ouvrirFenetre (la fenêtre native, par la page), fetch (une adresse du site, par son serveur ; une adresse
+   EXTERNE, par la page), window.location (le lieu de la page) — et une opération par porte.
+     module.exports = require('../porte-pont').domaine('pages', (env) => require('../pages-coeur')(env), { 'pages:inbox': 'pagesInbox', … }); */
+const E = require('./site-env');
+const { non } = require('./outils');
+
+function domaine(cle, fabrique, ops, plus) {
+  const inst = (ctx) => E.instance(ctx, cle, [], fabrique, (env) => {
+    const C = env.C;
+    const lieu = () => C().etat.__lieuPage || {};
+    const location = { get origin() { return String(lieu().origin || ''); }, get hostname() { return String(lieu().hostname || ''); },
+      get href() { return String(lieu().href || ''); }, get protocol() { return String(lieu().origin || 'https:').split(':')[0] + ':'; } };
+    const base = {
+      _session: () => { try { return JSON.parse(C().magasin.get('elg_staff_session')) || true; } catch (e) { return true; } },
+      _droit: (p) => env.Staff.can(p), _non: (motif) => ({ ok: false, motif }),
+      _ouvrirFenetre: async (quoi, id) => { const c = C(); return c.effets && c.effets.ouvrirFenetre ? c.effets.ouvrirFenetre(quoi, id) : { ok: false, motif: 'indisponible' }; },
+      fetch: async (url, init) => {
+        const u = String(url); const c = C();
+        if (/^https?:\/\//i.test(u)) {
+          const r = (c.effets && c.effets.fetchExterne) ? await c.effets.fetchExterne(u, init) : { ok: false, status: 0, texte: '' };
+          if (!r || !r.status) throw new Error('réseau');
+          return { ok: r.ok, status: r.status, text: async () => r.texte, json: async () => JSON.parse(r.texte) };
+        }
+        const r = await c.brut(u, Object.assign({}, init || {}));
+        return { ok: r.ok, status: r.status, text: async () => r.texte, json: async () => JSON.parse(r.texte) };
+      },
+      window: { location },
+    };
+    return Object.assign(base, typeof plus === 'function' ? plus(env) : (plus || {}));
+  });
+  const porte = (nom) => async (ctx, ...a) => {
+    if (!(await ctx.session())) return non('session');
+    try { ctx.etat.__lieuPage = (ctx.effets && ctx.effets.pageLieu ? await ctx.effets.pageLieu() : null) || {}; } catch (e) { ctx.etat.__lieuPage = {}; }
+    return (await E.preparer(ctx, inst(ctx))).Pont[nom](...a);
+  };
+  const r = {};
+  Object.keys(ops).forEach((op) => { r[op] = porte(ops[op]); });
+  return r;
+}
+
+module.exports = { domaine };
