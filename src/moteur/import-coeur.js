@@ -373,7 +373,7 @@ const estimer = (o) => {
   };
 const langueDe = (texte) => {
     const t = String(texte || '');
-    const n = t.replace(/s+/g, '').length;
+    const n = t.replace(/\s+/g, '').length;   // (2026-11-30) les ESPACES — « /s+/ » retirait les lettres « s »
     if (!n) return '';
     const cjk = (t.match(/[㐀-鿿豈-﫿]/g) || []).length;
     const kana = (t.match(/[぀-ヿ]/g) || []).length;
