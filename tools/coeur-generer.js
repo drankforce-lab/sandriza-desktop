@@ -1,0 +1,51 @@
+'use strict';
+/* ══ LE GÉNÉRATEUR GÉNÉRIQUE D'UN CŒUR DU SITE (par fermeture) ══
+   Une description par domaine (tools/coeurs/<nom>.js) dit : quels modules du site, quels cœurs de chacun, quels
+   appels de data.js (TursoDB), ce qu'on exclut (le dessin dans la page…), et les noms que l'environnement fournit.
+   Le générateur copie TELS QUELS les cœurs et TOUT ce dont ils dépendent (tools/fermeture-defs.js), chaque module
+   dans sa propre portée, dans l'ordre de la description (un module peut employer ceux qui le précèdent).
+     node tools/coeur-generer.js <nom> [chemin du site]      →  src/moteur/<nom>-coeur.js
+     node tools/coeur-generer.js --tous [chemin du site]
+   ⚠ À relancer quand un module du site change — le banc de parité dit si le moteur rend encore la même chose. */
+const fs = require('fs');
+const path = require('path');
+const { fermeture, corpsModule } = require('./fermeture-defs');
+
+function generer(nom, site) {
+  const SITE = site || path.join(__dirname, '..', '..', 'Sandriza');
+  const lire = (f) => fs.readFileSync(path.join(SITE, 'assets', 'js', f), 'utf8').replace(/\r\n/g, '\n');
+  const desc = require('./coeurs/' + nom);
+  let n = 0;
+  let src = "'use strict';\n/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/" + nom + ".js) depuis "
+    + desc.modules.map((m) => m.fichier).concat(desc.turso ? ['data.js'] : []).join(', ') + " — NE PAS MODIFIER À LA MAIN. */\n"
+    + 'module.exports = function creer(env) {\n'
+    + 'const { ' + desc.env.join(', ') + ' } = env;\n';
+  if (desc.turso) {
+    const t = fermeture(corpsModule(lire('data.js'), 'const TursoDB = (() => {'), desc.turso, { fichier: 'data.js',
+      exclure: ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', '_currentSessionToken'].concat(desc.tursoExclure || []) });
+    n += t.noms.length;
+    src += 'const TursoDB = (() => {\nconst { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;\n' + t.texte
+      + '\nreturn Object.assign({}, env.turso, { setLocalOnly, ' + desc.turso.join(', ') + ' });\n})();\n';
+  } else src += 'const TursoDB = env.turso;\n';
+  src += 'const DB = env.db;\n';
+  desc.modules.forEach((m) => {
+    const T = lire(m.fichier);
+    const ouv = [m.ouverture, 'const ' + m.global + ' = (() => {', 'window.' + m.global + ' = (() => {', 'window.' + m.global + ' = (function () {'].find((o) => o && T.indexOf(o) >= 0);
+    if (!ouv) throw new Error(m.fichier + ' : ouverture introuvable');
+    const r = fermeture(corpsModule(T, ouv), m.coeurs, { fichier: m.fichier, exclure: m.exclure || [] });
+    n += r.noms.length;
+    const fournis = (m.exclure || []).filter((x) => !(m.absents || []).includes(x)).map((x) => 'const ' + x + ' = env.' + x + ';\n').join('');
+    src += 'const ' + m.global + ' = (() => {\n' + fournis + r.texte + '\nreturn { ' + m.coeurs.join(', ') + ' };\n})();\n';
+  });
+  src += 'return { ' + desc.modules.map((m) => m.global).join(', ') + ', TursoDB };\n};\n';
+  try { new Function('module', src.replace("'use strict';", '')); } catch (e) { throw new Error(nom + '-coeur ne se compile pas : ' + e.message); }
+  fs.writeFileSync(path.join(__dirname, '..', 'src', 'moteur', nom + '-coeur.js'), src);
+  console.log('✓ ' + nom + '-coeur.js : ' + n + ' définitions');
+}
+
+if (require.main === module) {
+  const a = process.argv.slice(2);
+  const noms = a[0] === '--tous' ? fs.readdirSync(path.join(__dirname, 'coeurs')).map((f) => f.replace(/\.js$/, '')) : [a[0]];
+  noms.forEach((x) => generer(x, a[1]));
+}
+module.exports = { generer };

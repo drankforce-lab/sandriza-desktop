@@ -1,0 +1,70 @@
+'use strict';
+/* ══ L'ENVIRONNEMENT COMMUN D'UN CŒUR DU SITE (généré par tools/coeur-generer.js) ══
+   Les noms du site, branchés sur le moteur — une seule fois pour tous les domaines qui reprennent un module tel quel :
+   localStorage (le magasin ; une clé synchronisée part au serveur telle que donnée), TursoDB (call brut, _reliableCall
+   fiable au journal des verdicts, setLocalOnly sans renvoi, refusLisible mot pour mot), DB (lectures du magasin),
+   Staff (droits lus d'avance, journal du personnel par la page), Toast (les avis), l'heure et le hasard du moteur
+   (figés au banc des deux côtés), un console muet.
+   Usage, dans un domaine :
+     const E = require('../site-env');
+     const inst = E.instance(ctx, 'reco', ['recommendations', 'recommendations:edit'], (env) => require('../reco-coeur')(env));
+     const A = await E.preparer(ctx, inst);   // droits relus, contexte posé */
+const ECR = require('./ecritures');
+const D = require('./donnees');
+
+function construire(st, plus) {
+  const C = () => st.ctx;
+  const localStorage = {
+    getItem: (k) => { const v = C().magasin.get(k); return v === undefined ? null : v; },
+    setItem: (k, v) => ECR.ecrireCle(C(), k, v),
+    removeItem: (k) => C().magasin.del(k),
+  };
+  const turso = {
+    call: (op, p) => C().turso(op, p),
+    _reliableCall: (op, p, libelle) => ECR.fiable(C(), op, p, libelle),
+    setLocalOnly: (k, v) => { try { C().magasin.set(k, typeof v === 'string' ? v : JSON.stringify(v)); return true; } catch (e) { return false; } },
+    refusLisible: (e) => ECR.refusLisible(e),
+  };
+  const db = {
+    getOrders: () => D.liste(C().magasin, 'elg_orders'),
+    getUsers: () => D.liste(C().magasin, 'elg_users'),
+    getRefunds: () => D.liste(C().magasin, 'elg_refunds'),
+    getProducts: () => D.produits(C().magasin),
+    getProductById: (id) => D.produit(C().magasin, id),
+    getInvCats: () => D.categoriesInventaire(C().magasin),
+  };
+  const Staff = {
+    can: (p) => !!st.droits[p],
+    getCurrentStaff: () => { const c = C(); return c.staff ? c.staff() : null; },
+    addLog: (type, action, extra) => { const c = C(); if (c.effets && c.effets.journalPersonnel) c.effets.journalPersonnel(type, action, extra); },
+  };
+  const Toast = { show: (m, genre, duree) => { const c = C(); if (c.avis) c.avis(m, genre, duree); } };
+  const DateVraie = global.Date;
+  function DateMoteur(...a) {
+    if (!(this instanceof DateMoteur)) return new DateVraie(C().maintenant()).toString();
+    return a.length ? new DateVraie(...a) : new DateVraie(C().maintenant());
+  }
+  DateMoteur.prototype = DateVraie.prototype;
+  DateMoteur.now = () => C().maintenant(); DateMoteur.UTC = DateVraie.UTC; DateMoteur.parse = DateVraie.parse;
+  const MathMoteur = Object.create(global.Math); MathMoteur.random = () => C().aleatoire();
+  const setTimeout = (fn, ms) => { const t = global.setTimeout(fn, ms); if (t && t.unref) t.unref(); return t; };
+  const env = { localStorage, turso, db, Staff, Toast, Date: DateMoteur, Math: MathMoteur, setTimeout, console: { warn: () => {}, error: () => {}, log: () => {} },
+    Lang: undefined, window: {}, C };
+  return Object.assign(env, typeof plus === 'function' ? plus(env) : (plus || {}));
+}
+
+/** L'instance d'un domaine (UNE par application, comme la page) : `fabrique(env)` crée le cœur généré. */
+function instance(ctx, cle, droits, fabrique, plus) {
+  const st = ctx.etat['__coeur_' + cle] || (ctx.etat['__coeur_' + cle] = { ctx, droits: {}, liste: droits || [] });
+  st.ctx = ctx;
+  if (!st.api) { st.env = construire(st, plus); st.api = fabrique(st.env); }
+  return st;
+}
+/** Avant chaque opération : le contexte posé, les droits relus (le site les lit sans attendre — Staff.can). */
+async function preparer(ctx, st) {
+  st.ctx = ctx;
+  for (const p of st.liste) st.droits[p] = !!(await ctx.droit(p));
+  return st.api;
+}
+
+module.exports = { construire, instance, preparer };
