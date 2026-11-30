@@ -156,6 +156,8 @@ async function cotéNatif(s) {
       voeuFal: async () => String(s.voeuFal || ''),
       posDiffuser: async (etat) => { effets.push(['pos', etat]); },
       posOuvrir: async () => { effets.push(['posOuvrir']); return 'ok'; },
+      // les cadenas : le même faux serveur que la page (lock_list)
+      lockList: async (sc) => { const r = await srv.turso('lock_list', { scopes: sc, rev: -1 }); return (r && r.locks) || []; },
       ouvrirExplorateur: async () => { effets.push(['explorateur']); return s.dockRefus ? 'echec' : 'ok'; },
       agentEtiquettes: async (L) => { const A = s.agent || {}; if (A.absent) return { absent: true }; effets.push(['prevol', 'barcode']);
         const pf = A.pf || { ok: true, printer: 'Zebra' }; if (!pf.ok) return { pf };
@@ -309,7 +311,12 @@ async function main() {
         if (${!!s.effets}) {
           window.__vrais = window.__vrais || { toast: Toast.show, trad: Lang.autoTranslate, soc: (typeof Social !== 'undefined' && Social.triggerPattern), orig: (typeof Photos !== 'undefined' && Photos._attacherOriginesCoeur), liees: (typeof Photos !== 'undefined' && Photos.lieesAuProduit), rap: (typeof Photos !== 'undefined' && Photos._retirerApresProduitCoeur), gp: (typeof Photos !== 'undefined' && Photos._photoGrosPlanRangerCoeur), rs: (typeof Admin !== 'undefined' && Admin._sendBackInStockEmails), imp: (typeof Admin !== 'undefined' && Admin._printOrderDoc) };
           Toast.show = (m, g, d) => { window.__effets.push(['avis', m, g, d]); };
-          window.sandrizaDesktop = { isDesktop: true, ouvrirProduitFiche: (id) => { window.__effets.push(['fenetre', 'produit', String(id || '')]); } };
+          window.sandrizaDesktop = { isDesktop: true };
+          // toutes les fenêtres natives de pont.js _ouvrirFenetre (même table que contexte.js ouvrirFenetre)
+          Object.entries({ commande: 'ouvrirCommande', expedition: 'ouvrirExpedition', produit: 'ouvrirProduitFiche', 'produit-import': 'ouvrirProduitImport',
+            remboursement: 'ouvrirRemboursement', 'commande-detail': 'ouvrirCommandeDetail', facture: 'ouvrirFacture', factures: 'ouvrirFactures',
+            client: 'ouvrirClient', retour: 'ouvrirRetour', collection: 'ouvrirCollection', fournisseur: 'ouvrirFournisseur', etatcompte: 'ouvrirEtatCompte' })
+            .forEach(([q, f]) => { window.sandrizaDesktop[f] = (id) => { window.__effets.push(['fenetre', q, String(id || '')]); }; });
           if (typeof PrintAgent !== 'undefined') { window.__vraiAgent = window.__vraiAgent || { pf: PrintAgent.preflight, pl: PrintAgent.printLabels };
             const A = ${JSON.stringify(s.agent || {})};
             PrintAgent.preflight = async (k) => { window.__effets.push(['prevol', k]); return A.pf || { ok: true, printer: 'Zebra' }; };

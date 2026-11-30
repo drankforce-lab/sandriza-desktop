@@ -152,6 +152,9 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     posDiffuser: (etat) => enPage('if(typeof PosClient!=="undefined"&&PosClient.diffuser)PosClient.diffuser(' + JSON.stringify(etat) + ');return true'),
     // preload posOuvrir : l'écran tourné vers la cliente
     posOuvrir: async () => (await enPage('var d=window.sandrizaDesktop;if(!d||!d.posOuvrir)return "absent";try{d.posOuvrir();return "ok"}catch(e){return "echec"}')) || 'echec',
+    // data.js lockList : les cadenas, lus par le sondage temps réel de la PAGE (il applique aussi les changements des
+    // autres postes et remet les messages) ; une panne revient en { erreur }.
+    lockList: async (scopes) => (await enPage('if(typeof TursoDB==="undefined"||!TursoDB.lockList)return [];try{return await TursoDB.lockList(' + JSON.stringify(scopes) + ')}catch(e){return {erreur:String((e&&e.message)||e)}}')) || [],
     voeuFal: async () => (await enPage('var v=String(window._falVoeu||"");window._falVoeu="";return v')) || '',
     // preload ouvrirExplorateur : l'explorateur dans sa propre fenêtre
     ouvrirExplorateur: async () => (await enPage('var d=window.sandrizaDesktop;if(!d||!d.ouvrirExplorateur)return "absent";try{var r=await d.ouvrirExplorateur();return r===false?"echec":"ok"}catch(e){return "echec"}')) || 'echec',
