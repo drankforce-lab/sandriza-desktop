@@ -196,6 +196,8 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     factureImprimerAttendre: async (id) => (await enPage('if(typeof Billing==="undefined"||!Billing.printInvoice)return {ok:false,motif:"indisponible"};try{await Billing.printInvoice(' + JSON.stringify(id) + ');return {ok:true}}catch(e){return {ok:false,motif:"impression",detail:String((e&&e.message)||e)}}')) || { ok: false, motif: 'indisponible' },
     factureVoir: async (id) => !!(await enPage('if(typeof Billing==="undefined"||!Billing.viewInvoice)return false;try{Billing.viewInvoice(' + JSON.stringify(id) + ');return true}catch(e){return false}')),
     etatCompteImprimer: async (id) => (await enPage('try{await Billing.printStatement(' + JSON.stringify(id) + ');return {ok:true}}catch(e){return {ok:false,motif:"impression",detail:String((e&&e.message)||e)}}')) || { ok: false, motif: 'impression' },
+    // admin.js _sendCustPwChangedNotice (non exporté) : copié tel quel par tools/admin-routines-generer.js, exécuté dans la page
+    avisMdpClient: (u) => enPage('return await (' + require('./admin-routines').AVIS_MDP_CLIENT + ')(' + JSON.stringify(u === undefined ? null : u) + ')'),
     tauxChange: async () => enPage('try{return (typeof Currency!=="undefined"&&Currency.getRate)?Currency.getRate():null}catch(e){return null}'),
     livreDocument: async (type, annee) => enPage('if(typeof Admin==="undefined"||!Admin._livreDocumentCoeur)return null;return Admin._livreDocumentCoeur(' + JSON.stringify(String(type || '')) + ',' + JSON.stringify(annee === undefined ? null : annee) + ')'),
     courrielRetourExpire: (id) => { enPage('if(typeof Admin!=="undefined"&&Admin._retourCourriel)Admin._retourCourriel(' + JSON.stringify(id) + ',"expired_rejected");return true'); },

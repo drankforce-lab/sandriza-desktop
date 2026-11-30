@@ -21,6 +21,8 @@ const MODULES = [
   { src: 'vehicules.js', global: 'Vehicules', dest: 'vehicules.js', deps: ['Expenses', 'Staff', 'TursoDB', 'localStorage', 'Date', 'Math'], stockage: true },
   { src: 'compta.js', global: 'Compta', dest: 'compta.js', deps: ['Expenses', 'DB', 'Payments', 'TursoDB', 'localStorage', 'Date', 'Math'], stockage: true },
   { src: 'grandlivre.js', global: 'GrandLivre', dest: 'grandlivre.js', deps: ['Compta', 'Expenses', 'DB', 'Payments', 'TursoDB', 'localStorage', 'Date', 'Math'], stockage: true },
+  // la clientèle 360 (étape 5) : tout ce que la boutique sait d'un client, pour les onglets de sa fiche
+  { src: 'clientele.js', global: 'Clientele', dest: 'clientele.js', deps: ['DB', 'Staff', 'localStorage', 'Date'], stockage: true },
 ];
 for (const m of MODULES) {
   const texte = fs.readFileSync(path.join(SITE, m.src), 'utf8').replace(/\r\n/g, '\n');

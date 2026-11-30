@@ -16,6 +16,8 @@ const ROUTINES = {
   // admin.js _sendStoreCreditEmail : le courriel « un crédit boutique vous a été émis » (après un remboursement en crédit)
   // admin.js _buildReturnLabelPdf : l'étiquette de retour « maison » (PDF jsPDF, dans la langue du client) — rend une data URL
   RETOUR_PDF: { args: ['r', 'order', 'carrierKey', 'lang'], defs: ['CARRIERS', '_jsPDFPromise', '_ensureJsPDF', '_getReturnAddress', '_buildReturnLabelPdf'], appel: '_buildReturnLabelPdf(r, order, carrierKey, lang)' },
+  // admin.js _sendCustPwChangedNotice : l'avis « votre mot de passe a été modifié » (fiche client, changement par le personnel)
+  AVIS_MDP_CLIENT: { args: ['u'], defs: ['_sendCustPwChangedNotice'], appel: '_sendCustPwChangedNotice(u)' },
   COURRIEL_CREDIT: { args: ['credit', 'to', 'name', 'orderRef'], defs: ['_e', '_storeCreditEmailBlock', '_sendStoreCreditEmail'], appel: '_sendStoreCreditEmail(credit, to, name, orderRef)' },
 };
 
