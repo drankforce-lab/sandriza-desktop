@@ -45,4 +45,126 @@ async function vignettes(ctx, saisie) {
   return { ok: true, vignettes: out, cote, plein };
 }
 
-module.exports = { CLE, lire, ligneListe, donneeLocale, vignettes };
+const estAdresse = (v) => /^https?:\/\//i.test(String(v || ''));
+/* photos.js _indexFiches : les fiches produits par id, et par adresse de photo qu'elles citent. */
+function indexFiches(produits) {
+  const parId = new Map(), parUrl = new Map();
+  (produits || []).forEach((p) => {
+    if (!p || !p.id) return;
+    parId.set(String(p.id), p);
+    const cite = (u) => { if (estAdresse(u)) { if (!parUrl.has(u)) parUrl.set(u, []); parUrl.get(u).push(p); } };
+    cite(p.image); cite(p.photoDos);
+    Object.values(p.additionalImages || {}).forEach(cite);
+    Object.values(p.colorVariants || {}).forEach((sl) => { if (sl && typeof sl === 'object') Object.values(sl).forEach(cite); });
+    (Array.isArray(p.vue360) ? p.vue360 : []).forEach(cite);
+  });
+  return { parId, parUrl };
+}
+const urlsDe = (it) => ['src', 'transparent', 'result', 'fantome', 'humain', 'produitUrl'].map((c) => it && it[c])
+  .concat((it && it.vues360) || []).filter(estAdresse);
+/* photos.js _fichesDe : les fiches qui UTILISENT la photo (lien posé ou adresse citée) — [{ id, nom, sku }]. */
+function fichesDe(it, ix) {
+  if (!it) return [];
+  const vus = new Map();
+  [].concat(it.fiches || [], it.linkedId ? [it.linkedId] : []).forEach((id) => { const p = ix.parId.get(String(id)); if (p) vus.set(p.id, p); });
+  urlsDe(it).forEach((u) => (ix.parUrl.get(u) || []).forEach((p) => vus.set(p.id, p)));
+  return Array.from(vus.values()).map((p) => ({ id: p.id, nom: p.name || p.id, sku: p.sku || '' }));
+}
+/* photos.js _photoLigne : la ligne de l'écran Photos (l'image la plus récente d'abord). */
+function ligne(x, ix) {
+  const img = x.humain || x.fantome || x.result || x.transparent || x.src || '';
+  const adresse = estAdresse(img);
+  const fiches = fichesDe(x, ix), f0 = fiches[0] || null;
+  return {
+    id: x.id, code: x.code, nom: x.name || x.code,
+    apercu: adresse ? img : '', enAttente: !adresse, isole: !!x.transparent, fond: x.bgKey || '',
+    lieId: (f0 && f0.id) || null, lieNom: (f0 && f0.nom) || '', lieSku: (f0 && f0.sku) || '',
+    fiches: fiches.map((f) => f.nom),
+    genre: x.genre || '',
+    prevuPour: x.produitPrevuNom || '', prevuId: x.produitPrevu || '', role: x.role || '',
+    poids: x.sizeBytes || 0, poidsSrc: x.sizeSrc || 0, statut: x.status || '',
+    lotId: x.lotId || '', lotNom: x.lotNom || '', faits: (x.faits || []).slice(),
+    annulable: !!(x.precedent && x.precedent.etat), annulableQuoi: (x.precedent && x.precedent.quoi) || '',
+    annulableLe: (x.precedent && x.precedent.ts) || 0, annulableRetabli: !!(x.precedent && x.precedent.retabli),
+    produitPoussee: !!x.produitUrl, produitLe: x.produitLe || 0,
+    produitEnRetard: !!(x.linkedId && (x.rev || 0) !== (x.produitRev || 0)),
+  };
+}
+/* photos.js _filtered : recherche (code, nom, fiche liée, statut) et tri ; « récent » = l'ordre inverse de la liste. */
+function filtrer(items, q, tri) {
+  const qq = String(q || '').trim().toLowerCase();
+  const ss = String(tri || 'recent');
+  let arr = items.slice();
+  if (qq) arr = arr.filter((it) => (it.code + ' ' + it.name + ' ' + (it.linkedName || '') + ' ' + (it.linkedSku || '') + ' ' + it.status).toLowerCase().indexOf(qq) >= 0);
+  if (ss === 'code') arr.sort((a, b) => a.code.localeCompare(b.code));
+  else if (ss === 'name') arr.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  else if (ss === 'linked') arr.sort((a, b) => (b.linkedId ? 1 : 0) - (a.linkedId ? 1 : 0));
+  else if (ss === 'size') arr.sort((a, b) => (b.sizeBytes || 0) - (a.sizeBytes || 0));
+  else arr.reverse();
+  return arr;
+}
+/* photos.js _persister : la photo rangée — au magasin, puis au serveur entrée par entrée (config_list_upsert photo_lib) ;
+   le serveur peut rendre un AUTRE code PH- (deux postes qui importent en même temps) : on le reprend. Un échec se dit. */
+async function persister(ctx, it) {
+  const ECR = require('./ecritures');
+  const ecrire = () => {
+    const l = lire(ctx.magasin).items;
+    const i = l.findIndex((x) => x && x.id === it.id);
+    if (i >= 0) l[i] = it; else l.push(it);
+    ctx.magasin.set(CLE, JSON.stringify(l));
+  };
+  ecrire();
+  let rep = null;
+  try { rep = (await ECR.fiable(ctx, 'config_list_upsert', { key: 'photo_lib', item: it, position: 'append' }, 'liste : photo_lib')) || {}; } catch (e) { rep = null; }
+  if (rep && rep.code && rep.code !== it.code) { it.code = rep.code; ecrire(); }
+  if (!rep && ctx.avis) ctx.avis('⚠ ' + (it.code || 'Photo') + ' : enregistrement dans le nuage échoué.', 'error', 7000);
+  return !!rep;
+}
+
+/* photos.js _lier : la photo rattachée à une fiche (lien posé, première fiche gardée comme « liée »). */
+function lier(ctx, it, p, url) {
+  if (!it || !p) return false;
+  const f = (it.fiches || []).map(String);
+  if (f.indexOf(String(p.id)) >= 0 && it.linkedId) return false;
+  if (f.indexOf(String(p.id)) < 0) f.push(String(p.id));
+  it.fiches = f;
+  if (!it.linkedId) { it.linkedId = p.id; it.linkedName = p.name || p.id; it.linkedSku = p.sku || ''; }
+  if (url && !it.produitUrl) { it.produitUrl = url; it.produitRev = it.rev || 0; it.produitLe = ctx.maintenant(); }
+  it.status = 'liée';
+  return true;
+}
+/* photos.js _effacerObjets : les fichiers de la photo retirés du stockage — sans attendre, un échec ne bloque rien. */
+function effacerObjets(ctx, it, id) {
+  if (!it) return;
+  const PEx = require('./produits-ecriture');
+  ['src', 'transparent', 'result', 'fantome', 'humain', 'video', 'modele3d'].map((c) => it[c]).concat(it.vues360 || []).forEach((v) => {
+    if (v && /^https?:\/\//i.test(String(v))) PEx.effacerObjet(ctx, v, id).catch(() => {});
+  });
+}
+/* La photo ôtée du magasin. */
+function oter(ctx, id) {
+  const l = lire(ctx.magasin).items;
+  const i = l.findIndex((x) => x.id === id);
+  if (i >= 0) { l.splice(i, 1); ctx.magasin.set(CLE, JSON.stringify(l)); }
+}
+/* photos.js retirer : config_list_remove (avec confirmeAttachee / photosNip / remplacePar), puis les fichiers et le
+   magasin. Rend { ok, data } — data = le corps du refus (data.js lastListErrorData). */
+async function retirer(ctx, id, confirmeAttachee, extra) {
+  const ECR = require('./ecritures');
+  const it = lire(ctx.magasin).items.find((x) => x.id === id);
+  const x = Object.assign({}, confirmeAttachee ? { confirmeAttachee: true } : {});
+  if (extra && extra.photosNip) x.photosNip = String(extra.photosNip);
+  if (extra && extra.remplacePar) x.remplacePar = String(extra.remplacePar);
+  try { await ECR.fiable(ctx, 'config_list_remove', Object.assign({ key: 'photo_lib', id }, Object.keys(x).length ? x : {}), 'liste : photo_lib'); }
+  catch (e) { return { ok: false, data: (e && e.data) || null }; }
+  effacerObjets(ctx, it, id);
+  oter(ctx, id);
+  return { ok: true, data: null };
+}
+/* data.js genVerrouListe : les produits dont une génération tient les photos — { ok, verrous: { id: … } }. */
+async function genVerrous(ctx, produits) {
+  try { return await ctx.turso('gen_verrou_liste', { produits }); } catch (e) { return { ok: false }; }
+}
+
+module.exports = { CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
+  lier, effacerObjets, oter, retirer, genVerrous };

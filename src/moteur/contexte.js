@@ -96,6 +96,8 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
   const enPage = (corps) => lirePage('(async function(){try{' + corps + '}catch(e){return null}})()');
   const effetsPage = {
     attacherOrigines: (id, liste) => enPage('if(typeof Photos!=="undefined"&&Photos._attacherOriginesCoeur)return await Photos._attacherOriginesCoeur(' + JSON.stringify(id) + ',' + JSON.stringify(liste) + ');return null'),
+    // data.js productsEnsureFull : les champs privés des produits, UNE fois par vie de la page (elle s'en souvient).
+    produitsComplets: async () => { await enPage('if(typeof TursoDB!=="undefined"&&TursoDB.productsEnsureFull)await TursoDB.productsEnsureFull();return true'); },
     photosLiees: async (p) => (await enPage('if(typeof Photos!=="undefined"&&Photos.lieesAuProduit)return Photos.lieesAuProduit(' + JSON.stringify(p) + ');return []')) || [],
     importFinaliser: async (importId, prodId, avant) => (await enPage('if(typeof SzPont!=="undefined"&&SzPont.interne&&SzPont.interne.importFinaliser)return await SzPont.interne.importFinaliser('
       + [importId, prodId, avant].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ');return {ok:false,motif:"indisponible"}')) || { ok: false, motif: 'echec' },

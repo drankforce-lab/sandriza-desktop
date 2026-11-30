@@ -103,6 +103,9 @@ async function cotéNatif(s) {
       social: (type, c) => { effets.push(['social', type, c.product && c.product.id, c.imageUrl]); },
       traduire: (id, nom, desc) => { effets.push(['traduire', nom]); if (desc) effets.push(['traduire', desc]); },
       attacherOrigines: (id, liste) => { effets.push(['origines', id, liste]); },
+      // data.js productsEnsureFull : une fois par vie de la page (ici : par fichier de scénarios, comme etat).
+      produitsComplets: async () => { if (ctx.etat.__produitsTentes) return; ctx.etat.__produitsTentes = true;
+        try { ctx.magasin.appliquerProduitsComplets(await srv.turso('products_fetch_full', {})); } catch (e) {} },
       photosLiees: (p) => (p && p.id === 'z1') ? [{ id: 'ph1', empreinte: 'e1' }, { id: 'ph2', empreinte: 'e2' }] : [],
       retirerPhotoApresProduit: async (id) => { effets.push(['photoRetiree', id]); return id === 'ph1'; },
       importFinaliser: async () => ({ ok: false, motif: 'banc' }),
@@ -246,10 +249,11 @@ async function main() {
         window.__capture = null;
         window._invVoeu = ${JSON.stringify(String(s.voeu || ''))};
         window.__effets = [];
+        window.sandrizaDesktop = Object.assign(window.sandrizaDesktop || {}, { isDesktop: true });
         if (${!!s.effets}) {
           window.__vrais = window.__vrais || { toast: Toast.show, trad: Lang.autoTranslate, soc: (typeof Social !== 'undefined' && Social.triggerPattern), orig: (typeof Photos !== 'undefined' && Photos._attacherOriginesCoeur), liees: (typeof Photos !== 'undefined' && Photos.lieesAuProduit), rap: (typeof Photos !== 'undefined' && Photos._retirerApresProduitCoeur), gp: (typeof Photos !== 'undefined' && Photos._photoGrosPlanRangerCoeur), rs: (typeof Admin !== 'undefined' && Admin._sendBackInStockEmails), imp: (typeof Admin !== 'undefined' && Admin._printOrderDoc) };
           Toast.show = (m, g, d) => { window.__effets.push(['avis', m, g, d]); };
-          window.sandrizaDesktop = { ouvrirProduitFiche: (id) => { window.__effets.push(['fenetre', 'produit', String(id || '')]); } };
+          window.sandrizaDesktop = { isDesktop: true, ouvrirProduitFiche: (id) => { window.__effets.push(['fenetre', 'produit', String(id || '')]); } };
           if (typeof PrintAgent !== 'undefined') { window.__vraiAgent = window.__vraiAgent || { pf: PrintAgent.preflight, pl: PrintAgent.printLabels };
             const A = ${JSON.stringify(s.agent || {})};
             PrintAgent.preflight = async (k) => { window.__effets.push(['prevol', k]); return A.pf || { ok: true, printer: 'Zebra' }; };

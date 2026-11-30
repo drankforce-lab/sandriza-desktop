@@ -7,6 +7,18 @@ const PH = require('../photos-donnees');
 // pont.js _photosVue : la photothèque n'est servie qu'aux droits qui ouvrent la fiche produit ou la photothèque.
 const vue = async (ctx) => (await ctx.droit('photos')) || (await ctx.droit('products')) || (await ctx.droit('inventory'));
 
+const D = require('../donnees');
+const ECR = require('../ecritures');
+const CLES = require('../cles.json');
+// pont.js : session, droit « photos » ; les cœurs vérifient « photos:edit » eux-mêmes.
+const garde = async (ctx) => {
+  if (!(await ctx.session())) return non('session');
+  if (!(await ctx.droit('photos'))) return non('droit');
+  return null;
+};
+// photos.js _LOT_CHAINE : les étapes d'un traitement par lot.
+const LOT_CHAINE = { detourage: ['detourage'], fantome: ['detourage', 'fantome'], humain: ['detourage', 'fantome', 'humain'] };
+
 module.exports = {
   /* pont.js photosListe : toute la liste (session: true), ou { page, parPage, q } : la page seule, une adresse https
      telle quelle, sinon une vignette de 160 px (la photo entière se demande avec photos:source). */
@@ -33,5 +45,188 @@ module.exports = {
     const x = PH.lire(ctx.magasin).items.map(PH.ligneListe).find((p) => String(p.id) === String(id || ''));
     if (!x || !x.src) return non('introuvable');
     return { ok: true, id: x.id, src: x.src };
+  },
+
+  /* photos.js _photosDonnees : la page de l'écran Photos — recherche, tri, filtre attachées/libres, compteurs, fonds. */
+  'photos:donnees': async (ctx, saisie) => {
+    const g = await garde(ctx); if (g) return g;
+    const s = saisie || {};
+    const { items, charge } = PH.lire(ctx.magasin);
+    const ix = PH.indexFiches(D.produits(ctx.magasin));
+    let arr = PH.filtrer(items, s.q || '', s.tri || 'recent');
+    if (s.attache === 'attachees') arr = arr.filter((x) => PH.fichesDe(x, ix).length > 0);
+    else if (s.attache === 'libres') arr = arr.filter((x) => !PH.fichesDe(x, ix).length);
+    const taille = Math.max(1, Math.min(500, parseInt(s.taille, 10) || 24));
+    const pages = Math.max(1, Math.ceil(arr.length / taille));
+    const page = Math.max(0, Math.min(pages - 1, parseInt(s.page, 10) || 0));
+    return {
+      ok: true, charge,
+      peutModifier: !!(await ctx.droit('photos:edit')),
+      bureau: true,   // l'application de bureau, toujours (window.sandrizaDesktop.isDesktop)
+      total: items.length, trouvees: arr.length,
+      liees: items.filter((x) => PH.fichesDe(x, ix).length > 0).length,
+      isolees: items.filter((x) => x.transparent).length,
+      poidsTotal: items.reduce((n, x) => n + (x.sizeBytes || 0), 0),
+      page, pages, taille,
+      lignes: arr.slice(page * taille, page * taille + taille).map((x) => PH.ligne(x, ix)),
+      fonds: Object.keys(CLES.BG_SCENES).map((k) => ({ cle: k, libelle: CLES.BG_SCENES[k].label || k })),
+    };
+  },
+
+  /* photos.js _photosProduitsCoeur : les fiches à qui attacher une photo (nom ou SKU), 50 au plus. */
+  'photos:produits': async (ctx, q) => {
+    const g = await garde(ctx); if (g) return g;
+    if (ctx.effets && ctx.effets.produitsComplets) { try { await ctx.effets.produitsComplets(); } catch (e) {} }
+    const qq = String(q || '').trim().toLowerCase();
+    const tous = D.produits(ctx.magasin);
+    const trouves = qq ? tous.filter((p) => (p.name || '').toLowerCase().indexOf(qq) >= 0 || (p.sku || '').toLowerCase().indexOf(qq) >= 0) : tous;
+    return { ok: true, total: tous.length, hitsTotal: trouves.length, produits: trouves.slice(0, 50).map((p) => ({
+      id: p.id, nom: p.name || '(sans nom)', sku: p.sku || '',
+      image: /^https?:\/\//i.test(String(p.image || '')) ? p.image : '', enVente: p.active !== false,
+    })) };
+  },
+
+  /* photos.js _photoRenommerCoeur : 120 caractères au plus, jamais vide. */
+  'photos:renommer': async (ctx, id, nom) => {
+    const g = await garde(ctx); if (g) return g;
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const it = PH.lire(ctx.magasin).items.find((x) => x.id === String(id || ''));
+    if (!it) return { ok: false, motif: 'introuvable' };
+    const n = String(nom || '').trim().slice(0, 120);
+    if (!n) return { ok: false, motif: 'nom_vide' };
+    it.name = n;
+    await PH.persister(ctx, it);
+    return { ok: true, photo: PH.ligne(it, PH.indexFiches(D.produits(ctx.magasin))) };
+  },
+
+  /* photos.js _photosFraisCoeur : avant un lot PAYANT (sans mannequin, porté), les photos déjà traitées — une question
+     par empreinte, en parallèle, au relais Photoroom ; un échec vaut « pas traitée ». */
+  'photos:fraisEtat': async (ctx, ids, quoi) => {
+    const g = await garde(ctx); if (g) return g;
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const chaine = LOT_CHAINE[String(quoi || '')] || [String(quoi || '')];
+    if (!chaine.some((e) => e === 'fantome' || e === 'humain')) return { ok: true, dejaTraitees: [] };
+    const liste = (ids || []).map(String).filter(Boolean).slice(0, 60);
+    if (!liste.length) return { ok: true, dejaTraitees: [] };
+    const items = PH.lire(ctx.magasin).items;
+    const parEmp = new Map();
+    liste.forEach((id) => {
+      const it = items.find((x) => x.id === id); if (!it) return;
+      const emp = (it.empreinte || it.id) || ''; if (!emp) return;
+      if (!parEmp.has(emp)) parEmp.set(emp, []);
+      parEmp.get(emp).push(it);
+    });
+    const entrees = []; parEmp.forEach((its, emp) => entrees.push({ emp, its }));
+    const etat = async (emp) => {
+      let j = null;
+      try { const r = await ctx.post('photoroom-proxy.php', { action: 'etat', photo: emp }); j = r.illisible ? null : r.json; } catch (e) { j = null; }
+      return (!j || !j.ok || !j.photo) ? { dejaTraite: false, nb: 0, dernier: '' } : j.photo;
+    };
+    const etats = await Promise.all(entrees.map((x) => etat(x.emp).catch(() => null)));
+    const dejaTraitees = [];
+    entrees.forEach((x, i) => {
+      const e = etats[i];
+      if (e && e.dejaTraite) x.its.forEach((it) => dejaTraitees.push({ id: it.id, code: it.code, nom: it.name || '', nb: e.nb || 0, dernier: e.dernier || '' }));
+    });
+    return { ok: true, dejaTraitees };
+  },
+
+  /* photos.js _photoSupprimerCoeur : refusée pendant une génération sur une de ses fiches ; une photo ATTACHÉE demande
+     confirmation (et le NIP des photos, jugé au serveur) ; le lien déduit d'une adresse est d'abord écrit, pour que le
+     serveur refasse le contrôle. */
+  'photos:supprimer': async (ctx, id, confirme, nip) => {
+    const g = await garde(ctx); if (g) return g;
+    confirme = confirme === true; nip = nip ? String(nip).slice(0, 12) : '';
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const it = PH.lire(ctx.magasin).items.find((x) => x.id === String(id || ''));
+    if (!it) return { ok: false, motif: 'introuvable' };
+    const fiches = PH.fichesDe(it, PH.indexFiches(D.produits(ctx.magasin)));
+    if (fiches.length) {
+      const v = await PH.genVerrous(ctx, fiches.map((f) => f.id));
+      const en = (v && v.ok && v.verrous) ? fiches.filter((f) => v.verrous[f.id]) : [];
+      if (en.length) return { ok: false, motif: 'generation_en_cours', produits: en.map((f) => f.nom), code: it.code };
+    }
+    if (fiches.length && !confirme) return { ok: false, motif: 'photo_attachee', produits: fiches.map((f) => f.nom), code: it.code };
+    if (fiches.length && !(it.fiches || []).length) { fiches.forEach((f) => PH.lier(ctx, it, D.produit(ctx.magasin, f.id))); await PH.persister(ctx, it); }
+    const code = it.code, lie = fiches.length > 0;
+    const r = await PH.retirer(ctx, it.id, confirme, { photosNip: nip });
+    if (!r.ok) {
+      const d = r.data || {};
+      if (d.error && /^photos_nip_/.test(d.error)) return { ok: false, motif: d.error, restant: d.restant, minutes: d.minutes, code, produits: fiches.map((f) => f.nom) };
+      return { ok: false, motif: 'nuage' };
+    }
+    return { ok: true, code, lie };
+  },
+
+  /* photos.js _photosSupprimerLotCoeur : jusqu'à 200, par tranches de 50 (un aller-retour par tranche) ; chaque photo
+     refusée l'est avec son motif (génération, attachée sans confirmation, refus du serveur). */
+  'photos:supprimerLot': async (ctx, ids, confirme, nip) => {
+    const g = await garde(ctx); if (g) return g;
+    if (!Array.isArray(ids) || !ids.length || ids.length > 200) return non('parametres');
+    confirme = confirme === true; nip = nip ? String(nip).slice(0, 12) : '';
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const liste = Array.from(new Set(ids.map((x) => String(x || '')).filter(Boolean)));
+    if (!liste.length) return { ok: false, motif: 'vide' };
+    const items = PH.lire(ctx.magasin).items;
+    const trouver = (id) => items.find((x) => x.id === id);
+    const ix = PH.indexFiches(D.produits(ctx.magasin));
+    const refusees = {}, codes = {}, retirees = [], aEnvoyer = [], fichesDe = {};
+    const toutes = new Set();
+    liste.forEach((id) => {
+      const it = trouver(id);
+      if (!it) { refusees[id] = { motif: 'introuvable' }; return; }
+      codes[id] = it.code || '';
+      fichesDe[id] = PH.fichesDe(it, ix);
+      fichesDe[id].forEach((f) => toutes.add(String(f.id)));
+      if (it.produitPrevu) toutes.add(String(it.produitPrevu));
+    });
+    let verrous = {};
+    if (toutes.size) { const v = await PH.genVerrous(ctx, Array.from(toutes)); verrous = (v && v.ok && v.verrous) ? v.verrous : {}; }
+    for (const id of liste) {
+      if (refusees[id]) continue;
+      const it = trouver(id), fiches = fichesDe[id] || [];
+      const enGen = fiches.filter((f) => verrous[f.id]);
+      if (enGen.length || (it.produitPrevu && verrous[it.produitPrevu])) {
+        refusees[id] = { motif: 'generation_en_cours', produits: enGen.length ? enGen.map((f) => f.nom) : [it.produitPrevuNom || it.produitPrevu], code: it.code };
+        continue;
+      }
+      if (fiches.length && !confirme) { refusees[id] = { motif: 'photo_attachee', produits: fiches.map((f) => f.nom), code: it.code }; continue; }
+      if (fiches.length && !(it.fiches || []).length) { fiches.forEach((f) => PH.lier(ctx, it, D.produit(ctx.magasin, f.id))); await PH.persister(ctx, it); }
+      aEnvoyer.push(id);
+    }
+    const extra = Object.assign({}, confirme ? { confirmeAttachee: true } : {}, nip ? { photosNip: nip } : {});
+    for (let k = 0; k < aEnvoyer.length; k += 50) {
+      const tranche = aEnvoyer.slice(k, k + 50);
+      let r;
+      try {
+        const rep = await ECR.fiable(ctx, 'config_list_remove', Object.assign({ key: 'photo_lib', ids: tranche.map(String) }, extra), 'liste : photo_lib');
+        r = Object.assign({ retirees: [], absentes: [], refusees: {} }, rep || {}, { ok: true });
+      } catch (e) { r = { ok: false, status: (e && e.status) || 0, error: (e && e.data && e.data.error) || (e && e.message) || 'echec' }; }
+      if (!r.ok) { tranche.forEach((id) => { refusees[id] = { motif: r.error || 'nuage', code: codes[id] }; }); continue; }
+      (r.retirees || []).concat(r.absentes || []).forEach((id) => {
+        const it = PH.lire(ctx.magasin).items.find((x) => x.id === id);
+        if (it) PH.effacerObjets(ctx, it, id);
+        PH.oter(ctx, id);
+        retirees.push(id);
+      });
+      Object.keys(r.refusees || {}).forEach((id) => {
+        const d = r.refusees[id] || {};
+        refusees[id] = Object.assign({}, d, { motif: d.motif || 'refus', code: codes[id], produits: d.produits || (fichesDe[id] || []).map((f) => f.nom) });
+      });
+    }
+    return { ok: true, retirees, refusees, codes };
+  },
+
+  /* photos.js _photosViderCoeur : toutes les photos LIBRES retirées, une à une ; les attachées sont gardées. */
+  'photos:vider': async (ctx) => {
+    const g = await garde(ctx); if (g) return g;
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const items = PH.lire(ctx.magasin).items;
+    const ix = PH.indexFiches(D.produits(ctx.magasin));
+    const ids = items.filter((x) => !PH.fichesDe(x, ix).length).map((x) => x.id);
+    const gardees = items.length - ids.length;
+    let retirees = 0, echecs = 0;
+    for (const id of ids) { const r = await PH.retirer(ctx, id); if (r.ok) retirees++; else echecs++; }
+    return { ok: true, retirees, echecs, gardees };
   },
 };
