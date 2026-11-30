@@ -45,7 +45,11 @@ function fermeture(src, entrees, opts) {
       if (!multi) throw new Error('définition introuvable par l’extracteur : ' + n + ' (' + (o.fichier || 'module') + ')');
       continue;
     }
-    const ids = new Set(t.match(/[A-Za-z_$][\w$]*/g) || []);
+    // Les RÉFÉRENCES seulement : ni les commentaires (« voir `deleteOrder` » tirait la corbeille entière), ni les chaînes,
+    // ni les accès de propriété (« Object.keys » n'emploie pas la définition `keys`).
+    const code = t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:\\])\/\/[^\n]*/g, '$1 ')
+      .replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, '""');
+    const ids = new Set((code.match(/(^|[^.\w$])([A-Za-z_$][\w$]*)/g) || []).map((x) => x.replace(/^[^A-Za-z_$]/, '')));
     ids.forEach((id) => { if (id !== n && defs.has(id) && !vus.has(id) && !exclure.has(id)) file.push(id); });
   }
   // Les noms dont l'extraction a échoué sont des noms secondaires : on garde celui qui porte la déclaration.

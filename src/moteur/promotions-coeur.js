@@ -19,7 +19,6 @@ return Object.assign({}, env.turso, { setLocalOnly, configListUpsert, configList
 const DB = env.db;
 const Promo = (() => {
 const KEYS = { promos:'elg_promos', coupons:'elg_coupons', giftcards:'elg_giftcards' };
-const _L = (fr, en) => (typeof Lang !== 'undefined' && Lang.isEN && Lang.isEN()) ? en : fr;
 let _pSeq = parseInt(localStorage.getItem('elg_pr_seq')||'0');
 const pid = p => { _pSeq++; localStorage.setItem('elg_pr_seq',_pSeq); return `${p}_${String(_pSeq).padStart(4,'0')}_${Math.random().toString(36).slice(2, 8)}`; };
 const getPromos   = () => { try { return JSON.parse(localStorage.getItem(KEYS.promos))||[]; } catch { return []; } };
@@ -89,30 +88,6 @@ const _discountLabel = (d, en) => {
 const _pctEnsemble = (d) => {
     const v = parseFloat(d && d.percent != null ? d.percent : (d && d.discountValue));
     return (v > 0) ? Math.min(90, v) : 0;
-  };
-const _maj1 = (x) => x ? x.charAt(0).toUpperCase() + x.slice(1) : x;
-const promoPage = (id) => {
-    const d = getPromos().find(p => p && p.id === id && p.type === 'discount');
-    if (!d || !isActive(d)) return null;
-    const en = _L(false, true);
-    const fin = finMs(d);
-    const finTxt = fin ? new Date(fin).toLocaleDateString(en ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'long' }) : '';
-    const cats = d.appliesTo === 'category' ? (d.categories || []) : [];
-    const lib = (c) => { const f = _CAT_LABELS[c] || c; return String(typeof t === 'function' ? t(f) : f).toLowerCase(); };
-    const portee = d.appliesTo === 'all' ? (en ? 'on the whole shop' : 'sur toute la boutique')
-      : cats.length ? (en ? 'on ' : 'sur les ') + cats.map(lib).join(en ? ' & ' : ' et ')
-      : (en ? 'on a selection of pieces' : 'sur une sélection de pièces');
-    const titreAuto = _maj1(_discountLabel(d, en));
-    const sousAuto = _maj1(portee) + (finTxt ? (en ? ', until ' + finTxt + '.' : ', jusqu’au ' + finTxt + '.') : '.');
-    const perso = (fr, an) => String((en ? (d[an] || d[fr]) : d[fr]) || '').trim();
-    return {
-      sur: perso('name', 'nameEN') || (en ? 'Promotion' : 'Promotion'),
-      titre: perso('pageTitre', 'pageTitreEN') || titreAuto,
-      // le chiffre du rabais, mis en valeur dans le titre automatique (« 70 % », « 2 pour 1 »)
-      accent: perso('pageTitre', 'pageTitreEN') ? '' : ((titreAuto.match(/\d+(?:[.,]\d+)?\s?%|\$\d+|\d+\s?\$|\d+ (?:pour|for) \d+/i) || [''])[0]),
-      sous: perso('pageSous', 'pageSousEN') || sousAuto,
-      cat: cats.length === 1 ? cats[0] : '',
-    };
   };
 const getBannerCfg  = () => { try { return JSON.parse(localStorage.getItem('elg_promo_bar_cfg'))||{}; } catch { return {}; } };
 const saveBannerCfg = cfg => localStorage.setItem('elg_promo_bar_cfg', JSON.stringify(cfg));

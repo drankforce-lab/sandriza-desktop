@@ -27,7 +27,12 @@ function generer(nom, site) {
     src += 'const TursoDB = (() => {\nconst { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;\n' + t.texte
       + '\nreturn Object.assign({}, env.turso, { setLocalOnly, ' + desc.turso.join(', ') + ' });\n})();\n';
   } else src += 'const TursoDB = env.turso;\n';
-  src += 'const DB = env.db;\n';
+  if (desc.db) {
+    // Des fonctions du module DB de data.js (ex. validStockKeys), copiées par fermeture et jointes aux lectures du magasin.
+    const d = fermeture(corpsModule(lire('data.js'), 'const DB = (() => {'), desc.db, { fichier: 'data.js', exclure: desc.dbExclure || [] });
+    n += d.noms.length;
+    src += 'const DB = (() => {\n' + d.texte + '\nreturn Object.assign({}, env.db, { ' + desc.db.join(', ') + ' });\n})();\n';
+  } else src += 'const DB = env.db;\n';
   // Les définitions GLOBALES de data.js (hors de ses modules, ex. _logEchec) que les cœurs emploient sans les déclarer.
   (desc.globaux || []).forEach((g) => { src += require('./extraire-def')(lire('data.js'), g, 'data.js', '') + '\n'; n++; });
   desc.modules.forEach((m) => {
