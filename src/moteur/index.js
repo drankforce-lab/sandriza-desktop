@@ -99,5 +99,6 @@ enregistrer(require('./domaines/newsletter'));
 enregistrer(require('./domaines/reco'));
 enregistrer(require('./domaines/avis'));
 enregistrer(require('./domaines/sociaux'));
+enregistrer(require('./domaines/analytique'));
 
 module.exports = { enregistrer, retour, essai, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };

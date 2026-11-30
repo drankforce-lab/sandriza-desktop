@@ -45,6 +45,15 @@ function generer(nom, site) {
     src += 'const ' + m.global + ' = (() => {\n' + fournis + r.texte + '\nreturn { ' + m.coeurs.join(', ') + ' };\n})();\n';
   });
   src += 'return { ' + desc.modules.map((m) => m.global).join(', ') + ', TursoDB };\n};\n';
+  // Un « Promo.getCoupons() » vers un nom que le module généré n'exporte pas lèverait à l'usage (ou se tairait derrière
+  // un typeof) : on refuse ici, au lieu de le découvrir au banc.
+  const manque = [];
+  desc.modules.forEach((m) => {
+    const re = new RegExp('\\b' + m.global + '\\.([A-Za-z_$][\\w$]*)', 'g');
+    let x;
+    while ((x = re.exec(src))) if (!m.coeurs.includes(x[1]) && !manque.includes(m.global + '.' + x[1])) manque.push(m.global + '.' + x[1]);
+  });
+  if (manque.length) throw new Error(nom + ' : appel(s) vers un nom non exporté — ajouter aux cœurs : ' + manque.join(', '));
   try { new Function('module', src.replace("'use strict';", '')); } catch (e) { throw new Error(nom + '-coeur ne se compile pas : ' + e.message); }
   fs.writeFileSync(path.join(__dirname, '..', 'src', 'moteur', nom + '-coeur.js'), src);
   console.log('✓ ' + nom + '-coeur.js : ' + n + ' définitions');

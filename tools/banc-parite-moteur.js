@@ -172,7 +172,7 @@ async function cotéNatif(s) {
       // les documents de la banque (PDF, CSV téléchargé, archive) : côté site, des fonctions INTERNES de bankrec.js — neutre des deux côtés
       banqueDocument: () => {},
       // l'imprimé du livre : la MÊME routine de la page que le site (Admin._livreDocumentCoeur)
-      pageLieu: async () => evalPage('({origin:location.origin,hostname:location.hostname,enLigne:navigator.onLine!==false})'),
+      pageLieu: async () => evalPage('({origin:location.origin,hostname:location.hostname,href:location.href,enLigne:navigator.onLine!==false})'),
       fileArmer: () => {},
       factureCourriel: async (id) => { effets.push(['factureCourriel', id]); return true; },
       factureImprimer: (id) => { effets.push(['factureImprimer', id]); },

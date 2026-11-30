@@ -184,7 +184,7 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     // et ouverts par la page ; son verdict revient tel quel.
     // currency.js getRate : le taux du jour que la page tient en mémoire (rafraîchi par elle)
     // LA VENTE AU COMPTOIR : l'adresse de la page (le lien Tap to Pay, le retour d'un lien de paiement) et son réseau
-    pageLieu: async () => (await enPage('return {origin:location.origin,hostname:location.hostname,enLigne:!(typeof navigator!=="undefined"&&navigator.onLine===false)}')) || {},
+    pageLieu: async () => (await enPage('return {origin:location.origin,hostname:location.hostname,href:location.href,enLigne:!(typeof navigator!=="undefined"&&navigator.onLine===false)}')) || {},
     // la minuterie d'envoi de la file hors ligne : celle de la PAGE (un seul envoyeur de fond), tant que la file n'est pas vide
     fileArmer: () => { enPage('if(window.__szFileMinut||typeof Admin==="undefined"||!Admin._posFileEnvoyer)return false;window.__szFileMinut=setInterval(function(){try{var a=JSON.parse(localStorage.getItem("elg_caisse_file")||"[]");if(!a.some(function(v){return !v.refus})){clearInterval(window.__szFileMinut);window.__szFileMinut=null;return}}catch(e){}Admin._posFileEnvoyer().catch(function(){})},30000);return true'); },
     // billing.js : la facture envoyée (lien de paiement) ou imprimée, composée par la page
