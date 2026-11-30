@@ -112,5 +112,6 @@ enregistrer(require('./domaines/profil'));
 enregistrer(require('./domaines/gestion'));
 enregistrer(require('./domaines/achats'));
 enregistrer(require('./domaines/import'));
+enregistrer(require('./domaines/configuration'));
 
 module.exports = { enregistrer, retour, essai, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };

@@ -11,6 +11,38 @@ const fs = require('fs');
 const path = require('path');
 const { fermeture, corpsModule } = require('./fermeture-defs');
 
+/** Le CODE d'un source, sans le texte : chaînes, gabarits et commentaires deviennent des blancs, mais le code des ${…} d'un
+    gabarit reste (un balayage, pas une regex : deux gabarits mal appariés avalaient le code entre eux). Les expressions
+    régulières littérales sont gardées telles quelles (leurs guillemets ne sont pas des chaînes). */
+function codeSansTexte(s) {
+  let o = '', q = null; const pile = [];
+  const prec = () => { for (let k = o.length - 1; k >= 0; k--) { const c = o[k]; if (!/\s/.test(c)) return c; } return ''; };
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q === '//') { if (c === '\n') { q = null; o += c; } else o += ' '; continue; }
+    if (q === '/*') { if (c === '*' && s[i + 1] === '/') { q = null; o += '  '; i++; } else o += (c === '\n' ? c : ' '); continue; }
+    if (q === 're') { o += c; if (c === '\\') { o += s[i + 1] || ''; i++; } else if (c === '[') q = 're['; else if (c === '/') q = null; continue; }
+    if (q === 're[') { o += c; if (c === '\\') { o += s[i + 1] || ''; i++; } else if (c === ']') q = 're'; continue; }
+    if (q === '`') {
+      if (c === '\\') { o += '  '; i++; continue; }
+      if (c === '`') { q = null; o += c; continue; }
+      if (c === '$' && s[i + 1] === '{') { pile.push(0); q = null; o += '${'; i++; continue; }
+      o += (c === '\n' ? c : ' '); continue;
+    }
+    if (q) { if (c === '\\') { o += '  '; i++; continue; } if (c === q || c === '\n') { q = null; o += c; } else o += ' '; continue; }
+    if (c === '/' && s[i + 1] === '/') { q = '//'; o += ' '; continue; }
+    if (c === '/' && s[i + 1] === '*') { q = '/*'; o += ' '; continue; }
+    if (c === '/' && /[(,=:[!&|?{};+\-*%<>~^]|^$|return$/.test(prec() || '')) { q = 're'; o += c; continue; }
+    if (c === '\'' || c === '"' || c === '`') { q = c; o += c; continue; }
+    if (pile.length) {
+      if (c === '{') pile[pile.length - 1]++;
+      else if (c === '}') { if (pile[pile.length - 1] === 0) { pile.pop(); q = '`'; o += c; continue; } pile[pile.length - 1]--; }
+    }
+    o += c;
+  }
+  return o;
+}
+
 function generer(nom, site) {
   const SITE = site || path.join(__dirname, '..', '..', 'Sandriza');
   const lire = (f) => fs.readFileSync(path.join(SITE, 'assets', 'js', f), 'utf8').replace(/\r\n/g, '\n');
@@ -57,9 +89,7 @@ function generer(nom, site) {
   const manque = [];
   // Le CODE seulement : un « onclick="Expenses._receiptFullscreen()" » dans le HTML d'un gabarit n'est pas un appel du
   // moteur (chaînes simples et doubles retirées ; dans un gabarit `…`, seules les ${…} restent).
-  const codeSeul = src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:\\'"`])\/\/[^\n]*/g, '$1 ')
-    .replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, '""')
-    .replace(/`(?:[^`\\$]|\\.|\$(?!\{))*`/g, '``');
+  const codeSeul = codeSansTexte(src);
   desc.modules.forEach((m) => {
     const re = new RegExp('\\b' + m.global + '\\.([A-Za-z_$][\\w$]*)', 'g');
     let x;
@@ -86,6 +116,17 @@ function generer(nom, site) {
   const gardes = [...new Set((codeSeul.match(/typeof\s+([A-Z][\w$]*)\s*[!=]==/g) || []).map((x) => x.replace(/typeof\s+/, '').replace(/\s*[!=]==$/, '')))]
     .filter((g) => !connus.has(g) && !new RegExp('(?:const|let|var|function)\\s+' + g + '(?![\\w$])').test(codeSeul));
   if (gardes.length) console.log('⚠ ' + nom + ' : garde(s) typeof vers un module non fourni — ' + gardes.join(', '));
+  // UN APPEL NU vers un module du site que le cœur ne fournit pas (« Tax.getRules() ») lèverait « Tax is not defined » à
+  // l'usage : refusé ici. (Les objets du langage et ceux de l'environnement ne comptent pas.)
+  const JS = new Set(['Object', 'Array', 'Math', 'JSON', 'Date', 'Number', 'String', 'Promise', 'Intl', 'Set', 'Map', 'WeakMap', 'WeakSet', 'Error',
+    'TypeError', 'RangeError', 'RegExp', 'Symbol', 'Reflect', 'Boolean', 'BigInt', 'Uint8Array', 'Uint16Array', 'Uint32Array', 'Int32Array',
+    'Float64Array', 'ArrayBuffer', 'DataView', 'TextEncoder', 'TextDecoder', 'URLSearchParams', 'Proxy', 'Atomics', 'Function']);
+  const nus = [...new Set((codeSeul.match(/(?:^|[^\w$.'"`])([A-Z][\w$]*)\.[A-Za-z_$]/g) || []).map((x) => x.replace(/^[^A-Z]*/, '').replace(/\.[\s\S]*$/, '')))]
+    .filter((g) => !JS.has(g) && !connus.has(g)
+      // une déclaration, un nom d'une déclaration multiple, ou un PARAMÈTRE de fonction (« (L) => L.map », « function (A, L) »)
+      && !new RegExp('(?:const|let|var|function|class)\\s+' + g + '(?![\\w$])|,\\s*' + g + '\\s*=(?!=)|[(,]\\s*' + g + '\\s*(?:=[^=>]|[,)])|(?:^|[^\\w$.])' + g + '\\s*=>').test(codeSeul)
+      && !new RegExp('[{,]\\s*' + g + '\\s*[,}]').test((codeSeul.match(/^const \{[^}]*\} = env;$/m) || [''])[0]));
+  if (nus.length) throw new Error(nom + ' : module(s) du site employé(s) sans être fourni(s) — ' + nus.join(', '));
   try { new Function('module', src.replace("'use strict';", '')); } catch (e) { throw new Error(nom + '-coeur ne se compile pas : ' + e.message); }
   fs.writeFileSync(path.join(__dirname, '..', 'src', 'moteur', nom + '-coeur.js'), src);
   console.log('✓ ' + nom + '-coeur.js : ' + n + ' définitions');
