@@ -19,7 +19,7 @@ function instance(ctx) {
   const C = () => st.ctx;
   const localStorage = {
     getItem: (k) => { const v = C().magasin.get(k); return v === undefined ? null : v; },
-    setItem: (k, v) => ECR.ecrireCle(C(), k, String(v)),
+    setItem: (k, v) => ECR.ecrireCle(C(), k, v),
     removeItem: (k) => C().magasin.del(k),
   };
   // data.js : call (brut), _reliableCall (fiable, au journal des verdicts), setLocalOnly (sans renvoi), refusLisible (mot pour mot)

@@ -21,7 +21,7 @@ function instance(ctx) {
   const C = () => st.ctx;
   const localStorage = {
     getItem: (k) => { const v = C().magasin.get(k); return v === undefined ? null : v; },
-    setItem: (k, v) => ECR.ecrireCle(C(), k, String(v)),
+    setItem: (k, v) => ECR.ecrireCle(C(), k, v),
     removeItem: (k) => C().magasin.del(k),
   };
   // data.js upsert / remove : l'écriture fiable ; une fiche prise par un collègue se DIT (_notifyLocked)

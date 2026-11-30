@@ -96,8 +96,10 @@ const SANS_BLOC = new Set(CLES.SANS_BLOC);
 function ecrireCle(ctx, cle, valeur) {
   const tk = LS_VERS_SERVEUR[cle];
   const avant = tk ? ctx.magasin.get(cle) : null;
-  ctx.magasin.set(cle, valeur);
+  ctx.magasin.set(cle, String(valeur));   // le stockage garde du TEXTE (localStorage)…
   if (!tk || SANS_BLOC.has(tk)) return;
+  // …mais le serveur reçoit la valeur TELLE QUE l'appelant l'a donnée (data.js : TursoDB.setConfig(tk, value)) — un
+  // nombre reste un nombre (promo.js pose elg_pr_seq en nombre).
   fiable(ctx, 'set_config', { key: tk, value: valeur }, 'configuration : ' + tk).catch((e) => {
     if (/droit_insuffisant|lecture_seule|forbidden/.test(msg(e))) { if (avant === null) ctx.magasin.del(cle); else ctx.magasin.set(cle, avant); }
   });

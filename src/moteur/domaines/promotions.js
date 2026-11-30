@@ -21,7 +21,7 @@ function instance(ctx) {
   const C = () => st.ctx;
   const localStorage = {
     getItem: (k) => { const v = C().magasin.get(k); return v === undefined ? null : v; },
-    setItem: (k, v) => ECR.ecrireCle(C(), k, String(v)),
+    setItem: (k, v) => ECR.ecrireCle(C(), k, v),
     removeItem: (k) => C().magasin.del(k),
   };
   const turso = {
@@ -44,7 +44,9 @@ function instance(ctx) {
   DateMoteur.now = () => C().maintenant(); DateMoteur.UTC = DateVraie.UTC; DateMoteur.parse = DateVraie.parse;
   const MathMoteur = Object.create(global.Math); MathMoteur.random = () => C().aleatoire();
   const muet = { warn: () => {}, error: () => {}, log: () => {} };
-  st.api = creerPromotions({ localStorage, Staff, Lang: undefined, Social, window: { Social }, initBar, Date: DateMoteur, Math: MathMoteur, console: muet, turso, db });
+  // ⚠ window SANS Social, comme dans la page : social.js déclare « const Social » (rien sur window) — la condition
+  // « window.Social » de promo.js est toujours fausse là-bas, la publication « nouvelle promo » ne part jamais (constat).
+  st.api = creerPromotions({ localStorage, Staff, Lang: undefined, Social, window: {}, initBar, Date: DateMoteur, Math: MathMoteur, console: muet, turso, db });
   return st;
 }
 async function promo(ctx) {

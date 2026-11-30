@@ -55,7 +55,7 @@ function instance(ctx) {
   const ImageTools = { falAppel: (...a) => falAppel(C(), ...a) };
   const localStorage = {
     getItem: (k) => { const v = C().magasin.get(k); return v === undefined ? null : v; },
-    setItem: (k, v) => ECR.ecrireCle(C(), k, String(v)),
+    setItem: (k, v) => ECR.ecrireCle(C(), k, v),
   };
   // L'heure et le hasard du MOTEUR (figés au banc des deux côtés) sous les noms du site.
   const DateVraie = global.Date;

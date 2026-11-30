@@ -4,7 +4,7 @@
 const K = 'src/moteur/promotions-coeur.js', D = 'src/moteur/domaines/promotions.js';
 module.exports = [
   // l'environnement et les portes
-  { ops: 'offres:enregistrer', nom: 'publication sociale perdue', fichier: D, de: 'if (x.effets && x.effets.social) x.effets.social(type, c);', a: '' },
+  { ops: 'offres:enregistrer', nom: 'publication que le site ne fait pas', fichier: D, de: 'window: {}, initBar', a: 'window: { Social }, initBar' },
   { ops: 'offres:enregistrer', nom: '« enregistrée » sans le serveur', fichier: D, de: 'if (r.ok && r.ecrit && !(await r.ecrit)) {', a: 'if (false) {' },
   { ops: 'offres:liste', nom: 'catalogue envoyé à qui le cherche', fichier: D, de: "  if (!(f && typeof f === 'object' && f.sansCatalogue)) return Object.assign({ ok: true }, d);", a: '  return Object.assign({ ok: true }, d);' },
   { ops: 'promos:catalogue', nom: 'produits supprimés proposés', fichier: D, de: '      if (!x || x.deleted) continue;', a: '      if (!x) continue;' },

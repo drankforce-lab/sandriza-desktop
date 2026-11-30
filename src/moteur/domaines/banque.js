@@ -18,7 +18,7 @@ function instance(ctx) {
   const C = () => st.ctx;
   const localStorage = {
     getItem: (k) => { const v = C().magasin.get(k); return v === undefined ? null : v; },
-    setItem: (k, v) => ECR.ecrireCle(C(), k, String(v)),
+    setItem: (k, v) => ECR.ecrireCle(C(), k, v),
     removeItem: (k) => C().magasin.del(k),
     key: (i) => { const l = C().magasin.cles(); return i >= 0 && i < l.length ? l[i] : null; },
     get length() { return C().magasin.cles().length; },
