@@ -13,7 +13,12 @@ function domaine(cle, fabrique, ops, plus) {
     const C = env.C;
     const lieu = () => C().etat.__lieuPage || {};
     const location = { get origin() { return String(lieu().origin || ''); }, get hostname() { return String(lieu().hostname || ''); },
-      get href() { return String(lieu().href || ''); }, get protocol() { return String(lieu().origin || 'https:').split(':')[0] + ':'; } };
+      get href() { return String(lieu().href || ''); },
+      // le chemin, la requête et l'ancre : tirés de l'adresse complète de la page (ex. _resolveVars : origin + pathname)
+      get pathname() { try { return new URL(String(lieu().href || '')).pathname; } catch (e) { return ''; } },
+      get search() { try { return new URL(String(lieu().href || '')).search; } catch (e) { return ''; } },
+      get hash() { try { return new URL(String(lieu().href || '')).hash; } catch (e) { return ''; } },
+      get protocol() { return String(lieu().origin || 'https:').split(':')[0] + ':'; } };
     const base = {
       _session: () => { try { return JSON.parse(C().magasin.get('elg_staff_session')) || true; } catch (e) { return true; } },
       _droit: (p) => env.Staff.can(p), _non: (motif) => ({ ok: false, motif }),

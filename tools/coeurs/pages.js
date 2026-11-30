@@ -4,7 +4,8 @@ module.exports = {
   env: ['localStorage', 'sessionStorage', 'Staff', 'Toast', 'window', 'fetch', 'navigator', 'crypto', 'Date', 'Math', 'Intl', 'console', 'setTimeout'],
   turso: ['setConfig', 'configListUpsert', 'configListRemove', 'lastListError', 'marketing', 'lockList', 'cfgVersion', 'coffreDeposer'],
   tursoExclure: ['_revHandle', '_msgHandle'],
-  db: ['lowStockVariants', 'getInvoices', 'hasLowStock', 'getNavConfig', 'saveNavConfigV', 'getReturnRefDate', 'getReturnPolicyConfig', 'getOrderById', 'resetHotCache'],
+  db: ['lowStockVariants', 'getInvoices', 'hasLowStock', 'getNavConfig', 'saveNavConfigV', 'getReturnRefDate', 'getReturnPolicyConfig', 'getOrderById', 'resetHotCache', 'getShippingConfig', 'texteLivraisonGratuite', 'getReturnPolicyDays', 'getSizeGuides'],
+  fenetre: [{ fichier: 'shop.js', nom: 'SZG_SYSTEMES' }],
   globaux: ['_logEchec'],
   modules: [
     { fichier: 'vehicules.js', global: 'Vehicules', coeurs: ['partDepense'] },
@@ -14,8 +15,8 @@ module.exports = {
     { fichier: 'livechat.js', global: 'LiveChat', coeurs: ['enAttenteReponse'], exclure: ['_render', 'init'] },
     { fichier: 'compta.js', global: 'Compta', coeurs: ['resultat', 'budgetLire'] },
     { fichier: 'backup.js', global: 'Backups', coeurs: ['_sauvegardeDonnees'], ouverture: '(function () {' },
-    { fichier: 'admin.js', global: 'Admin', coeurs: ['_builtinFooterEcrireCoeur', '_contactInboxViderCoeur', '_contactMsgSupprimerCoeur', '_customPageDonnees', '_customPageEcrireCoeur', '_customPageFooterCoeur', '_customPageSupprimerCoeur', '_getDashTilesCfg', '_pageContactEcrireCoeur', '_pageFaqEcrireCoeur', '_pageVedetteAjouterCoeur', '_pageVedetteRetirerCoeur', '_politiqueEcrireCoeur', '_tableauDonnees', '_tableauVerrousCoeur'] },
-    { fichier: 'pont.js', global: 'Pont', ouverture: '(() => {', coeurs: ['pagesFaqEcrire', 'pagesContactEcrire', 'pagesVedetteAjouter', 'pagesVedetteRetirer', 'pagesFooter', 'pagesCustomFooter', 'pagesCustomSupprimer', 'pagesInboxSupprimer', 'pagesInboxVider', 'pagesPolitiqueEcrire', 'pagesCustomDonnees', 'pagesCustomEcrire', 'liensPaquets', 'liensListe', 'liensCreer', 'liensRevoquer', 'liensSupprimer', 'liensMotDePasse', 'liensJournal', 'liensComptes', 'liensCourriel', 'tableauLire', 'tableauEtiquettesVu', 'tableauSoldes', 'tableauVerrous', 'tableauTuiles', 'tableauSauvegarde'],
+    { fichier: 'admin.js', global: 'Admin', coeurs: ['_builtinFooterEcrireCoeur', '_contactInboxViderCoeur', '_contactMsgSupprimerCoeur', '_customPageDonnees', '_customPageEcrireCoeur', '_customPageFooterCoeur', '_customPageSupprimerCoeur', '_getDashTilesCfg', '_pageContactEcrireCoeur', '_pageFaqEcrireCoeur', '_pageSizesEcrireCoeur', '_pageVedetteAjouterCoeur', '_pageVedetteRetirerCoeur', '_pagesDonnees', '_politiqueApercuCoeur', '_politiqueEcrireCoeur', '_tableauDonnees', '_tableauVerrousCoeur'] },
+    { fichier: 'pont.js', global: 'Pont', ouverture: '(() => {', coeurs: ['pagesDonnees', 'pagesFaqEcrire', 'pagesContactEcrire', 'pagesSizesEcrire', 'pagesVedetteAjouter', 'pagesVedetteRetirer', 'pagesFooter', 'pagesCustomFooter', 'pagesCustomSupprimer', 'pagesInboxSupprimer', 'pagesInboxVider', 'pagesPolitiqueEcrire', 'pagesPolitiqueApercu', 'pagesCustomDonnees', 'pagesCustomEcrire', 'liensPaquets', 'liensListe', 'liensCreer', 'liensRevoquer', 'liensSupprimer', 'liensMotDePasse', 'liensJournal', 'liensComptes', 'liensCourriel', 'tableauLire', 'tableauEtiquettesVu', 'tableauSoldes', 'tableauVerrous', 'tableauTuiles', 'tableauSauvegarde'],
       exclure: ['_session', '_droit', '_non', '_ouvrirFenetre'] },
   ],
 };

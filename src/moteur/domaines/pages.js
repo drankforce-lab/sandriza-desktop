@@ -3,9 +3,13 @@
    RIEN N'EST RÉÉCRIT : pages-coeur.js est GÉNÉRÉ (tools/coeur-generer.js, tools/coeurs/pages.js) depuis pont.js (les
    portes), admin.js et ce que le tableau de bord lit (compta.js, backup.js, currency.js, livechat.js, expenses.js,
    payments.js, vehicules.js). La mécanique « temps réel » de la page (recharger sa mémoire, annoncer les messages)
-   reste la sienne. RESTENT À LA PAGE : la liste des pages et le guide des tailles, l'aperçu d'une politique,
-   l'attention et l'ouverture du tableau, la boîte de réception (elle resynchronise la liste de la page). */
+   reste la sienne. Les systèmes de tailles du guide (window.SZG_SYSTEMES de shop.js) sont copiés tels quels.
+   RESTENT À LA PAGE : l'ouverture d'une tuile du tableau, la boîte de réception (elle resynchronise la liste de la
+   page). Les points d'attention sont dans le domaine poste. */
 module.exports = require('../porte-pont').domaine('pages', (env) => require('../pages-coeur')(env), {
+  'pages:donnees': 'pagesDonnees',
+  'pages:sizes:ecrire': 'pagesSizesEcrire',
+  'pages:politique:apercu': 'pagesPolitiqueApercu',
   'pages:faq:ecrire': 'pagesFaqEcrire',
   'pages:contact:ecrire': 'pagesContactEcrire',
   'pages:vedette:ajouter': 'pagesVedetteAjouter',

@@ -64,7 +64,11 @@ function generer(nom, site) {
   let src = "'use strict';\n/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/" + nom + ".js) depuis "
     + desc.modules.map((m) => m.fichier).concat(desc.turso ? ['data.js'] : []).join(', ') + " — NE PAS MODIFIER À LA MAIN. */\n"
     + 'module.exports = function creer(env) {\n'
-    + 'const { ' + desc.env.filter((x) => !(desc.staff && x === 'Staff')).join(', ') + ' } = env;\n'
+    + 'const { ' + desc.env.filter((x) => !(desc.staff && x === 'Staff') && !(desc.fenetre && x === 'window')).join(', ') + ' } = env;\n'
+    // Des globaux « window.X » du site (ex. window.SZG_SYSTEMES de shop.js : les systèmes de tailles), copiés tels quels
+    // et joints au window de l'env.
+    + (desc.fenetre ? 'const window = (() => {\n' + desc.fenetre.map((f) => require('./extraire-def')(lire(f.fichier), f.nom, f.fichier, '')).join('\n')
+      + '\nreturn Object.assign({}, env.window, { ' + desc.fenetre.map((f) => f.nom).join(', ') + ' });\n})();\n' : '')
     // data.js _lsSetOrig : global du site (staff.js, cfgVersion…) — visible de TOUS les modules générés, pas du seul TursoDB
     + 'const _lsSetOrig = env.turso._lsSetOrig;\n';
   if (desc.staff) {

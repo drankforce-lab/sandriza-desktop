@@ -51,4 +51,12 @@ module.exports = [
   S('tableau:tuiles', 'une préférence de tuiles', [{ ventes: true, stock: false }]),
   S('tableau:sauvegarde', 'l’état de la sauvegarde', []),
   S('tableau:lire', 'sans droit', ['2026'], { droits: ['orders'] }),
+  // la liste des pages, le guide des tailles (les systèmes connus : window.SZG_SYSTEMES de shop.js), l'aperçu d'une politique
+  S('pages:donnees', 'les pages', []),
+  S('pages:donnees', 'avec un guide des tailles', [], { base: Object.assign({}, BASE, { elg_page_sizes: { title: 'Guide', systemes: ['us', 'eu'], uniteDefaut: 'po' }, elg_size_guides: [{ id: 'g1', name: 'Robes', headers: ['Taille', 'Buste'], rows: [['S', '86']] }] }) }),
+  S('pages:sizes:ecrire', 'un guide, systèmes filtrés', [{ guides: [{ id: 'g1', name: ' Robes ', headers: ['Taille', 'Buste'], rows: [['S', '86'], []] }, { id: 'g2', name: '' }], page: { title: 'Tailles', systemes: ['us', 'zz', 'it'], uniteDefaut: 'po', calculateur: false } }]),
+  S('pages:sizes:ecrire', 'les réglages d’avant gardés', [{ guides: [], page: { title: '' } }], { base: Object.assign({}, BASE, { elg_page_sizes: { systemes: ['eu'], commentMesurer: false } }) }),
+  S('pages:sizes:ecrire', 'lecture seule', [{ guides: [] }], { droits: ['pages'] }),
+  S('pages:politique:apercu', 'les variables résolues', ['<p>Retours sous {{JOURS_RETOUR}} jours — {{BOUTIQUE}}, {{MARQUE}}, {{COURRIEL}}</p>']),
+  S('pages:politique:apercu', 'sans droit', ['<p>x</p>'], { droits: ['orders'] }),
 ];

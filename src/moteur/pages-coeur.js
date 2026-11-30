@@ -1,7 +1,17 @@
 'use strict';
 /* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/pages.js) depuis vehicules.js, expenses.js, payments.js, currency.js, livechat.js, compta.js, backup.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
-const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
+const { localStorage, sessionStorage, Staff, Toast, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
+const window = (() => {
+const SZG_SYSTEMES = [
+  { k: 'us', fr: 'US / Canada', en: 'US / Canada', court: 'US', re: /^(us|usa|ca|can|canada|us\s*\/\s*ca|ca\s*\/\s*us)\b/i },
+  { k: 'uk', fr: 'UK / Australie', en: 'UK / Australia', court: 'UK', re: /^(uk|au|uk\s*\/\s*au|au\s*\/\s*uk|r\.?-?u\.?)\b/i },
+  { k: 'eu', fr: 'Europe (EU)', en: 'Europe (EU)', court: 'EU', re: /^(eu|ue|europe|européenne?)\b/i },
+  { k: 'fr', fr: 'France', en: 'France', court: 'FR', re: /^(fr|france)\b/i },
+  { k: 'it', fr: 'Italie', en: 'Italy', court: 'IT', re: /^(it|ita|italie|italy)\b/i },
+];
+return Object.assign({}, env.window, { SZG_SYSTEMES });
+})();
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
@@ -96,6 +106,63 @@ const getInvoiceById   = (id)  => getInvoices().find(i => i.id === id);
 const _staffSessionActive = () => {
     try { return !!(typeof Staff !== 'undefined' && Staff.getSession && Staff.getSession()); } catch { return false; }
   };
+const _PAYS_BRUT = 'AF:Afghanistan|ZA:Afrique du Sud|AL:Albanie|DZ:Algérie|DE:Allemagne|AD:Andorre|AO:Angola|AG:Antigua-et-Barbuda|SA:Arabie saoudite|AR:Argentine|AM:Arménie|AU:Australie|AT:Autriche|AZ:Azerbaïdjan|BS:Bahamas|BH:Bahreïn|BD:Bangladesh|BB:Barbade|BE:Belgique|BZ:Belize|BJ:Bénin|BM:Bermudes|BT:Bhoutan|BY:Biélorussie|BO:Bolivie|BA:Bosnie-Herzégovine|BW:Botswana|BR:Brésil|BN:Brunei|BG:Bulgarie|BF:Burkina Faso|BI:Burundi|KH:Cambodge|CM:Cameroun|CA:Canada|CV:Cap-Vert|CL:Chili|CN:Chine|CY:Chypre|CO:Colombie|KM:Comores|CG:Congo|CD:Congo (RDC)|KR:Corée du Sud|CR:Costa Rica|CI:Côte d’Ivoire|HR:Croatie|CU:Cuba|DK:Danemark|DJ:Djibouti|DM:Dominique|EG:Égypte|AE:Émirats arabes unis|EC:Équateur|ER:Érythrée|ES:Espagne|EE:Estonie|SZ:Eswatini|US:États-Unis|ET:Éthiopie|FJ:Fidji|FI:Finlande|FR:France|GA:Gabon|GM:Gambie|GE:Géorgie|GH:Ghana|GI:Gibraltar|GR:Grèce|GD:Grenade|GL:Groenland|GP:Guadeloupe|GT:Guatemala|GN:Guinée|GQ:Guinée équatoriale|GW:Guinée-Bissau|GY:Guyana|GF:Guyane française|HT:Haïti|HN:Honduras|HK:Hong Kong|HU:Hongrie|IN:Inde|ID:Indonésie|IQ:Irak|IR:Iran|IE:Irlande|IS:Islande|IL:Israël|IT:Italie|JM:Jamaïque|JP:Japon|JO:Jordanie|KZ:Kazakhstan|KE:Kenya|KG:Kirghizistan|KI:Kiribati|KW:Koweït|LA:Laos|LS:Lesotho|LV:Lettonie|LB:Liban|LR:Liberia|LY:Libye|LI:Liechtenstein|LT:Lituanie|LU:Luxembourg|MK:Macédoine du Nord|MG:Madagascar|MY:Malaisie|MW:Malawi|MV:Maldives|ML:Mali|MT:Malte|MA:Maroc|MQ:Martinique|MU:Maurice|MR:Mauritanie|MX:Mexique|MD:Moldavie|MC:Monaco|MN:Mongolie|ME:Monténégro|MZ:Mozambique|MM:Myanmar|NA:Namibie|NP:Népal|NI:Nicaragua|NE:Niger|NG:Nigeria|NO:Norvège|NC:Nouvelle-Calédonie|NZ:Nouvelle-Zélande|OM:Oman|UG:Ouganda|UZ:Ouzbékistan|PK:Pakistan|PA:Panama|PG:Papouasie-Nouvelle-Guinée|PY:Paraguay|NL:Pays-Bas|PE:Pérou|PH:Philippines|PL:Pologne|PF:Polynésie française|PR:Porto Rico|PT:Portugal|QA:Qatar|DO:République dominicaine|RE:La Réunion|RO:Roumanie|GB:Royaume-Uni|RU:Russie|RW:Rwanda|LC:Sainte-Lucie|SM:Saint-Marin|VC:Saint-Vincent-et-les-Grenadines|SV:Salvador|WS:Samoa|ST:Sao Tomé-et-Principe|SN:Sénégal|RS:Serbie|SC:Seychelles|SL:Sierra Leone|SG:Singapour|SK:Slovaquie|SI:Slovénie|SO:Somalie|SD:Soudan|LK:Sri Lanka|CH:Suisse|SR:Suriname|SE:Suède|SY:Syrie|TW:Taïwan|TZ:Tanzanie|TD:Tchad|CZ:Tchéquie|TH:Thaïlande|TL:Timor oriental|TG:Togo|TO:Tonga|TT:Trinité-et-Tobago|TN:Tunisie|TM:Turkménistan|TR:Turquie|UA:Ukraine|UY:Uruguay|VU:Vanuatu|VE:Venezuela|VN:Viêt Nam|YE:Yémen|ZM:Zambie|ZW:Zimbabwe';
+const COUNTRIES = _PAYS_BRUT.split('|').map((s) => {
+    const i = s.indexOf(':');
+    return { code: s.slice(0, i), nom: s.slice(i + 1) };
+  }).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+const getIntlShip = () => {
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem('elg_intl_ship') || 'null'); } catch { o = null; }
+    return { exclus: (o && Array.isArray(o.exclus)) ? o.exclus.map((c) => String(c).toUpperCase()) : [] };
+  };
+const intlShippableCountries = () => {
+    if (!getShippingConfig().international) return [];
+    const cfg = getIntlShip();
+    return COUNTRIES.filter((p) => p.code !== 'CA' && cfg.exclus.indexOf(p.code) === -1);
+  };
+const _SHIP_DEFAULTS = { freeThreshold: 100, freeThresholdIntl: 150, shippingCost: 14.99, international: false, priorityCost: 0 };
+const getShippingConfig = () => {
+    try {
+      const raw = localStorage.getItem('elg_shipping_cfg');
+      const c = raw ? { ..._SHIP_DEFAULTS, ...JSON.parse(raw) } : { ..._SHIP_DEFAULTS };
+      delete c.canadaGratuit;
+      return c;
+    } catch { return { ..._SHIP_DEFAULTS }; }
+  };
+const _estCanada = (country) => { const c = String(country || '').trim().toUpperCase(); return !c || c === 'CA' || c === 'CAN' || c === 'CANADA'; };
+const seuilLivraisonGratuite = (country) => {
+    const s = getShippingConfig();
+    const v = _estCanada(country) ? +s.freeThreshold : (s.international ? +s.freeThresholdIntl : 0);
+    return v > 0 ? v : 0;
+  };
+const canadaToujoursGratuit = () => false;
+const zoneIntl = (en) => {
+    let l = [];
+    try { l = intlShippableCountries(); } catch (e) { l = []; }
+    const us = l.length === 1 && l[0].code === 'US';
+    return us ? (en ? { a: 'to the United States', nom: 'United States', seul: true } : { a: 'aux États-Unis', nom: 'États-Unis', seul: true })
+              : (en ? { a: 'internationally', nom: 'International', seul: false } : { a: 'à l’international', nom: 'International', seul: false });
+  };
+const texteLivraisonGratuite = (en, html) => {
+    const ca = seuilLivraisonGratuite('CA'), it = seuilLivraisonGratuite('XX');
+    const m = (v) => en ? '$' + v.toFixed(2) : v.toFixed(2).replace('.', ',') + ' $';
+    const g = html ? (en ? '<strong>free</strong>' : '<strong>gratuite</strong>') : (en ? 'free' : 'gratuite');
+    let t = '';
+    const z = zoneIntl(en);
+    if (canadaToujoursGratuit()) {
+      t = en ? 'Delivery is ' + g + ' everywhere in Canada, with no minimum purchase' + (it > 0 ? ', and ' + z.a + ' on any order of ' + m(it) + ' or more.' : '.')
+             : 'La livraison est ' + g + ' partout au Canada, sans minimum d’achat' + (it > 0 ? ', et ' + z.a + ' pour toute commande de ' + m(it) + ' et plus.' : '.');
+      if (it > 0 && html) t += en ? ' The amount is calculated on your items, before taxes.' : ' Le montant se calcule sur vos articles, avant les taxes.';
+      return html ? '<p>' + t + '</p>' : t;
+    }
+    if (ca > 0 && it > 0) t = en ? 'Delivery is ' + g + ' in Canada on any order of ' + m(ca) + ' or more, and ' + z.a + ' on any order of ' + m(it) + ' or more.'
+      : 'La livraison est ' + g + ' au Canada pour toute commande de ' + m(ca) + ' et plus, et ' + z.a + ' pour toute commande de ' + m(it) + ' et plus.';
+    else if (ca > 0) t = en ? 'Delivery is ' + g + ' in Canada on any order of ' + m(ca) + ' or more.' : 'La livraison est ' + g + ' au Canada pour toute commande de ' + m(ca) + ' et plus.';
+    else if (it > 0) t = en ? 'International delivery is ' + g + ' on any order of ' + m(it) + ' or more.' : 'La livraison internationale est ' + g + ' pour toute commande de ' + m(it) + ' et plus.';
+    if (t && html) t += en ? ' The amount is calculated on your items, before taxes.' : ' Le montant se calcule sur vos articles, avant les taxes.';
+    return t ? (html ? '<p>' + t + '</p>' : t) : '';
+  };
 const getReturnPolicyConfig = () => {
     try {
       const r = JSON.parse(localStorage.getItem('elg_return_address')||'{}');
@@ -111,6 +178,7 @@ const getReturnPolicyConfig = () => {
       return { windowDays, halfDays: windowDays / 2, splitRefundEnabled: r.splitRefundEnabled !== false, ajustementSeuil, bonusCreditPct };
     } catch { return { windowDays: 30, halfDays: 15, splitRefundEnabled: true, ajustementSeuil: 3, bonusCreditPct: 0 }; }
   };
+const getReturnPolicyDays = () => getReturnPolicyConfig().windowDays;
 const getReturnRefDate = (order) => {
     if (!order) return new Date().toISOString();
     if (order.deliveredAt) return order.deliveredAt;
@@ -219,6 +287,7 @@ const getNavConfig = () => {
     } catch { return _NAV_DEFAULTS(); }
   };
 const saveNavConfigV = cfg => TursoDB.cfgVersion('nav_cfg', 'elg_nav_cfg', cfg);
+const getSizeGuides = () => { try { return JSON.parse(localStorage.getItem('elg_size_guides')||'[]'); } catch { return []; } };
 const _INV_META_DEFAULTS = () => ({
     sizes: ['XS','S','M','L','XL','XXL','32','34','36','38','40','42','44','TU'],
     genres: [
@@ -354,7 +423,7 @@ const lowStockVariants = (product) => {
 const hasLowStock = (product) => lowStockVariants(product).length > 0;
 let _hotCache = null;
 const resetHotCache = () => { _hotCache = null; };
-return Object.assign({}, env.db, { lowStockVariants, getInvoices, hasLowStock, getNavConfig, saveNavConfigV, getReturnRefDate, getReturnPolicyConfig, getOrderById, resetHotCache });
+return Object.assign({}, env.db, { lowStockVariants, getInvoices, hasLowStock, getNavConfig, saveNavConfigV, getReturnRefDate, getReturnPolicyConfig, getOrderById, resetHotCache, getShippingConfig, texteLivraisonGratuite, getReturnPolicyDays, getSizeGuides });
 })();
 const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
@@ -1374,15 +1443,111 @@ const _lockSince = (h) => {
 const _PINC_KEY = 'elg_privacy_incidents';
 const _pincGet = () => { try { const a = JSON.parse(localStorage.getItem(_PINC_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 const _navVerdict = (v) => v && v.ok ? null : (v && v.stale ? { ok:false, motif:'perime', detail:'Modifié ailleurs entre-temps : rien n’a été écrit. La version de l’autre poste est maintenant la référence — enregistrez de nouveau pour la remplacer.' } : { ok:false, motif:'nuage', detail:String((v && v.error) || '') });
+const _politiquesDefauts = () => {
+    let d={title:'Politique de retour et de remboursement',subtitle:'Votre satisfaction est notre priorité',content:"<p>Chez <strong>SANDRIZA</strong>, votre satisfaction est notre priorité. Si un article ne répond pas à vos attentes, nous vous offrons une politique de retour simple et transparente.</p><div class='rt-lead'>🗓 <span class='rt-badge'>{{JOURS_RETOUR}} jours</span> pour changer d'avis, à compter de la réception de votre commande</div><div class='rt-grid'><div class='rt-card'><h4>Retours effectués dans les {{JOURS_RETOUR_MI}} premiers jours</h4><p>Les articles admissibles peuvent être retournés pour :</p><ul><li>un remboursement selon le mode de paiement initial, ou</li><li>un crédit boutique correspondant à la valeur de l'article retourné, au choix du client.</li></ul></div><div class='rt-card rt-card-alt'><h4>Retours effectués du {{JOURS_RETOUR_FIN}}e au {{JOURS_RETOUR}}e jour</h4><p>Les articles admissibles peuvent être retournés contre un <strong>crédit boutique uniquement</strong>.</p></div></div><p>Passé ce délai, aucune demande de retour, d'échange ou de remboursement n'est acceptée.</p>{{POLITIQUE_REMBOURSEMENT}}<h3>Conditions d'admissibilité</h3><p>Pour être accepté, l'article doit :</p><ul><li>être neuf, non porté, non lavé et non utilisé;</li><li>être retourné avec toutes ses étiquettes d'origine;</li><li>être exempt de taches, d'odeurs, de poils d'animaux, de fumée ou de tout autre signe d'utilisation;</li><li>être accompagné de la preuve d'achat.</li></ul><p>Nous nous réservons le droit de refuser tout retour ne respectant pas ces conditions.</p><h3>Articles non retournables</h3><p>Les articles suivants ne peuvent être retournés :</p><ul><li>articles en liquidation ou en vente finale;</li><li>cartes-cadeaux;</li><li>sous-vêtements;</li><li>maillots de bain dont la protection hygiénique a été retirée;</li><li>boucles d'oreilles et autres articles vendus comme non retournables pour des raisons d'hygiène.</li></ul><div class='rt-callout rt-callout-info'><h4>📦 Articles défectueux ou erreur de commande</h4><p>Si vous recevez un article défectueux, endommagé ou différent de celui commandé, soumettez une demande de retour (voir la marche à suivre ci-dessous) dans un délai de <strong>7 jours</strong> suivant la réception, en joignant des photos du problème. Selon votre préférence et sous réserve de disponibilité, nous procédons à :</p><ul><li>un remplacement;</li><li>un remboursement complet;</li><li>ou un crédit boutique.</li></ul></div><h3>Frais de retour</h3><p>Si le retour est dû à un changement d'avis, une erreur de taille ou toute autre raison ne résultant pas d'une erreur de notre part, les frais d'expédition de retour sont à la charge du client.</p><p>Si le retour est dû à une erreur de notre part (article défectueux, mauvais article expédié ou erreur de préparation de commande), les frais d'expédition de retour sont entièrement pris en charge par <strong>SANDRIZA</strong>.</p><p>Les frais de traitement prioritaire ne sont quant à eux jamais remboursables dans le cadre d'un retour, sans exception.</p><h3>Articles achetés en promotion 2 pour 1</h3><p>Un article acheté dans le cadre d'une promotion 2 pour 1 et retourné seul est admissible à un remboursement correspondant à <strong>50 % du prix de l'article retourné</strong>. Si les deux articles concernés par le même lot 2 pour 1 sont retournés ensemble dans la même demande, le remboursement plein s'applique aux deux.</p><h3>Remboursements</h3><p>Une fois votre retour reçu et inspecté, vous serez informé de son approbation ou de son refus. Si le retour est approuvé, le remboursement — selon le mode déterminé ci-dessus (remboursement original ou crédit boutique), incluant les taxes applicables payées par le client — est traité dans un délai de <strong>5 à 7 jours ouvrables</strong> pour un remboursement au moyen de paiement original, et de <strong>1 à 2 jours ouvrables</strong> pour un crédit boutique. Le délai d'apparition des fonds sur votre relevé dépend ensuite de votre institution financière.</p><p>Le crédit boutique émis lors d'un retour est lié à votre compte, <strong>n'expire jamais</strong> et peut être utilisé sur plusieurs commandes jusqu'à épuisement du solde. Vous le retrouvez en tout temps dans votre compte, section « Crédit boutique ».</p><h3>Échanges</h3><p>Vous souhaitez une autre taille ou une autre couleur ? Initiez une demande de retour (voir la marche à suivre ci-dessous) — vous serez remboursé ou recevrez un crédit boutique selon la fenêtre applicable, pour ensuite commander la bonne taille ou couleur. Les échanges directs sont aussi possibles selon la disponibilité de l'inventaire — {{CONTACT}} pour en discuter.</p><h3>Comment effectuer un retour</h3><ol><li>Connectez-vous à votre compte (ou créez-en un avec la même adresse courriel que votre commande — votre historique d'achat s'y rattachera automatiquement) et accédez à <strong>Mes commandes</strong>.</li><li>Cliquez sur <strong>Retour</strong> pour la commande concernée, sélectionnez les articles et le motif, puis joignez une photo si applicable.</li><li>Attendez la confirmation et les instructions de retour par courriel.</li><li>Emballez soigneusement les articles avec leurs étiquettes d'origine et expédiez le colis à l'adresse fournie.</li><li>Dès réception et inspection du colis, nous procéderons au traitement de votre demande.</li></ol><p style='font-size:0.85rem;color:#776654'>Les présentes conditions de retour ne limitent en aucun cas les droits dont bénéficient les consommateurs en vertu de la Loi sur la protection du consommateur et du Code civil du Québec, notamment en ce qui concerne les garanties légales applicables aux biens vendus.</p>"};
+    try{d=Object.assign({},d,JSON.parse(localStorage.getItem('elg_page_returns')||'{}'));}catch{}
+    const shipCfg = DB.getShippingConfig();
+    let d2={title:'Expédition & Livraison',subtitle:'Ce que vous devez savoir sur la livraison de vos commandes',content:'<h3>Frais d\'expédition</h3><p>Les frais de livraison sont <strong>calculés automatiquement à la caisse</strong>, dès que votre adresse est saisie, selon le poids de vos articles et votre destination. Nous comparons les tarifs de nos transporteurs en service régulier et appliquons <strong>automatiquement le meilleur prix</strong> : vous n’avez aucun choix à faire, le montant s’affiche avant le paiement.</p>'+DB.texteLivraisonGratuite(false,true)+'<h3>Délais de livraison</h3><p>Les commandes sont généralement expédiées dans un délai de 1 à 3 jours ouvrables. En service régulier, le transport prend habituellement de 5 à 7 jours ouvrables.</p><h3>Réservation de votre panier</h3><p>Les articles ajoutés à votre panier vous sont réservés pendant 10 minutes. Passé ce délai, votre panier est conservé, mais la disponibilité de chaque article est vérifiée de nouveau au moment de passer la commande.</p><h3>Livraison internationale</h3><p>'+(shipCfg.international?'Nous livrons à l\'international. Les frais de livraison sont calculés à la caisse selon la destination; des droits ou taxes d\'importation peuvent être exigés à la livraison par le pays de destination.':'Nous livrons actuellement au Canada seulement.')+'</p>'};
+    try{d2=Object.assign({},d2,JSON.parse(localStorage.getItem('elg_page_shipping')||'{}'));}catch{}
+    let d3={title:'Conditions d\'utilisation des codes promotionnels',subtitle:'Codes promo, coupons et cartes-cadeaux : comment ça fonctionne',content:"<p>Les présentes conditions encadrent l'utilisation des codes promotionnels (codes promo, coupons), des cartes-cadeaux et du crédit boutique sur la boutique <strong>{{MARQUE}}</strong>.</p><h3>Un seul code promo par commande</h3><p>Un seul code promotionnel peut être appliqué par commande. Une carte-cadeau et/ou un crédit boutique peuvent toutefois être utilisés <strong>en parallèle</strong> d'un code promo.</p><h3>Non-cumulabilité avec les soldes et promotions</h3><p>Sauf indication contraire, un code promotionnel <strong>ne peut pas être combiné</strong> avec une promotion en cours ni avec des articles déjà en solde, en liquidation ou en vente finale. Ceci vise tous les types d'offres, y compris les rabais en pourcentage ou en dollars, les offres « 2 pour 1 » et les rabais par palier de quantité. Si votre panier contient un tel article, le code est <strong>refusé</strong> avec un message indiquant que les conditions ne sont pas respectées. Certains codes peuvent être expressément autorisés à s'appliquer malgré une promotion ou un solde.</p><h3>Cartes-cadeaux et crédit boutique</h3><p>Les <strong>cartes-cadeaux</strong> et le <strong>crédit boutique</strong> ne sont jamais soumis à cette restriction et peuvent être combinés à un code promotionnel.</p><h3>Sous-total minimum</h3><p>Certains codes exigent un <strong>sous-total minimum</strong> (avant taxes et livraison) pour être valides.</p><h3>Limites d'utilisation</h3><p>Un code peut comporter une <strong>limite d'utilisation</strong> globale et/ou être limité à <strong>une seule utilisation par client</strong>.</p><h3>Période de validité</h3><p>Chaque code peut avoir une date de début et de fin; en dehors de cette période, il est inactif.</p><p style='font-size:0.85rem;color:#776654'>{{MARQUE}} se réserve le droit de modifier ou de retirer un code en tout temps.</p>"};
+    try{d3=Object.assign({},d3,JSON.parse(localStorage.getItem('elg_page_promocodes')||'{}'));}catch{}
+    return { returns:d, shipping:d2, promocodes:d3 };
+  };
 const _vedetteColumn = (nav) => {
     const vet = nav.find(it => it.id === 'vetements' && it.mega);
     if (!vet) return null;
     return (vet.columns||[]).find(c => c.title === 'En vedette') || null;
   };
+const _resolveVars = (html) => {
+    const brand  = localStorage.getItem('elg_brand_name') || 'SANDRIZA';
+    const email  = (() => { try { return JSON.parse(localStorage.getItem('elg_cfg')||'{}').contactEmail || ''; } catch { return ''; } })();
+    const baseUrl = window.location.origin + window.location.pathname;
+    const vars = {
+      '{{BOUTIQUE}}':  `<a href="${baseUrl}#shop">boutique</a>`,
+      '{{FAQ}}':       `<a href="${baseUrl}#faq">FAQ</a>`,
+      '{{CONTACT}}':   `<a href="${baseUrl}#contact">contact</a>`,
+      '{{RETOURS}}':   `<a href="${baseUrl}#retours">retours</a>`,
+      '{{TAILLES}}':   `<a href="${baseUrl}#tailles">guide des tailles</a>`,
+      '{{MARQUE}}':    brand,
+      '{{COURRIEL}}':  email ? `<a href="mailto:${email}">${email}</a>` : '(courriel non configuré)',
+      '{{JOURS_RETOUR}}': String(DB.getReturnPolicyDays()),
+    };
+    let out = html;
+    Object.entries(vars).forEach(([k, v]) => { out = out.split(k).join(v); });
+    // Collections dynamiques {{COLLECTION:slug}}
+    out = out.replace(/\{\{COLLECTION:([^}]+)\}\}/g, (_, slug) => {
+      try {
+        const cols = JSON.parse(localStorage.getItem('elg_collections')||'[]');
+        const col  = cols.find(c => (c.slug||c.name) === slug);
+        return col ? `<a href="${baseUrl}#shop?col=${encodeURIComponent(slug)}">${col.name}</a>` : `(collection "${slug}")`;
+      } catch { return slug; }
+    });
+    /* ⚠⚠ CES JETONS VIENNENT D'UN AUTRE DÉPÔT, ET C'EST TOUT L'ENJEU. Ils étaient
+       posés par `_insertVar`, l'éditeur de politiques de l'écran WEB, parti avec
+       lui. Le producteur est maintenant la FENÊTRE NATIVE :
+       `src/fenetres/pages.js` (dépôt coquille) écrit
+       `<span class="re-var-token" data-var="…">`, et ce fichier-là porte déjà
+       l'avertissement inverse — la classe doit être `re-var-token` EXACTEMENT,
+       parce que c'est cette chaîne-ci qu'on cherche.
+       Les deux moitiés du contrat vivent donc dans deux dépôts : changer la classe
+       d'un côté ne casse RIEN de visible, les variables cessent simplement d'être
+       résolues et la politique part sur la boutique avec `{{JOURS_RETOUR}}` en
+       clair. Toucher l'un, c'est toucher l'autre. */
+    out = out.replace(/<span[^>]*class="re-var-token"[^>]*data-var="([^"]*)"[^>]*>.*?<\/span>/g, (_, varCode) => {
+      const found = vars[varCode];
+      if (found) return found;
+      const colMatch = varCode.match(/^\{\{COLLECTION:(.+)\}\}$/);
+      if (colMatch) {
+        try {
+          const cols = JSON.parse(localStorage.getItem('elg_collections')||'[]');
+          const col  = cols.find(c => (c.slug||c.name) === colMatch[1]);
+          return col ? `<a href="${baseUrl}#shop?col=${encodeURIComponent(colMatch[1])}">${col.name}</a>` : varCode;
+        } catch { return varCode; }
+      }
+      return varCode;
+    });
+    return out;
+  };
 const _getCustomPages = () => { try { const a = JSON.parse(localStorage.getItem('elg_custom_pages')||'[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 const _PROTECTED_PAGE_SLUGS = ['confidentialite', 'conditions'];
 const _cpPubliee = p => !!p && (p.publie !== false || _PROTECTED_PAGE_SLUGS.includes(p.slug));
 const _pgGet = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k)||'null'); return v==null?def:v; } catch { return def; } };
+const _pagesDonnees = () => {
+    if (!_hp('pages')) return { ok:false, motif:'droit' };
+    const faq = Object.assign({ title:'Foire aux questions', subtitle:'', items:[] }, _pgGet('elg_page_faq', {}));
+    faq.items = (faq.items||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0)).map(it=>({ id:it.id, q:it.q, a:it.a }));
+    const contact = Object.assign({ title:'Contactez-nous', subtitle:'', email:'', phone:'', address:'', hours:'', intro:'' }, _pgGet('elg_page_contact', {}));
+    const sizesPage = Object.assign({ title:'Guide des tailles', subtitle:'', intro:'' }, _pgGet('elg_page_sizes', {}));
+    const sizeGuides = DB.getSizeGuides().map(g=>({ id:g.id, name:g.name, nameEN:g.nameEN||'', conversion:g.conversion!==false, headers:(g.headers||[]).slice(), rows:(g.rows||[]).map(r=>r.slice()) }));
+    // Les systèmes de tailles proposables (shop.js, SZG_SYSTEMES) : la fenêtre n'en garde pas de copie.
+    const sizeSystems = (window.SZG_SYSTEMES||[]).map(x=>({ k:x.k, fr:x.fr, en:x.en, court:x.court }));
+    const nav = DB.getNavConfig();
+    const vedCol = _vedetteColumn(nav);
+    const footer = _pgGet('elg_builtin_pages_footer', {});
+    const inbox = _pgGet('elg_contact_submissions', []);
+    const customPages = _getCustomPages().map(p => ({ id:p.id, slug:p.slug, title:p.title, footerVisible:!!p.footerVisible, publie:_cpPubliee(p), protege:_PROTECTED_PAGE_SLUGS.includes(p.slug) }));
+    return {
+      ok:true,
+      peutModifier: _hp('pages:edit'),
+      peutAjouter: _hp('pages:add'),
+      peutSupprimer: _hp('pages:delete'),
+      faq: { title:contactPageTitleGuard(faq.title,'Foire aux questions'), subtitle:faq.subtitle||'', items:faq.items },
+      contact, sizesPage, sizeGuides, sizeSystems,
+      vedette: (vedCol?.items||[]).map(it=>({ label:it.label, href:it.href })),
+      footer: { faq: footer.faq!==false, contact: footer.contact!==false, retours: footer.retours!==false, tailles: footer.tailles!==false },
+      contactNouveaux: inbox.filter(s=>s.status==='new').length,
+      contactTotal: inbox.length,
+      customPages,
+      // ── Étape 5b ────────────────────────────────────────────────────────────
+      // Les trois politiques et la liste des variables insérables partent AVEC
+      // les données : la fenêtre n'a pas de second aller-retour à faire pour
+      // dessiner son éditeur, et les variables suivent le catalogue (les
+      // collections actives en font partie).
+      politiques: _politiquesDonnees(),
+      variables: _politiqueVariables(),
+    };
+  };
+function contactPageTitleGuard(v, def){ v=(v==null?'':String(v)).trim(); return v||def; }
 const _pgVersion = async (cle, lsCle, val) => {
     const v = await TursoDB.cfgVersion(cle, lsCle, val);
     if (v && v.ok) return null;
@@ -1413,6 +1578,39 @@ const _POLITIQUES = {
     returns:    { cle:'elg_page_returns',    def:'Retours & Échanges' },
     shipping:   { cle:'elg_page_shipping',   def:'Expédition & Livraison' },
     promocodes: { cle:'elg_page_promocodes', def:"Conditions d'utilisation des codes promotionnels" },
+  };
+const _politiquesDonnees = () => {
+    const P = _politiquesDefauts();
+    const out = {};
+    Object.keys(_POLITIQUES).forEach((k) => {
+      const s = P[k] || {};
+      out[k] = { title:String(s.title||''), subtitle:String(s.subtitle||''), content:String(s.content||'') };
+    });
+    return out;
+  };
+const _politiqueVariables = () => {
+    let cols = [];
+    try { cols = JSON.parse(localStorage.getItem('elg_collections')||'[]').filter(c=>c.active); } catch { cols = []; }
+    return [
+      { groupe:'Liens — Pages', vars:[
+        { code:'{{BOUTIQUE}}', desc:'Lien vers la boutique' },
+        { code:'{{FAQ}}', desc:'Page FAQ' },
+        { code:'{{CONTACT}}', desc:'Page Contact' },
+        { code:'{{RETOURS}}', desc:'Nos politiques (retours, expédition…)' },
+        { code:'{{TAILLES}}', desc:'Guide des tailles' },
+      ] },
+      { groupe:'Infos boutique', vars:[
+        { code:'{{MARQUE}}', desc:'Nom de la marque' },
+        { code:'{{COURRIEL}}', desc:'Courriel de contact' },
+        { code:'{{JOURS_RETOUR}}', desc:'Nombre de jours autorisés pour un retour' },
+      ] },
+    ].concat(cols.length ? [{ groupe:'Collections actives', vars:cols.map(c=>({
+      code:'{{COLLECTION:'+(c.slug||c.name)+'}}', desc:'Lien vers « '+c.name+' »' })) }] : []);
+  };
+const _politiqueApercuCoeur = (html) => {
+    if (!_hp('pages')) return { ok:false, motif:'droit' };
+    try { return { ok:true, html:_resolveVars(String(html||'')) }; }
+    catch (e) { return { ok:false, motif:'echec', detail:(e&&e.message)||String(e) }; }
   };
 const _politiqueEcrireCoeur = async (section, d) => {
     const meta = _POLITIQUES[section];
@@ -1451,6 +1649,39 @@ const _pageContactEcrireCoeur = async (d) => {
     };
     const refusC = await _pgVersion('page_contact', 'elg_page_contact', out); if (refusC) return refusC;
     return { ok:true };
+  };
+const _pageSizesEcrireCoeur = async (p) => {
+    if (!_hp('pages:edit')) return { ok:false, motif:'droit' };
+    const guides = (Array.isArray(p&&p.guides)?p.guides:[]).map((g,gi)=>({
+      id:String(g.id||('sz'+Date.now()+'_'+gi)),
+      name:String(g.name||'').trim(),
+      nameEN:String(g.nameEN||'').trim(),
+      // Conversion US / EU… de CE guide (2026-10-11) : seule la valeur « non » s'écrit.
+      ...(g.conversion===false ? { conversion:false } : {}),
+      headers:(g.headers||[]).map(h=>String(h||'').trim()),
+      rows:(g.rows||[]).map(r=>(r||[]).map(c=>String(c||'').trim())).filter(r=>r.length),
+    })).filter(g=>g.name);
+    const refusG = await _pgVersion('size_guides', 'elg_size_guides', guides); if (refusG) return refusG;
+    const page = {
+      title:String(p&&p.page&&p.page.title||'Guide des tailles').trim()||'Guide des tailles',
+      subtitle:String(p&&p.page&&p.page.subtitle||'').trim(),
+      intro:String(p&&p.page&&p.page.intro||'').trim(),
+    };
+    /* LES RÉGLAGES DU GUIDE (2026-10-11, sa demande : « pouvoir n'afficher que US ou EU ») :
+       les systèmes cochés (connus de shop.js seulement), l'unité par défaut, l'onglet « Comment
+       mesurer » et le calculateur. Une fenêtre plus ancienne qui ne les envoie pas les GARDE. */
+    const avant = _pgGet('elg_page_sizes', {}) || {};
+    const pg = (p && p.page) || {};
+    const connus = new Set((window.SZG_SYSTEMES||[]).map(x=>x.k));
+    if (Array.isArray(pg.systemes)) page.systemes = pg.systemes.map(String).filter(k=>connus.has(k));
+    else if (Array.isArray(avant.systemes)) page.systemes = avant.systemes;
+    const garde = (k, ok) => { if (k in pg) page[k] = ok(pg[k]); else if (k in avant) page[k] = avant[k]; };
+    garde('uniteDefaut', v => v === 'po' ? 'po' : 'cm');
+    garde('commentMesurer', v => v !== false);
+    garde('calculateur', v => v !== false);
+    ['titleEN','subtitleEN','introEN'].forEach(k => { if (avant[k] != null) page[k] = avant[k]; });
+    const refusS = await _pgVersion('page_sizes', 'elg_page_sizes', page); if (refusS) return refusS;
+    return { ok:true, sizeGuides:guides };
   };
 const _pageVedetteAjouterCoeur = async (it) => {
     if (!_hp('pages:edit')) return { ok:false, motif:'droit' };
@@ -1617,7 +1848,7 @@ const _retourLigne = (r) => ({
     etiquette: r.cpLabelPdf ? 'reelle' : (r.labelPdfDataUrl ? 'generee' : ''),
     fraisBoutique: r.shippingPaidBy === 'store',
   });
-return { _builtinFooterEcrireCoeur, _contactInboxViderCoeur, _contactMsgSupprimerCoeur, _customPageDonnees, _customPageEcrireCoeur, _customPageFooterCoeur, _customPageSupprimerCoeur, _getDashTilesCfg, _pageContactEcrireCoeur, _pageFaqEcrireCoeur, _pageVedetteAjouterCoeur, _pageVedetteRetirerCoeur, _politiqueEcrireCoeur, _tableauDonnees, _tableauVerrousCoeur };
+return { _builtinFooterEcrireCoeur, _contactInboxViderCoeur, _contactMsgSupprimerCoeur, _customPageDonnees, _customPageEcrireCoeur, _customPageFooterCoeur, _customPageSupprimerCoeur, _getDashTilesCfg, _pageContactEcrireCoeur, _pageFaqEcrireCoeur, _pageSizesEcrireCoeur, _pageVedetteAjouterCoeur, _pageVedetteRetirerCoeur, _pagesDonnees, _politiqueApercuCoeur, _politiqueEcrireCoeur, _tableauDonnees, _tableauVerrousCoeur };
 })();
 const Pont = (() => {
 const _session = env._session;
@@ -1941,6 +2172,12 @@ const tableauTuiles = (cfg) => {
     return { ok: true };
   };
 const _pagesLire = () => _droit('pages') || _droit('pages:edit');
+const pagesDonnees = () => {
+    if (!_session()) return _non('session');
+    if (!_pagesLire()) return _non('droit');
+    let d; try { d = Admin._pagesDonnees(); } catch (e) { return _non('echec'); }
+    return (d && d.ok) ? d : _non((d && d.motif) || 'echec');
+  };
 const _pgNon = (r) => Object.assign(_non((r && r.motif) || 'echec'), r && r.detail ? { detail: r.detail } : {});
 const _pgEcrV = async (fn, droit) => {
     if (!_session()) return _non('session');
@@ -1950,6 +2187,7 @@ const _pgEcrV = async (fn, droit) => {
   };
 const pagesFaqEcrire       = (d)     => _pgEcrV(() => Admin._pageFaqEcrireCoeur(d));
 const pagesContactEcrire   = (d)     => _pgEcrV(() => Admin._pageContactEcrireCoeur(d));
+const pagesSizesEcrire     = (p)     => _pgEcrV(() => Admin._pageSizesEcrireCoeur(p));
 const pagesVedetteAjouter  = (it)    => _pgEcrV(() => Admin._pageVedetteAjouterCoeur(it));
 const pagesVedetteRetirer  = (i)     => _pgEcrV(() => Admin._pageVedetteRetirerCoeur(i));
 const pagesFooter          = (k, v)  => _pgEcrV(() => Admin._builtinFooterEcrireCoeur(k, v));
@@ -1975,6 +2213,12 @@ const pagesPolitiqueEcrire = async (section, d) => {
     if (r && r.detail) ko.detail = r.detail;
     return ko;
   };
+const pagesPolitiqueApercu = (html) => {
+    if (!_session()) return _non('session');
+    if (!_pagesLire()) return _non('droit');
+    let r; try { r = Admin._politiqueApercuCoeur(html); } catch (e) { return _non('echec'); }
+    return (r && r.ok) ? r : _non((r && r.motif) || 'echec');
+  };
 const pagesCustomDonnees = (id) => {
     if (!_session()) return _non('session');
     if (!_pagesLire()) return _non('droit');
@@ -1990,7 +2234,7 @@ const pagesCustomEcrire = async (id, d) => {
     if (r && r.detail) ko.detail = r.detail;
     return ko;
   };
-return { pagesFaqEcrire, pagesContactEcrire, pagesVedetteAjouter, pagesVedetteRetirer, pagesFooter, pagesCustomFooter, pagesCustomSupprimer, pagesInboxSupprimer, pagesInboxVider, pagesPolitiqueEcrire, pagesCustomDonnees, pagesCustomEcrire, liensPaquets, liensListe, liensCreer, liensRevoquer, liensSupprimer, liensMotDePasse, liensJournal, liensComptes, liensCourriel, tableauLire, tableauEtiquettesVu, tableauSoldes, tableauVerrous, tableauTuiles, tableauSauvegarde };
+return { pagesDonnees, pagesFaqEcrire, pagesContactEcrire, pagesSizesEcrire, pagesVedetteAjouter, pagesVedetteRetirer, pagesFooter, pagesCustomFooter, pagesCustomSupprimer, pagesInboxSupprimer, pagesInboxVider, pagesPolitiqueEcrire, pagesPolitiqueApercu, pagesCustomDonnees, pagesCustomEcrire, liensPaquets, liensListe, liensCreer, liensRevoquer, liensSupprimer, liensMotDePasse, liensJournal, liensComptes, liensCourriel, tableauLire, tableauEtiquettesVu, tableauSoldes, tableauVerrous, tableauTuiles, tableauSauvegarde };
 })();
-return { Vehicules, Expenses, Payments, Currency, LiveChat, Compta, Backups, Admin, Pont, TursoDB, __droits: ["backups","chat","compta:edit","customers","dashboard","orders","orders:delete","orders:edit","pages","pages:delete","pages:edit","products","returns-mgmt","shipping","shipping:edit","staff","staff:edit"] };
+return { Vehicules, Expenses, Payments, Currency, LiveChat, Compta, Backups, Admin, Pont, TursoDB, __droits: ["backups","chat","compta:edit","customers","dashboard","orders","orders:delete","orders:edit","pages","pages:add","pages:delete","pages:edit","products","returns-mgmt","shipping","shipping:edit","staff","staff:edit"] };
 };
