@@ -13,6 +13,8 @@ const MODULES = [
   { src: 'images.js', global: 'Images', dest: 'images-migration.js', deps: ['DB', 'Staff', 'TursoDB'] },
   // les taxes par destination (tax.js) et la TVA de l'Union (conformite.js, préparée éteinte) : la caisse et la boutique
   { src: 'tax.js', ouverture: 'const Tax = (() => {', dest: 'taxes.js', deps: ['DB', 'localStorage'], stockage: true },
+  // le compte de paiement (comptepaiement.js) : le fil, le solde, le contrôle — aucune dépendance
+  { src: 'comptepaiement.js', ouverture: 'const ComptePaiement = (() => {', dest: 'comptepaiement.js', deps: [] },
   { src: 'conformite.js', ouverture: 'const Conformite = (() => {', dest: 'conformite.js', deps: ['DB', 'TursoDB', 'localStorage'], stockage: true },
 ];
 for (const m of MODULES) {
