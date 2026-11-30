@@ -79,6 +79,8 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     colWebp: (d) => appel(IS.COL_WEBP, d),
     tnbPreparer: (d, cote) => appel(IS.TNB_PREPARER, d, cote),
     photoPoste: (d) => appel(IS.PHOTO_POSTE, d),
+    finirFantome: (d, fond) => appel(IS.FINIR_FANTOME, d, fond),
+    vignetteFile: (d) => appel(IS.VIGNETTE_FILE, d),
     cabApercu: (base, essai) => appel(ICB.CAB_APERCU, base, essai),
     cabCalque: (cle, essai, ref, silh) => appel(ICB.CAB_CALQUE, cle, essai, ref, silh),
     cabCalibrer: (cle, photo) => appel(ICB.CAB_CALIBRER, cle, photo),

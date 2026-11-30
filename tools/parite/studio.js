@@ -8,6 +8,8 @@ const U = (n) => 'https://photos.sandriza.com/phototheque/2026/' + n + '.webp';
 const T = (op, json, status) => ({ fichier: 'turso-proxy.php', op, json, status });
 const PR = (json, status, extra) => Object.assign({ fichier: 'photoroom-proxy.php', json, status }, extra || {});
 const EMP_TISSU = require('crypto').createHash('sha256').update(Buffer.from(TISSU.slice(TISSU.indexOf(',') + 1), 'base64')).digest('hex');
+const TNBR = (action, json, status) => ({ fichier: 'tnb-proxy.php', action, json, status });
+const FAL = (modele, json, status) => ({ fichier: 'fal-proxy.php', si: { modele }, json, status });
 const R2D = (n) => ({ fichier: 'r2-upload.php', json: { ok: true, url: U('st-' + n) } });
 const R2F = (url, img) => ({ fichier: 'r2-upload.php', action: 'fetch', si: { url }, json: img ? { ok: true, dataUrl: img } : { ok: false, error: 'objet introuvable' } });
 
@@ -264,6 +266,37 @@ module.exports = [
       R2F('https://photos.sandriza.com/products/2026/k2.webp', DECALE), R2F('https://photos.sandriza.com/products/2026/k2-d.webp', 'data:image/png;base64,AAAA'),
       { fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/recadree.webp' } }, T('upsert', { ok: true })],
     observer: ['elg_products'], horloge: 1700000500000 }),
+  // ── traiter (le relais ; le vêtement sans mannequin, suivi dans la file des Générations) ──
+  S('studio:traiter', 'lecture seule : refusé', [{ image: KAKI }], { droits: ['photos'] }),
+  S('studio:traiter', 'sans photo', [{ geste: 'plat' }]),
+  S('studio:traiter', 'photo de la photothèque inconnue', [{ photoId: 'zz' }]),
+  S('studio:traiter', 'photo de la photothèque illisible au stockage', [{ photoId: 'sa3' }], { serveur: [R2F(U('p3-a'), null)] }),
+  S('studio:traiter', 'à plat : couleur reprise de l’original', [{ image: CARAMEL, geste: 'plat', preset: 'marbre', finition: { ombre: true }, options: { a: 1 }, photo: 'emp', photoCode: 'PH-1', photoNom: 'n', palier: 'pro', prixAnnonce: '0.4', apercu: 1 }],
+    { serveur: [PR({ ok: true, image: KAKI, appels: 1 })] }),
+  S('studio:traiter', 'mannequin (photothèque) : couleur laissée', [{ photoId: 'sa3', geste: 'humain', interieur: U('int'), defroisser: 1 }],
+    { serveur: [R2F(U('p3-a'), DECALE), PR({ ok: true, image: KAKI })] }),
+  S('studio:traiter', 'relais : plafond', [{ image: CARAMEL, geste: 'plat' }], { serveur: [PR({ ok: false, motif: 'plafond', error: 'Plafond', budget: { reste: 0 } }, 402)] }),
+  S('studio:traiter', 'sans mannequin : prix changé, rien ne part (retiré de la file)', [{ image: CARAMEL, prixAnnonce: 0.5 }],
+    { horloge: 1700000600000, graine: 21, serveur: [PR({ ok: true, coutMax: 0.7, appelsMax: 1 }, 200, { action: 'estimer' })], observer: ['sz_generations'] }),
+  S('studio:traiter', 'sans mannequin : refusé chez The New Black', [{ image: CARAMEL, palier: 'ultra', produit: 'p1', produitNom: 'Robe Alizé', produitSku: 'ROB-000001' }],
+    { horloge: 1700000610000, graine: 22, serveur: [PR({ ok: true, coutMax: 1.2 }, 200, { action: 'estimer' }), TNBR('lancer', { ok: false, motif: 'plafond', error: 'Plafond', budget: { reste: 0 } }, 402)], observer: ['sz_generations'] }),
+  S('studio:traiter', 'sans mannequin : prêt (couleur reprise, détouré, fini sur le fond de l’ambiance)', [{ image: KAKI, preset: 'studio', prixAnnonce: 0.5, photo: 'emp-k', photoCode: 'PH-9', photoNom: 'kaki', defroisser: 1 }],
+    { horloge: 1700000620000, graine: 23, attente: 200, observer: ['sz_generations'],
+      serveur: [PR({ ok: true, coutMax: 0.5, appelsMax: 1 }, 200, { action: 'estimer' }), PR(PRESETS, 200, { action: 'presets' }), TNBR('lancer', { ok: true, id: 'tf1', cout: 0.5 }),
+        TNBR('etat', { ok: true, image: CARAMEL, empreinte: 'f'.repeat(64), largeur: 60, hauteur: 80 }), FAL('fal-ai/birefnet', { ok: true, image: AJOURE })] }),
+  S('studio:teinte', 'après un traitement : mesurée normalement', [{ image: KAKI, reference: CARAMEL }]),
+  S('studio:traiter', 'sans mannequin, fond transparent : le détourage du rendu échoue', [{ image: KAKI, preset: 'transparent' }],
+    { horloge: 1700000630000, graine: 24, observer: ['sz_generations'],
+      serveur: [PR({ ok: true, coutMax: 0.5 }, 200, { action: 'estimer' }), TNBR('lancer', { ok: true, id: 'tf2' }), TNBR('etat', { ok: true, image: DECALE }),
+        Object.assign(FAL('fal-ai/birefnet', { ok: true, image: AJOURE }), { max: 1 }), FAL('fal-ai/birefnet', { ok: false, motif: 'plafond', error: 'Plafond' }, 402)] }),
+  S('studio:traiter', 'sans mannequin : l’original ne se détoure pas (dit), fond de The New Black gardé', [{ image: CARAMEL }],
+    { horloge: 1700000640000, graine: 25, observer: ['sz_generations'],
+      serveur: [PR({ ok: true, coutMax: 0.5 }, 200, { action: 'estimer' }), TNBR('lancer', { ok: true, id: 'tf3' }), TNBR('etat', { ok: true, image: KAKI }),
+        FAL('fal-ai/birefnet', { ok: false, motif: 'plafond', error: 'Plafond' }, 402)] }),
+  S('studio:traiter', 'sans mannequin : la génération échoue au sondage', [{ image: CARAMEL }],
+    { horloge: 1700000650000, graine: 26, observer: ['sz_generations'],
+      serveur: [PR({ ok: true, coutMax: 0.5 }, 200, { action: 'estimer' }), TNBR('lancer', { ok: true, id: 'tf4' }), TNBR('etat', { ok: false, motif: 'tnb_echec', error: 'refus' }, 200)] }),
+
   // ⚠ EN DERNIER : une photo dont la source est une donnée reste « en vol » dans la mémoire du site (photos.js _relire).
   S('studio:placer', 'photo encore en donnée : pas au stockage', [{ produit: 'p1', code: 'PH-002090', role: 'dos' }],
     { base: Object.assign({}, BASE, { elg_photo_lib: LIB.concat([{ id: 'sv9', code: 'PH-002090', src: TISSU }]) }), serveur: [T('config_list_upsert', { ok: true })], observer: ['elg_photo_lib', 'sz_studio_retours'] }),

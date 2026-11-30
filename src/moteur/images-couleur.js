@@ -4,7 +4,8 @@
    On reprend la couleur du vêtement ENVOYÉ : sur les seuls pixels du vêtement (le fond n'est jamais touché), un transfert
    de Reinhard en CIELAB — a, b entièrement (rapport d'écarts borné 0,5–2) ; L ramenée à 85 % (±30), son écart à moitié
    (0,8–1,25) : le modelé reste celui du rendu. Une source sur un DÉCOR non uni n'est jamais utilisée (on peindrait le
-   vêtement de la couleur du décor). Rien à corriger (ΔE2000 < 1, écarts semblables) → null : le rendu reste tel quel.
+   vêtement de la couleur du décor). Rien à repeindre (décor non uni, vêtement introuvable, déjà fidèle) → { motif } sans image :
+   le rendu reste tel quel, et la raison voyage (couleurfantome.js surRefus).
    Comme les autres routines du moteur : une CHAÎNE évaluée dans une page (le canevas n'existe que là), qui rend
    { image, avant, apres } ou null — et { err } si une image ne se lit pas. Les octets doivent être identiques au site. */
 const ASSORTIR_COULEUR = `(srcSource, srcRendu) => new Promise((resolve) => {
@@ -150,15 +151,15 @@ const ASSORTIR_COULEUR = `(srcSource, srcRendu) => new Promise((resolve) => {
   };
   const assortir = (source, rendu, renduMesure) => {
     const ms = masqueVetement(source);
-    if (!ms.fiable) return { change: false };
+    if (!ms.fiable) return { change: false, motif: 'source_decor_non_uni' };
     const ss = statistiques(source, ms);
-    if (!ss) return { change: false };
+    if (!ss) return { change: false, motif: 'source_sans_vetement' };
     const mesure = renduMesure || rendu, mm = mesure === rendu ? null : masqueVetement(mesure);
     const mr = masqueVetement(rendu), sr = statistiques(mesure, mm || mr);
-    if (!sr) return { change: false };
+    if (!sr) return { change: false, motif: 'rendu_sans_vetement' };
     const avant = deltaE2000(ss.moy, sr.moy);
     const rg = reglages(ss, sr);
-    if (avant < 1 && rg.k.every((x) => Math.abs(x - 1) < 0.05)) return { change: false };
+    if (avant < 1 && rg.k.every((x) => Math.abs(x - 1) < 0.05)) return { change: false, motif: 'deja_fidele' };
     const data = transferer(rendu, mr, sr, rg);
     const sa = statistiques({ data, width: rendu.width, height: rendu.height }, mr);
     return { change: true, data, avant, apres: sa ? deltaE2000(ss.moy, sa.moy) : null };
@@ -176,7 +177,7 @@ const ASSORTIR_COULEUR = `(srcSource, srcRendu) => new Promise((resolve) => {
       };
       const src = lire(is, 480), mes = lire(ir, 480), plein = lire(ir);
       const r = assortir(src.img, plein.img, mes.img);
-      if (!r.change) { resolve(null); return; }
+      if (!r.change) { resolve({ motif: r.motif || '' }); return; }
       plein.img.data.set(r.data);
       plein.g.putImageData(plein.img, 0, 0);
       const m = /^data:(image\\/(?:jpeg|png|webp))/i.exec(String(srcRendu || ''));

@@ -4,7 +4,8 @@
    explorateur, le rattachement au produit (contexte, boîte aux lettres de la fiche, article provisoire), les recettes
    de mise en scène, la logothèque et le filigrane.
    ⚠ L'ÉTAT DE LA SÉANCE (pont.js _stuCtx, _stuEcoute) vit dans ctx.etat : il dure d'une opération à l'autre, comme les
-   variables de la page. */
+   variables de la page.
+   ⚠ « Traiter » (le vêtement sans mannequin) écrit dans la file des Générations (../generations.js). */
 const { non } = require('../outils');
 const SD = require('../site-data');
 const D = require('../donnees');
@@ -200,6 +201,123 @@ async function enregistrer(ctx, saisie) {
   } catch (e) { return echec(e); }
 }
 
+/* pont.js _studioSource : une photo de la photothèque (par id) en donnée — sa meilleure image (liste : détourée, résultat,
+   source) ; une adresse relue au stockage. */
+async function studioSource(ctx, photoId) {
+  const it = PH.lireAvecMemoire(ctx).items.map(PH.ligneListe).filter((p) => p.id === String(photoId))[0];
+  if (!it) return { motif: 'photo_absente' };
+  const src = String(it.src || '');
+  if (/^data:/i.test(src)) return { image: src };
+  if (/^https?:/i.test(src)) {
+    try { return { image: await PE.relireObjet(ctx, src) }; }
+    catch (e) { return { motif: 'echec', detail: 'image illisible' }; }
+  }
+  return { motif: 'photo_absente' };
+}
+
+/* ══ LE VÊTEMENT SANS MANNEQUIN PAR THE NEW BLACK (pont.js _fantomeSuivi, _fantomeParTnb) ══
+   1. le contrôle des coûts (le prix redemandé au relais ; différent : rien ne part) ; 2. la génération au palier choisi,
+   sondée toutes les 3 s ; 3. la COULEUR reprise de l'original DÉTOURÉ (transfert en CIELAB) — la raison d'un refus est dite ;
+   4. le détourage du rendu et la finition au poste. Suivi dans la file des Générations (quatre étapes, son coût). */
+const FANT_ETAPES = ['Contrôle du prix', 'Retrait du mannequin chez The New Black', 'Couleur fidèle', 'Détourage et finition'];
+const COULEUR_REFUS = { source_decor_non_uni: 'décor de la photo d’origine trop chargé', source_sans_vetement: 'vêtement introuvable sur la photo d’origine', rendu_sans_vetement: 'vêtement introuvable sur le rendu' };
+async function fantomeSuivi(ctx, image, corps, s) {
+  const GN = require('../generations');
+  const t0 = ctx.maintenant();
+  const g = { id: GN.idNeuf(ctx, t0), genre: 'fantome',
+    produit: String((s && s.produit) || ''), produitNom: String((s && s.produitNom) || '') || 'Studio virtuel', sku: String((s && s.produitSku) || ''),
+    par: await GN.parQui(ctx),
+    etat: 'cours', phase: 'studio', debut: ctx.maintenant(), cout: 0, palier: corps.palier || 'standard', etapeCourante: 0,
+    dureeEstimee: corps.palier === 'ultra' ? 120 : (corps.palier === 'pro' ? 75 : 45),
+    etapes: FANT_ETAPES.map((l) => ({ lib: l, etat: 'att', t0: 0, t1: 0 })) };
+  GN.charger(ctx).push(g); GN.etape(ctx, g, 0, 'cours');
+  const suivi = { pas: (i, etat, extra) => { if (extra && extra.cout != null) g.cout = Number(extra.cout) || 0; GN.etape(ctx, g, i, etat); },
+    arret: () => !!g._abandon };
+  let r;
+  try { r = await fantomeParTnb(ctx, image, Object.assign({}, corps, { produit: String((s && s.produit) || '') }), suivi); }
+  catch (e) { r = { ok: false, motif: 'echec', detail: msg(e) }; }
+  if (g._abandon) return { ok: false, motif: 'interrompu' };
+  if (r && r.ok) {
+    g.etapes.forEach((e) => { if (e.etat !== 'fait') { e.etat = 'fait'; e.t0 = e.t0 || ctx.maintenant(); e.t1 = ctx.maintenant(); } });
+    try { const v = await ctx.images.vignetteFile(await chargeable(ctx, r.image)); if (v && v.image) g.vignetteLocale = v.image; } catch (e) {}
+    await GN.finir(ctx, g, 'fini', 'Vêtement sans mannequin prêt dans le Studio (' + (r.largeur ? r.largeur + ' × ' + r.hauteur + ' px' : 'image') + ')'
+      + (r.couleurCorrigee ? ' · couleur réajustée sur l’original' : (r.couleurMotif ? ' · ⚠ COULEUR NON CORRIGÉE : ' + r.couleurMotif : '')) + ' — à enregistrer ou placer depuis le Studio.');
+  } else if (r && r.motif === 'prix_change') {
+    const l = GN.charger(ctx); l.splice(l.indexOf(g), 1); GN.sauver(ctx);
+  } else {
+    await GN.finir(ctx, g, 'echec', (r && (r.detail || r.motif)) || 'échec');
+  }
+  return r;
+}
+const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+async function fantomeParTnb(ctx, image, corps, suivi) {
+  const palier = corps.palier || 'standard';
+  const est = await appel(ctx, { action: 'estimer', geste: 'fantome', nb: 1, preset: corps.preset || '', palier });
+  if (est && est.ok && corps.prixAnnonce != null && Math.abs(Number(est.coutMax) - Number(corps.prixAnnonce)) >= 0.001) {
+    return { ok: false, motif: 'prix_change', prixReel: est.coutMax, prixAnnonce: corps.prixAnnonce, appels: est.appelsMax };
+  }
+  if (suivi) { suivi.pas(0, 'fait', { cout: est && est.ok ? est.coutMax : null }); suivi.pas(1, 'cours'); }
+  const meta3 = { photo: corps.photo || '', code: corps.photoCode || '', nom: corps.photoNom || '' };
+  const GN = require('../generations');
+  let envoi;
+  try { envoi = await GN.tnbPreparer(ctx, image); } catch (e) { return { ok: false, motif: 'photo_absente', detail: 'image illisible' }; }
+  const lance = await tnbAppel(ctx, 'lancer', { image: envoi.image, ratio: envoi.ratio, palier,
+    prixAnnonce: corps.prixAnnonce != null ? Number(corps.prixAnnonce) : undefined,
+    defroisser: corps.defroisser ? true : undefined,
+    photo: meta3.photo, photoCode: meta3.code, photoNom: meta3.nom, produit: String(corps.produit || '') });
+  if (!lance.ok) return lance.motif === 'prix_change'
+    ? { ok: false, motif: 'prix_change', prixReel: lance.prixReel, prixAnnonce: lance.prixAnnonce }
+    : { ok: false, motif: lance.motif, detail: lance.detail, budget: lance.budget };
+  let rendu = null;
+  const fin = ctx.maintenant() + 270000;
+  while (ctx.maintenant() < fin) {
+    await attendre(3000);
+    if (suivi && suivi.arret()) return { ok: false, motif: 'interrompu' };
+    const e = await tnbAppel(ctx, 'etat', { id: lance.id });
+    if (!e.ok && e.motif !== 'tnb_injoignable') return { ok: false, motif: e.motif || 'tnb_echec', detail: e.detail };
+    if (e.ok && e.image) { rendu = e; break; }
+  }
+  if (!rendu) return { ok: false, motif: 'tnb_delai', detail: 'génération ' + lance.id };
+  const emp = /^[0-9a-f]{64}$/.test(String(rendu.empreinte || '')) ? String(rendu.empreinte) : '';
+  let couleurCorrigee = null, couleurMotif = '';
+  if (suivi) { suivi.pas(1, 'fait'); suivi.pas(2, 'cours'); }
+  try {
+    let srcCouleur = null;
+    for (let essai = 0; essai < 2 && !srcCouleur; essai++) {
+      try {
+        const petite = await GN.tnbPreparer(ctx, image, 1600);
+        srcCouleur = await PH.detourerIA(ctx, petite.image, meta3); couleurMotif = '';
+      } catch (e) { couleurMotif = 'détourage de l’original impossible (' + String((e && (e.motif || e.message)) || e).slice(0, 120) + ')'; }
+    }
+    const [a, b] = await Promise.all([chargeable(ctx, srcCouleur || image), chargeable(ctx, rendu.image)]);
+    const c = await ctx.images.assortirCouleur(a, b);
+    if (c && c.err != null) throw new Error(c.err);
+    if (c && c.image) { rendu.image = c.image; couleurCorrigee = { avant: c.avant, apres: c.apres }; couleurMotif = ''; }
+    else if (c && c.motif && c.motif !== 'deja_fidele') couleurMotif = couleurMotif || COULEUR_REFUS[c.motif] || c.motif;
+  } catch (e) { couleurMotif = 'erreur (' + msg(e).slice(0, 120) + ')'; }
+  if (suivi) { suivi.pas(2, 'fait'); suivi.pas(3, 'cours'); }
+  let png;
+  try { png = await PH.detourerIA(ctx, rendu.image, meta3); }
+  catch (e) {
+    if (corps.fondTransparent) return { ok: false, motif: (e && e.motif) || 'detourage', detail: 'Image générée, mais le détourage a échoué : ' + msg(e) };
+    return { ok: true, image: rendu.image, voie: 'tnb', palier, essai: false, largeur: rendu.largeur, hauteur: rendu.hauteur, empreinte: emp, couleurCorrigee, couleurMotif,
+      upNote: 'Détourage indisponible : le fond de The New Black est conservé.' };
+  }
+  // la couleur de l'ambiance (fond uni), lue une fois au relais ; sans elle, un blanc cassé
+  if (!ctx.etat.couleursAmbiances) {
+    ctx.etat.couleursAmbiances = {};
+    try { const pr = await appel(ctx, { action: 'presets' }); ((pr && pr.presets) || []).forEach((x) => { if (x.couleur) ctx.etat.couleursAmbiances[x.cle] = '#' + x.couleur; }); } catch (e) {}
+  }
+  const fond = corps.fondTransparent ? '' : (ctx.etat.couleursAmbiances[corps.preset] || '#F4F2EE');
+  try {
+    const f = leve(await ctx.images.finirFantome(await chargeable(ctx, png), fond));
+    marquerAccordee(ctx, f.image);
+    return { ok: true, image: f.image, voie: 'tnb', palier, essai: false, largeur: f.largeur, hauteur: f.hauteur, transparent: !fond, couleurCorrigee, couleurMotif, empreinte: emp,
+      upNote: (corps.finition && (corps.finition.upscale || corps.finition.fond || corps.finition.ombre || corps.finition.lumiere))
+        ? 'Vêtement sans mannequin par The New Black : fond uni de l’ambiance ; décor, ombre, lumière et agrandissement IA ne s’appliquent pas à ce traitement.' : '' };
+  } catch (e) { return { ok: true, image: png, voie: 'tnb', palier, essai: false, empreinte: emp }; }
+}
+
 module.exports = {
   'studio:presets': async (ctx) => {
     const g = await garde(ctx, 'photos'); if (g) return g;
@@ -393,6 +511,49 @@ module.exports = {
       const image = await PE.relireObjet(ctx, String(s.image || '')), logo = await PE.relireObjet(ctx, String(s.logo || ''));
       return { ok: true, image: await PH.filigraner(ctx, image, logo, s) };
     } catch (e) { return echec(e); }
+  },
+  /* TRAITER une photo : le mannequin virtuel ou le produit à plat par le relais (photoroom-proxy.php ; la couleur reprise
+     sur l'original, sauf pour le mannequin) ; le vêtement SANS MANNEQUIN par The New Black, suivi dans la file des
+     Générations (fantomeSuivi). Une photo de la photothèque se résout ICI (le pont ne porte pas ses mégaoctets). */
+  'studio:traiter': async (ctx, saisie) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('photos:edit'))) return non('droit');
+    const s = saisie || {};
+    let image = String(s.image || '');
+    if (!image && s.photoId) {
+      const r = await studioSource(ctx, s.photoId);
+      if (!r.image) return { ok: false, motif: r.motif || 'photo_absente', detail: r.detail || '' };
+      image = r.image;
+    }
+    if (!image) return non('photo_absente');
+    const corps = {
+      action: 'traiter',
+      image,
+      geste: (['humain', 'fantome', 'plat'].indexOf(String(s.geste || '')) >= 0) ? s.geste : 'fantome',
+      apercu: !!s.apercu,
+    };
+    if (s.preset === 'transparent') s.fondTransparent = true;
+    else if (s.preset) corps.preset = String(s.preset);
+    if (s.finition && typeof s.finition === 'object') corps.finition = s.finition;
+    if (s.options && typeof s.options === 'object') corps.options = s.options;
+    if (s.interieur) corps.interieur = String(s.interieur);
+    if (s.photo) corps.photo = String(s.photo);
+    if (s.photoCode) corps.photoCode = String(s.photoCode);
+    if (s.photoNom) corps.photoNom = String(s.photoNom);
+    if (s.fondTransparent) corps.fondTransparent = true;
+    if (s.defroisser) corps.defroisser = true;
+    corps.palier = ['pro', 'ultra'].indexOf(String(s.palier || '')) >= 0 ? String(s.palier) : 'standard';
+    if (s.prixAnnonce != null && isFinite(Number(s.prixAnnonce))) corps.prixAnnonce = Number(s.prixAnnonce);
+    if (corps.geste === 'fantome') return fantomeSuivi(ctx, image, corps, s);
+    const r = await appel(ctx, corps);
+    if (r && r.ok && r.image && corps.geste !== 'humain') {
+      try {
+        const [a, b] = await Promise.all([chargeable(ctx, image), chargeable(ctx, r.image)]);
+        const c = await ctx.images.couleurFidele(a, b);
+        if (c && c.image) { r.image = c.image; r.couleurCorrigee = c.gains; }
+      } catch (e) { /* l'image du relais reste */ }
+    }
+    return r;
   },
   /* La COULEUR du vêtement dans deux images et l'écart (ΔE en Lab ; écart de TEINTE en degrés, la lumière à part). La
      référence est mesurée SEULE, le résultat cherché autour d'elle. Une image déjà accordée : fidèle. */

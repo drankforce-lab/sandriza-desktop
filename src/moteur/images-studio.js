@@ -214,4 +214,85 @@ const PHOTO_POSTE = `async (donnee) => {
   } catch (e) { return { err: String((e && e.message) || e) }; }
 }`;
 
-module.exports = { COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP, TNB_PREPARER, PHOTO_POSTE };
+
+/* pont.js _fantomeParTnb (la finition, au poste, sans appel) : 1. les ÎLOTS (seul le vêtement et les pièces d'au moins 2 %
+   de sa taille restent) ; 2. le CONTOUR (opacité floutée puis raffermie en S) ; la couleur des bords reprise de
+   l'intérieur ; 3. le CADRAGE serré (marge 3 %, pleine résolution ; agrandi par paliers ×1,5 jusqu'à 2048, ×2 au plus) ;
+   4. le FOND : la couleur de l'ambiance, ou rien. Rend { image, largeur, hauteur } ou { err }. */
+const FINIR_FANTOME = `async (donnee, fond) => {
+  ${CHARGER}
+  try {
+    const im = await charger(donnee), W = im.naturalWidth, H = im.naturalHeight;
+    const a = document.createElement('canvas'); a.width = W; a.height = H;
+    const ga = a.getContext('2d'); ga.drawImage(im, 0, 0);
+    const src = ga.getImageData(0, 0, W, H), px = src.data;
+    {
+      const etq = new Int32Array(W * H), tailles = [0], pile = new Int32Array(W * H);
+      for (let i0 = 0; i0 < W * H; i0++) {
+        if (etq[i0] || px[i0 * 4 + 3] <= 128) continue;
+        const n = tailles.length; let sp = 0, t = 0; pile[sp++] = i0; etq[i0] = n;
+        while (sp) {
+          const i = pile[--sp]; t++; const x = i % W, y = (i - x) / W;
+          if (x > 0 && !etq[i - 1] && px[(i - 1) * 4 + 3] > 128) { etq[i - 1] = n; pile[sp++] = i - 1; }
+          if (x < W - 1 && !etq[i + 1] && px[(i + 1) * 4 + 3] > 128) { etq[i + 1] = n; pile[sp++] = i + 1; }
+          if (y > 0 && !etq[i - W] && px[(i - W) * 4 + 3] > 128) { etq[i - W] = n; pile[sp++] = i - W; }
+          if (y < H - 1 && !etq[i + W] && px[(i + W) * 4 + 3] > 128) { etq[i + W] = n; pile[sp++] = i + W; }
+        }
+        tailles.push(t);
+      }
+      let plus = 0; for (let n = 1; n < tailles.length; n++) if (tailles[n] > plus) plus = tailles[n];
+      if (plus > 0) for (let i = 0; i < W * H; i++) { if (etq[i] && tailles[etq[i]] < plus * 0.02) px[i * 4 + 3] = 0; }
+    }
+    const m = document.createElement('canvas'); m.width = W; m.height = H;
+    const gm = m.getContext('2d'), md = gm.createImageData(W, H);
+    for (let i = 0; i < px.length; i += 4) { md.data[i] = md.data[i + 1] = md.data[i + 2] = px[i + 3]; md.data[i + 3] = 255; }
+    gm.putImageData(md, 0, 0);
+    const b = document.createElement('canvas'); b.width = W; b.height = H;
+    const flou = 'blur(' + Math.max(2, Math.round(Math.max(W, H) / 350)) + 'px)';
+    const gb = b.getContext('2d'); gb.filter = flou; gb.drawImage(m, 0, 0);
+    const bl = gb.getImageData(0, 0, W, H).data;
+    const ci = document.createElement('canvas'); ci.width = W; ci.height = H;
+    const gci = ci.getContext('2d'), cid = gci.createImageData(W, H);
+    for (let i = 0; i < px.length; i += 4) { if (px[i + 3] >= 250) { cid.data[i] = px[i]; cid.data[i + 1] = px[i + 1]; cid.data[i + 2] = px[i + 2]; cid.data[i + 3] = 255; } }
+    gci.putImageData(cid, 0, 0);
+    const cb = document.createElement('canvas'); cb.width = W; cb.height = H;
+    const gcb = cb.getContext('2d'); gcb.filter = flou; gcb.drawImage(ci, 0, 0);
+    const col = gcb.getImageData(0, 0, W, H).data;
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4, t = Math.max(0, Math.min(1, (bl[i] / 255 - 0.3) / 0.4)), al = Math.round(255 * t * t * (3 - 2 * t));
+      if (px[i + 3] < 250 && col[i + 3] > 0) { px[i] = col[i]; px[i + 1] = col[i + 1]; px[i + 2] = col[i + 2]; }
+      px[i + 3] = al;
+      if (al > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    ga.putImageData(src, 0, 0);
+    if (x1 < 0) throw new Error('vide');
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1, marge = Math.round(Math.max(bw, bh) * 0.03);
+    const cw = bw + 2 * marge, ch = bh + 2 * marge, k = Math.min(2, Math.max(1, 2048 / Math.max(cw, ch)));
+    let srcC = a, sx = x0, sy = y0, sw = bw, sh = bh;
+    for (let f = 1; f * 1.5 < k; f *= 1.5) {
+      const t = document.createElement('canvas'); t.width = Math.round(sw * 1.5); t.height = Math.round(sh * 1.5);
+      const gt = t.getContext('2d'); gt.imageSmoothingQuality = 'high'; gt.drawImage(srcC, sx, sy, sw, sh, 0, 0, t.width, t.height);
+      srcC = t; sx = 0; sy = 0; sw = t.width; sh = t.height;
+    }
+    const OW = Math.round(cw * k), OH = Math.round(ch * k);
+    const c = document.createElement('canvas'); c.width = OW; c.height = OH;
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+    if (fond) { g.fillStyle = fond; g.fillRect(0, 0, OW, OH); }
+    g.drawImage(srcC, sx, sy, sw, sh, Math.round(marge * k), Math.round(marge * k), Math.round(bw * k), Math.round(bh * k));
+    return { image: c.toDataURL('image/png'), largeur: OW, hauteur: OH };
+  } catch (e) { return { err: String((e && e.message) || e) }; }
+}`;
+
+/* pont.js _fantomeSuivi : la vignette de la file — 96 px, JPEG 0,8, sur #f4f2ee (jamais une image entière gardée). */
+const VIGNETTE_FILE = `async (donnee) => {
+  ${CHARGER}
+  try {
+    const im = await charger(donnee), k = 96 / Math.max(im.naturalWidth, im.naturalHeight);
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const x = c.getContext('2d'); x.fillStyle = '#f4f2ee'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    return { image: c.toDataURL('image/jpeg', 0.8) };
+  } catch (e) { return { err: String((e && e.message) || e) }; }
+}`;
+
+module.exports = { COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP, TNB_PREPARER, PHOTO_POSTE, FINIR_FANTOME, VIGNETTE_FILE };
