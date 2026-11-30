@@ -176,6 +176,10 @@ async function cotéNatif(s) {
       fileArmer: () => {},
       factureCourriel: async (id) => { effets.push(['factureCourriel', id]); return true; },
       factureImprimer: (id) => { effets.push(['factureImprimer', id]); },
+      factureHtml: async (id) => evalPage('(' + require('../src/moteur/routines-page').FACTURE_HTML + ')(' + JSON.stringify(String(id || '')) + ')'),
+      factureImprimerAttendre: async (id) => { effets.push(['factureImprimer', id]); return { ok: true }; },
+      factureVoir: async () => false,
+      etatCompteImprimer: async () => ({ ok: true }),
       tauxChange: async () => evalPage('(function(){try{return (typeof Currency!=="undefined"&&Currency.getRate)?Currency.getRate():null}catch(e){return null}})()'),
       livreDocument: async (type, annee) => evalPage('(function(){if(typeof Admin==="undefined"||!Admin._livreDocumentCoeur)return null;return Admin._livreDocumentCoeur(' + JSON.stringify(String(type || '')) + ',' + JSON.stringify(annee === undefined ? null : annee) + ')})()'),
       // l'étiquette de retour « maison » : la MÊME routine (copiée d'admin.js), dans la même page que le site

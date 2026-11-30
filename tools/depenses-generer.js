@@ -12,8 +12,8 @@ const SRC = fs.readFileSync(path.join(SITE, 'assets', 'js', 'expenses.js'), 'utf
 const extraire = (nom) => require('./extraire-def')(SRC, nom, 'expenses.js');
 
 const DEFS = ['LS', 'CATS', 'CAT_MAP', '_get', 'getExpenses', 'getExpensesByYear', '_partSaisie', 'partDeductible', '_partCategorie',
-  'montantDeductible', 'taxesRecuperables', 'tpsAdmissible', 'tvqAdmissible'];
-const RENDUS = ['CATS', 'CAT_MAP', 'getExpenses', 'getExpensesByYear', 'partDeductible', 'montantDeductible', 'taxesRecuperables', 'tpsAdmissible', 'tvqAdmissible'];
+  'montantDeductible', 'taxesRecuperables', 'tpsAdmissible', 'tvqAdmissible', 'total', 'totalBrut'];
+const RENDUS = ['CATS', 'CAT_MAP', 'getExpenses', 'getExpensesByYear', 'partDeductible', 'montantDeductible', 'taxesRecuperables', 'tpsAdmissible', 'tvqAdmissible', 'total', 'totalBrut'];
 const pos = (n) => { const m = new RegExp('\\n\\s*(?:const|let) ' + n + ' +=').exec(SRC); if (!m) throw new Error('introuvable : ' + n); return m.index; };
 const corps = DEFS.slice().sort((a, b) => pos(a) - pos(b)).map(extraire).join('\n');
 const src = "'use strict';\n/* GÉNÉRÉ par tools/depenses-generer.js depuis expenses.js — NE PAS MODIFIER À LA MAIN. */\n"

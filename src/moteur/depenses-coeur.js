@@ -51,5 +51,7 @@ const montantDeductible = (e) => (parseFloat(e && e.amount) || 0) * partDeductib
 const taxesRecuperables = (e) => !(e && CAT_MAP[e.category] && CAT_MAP[e.category].taxes === false);
 const tpsAdmissible = (e) => taxesRecuperables(e) ? (parseFloat(e && e.tps) || 0) * partDeductible(e) : 0;
 const tvqAdmissible = (e) => taxesRecuperables(e) ? (parseFloat(e && e.tvq) || 0) * partDeductible(e) : 0;
-return { CATS, CAT_MAP, getExpenses, getExpensesByYear, partDeductible, montantDeductible, taxesRecuperables, tpsAdmissible, tvqAdmissible };
+const total    = (y) => getExpensesByYear(y).reduce((s, e) => s + montantDeductible(e), 0);
+const totalBrut = (y) => getExpensesByYear(y).reduce((s, e) => s + (parseFloat(e.amount) || 0), 0);
+return { CATS, CAT_MAP, getExpenses, getExpensesByYear, partDeductible, montantDeductible, taxesRecuperables, tpsAdmissible, tvqAdmissible, total, totalBrut };
 };
