@@ -73,4 +73,12 @@ function prixReduit(ctx, product) {
 // data.js getUsers (la clé du magasin)
 const clients = (mg) => { try { const l = JSON.parse(mg.get('elg_users') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
 
-module.exports = { calcTotals, getPromos, estActive, prixReduit, moteursTaxes, clients, produits: D.produits };
+// promo.js getQuantityPromo (ce qui en sert au moteur : la sorte et l'identifiant — le libellé est l'affaire de la boutique)
+function promoQuantite(ctx, product) {
+  const d = rabaisDuProduit(ctx, product).find((p) => p.discountType === 'bogo' || p.discountType === 'tiered');
+  if (!d) return null;
+  if (d.discountType === 'bogo') return { promoId: d.id, type: 'bogo' };
+  return (d.tiers || []).length ? { promoId: d.id, type: 'tiered' } : null;
+}
+
+module.exports = { calcTotals, getPromos, estActive, prixReduit, moteursTaxes, clients, produits: D.produits, promoQuantite };

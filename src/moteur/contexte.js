@@ -172,6 +172,15 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     etiquetteMaison: async (id, t) => { await enPage('if(typeof Admin!=="undefined"&&Admin.printLabel)await Admin.printLabel(' + JSON.stringify(id) + ',' + JSON.stringify(t) + ');return true'); },
     // admin.js _sendStoreCreditEmail (non exporté) : copié tel quel par tools/admin-routines-generer.js, exécuté dans la page
     courrielCredit: (credit, to, nom, ref) => { enPage('return await (' + require('./admin-routines').COURRIEL_CREDIT + ')(' + [credit, to, nom, ref].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'); },
+    // admin.js _retourCourriel : le courriel d'un retour (approuvé, reçu, finalisé, expiré…) — composé par la page (étape 5)
+    courrielRetour: async (id, statut, note, credit) => (await enPage('if(typeof Admin==="undefined"||!Admin._retourCourriel)return {envoye:false,erreur:"indisponible"};return await Admin._retourCourriel('
+      + [id, statut, note, credit].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')')) || { envoye: false, erreur: 'indisponible' },
+    courrielRetourExpire: (id) => { enPage('if(typeof Admin!=="undefined"&&Admin._retourCourriel)Admin._retourCourriel(' + JSON.stringify(id) + ',"expired_rejected");return true'); },
+    // data.js BgSync + syncAndReconcileList : la page relit SA liste privée (une fois par écran) et rend la copie fraîche
+    relireListe: async (cle) => {
+      const LS = { return_reqs: 'elg_return_requests' }[cle]; if (!LS) return null;
+      return enPage('try{if(typeof TursoDB!=="undefined"&&TursoDB.syncAndReconcileList&&BgSync.need(' + JSON.stringify(cle) + ')){await new Promise(function(f){BgSync.run(' + JSON.stringify(cle) + ',TursoDB.syncAndReconcileList(' + JSON.stringify(LS) + ',' + JSON.stringify(cle) + '),f)})}}catch(e){}return localStorage.getItem(' + JSON.stringify(LS) + ')');
+    },
     voeuFal: async () => (await enPage('var v=String(window._falVoeu||"");window._falVoeu="";return v')) || '',
     // preload ouvrirExplorateur : l'explorateur dans sa propre fenêtre
     ouvrirExplorateur: async () => (await enPage('var d=window.sandrizaDesktop;if(!d||!d.ouvrirExplorateur)return "absent";try{var r=await d.ouvrirExplorateur();return r===false?"echec":"ok"}catch(e){return "echec"}')) || 'echec',

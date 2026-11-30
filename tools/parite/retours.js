@@ -31,6 +31,36 @@ const A2 = [{ productId: 'p1', taille: 'S', couleur: 'Bleu', qty: 5 }, { product
 const RB_OK = (extra) => T('rb_ecrire', Object.assign({ ok: true, refund: { id: 'r9', refundNumber: 'RMB-09', orderId: 'o1', total: 99 }, order: { id: 'o1', refunds: ['r1', 'r9'] } }, extra || {}));
 const VERROU = T('lock_acquire', { ok: true });
 
+// lot 2a : la demande de retour
+const PRODUITS = [{ id: 'p1', name: 'Robe Alizé', category: 'robes', weight: 0.4, sizes: ['S'], colors: ['Bleu'], stock: { 'S-Bleu': 2 } },
+  { id: 'p2', name: 'Chandail', category: 'hauts', sizes: ['M'], colors: ['noir'], stock: {} }, { id: 'p3', name: 'Jupe', category: 'jupes' }];
+const PROMOS = [{ id: 'bg', type: 'discount', discountType: 'bogo', appliesTo: 'category', categories: ['robes', 'jupes'], active: true }];
+const CMD2 = COMMANDES.concat([
+  { id: 'o4', orderNumber: 'ELG-1004', status: 'delivered', deliveredAt: '2026-11-20', total: 140, subtotal: 120, shippingCost: 20, priorityShipping: true, priorityCost: 8, taxLines: QC,
+    squarePaymentId: 'sq_4', items: [I('p1', 'S', 'Bleu', 1, 60), { productId: 'p3', name: 'Jupe', quantity: 1, price: 60 }] },
+  { id: 'o5', orderNumber: 'ELG-1005', status: 'delivered', deliveredAt: '2026-10-01', total: 50, subtotal: 50, items: [] }]);
+const DEM = [
+  { id: 'd1', orderId: 'o4', orderNum: 'ELG-1004', status: 'pending', customerName: 'Marie Tremblay', customerEmail: 'marie@example.com', createdAt: '2026-11-25T10:00:00Z', reason: 'Trop grand',
+    items: [{ productId: 'p1', name: 'Robe Alizé', quantity: 1, price: 60 }], merchantFault: true, photo: 'https://photos.sandriza.com/returns/2026/d1.jpg' },
+  { id: 'd2', orderId: 'o4', orderNum: 'ELG-1004', status: 'approved', customerName: 'Julie Roy', createdAt: '2026-11-26T10:00:00Z', cpLabelPdf: 'JVBER', trackingNumber: 'CP9',
+    items: [{ productId: 'p1', name: 'Robe Alizé', quantity: 1, price: 60 }, { productId: 'p3', name: 'Jupe', quantity: 1, price: 60 }], shippingPaidBy: 'store' },
+  { id: 'd3', orderId: 'o5', status: 'in_transit', customerName: 'Paul', createdAt: '2026-10-05T10:00:00Z', items: [] },
+  { id: 'd4', orderId: 'o4', status: 'received', customerName: 'Anne', createdAt: '2026-11-21T10:00:00Z', items: [{ productId: 'p1', name: 'Robe Alizé', quantity: 1, price: 60 }, { productId: 'p2', name: 'Chandail', quantity: 2, price: 30, size: 'M', color: 'noir' }, { productId: 'p9', name: 'Disparu', quantity: 1, price: 10 }] },
+  { id: 'd5', orderId: 'o4', status: 'disputed', customerName: 'Zoé', createdAt: '2026-11-01T10:00:00Z', disputeMessage: 'Envoyé le 3', items: [] },
+  { id: 'd6', orderId: 'o5', status: 'completed', customerName: 'Léa', createdAt: '2026-09-01T10:00:00Z', processedAt: '2026-09-10T10:00:00Z', photo: 'https://photos.sandriza.com/returns/2026/d6.jpg', items: [] },
+  { id: 'd7', orderId: 'o4', status: 'refunded', customerName: 'Eve', createdAt: '2026-11-28T10:00:00Z', processedAt: '2026-11-29T10:00:00Z', items: [] },
+];
+const ARCHIVES = [{ id: 'a1', orderId: 'o5', status: 'completed', customerName: 'Vieille', archivedAt: '2026-08-01T00:00:00Z', items: [] }];
+const BASE2 = Object.assign({}, BASE, { elg_orders: CMD2, elg_products: PRODUITS, elg_promos: PROMOS, elg_return_requests: DEM, elg_return_requests_archive: ARCHIVES,
+  elg_return_address: { windowDays: '29', bonusCreditPct: 10 }, elg_carriers_cfg: { 'postes-canada': { enabled: true, apiUsername: 'u', customerNumber: '9' } } });
+const R2 = (op, nom, args, extra) => S(op, nom, args, Object.assign({ base: BASE2, effets: true, graine: 5 }, extra || {}));
+/* ⚠ PIÈGE DU BANC : la page du site lève des alertes de synchro pendant son échauffement, à l'heure RÉELLE ; une heure de
+   scénario ANTÉRIEURE bloque alors son anti-répétition (15 s) pour toute la session. Un scénario qui attend l'alerte
+   « sauvegarde échouée » se place donc APRÈS l'heure réelle. */
+const HF = Date.UTC(2027, 0, 5, 12);
+const LISTE_OK = [T('config_list_upsert', { ok: true }), T('config_list_remove', { ok: true })];
+const VR = T('lock_acquire', { ok: true });
+
 module.exports = [
   // ── l'aperçu ──
   S('remboursement:lire', 'sans droit', ['o1'], { droits: ['products'] }),
@@ -39,6 +69,10 @@ module.exports = [
   S('remboursement:lire', 'non expédiée, taxes reconstituées', ['o2'], { serveur: [PIN(false)] }),
   S('remboursement:lire', 'NIP : le serveur ne répond pas → un code est exigé', ['o2'], { serveur: [T('fee_pin_etat', { error: 'x' }, 500)] }),
   S('remboursement:lire', 'déjà entièrement remboursée', ['o3'], { serveur: [PIN(false)] }),
+  // (témoins) expédiée : la livraison n'est plus remboursable — 80 $ rendus sur 100 $ dont 20 $ de livraison, c'est complet ; cache Square périmé : frais estimés
+  S('remboursement:lire', 'expédiée : complet sans la livraison ; cache Square périmé', ['o6'], { serveur: [PIN(false)], base: Object.assign({}, BASE, {
+    elg_orders: COMMANDES.concat([{ id: 'o6', orderNumber: 'ELG-1006', status: 'shipped', total: 100, subtotal: 80, shippingCost: 20, squarePaymentId: 'sq_1', items: [] }]),
+    elg_refunds: REMB.concat([{ id: 'r6', orderId: 'o6', total: 80 }]), elg_sq_pmts_2026: { ts: Date.UTC(2026, 10, 30, 10), data: PAIEMENTS.data } }) }),
   // ── les totaux ──
   S('remboursement:totaux', 'introuvable', ['zz', {}]),
   S('remboursement:totaux', 'quantités plafonnées, rabais réparti, frais retenus, prime annoncée', ['o1', { articles: A2, livraison: true, methode: 'original', retenirFrais: true }]),
@@ -85,4 +119,47 @@ module.exports = [
   S('retour:pdf', 'aucune étiquette', ['rr3']),
   S('retour:pdf', 'introuvable', ['zz']),
   S('retour:pdf', 'droit d’écriture seul', ['rr1'], { droits: ['returns-mgmt:edit'] }),
+
+  // ══ LOT 2a — la demande de retour ══
+  R2('retour:lire', 'en attente : suggestion (2 pour 1 à moitié, livraison par notre faute, prioritaire exclu), étiquette', ['d1']),
+  R2('retour:lire', 'approuvée : les deux du lot reviennent (plein prix)', ['d2']),
+  R2('retour:lire', 'en litige', ['d5']),
+  R2('retour:lire', 'archivée : lecture seule', ['a1']),
+  R2('retour:lire', 'introuvable', ['zz']),
+  R2('retour:lire', 'sans droit', ['d1'], { droits: ['orders'] }),
+  R2('retours:liste', 'en attente (un expiré rejeté, un terminé archivé)', [{}], { serveur: LISTE_OK }),
+  R2('retours:liste', 'tous, recherche', [{ onglet: 'all', q: 'MARIE' }], { serveur: LISTE_OK }),
+  R2('retours:liste', 'terminés, une page', [{ onglet: 'completed', parPage: 1, page: 0 }], { serveur: LISTE_OK }),
+  R2('retours:liste', 'expirent bientôt', [{ onglet: 'expiring_soon' }], { serveur: LISTE_OK }),
+  R2('retours:liste', 'onglet inconnu', [{ onglet: 'zz' }], { serveur: LISTE_OK }),
+  R2('retours:liste', 'sans droit', [{}], { droits: ['returns-mgmt:edit'] }),
+  R2('retour:recu', 'reçu, courriel', ['d2'], { serveur: LISTE_OK }),
+  R2('retour:recu', 'depuis « en attente » : refusé', ['d1'], { serveur: LISTE_OK }),
+  R2('retour:recu', 'refus du serveur : copie rétablie', ['d2'], { horloge: HF, serveur: [T('config_list_upsert', { error: 'retour_statut' }, 409)] }),
+  R2('retour:recu', 'sans droit', ['d2'], { droits: ['returns-mgmt'] }),
+  R2('retour:litige', 'rouvert : traité comme reçu', ['d5', 'reopen'], { serveur: LISTE_OK }),
+  R2('retour:litige', 'rejet confirmé', ['d5', 'x'], { serveur: LISTE_OK }),
+  R2('retour:litige', 'pas en litige', ['d1', 'reopen']),
+  R2('retour:litige', 'refus du serveur', ['d5', 'reopen'], { horloge: HF + 60000, serveur: [T('config_list_upsert', { error: 'panne' }, 500)] }),
+  R2('retour:finaliser', 'raison requise pour un article non remis', ['d4', { decisions: [{ productId: 'p1', backToStock: true }, { productId: 'p2' }] }], { serveur: [VR] }),
+  R2('retour:finaliser', 'complétée : stock remis par variante, inconnus dits', ['d4', { statutFinal: 'completed', note: ' Merci ',
+    decisions: [{ productId: 'p1', backToStock: true }, { productId: 'p2', backToStock: true }, { productId: 'p9', backToStock: true }] }],
+    { serveur: [VR, T('stock_ajuster', { ok: true, stock: { 'S-Bleu': 3 } })].concat(LISTE_OK), observer: ['elg_products'] }),
+  R2('retour:finaliser', 'remboursée en crédit : taxes aux taux de la commande, courriel avec le crédit', ['d4', { statutFinal: 'refunded',
+    decisions: [{ productId: 'p1', reason: 'taché' }, { productId: 'p2', reason: 'x' }, { productId: 'p9', reason: 'x' }], remboursement: { montants: ['60', 30, 'x'], livraison: true, methode: 'credit' } }],
+    { serveur: [VR, T('rb_ecrire', { ok: true, refund: { id: 'r7', refundNumber: 'RMB-07', orderId: 'o4' }, credit: { id: 'c7', creditNumber: 'CR-0007', amount: 120 } })].concat(LISTE_OK) }),
+  R2('retour:finaliser', 'remboursement déjà fait : repris, rien de plus', ['d4', { statutFinal: 'refunded', decisions: [{ productId: 'p1', reason: 'x' }, { productId: 'p2', reason: 'x' }, { productId: 'p9', reason: 'x' }] }],
+    { base: Object.assign({}, BASE2, { elg_refunds: REMB.concat([{ id: 'r8', orderId: 'o4', returnRequestId: 'd4', type: 'original' }]) }), serveur: [VR].concat(LISTE_OK) }),
+  R2('retour:finaliser', 'montant nul', ['d4', { statutFinal: 'refunded', decisions: [{ productId: 'p1', reason: 'x' }, { productId: 'p2', reason: 'x' }, { productId: 'p9', reason: 'x' }], remboursement: { montants: [0] } }], { serveur: [VR] }),
+  R2('retour:finaliser', 'remboursé puis enregistrement refusé : dit', ['d4', { statutFinal: 'refunded', decisions: [{ productId: 'p1', reason: 'x' }, { productId: 'p2', reason: 'x' }, { productId: 'p9', reason: 'x' }], remboursement: { montants: [10], methode: 'original' } }],
+    { horloge: HF + 120000, serveur: [VR, T('rb_ecrire', { ok: true, refund: { id: 'r7', refundNumber: 'RMB-07' }, squareErreur: 'carte' }), T('config_list_upsert', { error: 'deja' }, 409)] }),
+  R2('retour:finaliser', 'déjà finalisé', ['d7', {}], { serveur: [VR] }),
+  R2('retour:finaliser', 'tenu par un collègue', ['d4', {}], { serveur: [T('lock_acquire', { ok: false, heldBy: { staffId: 's2', staffName: 'Alice' } })] }),
+  R2('retour:renvoyer', 'l’étiquette renvoyée', ['d2']),
+  R2('retour:renvoyer', 'sans étiquette', ['d1']),
+  R2('retour:supprimerApercu', 'terminée, avec photo', ['d6']),
+  R2('retour:supprimerApercu', 'en cours : refusée', ['d1']),
+  R2('retour:supprimerApercu', 'sans droit', ['d6'], { droits: ['returns-mgmt:edit'] }),
+  R2('retour:supprimerEcrire', 'supprimée, la photo ensuite', ['d6'], { serveur: [T('config_list_remove', { ok: true }), { fichier: 'r2-upload.php', json: { ok: true } }] }),
+  R2('retour:supprimerEcrire', 'refus du serveur : la photo reste', ['d6'], { serveur: [T('config_list_remove', { error: 'droit_insuffisant' }, 403)] }),
 ];
