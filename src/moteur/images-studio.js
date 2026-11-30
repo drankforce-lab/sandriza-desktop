@@ -184,4 +184,34 @@ const COL_WEBP = `(dataUrl) => new Promise((ok) => {
   } catch (e) { ok(dataUrl); }
 })`;
 
-module.exports = { COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP };
+/* pont.js _tnbPreparer : la photo envoyée à The New Black — JPEG (15 Mo au plus : qualité baissée de 0,1 tant qu'il le
+   faut), `cote` px au plus, jamais agrandie, sur fond blanc ; et le format le plus proche de ceux qu'il sait rendre. */
+const TNB_PREPARER = `async (donnee, cote) => {
+  ${CHARGER}
+  try {
+    const RATIOS = [['1:1', 1], ['9:16', 9 / 16], ['2:3', 2 / 3], ['3:4', 3 / 4], ['3:2', 3 / 2], ['4:3', 4 / 3]];
+    const im = await charger(donnee), W = im.naturalWidth, H = im.naturalHeight;
+    const k = Math.min(1, (cote || 4096) / Math.max(W, H)), w = Math.round(W * k), h = Math.round(H * k);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h);
+    let q = 0.92, out = c.toDataURL('image/jpeg', q);
+    while (out.length * 0.75 > 14 * 1024 * 1024 && q > 0.5) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+    const r = W / Math.max(1, H); let ratio = '3:4', ecart = 9;
+    RATIOS.forEach(([n, v]) => { const d = Math.abs(Math.log(r / v)); if (d < ecart) { ecart = d; ratio = n; } });
+    return { image: out, ratio };
+  } catch (e) { return { err: String((e && e.message) || e) }; }
+}`;
+
+/* pont.js _photoPourPoste : une photo de la fiche pour le recalage au poste — JPEG 0,95, 1600 px au plus, fond blanc. */
+const PHOTO_POSTE = `async (donnee) => {
+  ${CHARGER}
+  try {
+    const im = await charger(donnee), W = im.naturalWidth, H = im.naturalHeight, k = Math.min(1, 1600 / Math.max(W, H));
+    const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high';
+    g.drawImage(im, 0, 0, c.width, c.height);
+    return { image: c.toDataURL('image/jpeg', 0.95) };
+  } catch (e) { return { err: String((e && e.message) || e) }; }
+}`;
+
+module.exports = { COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP, TNB_PREPARER, PHOTO_POSTE };

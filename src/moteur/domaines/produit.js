@@ -266,17 +266,13 @@ const OPS = {
   },
 
   /* pont.js produitPhotosVerrou : le verrou des photos d'un produit (une génération 3D en cours ici ou sur un autre poste).
-     La file des générations (_genCharger, clé sz_generations) appartient au domaine des générations (étape 3) : tant qu'il
-     n'est pas porté, `ctx.generations()` la fournit si l'application la connaît, sinon la clé du magasin. */
+     La file des générations est celle du moteur (../generations.js : chargée une fois, gardée en mémoire, comme _gens). */
   'produit:photosVerrou': async (ctx, id) => {
     if (!(await ctx.session())) return non('session');
     const produit = String(id || '');
     if (!produit) return { ok: true, verrou: null };
-    let gens = [];
-    try {
-      const l = ctx.generations ? await ctx.generations() : JSON.parse(ctx.magasin.get('sz_generations') || '[]');
-      gens = (Array.isArray(l) ? l : []).filter((g) => g && (g.genre === '3d' || g.genre === 'fantome' || g.genre === 'atelier' || g.genre === 'atelier3d'));
-    } catch (e) { gens = []; }
+    // la file des générations de CE poste (le moteur la tient : ../generations.js)
+    const gens = require('../generations').charger(ctx);
     const local = gens.find((x) => x.genre === '3d' && x.produit === produit && x.etat === 'cours');
     if (local) return { ok: true, verrou: { par: local.par, etape: (local.etapeCourante + 1) + '/' + local.etapes.length + ' · ' + local.etapes[local.etapeCourante].lib, ici: true, id: local.id } };
     let r = null;

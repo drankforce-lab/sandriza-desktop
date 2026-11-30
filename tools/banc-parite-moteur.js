@@ -117,6 +117,8 @@ async function cotéNatif(s) {
       couleurFidele: async (a, b) => evalPage('(' + IS.COULEUR_FIDELE + ')(' + JSON.stringify(a) + ',' + JSON.stringify(b) + ')'),
       cadrer: async (d) => evalPage('(' + IS.CADRER + ')(' + JSON.stringify(d) + ')'),
       colWebp: async (d) => evalPage('(' + IS.COL_WEBP + ')(' + JSON.stringify(d) + ')'),
+      tnbPreparer: async (d, c) => evalPage('(' + IS.TNB_PREPARER + ')(' + JSON.stringify(d) + ',' + JSON.stringify(c) + ')'),
+      photoPoste: async (d) => evalPage('(' + IS.PHOTO_POSTE + ')(' + JSON.stringify(d) + ')'),
       cabApercu: async (b, e) => evalPage('(' + ICB.CAB_APERCU + ')(' + JSON.stringify(b) + ',' + JSON.stringify(e) + ')'),
       cabCalque: async (k, e, r, si) => evalPage('(' + ICB.CAB_CALQUE + ')(' + [k, e, r, si].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'),
       cabCalibrer: async (k, ph) => evalPage('(' + ICB.CAB_CALIBRER + ')(' + JSON.stringify(k) + ',' + JSON.stringify(ph) + ')'),
@@ -150,6 +152,9 @@ async function cotéNatif(s) {
         effets.push(['etiquettes', L, pf.printer]); if (A.erreur) return { pf, erreur: A.erreur };
         return { pf, n: A.n, avertissements: A.avertir ? [A.avertir] : [] }; },
       ouvrirFenetre: async (quoi, id) => { effets.push(['fenetre', quoi, String(id || '')]); return { ok: true }; },
+      // la coquille 3D du scénario (s.modele3d : étape → réponse) ; absente sans s.modele3d
+      modele3dPresent: async () => !!s.modele3d,
+      modele3d: async (et, jeton, a, b) => { effets.push(['3d', et]); return (s.modele3d || {})[et] || null; },
       dockOuvrir: async (vue, mode) => { effets.push(['dock', vue, mode === undefined ? null : mode]); return s.dockRefus ? 'echec' : 'ok'; },
       courrielsRetourStock: async (n, id) => { effets.push(['retourStock', id, n]); return { sent: n.length, failed: 0 }; },
       grosPlanRanger: async (d) => { effets.push(['grosPlanRanger', d.produit, d.produitNom, d.image]); return { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/gros-plan.jpg', code: 'PH-000777' }; },
@@ -311,7 +316,8 @@ async function main() {
           scanUsb: async () => { const U = ${JSON.stringify(s.usb || {})}; if (U.panne) throw new Error('usb'); return U.lecteurs || []; },
           vignetteUsb: async (c) => (${JSON.stringify((s.usb || {}).vignettes || {})})[c] || null,
           readImage: async (c) => (${JSON.stringify((s.usb || {}).fichiers || {})})[c] || '',
-          dockOuvrir: async (v, m) => { window.__effets.push(['dock', v, m === undefined ? null : m]); return ${!!s.dockRefus} ? false : true; } });
+          dockOuvrir: async (v, m) => { window.__effets.push(['dock', v, m === undefined ? null : m]); return ${!!s.dockRefus} ? false : true; },
+          modele3dTnb: ${s.modele3d ? 'async (et, j, a, b) => { window.__effets.push([\'3d\', et]); return (' + JSON.stringify(s.modele3d) + ')[et] || null; }' : 'undefined'} });
         window.__HORLOGE = ${s.horloge != null ? s.horloge : 'null'}; window.__ALEA = ${s.graine != null ? 'window.__MULBERRY(' + s.graine + ')' : 'null'};
         if (S.capture) { window.__pfDoSaveVrai = window.__pfDoSaveVrai || Admin._pfDoSave; Admin._pfDoSave = async (id, fiche, opts) => { window.__capture = JSON.parse(JSON.stringify({ id, fiche, opts })); throw new Error('capture'); }; }
         else if (window.__pfDoSaveVrai) Admin._pfDoSave = window.__pfDoSaveVrai;

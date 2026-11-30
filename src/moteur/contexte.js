@@ -77,6 +77,8 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     couleurFidele: (a, b) => appel(IS.COULEUR_FIDELE, a, b),
     cadrer: (d) => appel(IS.CADRER, d),
     colWebp: (d) => appel(IS.COL_WEBP, d),
+    tnbPreparer: (d, cote) => appel(IS.TNB_PREPARER, d, cote),
+    photoPoste: (d) => appel(IS.PHOTO_POSTE, d),
     cabApercu: (base, essai) => appel(ICB.CAB_APERCU, base, essai),
     cabCalque: (cle, essai, ref, silh) => appel(ICB.CAB_CALQUE, cle, essai, ref, silh),
     cabCalibrer: (cle, photo) => appel(ICB.CAB_CALIBRER, cle, photo),
@@ -149,6 +151,10 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     // preload dockOuvrir : la coquille ancre (ou détache) une vue ; « absent » sans la coquille (version trop ancienne).
     dockOuvrir: async (vue, mode) => (await enPage('var d=window.sandrizaDesktop;if(!d||!d.dockOuvrir)return "absent";try{var r=await d.dockOuvrir(' + JSON.stringify(String(vue || ''))
       + (mode ? ',' + JSON.stringify(String(mode)) : '') + ');return r===false?"echec":"ok"}catch(e){return "echec"}')) || 'echec',
+    // preload modele3dTnb : le travail 3D au poste, dans un fil de la coquille (télécharger, recaler, projeter… fermer).
+    modele3dPresent: async () => !!(await enPage('return !!(window.sandrizaDesktop&&window.sandrizaDesktop.modele3dTnb)')),
+    modele3d: (etape, jeton, a, b) => enPage('var d=window.sandrizaDesktop;if(!d||!d.modele3dTnb)return null;return await d.modele3dTnb('
+      + [etape, jeton, a, b].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'),
     grosPlanRanger: (d) => enPage('if(typeof Photos!=="undefined"&&Photos._photoGrosPlanRangerCoeur)return await Photos._photoGrosPlanRangerCoeur(' + JSON.stringify(d) + ');return null'),
   };
   const traduireTexte = (t) => enPage('if(typeof Lang!=="undefined"&&Lang.autoTranslate)return await Lang.autoTranslate(' + JSON.stringify(String(t || '')) + ');return ""');
