@@ -172,7 +172,7 @@ async function cotéNatif(s) {
       // les documents de la banque (PDF, CSV téléchargé, archive) : côté site, des fonctions INTERNES de bankrec.js — neutre des deux côtés
       banqueDocument: () => {},
       // l'imprimé du livre : la MÊME routine de la page que le site (Admin._livreDocumentCoeur)
-      pageLieu: async () => evalPage('({origin:location.origin,hostname:location.hostname,href:location.href,ua:navigator.userAgent,enLigne:navigator.onLine!==false})'),
+      pageLieu: async () => evalPage('({origin:location.origin,hostname:location.hostname,href:location.href,ua:navigator.userAgent,cle:!!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create),poste:String((window.sandrizaDesktop&&window.sandrizaDesktop.poste)||""),enLigne:navigator.onLine!==false})'),
       fileArmer: () => {},
       factureCourriel: async (id) => { effets.push(['factureCourriel', id]); return true; },
       factureImprimer: (id) => { effets.push(['factureImprimer', id]); },
@@ -181,7 +181,7 @@ async function cotéNatif(s) {
       factureVoir: async () => false,
       etatCompteImprimer: async () => ({ ok: true }),
       // l'avis « mot de passe modifié » : la MÊME routine (copiée d'admin.js), dans la même page que le site
-      ipPoste: async () => evalPage('(' + require('../src/moteur/admin-routines').IP_POSTE + ')()'),
+      ipPoste: async () => evalPage('(async function(){if(window.__szIpPoste)return window.__szIpPoste;var r=await (' + require('../src/moteur/admin-routines').IP_POSTE + ')();if(r&&r.ip&&r.ip!=="—")window.__szIpPoste=r;return r})()'),
       courrielBillet: async (tk) => !!(await evalPage('(' + require('../src/moteur/admin-routines').COURRIEL_BILLET + ')(' + JSON.stringify(tk === undefined ? null : tk) + ')')),
       avisMdpClient: async (u) => evalPage('(' + require('../src/moteur/admin-routines').AVIS_MDP_CLIENT + ')(' + JSON.stringify(u === undefined ? null : u) + ')'),
       // le bandeau d'annonces se dessine dans la page : neutre des deux côtés
@@ -264,6 +264,9 @@ const STUB = `(function(){
     const s = String((u && u.url) || u);
     const PF = window.__PARITE;
     if (PF && PF.fichiers && PF.fichiers[s] != null) { const d = String(PF.fichiers[s]), mm = d.match(/^data:([^;]+);base64,(.*)$/); const bin = atob(mm[2]), oct = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) oct[i] = bin.charCodeAt(i); return new Response(oct, { status: 200, headers: { 'Content-Type': mm[1] } }); }
+    // L'adresse IP du poste (staff.js, journal d'audit) : un service EXTERNE, à débit limité — au banc, une adresse
+    // de documentation fixe (203.0.113.7), des deux côtés, sans aucun appel réseau réel.
+    if (/ipapi\\.co|ipify\\.org/i.test(s)) return new Response(JSON.stringify({ ip: '203.0.113.7', country_name: 'Canada', country_code: 'CA', city: 'Montréal' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     const m = s.match(/([a-z0-9_-]+\\.php)(\\?[^#]*)?/i);
     if (!m) return vrai(u, o);
     const P = window.__PARITE;
