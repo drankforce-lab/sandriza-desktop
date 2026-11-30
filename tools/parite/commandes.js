@@ -135,7 +135,7 @@ module.exports = [
   // ── la préparation ──
   S('commande:lire', 'sans droit', ['o1'], { droits: ['orders:edit'] }),
   S('commande:lire', 'introuvable', ['zz']),
-  S('commande:lire', 'en attente (note de la cliente, suivante)', ['o1']),
+  S('commande:lire', 'en attente (note du client, suivante)', ['o1']),
   S('commande:lire', 'prioritaire, avancement gardé', ['o2']),
   S('commande:lire', 'remboursée en partie, précommande, étiquette', ['o3']),
   S('commande:lire', 'expédiée : avancement oublié', ['o4']),
@@ -220,7 +220,7 @@ module.exports = [
   S('commande:lierEcrire', 'introuvable', ['zz', 'u1']),
   S('commande:lierEcrire', 'lier une invitée (facture mise à jour)', ['o3', 'u2'], { base: BASE_LIER, serveur: OK }),
   S('commande:lierEcrire', 'détacher : retour en invité', ['o5', ''], { base: BASE_LIER, serveur: OK }),
-  S('commande:lierEcrire', 'déplacer d’une cliente à l’autre', ['o1', 'u2'], { base: BASE_LIER, serveur: OK }),
+  S('commande:lierEcrire', 'déplacer d’un client à l’autre', ['o1', 'u2'], { base: BASE_LIER, serveur: OK }),
 
   // les frais retenus
   S('commandes:fraisApercu', 'reste à rendre', ['o5']),

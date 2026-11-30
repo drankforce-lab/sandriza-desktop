@@ -43,7 +43,7 @@ module.exports = [
   { ops: 'commande:lire', nom: 'avancement au-delà du dû', fichier: D, de: 'comptes[a.cle] = Math.min(n, a.quantite);', a: 'comptes[a.cle] = n;' },
   { ops: 'commande:lire', nom: 'la suivante : la commande elle-même', fichier: D, de: 'try { const fp = await filePreparation(ctx, o.id, false);', a: "try { const fp = await filePreparation(ctx, '', false);" },
   { ops: 'commande:lire', nom: 'paiement TikTok pris pour confirmé', fichier: D, de: 'confirme: !o.attentePaiement && !!(', a: 'confirme: !!(' },
-  { ops: 'commande:lire', nom: 'note interne de la cliente oubliée', fichier: D, de: "return u ? String(u.noteInterne || '') : '';", a: "return '';" },
+  { ops: 'commande:lire', nom: 'note interne du client oubliée', fichier: D, de: "return u ? String(u.noteInterne || '') : '';", a: "return '';" },
   { ops: 'commande:lire', nom: 'étiquette Postes Canada non annulable', fichier: D, de: "['postes-canada', 'fedex'].includes(o.carrier)", a: "['fedex'].includes(o.carrier)" },
   // la file, le scan, le risque, les fenêtres
   { ops: 'commandes:fileSuivante', nom: 'prioritaires non d’abord', fichier: D, de: '.sort((a, b) => ((b.priorityShipping ? 1 : 0) - (a.priorityShipping ? 1 : 0)) || (ts(a) - ts(b)));', a: '.sort((a, b) => ts(a) - ts(b));' },
@@ -113,7 +113,7 @@ module.exports = [
   { ops: 'commandes:supprimerEcrire', nom: 'retours archivés gardés', fichier: D, de: "[['elg_return_requests', 'return_reqs'], ['elg_return_requests_archive', 'return_reqs_archive']].forEach(([lk, tk]) => {", a: "[['elg_return_requests', 'return_reqs']].forEach(([lk, tk]) => {" },
   { ops: 'commandes:supprimerEcrire', nom: 'retrait au serveur non attendu', fichier: D, de: "  catch (e) { return { ok: false, error: e.message, corbeilleId: dossier.id }; }", a: '  catch (e) {}' },
   { ops: 'commandes:supprimerEcrire', nom: 'verrou d’un collègue tu', fichier: D, de: "if (ECR.estVerrou(e)) ECR.avisVerrou(ctx, table, e); throw e; });", a: 'throw e; });' },
-  { ops: 'commandes:supprimerEcrire', nom: 'compteurs de la cliente non recalculés', fichier: D, de: '    F.clientMaj(ctx, order.userId, { orders: reste.length, totalSpent: tot });\n', a: '' },
+  { ops: 'commandes:supprimerEcrire', nom: 'compteurs du client non recalculés', fichier: D, de: '    F.clientMaj(ctx, order.userId, { orders: reste.length, totalSpent: tot });\n', a: '' },
   { ops: 'commandes:supprimerEcrire', nom: 'clé de remboursement sans le nombre déjà fait', fichier: 'src/moteur/remboursement.js', de: "const n = Array.isArray(o.refunds) ? o.refunds.length : 0;", a: 'const n = 0;' },
   { ops: 'commandes:supprimerEcrire', nom: 'miroir non suivi après rb_ecrire', fichier: 'src/moteur/remboursement.js', de: '    refleter(ctx, r.refund, r.credit, r.order);\n', a: '' },
   { ops: 'commandes:corbeille:liste', nom: 'la plus ancienne d’abord', fichier: D, de: '.sort((a, b) => new Date(b.supprimeeLe || 0) - new Date(a.supprimeeLe || 0));', a: '.sort((a, b) => new Date(a.supprimeeLe || 0) - new Date(b.supprimeeLe || 0));' },

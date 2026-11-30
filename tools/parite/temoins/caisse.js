@@ -28,7 +28,7 @@ module.exports = [
   { ops: 'caisse:chercher', nom: 'articles retirés proposés', fichier: D, de: '.filter((p) => p && p.active !== false); } catch (e) { prods = []; }\n    const vc', a: '.filter((p) => p); } catch (e) { prods = []; }\n    const vc' },
   { ops: 'caisse:chercher', nom: 'code scanné ignoré', fichier: D, de: 'if (vc) return { ok: true, sku: { produitId: vc.p.id, taille: vc.taille, couleur: vc.couleur }, articles: [] };', a: '' },
   { ops: 'caisse:chercher', nom: 'quantités absentes', fichier: D, de: 'quantite: (p.stock || {})[k] || 0 }; }),', a: 'quantite: 0 }; }),' },
-  { ops: 'caisse:client', nom: 'personnel proposé comme cliente', fichier: D, de: " && (u.role || 'customer') === 'customer');", a: ');' },
+  { ops: 'caisse:client', nom: 'personnel proposé comme client', fichier: D, de: " && (u.role || 'customer') === 'customer');", a: ');' },
   { ops: 'caisse:client', nom: 'adresse exacte sensible à la casse', fichier: D, de: "const exact = tous.find((u) => String(u.email || '').trim().toLowerCase() === q);", a: "const exact = tous.find((u) => String(u.email || '') === texte);" },
   { ops: 'caisse:client', nom: 'téléphone ignoré', fichier: D, de: '|| (chiffres.length >= 3 && String(u.phone || \'\').replace(/[^0-9]/g, \'\').indexOf(chiffres) >= 0)).slice(0, 6)', a: ').slice(0, 6)' },
   { ops: 'caisse:client', nom: 'facturation « identique » rendue', fichier: D, de: "return (b && !b.identique && b.street) ?", a: 'return (b && b.street) ?' },
