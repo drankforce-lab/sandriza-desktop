@@ -463,7 +463,9 @@ async function main() {
       if (s.charge) { const CH = ['fetch_all', 'products_fetch_full', 'admin_private_config']; ancien.journal = ancien.journal.filter((j) => CH.includes(j.corps.op)); }
       /* Les MINUTERIES de la page (app.js, auth.js : la session revalidée toutes les quelques minutes) tombent au hasard
          dans un scénario : elles ne viennent pas de l'opération, et le moteur n'en a pas (l'application garde la session). */
-      ancien.journal = (ancien.journal || []).filter((j) => !(j.corps && j.corps.op === 'session_validate'));
+      /* ⚠ SEULEMENT celles qui portent la session : la SONDE de la caisse hors ligne (admin.js _posSonde) demande aussi
+         session_validate, mais SANS session (« le serveur répond-il ? ») — elle vient de l'opération, et se compare. */
+      ancien.journal = (ancien.journal || []).filter((j) => !(j.corps && j.corps.op === 'session_validate' && j.corps.session));
       /* Les requêtes de FOND (lancées sans être attendues : la réserve de numéros) partent dans un ordre qui dépend du
          réseau, pas du code : elles sont comparées à part, en ensemble, et non à leur place dans le journal. */
       const FOND = ['prod_id_reserver'];
