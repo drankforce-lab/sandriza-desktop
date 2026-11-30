@@ -88,6 +88,14 @@ const cles = { CFG_MAP: objet(src, '_CFG_MAP'), LOGO_RENOMMES: objet(src, '_LOGO
   cles.REF_ALPHA = expression(src, '_REF_ALPHA');
   // « Rédiger avec l'IA » : les tons et les anglicismes interdits (avec leur équivalent français)
   cles.TONS_DESC = objet(ADMIN, '_TONS_DESC');
+  // fibres.js : les TABLES de l'étiquetage des textiles (fibres, pays, vinyles, entretien, presse, planche) — des données
+  {
+    const FIB = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'fibres.js'), 'utf8');
+    const t = {};
+    ['MARQUE', 'CA_VIDE', 'LISTE_FIBRES', 'SEUIL_CERTITUDE', 'PAYS', 'PAYS_DEFAUT', 'FONDS', 'COURT', 'SYMBOLES', 'MOTS', 'PROFILS',
+      'RANG_FAMILLE', 'PRESSE', 'ETIQ', 'MODES', 'LETTRE', 'FEUILLE_VINYLE', 'IMAGES_MAX', 'IMAGE_OCTETS_MAX'].forEach((n) => { t[n] = expression(FIB, n); });
+    cles.FIBRES = t;
+  }
   // admin.js : le dictionnaire des couleurs françaises (recherche d'une teinte par son nom) — une table de données
   cles.FR_COLOR_HEX = objet(ADMIN, '_FR_COLOR_HEX');
   cles.ANGLICISMES = expression(ADMIN, '_ANGLICISMES');
@@ -165,9 +173,6 @@ function sourceFonction(src, nom) {
     getReturnRequests: source(ADM, '_getReturnRequests'), getDamagedInventoryRows: source(ADM, '_getDamagedInventoryRows'),
     // pont.js : les rapports imprimables de l'Inventaire (la fonction entière, rejouée par le moteur)
     rapportRabais: source(PONT, 'stockRabaisComptoirRapport'), rapportEndommages: source(PONT, 'stockEndommagesRapport'),
-    // fibres.js (le module entier) et les opérations Fibres du pont, rejoués par le moteur (domaines/fibres.js)
-    fibresModule: fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'fibres.js'), 'utf8'),
-    fibresPont: Object.fromEntries(["_fibresGarde", "_fibresProduit", "_fibresResume", "fibresDonnees", "fibresProduits", "fibresApercu", "fibresAnalyser", "_fibresAppel", "fibresEcrire", "fibresReserver", "fibresSupprimer", "fibresImprimee", "fibresEtiquetteTemp", "fibresScanner", "fibresPlanche"].map((n) => [n, source(PONT, n)])),
     // shop.js : la teinte d'une photo (fond repéré aux coins, vêtement colorisé en TSL)
     hexToHsl: sourceFonction(SHOP, '_hexToHsl'), hslToRgb: sourceFonction(SHOP, '_hslToRgb'), colorize: sourceFonction(SHOP, '_canvasSrcColorize'),
   };
