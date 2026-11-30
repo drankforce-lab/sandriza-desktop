@@ -45,7 +45,7 @@ module.exports = [
   S('paiements:compte', 'sans droit', [2026], { droits: [] }),
   // ── charger ──
   S('paiements:charger', 'non configuré', [2026], { base: Object.assign({}, BASE, { elg_sq_token: '' }) }),
-  S('paiements:charger', 'la TRACE de la clé est refusée avant le relais (constat)', [2026]),
+  S('paiements:charger', 'la TRACE de la clé ne voyage pas : le relais lit la vraie', [2026], { serveur: [SQ({ payments: [] }), SQ({ refunds: [] })] }),
   S('paiements:charger', 'l’année, deux pages', [2026], { base: CLAIR, serveur: [SQ({ payments: [PAIEMENTS[0], { id: 'x', status: 'FAILED' }], cursor: 'c2' }),
     SQ({ refunds: REMB_SQ }), SQ({ payments: [PAIEMENTS[1]] })] }),
   S('paiements:charger', 'un mois fusionné dans l’année', [2026, '3'], { base: CLAIR, serveur: [SQ({ payments: [P('pay_9', 3000, 100, '2026-03-09T10:00:00Z')] }), SQ({ refunds: [] })] }),
@@ -56,6 +56,6 @@ module.exports = [
   S('paiements:masquer', 'production : refusé', [2026], { base: Object.assign({}, BASE, { elg_sq_mode: 'production' }) }),
   S('paiements:masquer', 'rien en cache', [2024]),
   S('paiements:masquer', 'sans payments:edit', [2026], { droits: ['payments'] }),
-  S('paiements:reafficher', 'réaffichés (sur le poste seulement — constat)', [], { base: Object.assign({}, BASE, { elg_sq_hidden_pmts: ['pay_1', 'pay_2'], elg_sq_hidden_rfnds: ['rf1'] }) }),
+  S('paiements:reafficher', 'réaffichés : la liste vide écrite et synchronisée', [], { base: Object.assign({}, BASE, { elg_sq_hidden_pmts: ['pay_1', 'pay_2'], elg_sq_hidden_rfnds: ['rf1'] }), serveur: [T('set_config', { ok: true })] }),
   S('paiements:reafficher', 'production : refusé', [], { base: Object.assign({}, BASE, { elg_sq_mode: 'production' }) }),
 ];

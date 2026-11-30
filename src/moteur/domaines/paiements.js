@@ -44,8 +44,10 @@ const anCourant = (ctx) => new Date(ctx.maintenant()).getFullYear();
 // ── Square, par le relais (square-proxy.php reprend la clé au serveur) ──
 async function apiSquare(ctx, endpoint) {
   const c = cfg(ctx.magasin);
-  const entetes = { 'X-Square-Token': 'Bearer ' + c.token, 'X-Elg-Session': (await ctx.jeton()) || '', 'X-Square-Mode': c.mode, 'Square-Version': '2024-06-04', Accept: 'application/json' };
-  if (/[^ -~]/.test(c.token || '') || /[^ -~]/.test(String(c.mode || ''))) {
+  // la TRACE de la clé (« ●●●●1234 ») ne voyage pas : le relais lit la vraie au serveur (corrigé au site le 2026-11-30)
+  const jeton = String(c.token || '').indexOf('●●●●') === 0 ? '' : c.token;
+  const entetes = { 'X-Square-Token': jeton ? 'Bearer ' + jeton : '', 'X-Elg-Session': (await ctx.jeton()) || '', 'X-Square-Mode': c.mode, 'Square-Version': '2024-06-04', Accept: 'application/json' };
+  if (/[^ -~]/.test(jeton || '') || /[^ -~]/.test(String(c.mode || ''))) {
     throw new Error('La clé Square enregistrée contient un caractère invalide (« ' + ((String(c.token).match(/[^ -~]/) || [''])[0]) + ' »). Recollez-la dans Configuration › Paiement.');
   }
   Object.keys(entetes).forEach((k) => { entetes[k] = String(entetes[k]).replace(/[^ -~]/g, ''); });
@@ -239,8 +241,8 @@ module.exports = {
     if (!bacASable(mg)) return { ok: false, motif: 'production' };
     if (!(await ctx.droit('payments:edit'))) return { ok: false, motif: 'droit' };
     const total = ensemble(mg, 'elg_sq_hidden_pmts').size + ensemble(mg, 'elg_sq_hidden_rfnds').size;
-    // ⚠ comme le site : retirées du POSTE seulement (removeItem n'est pas synchronisé) — constat ouvert
-    mg.del('elg_sq_hidden_pmts'); mg.del('elg_sq_hidden_rfnds');
+    // une liste VIDE écrite (synchronisée) — pas retirée du seul poste (corrigé au site le 2026-11-30)
+    ECR.ecrireCle(ctx, 'elg_sq_hidden_pmts', '[]'); ECR.ecrireCle(ctx, 'elg_sq_hidden_rfnds', '[]');
     return { ok: true, nb: total };
   },
 };
