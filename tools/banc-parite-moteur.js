@@ -182,6 +182,8 @@ async function cotéNatif(s) {
       etatCompteImprimer: async () => ({ ok: true }),
       // l'avis « mot de passe modifié » : la MÊME routine (copiée d'admin.js), dans la même page que le site
       avisMdpClient: async (u) => evalPage('(' + require('../src/moteur/admin-routines').AVIS_MDP_CLIENT + ')(' + JSON.stringify(u === undefined ? null : u) + ')'),
+      // le bandeau d'annonces se dessine dans la page : neutre des deux côtés
+      bandeauRafraichir: () => {},
       tauxChange: async () => evalPage('(function(){try{return (typeof Currency!=="undefined"&&Currency.getRate)?Currency.getRate():null}catch(e){return null}})()'),
       livreDocument: async (type, annee) => evalPage('(function(){if(typeof Admin==="undefined"||!Admin._livreDocumentCoeur)return null;return Admin._livreDocumentCoeur(' + JSON.stringify(String(type || '')) + ',' + JSON.stringify(annee === undefined ? null : annee) + ')})()'),
       // l'étiquette de retour « maison » : la MÊME routine (copiée d'admin.js), dans la même page que le site

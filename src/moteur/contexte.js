@@ -198,6 +198,10 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     etatCompteImprimer: async (id) => (await enPage('try{await Billing.printStatement(' + JSON.stringify(id) + ');return {ok:true}}catch(e){return {ok:false,motif:"impression",detail:String((e&&e.message)||e)}}')) || { ok: false, motif: 'impression' },
     // admin.js _sendCustPwChangedNotice (non exporté) : copié tel quel par tools/admin-routines-generer.js, exécuté dans la page
     avisMdpClient: (u) => enPage('return await (' + require('./admin-routines').AVIS_MDP_CLIENT + ')(' + JSON.stringify(u === undefined ? null : u) + ')'),
+    // promo.js initBar : le bandeau d'annonces se redessine dans la page après un geste sur les promotions
+    // social.js triggerPattern : la publication automatique (« nouvelle promo »…) composée et mise en file par la page
+    social: (type, c) => { enPage('if(typeof Social!=="undefined"&&Social.triggerPattern)Social.triggerPattern(' + JSON.stringify(type) + ',' + JSON.stringify(c === undefined ? null : c) + ');return true'); },
+    bandeauRafraichir: () => { enPage('if(typeof Promo!=="undefined"&&Promo.initBar)Promo.initBar();return true'); },
     tauxChange: async () => enPage('try{return (typeof Currency!=="undefined"&&Currency.getRate)?Currency.getRate():null}catch(e){return null}'),
     livreDocument: async (type, annee) => enPage('if(typeof Admin==="undefined"||!Admin._livreDocumentCoeur)return null;return Admin._livreDocumentCoeur(' + JSON.stringify(String(type || '')) + ',' + JSON.stringify(annee === undefined ? null : annee) + ')'),
     courrielRetourExpire: (id) => { enPage('if(typeof Admin!=="undefined"&&Admin._retourCourriel)Admin._retourCourriel(' + JSON.stringify(id) + ',"expired_rejected");return true'); },
