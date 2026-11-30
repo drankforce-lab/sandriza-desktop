@@ -9,6 +9,7 @@ const vue = async (ctx) => (await ctx.droit('photos')) || (await ctx.droit('prod
 
 const D = require('../donnees');
 const ECR = require('../ecritures');
+const PE = require('../produits-ecriture');
 const CLES = require('../cles.json');
 // pont.js : session, droit « photos » ; les cœurs vérifient « photos:edit » eux-mêmes.
 const garde = async (ctx) => {
@@ -228,5 +229,72 @@ module.exports = {
     let retirees = 0, echecs = 0;
     for (const id of ids) { const r = await PH.retirer(ctx, id); if (r.ok) retirees++; else echecs++; }
     return { ok: true, retirees, echecs, gardees };
+  },
+
+  /* photos.js _photoAttacherCoeur : l'image finale (fond posé, sinon détourée, sinon l'originale), normalisée, déposée
+     dans « products » (un objet DISTINCT de la photothèque), puis écrite dans la fiche à la version du serveur : image
+     principale si la fiche n'en a pas, sinon une de plus dans la galerie. L'adresse posée est retenue (produitUrl). */
+  'photos:attacher': async (ctx, id, produitId) => {
+    const g = await garde(ctx); if (g) return g;
+    if (!(await ctx.droit('products:edit')) && !(await ctx.droit('inventory:edit'))) return non('droit_produit');
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const it = PH.lire(ctx.magasin).items.find((x) => x.id === String(id || ''));
+    if (!it) return { ok: false, motif: 'introuvable' };
+    try {
+      let data = await PH.donneeLocale(ctx, it.result || it.transparent || it.src);
+      try { data = await ctx.images.normaliser(data); } catch (e) { /* telle quelle */ }
+      it.sizeBytes = PH.octets(data) || it.sizeBytes;
+      const url = await PE.deposerSiDonnee(ctx, data, 'products');
+      const p = D.produit(ctx.magasin, String(produitId || ''));
+      if (!p) return { ok: false, motif: 'produit_introuvable' };
+      const ec = await PH.ecrireImagesProduit(ctx, p.id, (v) => ((!v.image) ? { image: url } : { additionalImages: [].concat(v.additionalImages || [], [url]) }));
+      if (!ec.ok) return { ok: false, motif: ec.motif, detail: ec.detail || '' };
+      it.linkedId = p.id; it.linkedName = p.name || p.id; it.linkedSku = p.sku || ''; it.status = 'liée';
+      it.produitUrl = url; it.produitRev = it.rev || 0; it.produitLe = ctx.maintenant();
+      await PH.persister(ctx, it);
+      return { ok: true, code: it.code, produit: p.name || p.id, sku: p.sku || '', photo: PH.ligne(it, PH.indexFiches(D.produits(ctx.magasin))) };
+    } catch (e) { return { ok: false, motif: 'attache', detail: String((e && e.message) || e) }; }
+  },
+
+  /* photos.js _photoFondCoeur : un fond sur une photo DÉTOURÉE — une scène, aucun (« __transp » : la détourée), ou une
+     image donnée (« __custom », repli #EEE) ; le résultat est déposé puis rangé. */
+  'photos:fond': async (ctx, id, cle, image) => {
+    const g = await garde(ctx); if (g) return g;
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const it = PH.lire(ctx.magasin).items.find((x) => x.id === String(id || ''));
+    if (!it) return { ok: false, motif: 'introuvable' };
+    if (!it.transparent) return { ok: false, motif: 'non_isolee' };
+    const k = String(cle || '__transp');
+    try {
+      if (k === '__custom') {
+        const fond = String(image || '');
+        if (fond.indexOf('data:image/') !== 0) return { ok: false, motif: 'image_absente' };
+        it.result = await PH.appliquerFond(ctx, await PH.donneeLocale(ctx, it.transparent), { url: fond, fallback: '#EEE' });
+        it.bgKey = '__custom';
+      } else {
+        it.bgKey = k;
+        if (k !== '__transp' && CLES.BG_SCENES[k]) it.result = await PH.appliquerFond(ctx, await PH.donneeLocale(ctx, it.transparent), CLES.BG_SCENES[k]);
+        else it.result = it.transparent;
+      }
+      PH.poserPoids(it);
+    } catch (e) { return { ok: false, motif: 'fond', detail: String((e && e.message) || e) }; }
+    await PH.monter(ctx, it, 'result');
+    await PH.persister(ctx, it);
+    return { ok: true, photo: PH.ligne(it, PH.indexFiches(D.produits(ctx.magasin))) };
+  },
+
+  /* photos.js _photoEnregistrerCoeur : l'image finale enregistrée sur le poste (dossier des exports, code d'export
+     exigé par l'application) sous « CODE.png ». */
+  'photos:enregistrer': async (ctx, id) => {
+    const g = await garde(ctx); if (g) return g;
+    const it = PH.lire(ctx.magasin).items.find((x) => x.id === String(id || ''));
+    if (!it) return { ok: false, motif: 'introuvable' };
+    if (!ctx.effets || !ctx.effets.enregistrerExport) return { ok: false, motif: 'export_hors_app' };
+    try {
+      const data = await PH.donneeLocale(ctx, it.result || it.transparent || it.src);
+      const r = await ctx.effets.enregistrerExport(it.code + '.png', data);
+      if (!r || !r.ok) return { ok: false, motif: 'export', detail: (r && r.error) || '' };
+      return { ok: true, code: it.code, fichier: (r && r.path) || (it.code + '.png') };
+    } catch (e) { return { ok: false, motif: 'export', detail: String((e && e.message) || e) }; }
   },
 };

@@ -97,6 +97,9 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
   const effetsPage = {
     attacherOrigines: (id, liste) => enPage('if(typeof Photos!=="undefined"&&Photos._attacherOriginesCoeur)return await Photos._attacherOriginesCoeur(' + JSON.stringify(id) + ',' + JSON.stringify(liste) + ');return null'),
     // data.js productsEnsureFull : les champs privés des produits, UNE fois par vie de la page (elle s'en souvient).
+    // preload saveExport → export:save (dossier des exports, code d'export) : la fenêtre du site en est le parent.
+    enregistrerExport: async (nom, donnee) => (await enPage('if(window.sandrizaDesktop&&window.sandrizaDesktop.saveExport)return await window.sandrizaDesktop.saveExport('
+      + JSON.stringify(nom) + ',' + JSON.stringify(donnee) + ');return {ok:false,error:"indisponible"}')) || { ok: false, error: 'echec' },
     produitsComplets: async () => { await enPage('if(typeof TursoDB!=="undefined"&&TursoDB.productsEnsureFull)await TursoDB.productsEnsureFull();return true'); },
     photosLiees: async (p) => (await enPage('if(typeof Photos!=="undefined"&&Photos.lieesAuProduit)return Photos.lieesAuProduit(' + JSON.stringify(p) + ');return []')) || [],
     importFinaliser: async (importId, prodId, avant) => (await enPage('if(typeof SzPont!=="undefined"&&SzPont.interne&&SzPont.interne.importFinaliser)return await SzPont.interne.importFinaliser('

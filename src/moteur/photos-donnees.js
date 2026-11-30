@@ -103,6 +103,14 @@ function filtrer(items, q, tri) {
   else arr.reverse();
   return arr;
 }
+/* ImageTools.applyBg : la routine du moteur rend { image } ou { err } — une erreur LÈVE, comme celle du site. */
+async function appliquerFond(ctx, donnee, fond) {
+  const rr = await ctx.images.poserFond(donnee, fond);
+  if (!rr || rr.err != null) throw new Error((rr && rr.err) || 'Fond invalide');
+  return rr.image;
+}
+// photos.js _cabImg : l'image courante d'une photo, si c'est une adresse https.
+const cabImg = (x) => { const v = (x && (x.humain || x.fantome || x.result || x.transparent || x.src)) || ''; return /^https:\/\//.test(v) ? String(v) : ''; };
 /* photos.js _persister : la photo rangée — au magasin, puis au serveur entrée par entrée (config_list_upsert photo_lib) ;
    le serveur peut rendre un AUTRE code PH- (deux postes qui importent en même temps) : on le reprend. Un échec se dit. */
 async function persister(ctx, it) {
@@ -113,10 +121,19 @@ async function persister(ctx, it) {
     if (i >= 0) l[i] = it; else l.push(it);
     ctx.magasin.set(CLE, JSON.stringify(l));
   };
+  // LA FILIATION POUR LA CABINE (photos.js _cabVu / _cabFiliation) : l'image courante AVANT ce rangement — celle que la
+  // base tient (le magasin) — et celle d'APRÈS ; si elles diffèrent, on déclare au serveur « celle-ci descend de celle-là ».
+  const avantImg = cabImg(lire(ctx.magasin).items.find((x) => x && x.id === it.id));
   ecrire();
   let rep = null;
   try { rep = (await ECR.fiable(ctx, 'config_list_upsert', { key: 'photo_lib', item: it, position: 'append' }, 'liste : photo_lib')) || {}; } catch (e) { rep = null; }
   if (rep && rep.code && rep.code !== it.code) { it.code = rep.code; ecrire(); }
+  if (rep && it && it.id) {
+    const apres = cabImg(it);
+    if (apres && avantImg && avantImg !== apres) {
+      try { await ctx.post('tnb-proxy.php?action=cabineFiliation', { action: 'cabineFiliation', parent: avantImg, image: apres }); } catch (e) { /* au mieux */ }
+    }
+  }
   if (!rep && ctx.avis) ctx.avis('⚠ ' + (it.code || 'Photo') + ' : enregistrement dans le nuage échoué.', 'error', 7000);
   return !!rep;
 }
@@ -166,5 +183,48 @@ async function genVerrous(ctx, produits) {
   try { return await ctx.turso('gen_verrou_liste', { produits }); } catch (e) { return { ok: false }; }
 }
 
-module.exports = { CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
+/* photos.js _bytes : le poids d'une image en donnée (base64), 0 sinon. */
+const octets = (d) => { const m = /;base64,(.*)$/.exec(d || ''); if (!m) return 0; const b = m[1]; return Math.floor(b.length * 3 / 4) - (b.slice(-2) === '==' ? 2 : b.slice(-1) === '=' ? 1 : 0); };
+/* photos.js _setSize : le poids de l'image courante, s'il se mesure. */
+const poserPoids = (it) => { const n = octets(it.result || it.transparent || it.src); if (n) it.sizeBytes = n; };
+/* photos.js _monter : une image encore en donnée est déposée (phototheque) ; un échec la garde et le DIT. */
+async function monter(ctx, it, champ) {
+  const v = it[champ];
+  if (!v || String(v).indexOf('data:') !== 0) return true;
+  const PEx = require('./produits-ecriture');
+  try { it[champ] = await PEx.deposerSiDonnee(ctx, v, 'phototheque'); return true; }
+  catch (e) {
+    it.status = 'non rangée';
+    if (ctx.avis) ctx.avis('Dépôt de ' + it.code + ' impossible : ' + ((e && e.message) || e), 'error', 7000);
+    return false;
+  }
+}
+/* photos.js _ecrireImagesProduit : les images d'une fiche écrites À LA VERSION DU SERVEUR — `construire(vue)` rend le
+   patch ; un conflit rend la valeur tenue par le serveur, on reconstruit (3 essais). */
+async function ecrireImagesProduit(ctx, pid, construire) {
+  const D = require('./donnees');
+  const PEx = require('./produits-ecriture');
+  const p0 = D.produit(ctx.magasin, String(pid));
+  if (!p0) return { ok: false, motif: 'produit_introuvable' };
+  let vue = Object.assign({}, p0);
+  for (let essai = 0; essai < 3; essai++) {
+    const patch = construire(vue);
+    if (!patch || !Object.keys(patch).length) return essai ? { ok: false, motif: 'conflit', detail: 'la fiche a été modifiée ailleurs entre-temps' } : { ok: true, patch: null };
+    const attendu = {};
+    Object.keys(patch).forEach((k) => { attendu[k] = vue[k] === undefined ? null : vue[k]; });
+    const r = await PEx.upsertPatch(ctx, 'products', p0.id, patch, attendu);
+    if (r && r.absent) { PEx.produitMaj(ctx, p0.id, patch); return { ok: true, patch }; }
+    if (r && r.ok) { PEx.produitLocal(ctx, p0.id, patch); return { ok: true, patch }; }
+    if (r && r.conflit) {
+      const actuel = (r.actuel && typeof r.actuel === 'object') ? r.actuel : {};
+      vue = Object.assign({}, vue, actuel);
+      if (Object.keys(actuel).length) { try { PEx.produitLocal(ctx, p0.id, actuel); } catch (e) {} }
+      continue;
+    }
+    return { ok: false, motif: 'nuage', detail: (r && r.erreur) || 'écriture refusée' };
+  }
+  return { ok: false, motif: 'conflit', detail: 'la fiche a été modifiée ailleurs entre-temps' };
+}
+
+module.exports = { appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
   lier, effacerObjets, oter, retirer, genVerrous };

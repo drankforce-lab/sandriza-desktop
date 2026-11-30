@@ -39,7 +39,9 @@ const choisis = process.argv.slice(2);
 const SCEN = [];
 for (const f of fs.readdirSync(DOS).filter((x) => x.endsWith('.js')).sort()) {
   if (choisis.length && !choisis.includes(f.replace(/\.js$/, ''))) continue;
-  for (const s of require(path.join(DOS, f))) SCEN.push(Object.assign({ domaine: f.replace(/\.js$/, '') }, s));
+  // PARITE_OPS=photos:supprimer,photos:vider : seulement ces opérations (les témoins n'éprouvent que celle qu'ils faussent).
+  const seules = String(process.env.PARITE_OPS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  for (const s of require(path.join(DOS, f))) if (!seules.length || seules.includes(s.op)) SCEN.push(Object.assign({ domaine: f.replace(/\.js$/, '') }, s));
 }
 const couvertes = new Set(SCEN.map((s) => s.op));
 // Les clés du magasin observées après une opération : celles de la base du scénario, plus celles qu'il désigne.
@@ -104,6 +106,7 @@ async function cotéNatif(s) {
       traduire: (id, nom, desc) => { effets.push(['traduire', nom]); if (desc) effets.push(['traduire', desc]); },
       attacherOrigines: (id, liste) => { effets.push(['origines', id, liste]); },
       // data.js productsEnsureFull : une fois par vie de la page (ici : par fichier de scénarios, comme etat).
+      enregistrerExport: async (nom, d) => { effets.push(['export', nom, String(d).slice(0, 60)]); return s.exportRefus ? { ok: false, error: 'code_requis' } : { ok: true, path: 'C:/Exports/' + nom }; },
       produitsComplets: async () => { if (ctx.etat.__produitsTentes) return; ctx.etat.__produitsTentes = true;
         try { ctx.magasin.appliquerProduitsComplets(await srv.turso('products_fetch_full', {})); } catch (e) {} },
       photosLiees: (p) => (p && p.id === 'z1') ? [{ id: 'ph1', empreinte: 'e1' }, { id: 'ph2', empreinte: 'e2' }] : [],
@@ -249,7 +252,6 @@ async function main() {
         window.__capture = null;
         window._invVoeu = ${JSON.stringify(String(s.voeu || ''))};
         window.__effets = [];
-        window.sandrizaDesktop = Object.assign(window.sandrizaDesktop || {}, { isDesktop: true });
         if (${!!s.effets}) {
           window.__vrais = window.__vrais || { toast: Toast.show, trad: Lang.autoTranslate, soc: (typeof Social !== 'undefined' && Social.triggerPattern), orig: (typeof Photos !== 'undefined' && Photos._attacherOriginesCoeur), liees: (typeof Photos !== 'undefined' && Photos.lieesAuProduit), rap: (typeof Photos !== 'undefined' && Photos._retirerApresProduitCoeur), gp: (typeof Photos !== 'undefined' && Photos._photoGrosPlanRangerCoeur), rs: (typeof Admin !== 'undefined' && Admin._sendBackInStockEmails), imp: (typeof Admin !== 'undefined' && Admin._printOrderDoc) };
           Toast.show = (m, g, d) => { window.__effets.push(['avis', m, g, d]); };
@@ -266,6 +268,8 @@ async function main() {
           if (typeof Social !== 'undefined') Social.triggerPattern = (type, c) => { window.__effets.push(['social', type, c.product && c.product.id, c.imageUrl]); };
           if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = async (id, l) => { window.__effets.push(['origines', id, l]); }; Photos.lieesAuProduit = (p) => (p && p.id === 'z1') ? [{ id: 'ph1', empreinte: 'e1' }, { id: 'ph2', empreinte: 'e2' }] : []; Photos._retirerApresProduitCoeur = async (id) => { window.__effets.push(['photoRetiree', id]); return id === 'ph1'; }; Photos._photoGrosPlanRangerCoeur = async (d) => { window.__effets.push(['grosPlanRanger', d.produit, d.produitNom, d.image]); return { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/gros-plan.jpg', code: 'PH-000777' }; }; }
         } else if (window.__vrais) { try { delete window.sandrizaDesktop; } catch (e) {} if (window.__vraiSetPref) Staff.setPref = window.__vraiSetPref; if (window.__vraiAddLog) Staff.addLog = window.__vraiAddLog; if (window.__vraiAgent && typeof PrintAgent !== 'undefined') { PrintAgent.preflight = window.__vraiAgent.pf; PrintAgent.printLabels = window.__vraiAgent.pl; } Toast.show = window.__vrais.toast; Lang.autoTranslate = window.__vrais.trad; if (typeof Social !== 'undefined') Social.triggerPattern = window.__vrais.soc; if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = window.__vrais.orig; Photos.lieesAuProduit = window.__vrais.liees; Photos._retirerApresProduitCoeur = window.__vrais.rap; Photos._photoGrosPlanRangerCoeur = window.__vrais.gp; } if (typeof Admin !== 'undefined' && window.__vrais.rs) Admin._sendBackInStockEmails = window.__vrais.rs; if (typeof Admin !== 'undefined' && window.__vrais.imp) Admin._printOrderDoc = window.__vrais.imp; }
+        // l'application de bureau (isDesktop, saveExport) — APRÈS le bloc des effets, qui redéfinit ou retire l'objet
+        window.sandrizaDesktop = Object.assign(window.sandrizaDesktop || {}, { isDesktop: true, saveExport: async (nom, d) => { window.__effets.push(['export', nom, String(d).slice(0, 60)]); return ${!!s.exportRefus} ? { ok: false, error: 'code_requis' } : { ok: true, path: 'C:/Exports/' + nom }; } });
         window.__HORLOGE = ${s.horloge != null ? s.horloge : 'null'}; window.__ALEA = ${s.graine != null ? 'window.__MULBERRY(' + s.graine + ')' : 'null'};
         if (S.capture) { window.__pfDoSaveVrai = window.__pfDoSaveVrai || Admin._pfDoSave; Admin._pfDoSave = async (id, fiche, opts) => { window.__capture = JSON.parse(JSON.stringify({ id, fiche, opts })); throw new Error('capture'); }; }
         else if (window.__pfDoSaveVrai) Admin._pfDoSave = window.__pfDoSaveVrai;
@@ -335,8 +339,15 @@ async function main() {
         console.log('  ✗ ' + (s.op || 'chargement') + ' — ' + s.nom);
         if (s.charge) { const ka = Object.keys(ancien.resultat || {}), kb = Object.keys(nouveau.resultat || {});
           ka.concat(kb).filter((k, i, t) => t.indexOf(k) === i).forEach((k) => { if ((ancien.resultat || {})[k] !== (nouveau.resultat || {})[k]) console.log('      clé ' + k + ' : site=' + String((ancien.resultat || {})[k]).slice(0, 120) + ' | moteur=' + String((nouveau.resultat || {})[k]).slice(0, 120)); }); }
-        console.log('      ancien  : ' + a.slice(0, 600)); if (process.env.JOURNAL) { console.log('      journal site   : ' + JSON.stringify(ancien.journal.map((j) => j.fichier + ':' + (j.corps.op || j.action)))); console.log('      journal moteur : ' + JSON.stringify(nouveau.journal.map((j) => j.fichier + ':' + (j.corps.op || j.action)))); }
-        console.log('      nouveau : ' + b.slice(0, 600));
+        // (2026-11-30) L'ENDROIT de la première différence, pas le début : 600 caractères coupaient souvent avant elle.
+        let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++;
+        // PARITE_VIDAGE=<dossier> : les deux résultats ENTIERS, un fichier par côté (pour lire ce que la ligne coupe).
+        if (process.env.PARITE_VIDAGE) { try { const n = (s.op + '-' + s.nom).replace(/[^\w-]+/g, '_').slice(0, 80);
+          fs.writeFileSync(path.join(process.env.PARITE_VIDAGE, n + '.site.json'), JSON.stringify(ancien, null, 1));
+          fs.writeFileSync(path.join(process.env.PARITE_VIDAGE, n + '.moteur.json'), JSON.stringify(nouveau, null, 1)); } catch (e) {} }
+        const de = Math.max(0, k - 200), dit = (x) => (de ? '…' : '') + x.slice(de, k + 400);
+        console.log('      ancien  : ' + dit(a)); if (process.env.JOURNAL) { console.log('      journal site   : ' + JSON.stringify(ancien.journal.map((j) => j.fichier + ':' + (j.corps.op || j.action)))); console.log('      journal moteur : ' + JSON.stringify(nouveau.journal.map((j) => j.fichier + ':' + (j.corps.op || j.action)))); }
+        console.log('      nouveau : ' + dit(b));
       }
     }
   } finally { fermer(); await att(400); fermer(); try { fs.rmSync(profil, { recursive: true, force: true }); } catch (e) {} srv.close(); }
