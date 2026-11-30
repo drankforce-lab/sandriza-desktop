@@ -72,6 +72,7 @@ enregistrer(require('./domaines/produit-decrire'));
 enregistrer(require('./domaines/produit-photos'));
 enregistrer(require('./domaines/stock'));
 enregistrer(require('./domaines/invmeta'));
+enregistrer(require('./domaines/transfert'));
 enregistrer(require('./domaines/fibres'));
 enregistrer(require('./domaines/photos'));
 

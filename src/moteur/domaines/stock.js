@@ -233,16 +233,6 @@ const LE = {
   usage: (mg, id) => { let n = 0; D.produits(mg).forEach(p => { Object.values(p.warehouseLocations || {}).forEach(whId => { if (whId === id) n++; }); }); return n; },
 };
 
-// pont.js _trfCoeur : les transferts entre emplacements, par le module du site rejoué (../transferts.js).
-async function trf(ctx, nom, args) {
-  if (!(await ctx.session())) return non('session');
-  if (!(await invLire(ctx))) return non('droit');
-  const T = await require('../transferts').module_(ctx, stockEcrire);
-  if (!T || !T[nom]) return non('indisponible');
-  try { return (await T[nom].apply(null, args || [])) || { ok: true }; }
-  catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
-}
-
 module.exports = {
   // pont.js stockEntrepots : les lieux et les emplacements (migration des anciens libellés comprise).
   'stock:entrepots': async (ctx) => {
@@ -793,10 +783,4 @@ module.exports = {
     return { ok: true, voeu: v };
   },
 
-  /* pont.js _trfCoeur + transfert* : session, droit de lecture, puis le cœur du module des transferts (rejoué). */
-  'transfert:donnees': (ctx) => trf(ctx, '_transfertsDonnees', []),
-  'transfert:candidats': (ctx, f) => trf(ctx, '_transfertCandidats', [f || {}]),
-  'transfert:partir': (ctx, d) => trf(ctx, '_transfertPartirCoeur', [d || {}]),
-  'transfert:recevoir': (ctx, d) => trf(ctx, '_transfertRecevoirCoeur', [d || {}]),
-  'transfert:annuler': (ctx, d) => trf(ctx, '_transfertAnnulerCoeur', [d || {}]),
 };

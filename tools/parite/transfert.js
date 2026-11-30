@@ -33,6 +33,7 @@ module.exports = [
   S('transfert:recevoir', 'tout reçu, avis à prévenir', [{ id: 'trf_1', quantiteRecue: 3 }],
     OKP(Object.assign({}, TR, { etat: 'recu', recue: 3 }), { 'M-rouge': 3, 'L-rouge': 0 }, 'w2', [{ email: 'a@x.ca', size: 'M', color: 'rouge' }], 0)),
   S('transfert:recevoir', 'écart sans motif', [{ id: 'trf_1', quantiteRecue: 1 }]),
+  S('transfert:recevoir', 'écart d’une seule unité sans motif', [{ id: 'trf_1', quantiteRecue: 2 }]),
   S('transfert:recevoir', 'écart avec motif', [{ id: 'trf_1', quantiteRecue: 1, motifEcart: 'casse', noteEcart: 'boîte écrasée' }],
     OKP(Object.assign({}, TR, { etat: 'recu', recue: 1 }), { 'M-rouge': 1 }, 'w2', [], 2)),
   S('transfert:recevoir', 'plus que parti', [{ id: 'trf_1', quantiteRecue: 9 }]),
