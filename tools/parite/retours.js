@@ -78,6 +78,9 @@ module.exports = [
   S('remboursement:totaux', 'quantités plafonnées, rabais réparti, frais retenus, prime annoncée', ['o1', { articles: A2, livraison: true, methode: 'original', retenirFrais: true }]),
   S('remboursement:totaux', 'frais estimés (sans cache Square) ; crédit : rien de retenu', ['o1', { articles: A2, methode: 'credit', retenirFrais: true }]),
   S('remboursement:totaux', 'aucun article', ['o2', { articles: 'x' }]),
+  // (témoins) une variante qui n'est pas dans la commande ne se rembourse pas ; la prime est bornée à 50 %
+  S('remboursement:totaux', 'variante absente de la commande ; prime au-delà de 50 % bornée', ['o1', { articles: [{ productId: 'p1', taille: 'M', couleur: 'Bleu', qty: 1 }, { productId: 'p2', taille: 'M', couleur: 'noir', qty: 1 }], methode: 'credit' }],
+    { base: Object.assign({}, BASE, { elg_return_address: { bonusCreditPct: 80 } }) }),
   S('remboursement:totaux', 'sans droit', ['o1', {}], { droits: [] }),
   // ── le NIP ──
   S('remboursement:nip', 'valide', ['1234'], { serveur: [T('fee_pin_check', { ok: true, valide: true, exige: true })] }),

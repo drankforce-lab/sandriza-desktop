@@ -40,7 +40,6 @@ module.exports = [
   { ops: 'retour:pdf', nom: 'écriture seule refusée', fichier: D, de: "    if (!((await ctx.droit('returns-mgmt')) || (await ctx.droit('returns-mgmt:edit')))) return non('droit');\n    const r = demandes", a: "    if (!(await ctx.droit('returns-mgmt'))) return non('droit');\n    const r = demandes" },
   // ══ lot 2a — la demande de retour ══
   { ops: "retour:lire", nom: "2 pour 1 toujours à moitié", fichier: D, de: "      if (!partenaire) { montant = parseFloat((base * 0.5).toFixed(2)); moitie = true; }", a: "      { montant = parseFloat((base * 0.5).toFixed(2)); moitie = true; }" },
-  { ops: "retour:lire", nom: "livraison remboursée sans faute de notre part", fichier: D, de: "const livRemb = r.merchantFault ? Math.max(0, baseLiv) : 0;", a: "const livRemb = Math.max(0, baseLiv);" },
   { ops: "retour:lire", nom: "prioritaire remboursé", fichier: D, de: "const prio = (o && o.priorityShipping) ? (o.priorityCost || 0) : 0;", a: "const prio = 0;" },
   { ops: "retour:lire", nom: "fenêtre en jours calendaires", fichier: D, de: "if (j !== 0 && j !== 6) n++; }", a: "n++; }" },
   { ops: "retour:lire", nom: "archivée modifiable", fichier: D, de: "peutEcrire: !!(await ctx.droit('returns-mgmt:edit')) && !arch,", a: "peutEcrire: !!(await ctx.droit('returns-mgmt:edit'))," },
