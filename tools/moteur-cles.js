@@ -88,6 +88,8 @@ const cles = { CFG_MAP: objet(src, '_CFG_MAP'), LOGO_RENOMMES: objet(src, '_LOGO
   cles.REF_ALPHA = expression(src, '_REF_ALPHA');
   // « Rédiger avec l'IA » : les tons et les anglicismes interdits (avec leur équivalent français)
   cles.TONS_DESC = objet(ADMIN, '_TONS_DESC');
+  // admin.js : le dictionnaire des couleurs françaises (recherche d'une teinte par son nom) — une table de données
+  cles.FR_COLOR_HEX = objet(ADMIN, '_FR_COLOR_HEX');
   cles.ANGLICISMES = expression(ADMIN, '_ANGLICISMES');
   // imagetools.js : les décors du détourage (libellé, couleur unie ou image et sa couleur de repli)
   cles.BG_SCENES = objet(fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'imagetools.js'), 'utf8'), 'BG_SCENES');
@@ -163,9 +165,6 @@ function sourceFonction(src, nom) {
     getReturnRequests: source(ADM, '_getReturnRequests'), getDamagedInventoryRows: source(ADM, '_getDamagedInventoryRows'),
     // pont.js : les rapports imprimables de l'Inventaire (la fonction entière, rejouée par le moteur)
     rapportRabais: source(PONT, 'stockRabaisComptoirRapport'), rapportEndommages: source(PONT, 'stockEndommagesRapport'),
-    // admin.js : les cœurs des MÉTADONNÉES D'INVENTAIRE (rejoués par le moteur : invmeta.js) ; data.js : suggestColorCodes
-    invMeta: Object.fromEntries(["_imPeut", "_imProds", "_imColNm", "_imSizeUsed", "_imAttrUsed", "_imLabelUsed", "_imColorUsed", "_imCatUsed", "_invMetaDonneesCoeur", "_imEcrire", "_imAvant", "_invMetaSizeAddCoeur", "_invMetaSizeRemoveCoeur", "_invMetaAttrAddCoeur", "_invMetaAttrRemoveCoeur", "_invMetaLabelAddCoeur", "_invMetaLabelRemoveCoeur", "_invMetaColorAddCoeur", "_invMetaColorEditCoeur", "_invMetaColorRemoveCoeur", "_invMetaCodeSaveCoeur", "_invMetaCodesAssignCoeur", "_invMetaColorSearchCoeur", "_invMetaColToggleCoeur", "_invMetaColMoveCoeur", "_invMetaReachatSaveCoeur", "_invMetaCatSaveCoeur", "_invMetaCatDeleteCoeur", "_labelContrast", "_labelSlug", "_invCatName", "_pref", "setPref"].map((n) => [n, source(ADM, n)])),
-    suggestColorCodes: source(src, 'suggestColorCodes'), knownColorNames: source(src, 'knownColorNames'), colorCodeConflicts: source(src, 'colorCodeConflicts'), buyMax: source(src, 'buyMax'),
     // fibres.js (le module entier) et les opérations Fibres du pont, rejoués par le moteur (domaines/fibres.js)
     fibresModule: fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'fibres.js'), 'utf8'),
     fibresPont: Object.fromEntries(["_fibresGarde", "_fibresProduit", "_fibresResume", "fibresDonnees", "fibresProduits", "fibresApercu", "fibresAnalyser", "_fibresAppel", "fibresEcrire", "fibresReserver", "fibresSupprimer", "fibresImprimee", "fibresEtiquetteTemp", "fibresScanner", "fibresPlanche"].map((n) => [n, source(PONT, n)])),
