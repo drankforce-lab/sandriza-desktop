@@ -5,6 +5,7 @@ const { localStorage, sessionStorage, Toast, window, fetch, navigator, Date, Mat
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
 const rh                   = (action, params) => call('rh', Object.assign({}, params || {}, { action: String(action || '') }));
 const empHorairePublier    = (semaine, staffIds, republication) => call('emp_horaire_publier', { semaine: String(semaine || ''), staffIds: Array.isArray(staffIds) ? staffIds : [], republication: !!republication });
 const isRefusedError = (e) => {
@@ -1014,5 +1015,5 @@ const employesPointer = async () => {
   };
 return { employesDonnees, employesPaie, employesPaieCsv, employesPeriode, employesFiche, employesAjouter, employesRetirer, employesReglages, employesQuart, employesQuartSupprimer, employesCopierSemaine, employesPointage, employesPointageSupprimer, employesTaux, employesConge, employesCongeSupprimer, employesApprouver, employesRouvrir, employesPublier, employesDemander, employesDemandeAnnuler, employesMesDemandes, employesDemandeTraiter, employesPolitiques, employesPolitiqueEcrire, employesPolitiqueRetirer, employesDossier, employesDossierEcrire, employesDossierReveler, employesDocs, employesDocTeleverser, employesDocOuvrir, employesDocJournal, employesDocRetirer, employesFeuillets, employesMonEtat, employesPointer };
 })();
-return { Staff, Employes, Pont, TursoDB, __droits: ["staff:edit"] };
+return { Staff, Employes, Pont, TursoDB, __droits: ["analytics:view","billing:add","billing:edit","billing:view","blacklist","blacklist:add","blacklist:view","chat","chat:edit","chat:view","collections","collections:view","compta:edit","compta:view","customers","customers:edit","customers:view","dashboard:view","expenses:add","expenses:delete","expenses:edit","expenses:view","giftcards","giftcards:view","impot:edit","impot:view","inventory","inventory:edit","inventory:view","liquidation","liquidation:add","liquidation:edit","liquidation:view","loyalty","loyalty:edit","loyalty:view","newsletter:add","newsletter:edit","newsletter:view","orders","orders:edit","orders:view","pages","pages:edit","pages:view","payments:view","photos","photos:view","products","products:edit","products:view","promotions","recommendations","recommendations:edit","recommendations:view","refunds:add","refunds:view","reviews","reviews:edit","reviews:view","shipping","shipping:edit","shipping:view","sociaux","staff:edit","suppliers","suppliers:add","suppliers:edit","suppliers:view"] };
 };

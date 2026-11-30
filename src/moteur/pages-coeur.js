@@ -5,6 +5,7 @@ const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, cr
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
 let _lastLockListError = null;
 const _lockCall = (op, params, ms) => {
     let to;
@@ -1991,5 +1992,5 @@ const pagesCustomEcrire = async (id, d) => {
   };
 return { pagesFaqEcrire, pagesContactEcrire, pagesVedetteAjouter, pagesVedetteRetirer, pagesFooter, pagesCustomFooter, pagesCustomSupprimer, pagesInboxSupprimer, pagesInboxVider, pagesPolitiqueEcrire, pagesCustomDonnees, pagesCustomEcrire, liensPaquets, liensListe, liensCreer, liensRevoquer, liensSupprimer, liensMotDePasse, liensJournal, liensComptes, liensCourriel, tableauLire, tableauEtiquettesVu, tableauSoldes, tableauVerrous, tableauTuiles, tableauSauvegarde };
 })();
-return { Vehicules, Expenses, Payments, Currency, LiveChat, Compta, Backups, Admin, Pont, TursoDB, __droits: ["backups","chat","compta:edit","dashboard","orders","orders:delete","orders:edit","pages","pages:delete","pages:edit","returns-mgmt","shipping","shipping:edit","staff","staff:edit"] };
+return { Vehicules, Expenses, Payments, Currency, LiveChat, Compta, Backups, Admin, Pont, TursoDB, __droits: ["backups","chat","compta:edit","customers","dashboard","orders","orders:delete","orders:edit","pages","pages:delete","pages:edit","products","returns-mgmt","shipping","shipping:edit","staff","staff:edit"] };
 };

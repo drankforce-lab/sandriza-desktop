@@ -1834,6 +1834,36 @@ const _chainesTraiterCoeur = async () => {
       return { ok: false, motif: (e && e.motif) || 'refus', detail: (e && e.message) || '' };
     }
   };
+const _journalDonnees = () => {
+    const _can = (p) => (typeof Staff === 'undefined') || Staff.can(p);
+    const tous = getLogs();
+    const derniers = tous.slice().reverse().slice(0, 300);
+    return {
+      peutModifier: _can('newsletter:edit'),
+      total: tous.length,
+      envoyes: tous.filter((l) => l.status === 'sent').length,
+      echecs: tous.filter((l) => l.status !== 'sent').length,
+      lignes: derniers.map((l) => ({
+        date: l.sentAt ? new Date(l.sentAt).toLocaleString('fr-CA',
+          { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '',
+        genre: l.type === 'campaign' ? 'Campagne' : 'Chaîne',
+        reference: (l.campName || l.chainName || '')
+          + (l.step != null ? (' (étape ' + (l.step + 1) + ')') : ''),
+        courriel: l.email || '',
+        envoye: l.status === 'sent',
+        test: !!l.testMode,
+        // L'identifiant Resend prouve l'envoi ; le message d'erreur explique
+        // l'échec. L'un ou l'autre, jamais rien.
+        detail: l.resendId || l.error || '',
+      })),
+    };
+  };
+const _journalViderCoeur = () => {
+    if (typeof Staff !== 'undefined' && !Staff.can('newsletter:edit')) return { ok: false, motif: 'droit' };
+    const n = getLogs().length;
+    try { localStorage.removeItem('elg_nl_logs'); } catch (e) {}
+    return { ok: true, efface: n };
+  };
 const TPL_BLOCKS = {
     /* Les trois modèles de départ choisis le 2026-10-06 (A Éditorial, B Lookbook, C Offre
        éclair). Leurs blocs « produits » partent vides : on y choisit les pièces. */
@@ -2121,7 +2151,7 @@ const _nlProcessChainsCoeur = async () => {
     try { const r = await processPending(() => {}); return { ok: true, rien: !r.processed, sent: r.sent || 0, failed: r.failed || 0 }; }
     catch (e) { return { ok: false, motif: (e && e.motif) || 'echec', detail: (e && e.message) || String(e) }; }
   };
-return { _abonnesDonnees, _abonneAjouterCoeur, _abonneBasculerCoeur, _abonneSupprimerCoeur, _abonnesImporterCoeur, _campsRelire, _campagnesDonnees, _campagneEnvoyerCoeur, renvoyerEchecs, _campagneSupprimerCoeur, _campagneDupliquerCoeur, _campagneStatsCoeur, _campagneFormCoeur, _campagneEcrireCoeur, _chaineFormCoeur, _chaineEcrireCoeur, _modeleCoeur, _apercuCourrielCoeur, _blocsCatalogueCoeur, _blocsHtmlCoeur, _iaRedigerCoeur, _iaEtatCoeur, _epingleDonneesCoeur, _iaEpingleCoeur, _epingleNoterCoeur, _publicationCourrielCoeur, _segmentsDonneesCoeur, _segmentApercuCoeur, _segmentEcrireCoeur, _segmentSupprimerCoeur, _chainesDonnees, _chaineBasculerCoeur, _chaineSupprimerCoeur, _chainesTraiterCoeur, _nlDashCoeur, _nlCfgDonneesCoeur, _nlCfgEcrireCoeur, _nlControlsEcrireCoeur, _nlTestConnCoeur, _nlOfferDonneesCoeur, _nlOfferEcrireCoeur, _nlOfferImageCoeur, _nlOfferResetCoeur, _nlProcessChainsCoeur, getSubs, siteUrl, getCfg, _wrap, canSend, apiSend, bilingualHtml };
+return { _abonnesDonnees, _abonneAjouterCoeur, _abonneBasculerCoeur, _abonneSupprimerCoeur, _abonnesImporterCoeur, _campsRelire, _campagnesDonnees, _campagneEnvoyerCoeur, renvoyerEchecs, _campagneSupprimerCoeur, _campagneDupliquerCoeur, _campagneStatsCoeur, _campagneFormCoeur, _campagneEcrireCoeur, _chaineFormCoeur, _chaineEcrireCoeur, _modeleCoeur, _apercuCourrielCoeur, _blocsCatalogueCoeur, _blocsHtmlCoeur, _iaRedigerCoeur, _iaEtatCoeur, _epingleDonneesCoeur, _iaEpingleCoeur, _epingleNoterCoeur, _publicationCourrielCoeur, _segmentsDonneesCoeur, _segmentApercuCoeur, _segmentEcrireCoeur, _segmentSupprimerCoeur, _chainesDonnees, _chaineBasculerCoeur, _chaineSupprimerCoeur, _chainesTraiterCoeur, _nlDashCoeur, _nlCfgDonneesCoeur, _nlCfgEcrireCoeur, _nlControlsEcrireCoeur, _nlTestConnCoeur, _nlOfferDonneesCoeur, _nlOfferEcrireCoeur, _nlOfferImageCoeur, _nlOfferResetCoeur, _nlProcessChainsCoeur, getSubs, siteUrl, getCfg, _wrap, canSend, apiSend, bilingualHtml, _journalDonnees, _journalViderCoeur };
 })();
 const Relance = (() => {
 const LS = 'elg_relances';

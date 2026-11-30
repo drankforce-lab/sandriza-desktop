@@ -5,6 +5,7 @@ const { localStorage, Staff, Newsletter, window, Date, Math, Intl, console } = e
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
 const setConfig = (key, value) => _reliableCall('set_config', { key, value }, 'configuration : ' + key);
 const configListRemove = async (key, id, extra) => {
     try { await _reliableCall('config_list_remove', Object.assign({ key, id }, extra || {}), 'liste : ' + key); _lastListError = ''; _lastListErrorData = null; return true; }

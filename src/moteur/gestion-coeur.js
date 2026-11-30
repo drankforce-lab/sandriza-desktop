@@ -5,6 +5,7 @@ const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, Da
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
 const setConfig = (key, value) => _reliableCall('set_config', { key, value }, 'configuration : ' + key);
 const configListRemove = async (key, id, extra) => {
     try { await _reliableCall('config_list_remove', Object.assign({ key, id }, extra || {}), 'liste : ' + key); _lastListError = ''; _lastListErrorData = null; return true; }
@@ -2210,5 +2211,5 @@ const depensesFacture = async (nom, fichier) => {
   };
 return { depensesDonnees, depensesOuvrir, depensesAOuvrir, vehiculesDonnees, vehiculesEcrire, vehiculesOdometre, vehiculesSupprimer, vehiculesDeplacement, vehiculesDeplacementOter, vehiculesChangement, vehiculesDpa, vehiculesCatalogue, depensesLire, depensesTaxes, depensesEnregistrer, depensesSupprimer, depensesRecu, depensesRecuOuvrir, depensesFacture, depensesBrouillonLire, depensesBrouillonEcrire, depensesBrouillonJeter, depensesConvertir, depensesAnnuaire, depensesAnnuaireEcrire, depensesAnnuaireRetirer };
 })();
-return { Expenses, Vehicules, Rappels, Pont, TursoDB, __droits: ["add","delete","edit","expenses","expenses:add","expenses:delete","expenses:edit"] };
+return { Expenses, Vehicules, Rappels, Pont, TursoDB, __droits: ["add","delete","edit","expenses","expenses:add","expenses:delete","expenses:edit","photos"] };
 };

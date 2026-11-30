@@ -24,6 +24,9 @@ const BASE = { elg_nl_subs: ABONNES, elg_nl_camps: CAMPAGNES, elg_nl_chains: CHA
 const S = (op, nom, args, extra) => Object.assign({ nom, op, args, session: SESSION, staff: STAFF, base: BASE, serveur: [], horloge: H, graine: 17, effets: true }, extra || {});
 const OK = [{ fichier: 'turso-proxy.php', json: { ok: true } }];
 
+const JOURNAL = [
+  { type: 'campaign', campName: 'Automne', email: 'lea@exemple.ca', status: 'sent', resendId: 're_1', sentAt: '2026-11-18T14:00:00.000Z' },
+  { type: 'chain', chainName: 'Bienvenue', step: 0, email: 'zoe@exemple.ca', status: 'failed', error: 'adresse refusée', testMode: true, sentAt: '2026-11-19T09:30:00.000Z' }];
 module.exports = [
   // ── abonnés ──
   S('abonnes:liste', 'sans droit', [], { droits: ['orders'] }),
@@ -84,4 +87,10 @@ module.exports = [
   S('relance:envoyer', 'lecture seule', [['u1']], { droits: ['newsletter'] }),
   S('relance:reglages', 'réglages bornés', [{ seuil: 10, plafond: 5000, delai: '30', sujet: ' On s’ennuie de vous ' }], { serveur: OK, attente: 300 }),
   S('relance:reglages', 'lecture seule', [{ seuil: 60 }], { droits: ['newsletter'] }),
+  // le journal d'envoi
+  S('journal:liste', 'le journal', [], { base: Object.assign({}, BASE, { elg_nl_logs: JOURNAL }) }),
+  S('journal:liste', 'vide', []),
+  S('journal:liste', 'sans droit', [], { droits: ['orders'] }),
+  S('journal:vider', 'vidé', [], { base: Object.assign({}, BASE, { elg_nl_logs: JOURNAL }) }),
+  S('journal:vider', 'lecture seule', [], { droits: ['newsletter'], base: Object.assign({}, BASE, { elg_nl_logs: JOURNAL }) }),
 ];

@@ -28,7 +28,9 @@ const COEURS = ['_abonnesDonnees', '_abonneAjouterCoeur', '_abonneBasculerCoeur'
   // ce que Relance (relance.js) emprunte à l'infolettre
   'getSubs', 'siteUrl', 'getCfg', '_wrap', 'canSend', 'apiSend',
   // ce que l'annonce d'une grande occasion (pont.js grandesOccasionsAnnoncer) emprunte à l'infolettre
-  'bilingualHtml'];
+  'bilingualHtml',
+  // le journal d'envoi (pont.js journal:liste, journal:vider)
+  '_journalDonnees', '_journalViderCoeur'];
 // relance.js : les relances des clients (candidats, bilan, aperçu, envoi aux abonnés actifs, réglages)
 const RELANCE = ['_auj', 'candidats', 'bilan', 'getReglages', 'envoiPossible', '_droit', 'apercuCoeur', 'envoyerCoeur', 'reglagesCoeur'];
 const TURSO = ['marketing', 'cfgVersion', 'nlTrigger', 'reliableConfigSave', 'setConfig', 'configListRemove', 'configListUpsert', 'lastListError'];

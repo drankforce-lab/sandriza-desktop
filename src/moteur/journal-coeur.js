@@ -5,6 +5,7 @@ const { localStorage, sessionStorage, Toast, window, fetch, Date, Math, Intl, co
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
 const isRefusedError = (e) => {
     const m = String((e && e.message) || e);
     // (2026-10-19) le NIP des photos : un refus qui attend une saisie, jamais un aléa à réessayer
@@ -726,5 +727,5 @@ const journalDeverrouillerTout = async () => {
   };
 return { journauxDonnees, journauxVerrous, jsErreursVues, jsErreursPurger, journalPurgerAcces, journalPurgerPrints, journalPurgerAuto, journalStatsToggle, journalDeverrouiller, journalDeverrouillerTout, journalRecherche, journalSms, journalAppels };
 })();
-return { PrintAgent, Staff, Pont, TursoDB, __droits: ["staff","staff:edit","staff:view"] };
+return { PrintAgent, Staff, Pont, TursoDB, __droits: ["analytics:view","billing:add","billing:edit","billing:view","blacklist","blacklist:add","blacklist:view","chat","chat:edit","chat:view","collections","collections:view","compta:edit","compta:view","customers","customers:edit","customers:view","dashboard:view","expenses:add","expenses:delete","expenses:edit","expenses:view","giftcards","giftcards:view","impot:edit","impot:view","inventory","inventory:edit","inventory:view","liquidation","liquidation:add","liquidation:edit","liquidation:view","loyalty","loyalty:edit","loyalty:view","newsletter:add","newsletter:edit","newsletter:view","orders","orders:edit","orders:view","pages","pages:edit","pages:view","payments:view","photos","photos:view","products","products:edit","products:view","promotions","recommendations","recommendations:edit","recommendations:view","refunds","refunds:add","refunds:view","reviews","reviews:edit","reviews:view","shipping","shipping:edit","shipping:view","sociaux","staff","staff:edit","staff:view","suppliers","suppliers:add","suppliers:edit","suppliers:view"] };
 };

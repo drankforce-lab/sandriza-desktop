@@ -43,6 +43,19 @@ function codeSansTexte(s) {
   return o;
 }
 
+/** Les droits connus du site : les modules de PERMISSION_DEFS (staff.js) et leurs actions (« products », « products:edit »). */
+const DROITS_CONNUS = (() => {
+  const s = new Set();
+  try {
+    const t = fs.readFileSync(path.join(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'staff.js'), 'utf8');
+    const d = t.indexOf('const PERMISSION_DEFS = {'), f = t.indexOf('\n  };', d);
+    const re = /\n {4}([a-z][a-z-]*)\s*:\s*\{[^\n]*?actions:\s*\[([^\]]*)\]/g; let m;
+    const bloc = t.slice(d, f);
+    while ((m = re.exec(bloc))) { s.add(m[1]); (m[2].match(/'([a-z]+)'/g) || []).forEach((a) => s.add(m[1] + ':' + a.slice(1, -1))); }
+  } catch (e) { /* sans staff.js : la relève par appels seulement */ }
+  return s;
+})();
+
 function generer(nom, site) {
   const SITE = site || path.join(__dirname, '..', '..', 'Sandriza');
   const lire = (f) => fs.readFileSync(path.join(SITE, 'assets', 'js', f), 'utf8').replace(/\r\n/g, '\n');
@@ -58,7 +71,9 @@ function generer(nom, site) {
     const t = fermeture(corpsModule(lire('data.js'), 'const TursoDB = (() => {'), desc.turso, { fichier: 'data.js',
       exclure: ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', '_currentSessionToken', '_lsSetOrig'].concat(desc.tursoExclure || []) });
     n += t.noms.length;
-    src += 'const TursoDB = (() => {\nconst { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;\n' + t.texte
+    src += 'const TursoDB = (() => {\nconst { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;\n'
+      // data.js _currentSessionToken (exclu) : le jeton de la session, relu d'avance par l'env
+      + 'const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;\n' + t.texte
       + '\nreturn Object.assign({}, env.turso, { setLocalOnly, ' + desc.turso.join(', ') + ' });\n})();\n';
   } else src += 'const TursoDB = env.turso;\n';
   if (desc.db) {
@@ -82,10 +97,15 @@ function generer(nom, site) {
   // domaine les relit d'avance sans avoir à les énumérer à la main (« photos » oublié pour l'import, 2026-11-30).
   const droitsNommes = [...new Set((src.replace(/\/\*[\s\S]*?\*\//g, ' ')
     .match(/\b(?:_droit|can|_peut|_hp|_anCan|_can|hasPermission)\(\s*(?:[\w$.]+\s*,\s*)?'[a-z][\w-]*(?::[\w-]+)?'/g) || [])
-    .map((x) => x.match(/'([^']+)'$/)[1]))].sort();
+    .map((x) => x.match(/'([^']+)'$/)[1])
+    // …et toute chaîne qui EST un droit connu de staff.js (« _liqCoeur('_liquidationDonnees', [], 'liquidation') » : le
+    // droit passé en argument à une enveloppe)
+    .concat((src.match(/'[a-z][a-z-]*(?::[a-z]+)?'/g) || []).map((x) => x.slice(1, -1)).filter((x) => DROITS_CONNUS.has(x))))].sort();
   src += 'return { ' + desc.modules.map((m) => m.global).join(', ') + ', TursoDB, __droits: ' + JSON.stringify(droitsNommes) + ' };\n};\n';
   // Un « Promo.getCoupons() » vers un nom que le module généré n'exporte pas lèverait à l'usage (ou se tairait derrière
   // un typeof) : on refuse ici, au lieu de le découvrir au banc.
+  // SZ_BROUILLON=chemin : le source tel qu'assemblé, AVANT les contrôles (l'outil qui complète une description le lit)
+  if (process.env.SZ_BROUILLON) fs.writeFileSync(process.env.SZ_BROUILLON, src);
   const manque = [];
   // Le CODE seulement : un « onclick="Expenses._receiptFullscreen()" » dans le HTML d'un gabarit n'est pas un appel du
   // moteur (chaînes simples et doubles retirées ; dans un gabarit `…`, seules les ${…} restent).

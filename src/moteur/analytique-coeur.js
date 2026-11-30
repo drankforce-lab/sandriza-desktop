@@ -5,6 +5,7 @@ const { localStorage, Staff, Toast, Social, window, Date, Math, console } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
 const setConfig = (key, value) => _reliableCall('set_config', { key, value }, 'configuration : ' + key);
 const configListRemove = async (key, id, extra) => {
     try { await _reliableCall('config_list_remove', Object.assign({ key, id }, extra || {}), 'liste : ' + key); _lastListError = ''; _lastListErrorData = null; return true; }
@@ -404,5 +405,5 @@ const _analyticsCampDeleteCoeur = (id) => {
   };
 return { _analyticsOverviewCoeur, _analyticsSegmentsCoeur, _analyticsPromosCoeur, _analyticsSocialCoeur, _analyticsSatisfactionCoeur, _analyticsCampaignsCoeur, _analyticsCampFormCoeur, _analyticsAudienceCoeur, _analyticsCampSaveCoeur, _analyticsCampLaunchCoeur, _analyticsCampDeleteCoeur };
 })();
-return { Promo, Loyalty, LiveChat, Analytics, TursoDB, __droits: ["analytics","analytics:edit"] };
+return { Promo, Loyalty, LiveChat, Analytics, TursoDB, __droits: ["analytics","analytics:edit","newsletter"] };
 };

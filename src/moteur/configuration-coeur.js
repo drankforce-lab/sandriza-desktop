@@ -5,6 +5,7 @@ const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, cr
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
 const _SEEN_KEYS = { orders: 'elg_orders_seen', users: 'elg_users_seen' };
 const _seenGet = (table) => {
     try { return new Set(JSON.parse(localStorage.getItem(_SEEN_KEYS[table]) || '[]')); }
@@ -3086,5 +3087,5 @@ const configSaisonsDeposer = async (dataUrl) => {
   };
 return { configAnalyticsDonnees, configAnalyticsEcrire, configApparenceDonnees, configBdDonnees, configBtAcces, configBtAccesEcrire, configBtCopie, configBtJournal, configBtVerrou, configClesDonnees, configClesEcrire, configClesRetirer, configConformiteDonnees, configConformiteEcrire, configFooterDonnees, configFooterEcrire, configGabaritCopier, configGabaritEcrire, configGabaritSupprimer, configGabaritsAttributions, configGabaritsDonnees, configHeuresDonnees, configHeuresEcrire, configIconeSupprimer, configIconesDonnees, configLivraisonDonnees, configLivraisonEcrire, configLogothequeAjouter, configLogothequeDonnees, configLogothequeRenommer, configLogothequeRetirer, configMannequinAjouter, configMannequinRetirer, configMannequinsDonnees, configMarqueDonnees, configMarqueEcrire, configMarqueJeu, configMarqueReinit, configModelesDonnees, configModelesEcrire, configModelesRetirer, configNavDonnees, configNavEcrire, configNavReinit, configPaiementsDonnees, configPaiementsEcrire, configPaiementsMode, configPaiementsOptions, configPaiementsTester, configPaysDonnees, configPaysExclure, configPaysRelire, configRetoursDonnees, configRetoursEcrire, configSaisonsDeposer, configTaxesDonnees, configTaxesEcrire, configTaxesReference, configTaxesReinit, configTaxesRevision, configTransporteursDonnees, configTransporteursEcrire, configTransporteursReessayer, configTransporteursTester, configVipDonnees, configVipEcrire, configVipEnvoyer };
 })();
-return { Tax, Conformite, Payments, Admin, Pont, TursoDB, __droits: ["config-appearance","config-appearance:edit","config-comms","config-comms:edit","config-payments","config-payments:edit","config-shipping","config-shipping:edit","config-system","config-system:edit","payments","payments:edit"] };
+return { Tax, Conformite, Payments, Admin, Pont, TursoDB, __droits: ["config-appearance","config-appearance:edit","config-comms","config-comms:edit","config-payments","config-payments:edit","config-shipping","config-shipping:edit","config-system","config-system:edit","newsletter","payments","payments:edit","shipping"] };
 };

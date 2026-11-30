@@ -5,6 +5,7 @@ const { localStorage, Staff, Date, Math, console } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
 const isLockedError = (e) => String((e && e.message) || e).indexOf('record_locked') >= 0;
 const setConfig = (key, value) => _reliableCall('set_config', { key, value }, 'configuration : ' + key);
 const configListRemove = async (key, id, extra) => {

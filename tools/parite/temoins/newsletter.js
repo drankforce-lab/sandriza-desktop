@@ -22,4 +22,6 @@ module.exports = [
   { ops: 'newsletter:cfgDonnees', nom: 'la clé sort vers la fenêtre', fichier: K, de: "        apiKey: '', hasKey: !!c.apiKey,", a: "        apiKey: c.apiKey || 'cle', hasKey: !!c.apiKey," },
   { ops: 'relance:donnees', nom: 'relance : droit d’envoyer jamais lu', fichier: D, de: "const DROITS = ['newsletter', 'newsletter:edit', 'newsletter:add', 'promotions:edit'];", a: "const DROITS = ['newsletter', 'promotions:edit'];" },
   { ops: 'nl:apercu', nom: 'aperçu non tronqué', fichier: K, de: "return t.length > 120 ? t.slice(0, 117).trimEnd() + '…' : t;", a: 'return t;' },
+  { ops: 'journal:vider', nom: 'journal vidé en lecture seule', fichier: K, de: "if (typeof Staff !== 'undefined' && !Staff.can('newsletter:edit')) return { ok: false, motif: 'droit' };\n    const n = getLogs().length;", a: 'const n = getLogs().length;' },
+  { ops: 'journal:liste', nom: 'échecs comptés comme envois', fichier: K, de: "echecs: tous.filter((l) => l.status !== 'sent').length,", a: 'echecs: 0,' },
 ];

@@ -5,6 +5,7 @@ const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, cr
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
 const _SEEN_KEYS = { orders: 'elg_orders_seen', users: 'elg_users_seen' };
 const _seenGet = (table) => {
     try { return new Set(JSON.parse(localStorage.getItem(_SEEN_KEYS[table]) || '[]')); }
@@ -1702,5 +1703,5 @@ const catalogioAvis      = (id) => _cio('_avisCoeur', [String(id || '')], 'produ
 const catalogioReinit    = () => _cio('_reinitCoeur', [], 'products');
 return { boiteSaison, boiteProposer, boiteComposer, boiteValider, boiteDevalider, boitePrelever, boiteReglages, boiteReglagesEcrire, boiteProduits, catalogioEtat, catalogioExporter, catalogioModele, catalogioAnalyser, catalogioLignes, catalogioAppliquer, catalogioRapport, catalogioAvis, catalogioReinit };
 })();
-return { Cart, Admin, CatalogIO, Pont, TursoDB, __droits: ["products","products:add","products:edit"] };
+return { Cart, Admin, CatalogIO, Pont, TursoDB, __droits: ["liquidation","photos","products","products:add","products:edit"] };
 };

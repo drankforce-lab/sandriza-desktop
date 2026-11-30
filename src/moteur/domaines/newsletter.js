@@ -119,6 +119,9 @@ const nlOp = (nom, prep) => async (ctx, ...a) => {
 };
 
 module.exports = {
+  // ── le journal d'envoi (pont.js journalListe, journalVider) : « je n'ai jamais reçu votre courriel »
+  'journal:liste': donnees('_journalDonnees'),
+  'journal:vider': nul('_journalViderCoeur', () => []),
   // ── abonnés : la liste attend la relecture (une liste d'envoi périmée, c'est quelqu'un qui reçoit malgré son refus)
   'abonnes:liste': async (ctx) => {
     const g = await garde(ctx); if (g) return g;

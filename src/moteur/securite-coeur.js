@@ -5,6 +5,7 @@ const { localStorage, sessionStorage, Toast, window, fetch, navigator, Admin, QR
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
 const staffMfa             = (mode, params) => call('staff_mfa', Object.assign({ mode }, params || {}));
 const _CFG_MAP = {
     // Clés API
@@ -1562,5 +1563,5 @@ const securiteCompteInvitation = async (id) => {
   };
 return { securiteDonnees, securitePwPolicyEcrire, securiteInactiviteEcrire, securiteGeoEcrire, securiteVerifStaff, securiteVerifClient, securiteForm, securiteCompteEcrire, securiteCompteSupprimer, securiteCompteActif, securiteCompteInvitation, securiteMfaEtat, securiteMfaInit, securiteMfaConfirmer, securiteMfaExempter, securiteMfaDesactiver, securiteMfaReinit, securiteMfaClesRetirer, securiteMfaCleReproposer, securiteMfaSessions, gardienEtat, gardienDeverrouiller, gardienRegler, gardienPanique, gardienRestaurer };
 })();
-return { Staff, Employes, Pont, TursoDB, __droits: ["staff","staff:edit","staff:view"] };
+return { Staff, Employes, Pont, TursoDB, __droits: ["analytics","analytics:view","backups","bankrec","billing","billing:add","billing:edit","billing:view","blacklist","blacklist:add","blacklist:view","chat","chat:edit","chat:view","collections","collections:view","compta","compta:edit","compta:view","customers","customers:edit","customers:view","dashboard","dashboard:view","expenses","expenses:add","expenses:delete","expenses:edit","expenses:view","giftcards","giftcards:view","impot","impot:edit","impot:view","inventory","inventory:edit","inventory:view","liquidation","liquidation:add","liquidation:edit","liquidation:view","loyalty","loyalty:edit","loyalty:view","newsletter","newsletter:add","newsletter:edit","newsletter:view","orders","orders:edit","orders:view","pages","pages:edit","pages:view","payments","payments:view","photos","photos:view","products","products:edit","products:view","promotions","recommendations","recommendations:edit","recommendations:view","refunds","refunds:add","refunds:view","reviews","reviews:edit","reviews:view","shipping","shipping:edit","shipping:view","sociaux","staff","staff:edit","staff:view","suppliers","suppliers:add","suppliers:edit","suppliers:view"] };
 };

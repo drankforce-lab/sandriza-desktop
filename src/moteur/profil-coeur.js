@@ -5,6 +5,7 @@ const { localStorage, sessionStorage, Toast, window, fetch, navigator, Date, Mat
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
 const staffMfa             = (mode, params) => call('staff_mfa', Object.assign({ mode }, params || {}));
 const isRefusedError = (e) => {
     const m = String((e && e.message) || e);
@@ -543,5 +544,5 @@ const _profilQuestionsCoeur = async (q1, a1, q2, a2) => {
   };
 return { _profilDonnees, _profilMotDePasseCoeur, _profilQuestionsCoeur, _profilNomCoeur, _profilCleRetirerCoeur, _profilCleRenommerCoeur };
 })();
-return { Staff, TursoDB, __droits: [] };
+return { Staff, TursoDB, __droits: ["analytics:view","billing:add","billing:edit","billing:view","blacklist","blacklist:add","blacklist:view","chat","chat:edit","chat:view","collections","collections:view","compta:edit","compta:view","customers","customers:edit","customers:view","dashboard:view","expenses:add","expenses:delete","expenses:edit","expenses:view","giftcards","giftcards:view","impot:edit","impot:view","inventory","inventory:edit","inventory:view","liquidation","liquidation:add","liquidation:edit","liquidation:view","loyalty","loyalty:edit","loyalty:view","newsletter:add","newsletter:edit","newsletter:view","orders","orders:edit","orders:view","pages","pages:edit","pages:view","payments:view","photos","photos:view","products","products:edit","products:view","promotions","recommendations","recommendations:edit","recommendations:view","refunds:add","refunds:view","reviews","reviews:edit","reviews:view","shipping","shipping:edit","shipping:view","sociaux","staff","suppliers","suppliers:add","suppliers:edit","suppliers:view"] };
 };

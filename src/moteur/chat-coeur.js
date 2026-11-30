@@ -5,6 +5,7 @@ const { localStorage, Staff, Toast, Lang, window, fetch, setTimeout, Date, Math,
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
 const configListRemove = async (key, id, extra) => {
     try { await _reliableCall('config_list_remove', Object.assign({ key, id }, extra || {}), 'liste : ' + key); _lastListError = ''; _lastListErrorData = null; return true; }
     catch (e) { _lastListError = String((e && e.message) || e || 'inconnu').slice(0, 200); _lastListErrorData = (e && e.data) || null; return false; }
@@ -516,5 +517,5 @@ const _chatPhotoCoeur = async (donnee) => {
   };
 return { _chatDonneesServeur, _chatDonnees, _chatLireServeur, _chatLire, _chatRepondreCoeur, _chatStatutCoeur, _chatSupprimerCoeur, _chatCfgDonnees, _chatCfgEcrireCoeur, _chatIaEcrireCoeur, _chatPhotoCoeur };
 })();
-return { LiveChat, TursoDB, __droits: ["chat:edit"] };
+return { LiveChat, TursoDB, __droits: ["chat:edit","collections","promotions"] };
 };

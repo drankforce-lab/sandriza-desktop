@@ -55,6 +55,9 @@ function construire(st, plus) {
     getSession: () => { const c = C(); const p = c.staff ? c.staff() : null; return p ? { id: p.id, firstName: p.firstName, lastName: p.lastName, email: p.email, role: p.role } : null; },
     // staff.js getStaffUsers / setPref / getPref : les comptes (le magasin) ; la préférence écrite PAR LA PAGE (son profil)
     getStaffUsers: () => D.liste(C().magasin, 'elg_staff_users'),
+    // staff.js isSuper : « !s || s.role === 'superadmin' » d'après la personne de la session du magasin (comme staff.js)
+    isSuper: () => { const c = C(); let ss = null; try { ss = JSON.parse(c.magasin.get('elg_staff_session') || 'null'); } catch (e) { ss = null; }
+      const u = ss ? D.liste(c.magasin, 'elg_staff_users').find((x) => x && x.id === ss.id) : null; const p = (u && u.active) ? u : null; return !p || p.role === 'superadmin'; },
     setPref: (k, v) => { const c = C(); if (c.effets && c.effets.prefEcrire) c.effets.prefEcrire(k, v); return true; },
     getPref: (k, def) => { const c = C(); const p = c.staff ? c.staff() : null; const u = p ? D.liste(c.magasin, 'elg_staff_users').find((x) => x && x.id === p.id) : null; const o = (u && u.adminPrefs) || {}; return Object.prototype.hasOwnProperty.call(o, k) ? o[k] : def; },
     addLog: (type, action, extra) => { const c = C(); if (c.effets && c.effets.journalPersonnel) c.effets.journalPersonnel(type, action, extra); },

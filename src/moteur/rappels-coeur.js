@@ -5,6 +5,7 @@ const { localStorage, Staff, window, Date, Math, Intl, console } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
 const setConfig = (key, value) => _reliableCall('set_config', { key, value }, 'configuration : ' + key);
 const configListRemove = async (key, id, extra) => {
     try { await _reliableCall('config_list_remove', Object.assign({ key, id }, extra || {}), 'liste : ' + key); _lastListError = ''; _lastListErrorData = null; return true; }
@@ -444,5 +445,5 @@ const rappelsReporter = (id, jours, date) => _rapAppel(() => Rappels.reporterCoe
 const rappelsSupprimer = (id) => _rapAppel(() => Rappels.supprimerCoeur(String(id || '')));
 return { rappelsDonnees, rappelsEtat, rappelsEcrire, rappelsModele, rappelsFait, rappelsReporter, rappelsSupprimer };
 })();
-return { Expenses, Vehicules, Rappels, Pont, TursoDB, __droits: ["add","delete","edit","expenses:view"] };
+return { Expenses, Vehicules, Rappels, Pont, TursoDB, __droits: ["add","bankrec","compta","delete","edit","expenses:view","impot"] };
 };
