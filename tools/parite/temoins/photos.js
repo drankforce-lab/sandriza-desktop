@@ -109,7 +109,7 @@ module.exports = [
   { ops: 'photos:apercu', nom: 'aperçu : empreinte non transmise', fichier: P, de: "photo: (it && (it.empreinte || it.id)) || ''", a: "photo: (it && it.id) || ''" },
   // photos:traiter / lot / isoler
   { ops: 'photos:traiter', nom: 'traiter : repli local même au plafond', fichier: D, de: "if (e1 && e1.motif === 'plafond') throw e1;", a: '' },
-  { ops: 'photos:traiter', nom: 'traiter : plafond compté comme échec', fichier: D, de: "it.status = (motif === 'plafond') ? 'en attente (plafond)' : 'échec';", a: "it.status = 'échec';" },
+  { ops: ['photos:traiter', 'photos:lot'], nom: 'traiter : plafond compté comme échec', fichier: D, de: "it.status = (motif === 'plafond') ? 'en attente (plafond)' : 'échec';", a: "it.status = 'échec';" },
   { ops: 'photos:traiter', nom: 'traiter : budget perdu', fichier: D, de: '    if (e && e.budget) out.budget = e.budget;\n', a: '' },
   { ops: 'photos:traiter', nom: 'traiter : second modèle jamais essayé', fichier: P, de: "for (const m of ['fal-ai/birefnet', 'fal-ai/imageutils/rembg']) {", a: "for (const m of ['fal-ai/birefnet']) {" },
   { ops: 'photos:traiter', nom: 'traiter : réponse sans image prise pour un succès', fichier: P, de: "      derniere = new Error('Le résultat n’a pas pu être rapatrié.');", a: '      return j.image;' },
