@@ -1,0 +1,524 @@
+'use strict';
+/* ══ LE DOMAINE STUDIO (étape 3) — RÉÉCRIT d'après pont.js studio* (sa décision : réécriture complète) ══════════════
+   Le Studio virtuel : les ambiances et le compte du relais d'images, l'estimation d'un lot, la photothèque et son
+   explorateur, le rattachement au produit (contexte, boîte aux lettres de la fiche, article provisoire), les recettes
+   de mise en scène, la logothèque et le filigrane.
+   ⚠ L'ÉTAT DE LA SÉANCE (pont.js _stuCtx, _stuEcoute) vit dans ctx.etat : il dure d'une opération à l'autre, comme les
+   variables de la page. */
+const { non } = require('../outils');
+const SD = require('../site-data');
+const D = require('../donnees');
+const PH = require('../photos-donnees');
+const PE = require('../produits-ecriture');
+const ECR = require('../ecritures');
+
+const msg = (e) => String((e && e.message) || e);
+const echec = (e) => ({ ok: false, motif: 'echec', detail: msg(e) });
+const etatStu = (ctx) => (ctx.etat.studio || (ctx.etat.studio = { ctx: null, ecoute: {} }));
+
+/* pont.js _studioAppel : le relais photoroom-proxy.php ; une génération The New Black plus longue que l'attente du relais
+   se SUIT (sans relancer) ; un refus rend son motif — et le vrai prix quand il a changé. */
+async function appel(ctx, corps) {
+  try {
+    const r = await ctx.post('photoroom-proxy.php', corps);
+    let j = r.illisible ? null : r.json;
+    if (j && j.motif === 'tnb_en_cours') j = await PH.suivreTnb(ctx, j);
+    if ((!r.httpOk && !(j && j.ok)) || !j || !j.ok) {
+      const out = { ok: false, motif: (j && j.motif) || 'echec', detail: (j && j.error) || ('HTTP ' + r.status) };
+      if (j && j.motif === 'prix_change') { out.prixReel = j.prixReel; out.prixAnnonce = j.prixAnnonce; out.appels = j.appels; }
+      return out;
+    }
+    return j;
+  } catch (e) { return echec(e); }
+}
+
+// pont.js : session, puis le droit nommé.
+const garde = async (ctx, perm) => {
+  if (!(await ctx.session())) return non('session');
+  if (!(await ctx.droit(perm))) return non('droit');
+  return null;
+};
+// pont.js _stuDroit / _stuDroitFiche
+const stuDroit = (ctx) => garde(ctx, 'photos:edit');
+const stuDroitFiche = async (ctx) => {
+  if (!(await ctx.session())) return non('session');
+  if (!(await ctx.droit('products:edit')) && !(await ctx.droit('inventory:edit')) && !(await ctx.droit('inventory:add'))) return non('droit');
+  return null;
+};
+
+// pont.js _stuLigne : une fiche telle que le Studio la montre (devant, dos : des adresses seulement).
+const stuUrl = (u) => (typeof u === 'string' && /^https?:/.test(u) ? u : '');
+const stuDos = (p) => stuUrl(p.photoDos) || stuUrl(p.additionalImages && !Array.isArray(p.additionalImages) ? p.additionalImages.derriere : '');
+const stuLigne = (p) => ({ id: p.id, nom: p.name || p.id, sku: p.sku || '', devant: stuUrl(p.image), dos: stuDos(p) });
+
+// La boîte aux lettres des fiches (pont.js _STU_CLE) : survit à la fermeture.
+const STU_CLE = 'sz_studio_retours';
+const boiteLire = (ctx) => { try { const o = JSON.parse(ctx.magasin.get(STU_CLE) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } };
+const boiteEcrire = (ctx, o) => { try { ctx.magasin.set(STU_CLE, JSON.stringify(o)); } catch (e) {} };
+
+/* pont.js studioOuvrir : la coquille ancre (ou détache) la vue « studio ». Sans la coquille : on le dit. */
+async function ouvrirStudio(ctx, etat) {
+  const g = await garde(ctx, 'photos'); if (g) return g;
+  if (!ctx.effets || !ctx.effets.dockOuvrir) return non('version_coquille');
+  try {
+    const r = await ctx.effets.dockOuvrir('studio', etat === 'detache' ? 'detache' : undefined);
+    if (r === 'absent') return non('version_coquille');
+    return (r === false || r === 'echec') ? non('echec') : { ok: true };
+  } catch (e) { return non('echec'); }
+}
+
+// photos.js EXPL_FILTRES / _explTient : un filtre inconnu ne laisse RIEN passer.
+const EXPL_FILTRES = {
+  traitee: 'A déjà reçu un traitement', nonTraitee: 'Jamais traitée', isolee: 'Détourée (fond transparent)', nonIsolee: 'Fond d’origine',
+  liee: 'Rattachée à un produit', orpheline: 'Aucun produit', enAttente: 'Téléversement en cours',
+};
+const explTient = (p, f) => {
+  switch (f) {
+    case 'traitee': return (p.faits || []).length > 0;
+    case 'nonTraitee': return (p.faits || []).length === 0;
+    case 'isolee': return !!p.isole;
+    case 'nonIsolee': return !p.isole;
+    case 'liee': return !!p.lieId;
+    case 'orpheline': return !p.lieId;
+    case 'enAttente': return !!p.enAttente;
+    default: return false;
+  }
+};
+
+// pont.js les recettes : des champs CHOISIS, jamais d'image (300 caractères au plus par réglage texte).
+const RECETTES_CLE = 'elg_studio_recettes', RECETTES_MAX = 40, RECETTE_TXT_MAX = 300;
+const RECETTE_CHAMPS = ['voie', 'preset', 'modele', 'pose', 'formMode'], RECETTE_BLOCS = ['av', 'fil'];
+const recettesLire = (ctx) => {
+  try { const b = ctx.magasin.get(RECETTES_CLE); const l = b ? JSON.parse(b) : []; return Array.isArray(l) ? l.filter((x) => x && typeof x === 'object') : []; }
+  catch (e) { return []; }
+};
+const recetteBloc = (o) => {
+  const s = {};
+  if (!o || typeof o !== 'object') return s;
+  Object.keys(o).forEach((k) => {
+    const v = o[k];
+    if (typeof v === 'boolean' || typeof v === 'number') { s[k] = v; return; }
+    if (typeof v === 'string' && v.length <= RECETTE_TXT_MAX) s[k] = v;
+  });
+  return s;
+};
+const recetteReglages = (r) => {
+  const s = {};
+  if (!r || typeof r !== 'object') return s;
+  RECETTE_CHAMPS.forEach((k) => { const v = r[k]; if (typeof v === 'string' && v.length <= RECETTE_TXT_MAX) s[k] = v; });
+  RECETTE_BLOCS.forEach((k) => { s[k] = recetteBloc(r[k]); });
+  return s;
+};
+// Le nuage D'ABORD (set_config, son verdict compte), le magasin ensuite.
+async function recettesEcrire(ctx, liste) {
+  const brut = JSON.stringify(liste);
+  try { await ECR.fiable(ctx, 'set_config', { key: 'studio_recettes', value: brut }, 'configuration : studio_recettes'); }
+  catch (e) { return { ok: false, motif: 'nuage', detail: msg(e) }; }
+  try { ECR.ecrireCle(ctx, RECETTES_CLE, brut); } catch (e) {}
+  return { ok: true, recettes: liste };
+}
+
+/* pont.js _imageChargee : une adresse https relue en donnée (r2-upload.php) ; ce qui n'est pas une image : photo_format. */
+async function chargeable(ctx, src) {
+  let d = String(src || '');
+  if (/^https:\/\//i.test(d)) d = await PE.relireObjet(ctx, d);
+  if (!/^data:image\//i.test(d)) throw Object.assign(new Error('photo_format'), { motif: 'photo_format' });
+  return d;
+}
+const leve = (r) => { if (r && r.err != null) throw new Error(r.err); return r; };
+// pont.js _stuCouleur / _coulDePhoto : la couleur du vêtement d'une photo ({ c, part, fond } ou null).
+const couleurDe = async (ctx, src, guide) => leve(await ctx.images.coulMesure(await chargeable(ctx, src), guide || null)).v || null;
+// pont.js _coulLab / _coulEcartTeinte : l'écart de TEINTE en Lab (la lumière à part) ; deux gris : le même vêtement.
+function coulLab(c) {
+  const f = (u) => { u /= 255; return u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4); };
+  const r = f(c[0]), g = f(c[1]), b = f(c[2]);
+  const X = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047, Y = r * 0.2126 + g * 0.7152 + b * 0.0722, Z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+  const t = (u) => u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116;
+  return [116 * t(Y) - 16, 500 * (t(X) - t(Y)), 200 * (t(Y) - t(Z))];
+}
+const SEUIL_TEINTE = 30;
+function ecartTeinte(c1, c2) {
+  const a = coulLab(c1), b = coulLab(c2);
+  const C1 = Math.hypot(a[1], a[2]), C2 = Math.hypot(b[1], b[2]);
+  if (C1 < 8 && C2 < 8) return { teinte: 0, chroma: Math.round(Math.abs(C1 - C2)), meme: true };
+  let dh = Math.abs(Math.atan2(a[2], a[1]) - Math.atan2(b[2], b[1])) * 180 / Math.PI; if (dh > 180) dh = 360 - dh;
+  const chr = Math.min(C1, C2) < 8 ? Math.max(C1, C2) : 0;
+  return { teinte: Math.round(dh), chroma: Math.round(Math.abs(C1 - C2)), meme: dh <= SEUIL_TEINTE && chr < 20 };
+}
+/* pont.js _accordees : les images dont la couleur a DÉJÀ été accordée par le vêtement sans mannequin (six dernières) —
+   teinte les dit fidèles, harmoniser les rend intactes. */
+const accordees = (ctx) => (ctx.etat.accordees || (ctx.etat.accordees = []));
+const marquerAccordee = (ctx, img) => { const l = accordees(ctx); l.push(String(img)); if (l.length > 6) l.shift(); };
+const estAccordee = (ctx, img) => accordees(ctx).indexOf(String(img)) >= 0;
+// pont.js _cadrerVetement : { image, echelle } ou null (fond chargé, déjà au gabarit…) ; une image illisible LÈVE.
+const cadrer = async (ctx, src) => { const r = leve(await ctx.images.cadrer(await chargeable(ctx, src))); return r && r.image ? r : null; };
+/* pont.js _tnbAppel : tnb-proxy.php (l'action dans l'adresse ET dans le corps) ; un refus garde son corps, motif nommé. */
+async function tnbAppel(ctx, action, corps) {
+  try {
+    const r = await ctx.post('tnb-proxy.php?action=' + action, Object.assign({ action }, corps || {}));
+    const j = r.illisible ? null : r.json;
+    if (!j) return { ok: false, motif: 'tnb_injoignable', detail: 'HTTP ' + r.status };
+    if (!j.ok) return Object.assign({}, j, { ok: false, motif: j.motif || 'tnb_erreur', detail: j.error || ('HTTP ' + r.status) });
+    return j;
+  } catch (e) { return { ok: false, motif: 'tnb_injoignable', detail: msg(e) }; }
+}
+/* photos.js _photoEtiqueterCoeur : la fiche DESTINÉE et le rôle, sur la photo (par code ou id, dans la liste en mémoire) ;
+   n'attache pas. Rend l'adresse de la photo quand elle a atteint le stockage. */
+async function etiqueter(ctx, code, e) {
+  const it = PH.lireAvecMemoire(ctx).items.find((x) => x.code === String(code || '') || x.id === String(code || ''));
+  if (!it) return { ok: false, motif: 'introuvable' };
+  const x = e || {};
+  if ('produit' in x) it.produitPrevu = String(x.produit || '');
+  if ('produitNom' in x) it.produitPrevuNom = String(x.produitNom || '').slice(0, 160);
+  if ('role' in x) it.role = ['devant', 'dos', 'autre'].indexOf(String(x.role)) >= 0 ? String(x.role) : '';
+  await PH.persister(ctx, it);
+  return { ok: true, id: it.id, code: it.code, url: /^https?:/.test(String(it.src)) ? it.src : '' };
+}
+/* pont.js studioEnregistrer : le RÉSULTAT rangé dans la photothèque (au gabarit de la fiche, sauf fond chargé), étiqueté
+   pour sa fiche, son adresse rendue ; une photo « sans mannequin » déclare sa PARENTE The New Black (cabine d'essayage). */
+async function enregistrer(ctx, saisie) {
+  if (!(await ctx.session())) return non('session');
+  if (!(await ctx.droit('photos:edit'))) return non('droit');
+  const s = saisie || {};
+  let image = String(s.image || '');
+  if (!image) return non('photo_absente');
+  try {
+    if (s.cadrer !== false) { try { const c = await cadrer(ctx, image); if (c) image = c.image; } catch (e) { /* telle quelle */ } }
+    const r = await require('./photos').interne.importerUn(ctx, String(s.nom || 'studio'), image, parseInt(s.octets, 10) || 0);
+    if (r && r.ok && r.code && s.produit) {
+      const e = await etiqueter(ctx, r.code, { produit: String(s.produit), produitNom: String(s.produitNom || ''), role: String(s.role || '') });
+      if (e && e.ok) r.url = e.url;
+    }
+    if (r && r.ok && r.code && !r.url) {
+      try { const it = PH.lireAvecMemoire(ctx).items.map(PH.ligneListe).filter((p) => p.code === r.code)[0]; if (it && /^https?:/.test(String(it.src))) r.url = String(it.src); } catch (e) { /* la donnée reste */ }
+    }
+    if (r && r.ok && r.url && /^[0-9a-f]{64}$/.test(String(s.parentTnb || ''))) {
+      const f = await tnbAppel(ctx, 'cabineFiliation', { parent: String(s.parentTnb), image: String(r.url) });
+      r.cabine = f && f.ok ? { ok: true, empreinte: f.empreinte } : { ok: false, motif: (f && f.motif) || 'echec', detail: (f && f.detail) || '' };
+    }
+    return r || { ok: true };
+  } catch (e) { return echec(e); }
+}
+
+module.exports = {
+  'studio:presets': async (ctx) => {
+    const g = await garde(ctx, 'photos'); if (g) return g;
+    const r = await appel(ctx, { action: 'presets' });
+    if (r && r.ok) r.peutEcrire = !!(await ctx.droit('photos:edit'));
+    return r;
+  },
+  'studio:compte': async (ctx) => {
+    const g = await garde(ctx, 'photos'); if (g) return g;
+    return appel(ctx, { action: 'compte' });
+  },
+  // Le prix d'un lot vient du RELAIS (lui seul sait combien d'appels une voie demande).
+  'studio:estimer': async (ctx, saisie) => {
+    const g = await garde(ctx, 'photos'); if (g) return g;
+    const s = saisie || {};
+    return appel(ctx, {
+      action: 'estimer',
+      geste: String(s.geste || 'fantome'),
+      palier: ['pro', 'ultra'].indexOf(String(s.palier || '')) >= 0 ? String(s.palier) : 'standard',
+      preset: String(s.preset || ''),
+      finition: s.finition || {},
+      options: s.options || {},
+      nb: Math.max(1, parseInt(s.nb, 10) || 1),
+      defroisser: !!s.defroisser,
+    });
+  },
+  /* pont.js studioPhototheque : la page de la photothèque (photos.js _photosDonnees, tri récent) réduite à la grille :
+     id, nom, l'ADRESSE de l'aperçu ; `total` = ce que la recherche a retenu. */
+  'studio:phototheque': async (ctx, saisie) => {
+    const g = await garde(ctx, 'photos'); if (g) return g;
+    try {
+      const s = saisie || {};
+      const page = Math.max(0, parseInt(s.page, 10) || 0);
+      const taille = Math.min(120, Math.max(10, parseInt(s.taille, 10) || 60));
+      PH.oublierMemoire(ctx);
+      const { items, charge } = PH.lire(ctx.magasin);
+      const ix = PH.indexFiches(D.produits(ctx.magasin));
+      const arr = PH.filtrer(items, String(s.q || ''), 'recent');
+      const t2 = Math.max(1, Math.min(500, taille));
+      const pages = Math.max(1, Math.ceil(arr.length / t2));
+      const p2 = Math.max(0, Math.min(pages - 1, page));
+      const photos = arr.slice(p2 * t2, p2 * t2 + t2).map((x) => PH.ligne(x, ix))
+        .map((p) => ({ id: p.id, nom: p.nom || p.code || '', apercu: p.apercu || '', enAttente: !!p.enAttente }));
+      return { ok: true, charge, total: arr.length, page, taille, photos };
+    } catch (e) { return echec(e); }
+  },
+  /* photos.js _photosExplorerCoeur : la photothèque FILTRABLE (filtres cumulés, traitement fait ou pas, fond, lot) ; les
+     identifiants de TOUT le résultat voyagent (« tout sélectionner »), et de quoi garnir les menus. */
+  'studio:explorer': async (ctx, saisie) => {
+    const g = await garde(ctx, 'photos'); if (g) return g;
+    try {
+      const s = saisie || {};
+      PH.oublierMemoire(ctx);
+      const { items, charge } = PH.lire(ctx.magasin);
+      const ix = PH.indexFiches(D.produits(ctx.magasin));
+      let arr = PH.filtrer(items, s.q || '', s.tri || 'recent').map((x) => PH.ligne(x, ix));
+      const filtres = (Array.isArray(s.filtres) ? s.filtres : []).filter(Boolean);
+      if (filtres.length) arr = arr.filter((p) => filtres.every((f) => explTient(p, f)));
+      const sans = String(s.sansTraitement || '');
+      if (sans && PH.TRAITEMENTS[sans]) arr = arr.filter((p) => (p.faits || []).indexOf(sans) < 0);
+      const avec = String(s.avecTraitement || '');
+      if (avec && PH.TRAITEMENTS[avec]) arr = arr.filter((p) => (p.faits || []).indexOf(avec) >= 0);
+      const fond = String(s.fond || '');
+      if (fond) arr = arr.filter((p) => String(p.fond || '') === fond);
+      const lot = String(s.lot || '');
+      if (lot) arr = arr.filter((p) => String(p.lotId || '') === lot);
+      const taille = Math.min(500, Math.max(10, parseInt(s.taille, 10) || 60));
+      const page = Math.max(0, parseInt(s.page, 10) || 0);
+      return {
+        ok: true, charge, peutModifier: !!(await ctx.droit('photos:edit')),
+        total: items.length, trouvees: arr.length,
+        page, taille, pages: Math.max(1, Math.ceil(arr.length / taille)),
+        photos: arr.slice(page * taille, page * taille + taille),
+        tousLesIds: arr.map((p) => p.id),
+        marques: { annulables: arr.filter((p) => p.annulable).map((p) => p.id), lies: arr.filter((p) => p.lieId).map((p) => p.id),
+          enRetard: arr.filter((p) => p.produitEnRetard).map((p) => p.id) },
+        filtres: Object.entries(EXPL_FILTRES).map(([cle, nom]) => ({ cle, nom })),
+        traitements: Object.entries(PH.TRAITEMENTS).map(([cle, t]) => ({ cle, nom: t.libelle })),
+        fonds: [...new Set(items.map((x) => x.bgKey).filter(Boolean))],
+        lots: [...new Map(items.filter((x) => x.lotId).map((x) => [x.lotId, { cle: x.lotId, nom: x.lotNom || x.lotId }])).values()],
+      };
+    } catch (e) { return echec(e); }
+  },
+  // Les vignettes des cases AFFICHÉES, par petits paquets (photos.js _photosVignettesCoeur).
+  'studio:vignettes': async (ctx, saisie) => {
+    const g = await garde(ctx, 'photos'); if (g) return g;
+    try { return await PH.vignettes(ctx, saisie || {}); } catch (e) { return echec(e); }
+  },
+  'studio:ouvrir': (ctx, etat) => ouvrirStudio(ctx, etat),
+  // Chercher un produit : le CODE-BARRES d'une variante gagne ; sinon nom et SKU (deux caractères, huit fiches au plus).
+  'studio:produits': async (ctx, q) => {
+    const d0 = await stuDroit(ctx); if (d0) return d0;
+    const t = String(q || '').trim();
+    let prods = []; try { prods = (D.produits(ctx.magasin) || []).filter((p) => p && !p._preview); } catch (e) { prods = []; }
+    if (!t) return { ok: true, produits: [] };
+    const vs = SD.aides(ctx.magasin).varianteDuCode(t, prods);
+    if (vs) return { ok: true, exact: true, produits: [stuLigne(vs.p)] };
+    if (t.length < 2) return { ok: true, produits: [], court: true };
+    const bas = t.toLowerCase();
+    return { ok: true, produits: prods.filter((p) => String(p.name || '').toLowerCase().indexOf(bas) >= 0 || String(p.sku || '').toLowerCase().indexOf(bas) >= 0)
+      .slice(0, 8).map(stuLigne) };
+  },
+  'studio:produit': async (ctx, id) => {
+    const d0 = await stuDroit(ctx); if (d0) return d0;
+    const p = D.produit(ctx.magasin, String(id || ''));
+    return p ? { ok: true, produit: stuLigne(p) } : non('introuvable');
+  },
+  // L'assistant ouvre le Studio POUR un article (enregistré, ou provisoire) : le contexte attend le Studio, détaché.
+  'studio:ouvrirPour': async (ctx, c0) => {
+    const d0 = await stuDroitFiche(ctx); if (d0) return d0;
+    const c = c0 || {};
+    const produit = String(c.produit || '');
+    if (!produit) return non('produit_absent');
+    const st = etatStu(ctx), t = ctx.maintenant();
+    st.ctx = { produit, provisoire: !!c.provisoire, nom: String(c.nom || '').slice(0, 160), sku: String(c.sku || '').slice(0, 60),
+      devant: String(c.devant || ''), dos: String(c.dos || ''), role: ['devant', 'dos', 'autre'].indexOf(String(c.role)) >= 0 ? String(c.role) : '',
+      depuis: t, n: t };
+    st.ecoute[produit] = t;
+    return ouvrirStudio(ctx, 'detache');
+  },
+  'studio:contexte': async (ctx) => {
+    const d0 = await stuDroit(ctx); if (d0) return d0;
+    return { ok: true, contexte: etatStu(ctx).ctx };
+  },
+  /* L'assistant relève sa boîte aux lettres (et dit qu'il écoute) ; `prevues` : les photos étiquetées pour lui, pas encore
+     employées par la fiche, avec une adresse (photos.js _photosPrevuesCoeur — la liste en mémoire, sans relecture). */
+  'studio:retours': async (ctx, cle, opts) => {
+    const d0 = await stuDroitFiche(ctx); if (d0) return d0;
+    const k = String(cle || ''); if (!k) return { ok: true, retours: [] };
+    etatStu(ctx).ecoute[k] = ctx.maintenant();
+    const r = { ok: true, retours: (boiteLire(ctx)[k] || []).slice() };
+    if (opts && opts.prevues) {
+      const dans = new Set(r.retours.map((x) => x.code));
+      const ix = PH.indexFiches(D.produits(ctx.magasin));
+      r.prevues = PH.lireAvecMemoire(ctx).items.filter((x) => x.produitPrevu === k && !PH.fichesDe(x, ix).some((f) => String(f.id) === k))
+        .map((x) => ({ id: x.id, code: x.code, role: x.role || 'autre', url: /^https?:/.test(String(x.result || x.transparent || x.src)) ? String(x.result || x.transparent || x.src) : '' }))
+        .filter((x) => x.url)
+        .filter((x) => !dans.has(x.code));
+    }
+    return r;
+  },
+  'studio:retourPris': async (ctx, cle, id) => {
+    const d0 = await stuDroitFiche(ctx); if (d0) return d0;
+    const b = boiteLire(ctx), k = String(cle || '');
+    if (b[k]) { b[k] = b[k].filter((x) => x.id !== String(id || '')); if (!b[k].length) delete b[k]; boiteEcrire(ctx, b); }
+    return { ok: true };
+  },
+  // L'article provisoire vient d'être enregistré : sa boîte, son écoute, le contexte et ses étiquettes prennent le vrai id.
+  'studio:lierProvisoire': async (ctx, prov, id, nom) => {
+    const d0 = await stuDroitFiche(ctx); if (d0) return d0;
+    const a = String(prov || ''), b = String(id || '');
+    if (!a || !b || !D.produit(ctx.magasin, b)) return non('introuvable');
+    const boite = boiteLire(ctx);
+    if (boite[a]) { boite[b] = (boite[b] || []).concat(boite[a]); delete boite[a]; boiteEcrire(ctx, boite); }
+    const st = etatStu(ctx);
+    if (st.ecoute[a]) { st.ecoute[b] = st.ecoute[a]; delete st.ecoute[a]; }
+    if (st.ctx && st.ctx.produit === a) { st.ctx.produit = b; st.ctx.provisoire = false; if (nom) st.ctx.nom = String(nom); st.ctx.n = ctx.maintenant(); }
+    // photos.js _photosReetiqueterCoeur : chaque photo étiquetée pour l'article provisoire, rangée sous le vrai.
+    let n = 0;
+    for (const it of PH.lireAvecMemoire(ctx).items.filter((x) => x.produitPrevu === a)) {
+      it.produitPrevu = b; if (nom) it.produitPrevuNom = String(nom).slice(0, 160);
+      await PH.persister(ctx, it); n++;
+    }
+    return { ok: true, n };
+  },
+  /* pont.js studioLogos : la logothèque (les plus récents d'abord, 40 au plus), chaque logo RELU en donnée — un logo
+     illisible est écarté, jamais rendu avec une adresse. */
+  'studio:logos': async (ctx) => {
+    const g = await garde(ctx, 'photos'); if (g) return g;
+    let tous = [];
+    try { const a = JSON.parse(ctx.magasin.get('elg_logo_library') || '[]'); tous = Array.isArray(a) ? a : []; } catch (e) { tous = []; }
+    const liste = tous.slice().sort((a, b) => (b.uploadedAt || 0) - (a.uploadedAt || 0)).slice(0, 40);
+    const sortie = [];
+    for (const l of liste) {
+      const adr = String((l && l.url) || '');
+      if (!adr) continue;
+      let pix = adr;
+      if (adr.indexOf('data:') !== 0) { try { pix = await PE.relireObjet(ctx, adr); } catch (e) { continue; } }
+      if (String(pix || '').indexOf('data:') !== 0) continue;
+      sortie.push({ id: String(l.id || ''), nom: String(l.name || 'logo'), image: pix });
+    }
+    return { ok: true, logos: sortie };
+  },
+  // Le collage du logo : une seule mise en œuvre (celle du traitement en lot) ; les deux images relues en données d'abord.
+  'studio:filigraner': async (ctx, saisie) => {
+    const g = await garde(ctx, 'photos'); if (g) return g;
+    const s = saisie || {};
+    if (!s.image) return non('photo_absente');
+    if (!s.logo) return { ok: false, motif: 'echec', detail: 'aucun logo choisi' };
+    try {
+      const image = await PE.relireObjet(ctx, String(s.image || '')), logo = await PE.relireObjet(ctx, String(s.logo || ''));
+      return { ok: true, image: await PH.filigraner(ctx, image, logo, s) };
+    } catch (e) { return echec(e); }
+  },
+  /* La COULEUR du vêtement dans deux images et l'écart (ΔE en Lab ; écart de TEINTE en degrés, la lumière à part). La
+     référence est mesurée SEULE, le résultat cherché autour d'elle. Une image déjà accordée : fidèle. */
+  'studio:teinte': async (ctx, x) => {
+    const d0 = await stuDroit(ctx); if (d0) return d0;
+    const a = String((x && x.image) || ''), b = String((x && x.reference) || '');
+    if (!a || !b) return non('photo_absente');
+    if (estAccordee(ctx, a)) return { ok: true, meme: true, deltaE: 0, dejaAccordee: true };
+    try {
+      const vs = await couleurDe(ctx, b); if (!vs) return non('reference_illisible');
+      const vr = await couleurDe(ctx, a, vs.c); if (!vr) return non('vetement_introuvable');
+      const L1 = coulLab(vr.c), L2 = coulLab(vs.c), e = ecartTeinte(vr.c, vs.c);
+      return { ok: true, resultat: vr.c, reference: vs.c, deltaE: Math.round(Math.hypot(L1[0] - L2[0], L1[1] - L2[1], L1[2] - L2[2]) * 10) / 10,
+        teinte: e.teinte, meme: e.meme };
+    } catch (e) { return echec(e); }
+  },
+  // HARMONISER : la couleur du vêtement du résultat ramenée sur celle de la référence (gains bornés, fond épargné).
+  'studio:harmoniser': async (ctx, x) => {
+    const d0 = await stuDroit(ctx); if (d0) return d0;
+    const a = String((x && x.image) || ''), b = String((x && x.reference) || '');
+    if (!a || !b) return non('photo_absente');
+    if (estAccordee(ctx, a)) return { ok: true, image: a, dejaAccordee: true };
+    try {
+      const vs = await couleurDe(ctx, b); if (!vs) return non('reference_illisible');
+      const h = leve(await ctx.images.harmoniser(await chargeable(ctx, a), vs.c));
+      if (!h || h.nul) return non('vetement_introuvable');
+      return { ok: true, image: h.image, gains: h.gains, avant: h.avant, reference: vs.c };
+    } catch (e) { return echec(e); }
+  },
+  /* PLACER DANS LA FICHE : la photo rangée (étiquetée) puis déposée dans la boîte aux lettres de la fiche ; `envoye` :
+     'assistant' (il écoute — moins de 7 s), 'fiche' (sa fenêtre vient d'être ouverte) ou 'etiquete' (article provisoire). */
+  'studio:placer': async (ctx, x) => {
+    const d0 = await stuDroit(ctx); if (d0) return d0;
+    const c = x || {}, produit = String(c.produit || ''), role = ['devant', 'dos', 'autre'].indexOf(String(c.role)) >= 0 ? String(c.role) : 'autre';
+    if (!produit) return non('produit_absent');
+    const etq = { produit, produitNom: String(c.produitNom || ''), role };
+    let code = String(c.code || '');
+    if (!code) {
+      const r = await enregistrer(ctx, { image: c.image, nom: c.nom || ('studio-' + role), produit, produitNom: etq.produitNom, role });
+      if (!r || !r.ok) return r || non('echec');
+      code = r.code;
+    }
+    const e = await etiqueter(ctx, code, etq);
+    if (!e || !e.ok) return e || non('echec');
+    if (!e.url) return { ok: false, motif: 'depot', detail: 'la photo n’a pas encore atteint le stockage — réessayez dans un instant' };
+    const boite = boiteLire(ctx), t = ctx.maintenant();
+    (boite[produit] = boite[produit] || []).push({ id: 'r' + t.toString(36) + ctx.aleatoire().toString(36).slice(2, 5), code, url: e.url, role, ts: t });
+    boiteEcrire(ctx, boite);
+    if (ctx.maintenant() - (etatStu(ctx).ecoute[produit] || 0) < 7000) return { ok: true, code, envoye: 'assistant' };
+    if (D.produit(ctx.magasin, produit)) { try { await ctx.effets.ouvrirFenetre('produit', produit); } catch (er) {} return { ok: true, code, envoye: 'fiche' }; }
+    return { ok: true, code, envoye: 'etiquete' };
+  },
+  'studio:enregistrer': (ctx, saisie) => enregistrer(ctx, saisie),
+  /* LES PHOTOS DÉJÀ EN PLACE ramenées au gabarit : principale, galerie (liste ou par angle), photo de chaque couleur — nos
+     adresses seulement ; une photo recadrée est déposée et remplace l'adresse ; l'ancienne reste au stockage. */
+  'studio:recadrerExistants': async (ctx) => {
+    const d0 = await stuDroit(ctx); if (d0) return d0;
+    if (!(await ctx.droit('products:edit'))) return non('droit');
+    let examinees = 0, recadrees = 0, ignorees = 0, echecs = 0, touches = 0;
+    const nouv = async (url) => {
+      examinees++;
+      try {
+        const r = await cadrer(ctx, url);
+        if (!r) { ignorees++; return null; }
+        const u = await PE.deposer(ctx, r.image, 'products');
+        recadrees++;
+        return u;
+      } catch (e) { echecs++; return null; }
+    };
+    const estNotre = (u) => typeof u === 'string' && /^https:\/\//.test(u) && /\/(products|phototheque)\//.test(u);
+    for (const p of D.produits(ctx.magasin)) {
+      const patch = {};
+      if (estNotre(p.image)) { const u = await nouv(p.image); if (u) patch.image = u; }
+      const ai = p.additionalImages;
+      if (Array.isArray(ai)) {
+        const out = ai.slice(); let ch = false;
+        for (let i = 0; i < out.length; i++) if (estNotre(out[i])) { const u = await nouv(out[i]); if (u) { out[i] = u; ch = true; } }
+        if (ch) patch.additionalImages = out;
+      } else if (ai && typeof ai === 'object') {
+        const out = Object.assign({}, ai); let ch = false;
+        for (const cle of Object.keys(out)) if (estNotre(out[cle])) { const u = await nouv(out[cle]); if (u) { out[cle] = u; ch = true; } }
+        if (ch) patch.additionalImages = out;
+      }
+      const cv = p.colorVariants;
+      if (cv && typeof cv === 'object') {
+        const out = JSON.parse(JSON.stringify(cv)); let ch = false;
+        for (const cle of Object.keys(out)) if (out[cle] && estNotre(out[cle].main)) { const u = await nouv(out[cle].main); if (u) { out[cle].main = u; ch = true; } }
+        if (ch) patch.colorVariants = out;
+      }
+      if (Object.keys(patch).length) { PE.produitMaj(ctx, p.id, patch); touches++; }
+    }
+    return { ok: true, produits: touches, examinees, recadrees, ignorees, echecs };
+  },
+  'studio:recettes': async (ctx) => {
+    const g = await garde(ctx, 'photos'); if (g) return g;
+    return { ok: true, recettes: recettesLire(ctx) };
+  },
+  // Écrase par IDENTIFIANT, sinon par NOM (sans casse) ; 40 recettes au plus.
+  'studio:recetteEnregistrer': async (ctx, saisie) => {
+    const g = await garde(ctx, 'photos:edit'); if (g) return g;
+    const s = saisie || {};
+    const nom = String(s.nom || '').trim().slice(0, 60);
+    if (!nom) return { ok: false, motif: 'echec', detail: 'un nom est attendu' };
+    const liste = recettesLire(ctx);
+    const cmp = nom.toLowerCase();
+    let i = s.id ? liste.findIndex((x) => String(x.id) === String(s.id)) : -1;
+    if (i < 0) i = liste.findIndex((x) => String(x.nom || '').trim().toLowerCase() === cmp);
+    if (i < 0 && liste.length >= RECETTES_MAX) return { ok: false, motif: 'echec', detail: 'la limite de ' + RECETTES_MAX + ' recettes est atteinte — retirez-en une' };
+    const t = ctx.maintenant();
+    const entree = {
+      id: (i >= 0 && liste[i].id) ? String(liste[i].id) : ('rc_' + t.toString(36) + ctx.aleatoire().toString(36).slice(2, 7)),
+      nom,
+      maj: new Date(t).toISOString(),
+      r: recetteReglages(s.r),
+    };
+    if (i >= 0) liste[i] = entree; else liste.push(entree);
+    const w = await recettesEcrire(ctx, liste);
+    return w.ok ? { ok: true, id: entree.id, recettes: liste } : w;
+  },
+  'studio:recetteRetirer': async (ctx, saisie) => {
+    const g = await garde(ctx, 'photos:edit'); if (g) return g;
+    const id = String((saisie || {}).id || '');
+    if (!id) return { ok: false, motif: 'echec', detail: 'identifiant attendu' };
+    const liste = recettesLire(ctx);
+    const reste = liste.filter((x) => String(x.id) !== id);
+    if (reste.length === liste.length) return { ok: true, recettes: liste };
+    return recettesEcrire(ctx, reste);
+  },
+};

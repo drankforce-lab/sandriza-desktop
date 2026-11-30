@@ -18,6 +18,7 @@ const serveur = require('./serveur');
 const { Magasin } = require('./magasin');
 const IP = require('./images-page');
 const IC = require('./images-couleur');
+const IS = require('./images-studio');
 
 // Le magasin d'une opération : la copie de la page, et chaque écriture reposée dans la page (sans sa synchro).
 class MagasinPage extends Magasin {
@@ -70,6 +71,10 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     dejaTransparence: (d) => appel(IC.DEJA_TRANSPARENCE, d),
     vignettePng: (d, cote) => appel(IC.VIGNETTE_PNG, d, cote),
     empreinteVisuelle: (d) => appel(IC.EMPREINTE_VISUELLE, d),
+    coulMesure: (d, guide) => appel(IS.COUL_MESURE, d, guide),
+    harmoniser: (d, ref) => appel(IS.HARMONISER, d, ref),
+    couleurFidele: (a, b) => appel(IS.COULEUR_FIDELE, a, b),
+    cadrer: (d) => appel(IS.CADRER, d),
   };
 
   // ── ce qui DURE d'une opération à l'autre ──
@@ -135,6 +140,9 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     agentImprimer: (L, o) => enPage('var L=' + JSON.stringify(L) + ';var O=' + JSON.stringify(o || {}) + ';' + 'if(typeof PrintAgent==="undefined")return {erreur:"agent absent"};var av=[];try{var n=await PrintAgent.printLabels(L,{printer:O.printer,avertir:function(a){av.push(a)}});return {n:n,avertissements:av}}catch(e){return {erreur:String((e&&e.message)||e)}}'),
     imprimer: async (html, o) => { const r = await enPage('if(typeof Admin!=="undefined"&&Admin._printOrderDoc){await Admin._printOrderDoc(' + JSON.stringify(html) + ',' + JSON.stringify(o || {}) + ');return true}return false'); if (r !== true) throw new Error('impression indisponible'); },
     courrielsRetourStock: (notifs, id) => enPage('if(typeof Admin!=="undefined"&&Admin._sendBackInStockEmails)return await Admin._sendBackInStockEmails(' + JSON.stringify(notifs) + ',' + JSON.stringify(id) + ',{stay:true});return {sent:0,failed:' + ((notifs && notifs.length) || 0) + '}'),
+    // preload dockOuvrir : la coquille ancre (ou détache) une vue ; « absent » sans la coquille (version trop ancienne).
+    dockOuvrir: async (vue, mode) => (await enPage('var d=window.sandrizaDesktop;if(!d||!d.dockOuvrir)return "absent";try{var r=await d.dockOuvrir(' + JSON.stringify(String(vue || ''))
+      + (mode ? ',' + JSON.stringify(String(mode)) : '') + ');return r===false?"echec":"ok"}catch(e){return "echec"}')) || 'echec',
     grosPlanRanger: (d) => enPage('if(typeof Photos!=="undefined"&&Photos._photoGrosPlanRangerCoeur)return await Photos._photoGrosPlanRangerCoeur(' + JSON.stringify(d) + ');return null'),
   };
   const traduireTexte = (t) => enPage('if(typeof Lang!=="undefined"&&Lang.autoTranslate)return await Lang.autoTranslate(' + JSON.stringify(String(t || '')) + ');return ""');
