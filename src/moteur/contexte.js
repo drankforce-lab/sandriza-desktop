@@ -81,6 +81,7 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     photoPoste: (d) => appel(IS.PHOTO_POSTE, d),
     finirFantome: (d, fond) => appel(IS.FINIR_FANTOME, d, fond),
     vignetteFile: (d) => appel(IS.VIGNETTE_FILE, d),
+    colDerive: (d, miroir) => appel(IS.COL_DERIVE, d, !!miroir),
     cabApercu: (base, essai) => appel(ICB.CAB_APERCU, base, essai),
     cabCalque: (cle, essai, ref, silh) => appel(ICB.CAB_CALQUE, cle, essai, ref, silh),
     cabCalibrer: (cle, photo) => appel(ICB.CAB_CALIBRER, cle, photo),

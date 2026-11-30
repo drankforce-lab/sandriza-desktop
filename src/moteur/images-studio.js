@@ -295,4 +295,26 @@ const VIGNETTE_FILE = `async (donnee) => {
   } catch (e) { return { err: String((e && e.message) || e) }; }
 }`;
 
-module.exports = { COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP, TNB_PREPARER, PHOTO_POSTE, FINIR_FANTOME, VIGNETTE_FILE };
+/* pont.js _colDerive (Images de la boutique) : une bannière de saison reprise d'un plan d'accueil — recadrée en 21:9 en
+   gardant le HAUT (22 % de la marge au-dessus), retournée si la personne était à gauche, WebP 0,86 ; '' si impossible. */
+const COL_DERIVE = `(dataUrl, miroir) => new Promise((ok) => {
+  try {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const w = im.naturalWidth, h = im.naturalHeight, nh = Math.min(h, Math.round(w * 9 / 21)), top = Math.round((h - nh) * 0.22);
+        const k = Math.min(1, 2400 / w), cv = document.createElement('canvas');
+        cv.width = Math.round(w * k); cv.height = Math.round(nh * k);
+        const cx = cv.getContext('2d');
+        if (miroir) { cx.translate(cv.width, 0); cx.scale(-1, 1); }
+        cx.drawImage(im, 0, top, w, nh, 0, 0, cv.width, cv.height);
+        const r = cv.toDataURL('image/webp', 0.86);
+        ok(/^data:image\\/webp/.test(r) ? r : '');
+      } catch (e) { ok(''); }
+    };
+    im.onerror = () => ok('');
+    im.src = dataUrl;
+  } catch (e) { ok(''); }
+})`;
+
+module.exports = { COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP, TNB_PREPARER, PHOTO_POSTE, FINIR_FANTOME, VIGNETTE_FILE, COL_DERIVE };

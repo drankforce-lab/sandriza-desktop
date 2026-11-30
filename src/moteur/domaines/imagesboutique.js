@@ -3,9 +3,9 @@
    Le manifeste `images_cfg` (chemin d'origine → adresse R2), réglage PUBLIABLE : depuis l'application, il s'écrit dans
    la boutique préparée, et « Publication » l'envoie en ligne. Remplacer, rétablir, revenir à la collection précédente,
    l'aperçu d'une nouvelle image (Flux Pro Ultra), les bannières par saison, et l'état de la collection générée.
-   ⚠ PAS ICI (encore dans la page) : lancer / refaire / mettre en pause / animer la collection — ils pilotent le TRAVAIL
-   DE FOND de la page (_colTour, une minuterie qui lit et écrit elg_img_collection). Deux travailleurs sur la même file se
-   doubleraient : il passera au moteur en un bloc, avec les autres travaux de fond (étape des Générations). */
+   Le TRAVAIL de la collection (lancer, refaire, pause, animer) tourne ici, une minuterie par application, comme celui de la
+   page (_colTour). ⚠ MIGRER N'EST PAS BASCULER : à la bascule, la page devra s'effacer (sa minuterie, sa reprise au
+   chargement) — la reprise du moteur est colReprendre, à appeler au démarrage de l'application. */
 const { non } = require('../outils');
 const D = require('../donnees');
 const ECR = require('../ecritures');
@@ -117,6 +117,139 @@ const banniereConsigne = (cle, saison, nom) => {
   return 'In ' + BAN_LIEU[s] + ', ' + sujet + '. ' + BAN_STYLE.replace('%G', BAN_GRADE[s]);
 };
 
+// ── le TRAVAIL de la collection (pont.js _colTour, _colArmer, _colReprises, _colTache) : une minuterie par application ──
+const COL_VID_NEG = 'blur, distort, low quality, text, watermark, logo, deformed hands, extra limbs, morphing face, different outfit';
+const COL = { minuterie: null, enCours: false, ctx: null, suite: null };
+// pont.js _colDerive : une bannière de saison reprise d'un plan (21:9, le HAUT gardé, retournée si besoin) — 0 $.
+const deriver = async (ctx, d, miroir) => { try { const r = await ctx.images.colDerive(d, !!miroir); return (typeof r === 'string') ? r : ''; } catch (e) { return ''; } };
+async function colReprises(ctx, source, dataUrl) {
+  const v = colLire(ctx); if (!v) return;
+  for (const r of v.taches.filter((x) => x.depuis === source && x.etat !== 'faite')) {
+    let url = '';
+    try { const d = await deriver(ctx, dataUrl, r.miroir); if (d) url = await deposerBrut(ctx, d, 'boutique'); } catch (e) { url = ''; }
+    colMaj(ctx, (x) => { const y = x.taches.find((z) => z.id === r.id); if (!y) return;
+      if (url) { y.etat = 'faite'; y.url = url; y.erreur = ''; y.reprise = true; y.fini = ctx.maintenant(); }
+      else { y.depuis = ''; y.etat = 'attente'; y.erreur = 'reprise impossible : générée'; } });
+  }
+}
+function colTache(t) {
+  const chemins = (Array.isArray(t && t.chemins) ? t.chemins : []).map(imgChemin).filter(Boolean).slice(0, 6);
+  const id = String((t && t.id) || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 60);
+  const saison = SZ_SAISONS.indexOf(String(t && t.saison)) >= 0 ? String(t.saison) : '';
+  if (!id || (!chemins.length && !saison)) return null;
+  const format = ['16:9', '3:4', '4:3', '1:1', '21:9'].indexOf(String(t.format)) >= 0 ? String(t.format) : '16:9';
+  const depuis = String((t && t.depuis) || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 60);
+  return { id, titre: String(t.titre || '').slice(0, 80), groupe: String(t.groupe || '').slice(0, 20), chemins, saison,
+    depuis: (depuis && !saison) ? depuis : '', miroir: !!(t && t.miroir),
+    plan: Math.max(1, Math.min(6, parseInt(t.plan, 10) || 1)), cx: Math.max(0, Math.min(1, Number(t.cx) || 0.5)), format,
+    consigne: String(t.consigne || '').replace(/\s+/g, ' ').trim().slice(0, 2500),
+    consigneVideo: String(t.consigneVideo || '').replace(/\s+/g, ' ').trim().slice(0, 1400),
+    etat: 'attente', url: '', erreur: '', essais: 0, video: saison ? { etat: 'attente', url: '', erreur: '' } : null };
+}
+function colArmer(ctx) {
+  COL.ctx = ctx;
+  if (!COL.minuterie) { COL.minuterie = setInterval(() => { colTourFrais().catch(() => {}); }, 6000); if (COL.minuterie.unref) COL.minuterie.unref(); }
+  colTour(ctx).catch(() => {});
+}
+function colDesarmer() { if (COL.minuterie) { clearInterval(COL.minuterie); COL.minuterie = null; } }
+const colPause = (ctx, raison) => colMaj(ctx, (v) => { v.etat = 'pause'; v.pauseDe = v.pauseDe || v.phase; v.erreur = String(raison || '').slice(0, 300); });
+// Les tours de la minuterie reprennent un contexte FRAIS (le stockage a pu changer) ; le premier, lui, part tout de suite.
+async function colTourFrais() {
+  let ctx = COL.ctx; if (!ctx) return;
+  try { if (ctx.renouveler) { const c2 = await ctx.renouveler(); if (c2) { ctx = c2; COL.ctx = c2; } } } catch (e) {}
+  return colTour(ctx);
+}
+async function colTour(ctx) {
+  if (COL.enCours) return;
+  COL.enCours = true;
+  try {
+    const v = colLire(ctx);
+    if (!v || (v.etat !== 'images' && v.etat !== 'videos')) { colDesarmer(); return; }
+    if (v.etat === 'images') {
+      v.taches.filter((x) => x.depuis && x.etat === 'attente').forEach((x) => {
+        const src = v.taches.find((z) => z.id === x.depuis);
+        if (!src || src.etat === 'echec') colMaj(ctx, (w) => { const y = w.taches.find((z) => z.id === x.id); if (y) { y.depuis = ''; } });
+      });
+      const v2 = colLire(ctx) || v;
+      const t = v2.taches.find((x) => x.etat === 'attente' && !x.depuis);
+      if (!t) { colMaj(ctx, (x) => { x.etat = 'revue'; x.phase = 'revue'; }); colDesarmer(); return; }
+      colMaj(ctx, (x) => { const y = x.taches.find((z) => z.id === t.id); if (y) { y.etat = 'en_cours'; y.depuis = ctx.maintenant(); } });
+      const j = await colFal(ctx, { modele: 'fal-ai/flux-pro/v1.1-ultra', geste: 'images-boutique:collection', rapatrier: true, prixAnnonce: COL_PRIX_IMG,
+        entree: { prompt: t.consigne, aspect_ratio: t.format, num_images: 1, output_format: 'jpeg', safety_tolerance: '2' } });
+      const img = j && j.ok ? (j.dataUrl || j.image || (j.images && j.images[0]) || '') : '';
+      if (!img) {
+        if (j && (j.motif === 'plafond' || j.motif === 'prix_change' || j.motif === 'injoignable')) {
+          colMaj(ctx, (x) => { const y = x.taches.find((z) => z.id === t.id); if (y) y.etat = 'attente'; });
+          colPause(ctx, j.error || j.motif); colDesarmer(); return;
+        }
+        colMaj(ctx, (x) => { const y = x.taches.find((z) => z.id === t.id); if (!y) return; y.essais = (y.essais || 0) + 1;
+          y.etat = y.essais >= 2 ? 'echec' : 'attente'; y.erreur = String((j && (j.error || j.motif)) || 'échec').slice(0, 200); });
+        return;
+      }
+      let url = '';
+      try { url = await deposerBrut(ctx, await webp(ctx, img), 'boutique'); } catch (e) { url = ''; }
+      if (url) { try { await colReprises(ctx, t.id, img); } catch (e) {} }
+      colMaj(ctx, (x) => {
+        x.depense = Math.round(((x.depense || 0) + COL_PRIX_IMG) * 100) / 100;
+        const y = x.taches.find((z) => z.id === t.id); if (!y) return;
+        if (url) { y.etat = 'faite'; y.url = url; y.erreur = ''; y.fini = ctx.maintenant(); if (y.video) y.video = { etat: 'attente', url: '', erreur: '' }; }
+        else { y.essais = (y.essais || 0) + 1; y.etat = y.essais >= 2 ? 'echec' : 'attente'; y.erreur = 'dépôt sur le stockage impossible'; }
+      });
+      return;
+    }
+    // LES VIDÉOS : chaque plan de saison retenu est soumis (payé à la soumission), puis sondé, puis rapatrié sur R2.
+    let restent = 0;
+    for (const t of v.taches) {
+      if (!t.video || t.etat !== 'faite' || !t.url) continue;
+      const vd = t.video;
+      if (vd.etat === 'prete' || vd.etat === 'echec') continue;
+      restent++;
+      if (vd.etat === 'attente') {
+        colMaj(ctx, (x) => { const y = x.taches.find((z) => z.id === t.id); if (y) y.video = { etat: 'soumise', depuis: ctx.maintenant(), url: '', erreur: '' }; });
+        const j = await colFal(ctx, { modele: 'fal-ai/kling-video/v3/standard/image-to-video', geste: 'images-boutique:video', prixAnnonce: COL_PRIX_VID,
+          entree: { start_image_url: t.url, prompt: t.consigneVideo || 'Slow cinematic camera push-in, gentle natural motion, no text.', negative_prompt: COL_VID_NEG } });
+        if (j.ok && j.etat_url && j.resultat_url) {
+          colMaj(ctx, (x) => { x.depense = Math.round(((x.depense || 0) + COL_PRIX_VID) * 100) / 100;
+            const y = x.taches.find((z) => z.id === t.id); if (y) y.video = { etat: 'en_cours', etatUrl: j.etat_url, resultatUrl: j.resultat_url, depuis: ctx.maintenant(), url: '', erreur: '' }; });
+        } else if (j.motif === 'plafond' || j.motif === 'prix_change' || j.motif === 'injoignable') {
+          colMaj(ctx, (x) => { const y = x.taches.find((z) => z.id === t.id); if (y) y.video = { etat: 'attente', url: '', erreur: '' }; });
+          colPause(ctx, j.error || j.motif); colDesarmer(); return;
+        } else {
+          colMaj(ctx, (x) => { const y = x.taches.find((z) => z.id === t.id); if (y) y.video = { etat: 'echec', url: '', erreur: String(j.error || j.motif || 'échec').slice(0, 200) }; });
+        }
+        continue;
+      }
+      if (vd.etat === 'soumise') { if (ctx.maintenant() - (vd.depuis || 0) > 3 * 60000) colMaj(ctx, (x) => { const y = x.taches.find((z) => z.id === t.id); if (y) y.video = { etat: 'attente', url: '', erreur: '' }; }); continue; }
+      if (vd.etat !== 'en_cours') continue;
+      const e = await colFal(ctx, { modele: 'fal-ai/kling-video/v3/standard/image-to-video', file: 'etat', url: vd.etatUrl });
+      if (!e.ok) continue;
+      const st = String(e.etat || '').toUpperCase();
+      if (st === 'FAILED' || st === 'ERROR') { colMaj(ctx, (x) => { const y = x.taches.find((z) => z.id === t.id); if (y) y.video = { etat: 'echec', url: '', erreur: 'fal.ai a échoué (rien n’est facturé)' }; }); continue; }
+      if (st !== 'COMPLETED') { if (ctx.maintenant() - (vd.depuis || 0) > 40 * 60000) colMaj(ctx, (x) => { const y = x.taches.find((z) => z.id === t.id); if (y && y.video) { y.video.etat = 'echec'; y.video.erreur = 'délai dépassé chez fal.ai'; } }); continue; }
+      const r = await colFal(ctx, { modele: 'fal-ai/kling-video/v3/standard/image-to-video', file: 'video', url: vd.resultatUrl });
+      if (r.ok && r.url) colMaj(ctx, (x) => { const y = x.taches.find((z) => z.id === t.id); if (y && y.video) { y.video.etat = 'prete'; y.video.url = r.url; } });
+      else if (r.motif !== 'video_absente') colMaj(ctx, (x) => { const y = x.taches.find((z) => z.id === t.id); if (!y || !y.video) return; y.video.essaisRap = (y.video.essaisRap || 0) + 1;
+        if (y.video.essaisRap >= 10) { y.video.etat = 'echec'; y.video.erreur = String(r.error || r.motif || 'échec').slice(0, 200); } });
+    }
+    if (!restent) { colMaj(ctx, (x) => { x.etat = 'prete'; x.phase = 'prete'; }); colDesarmer(); }
+  } finally {
+    COL.enCours = false;
+    // les images s'enchaînent sans attendre le tic suivant (une image prend 10 à 20 s)
+    const w = colLire(ctx); if (w && w.etat === 'images') { if (COL.suite) clearTimeout(COL.suite); COL.suite = setTimeout(() => { COL.suite = null; colTour(ctx).catch(() => {}); }, 300); }
+  }
+}
+/* Application rouverte pendant un travail : il reprend (une image interrompue en plein vol est refaite) — pont.js le fait
+   au chargement de la page ; le moteur, à la première opération du domaine. */
+function colReprendre(ctx) {
+  if (ctx.etat.colRepris) return;
+  ctx.etat.colRepris = true;
+  const v0 = colLire(ctx);
+  if (v0 && (v0.etat === 'images' || v0.etat === 'videos')) {
+    colMaj(ctx, (x) => { x.taches.forEach((t) => { if (t.etat === 'en_cours') t.etat = 'attente'; }); });
+    setTimeout(() => colArmer(ctx), 7000);
+  }
+}
+
 module.exports = {
   'imagesboutique:donnees': async (ctx) => {
     if (!(await ctx.session())) return non('session');
@@ -174,6 +307,63 @@ module.exports = {
     } catch (e) { return { ok: false, motif: 'echec', detail: msg(e) }; }
   },
   'imagesboutique:collection': async (ctx) => { const g = await colDroit(ctx); if (g) return g; return colVue(colLire(ctx)); },
+  /* LANCER : l'année, la liste (140 au plus), et les images GARDÉES de l'aperçu (déposées tout de suite, jamais gardées en
+     base64) ; le prix annoncé vérifié (les reprises ne coûtent rien) ; puis le travail part. */
+  'imagesboutique:lancer': async (ctx, annee, taches, gardees, prixAnnonce) => {
+    const g = await colDroit(ctx); if (g) return g;
+    const v0 = colLire(ctx);
+    if (v0 && (v0.etat === 'images' || v0.etat === 'videos')) return non('deja_en_cours');
+    const a = /^20[2-9][0-9]$/.test(String(annee)) ? String(annee) : '';
+    const l = (Array.isArray(taches) ? taches : []).slice(0, 140).map(colTache).filter(Boolean);
+    l.forEach((t) => { if (t.depuis && !l.some((z) => z.id === t.depuis && z.saison)) t.depuis = ''; });
+    if (!a || !l.length || l.some((t) => t.consigne.length < 20)) return non('parametre');
+    const aFaire = l.filter((t) => !t.depuis).length - Object.keys(gardees || {}).filter((k) => l.some((t) => t.id === k && !t.depuis)).length;
+    if (prixAnnonce != null && Math.abs(Number(prixAnnonce) - Math.round(aFaire * COL_PRIX_IMG * 100) / 100) > 0.005)
+      return { ok: false, motif: 'prix_change', prixReel: Math.round(aFaire * COL_PRIX_IMG * 100) / 100, prixAnnonce: Number(prixAnnonce) };
+    for (const t of l) {
+      const d = gardees && gardees[t.id];
+      if (typeof d === 'string' && /^data:image\/(webp|jpeg|png);base64,/.test(d)) {
+        try { t.url = await deposerBrut(ctx, await webp(ctx, d), 'boutique'); t.etat = 'faite'; } catch (e) { /* refaite par la génération */ }
+      }
+    }
+    colEcrire(ctx, { annee: a, etat: 'images', phase: 'images', depuis: ctx.maintenant(), depense: 0, taches: l });
+    for (const t of l) { const d = gardees && gardees[t.id]; if (t.etat === 'faite' && typeof d === 'string') { try { await colReprises(ctx, t.id, d); } catch (e) {} } }
+    colArmer(ctx);
+    return colVue(colLire(ctx));
+  },
+  // REFAIRE une image (consigne ajustée si elle est assez longue) ; ses reprises repartent avec elle.
+  'imagesboutique:refaire': async (ctx, id, consigne) => {
+    const g = await colDroit(ctx); if (g) return g;
+    const v = colLire(ctx); if (!v) return non('parametre');
+    if (v.etat === 'videos') return non('deja_en_cours');
+    const t = v.taches.find((x) => x.id === String(id || '')); if (!t) return non('parametre');
+    if (t.etat === 'en_cours') return non('deja_en_cours');
+    colMaj(ctx, (x) => { x.taches.forEach((r) => { if (r.depuis === t.id && r.reprise) { r.etat = 'attente'; r.url = ''; r.reprise = false; } });
+      const y = x.taches.find((z) => z.id === t.id); y.etat = 'attente'; y.essais = 0; y.erreur = '';
+      const c = String(consigne || '').replace(/\s+/g, ' ').trim(); if (c.length >= 20) y.consigne = c.slice(0, 2500);
+      if (x.etat !== 'images') { x.etat = 'images'; x.phase = 'images'; x.erreur = ''; } });
+    colArmer(ctx);
+    return colVue(colLire(ctx));
+  },
+  // PAUSE / REPRISE.
+  'imagesboutique:pause': async (ctx) => {
+    const g = await colDroit(ctx); if (g) return g;
+    const v = colLire(ctx); if (!v) return non('parametre');
+    if (v.etat === 'images' || v.etat === 'videos') { colPause(ctx, ''); colDesarmer(); }
+    else if (v.etat === 'pause') { colMaj(ctx, (x) => { x.etat = x.pauseDe || 'images'; x.phase = x.etat; x.pauseDe = ''; x.erreur = ''; }); colArmer(ctx); }
+    return colVue(colLire(ctx));
+  },
+  // ANIMER : les vidéos des plans de saison retenus (prix annoncé vérifié ; celles en échec repartent).
+  'imagesboutique:animer': async (ctx, prixAnnonce) => {
+    const g = await colDroit(ctx); if (g) return g;
+    const v = colLire(ctx); if (!v || v.etat !== 'revue') return non('parametre');
+    const n = v.taches.filter((t) => t.video && t.etat === 'faite' && t.video.etat !== 'prete').length;
+    if (prixAnnonce != null && Math.abs(Number(prixAnnonce) - Math.round(n * COL_PRIX_VID * 100) / 100) > 0.005)
+      return { ok: false, motif: 'prix_change', prixReel: Math.round(n * COL_PRIX_VID * 100) / 100, prixAnnonce: Number(prixAnnonce) };
+    colMaj(ctx, (x) => { x.etat = 'videos'; x.phase = 'videos'; x.erreur = ''; x.taches.forEach((t) => { if (t.video && t.video.etat === 'echec') t.video = { etat: 'attente', url: '', erreur: '' }; }); });
+    colArmer(ctx);
+    return colVue(colLire(ctx));
+  },
   /* Écrire la nouvelle collection dans le manifeste : une image en échec garde celle d'aujourd'hui ; une saison a ses plans
      si 2 au moins ont leur vidéo. L'ancien manifeste est gardé ENTIER (« Revenir »). */
   'imagesboutique:ecrire': async (ctx) => {

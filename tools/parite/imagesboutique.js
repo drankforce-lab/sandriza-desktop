@@ -17,6 +17,12 @@ const COLL = (etat, extra) => Object.assign({ annee: '2027', etat, phase: etat, 
   { id: 'p1', titre: 'Printemps 1', chemins: [], saison: 'printemps', plan: 2, cx: 0.3, format: '16:9', etat: 'faite', url: B + 'pr1.webp', erreur: '', video: { etat: 'prete', url: B + 'pr1.mp4', erreur: '' } },
   { id: 'p2', titre: 'Printemps 2', chemins: [], saison: 'printemps', plan: 1, cx: 0.5, format: '16:9', etat: 'faite', url: B + 'pr2.webp', erreur: '', depuis: 7, reprise: true, video: { etat: 'prete', url: B + 'pr2.mp4', erreur: '' } },
   { id: 'e1', titre: 'Été 1', chemins: [], saison: 'ete', plan: 1, format: '16:9', etat: 'faite', url: B + 'e1.webp', erreur: '', video: { etat: 'echec', url: '', erreur: 'délai' } }] }, extra || {});
+// Une collection à lancer : une image d'accueil (gardée de l'aperçu), un plan de saison (généré), sa bannière reprise (dérivée).
+const TACHES = [
+  { id: 'h1', titre: 'Héro', groupe: 'accueil', chemins: ['assets/img/hero/a.webp', 'assets/img/hero/a-1400.webp'], format: '16:9', consigne: 'Une femme élégante dans une rue d’hiver au crépuscule' },
+  { id: 'p1', titre: 'Printemps 1', saison: 'printemps', plan: 9, cx: 2, format: '21:9', consigne: 'Une femme élégante dans un jardin fleuri au printemps', consigneVideo: 'Lente avancée de caméra' },
+  { id: 'r1', titre: 'Bannière robes', chemins: ['assets/img/pages/ban-robes-printemps.webp'], depuis: 'p1', miroir: 1, consigne: 'Une bannière reprise du plan du printemps (sa consigne)' },
+  { id: 'r2', titre: 'Reprise orpheline', chemins: ['assets/img/pages/ban-x.webp'], depuis: 'h1', consigne: 'Une reprise qui ne vise pas un plan de saison : générée' }];
 const S = (op, nom, args, extra) => Object.assign({ nom, op, args, session: SESSION, staff: STAFF, base: { elg_images_cfg: MANIF }, serveur: [] }, extra || {});
 const H = 1767225600000;   // 2026-01-01
 
@@ -80,4 +86,30 @@ module.exports = [
   S('imagesboutique:banniere', 'relais illisible', ['tout', 'automne'], { serveur: [FAL(null, 500, { brut: 'x' })] }),
   S('imagesboutique:banniere', 'dépôt refusé', ['tout', 'printemps'], { serveur: [FAL({ ok: true, dataUrl: BLEU }), R2(null)], observer: ['elg_images_cfg'] }),
   S('imagesboutique:banniere', 'lecture seule : refusé', ['tout', 'printemps'], { droits: ['config-appearance'] }),
+
+  // ── le TRAVAIL de la collection (chaque scénario finit hors de « images » et « vidéos » : la minuterie s'arrête) ──
+  S('imagesboutique:lancer', 'lecture seule : refusé', ['2027', []], { droits: ['config-appearance'] }),
+  S('imagesboutique:lancer', 'déjà en cours', ['2027', [{ id: 'x', chemins: ['assets/img/x.webp'], consigne: 'C'.repeat(30) }]], { base: { elg_img_collection: COLL('videos') } }),
+  S('imagesboutique:lancer', 'année invalide', ['1999', [{ id: 'x', chemins: ['assets/img/x.webp'], consigne: 'C'.repeat(30) }]]),
+  S('imagesboutique:lancer', 'consigne trop courte', ['2027', [{ id: 'x', chemins: ['assets/img/x.webp'], consigne: 'court' }]]),
+  S('imagesboutique:lancer', 'rien de valable', ['2027', [{ id: '', chemins: ['assets/img/x.webp'] }, { id: 'y', chemins: ['../x'] }, null]]),
+  S('imagesboutique:lancer', 'prix changé (les gardées et les reprises ne coûtent rien)', ['2027', TACHES, { h1: TISSU }, 0.5]),
+  S('imagesboutique:lancer', 'lancée : une gardée déposée, deux générées (une reprise orpheline), une reprise dérivée, puis en revue', ['2027', TACHES, { h1: TISSU, inconnue: BLEU }, 0.12],
+    { base: {}, horloge: H, attente: 3000, serveur: [FAL({ ok: true, dataUrl: CARAMEL }), R2(B + 'depot.webp')], observer: ['elg_img_collection'] }),
+  S('imagesboutique:pause', 'rien à mettre en pause', [], { base: {} }),
+  S('imagesboutique:pause', 'en pause', [], { base: { elg_img_collection: COLL('images', { taches: COLL('revue').taches.map((t) => Object.assign({}, t, { etat: t.etat === 'faite' ? 'faite' : 'attente' })) }) }, horloge: H, observer: ['elg_img_collection'] }),
+  S('imagesboutique:pause', 'reprise : la génération repart et finit en revue', [], { base: { elg_img_collection: COLL('pause', { pauseDe: 'images', erreur: 'plafond' }) }, horloge: H, attente: 3000,
+    serveur: [FAL({ ok: true, image: BLEU }), R2(B + 'h2.webp')], observer: ['elg_img_collection'] }),
+  S('imagesboutique:refaire', 'introuvable', ['zz'], { base: { elg_img_collection: COLL('revue') } }),
+  S('imagesboutique:refaire', 'pendant les vidéos : refusé', ['h1'], { base: { elg_img_collection: COLL('videos') } }),
+  S('imagesboutique:refaire', 'refaite avec une consigne ajustée ; le relais refuse deux fois → échec', ['h2', '  Une nouvelle   consigne bien plus précise pour cette image  '],
+    { base: { elg_img_collection: COLL('revue') }, horloge: H, attente: 3000, serveur: [FAL({ ok: false, motif: 'contenu', error: 'refusé par le filtre' }, 422)], observer: ['elg_img_collection'] }),
+  S('imagesboutique:refaire', 'plafond : la collection se met en pause', ['h1'], { base: { elg_img_collection: COLL('revue') }, horloge: H, attente: 1500,
+    serveur: [FAL({ ok: false, motif: 'plafond', error: 'Plafond atteint' }, 402)], observer: ['elg_img_collection'] }),
+  S('imagesboutique:animer', 'pas en revue', [0.42], { base: { elg_img_collection: COLL('images') } }),
+  S('imagesboutique:animer', 'prix changé', [0.99], { base: { elg_img_collection: COLL('revue') } }),
+  S('imagesboutique:animer', 'les vidéos : soumise, sondée, rapatriée, puis prête', [0.42], { base: { elg_img_collection: COLL('revue', { taches: COLL('revue').taches.map((t) => (t.id === 'p1' ? Object.assign({}, t, { video: { etat: 'attente', url: '', erreur: '' } }) : t)) }) },
+    horloge: H, attente: 13500, observer: ['elg_img_collection'],
+    serveur: [FAL({ ok: true, etat: 'COMPLETED' }, 200, { si: { file: 'etat' } }), FAL({ ok: true, url: B + 'pr1-nouvelle.mp4' }, 200, { si: { file: 'video' } }),
+      FAL({ ok: true, etat_url: 'https://queue.fal.run/e1', resultat_url: 'https://queue.fal.run/r1' })] }),
 ];
