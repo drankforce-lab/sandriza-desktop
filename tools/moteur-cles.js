@@ -168,6 +168,9 @@ function sourceFonction(src, nom) {
     suggestColorCodes: source(src, 'suggestColorCodes'), knownColorNames: source(src, 'knownColorNames'), colorCodeConflicts: source(src, 'colorCodeConflicts'), buyMax: source(src, 'buyMax'),
     // transferts.js : le MODULE ENTIER (aucun DOM), rejoué par le moteur (transferts.js du moteur)
     transferts: fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'transferts.js'), 'utf8'),
+    // fibres.js (le module entier) et les opérations Fibres du pont, rejoués par le moteur (domaines/fibres.js)
+    fibresModule: fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'fibres.js'), 'utf8'),
+    fibresPont: Object.fromEntries(["_fibresGarde", "_fibresProduit", "_fibresResume", "fibresDonnees", "fibresProduits", "fibresApercu", "fibresAnalyser", "_fibresAppel", "fibresEcrire", "fibresReserver", "fibresSupprimer", "fibresImprimee", "fibresEtiquetteTemp", "fibresScanner", "fibresPlanche"].map((n) => [n, source(PONT, n)])),
     // shop.js : la teinte d'une photo (fond repéré aux coins, vêtement colorisé en TSL)
     hexToHsl: sourceFonction(SHOP, '_hexToHsl'), hslToRgb: sourceFonction(SHOP, '_hslToRgb'), colorize: sourceFonction(SHOP, '_canvasSrcColorize'),
   };

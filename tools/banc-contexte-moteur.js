@@ -45,7 +45,7 @@ const verifier = async (nom, f) => { try { await f(); console.log('  ✓ ' + nom
   await verifier('turso() part par la liaison serveur', async () => { assert.deepStrictEqual(await ctx.turso('ping', {}), { ok: true }); });
   await verifier('post() rend { httpOk, status, json, illisible }', async () => { const r = await ctx.post('x.php', {}); assert.deepStrictEqual(Object.keys(r).sort(), ['httpOk', 'illisible', 'json', 'status']); });
   await verifier('generations() lit le stockage de la page', async () => { assert.deepStrictEqual(await ctx.generations(), []); });
-  const effets = ['traduire', 'attacherOrigines', 'photosLiees', 'importFinaliser', 'grosPlanRanger', 'courrielsRetourStock', 'imprimer', 'ouvrirFenetre', 'retirerPhotoApresProduit', 'agentEtiquettes', 'voeuInventaire', 'prefEcrire', 'journalPersonnel'];
+  const effets = ['traduire', 'attacherOrigines', 'photosLiees', 'importFinaliser', 'grosPlanRanger', 'courrielsRetourStock', 'imprimer', 'ouvrirFenetre', 'retirerPhotoApresProduit', 'agentEtiquettes', 'voeuInventaire', 'prefEcrire', 'journalPersonnel', 'agentPrevol', 'agentImprimer'];
   await verifier('tous les effets du contrat sont là', () => { const m = effets.filter((k) => typeof ctx.effets[k] !== 'function'); assert.deepStrictEqual(m, []); });
   const imgs = ['compresser', 'versJpeg', 'retirerFond', 'partTransparente', 'poserFond', 'zoneTissu', 'gpRecadrer', 'gpFinir', 'teinter', 'normaliser'];
   await verifier('toutes les routines d’image du contrat sont là', () => { const m = imgs.filter((k) => typeof ctx.images[k] !== 'function'); assert.deepStrictEqual(m, []); });

@@ -107,6 +107,9 @@ async function cotéNatif(s) {
       importFinaliser: async () => ({ ok: false, motif: 'banc' }),
       imprimer: async (html, o) => { effets.push(['imprimer', html, o]); },
       prefEcrire: (key, val) => { effets.push(['pref', key, val]); },
+      agentPrevol: async (k) => { const A = s.agent || {}; if (A.absent) return null; effets.push(['prevol', k]); return A.pf || { ok: true, printer: 'Zebra' }; },
+      agentImprimer: async (L, o) => { const A = s.agent || {}; effets.push(['etiquettes', L, o.printer]); if (A.erreur) return { erreur: A.erreur };
+        return { n: A.n, avertissements: A.avertir ? [A.avertir] : [] }; },
       journalPersonnel: (type, action) => { effets.push(['journal', type, action]); },
       voeuInventaire: async () => String(s.voeu || ''),
       agentEtiquettes: async (L) => { const A = s.agent || {}; if (A.absent) return { absent: true }; effets.push(['prevol', 'barcode']);
