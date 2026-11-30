@@ -117,7 +117,7 @@ module.exports = [
   // ── chercher un produit ──
   S('studio:produits', 'lecture seule : refusé', ['robe'], { droits: ['photos'] }),
   S('studio:produits', 'vide', ['   ']),
-  S('studio:produits', 'code-barres de variante', ['rob-000001-m-bn']),
+  S('studio:produits', 'code-barres de variante', ['rob-000001-m-bl']),
   S('studio:produits', 'une lettre', ['r']),
   S('studio:produits', 'nom (le brouillon écarté)', ['robe']),
   S('studio:produits', 'SKU', ['hau-0000']),
