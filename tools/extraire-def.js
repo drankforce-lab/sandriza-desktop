@@ -2,10 +2,13 @@
 /* L'extracteur « tel quel » des générateurs (admin-routines-generer.js, bankrec-generer.js) : la définition
    « const|let NOM = … ; » complète d'un fichier du site, à l'équilibre des accolades. */
 // La définition « const NOM = … ; » complète, à l'équilibre des accolades (chaînes, gabarits, commentaires sautés).
-function extraire(ADMIN, nom, fichier) {
-  const re = new RegExp('\\n\\s*(?:const|let) ' + nom.replace(/\$/g, '\\$') + ' +=\\s+');
+// `retrait` (facultatif) : l'indentation EXACTE de la définition (« '  ' » : le premier niveau d'un module). Sans lui, la
+// première occurrence à n'importe quelle profondeur — une variable locale homonyme d'une autre fonction la prendrait.
+function extraire(ADMIN, nom, fichier, retrait) {
+  const ind = retrait == null ? '\\s*' : retrait;
+  const re = new RegExp('\\n' + ind + '(?:const|let) ' + nom.replace(/\$/g, '\\$') + ' +=\\s+');
   // « function NOM(…) { … } » aussi : elle finit à son accolade fermante (pas de « ; »)
-  const reF = new RegExp('\\n\\s*(?:async )?function ' + nom.replace(/\$/g, '\\$') + '(?=\\()');
+  const reF = new RegExp('\\n' + ind + '(?:async )?function ' + nom.replace(/\$/g, '\\$') + '(?=\\()');
   const mc = re.exec(ADMIN), m = mc || reF.exec(ADMIN), fonction = !mc && !!m;
   if (!m) throw new Error('introuvable dans ' + (fichier || '?') + ' : ' + nom);
   const debut = m.index + m[0].length;
