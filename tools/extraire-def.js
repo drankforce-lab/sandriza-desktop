@@ -4,7 +4,9 @@
 // La définition « const NOM = … ; » complète, à l'équilibre des accolades (chaînes, gabarits, commentaires sautés).
 function extraire(ADMIN, nom, fichier) {
   const re = new RegExp('\\n\\s*(?:const|let) ' + nom.replace(/\$/g, '\\$') + ' +=\\s+');
-  const m = re.exec(ADMIN);
+  // « function NOM(…) { … } » aussi : elle finit à son accolade fermante (pas de « ; »)
+  const reF = new RegExp('\\n\\s*(?:async )?function ' + nom.replace(/\$/g, '\\$') + '(?=\\()');
+  const mc = re.exec(ADMIN), m = mc || reF.exec(ADMIN), fonction = !mc && !!m;
   if (!m) throw new Error('introuvable dans ' + (fichier || '?') + ' : ' + nom);
   const debut = m.index + m[0].length;
   let i = debut, prof = 0, vu = false;
@@ -38,6 +40,7 @@ function extraire(ADMIN, nom, fichier) {
     if (c === '}' || c === ')' || c === ']') {
       prof--; i++;
       if (c === '}' && pile.length && pile[pile.length - 1] === prof) { pile.pop(); i--; lireGabarit(); continue; }
+      if (fonction && c === '}' && prof === 0) return m[0].trim() + ADMIN.slice(debut, i);
       continue;
     }
     if (c === ';' && prof === 0) return m[0].trim() + ' ' + ADMIN.slice(debut, i + 1);   // « let X = null; » aussi

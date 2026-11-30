@@ -45,7 +45,11 @@ function avisDroit(ctx, libelle) {
   if (ctx.avis) ctx.avis('⛔ Refusé par le serveur (' + libelle + ') : votre rôle ne permet pas cette modification. Rien n’a été enregistré.', 'error', 11000);
 }
 function avisPanne(ctx, libelle) {
-  const t = ctx.maintenant(), e = ctx.etat; if (t - (e.dernierAvisPanne || 0) < 15000) return; e.dernierAvisPanne = t;
+  const t = ctx.maintenant(), e = ctx.etat;
+  // La caisse hors ligne a constaté la coupure (window.__szCaisseHorsLigne) : ses écritures (commandes, factures,
+  // numéros) sont gardées dans sa file — l'alerte se tait le temps de la coupure, pour elles seulement.
+  if ((e.__szCaisseHorsLigne || 0) > t && /order|invoice|commande|facture|seq/i.test(String(libelle || ''))) return;
+  if (t - (e.dernierAvisPanne || 0) < 15000) return; e.dernierAvisPanne = t;
   if (!ctx.personnel || !ctx.personnel()) return;
   if (ctx.avis) ctx.avis('⚠ Sauvegarde dans le nuage échouée (' + libelle + ') — vos changements récents ne sont PAS à l\'abri. Vérifiez la connexion ou reconnectez-vous.', 'error', 13000);
 }
