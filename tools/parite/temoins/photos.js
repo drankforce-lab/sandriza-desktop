@@ -135,4 +135,18 @@ module.exports = [
   { ops: 'photos:rattraper', nom: 'rattraper : rendus 360 examinés', fichier: D, de: "&& x.genre !== 'rendu360');", a: ');' },
   { ops: 'photos:rattraper', nom: 'rattraper : seuil abaissé', fichier: D, de: 'score >= 0.97 &&', a: 'score >= 0.5 &&' },
   { ops: 'photos:rattraper', nom: 'rattraper : galerie ignorée', fichier: D, de: '[p.image].concat(Object.values(p.additionalImages || {}))', a: '[p.image]' },
+  // lots, import, usb
+  { ops: 'lot:liste', nom: 'lots : avant le suivi non nommé', fichier: D, de: "if (par['@avant']) { par['@avant'].nom = 'Avant le suivi des lots';", a: "if (false) { par['@avant'].nom = 'Avant le suivi des lots';" },
+  { ops: 'lot:liste', nom: 'lots : pas triés', fichier: D, de: '.sort((a, b) => (b.ts || 0) - (a.ts || 0)) };', a: ' };' },
+  { ops: 'lot:traiter', nom: 'lot : étape déjà faite repayée', fichier: D, de: "if (lotDejaFait(it, e)) { etapes.push({ etape: e, ok: true, saute: true, raison: 'déjà fait' }); continue; }", a: '' },
+  { ops: 'lot:traiter', nom: 'lot : la chaîne continue après un échec', fichier: D, de: "if (!r.ok) return { ok: false, motif: 'chaine', etapes, arretA: e };", a: '' },
+  { ops: 'lot:jeter', nom: 'lot : attachées retirées aussi', fichier: D, de: 'if (PH.fichesDe(it, ix).length) { gardees++; continue; }', a: '' },
+  { ops: 'lot:vignette', nom: 'vignette : orientation perdue', fichier: D, de: 'orientation: v.orientation || 1 };', a: 'orientation: 1 };' },
+  { ops: ['lot:ouvrir', 'lot:importer', 'lot:clore'], nom: 'lot courant ignoré à l’import', fichier: P, de: 'const L = ctx.etat.lotCourant || null;', a: 'const L = null;' },
+  { ops: ['lot:ouvrir', 'lot:importer', 'lot:clore'], nom: 'nom du lot non nettoyé', fichier: D, de: "nom: String(nom || '').trim(), source", a: "nom: String(nom || ''), source" },
+  { ops: ['lot:ouvrir', 'lot:importer', 'lot:clore'], nom: 'doublon importé quand même', fichier: D, de: 'if (vieille) return { ok: true, doublon: true,', a: 'if (false) return { ok: true, doublon: true,' },
+  { ops: 'photos:importer', nom: 'importer : dépôt raté annoncé rangé', fichier: D, de: "const rangee = String(it.src || '').indexOf('data:') !== 0;", a: 'const rangee = true;' },
+  { ops: 'photos:importer', nom: 'importer : poids d’origine perdu', fichier: P, de: 'sizeSrc: (octetsOrigine > 0 ? octetsOrigine : poids),', a: 'sizeSrc: poids,' },
+  { ops: 'photos:usb', nom: 'usb : doublons importés', fichier: D, de: 'if (emp && PH.lire(ctx.magasin).items.find((x) => x.empreinte === emp)) { doublons++; continue; }', a: '' },
+  { ops: 'photos:usb', nom: 'usb : plafond de 200 relevé', fichier: D, de: 'for (const p of toutes.slice(0, 200)) {', a: 'for (const p of toutes.slice(0, 1)) {' },
 ];

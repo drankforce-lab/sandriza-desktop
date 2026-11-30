@@ -114,6 +114,10 @@ async function cotéNatif(s) {
       attacherOrigines: (id, liste) => { effets.push(['origines', id, liste]); },
       // data.js productsEnsureFull : une fois par vie de la page (ici : par fichier de scénarios, comme etat).
       enregistrerExport: async (nom, d) => { effets.push(['export', nom, String(d).slice(0, 60)]); return s.exportRefus ? { ok: false, error: 'code_requis' } : { ok: true, path: 'C:/Exports/' + nom }; },
+      // les lecteurs USB du scénario (s.usb : { lecteurs, fichiers: { chemin: donnée }, vignettes: { chemin: … } })
+      usbLecteurs: async () => { const U = s.usb || {}; if (U.panne) throw new Error('usb'); return U.lecteurs || []; },
+      usbVignette: async (c) => ((s.usb || {}).vignettes || {})[c] || null,
+      usbLire: async (c) => ((s.usb || {}).fichiers || {})[c] || '',
       produitsComplets: async () => { if (ctx.etat.__produitsTentes) return; ctx.etat.__produitsTentes = true;
         try { ctx.magasin.appliquerProduitsComplets(await srv.turso('products_fetch_full', {})); } catch (e) {} },
       photosLiees: (p) => (p && p.id === 'z1') ? [{ id: 'ph1', empreinte: 'e1' }, { id: 'ph2', empreinte: 'e2' }] : [],
@@ -276,7 +280,10 @@ async function main() {
           if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = async (id, l) => { window.__effets.push(['origines', id, l]); }; Photos.lieesAuProduit = (p) => (p && p.id === 'z1') ? [{ id: 'ph1', empreinte: 'e1' }, { id: 'ph2', empreinte: 'e2' }] : []; Photos._retirerApresProduitCoeur = async (id) => { window.__effets.push(['photoRetiree', id]); return id === 'ph1'; }; Photos._photoGrosPlanRangerCoeur = async (d) => { window.__effets.push(['grosPlanRanger', d.produit, d.produitNom, d.image]); return { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/gros-plan.jpg', code: 'PH-000777' }; }; }
         } else if (window.__vrais) { try { delete window.sandrizaDesktop; } catch (e) {} if (window.__vraiSetPref) Staff.setPref = window.__vraiSetPref; if (window.__vraiAddLog) Staff.addLog = window.__vraiAddLog; if (window.__vraiAgent && typeof PrintAgent !== 'undefined') { PrintAgent.preflight = window.__vraiAgent.pf; PrintAgent.printLabels = window.__vraiAgent.pl; } Toast.show = window.__vrais.toast; Lang.autoTranslate = window.__vrais.trad; if (typeof Social !== 'undefined') Social.triggerPattern = window.__vrais.soc; if (typeof Photos !== 'undefined') { Photos._attacherOriginesCoeur = window.__vrais.orig; Photos.lieesAuProduit = window.__vrais.liees; Photos._retirerApresProduitCoeur = window.__vrais.rap; Photos._photoGrosPlanRangerCoeur = window.__vrais.gp; } if (typeof Admin !== 'undefined' && window.__vrais.rs) Admin._sendBackInStockEmails = window.__vrais.rs; if (typeof Admin !== 'undefined' && window.__vrais.imp) Admin._printOrderDoc = window.__vrais.imp; }
         // l'application de bureau (isDesktop, saveExport) — APRÈS le bloc des effets, qui redéfinit ou retire l'objet
-        window.sandrizaDesktop = Object.assign(window.sandrizaDesktop || {}, { isDesktop: true, saveExport: async (nom, d) => { window.__effets.push(['export', nom, String(d).slice(0, 60)]); return ${!!s.exportRefus} ? { ok: false, error: 'code_requis' } : { ok: true, path: 'C:/Exports/' + nom }; } });
+        window.sandrizaDesktop = Object.assign(window.sandrizaDesktop || {}, { isDesktop: true, saveExport: async (nom, d) => { window.__effets.push(['export', nom, String(d).slice(0, 60)]); return ${!!s.exportRefus} ? { ok: false, error: 'code_requis' } : { ok: true, path: 'C:/Exports/' + nom }; },
+          scanUsb: async () => { const U = ${JSON.stringify(s.usb || {})}; if (U.panne) throw new Error('usb'); return U.lecteurs || []; },
+          vignetteUsb: async (c) => (${JSON.stringify((s.usb || {}).vignettes || {})})[c] || null,
+          readImage: async (c) => (${JSON.stringify((s.usb || {}).fichiers || {})})[c] || '' });
         window.__HORLOGE = ${s.horloge != null ? s.horloge : 'null'}; window.__ALEA = ${s.graine != null ? 'window.__MULBERRY(' + s.graine + ')' : 'null'};
         if (S.capture) { window.__pfDoSaveVrai = window.__pfDoSaveVrai || Admin._pfDoSave; Admin._pfDoSave = async (id, fiche, opts) => { window.__capture = JSON.parse(JSON.stringify({ id, fiche, opts })); throw new Error('capture'); }; }
         else if (window.__pfDoSaveVrai) Admin._pfDoSave = window.__pfDoSaveVrai;

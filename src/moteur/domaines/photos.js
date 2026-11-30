@@ -131,6 +131,7 @@ async function traiterUn(ctx, id, quoi, options) {
     it.status = (motif === 'plafond') ? 'en attente (plafond)' : 'échec';
     const out = { ok: false, motif, quoi, detail: String((e && e.message) || e), ms: ctx.maintenant() - t0 };
     if (e && e.budget) out.budget = e.budget;
+    PH.memoriser(ctx, it);
     return out;
   }
   it.faits = (it.faits || []).filter((x) => x !== quoi).concat([quoi]);
@@ -142,6 +143,50 @@ async function traiterUn(ctx, id, quoi, options) {
   await PH.persister(ctx, it);
   return { ok: true, quoi, par, repli, ms: ctx.maintenant() - t0, jetes, photo: PH.ligne(it, PH.indexFiches(D.produits(ctx.magasin))) };
 }
+/* photos.js _photoImporterCoeur : une image donnée importée — compressée (les chiffres rendus), refusée si DÉJÀ là (au
+   contenu, avant tout travail : on rend le code de celle qui existe), déposée, rangée ; les étapes rendues. */
+async function importerUn(ctx, nom, image, octetsOrigine) {
+  if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+  const brut = String(image || '');
+  if (brut.indexOf('data:image/') !== 0) return { ok: false, motif: 'image_absente' };
+  const etapes = [];
+  const t0 = ctx.maintenant();
+  let img = brut;
+  const avant = PH.octets(brut);
+  try {
+    img = await ctx.images.normaliser(brut);
+    etapes.push({ nom: 'compression', ok: true, avant, apres: PH.octets(img), ms: ctx.maintenant() - t0 });
+  } catch (e) {
+    img = brut;
+    etapes.push({ nom: 'compression', ok: false, avant, apres: avant, ms: ctx.maintenant() - t0, detail: 'image gardée telle quelle' });
+  }
+  const emp = PH.empreinte(brut);
+  const vieille = emp ? (PH.lire(ctx.magasin).items.find((x) => x.empreinte === emp) || null) : null;
+  if (vieille) return { ok: true, doublon: true, code: vieille.code, nom: vieille.name, photo: PH.ligne(vieille, PH.indexFiches(D.produits(ctx.magasin))) };
+  let it = null;
+  try { it = await PH.ajouterImage(ctx, nom || 'photo', img, octetsOrigine > 0 ? octetsOrigine : PH.octets(brut), emp); }
+  catch (e) { return { ok: false, motif: 'import', detail: String((e && e.message) || e) }; }
+  if (!it) return { ok: false, motif: 'echec' };
+  const rangee = String(it.src || '').indexOf('data:') !== 0;
+  etapes.push({ nom: 'dépôt', ok: rangee, ms: ctx.maintenant() - t0, detail: rangee ? '' : 'gardée en mémoire, le nuage n’a pas répondu' });
+  return { ok: true, photo: PH.ligne(it, PH.indexFiches(D.produits(ctx.magasin))), rangee, code: it.code, etapes };
+}
+// photos.js _lotDejaFait : une étape déjà faite (notée, ou son image est là) ne se repaie pas.
+const lotDejaFait = (it, e) => {
+  if (!it) return false;
+  if ((it.faits || []).indexOf(e) >= 0) return true;
+  if (e === 'detourage') return !!it.transparent;
+  if (e === 'fantome') return !!it.fantome;
+  if (e === 'humain') return !!it.humain;
+  return false;
+};
+/* pont.js _lotCoeur : session, droit « photos », puis le cœur ; une exception devient { ok:false, motif:'echec' }. */
+const enLot = async (ctx, f) => {
+  if (!(await ctx.session())) return non('session');
+  if (!(await ctx.droit('photos'))) return non('droit');
+  try { return (await f()) || { ok: true }; } catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+};
+const PONT_VERSION = '2026-08-09c';   // pont.js : la version du module qui a répondu (voyage avec lot:liste)
 // pont.js _droitVitrine : porter à la fiche change l'image vendue.
 const vitrine = async (ctx) => (await ctx.droit('products:edit')) || (await ctx.droit('inventory:edit'));
 const LOT_CHAINE = { detourage: ['detourage'], fantome: ['detourage', 'fantome'], humain: ['detourage', 'fantome', 'humain'] };
@@ -152,7 +197,7 @@ module.exports = {
   'photos:liste': async (ctx, f) => {
     if (!(await ctx.session())) return non('session');
     if (!(await vue(ctx))) return non('droit');
-    const items = PH.lire(ctx.magasin).items.map(PH.ligneListe);
+    const items = PH.lireAvecMemoire(ctx).items.map(PH.ligneListe);
     if (!SD.pageDemandee(f)) return { ok: true, photos: items, session: true };
     const v = items.filter((x) => SD.qTient(f.q, x.code, x.nom, x.rattacheA, x.codeProduit));
     const pg = SD.couper(v, f, 24);
@@ -169,7 +214,7 @@ module.exports = {
   'photos:source': async (ctx, id) => {
     if (!(await ctx.session())) return non('session');
     if (!(await vue(ctx))) return non('droit');
-    const x = PH.lire(ctx.magasin).items.map(PH.ligneListe).find((p) => String(p.id) === String(id || ''));
+    const x = PH.lireAvecMemoire(ctx).items.map(PH.ligneListe).find((p) => String(p.id) === String(id || ''));
     if (!x || !x.src) return non('introuvable');
     return { ok: true, id: x.id, src: x.src };
   },
@@ -178,6 +223,7 @@ module.exports = {
   'photos:donnees': async (ctx, saisie) => {
     const g = await garde(ctx); if (g) return g;
     const s = saisie || {};
+    PH.oublierMemoire(ctx);
     const { items, charge } = PH.lire(ctx.magasin);
     const ix = PH.indexFiches(D.produits(ctx.magasin));
     let arr = PH.filtrer(items, s.q || '', s.tri || 'recent');
@@ -428,6 +474,7 @@ module.exports = {
   'photos:toutes': async (ctx) => {
     const g = await garde(ctx); if (g) return g;
     if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    PH.oublierMemoire(ctx);
     const items = PH.lire(ctx.magasin).items;
     const ix = PH.indexFiches(D.produits(ctx.magasin));
     return { ok: true, photos: items.map((x) => ({
@@ -481,6 +528,7 @@ module.exports = {
     const g = await garde(ctx); if (g) return g;
     if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
     let repliees = 0;
+    PH.oublierMemoire(ctx);
     for (const it of PH.lire(ctx.magasin).items) {
       if (PH.replier(ctx, it)) { repliees++; await PH.persister(ctx, it); }
     }
@@ -687,6 +735,7 @@ module.exports = {
     const jour = new Date(ctx.maintenant()).toISOString().slice(0, 10);
     if (ctx.magasin.get('sz_photos_rattrapage') === jour) return { ok: true, examinees: 0, attachees: [], deja: true };
     ctx.magasin.set('sz_photos_rattrapage', jour);
+    PH.oublierMemoire(ctx);
     const items = PH.lire(ctx.magasin).items;
     const ix = PH.indexFiches(D.produits(ctx.magasin));
     const libres = items.filter((x) => !PH.fichesDe(x, ix).length && PH.urlsDe(x).length && x.genre !== 'rendu360');
@@ -722,4 +771,124 @@ module.exports = {
     }
     return { ok: true, examinees: libres.length, attachees: faites };
   },
+
+  'photos:importer': async (ctx, nom, image, octets) => {
+    const g = await garde(ctx); if (g) return g;
+    return importerUn(ctx, String(nom || ''), String(image || ''), parseInt(octets, 10) || 0);
+  },
+  /* photos.js _photosUsbCoeur / _importUsbList : toutes les photos des lecteurs (200 au plus), une à une — doublon au
+     contenu sauté, illisible compté. */
+  'photos:usb': async (ctx) => {
+    const g = await garde(ctx); if (g) return g;
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    if (!ctx.effets || !ctx.effets.usbLecteurs) return { ok: false, motif: 'usb_hors_app' };
+    let lecteurs = [];
+    try { lecteurs = (await ctx.effets.usbLecteurs()) || []; } catch (e) { lecteurs = []; }
+    const toutes = [].concat.apply([], (lecteurs || []).map((d) => d.photos || []));
+    if (!toutes.length) return { ok: true, trouvees: 0, importees: 0 };
+    let ok = 0, doublons = 0, echecs = 0;
+    for (const p of toutes.slice(0, 200)) {
+      try {
+        const d = await ctx.effets.usbLire(p.path);
+        if (!d) { echecs++; continue; }
+        const emp = PH.empreinte(d);
+        if (emp && PH.lire(ctx.magasin).items.find((x) => x.empreinte === emp)) { doublons++; continue; }
+        const brut = PH.octets(d);
+        let img = d;
+        try { img = await ctx.images.normaliser(d); } catch (e) { img = d; }
+        await PH.ajouterImage(ctx, p.name, img, brut, emp); ok++;
+      } catch (e) { echecs++; }
+    }
+    return { ok: true, trouvees: toutes.length, importees: ok, doublons, echecs, lecteur: ((lecteurs || [])[0] || {}).drive || '' };
+  },
+
+  // ── Les LOTS d'import (photos.js : le lot courant, son tri, son retrait) ──
+  'lot:sources': (ctx) => enLot(ctx, async () => {
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    if (!ctx.effets || !ctx.effets.usbLecteurs) return { ok: false, motif: 'usb_hors_app' };
+    let lecteurs = [];
+    try { lecteurs = (await ctx.effets.usbLecteurs()) || []; } catch (e) { lecteurs = []; }
+    return { ok: true, lecteurs: (lecteurs || []).map((x) => ({ lecteur: x.drive,
+      photos: (x.photos || []).map((f) => ({ chemin: f.path, nom: f.name, octets: f.size || 0, modifie: f.mtime || 0 })) })) };
+  }),
+  /* photos.js _lotsCoeur : les lots (les photos d'avant le suivi regroupées), les plus récents d'abord. */
+  'lot:liste': async (ctx) => {
+    const r = await enLot(ctx, async () => {
+      if (!(await ctx.droit('photos'))) return { ok: false, motif: 'droit' };
+      PH.oublierMemoire(ctx);
+      const par = {};
+      PH.lire(ctx.magasin).items.forEach((x) => {
+        const id = x.lotId || '@avant';
+        if (!par[id]) par[id] = { id, nom: x.lotNom || '', source: x.lotSource || '', ts: x.lotTs || x.ts || 0, nombre: 0, poids: 0, liees: 0, traitees: 0 };
+        const l = par[id];
+        l.nombre++; l.poids += (x.sizeBytes || 0);
+        if (x.linkedId) l.liees++;
+        if ((x.faits || []).length || x.transparent || x.fantome || x.humain) l.traitees++;
+        if ((x.lotTs || 0) > l.ts) l.ts = x.lotTs;
+      });
+      if (par['@avant']) { par['@avant'].nom = 'Avant le suivi des lots'; par['@avant'].source = 'origine inconnue'; }
+      return { ok: true, lots: Object.keys(par).map((k) => par[k]).sort((a, b) => (b.ts || 0) - (a.ts || 0)) };
+    });
+    if (r && r.ok) r.moduleVersion = PONT_VERSION;
+    return r;
+  },
+  /* photos.js _lotSupprimerCoeur : les photos d'un lot retirées — les ATTACHÉES gardées. */
+  'lot:jeter': (ctx, lotId) => enLot(ctx, async () => {
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const id = String(lotId || '');
+    if (!id) return { ok: false, motif: 'lot_inconnu' };
+    PH.oublierMemoire(ctx);
+    const ix = PH.indexFiches(D.produits(ctx.magasin));
+    const cible = PH.lire(ctx.magasin).items.filter((x) => (x.lotId || '@avant') === id);
+    if (!cible.length) return { ok: false, motif: 'lot_vide' };
+    let retirees = 0, gardees = 0, echecs = 0;
+    for (const it of cible) {
+      if (PH.fichesDe(it, ix).length) { gardees++; continue; }
+      const r = await module.exports['photos:supprimer'](ctx, it.id);
+      if (r && r.ok) retirees++; else echecs++;
+    }
+    return { ok: true, retirees, gardees, echecs };
+  }),
+  'lot:ouvrir': (ctx, nom, source) => enLot(ctx, async () => {
+    const t = ctx.maintenant();
+    ctx.etat.lotCourant = { id: 'lot_' + t.toString(36), nom: String(nom || '').trim(), source: String(source || ''), ts: t };
+    return { ok: true, id: ctx.etat.lotCourant.id };
+  }),
+  'lot:clore': (ctx) => enLot(ctx, async () => { ctx.etat.lotCourant = null; return { ok: true }; }),
+  'lot:vignette': (ctx, chemin) => enLot(ctx, async () => {
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    if (!ctx.effets || !ctx.effets.usbVignette) return { ok: false, motif: 'usb_hors_app' };
+    try {
+      const v = await ctx.effets.usbVignette(String(chemin || ''), 240);
+      if (!v) return { ok: false, motif: 'illisible' };
+      if (typeof v === 'string') return { ok: true, image: v, orientation: 1 };
+      return { ok: true, image: v.image, orientation: v.orientation || 1 };
+    } catch (e) { return { ok: false, motif: 'illisible' }; }
+  }),
+  'lot:importer': (ctx, chemin, nom) => enLot(ctx, async () => {
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    if (!ctx.effets || !ctx.effets.usbLire) return { ok: false, motif: 'usb_hors_app' };
+    let brut = '';
+    try { brut = await ctx.effets.usbLire(String(chemin || '')); } catch (e) { brut = ''; }
+    if (!brut) return { ok: false, motif: 'illisible' };
+    return importerUn(ctx, String(nom || '') || 'photo', brut, PH.octets(brut));
+  }),
+  /* photos.js _lotTraiterCoeur : la CHAÎNE d'un lot, étape par étape ; une étape déjà faite est sautée (jamais repayée) ;
+     la première qui échoue arrête la chaîne et la nomme. */
+  'lot:traiter': (ctx, id, but, options) => enLot(ctx, async () => {
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const chaine = LOT_CHAINE[String(but || '')];
+    if (!chaine) return { ok: false, motif: 'traitement_inconnu' };
+    id = String(id || '');
+    if (!PH.lire(ctx.magasin).items.find((x) => x.id === id)) return { ok: false, motif: 'introuvable' };
+    const etapes = [];
+    for (const e of chaine) {
+      const it = PH.lire(ctx.magasin).items.find((x) => x.id === id);
+      if (lotDejaFait(it, e)) { etapes.push({ etape: e, ok: true, saute: true, raison: 'déjà fait' }); continue; }
+      const r = await traiterUn(ctx, id, e, options || {});
+      etapes.push({ etape: e, ok: !!r.ok, saute: false, par: r.par || '', repli: r.repli || '', raison: r.ok ? '' : (r.detail || r.motif || 'échec'), ms: r.ms || 0 });
+      if (!r.ok) return { ok: false, motif: 'chaine', etapes, arretA: e };
+    }
+    return { ok: true, etapes, photo: PH.ligne(PH.lire(ctx.magasin).items.find((x) => x.id === id), PH.indexFiches(D.produits(ctx.magasin))) };
+  }),
 };

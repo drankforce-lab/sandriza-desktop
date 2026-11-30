@@ -107,6 +107,11 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     // preload saveExport → export:save (dossier des exports, code d'export) : la fenêtre du site en est le parent.
     enregistrerExport: async (nom, donnee) => (await enPage('if(window.sandrizaDesktop&&window.sandrizaDesktop.saveExport)return await window.sandrizaDesktop.saveExport('
       + JSON.stringify(nom) + ',' + JSON.stringify(donnee) + ');return {ok:false,error:"indisponible"}')) || { ok: false, error: 'echec' },
+    // Les lecteurs USB (preload : usb:scan, usb:vignette, usb:read) — le processus principal les sert, la page les relaie.
+    usbLecteurs: async () => (await enPage('if(window.sandrizaDesktop&&window.sandrizaDesktop.scanUsb)return await window.sandrizaDesktop.scanUsb();return null')),
+    usbVignette: async (chemin, cote) => (await enPage('if(window.sandrizaDesktop&&window.sandrizaDesktop.vignetteUsb)return await window.sandrizaDesktop.vignetteUsb('
+      + JSON.stringify(String(chemin || '')) + ',' + JSON.stringify(cote) + ');return null')),
+    usbLire: async (chemin) => (await enPage('if(window.sandrizaDesktop&&window.sandrizaDesktop.readImage)return await window.sandrizaDesktop.readImage(' + JSON.stringify(String(chemin || '')) + ');return ""')) || '',
     produitsComplets: async () => { await enPage('if(typeof TursoDB!=="undefined"&&TursoDB.productsEnsureFull)await TursoDB.productsEnsureFull();return true'); },
     photosLiees: async (p) => (await enPage('if(typeof Photos!=="undefined"&&Photos.lieesAuProduit)return Photos.lieesAuProduit(' + JSON.stringify(p) + ');return []')) || [],
     importFinaliser: async (importId, prodId, avant) => (await enPage('if(typeof SzPont!=="undefined"&&SzPont.interne&&SzPont.interne.importFinaliser)return await SzPont.interne.importFinaliser('

@@ -2,7 +2,7 @@
 /* Scénarios de parité — domaine Photos (étape 3, réécrit). */
 const SESSION = { token: 'jeton-banc', staffId: 's1', id: 's1', firstName: 'Bobby', lastName: 'Banc', expiresAt: 9999999999999 };
 const STAFF = { id: 's1', firstName: 'Bobby', lastName: 'Banc', email: 'banc@exemple.ca' };
-const { tissu: TISSU, bleu: BLEU, ajoure: AJOURE, caramel: CARAMEL, kaki: KAKI } = require('./images-banc.json');   // CARAMEL/KAKI : le même vêtement, deux teintes   // AJOURE : un vêtement sur fond TRANSPARENT
+const { tissu: TISSU, bleu: BLEU, ajoure: AJOURE, caramel: CARAMEL, kaki: KAKI, decale: DECALE } = require('./images-banc.json');   // CARAMEL/KAKI : le même vêtement, deux teintes   // AJOURE : un vêtement sur fond TRANSPARENT
 const LIB = [
   { id: 'ph1', code: 'PH-000001', name: 'Robe devant', src: 'https://photos.sandriza.com/phototheque/2026/a.webp', linkedName: 'Robe Alizé', linkedSku: 'ROB-000001', sizeBytes: 1200 },
   { id: 'ph2', code: 'PH-000002', src: TISSU, transparent: BLEU },
@@ -84,10 +84,24 @@ const FETCH_FC = [R2U(PR('a1'), TISSU), R2U(PR('a2'), CARAMEL), R2U(PR('aj'), AJ
 // (toute la LIB : ph2/ph4, des données, sinon restent dans la mémoire du site — elles n'ont pas d'adresse, donc pas examinées)
 const BASERT = { elg_photo_lib: LIB.concat([
   { id: 'rt1', code: 'PH-001301', src: U('rt1') }, { id: 'rt2', code: 'PH-001302', src: U('rt2') },
-  { id: 'rt3', code: 'PH-001303', src: U('rt3'), genre: 'rendu360' }]),
+  { id: 'rt3', code: 'PH-001303', src: U('rt3'), genre: 'rendu360' }, { id: 'rt4', code: 'PH-001304', src: U('rt4') }]),
   elg_products: [{ id: 'g1', name: 'Pull', sku: 'HAU-000201', image: PR('g1'), additionalImages: { 0: PR('g1b') } }] };
-const FETCH_RT = [R2U(PR('g1'), CARAMEL), R2U(PR('g1b'), BLEU), R2U(U('rt1'), CARAMEL), R2U(U('rt2'), TISSU), R2U(U('rt3'), CARAMEL),
+const FETCH_RT = [R2U(PR('g1'), CARAMEL), R2U(PR('g1b'), BLEU), R2U(U('rt1'), CARAMEL), R2U(U('rt2'), TISSU), R2U(U('rt3'), CARAMEL), R2U(U('rt4'), DECALE),
   R2U('https://photos.sandriza.com/phototheque/2026/a.webp', KAKI)];
+// Import et lots : les lecteurs USB simulés (chemins → données).
+const USB = { lecteurs: [{ drive: 'E:', photos: [{ path: 'E:/DCIM/a.jpg', name: 'a.jpg', size: 1200, mtime: 5 }, { path: 'E:/DCIM/b.jpg', name: 'b.jpg', size: 900, mtime: 6 },
+  { path: 'E:/DCIM/mal.jpg', name: 'mal.jpg', size: 10, mtime: 7 }] }, { drive: 'F:', photos: [{ path: 'F:/c.png', name: 'c.png' }] }],
+  fichiers: { 'E:/DCIM/a.jpg': CARAMEL, 'E:/DCIM/b.jpg': KAKI, 'F:/c.png': CARAMEL },
+  vignettes: { 'E:/DCIM/a.jpg': { image: BLEU, orientation: 6 }, 'E:/DCIM/b.jpg': TISSU } };
+const EMP_CARAMEL = require('crypto').createHash('sha256').update(Buffer.from(CARAMEL.split(',')[1], 'base64')).digest('hex');
+const R2I = (n) => ({ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/imp-' + n + '.webp' } });
+// Lots : des photos de deux lots et d'avant le suivi.
+const BASEL = { elg_photo_lib: LIB.concat([
+  { id: 'lt1', code: 'PH-001401', src: U('lt1'), lotId: 'lot_a', lotNom: 'Clé du 3', lotSource: 'usb', lotTs: 30, sizeBytes: 500, faits: ['detourage'] },
+  { id: 'lt2', code: 'PH-001402', src: U('lt2'), lotId: 'lot_a', lotNom: 'Clé du 3', lotSource: 'usb', lotTs: 31, sizeBytes: 700, linkedId: 'p1' },
+  { id: 'lt3', code: 'PH-001403', src: U('lt3'), lotId: 'lot_b', lotNom: 'Studio', lotSource: 'studio', lotTs: 50, transparent: U('lt3-t') },
+  { id: 'lt4', code: 'PH-001404', src: U('lt4'), lotId: 'lot_b', lotNom: 'Studio', lotSource: 'studio', lotTs: 45, fantome: U('lt4-f'), transparent: U('lt4-t'), result: U('lt4-f'), faits: ['detourage', 'fantome'] }]),
+  elg_products: [{ id: 'p1', name: 'Robe Alizé', sku: 'ROB-000001', image: 'https://x/y.webp' }] };
 // Ranger : une portée (humain), une sans mannequin (fantome), une rien à replier.
 const BASER = { elg_photo_lib: LIB.concat([
   { id: 'pr1', code: 'PH-000501', src: U('pr1'), transparent: U('pr1-t'), fantome: U('pr1-f'), humain: U('pr1-h'), bgKey: 'studio' },
@@ -309,6 +323,10 @@ module.exports = [
   // Lot : 2 photos, une traitée, une introuvable ; et plus de 60 demandées.
   S('photos:lot', 'deux, une introuvable', [['tr10', 'zz'], 'detourage'], { base: TR(10), avant: AVANT_FICHES, horloge: HT(),
     serveur: [R2F(TISSU), FAL('fal-ai/birefnet', { ok: true, image: AJOURE }), R2D(10)].concat(OKTR), observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:lot', 'la première au plafond, la seconde passe : le statut de la première écrit aussi', [['tr15', 'tr16'], 'detourage'],
+    { base: { elg_photo_lib: TR(15).elg_photo_lib.concat(TR(16).elg_photo_lib.slice(-1)) }, avant: AVANT_FICHES, horloge: HT(),
+    serveur: [R2F(TISSU), Object.assign(FAL('fal-ai/birefnet', { ok: false, motif: 'plafond', error: 'Plafond', budget: { reste: 0 } }, 402), { max: 1 }), FAL('fal-ai/birefnet', { ok: true, image: AJOURE }), R2D(16)].concat(OKTR),
+    observer: ['elg_photo_lib'], attente: 600 }),
   S('photos:lot', '61 demandées : 60 traitées au plus', [Array.from({ length: 61 }, (_, k) => 'nx' + k), 'humain'], { base: TR(11), horloge: HT() }),
   S('photos:lot', 'aucune photo', [[], 'detourage']),
   S('photos:lot', 'traitement inconnu', [['tr1'], 'x']),
@@ -333,6 +351,31 @@ module.exports = [
   S('photos:rattraper', 'une photo libre reconnue et attachée', [], { base: BASERT, avant: AVANT_FICHES, horloge: HT(), serveur: FETCH_RT.concat([T('config_list_upsert', { ok: true })]), observer: ['elg_photo_lib', 'sz_photos_rattrapage'] }),
   S('photos:rattraper', 'déjà fait aujourd’hui', [], { base: Object.assign({}, BASERT, { sz_photos_rattrapage: '2299-12-31' }), horloge: Date.UTC(2299, 11, 31, 12) }),
   S('photos:rattraper', 'aucune photo libre', [], { base: { elg_photo_lib: [], elg_products: BASERT.elg_products }, horloge: HT(), observer: ['sz_photos_rattrapage'] }),
+  // Lots
+  S('lot:sources', 'les lecteurs et leurs photos', [], { usb: USB }),
+  S('lot:sources', 'lecteurs en panne', [], { usb: { panne: true } }),
+  S('lot:liste', 'trois lots, les plus récents d’abord', [], { base: BASEL, avant: AVANT_FICHES }),
+  S('lot:vignette', 'vignette orientée', ['E:/DCIM/a.jpg'], { usb: USB }),
+  S('lot:vignette', 'vignette simple', ['E:/DCIM/b.jpg'], { usb: USB }),
+  S('lot:vignette', 'illisible', ['E:/DCIM/mal.jpg'], { usb: USB }),
+  S('lot:traiter', 'chaîne sans mannequin : le détourage déjà fait sauté', ['lt1', 'fantome'], { base: BASEL, avant: AVANT_FICHES, horloge: HT(),
+    serveur: [R2F(TISSU), { fichier: 'photoroom-proxy.php', json: { ok: true, image: KAKI } }, FAL('fal-ai/birefnet', { ok: true, image: KAKI }), R2D('lt1')].concat(OKTR), observer: ['elg_photo_lib'], attente: 600 }),
+  S('lot:traiter', 'chaîne arrêtée au plafond', ['lt3', 'humain'], { base: BASEL, avant: AVANT_FICHES, horloge: HT(),
+    serveur: [R2F(TISSU), { fichier: 'photoroom-proxy.php', json: { ok: false, motif: 'plafond', error: 'Plafond' } }], observer: ['elg_photo_lib'] }),
+  S('lot:traiter', 'tout déjà fait', ['lt4', 'fantome'], { base: BASEL, avant: AVANT_FICHES }),
+  S('lot:traiter', 'but inconnu', ['lt1', 'x'], { base: BASEL }),
+  S('lot:jeter', 'le lot retiré, l’attachée gardée', ['lot_a'], { base: BASEL, avant: AVANT_FICHES, serveur: [T('config_list_remove', { ok: true }), R2OK], observer: ['elg_photo_lib'], attente: 600 }),
+  S('lot:jeter', 'lot vide', ['lot_z'], { base: BASEL }),
+  // Ouvrir un lot, importer, clore — LE LOT COURANT voyage d'une opération à l'autre (dans cet ordre).
+  S('lot:ouvrir', 'un lot ouvert', ['  Clé du 30 novembre  ', 'usb'], { horloge: 4102444800000 }),
+  S('lot:importer', 'importée dans le lot ouvert', ['E:/DCIM/a.jpg', 'a.jpg'], { usb: USB, horloge: 4102444800000, serveur: [R2I('a'), T('config_list_upsert', { ok: true })], observer: ['elg_photo_lib'], avant: AVANT_FICHES }),
+  S('lot:importer', 'doublon au contenu', ['F:/c.png', 'c.png'], { base: { elg_photo_lib: LIB.concat([{ id: 'dbl', code: 'PH-001501', src: U('dbl'), empreinte: EMP_CARAMEL }]) }, usb: USB, avant: AVANT_FICHES }),
+  S('lot:importer', 'illisible', ['E:/DCIM/mal.jpg', 'mal.jpg'], { usb: USB }),
+  S('lot:clore', 'le lot fermé', []),
+  S('photos:importer', 'pas une image', ['x', 'https://x/y.jpg']),
+  S('photos:usb', 'deux importées, un doublon, une illisible', [], { usb: USB, horloge: HT(),   /* son heure : sinon ses photos reprendraient les identifiants (heure + rang) d'un scénario précédent */
+    serveur: [R2I('u'), T('config_list_upsert', { ok: true })], observer: ['elg_photo_lib'], avant: AVANT_FICHES }),
+  S('photos:usb', 'aucun lecteur', [], { usb: { lecteurs: [] } }),
   // ⚠ EN DERNIER : un dépôt raté laisse la photo EN DONNÉE, et photos.js la garde en mémoire pour tous les scénarios suivants.
   S('photos:pivoter', 'dépôt raté : rien n’est effacé', ['pv2', 270], { base: BASEPV2, avant: AVANT_FICHES,
     serveur: [{ fichier: 'r2-upload.php', action: 'fetch', json: { ok: true, dataUrl: TISSU } }, { fichier: 'r2-upload.php', json: { ok: false, error: 'quota' } }, T('config_list_upsert', { ok: true })],
@@ -341,4 +384,7 @@ module.exports = [
   S('photos:annuler', 'état courant tout en mémoire : pas de « Rétablir »', ['pz1'], { base: { elg_photo_lib: LIB.concat(BASEPV2.elg_photo_lib.filter((x) => x.id === 'pv2'), [
     { id: 'pz1', code: 'PH-000991', src: TISSU, result: TISSU, precedent: { etat: { src: U('pz1-ancien'), result: U('pz1-r0') }, quoi: 'fond' } }]) },
     avant: AVANT_FICHES, horloge: HT(), serveur: [T('config_list_upsert', { ok: true }), R2OK], observer: ['elg_photo_lib'], attente: 600 }),
+  // (dernier de tous : son dépôt raté laisse la photo importée EN DONNÉE dans la mémoire du site)
+  S('photos:importer', 'hors lot, dépôt raté : gardée en mémoire (dit)', ['studio.png', KAKI, 4321], { base: { elg_photo_lib: LIB.concat(BASEPV2.elg_photo_lib.filter((x) => x.id === 'pv2'), [{ id: 'pz1', code: 'PH-000991', src: U('pz1-ancien') }]) }, horloge: 4102444800000,
+    serveur: [{ fichier: 'r2-upload.php', json: { ok: false, error: 'quota' } }, T('config_list_upsert', { ok: true })], observer: ['elg_photo_lib'], effets: true, avant: AVANT_FICHES }),
 ];

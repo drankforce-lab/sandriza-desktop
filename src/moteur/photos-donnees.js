@@ -5,6 +5,27 @@
 const PE = require('./produits-ecriture');
 const CLE = 'elg_photo_lib';
 
+/* ⚠ LA MÉMOIRE DE SÉANCE (photos.js _items). Une photo modifiée SANS être rangée (un traitement qui échoue : statut
+   « échec » / « en attente (plafond) », et le repli fait avant) vit dans la mémoire du module : le site l'ÉCRIT au prochain
+   rangement d'une photo (_ecrireLocal écrit toute la liste), et l'OUBLIE à la prochaine relecture (_relire). La liste
+   simple (Photos.liste) la lit telle quelle. Le moteur fait pareil, dans l'état de la séance. */
+const memoire = (ctx) => (ctx.etat.photosMemoire || (ctx.etat.photosMemoire = new Map()));
+const memoriser = (ctx, it) => { if (it && it.id) memoire(ctx).set(it.id, it); };
+const oublierMemoire = (ctx) => { memoire(ctx).clear(); };
+/* La liste telle que la page l'écrirait : les photos en mémoire par-dessus — puis la mémoire est vidée (écrite). */
+function ecrireListe(ctx, l) {
+  const m = memoire(ctx);
+  m.forEach((x, id) => { const i = l.findIndex((y) => y && y.id === id); if (i >= 0) l[i] = x; });
+  m.clear();
+  ctx.magasin.set(CLE, JSON.stringify(l));
+}
+/* La liste lue AVEC la mémoire (Photos.liste : sans relecture). */
+function lireAvecMemoire(ctx) {
+  const r = lire(ctx.magasin);
+  const m = memoire(ctx);
+  if (m.size) r.items = r.items.map((x) => (x && m.has(x.id) ? m.get(x.id) : x));
+  return r;
+}
 function lire(mg) {
   const brut = mg.get(CLE);
   if (brut === null || brut === undefined) return { items: [], charge: false };
@@ -26,6 +47,7 @@ async function vignettes(ctx, saisie) {
   const plein = !!s.plein;
   const cote = Math.max(48, Math.min(2048, parseInt(s.cote, 10) || 220));
   if (!ids.length) return { ok: true, vignettes: {}, cote };
+  oublierMemoire(ctx);
   const { items } = lire(ctx.magasin);
   const out = {};
   for (const id of ids) {
@@ -119,7 +141,8 @@ async function persister(ctx, it) {
     const l = lire(ctx.magasin).items;
     const i = l.findIndex((x) => x && x.id === it.id);
     if (i >= 0) l[i] = it; else l.push(it);
-    ctx.magasin.set(CLE, JSON.stringify(l));
+    memoire(ctx).delete(it.id);
+    ecrireListe(ctx, l);
   };
   // LA FILIATION POUR LA CABINE (photos.js _cabVu / _cabFiliation) : l'image courante AVANT ce rangement — celle que la
   // base tient (le magasin) — et celle d'APRÈS ; si elles diffèrent, on déclare au serveur « celle-ci descend de celle-là ».
@@ -162,7 +185,8 @@ function effacerObjets(ctx, it, id) {
 function oter(ctx, id) {
   const l = lire(ctx.magasin).items;
   const i = l.findIndex((x) => x.id === id);
-  if (i >= 0) { l.splice(i, 1); ctx.magasin.set(CLE, JSON.stringify(l)); }
+  memoire(ctx).delete(id);
+  if (i >= 0) { l.splice(i, 1); ecrireListe(ctx, l); }
 }
 /* photos.js retirer : config_list_remove (avec confirmeAttachee / photosNip / remplacePar), puis les fichiers et le
    magasin. Rend { ok, data } — data = le corps du refus (data.js lastListErrorData). */
@@ -432,5 +456,41 @@ async function filigraner(ctx, source, logo, opts) {
   return rr.image;
 }
 
-module.exports = { urlsDe, TRAITEMENTS, composer, monterTout, detourerIA, detourerLocal, mannequinFantome, mannequinHumain, filigraner, suivreTnb, photoroom, metaPhoto, etatCourant, etatRangeable, urlsProduit, remplacerUrlProduit, instantane, menage, replier, appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
+/* photos.js _empreinte : le SHA-256 des octets (hex) — le doublon se reconnaît au CONTENU ; '' si illisible. */
+function empreinte(donnee) {
+  try {
+    if (!donnee) return '';
+    const sd = String(donnee), i = sd.indexOf(',');
+    const b64 = i >= 0 ? sd.slice(i + 1) : sd;
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(b64.replace(/\s/g, ''))) return '';
+    return require('crypto').createHash('sha256').update(Buffer.from(b64, 'base64')).digest('hex');
+  } catch (e) { return ''; }
+}
+const pad6 = (n) => String(n).padStart(6, '0');
+/* photos.js _addImage : une photo neuve (code PH- suivant, lot courant s'il y en a un), déposée puis rangée. */
+async function ajouterImage(ctx, nom, donnee, octetsOrigine, emp) {
+  const items = lire(ctx.magasin).items;
+  const seq = items.reduce((m, x) => { const n = parseInt(String((x && x.code) || '').replace(/[^0-9]/g, ''), 10); return (n > m) ? n : m; }, 0) + 1;
+  const L = ctx.etat.lotCourant || null;
+  const t = ctx.maintenant();
+  const poids = octets(donnee);
+  const it = {
+    id: 'ph_' + t.toString(36) + '_' + seq,
+    code: 'PH-' + pad6(seq), name: nom || 'photo',
+    src: donnee, transparent: null, result: null, bgKey: '',
+    status: 'à ranger…', linkedId: null, linkedName: '', linkedSku: '',
+    sizeBytes: poids, sizeSrc: (octetsOrigine > 0 ? octetsOrigine : poids),
+    empreinte: emp || '',
+    lotId: L ? L.id : '', lotNom: L ? L.nom : '', lotSource: L ? L.source : '', lotTs: L ? L.ts : t,
+    ts: t,
+  };
+  items.push(it);
+  ecrireListe(ctx, items);
+  await monter(ctx, it, 'src');
+  it.status = 'importée';
+  await persister(ctx, it);
+  return it;
+}
+
+module.exports = { memoriser, oublierMemoire, lireAvecMemoire, empreinte, ajouterImage, urlsDe, TRAITEMENTS, composer, monterTout, detourerIA, detourerLocal, mannequinFantome, mannequinHumain, filigraner, suivreTnb, photoroom, metaPhoto, etatCourant, etatRangeable, urlsProduit, remplacerUrlProduit, instantane, menage, replier, appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
   lier, effacerObjets, oter, retirer, genVerrous };
