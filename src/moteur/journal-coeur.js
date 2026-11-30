@@ -178,6 +178,9 @@ const PERMISSION_DEFS = {
 const CONFIG_DECOUPE = ['config-appearance', 'config-payments', 'config-shipping',
     'config-comms', 'config-system'];
 const PERMISSIONS = {};
+  Object.entries(PERMISSION_DEFS).forEach(([mod, def]) => {
+    def.actions.forEach(act => { PERMISSIONS[mod + ':' + act] = def.label; });
+  });
 const _actionsDe = (mod) => (PERMISSION_DEFS[mod] ? PERMISSION_DEFS[mod].actions : []).map(a => mod + ':' + a);
 const _tous = (...mods) => mods.flatMap(_actionsDe);
 const ROLES = {

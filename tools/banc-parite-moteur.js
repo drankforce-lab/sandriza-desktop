@@ -172,7 +172,7 @@ async function cotéNatif(s) {
       // les documents de la banque (PDF, CSV téléchargé, archive) : côté site, des fonctions INTERNES de bankrec.js — neutre des deux côtés
       banqueDocument: () => {},
       // l'imprimé du livre : la MÊME routine de la page que le site (Admin._livreDocumentCoeur)
-      pageLieu: async () => evalPage('({origin:location.origin,hostname:location.hostname,href:location.href,enLigne:navigator.onLine!==false})'),
+      pageLieu: async () => evalPage('({origin:location.origin,hostname:location.hostname,href:location.href,ua:navigator.userAgent,enLigne:navigator.onLine!==false})'),
       fileArmer: () => {},
       factureCourriel: async (id) => { effets.push(['factureCourriel', id]); return true; },
       factureImprimer: (id) => { effets.push(['factureImprimer', id]); },
@@ -181,6 +181,7 @@ async function cotéNatif(s) {
       factureVoir: async () => false,
       etatCompteImprimer: async () => ({ ok: true }),
       // l'avis « mot de passe modifié » : la MÊME routine (copiée d'admin.js), dans la même page que le site
+      ipPoste: async () => evalPage('(' + require('../src/moteur/admin-routines').IP_POSTE + ')()'),
       courrielBillet: async (tk) => !!(await evalPage('(' + require('../src/moteur/admin-routines').COURRIEL_BILLET + ')(' + JSON.stringify(tk === undefined ? null : tk) + ')')),
       avisMdpClient: async (u) => evalPage('(' + require('../src/moteur/admin-routines').AVIS_MDP_CLIENT + ')(' + JSON.stringify(u === undefined ? null : u) + ')'),
       // le bandeau d'annonces se dessine dans la page : neutre des deux côtés

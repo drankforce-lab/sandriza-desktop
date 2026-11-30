@@ -172,6 +172,8 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     etiquetteMaison: async (id, t) => { await enPage('if(typeof Admin!=="undefined"&&Admin.printLabel)await Admin.printLabel(' + JSON.stringify(id) + ',' + JSON.stringify(t) + ');return true'); },
     // admin.js _sendStoreCreditEmail (non exporté) : copié tel quel par tools/admin-routines-generer.js, exécuté dans la page
     // admin.js _sendSupportReplyEmail (non exporté) : copié tel quel (admin-routines COURRIEL_BILLET), exécuté dans la page ; rend vrai s'il est parti
+    // staff.js _fetchIP (non exporté) : l'adresse IP du poste, demandée PAR LA PAGE (admin-routines IP_POSTE)
+    ipPoste: async () => enPage('return await (' + require('./admin-routines').IP_POSTE + ')()'),
     courrielBillet: async (tk) => !!(await enPage('return await (' + require('./admin-routines').COURRIEL_BILLET + ')(' + JSON.stringify(tk === undefined ? null : tk) + ')')),
     courrielCredit: (credit, to, nom, ref) => { enPage('return await (' + require('./admin-routines').COURRIEL_CREDIT + ')(' + [credit, to, nom, ref].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'); },
     // admin.js _retourCourriel : le courriel d'un retour (approuvé, reçu, finalisé, expiré…) — composé par la page (étape 5)
@@ -186,7 +188,7 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     // et ouverts par la page ; son verdict revient tel quel.
     // currency.js getRate : le taux du jour que la page tient en mémoire (rafraîchi par elle)
     // LA VENTE AU COMPTOIR : l'adresse de la page (le lien Tap to Pay, le retour d'un lien de paiement) et son réseau
-    pageLieu: async () => (await enPage('return {origin:location.origin,hostname:location.hostname,href:location.href,enLigne:!(typeof navigator!=="undefined"&&navigator.onLine===false)}')) || {},
+    pageLieu: async () => (await enPage('return {origin:location.origin,hostname:location.hostname,href:location.href,ua:navigator.userAgent,enLigne:!(typeof navigator!=="undefined"&&navigator.onLine===false)}')) || {},
     // la minuterie d'envoi de la file hors ligne : celle de la PAGE (un seul envoyeur de fond), tant que la file n'est pas vide
     fileArmer: () => { enPage('if(window.__szFileMinut||typeof Admin==="undefined"||!Admin._posFileEnvoyer)return false;window.__szFileMinut=setInterval(function(){try{var a=JSON.parse(localStorage.getItem("elg_caisse_file")||"[]");if(!a.some(function(v){return !v.refus})){clearInterval(window.__szFileMinut);window.__szFileMinut=null;return}}catch(e){}Admin._posFileEnvoyer().catch(function(){})},30000);return true'); },
     // billing.js : la facture envoyée (lien de paiement) ou imprimée, composée par la page

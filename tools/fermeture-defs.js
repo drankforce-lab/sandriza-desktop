@@ -54,12 +54,92 @@ function fermeture(src, entrees, opts) {
     const ids = new Set((code.match(/(^|[^.\w$])([A-Za-z_$][\w$]*)/g) || []).map((x) => x.replace(/^[^A-Za-z_$]/, '')));
     ids.forEach((id) => { if (id !== n && defs.has(id) && !vus.has(id) && !exclure.has(id)) file.push(id); });
   }
+  // LES INSTRUCTIONS QUI REMPLISSENT UNE DÉFINITION RETENUE (2026-11-30) : « const PERMISSIONS = {}; » suivi de
+  // « Object.entries(PERMISSION_DEFS).forEach(… PERMISSIONS[k] = … ) » au premier niveau. Sans elles, la définition est
+  // copiée VIDE (le super-administrateur n'avait aucune permission). On ne prend qu'une instruction qui ÉCRIT dans une
+  // définition retenue (X[…] = , X.y = , X.push/set/add(), et jamais une qui touche la page (document, minuteries,
+  // écouteurs) — celles-là n'ont rien à faire au moteur.
+  const instrs = instructions(src);
+  const prises = [];
+  let ajout = true;
+  while (ajout) {
+    ajout = false;
+    for (const it of instrs) {
+      if (it.prise || /\b(document|addEventListener|setInterval|setTimeout|requestAnimationFrame|MutationObserver)\b/.test(it.texte)) continue;
+      const ecrit = [...vus].some((n) => new RegExp('(^|[^.\\w$])' + n.replace(/\$/g, '\\$') + '\\s*(\\[[^\\]]*\\]\\s*=[^=]|\\.[A-Za-z_$][\\w$]*\\s*=[^=]|\\.(push|set|add)\\()').test(it.texte));
+      if (!ecrit) continue;
+      it.prise = true; prises.push(it); ajout = true;
+      const code = it.texte.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:\\])\/\/[^\n]*/g, '$1 ')
+        .replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, '""').replace(/\.\.\./g, ' ');
+      const ids = new Set((code.match(/(^|[^.\w$])([A-Za-z_$][\w$]*)/g) || []).map((x) => x.replace(/^[^A-Za-z_$]/, '')));
+      const neufs = [...ids].filter((id) => defs.has(id) && !vus.has(id) && !exclure.has(id));
+      if (neufs.length) { neufs.forEach((n) => file.push(n)); boucle(); }
+    }
+  }
+  function boucle() {
+    while (file.length) {
+      const n = file.shift();
+      if (vus.has(n) || exclure.has(n)) continue;
+      if (!defs.has(n)) throw new Error('pas une définition de premier niveau : ' + n);
+      vus.add(n);
+      const t = prendre(n);
+      if (t == null) continue;
+      const code = t.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:\\])\/\/[^\n]*/g, '$1 ')
+        .replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, '""').replace(/\.\.\./g, ' ');
+      const ids = new Set((code.match(/(^|[^.\w$])([A-Za-z_$][\w$]*)/g) || []).map((x) => x.replace(/^[^A-Za-z_$]/, '')));
+      ids.forEach((id) => { if (id !== n && defs.has(id) && !vus.has(id) && !exclure.has(id)) file.push(id); });
+    }
+  }
   // Les noms dont l'extraction a échoué sont des noms secondaires : on garde celui qui porte la déclaration.
   const garder = [...vus].filter((n) => texteDe.get(n) != null);
-  garder.sort((a, b) => defs.get(a) - defs.get(b));
+  const morceaux = garder.map((n) => ({ pos: defs.get(n), texte: texteDe.get(n) })).concat(prises.map((it) => ({ pos: it.pos, texte: it.texte })));
+  morceaux.sort((a, b) => a.pos - b.pos);
   const vusTexte = new Set();
-  const textes = garder.map((n) => texteDe.get(n)).filter((t) => (vusTexte.has(t) ? false : (vusTexte.add(t), true)));
-  return { noms: [...vus], texte: textes.join('\n') };
+  const textes = morceaux.map((m) => m.texte).filter((t) => (vusTexte.has(t) ? false : (vusTexte.add(t), true)));
+  return { noms: [...vus], instructions: prises.length, texte: textes.join('\n') };
+}
+
+/** Les instructions de premier niveau (deux espaces) qui ne sont pas des déclarations : leur texte et leur position.
+    Le texte va jusqu'au « ; » ou à la fin de ligne au niveau zéro (parenthèses, accolades, crochets, chaînes). */
+function instructions(src) {
+  const res = [];
+  const re = /\n {2}(?![ \t\n]|(?:const|let|var|function|async function|class|return|\/\/|\/\*|\*|\}|\)|\]|case |default:|else|catch|finally)\b)/g;
+  // Ce qui est DANS une chaîne, un gabarit ou un commentaire ne commence jamais une instruction (le HTML des gabarits).
+  const dehors = new Uint8Array(src.length + 1);
+  { let q = null; const pile = [];
+    for (let i = 0; i < src.length; i++) {
+      const c = src[i];
+      if (q === '//') { if (c === '\n') { q = null; dehors[i] = 1; } continue; }
+      if (q === '/*') { if (c === '*' && src[i + 1] === '/') { q = null; i++; } continue; }
+      if (q === '`') { if (c === '\\') { i++; continue; } if (c === '`') { q = null; continue; } if (c === '$' && src[i + 1] === '{') { pile.push(0); q = null; i++; } continue; }
+      if (q) { if (c === '\\') { i++; continue; } if (c === q || c === '\n') q = null; continue; }
+      dehors[i] = 1;
+      if (c === '/' && src[i + 1] === '/') { q = '//'; continue; }
+      if (c === '/' && src[i + 1] === '*') { q = '/*'; continue; }
+      if (c === '\'' || c === '"' || c === '`') { q = c; continue; }
+      if (pile.length) { if (c === '{') pile[pile.length - 1]++; else if (c === '}') { if (pile[pile.length - 1] === 0) { pile.pop(); q = '`'; } else pile[pile.length - 1]--; } }
+    } }
+  let m;
+  while ((m = re.exec(src))) {
+    if (!dehors[m.index]) continue;
+    const debut = m.index + 3;
+    if (/^(const|let|var|function|async|return|\/\/|\/\*|\*|\}|\)|\])/.test(src.slice(debut, debut + 9))) continue;
+    let i = debut, prof = 0, q = null;
+    for (; i < src.length; i++) {
+      const c = src[i];
+      if (q) { if (c === '\\') { i++; continue; } if (c === q) q = null; continue; }
+      if (c === '/' && src[i + 1] === '/') { const f = src.indexOf('\n', i); i = (f < 0 ? src.length : f) - 1; continue; }
+      if (c === '/' && src[i + 1] === '*') { const f = src.indexOf('*/', i + 2); i = (f < 0 ? src.length : f + 1); continue; }
+      if (c === '\'' || c === '"' || c === '`') { q = c; continue; }
+      if (c === '(' || c === '{' || c === '[') prof++;
+      else if (c === ')' || c === '}' || c === ']') { prof--; if (prof < 0) break; }
+      else if (prof === 0 && (c === ';' || c === '\n')) { if (c === ';') i++; break; }
+    }
+    if (prof !== 0 && prof !== -1) continue;
+    res.push({ pos: m.index, texte: '  ' + src.slice(debut, i).replace(/\s+$/, '') });
+    re.lastIndex = i;
+  }
+  return res;
 }
 
 /** Le corps de l'IIFE d'un module : du début de « ouverture » à la fin de l'IIFE (même tranche que moteur-porter). */
@@ -71,4 +151,4 @@ function corpsModule(fichierTexte, ouverture) {
   return '\n' + (f >= 0 ? reste.slice(0, f) : reste);
 }
 
-module.exports = { fermeture, definitions, corpsModule };
+module.exports = { fermeture, definitions, corpsModule, instructions };
