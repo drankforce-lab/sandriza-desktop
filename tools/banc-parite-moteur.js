@@ -96,6 +96,7 @@ async function cotéNatif(s) {
     aleatoire: s.graine != null ? mulberry(s.graine) : Math.random,
     jeton: async () => (s.session && s.session.token) || null,
     personnel: () => !!s.staff,
+    staff: () => s.staff || null,
     acteurNom: () => { const p = s.staff; return p ? ((((p.firstName || '') + ' ' + (p.lastName || '')).trim()) || p.email || '') : ''; },
     images: { compresser: async (d) => evalPage('(' + COMPRESSER + ')(' + JSON.stringify(d) + ')'), versJpeg: async (d) => evalPage('(' + VERS_JPEG + ')(' + JSON.stringify(d) + ')'),
       retirerFond: async (d) => evalPage('(' + IP.RETIRER_FOND + ')(' + JSON.stringify(d) + ')'),
@@ -121,6 +122,8 @@ async function cotéNatif(s) {
       photoPoste: async (d) => evalPage('(' + IS.PHOTO_POSTE + ')(' + JSON.stringify(d) + ')'),
       finirFantome: async (d, f) => evalPage('(' + IS.FINIR_FANTOME + ')(' + JSON.stringify(d) + ',' + JSON.stringify(f) + ')'),
       vignetteFile: async (d) => evalPage('(' + IS.VIGNETTE_FILE + ')(' + JSON.stringify(d) + ')'),
+      vignetteAtelier: async (d) => evalPage('(' + IS.VIGNETTE_ATL + ')(' + JSON.stringify(d) + ')'),
+      executer: async (src, ...args) => evalPage('(' + src + ')(' + args.map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'),
       colDerive: async (d, m) => evalPage('(' + IS.COL_DERIVE + ')(' + JSON.stringify(d) + ',' + JSON.stringify(!!m) + ')'),
       cabApercu: async (b, e) => evalPage('(' + ICB.CAB_APERCU + ')(' + JSON.stringify(b) + ',' + JSON.stringify(e) + ')'),
       cabCalque: async (k, e, r, si) => evalPage('(' + ICB.CAB_CALQUE + ')(' + [k, e, r, si].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'),
@@ -230,7 +233,7 @@ async function main() {
   if (!SCEN.length) { console.error('✗ aucun scénario'); process.exit(1); }
   /* (2026-11-30) CHAQUE ROUTINE D'IMAGE DOIT SE COMPILER : une chaîne abîmée (un « \/ » devenu « / » dans un gabarit) ne
      lève rien côté moteur — la page rend undefined et le repli « image telle quelle » passe inaperçu. */
-  for (const [nomMod, mod] of [['images-page', IP], ['images-couleur', IC], ['images-studio', IS], ['images-cabine', ICB]]) {
+  for (const [nomMod, mod] of [['images-page', IP], ['images-couleur', IC], ['images-studio', IS], ['images-cabine', ICB], ['atelier-moteur', require('../src/moteur/atelier-moteur').ROUTINES]]) {
     for (const [k, src] of Object.entries(mod)) {
       if (typeof src !== 'string') continue;
       try { new Function('return (' + src + ')'); } catch (e) { console.error('✗ routine ' + nomMod + '.' + k + ' ne se compile pas : ' + e.message); process.exit(1); }

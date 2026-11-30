@@ -81,6 +81,9 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     photoPoste: (d) => appel(IS.PHOTO_POSTE, d),
     finirFantome: (d, fond) => appel(IS.FINIR_FANTOME, d, fond),
     vignetteFile: (d) => appel(IS.VIGNETTE_FILE, d),
+    vignetteAtelier: (d) => appel(IS.VIGNETTE_ATL, d),
+    // une routine quelconque (l'Atelier y envoie ses passages au canevas, avec le code du site)
+    executer: (src, ...args) => appel(src, ...args),
     colDerive: (d, miroir) => appel(IS.COL_DERIVE, d, !!miroir),
     cabApercu: (base, essai) => appel(ICB.CAB_APERCU, base, essai),
     cabCalque: (cle, essai, ref, silh) => appel(ICB.CAB_CALQUE, cle, essai, ref, silh),
@@ -165,7 +168,7 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
   /** Le contexte d'UNE opération : la session et le stockage de la page lus d'un coup, puis le magasin. */
   async function ouvrir() {
     const lu = await lirePage('(function(){try{var o={},n=localStorage.length;for(var i=0;i<n;i++){var k=localStorage.key(i);o[k]=Storage.prototype.getItem.call(localStorage,k)}'
-      + 'var s=(typeof Staff!=="undefined"&&Staff.getCurrentStaff)?Staff.getCurrentStaff():null;return {ls:o,staff:s?{firstName:s.firstName||"",lastName:s.lastName||"",email:s.email||""}:null}}catch(e){return null}})()') || { ls: {}, staff: null };
+      + 'var s=(typeof Staff!=="undefined"&&Staff.getCurrentStaff)?Staff.getCurrentStaff():null;return {ls:o,staff:s?{id:s.id||"",firstName:s.firstName||"",lastName:s.lastName||"",email:s.email||"",name:s.name||"",role:s.role||""}:null}}catch(e){return null}})()') || { ls: {}, staff: null };
     const magasin = new MagasinPage(lirePage);
     for (const k of Object.keys(lu.ls || {})) Magasin.prototype.set.call(magasin, k, lu.ls[k]);
     const nomActeur = lu.staff ? ((((lu.staff.firstName || '') + ' ' + (lu.staff.lastName || '')).trim()) || lu.staff.email || '') : '';
@@ -174,6 +177,8 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
       // L'heure et le hasard passent TOUJOURS par ici (le banc de parité les fige des deux côtés).
       maintenant: () => Date.now(), aleatoire: Math.random, aleaOctets: (t) => crypto.webcrypto.getRandomValues(t),   // comme crypto.getRandomValues du site : REMPLIT le tableau reçu
       personnel: () => !!lu.staff, acteurNom: () => nomActeur,
+      // la personne connectée (Staff.getCurrentStaff : identifiant, nom, courriel, rôle)
+      staff: () => lu.staff,
       turso: (op, params) => srv().turso(op, params),
       post: (fichier, corps) => srv().post(fichier, corps),
       get: (fichier) => srv().get(fichier),

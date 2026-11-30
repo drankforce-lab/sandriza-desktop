@@ -317,4 +317,15 @@ const COL_DERIVE = `(dataUrl, miroir) => new Promise((ok) => {
   } catch (e) { ok(''); }
 })`;
 
-module.exports = { COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP, TNB_PREPARER, PHOTO_POSTE, FINIR_FANTOME, VIGNETTE_FILE, COL_DERIVE };
+/* pont.js _atelierSuivre : la vignette du rendu photo de l'Atelier — 96 px, JPEG 0,8 (sans fond posé). */
+const VIGNETTE_ATL = `async (donnee) => {
+  ${CHARGER}
+  try {
+    const im = await charger(donnee), k = 96 / Math.max(im.naturalWidth, im.naturalHeight);
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    return { image: c.toDataURL('image/jpeg', 0.8) };
+  } catch (e) { return { err: String((e && e.message) || e) }; }
+}`;
+
+module.exports = { VIGNETTE_ATL, COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP, TNB_PREPARER, PHOTO_POSTE, FINIR_FANTOME, VIGNETTE_FILE, COL_DERIVE };

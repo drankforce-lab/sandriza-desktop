@@ -43,6 +43,7 @@ function reprendre(ctx) {
     g.etapes.forEach((e) => { if (e.etat === 'cours') { e.etat = 'err'; e.t1 = t; } });
     g.message = 'Interrompu par la fermeture de l’application — le rendu reste visible dans votre compte The New Black.'; } });
   sauver(ctx);
+  if (module.exports.surReprise) { try { module.exports.surReprise(ctx, l); } catch (e) {} }   // l'Atelier : ses suivis repartent
   return l.some(active);
 }
 // pont.js _genSauver : la file entière (sans le drapeau d'abandon, qui ne vit qu'en mémoire).
