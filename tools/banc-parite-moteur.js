@@ -99,6 +99,7 @@ async function cotéNatif(s) {
       teinter: async (d, hex) => evalPage('(' + IP.TEINTER + ')(' + JSON.stringify(d) + ',' + JSON.stringify(hex) + ')'),
       normaliser: async (d) => evalPage('(' + IP.NORMALISER + ')(' + JSON.stringify(d) + ')'),
       vignette: async (d, c) => evalPage('(' + IP.VIGNETTE + ')(' + JSON.stringify(d) + ',' + JSON.stringify(c) + ')'),
+      pivoter: async (d, g) => evalPage('(' + IP.PIVOTER + ')(' + JSON.stringify(d) + ',' + JSON.stringify(g === undefined ? null : g) + ')'),
       poserFond: async (d, bg) => evalPage('(' + IP.POSER_FOND + ')(' + JSON.stringify(d) + ',' + JSON.stringify(bg) + ')') },
     avis: (message, genre, duree) => { effets.push(['avis', message, genre, duree]); },
     effets: {

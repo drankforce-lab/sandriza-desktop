@@ -63,6 +63,7 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     teinter: (d, hex) => appel(IP.TEINTER, d, hex),
     normaliser: (d) => appel(IP.NORMALISER, d),
     vignette: (d, cote) => appel(IP.VIGNETTE, d, cote),
+    pivoter: (d, deg) => appel(IP.PIVOTER, d, deg),
   };
 
   // ── ce qui DURE d'une opération à l'autre ──

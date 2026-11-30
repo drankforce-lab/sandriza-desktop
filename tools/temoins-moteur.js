@@ -13,7 +13,10 @@ const { spawnSync } = require('child_process');
 const RACINE = path.join(__dirname, '..');
 const domaine = process.argv[2];
 if (!domaine) { console.error('usage : node tools/temoins-moteur.js <domaine>'); process.exit(2); }
-const TEMOINS = require(path.join(__dirname, 'parite', 'temoins', domaine + '.js'));
+// 2e argument (facultatif) : seulement les témoins de ces opérations — « photos:toutes,photos:pivoter ».
+const SEULES = String(process.argv[3] || '').split(',').map((x) => x.trim()).filter(Boolean);
+const TEMOINS = require(path.join(__dirname, 'parite', 'temoins', domaine + '.js'))
+  .filter((t) => !SEULES.length || [].concat(t.ops || []).some((o) => SEULES.includes(o)));
 
 /* ⚠ UN ARRÊT BRUTAL (tâche tuée) NE PASSE PAS PAR process.on('exit') : le fichier faussé resterait faussé. La copie
    d'origine est donc AUSSI posée sur le disque, et reprise au lancement suivant. */

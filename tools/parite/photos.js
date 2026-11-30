@@ -23,13 +23,53 @@ const BASEP = { elg_photo_lib: LIBP, elg_products: [
   { id: 'p2', name: 'Chandail', sku: 'HAU-000002', active: false },
   { id: 'p3', sku: 'HAU-000003', image: 'data:image/png;base64,xx' }] };
 const R2OK = { fichier: 'r2-upload.php', json: { ok: true } };
+const U = (n) => 'https://photos.sandriza.com/phototheque/2026/' + n + '.webp';
+// Toutes : une en cours, une prévue au Studio, une traitée, une citée par une fiche.
+const BASET = Object.assign({}, BASEP, { elg_photo_lib: LIBP.map((x) => Object.assign({}, x)).concat([
+  { id: 'pt1', code: 'PH-000301', src: U('t1'), status: 'isolation…', lotId: 'l1', lotNom: 'Lot 1', lotSource: 'usb', lotTs: 5 },
+  { id: 'pt2', code: 'PH-000302', src: U('t2'), produitPrevu: 'p3', faits: ['detourage'], ts: 9 }]) });
+// Pivoter : pv1 en donnée avec ses variantes ; pv2 à une adresse, avec un précédent (« Annuler ») qui cite un fichier.
+const BASEPV2 = { elg_photo_lib: LIB.concat([
+  { id: 'pv1', code: 'PH-000401', src: U('pv1'), transparent: U('pv1-t'), result: U('pv1-r'), bgKey: 'studio' },
+  { id: 'pv2', code: 'PH-000402', src: U('pv2'), result: U('pv2-r'), precedent: { etat: { src: U('pv2-ancien') } } }]) };
+// Annuler : pa1 a un précédent (fond posé → détourée seule) ; pa2 un précédent EN DONNÉE (pas rangeable) ; pa3 un état
+// courant en donnée (le rétablissement ne se promet pas) ; pa4 aucun précédent.
+const BASEA = { elg_photo_lib: LIB.concat([
+  { id: 'pa1', code: 'PH-000601', name: 'Veste', src: U('pa1'), transparent: U('pa1-t'), result: U('pa1-r'), bgKey: 'studio', faits: ['detourage', 'fond'], rev: 3,
+    precedent: { etat: { src: U('pa1'), transparent: U('pa1-t'), result: '', bgKey: '', faits: ['detourage'], sizeBytes: 999 }, quoi: 'fond', ts: 7 } },
+  { id: 'pa2', code: 'PH-000602', src: U('pa2'), precedent: { etat: { src: TISSU }, quoi: 'pivot' } },
+  { id: 'pa3', code: 'PH-000603', src: U('pa3'), result: TISSU, precedent: { etat: { src: U('pa3-ancien'), result: U('pa3-r0') }, quoi: 'detourage' } },
+  { id: 'pa4', code: 'PH-000604', src: U('pa4') }]) };
+// Le lot : des COPIES (pb*) — photos.js se souvient de la dernière image rangée de chaque photo (filiation de la cabine).
+const BASEAL = { elg_photo_lib: BASEA.elg_photo_lib.map((x) => (/^pa/.test(x.id) ? Object.assign({}, x, { id: x.id.replace('pa', 'pb'), code: x.code.replace('PH-0006', 'PH-0008') }) : x)) };
+// Appliquer : des fiches aux images variées, et des photos liées à elles.
+const BASEAP = { elg_photo_lib: LIB.concat([
+  { id: 'pp1', code: 'PH-000701', src: U('pp1'), result: U('pp1-r'), linkedId: 'q1', produitUrl: 'https://photos.sandriza.com/products/2026/q1-a.webp', rev: 2, produitRev: 1 },
+  { id: 'pp2', code: 'PH-000702', src: U('pp2'), result: U('pp2-r'), linkedId: 'q2' },
+  { id: 'pp3', code: 'PH-000703', src: U('pp3'), result: U('pp3-r'), linkedId: 'q3' },
+  { id: 'pp4', code: 'PH-000704', src: U('pp4'), linkedId: 'q4' },
+  { id: 'pp5', code: 'PH-000705', src: U('pp5') },
+  { id: 'pp6', code: 'PH-000706', src: U('pp6'), linkedId: 'q9' }]),
+  elg_products: [
+    { id: 'q1', name: 'Manteau', sku: 'MAN-000001', image: 'https://photos.sandriza.com/products/2026/q1-0.webp',
+      additionalImages: { 0: 'https://photos.sandriza.com/products/2026/q1-a.webp', 1: 'https://photos.sandriza.com/products/2026/q1-b.webp' },
+      colorVariants: { noir: ['https://photos.sandriza.com/products/2026/q1-a.webp'] } },
+    { id: 'q2', name: 'Jupe', sku: 'JUP-000002', image: 'https://photos.sandriza.com/products/2026/q2-0.webp' },
+    { id: 'q3', name: 'Haut', sku: 'HAU-000003', image: 'https://photos.sandriza.com/products/2026/q3-0.webp', additionalImages: ['https://photos.sandriza.com/products/2026/q3-1.webp'] },
+    { id: 'q4', name: 'Sac', sku: 'ACC-000004' }] };
+// Ranger : une portée (humain), une sans mannequin (fantome), une rien à replier.
+const BASER = { elg_photo_lib: LIB.concat([
+  { id: 'pr1', code: 'PH-000501', src: U('pr1'), transparent: U('pr1-t'), fantome: U('pr1-f'), humain: U('pr1-h'), bgKey: 'studio' },
+  { id: 'pr2', code: 'PH-000502', src: U('pr2'), transparent: U('pr2-t'), fantome: U('pr2-f'), precedent: { etat: { src: U('pr2-t') } } },
+  { id: 'pr3', code: 'PH-000503', src: U('pr3'), transparent: U('pr3-t') }]) };
 // Une photo détourée PROPRE à un scénario de fond (pfN) ; `resultat` : l'image rangée qu'elle porte déjà (filiation).
 // ⚠ SA SOURCE EST UNE ADRESSE : photos.js garde en mémoire, d'un scénario à l'autre, les photos dont la source est encore
 // une donnée (« en cours de dépôt ») — de vraies photos rangées n'en sont pas.
 const FOND = (n, resultat) => ({ elg_photo_lib: LIB.concat([Object.assign({}, LIB[1], { id: 'pf' + n, code: 'PH-00020' + n,
   src: 'https://photos.sandriza.com/phototheque/2026/pf' + n + '.webp' }, resultat ? { result: resultat } : {})]) });
 // ph2 PRÉVUE pour p2 (étiquette du Studio) : une génération sur p2 la retient aussi.
-const BASEPV = Object.assign({}, BASEP, { elg_photo_lib: LIBP.map((x) => (x.id === 'ph2' ? Object.assign({}, x, { produitPrevu: 'p2', produitPrevuNom: 'Chandail' }) : x)) });
+// (p3 : une fiche qu'aucune autre photo du lot ne cite — sa demande de verrou ne vient QUE de l'étiquette.)
+const BASEPV = Object.assign({}, BASEP, { elg_photo_lib: LIBP.map((x) => (x.id === 'ph2' ? Object.assign({}, x, { produitPrevu: 'p3', produitPrevuNom: 'Haut' }) : x)) });
 // La mémoire du module Photos relue, comme à chaque visite de l'écran (photos.js _relire, par _photosDonnees).
 const AVANT = "if (typeof Photos !== 'undefined' && Photos._photosDonnees) Photos._photosDonnees({});";
 // photos.js garde 1,5 s l'index des fiches : quand les produits changent d'un scénario à l'autre, on laisse passer ce délai.
@@ -40,7 +80,9 @@ const AVANT = "if (typeof Photos !== 'undefined' && Photos._photosDonnees) Photo
    reconstruit, comme le ferait le site laissé au repos. */
 const AVANT_FICHES = "{ const h0 = window.__HORLOGE; window.__fIdx = (window.__fIdx || 0) + 1; window.__HORLOGE = 8e15 + window.__fIdx * 1e6; "
   + "try { " + AVANT + " } finally { window.__HORLOGE = h0; } }";
-const HTARD = 8500000000000000;
+// Chacun la sienne (croissante) : deux scénarios à la MÊME heure se passeraient l'index (périmé seulement après 1,5 s).
+let _htard = 8500000000000000;
+const HT = () => (_htard += 1e7);
 const S = (op, nom, args, extra) => Object.assign({ nom, op, args, session: SESSION, staff: STAFF, base: BASE, serveur: [], avant: AVANT }, extra || {});
 
 module.exports = [
@@ -90,9 +132,9 @@ module.exports = [
   S('photos:supprimer', 'refus du serveur', ['ph5'], { base: BASEP, avant: AVANT_FICHES, serveur: [T('config_list_remove', { error: 'conflit' }, 409)], observer: ['elg_photo_lib'] }),
   S('photos:supprimer', 'introuvable', ['ph9']),
   S('photos:supprimer', 'consultation seule', ['ph3'], { droits: ['photos'] }),
-  S('photos:supprimerLot', 'lot mêlé', [['ph1', 'ph2', 'ph4', 'ph9', 'ph2', 'ph5']],
-    { base: BASEPV, avant: AVANT_FICHES, serveur: [T('gen_verrou_liste', { ok: true, verrous: { p2: 1 } }),
-      T('config_list_remove', { ok: true, retirees: ['ph2'], absentes: ['ph5'], refusees: {} }), R2OK], observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:supprimerLot', 'lot mêlé', [['ph1', 'ph2', 'ph4', 'ph9', 'ph2', 'ph5', 'ph5', 'ph3']],
+    { base: BASEPV, avant: AVANT_FICHES, serveur: [T('gen_verrou_liste', { ok: true, verrous: { p2: 1, p3: 1 } }),
+      T('config_list_remove', { ok: true, retirees: ['ph3'], absentes: ['ph5'], refusees: {} }), R2OK], observer: ['elg_photo_lib'], attente: 600 }),
   S('photos:supprimerLot', 'confirmé, un refus du serveur', [['ph1', 'ph3'], true, '1234'],
     { base: BASEP, avant: AVANT_FICHES, serveur: [T('gen_verrou_liste', { ok: true, verrous: {} }), T('config_list_upsert', { ok: true }),
       T('config_list_remove', { ok: true, retirees: ['ph3'], refusees: { ph1: { motif: 'photos_nip_faux', restant: 1 } } }), R2OK], observer: ['elg_photo_lib'], attente: 600 }),
@@ -104,17 +146,17 @@ module.exports = [
   S('photos:vider', 'consultation seule', [], { droits: ['photos'] }),
   // Attacher : ph1 (adresse), ph2 (données détourées : relue, normalisée, déposée).
   S('photos:attacher', 'image principale d’une fiche sans image', ['ph1', 'p2'],
-    { base: BASEP, avant: AVANT_FICHES, horloge: HTARD, serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/n.webp', dataUrl: TISSU } },
+    { base: BASEP, avant: AVANT_FICHES, horloge: HT(), serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/n.webp', dataUrl: TISSU } },
       T('upsert', { ok: true }), T('config_list_upsert', { ok: true })], observer: ['elg_photo_lib', 'elg_products'], effets: true }),
   S('photos:attacher', 'ajoutée à la galerie (donnée déposée)', ['ph2', 'p1'],
-    { base: BASEP, avant: AVANT_FICHES, horloge: HTARD, serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/m.webp', dataUrl: TISSU } },
+    { base: BASEP, avant: AVANT_FICHES, horloge: HT(), serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/m.webp', dataUrl: TISSU } },
       T('upsert', { ok: true }), T('config_list_upsert', { ok: true })], observer: ['elg_photo_lib', 'elg_products'], effets: true }),
   S('photos:attacher', 'conflit puis réussite (une image ajoutée ailleurs)', ['ph3', 'p1'],
-    { base: BASEP, avant: AVANT_FICHES, horloge: HTARD, serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/c.webp', dataUrl: TISSU } },
+    { base: BASEP, avant: AVANT_FICHES, horloge: HT(), serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/c.webp', dataUrl: TISSU } },
       { fichier: 'turso-proxy.php', op: 'upsert', max: 1, json: { error: 'conflict', fields: ['additionalImages'], current: { additionalImages: ['https://photos.sandriza.com/phototheque/2026/a.webp', 'https://x/autre.webp'] } }, status: 409 },
       T('upsert', { ok: true }), T('config_list_upsert', { ok: true })], observer: ['elg_photo_lib', 'elg_products'], effets: true }),
   S('photos:attacher', 'fiche absente au serveur', ['ph3', 'p2'],
-    { base: BASEP, avant: AVANT_FICHES, horloge: HTARD, serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/c.webp', dataUrl: TISSU } },
+    { base: BASEP, avant: AVANT_FICHES, horloge: HT(), serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/c.webp', dataUrl: TISSU } },
       { fichier: 'turso-proxy.php', op: 'upsert', si: { patch: true }, json: { error: 'not_found' }, status: 404 }, T('upsert', { ok: true }), T('set_config', { ok: true }), T('config_list_upsert', { ok: true })],
       observer: ['elg_photo_lib', 'elg_products'], effets: true, attente: 600 }),
   S('photos:attacher', 'refus du serveur', ['ph3', 'p1'],
@@ -128,6 +170,7 @@ module.exports = [
   S('photos:fond', 'une scène', ['pf1', 'studio'], { base: FOND(1), serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/s.webp' } }, T('config_list_upsert', { ok: true })], observer: ['elg_photo_lib'], avant: AVANT_FICHES }),
   S('photos:fond', 'aucun fond (la détourée), filiation déclarée à la cabine', ['pf2', '__transp'], { base: FOND(2, 'https://photos.sandriza.com/phototheque/2026/r0.webp'), serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/t.webp' } }, T('config_list_upsert', { ok: true }), { fichier: 'tnb-proxy.php', json: { ok: true } }], observer: ['elg_photo_lib'], avant: AVANT_FICHES }),
   S('photos:fond', 'une image donnée', ['pf3', '__custom', TISSU], { base: FOND(3), serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/u.webp' } }, T('config_list_upsert', { ok: true })], observer: ['elg_photo_lib'], avant: AVANT_FICHES }),
+  S('photos:fond', 'image donnée illisible : repli gris', ['pf8', '__custom', 'data:image/png;base64,AAAA'], { base: FOND(8), serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/w.webp' } }, T('config_list_upsert', { ok: true })], observer: ['elg_photo_lib'], avant: AVANT_FICHES }),
   S('photos:fond', 'image donnée absente', ['pf4', '__custom', 'https://x/y.jpg'], { base: FOND(4) }),
   S('photos:fond', 'scène inconnue = la détourée', ['pf5', 'lune'], { base: FOND(5), serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/v.webp' } }, T('config_list_upsert', { ok: true })], observer: ['elg_photo_lib'], avant: AVANT_FICHES }),
   S('photos:fond', 'dépôt raté : gardée en donnée, dit', ['pf6', 'jardin'], { base: FOND(6), serveur: [{ fichier: 'r2-upload.php', json: { ok: false, error: 'quota' } }, T('config_list_upsert', { ok: true })], observer: ['elg_photo_lib'], effets: true, avant: AVANT_FICHES }),
@@ -138,4 +181,59 @@ module.exports = [
   S('photos:enregistrer', 'donnée enregistrée', ['ph2'], { effets: true }),
   S('photos:enregistrer', 'code d’export refusé', ['ph2'], { effets: true, exportRefus: true }),
   S('photos:enregistrer', 'introuvable', ['ph9'], { effets: true }),
+  // Toutes, espace
+  S('photos:toutes', 'toutes, attachées et en cours', [], { base: BASET, avant: AVANT_FICHES }),
+  S('photos:toutes', 'consultation seule', [], { droits: ['photos'] }),
+  S('photos:espace', 'l’espace occupé', [], { droits: ['photos', 'photos:view'], serveur: [{ fichier: 'adm-espace.php', json: { ok: true, total: 123456, parDossier: { phototheque: 100000 } } }] }),
+  S('photos:espace', 'refusé', [], { droits: ['photos', 'photos:view'], serveur: [{ fichier: 'adm-espace.php', json: { ok: false, error: 'quota' } }] }),
+  S('photos:espace', 'serveur en panne', [], { droits: ['photos', 'photos:view'], serveur: [{ fichier: 'adm-espace.php', brut: '<html>502</html>', status: 502 }] }),
+  S('photos:espace', 'sans le droit de voir', [], { droits: ['photos'] }),
+  // Pivoter : pv1 (donnée, détourée et résultat qui partent), pv2 (adresse relue).
+  S('photos:pivoter', 'un quart de tour d’une adresse, les variantes partent', ['pv1', 90], { base: BASEPV2, avant: AVANT_FICHES,
+    serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/pv1-p.webp', dataUrl: TISSU } }, T('config_list_upsert', { ok: true }), { fichier: 'tnb-proxy.php', json: { ok: true } }], observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:pivoter', 'un demi-tour, le précédent épargné', ['pv2', '180'], { base: BASEPV2, avant: AVANT_FICHES,
+    serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/pv2-p.webp', dataUrl: TISSU } }, T('config_list_upsert', { ok: true }), { fichier: 'tnb-proxy.php', json: { ok: true } }],
+    observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:pivoter', 'introuvable', ['pv9', 90]),
+  // Ranger : pr1 portée, pr2 sans mannequin, pr3 rien à replier.
+  S('photos:ranger', 'deux repliées', [], { base: BASER, avant: AVANT_FICHES, serveur: [T('config_list_upsert', { ok: true }), R2OK, { fichier: 'tnb-proxy.php', json: { ok: true } }], observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:ranger', 'consultation seule', [], { droits: ['photos'] }),
+  // Annuler
+  S('photos:annuler', 'le fond défait, « Rétablir » proposé', ['pa1'], { base: BASEA, avant: AVANT_FICHES, horloge: HT(),
+    serveur: [T('config_list_upsert', { ok: true }), R2OK, { fichier: 'tnb-proxy.php', json: { ok: true } }], observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:annuler', 'précédent qui n’est qu’en mémoire', ['pa2'], { base: BASEA, avant: AVANT_FICHES }),
+  S('photos:annuler', 'état courant en mémoire : pas de « Rétablir »', ['pa3'], { base: BASEA, avant: AVANT_FICHES, horloge: HT(),
+    serveur: [T('config_list_upsert', { ok: true }), R2OK], observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:annuler', 'aucun précédent', ['pa4'], { base: BASEA, avant: AVANT_FICHES }),
+  S('photos:annuler', 'consultation seule', ['pa1'], { base: BASEA, droits: ['photos'] }),
+  S('photos:annulerLot', 'mêlé', [['pb1', 'pb4', 'pb2', 'zz', 'pb3']], { base: BASEAL, avant: AVANT_FICHES, horloge: HT(),
+    serveur: [{ fichier: 'turso-proxy.php', op: 'config_list_upsert', json: { ok: true } }, T('config_list_upsert', { ok: true }), R2OK, { fichier: 'tnb-proxy.php', json: { ok: true } }],
+    observer: ['elg_photo_lib'], attente: 600 }),
+  S('photos:annulerLot', 'pas une liste', ['pa1'], { base: BASEA }),
+  // Appliquer
+  S('photos:appliquer', 'remplace l’adresse posée (galerie objet + couleur)', ['pp1'], { base: BASEAP, avant: AVANT_FICHES, horloge: HT(),
+    serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/q1-neuve.webp', dataUrl: TISSU } }, T('upsert', { ok: true }), T('config_list_upsert', { ok: true }), { fichier: 'tnb-proxy.php', json: { ok: true } }],
+    observer: ['elg_photo_lib', 'elg_products'], attente: 600 }),
+  S('photos:appliquer', 'l’unique image de la fiche', ['pp2'], { base: BASEAP, avant: AVANT_FICHES, horloge: HT(),
+    serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/q2-neuve.webp', dataUrl: TISSU } }, T('upsert', { ok: true }), T('config_list_upsert', { ok: true })],
+    observer: ['elg_photo_lib', 'elg_products'], attente: 600 }),
+  S('photos:appliquer', 'plusieurs images sans lien sûr : refus', ['pp3'], { base: BASEAP, avant: AVANT_FICHES }),
+  S('photos:appliquer', 'fiche sans image : la principale', ['pp4'], { base: BASEAP, avant: AVANT_FICHES, horloge: HT(),
+    serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/q4-neuve.webp', dataUrl: TISSU } }, T('upsert', { ok: true }), T('config_list_upsert', { ok: true })],
+    observer: ['elg_photo_lib', 'elg_products'], attente: 600 }),
+  S('photos:appliquer', 'conflit : l’ancienne a disparu de la fiche', ['pp2'], { base: BASEAP, avant: AVANT_FICHES,
+    serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/q2-neuve.webp', dataUrl: TISSU } },
+      { fichier: 'turso-proxy.php', op: 'upsert', json: { error: 'conflict', fields: ['image'], current: { image: 'https://x/autre.webp' } }, status: 409 }],
+    observer: ['elg_photo_lib', 'elg_products'] }),
+  S('photos:appliquer', 'dépôt raté', ['pp2'], { base: BASEAP, avant: AVANT_FICHES, serveur: [{ fichier: 'r2-upload.php', action: 'fetch', json: { ok: true, dataUrl: TISSU } }, { fichier: 'r2-upload.php', json: { ok: false, error: 'quota' } }] }),
+  S('photos:appliquer', 'non liée', ['pp5'], { base: BASEAP }),
+  S('photos:appliquer', 'fiche disparue', ['pp6'], { base: BASEAP }),
+  S('photos:appliquer', 'sans droit sur la vitrine', ['pp2'], { base: BASEAP, droits: ['photos', 'photos:edit'] }),
+  S('photos:appliquerLot', 'mêlé', [['pp2', 'pp3', 'pp5', 'pp6', 'zz']], { base: BASEAP, avant: AVANT_FICHES, horloge: HT(),
+    serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/q2-neuve.webp', dataUrl: TISSU } }, T('upsert', { ok: true }), T('config_list_upsert', { ok: true })],
+    observer: ['elg_photo_lib', 'elg_products'], attente: 600 }),
+  // ⚠ EN DERNIER : un dépôt raté laisse la photo EN DONNÉE, et photos.js la garde en mémoire pour tous les scénarios suivants.
+  S('photos:pivoter', 'dépôt raté : rien n’est effacé', ['pv2', 270], { base: BASEPV2, avant: AVANT_FICHES,
+    serveur: [{ fichier: 'r2-upload.php', action: 'fetch', json: { ok: true, dataUrl: TISSU } }, { fichier: 'r2-upload.php', json: { ok: false, error: 'quota' } }, T('config_list_upsert', { ok: true })],
+    observer: ['elg_photo_lib'], effets: true, attente: 600 }),
 ];

@@ -47,7 +47,7 @@ module.exports = [
   { ops: 'photos:vider', nom: 'vider : échecs non comptés', fichier: D, de: 'if (r.ok) retirees++; else echecs++;', a: 'if (r.ok) retirees++;' },
   // photos:attacher
   { ops: 'photos:attacher', nom: 'attacher sans droit produit', fichier: D, de: "if (!(await ctx.droit('products:edit')) && !(await ctx.droit('inventory:edit'))) return non('droit_produit');", a: '' },
-  { ops: 'photos:attacher', nom: 'image non normalisée', fichier: D, de: 'try { data = await ctx.images.normaliser(data); } catch (e) { /* telle quelle */ }', a: '' },
+  { ops: 'photos:attacher', nom: 'image non normalisée', fichier: D, de: '      try { data = await ctx.images.normaliser(data); } catch (e) { /* telle quelle */ }', a: '' },
   { ops: 'photos:attacher', nom: 'déposée dans la photothèque', fichier: D, de: "const url = await PE.deposerSiDonnee(ctx, data, 'products');", a: "const url = await PE.deposerSiDonnee(ctx, data, 'phototheque');" },
   { ops: 'photos:attacher', nom: 'toujours en image principale', fichier: D, de: "(v) => ((!v.image) ? { image: url } : { additionalImages: [].concat(v.additionalImages || [], [url]) })", a: '(v) => ({ image: url })' },
   { ops: 'photos:attacher', nom: 'conflit : pas de nouvel essai', fichier: P, de: 'for (let essai = 0; essai < 3; essai++) {', a: 'for (let essai = 0; essai < 1; essai++) {' },
@@ -66,4 +66,37 @@ module.exports = [
   // photos:enregistrer
   { ops: 'photos:enregistrer', nom: 'export sous le nom de la photo', fichier: D, de: "ctx.effets.enregistrerExport(it.code + '.png', data)", a: "ctx.effets.enregistrerExport((it.name || it.code) + '.png', data)" },
   { ops: 'photos:enregistrer', nom: 'refus du code d’export ignoré', fichier: D, de: "if (!r || !r.ok) return { ok: false, motif: 'export', detail: (r && r.error) || '' };", a: '' },
+  // photos:toutes
+  { ops: 'photos:toutes', nom: 'toutes : « en cours » mal lu', fichier: D, de: "enCours: /…$/.test(String(x.status || '')),", a: 'enCours: false,' },
+  { ops: 'photos:toutes', nom: 'toutes : attachée = liée seulement', fichier: D, de: 'attachee: PH.fichesDe(x, ix).length > 0,', a: 'attachee: !!x.linkedId,' },
+  { ops: 'photos:toutes', nom: 'toutes : traitée sans les étapes', fichier: D, de: 'traite: !!((x.faits || []).length || x.transparent', a: 'traite: !!(x.transparent' },
+  // photos:espace
+  { ops: 'photos:espace', nom: 'espace : droit photos:view ignoré', fichier: D, de: "if (!(await ctx.droit('photos:view'))) return { ok: false, motif: 'droit' };", a: '' },
+  { ops: 'photos:espace', nom: 'espace : refus sans motif', fichier: D, de: "if (!j.ok) return { ok: false, motif: 'stockage', detail: String(j.error || '') };", a: "if (!j.ok) return { ok: false, motif: 'stockage', detail: '' };" },
+  // photos:pivoter
+  { ops: 'photos:pivoter', nom: 'pivot : variantes gardées', fichier: D, de: 'perdus.forEach((c) => { it[c] = null; });', a: '' },
+  { ops: 'photos:pivoter', nom: 'pivot : toujours un quart de tour', fichier: D, de: 'it.src = await ctx.images.pivoter(source, parseInt(degres, 10) || 90);', a: 'it.src = await ctx.images.pivoter(source, 90);' },
+  { ops: 'photos:pivoter', nom: 'pivot : ménage malgré un dépôt raté', fichier: P, de: "if (['transparent', 'result'].some((c) => String(it[c] || '').indexOf('data:') === 0)) return 0;", a: '' },
+  { ops: 'photos:pivoter', nom: 'pivot : le précédent effacé', fichier: P, de: '.filter(estAdresse).concat(precedentAdresses(it));', a: '.filter(estAdresse);' },
+  { ops: 'photos:pivoter', nom: 'pivot : rien d’effacé', fichier: D, de: '    PH.menage(ctx, it, avantPivot);\n', a: '' },
+  // photos:ranger
+  { ops: 'photos:ranger', nom: 'ranger : la portée cède au sans mannequin', fichier: P, de: "if (it.humain) { it.result = it.humain;", a: "if (it.humain && !it.fantome) { it.result = it.humain;" },
+  { ops: 'photos:ranger', nom: 'ranger : la détourée gardée', fichier: P, de: "{ it.result = it.fantome; it.transparent = null; it.bgKey = ''; }", a: "{ it.result = it.fantome; it.bgKey = ''; }" },
+  { ops: 'photos:ranger', nom: 'ranger : jamais rangée', fichier: D, de: 'if (PH.replier(ctx, it)) { repliees++; await PH.persister(ctx, it); }', a: 'if (PH.replier(ctx, it)) { repliees++; }' },
+  // photos:annuler / annulerLot
+  { ops: 'photos:annuler', nom: 'annuler : précédent en mémoire accepté', fichier: D, de: "if (!p || !p.etat || !PH.etatRangeable(p.etat)) return { ok: false, motif: 'aucun_precedent' };", a: "if (!p || !p.etat) return { ok: false, motif: 'aucun_precedent' };" },
+  { ops: 'photos:annuler', nom: 'annuler : « Rétablir » promis sur une donnée', fichier: D, de: 'it.precedent = PH.etatRangeable(courant) ? {', a: 'it.precedent = true ? {' },
+  { ops: 'photos:annuler', nom: 'annuler : détourée effacée en « » au lieu de null', fichier: D, de: "it[c] = p.etat[c] || (c === 'transparent' ? null : '');", a: "it[c] = p.etat[c] || '';" },
+  { ops: 'photos:annuler', nom: 'annuler : révision non montée', fichier: D, de: 'it.rev = (it.rev || 0) + 1;', a: '' },
+  { ops: 'photos:annuler', nom: 'annuler : poids du précédent ignoré', fichier: D, de: 'if (p.etat.sizeBytes) it.sizeBytes = p.etat.sizeBytes;', a: '' },
+  { ops: 'photos:annulerLot', nom: 'annulerLot : sans précédent compté en échec', fichier: D, de: "if (r.motif === 'aucun_precedent') { sansPrecedent++; continue; }", a: '' },
+  // photos:appliquer / appliquerLot
+  { ops: 'photos:appliquer', nom: 'appliquer : devine parmi plusieurs images', fichier: D, de: "else return { ok: false, motif: 'lien_incertain', images: citees.length };\n  }", a: "else ancienne = p.image;\n  }" },
+  { ops: 'photos:appliquer', nom: 'appliquer : galerie en objet ignorée', fichier: P, de: 'const copie = Array.isArray(ai) ? ai.slice() : Object.assign({}, ai);', a: 'const copie = Array.isArray(ai) ? ai.slice() : {};' },
+  { ops: 'photos:appliquer', nom: 'appliquer : couleurs ignorées', fichier: P, de: '    if (touche) patch.colorVariants = copie;\n', a: '' },
+  { ops: 'photos:appliquer', nom: 'appliquer : image non normalisée', fichier: D, de: '\n    try { data = await ctx.images.normaliser(data); } catch (e) { /* telle quelle */ }', a: '' },
+  { ops: 'photos:appliquer', nom: 'appliquer : ancienne copie gardée', fichier: D, de: 'if (ancienne && ancienne !== neuve) PE.effacerObjet(ctx, ancienne).catch(() => {});', a: '' },
+  { ops: 'photos:appliquer', nom: 'appliquer : adresse retirée à la main crue', fichier: D, de: "if (ancienne && citees.indexOf(ancienne) < 0) ancienne = '';", a: '' },
+  { ops: 'photos:appliquer', nom: 'appliquer : sans le droit vitrine', fichier: D, de: "if (!(await ctx.droit('photos')) || !(await vitrine(ctx))) return non('droit');\n    return appliquerUn", a: "return appliquerUn" },
+  { ops: 'photos:appliquerLot', nom: 'appliquerLot : incertaines comptées en échec', fichier: D, de: "if (r.motif === 'lien_incertain') { incertaines++; continue; }", a: '' },
 ];

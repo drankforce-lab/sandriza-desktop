@@ -18,6 +18,69 @@ const garde = async (ctx) => {
   return null;
 };
 // photos.js _LOT_CHAINE : les étapes d'un traitement par lot.
+/* photos.js _photoAnnulerCoeur : l'état PRÉCÉDENT rétabli ; l'état courant devient le précédent (« Rétablir ») s'il a une
+   adresse — une image qui n'existe qu'en mémoire ne se promet pas. */
+async function annulerUn(ctx, id) {
+  if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+  const it = PH.lire(ctx.magasin).items.find((x) => x.id === id);
+  if (!it) return { ok: false, motif: 'introuvable' };
+  const p = it.precedent;
+  if (!p || !p.etat || !PH.etatRangeable(p.etat)) return { ok: false, motif: 'aucun_precedent' };
+  const avant = PH.instantane(it);
+  const courant = PH.etatCourant(it);
+  const quoiDefait = String(p.quoi || '');
+  ['src', 'transparent', 'result'].forEach((c) => { it[c] = p.etat[c] || (c === 'transparent' ? null : ''); });
+  it.bgKey = p.etat.bgKey || '';
+  it.faits = (p.etat.faits || []).slice();
+  if (p.etat.sizeBytes) it.sizeBytes = p.etat.sizeBytes;
+  it.precedent = PH.etatRangeable(courant) ? { etat: courant, quoi: quoiDefait, ts: ctx.maintenant(), retabli: true } : null;
+  it.status = 'revenue en arrière';
+  it.rev = (it.rev || 0) + 1;
+  it.traiteLe = ctx.maintenant();
+  const jetes = PH.menage(ctx, it, avant);
+  await PH.persister(ctx, it);
+  return { ok: true, jetes, defait: quoiDefait, photo: PH.ligne(it, PH.indexFiches(D.produits(ctx.magasin))) };
+}
+/* photos.js _photoAppliquerCoeur : la version retraitée PORTÉE dans la fiche liée, à la place de l'ancienne — celle que
+   la photo y a posée (produitUrl), sinon l'unique image de la fiche ; plusieurs images sans lien sûr : REFUS (jamais
+   deviner). L'ancienne copie n'est effacée qu'APRÈS l'écriture réussie. */
+async function appliquerUn(ctx, id) {
+  if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+  const it = PH.lire(ctx.magasin).items.find((x) => x.id === id);
+  if (!it) return { ok: false, motif: 'introuvable' };
+  if (!it.linkedId) return { ok: false, motif: 'non_liee' };
+  const p = D.produit(ctx.magasin, String(it.linkedId));
+  if (!p) return { ok: false, motif: 'produit_introuvable' };
+  let ancienne = String(it.produitUrl || '');
+  const citees = PH.urlsProduit(p);
+  if (ancienne && citees.indexOf(ancienne) < 0) ancienne = '';
+  if (!ancienne) {
+    if (citees.length === 1 && p.image) ancienne = p.image;
+    else if (citees.length === 0) ancienne = '';
+    else return { ok: false, motif: 'lien_incertain', images: citees.length };
+  }
+  try {
+    let data = await PH.donneeLocale(ctx, it.result || it.transparent || it.src);
+    try { data = await ctx.images.normaliser(data); } catch (e) { /* telle quelle */ }
+    const neuve = await PE.deposerSiDonnee(ctx, data, 'products');
+    if (!/^https?:\/\//i.test(String(neuve))) return { ok: false, motif: 'depot' };
+    const r = ancienne ? PH.remplacerUrlProduit(p, ancienne, neuve) : { patch: { image: neuve }, n: 1 };
+    if (!r.n) return { ok: false, motif: 'lien_incertain', images: citees.length };
+    const ecrit = await PH.ecrireImagesProduit(ctx, p.id, (v) => {
+      if (!ancienne) return v.image ? null : { image: neuve };
+      const r2 = PH.remplacerUrlProduit(v, ancienne, neuve);
+      return r2.n ? r2.patch : null;
+    });
+    if (!ecrit.ok) return { ok: false, motif: ecrit.motif, detail: ecrit.detail || '' };
+    if (!ecrit.patch) return { ok: false, motif: 'lien_incertain', images: citees.length };
+    if (ancienne && ancienne !== neuve) PE.effacerObjet(ctx, ancienne).catch(() => {});
+    it.produitUrl = neuve; it.produitRev = it.rev || 0; it.produitLe = ctx.maintenant();
+    await PH.persister(ctx, it);
+    return { ok: true, code: it.code, produit: p.name || p.id, sku: p.sku || '', remplacees: r.n, photo: PH.ligne(it, PH.indexFiches(D.produits(ctx.magasin))) };
+  } catch (e) { return { ok: false, motif: 'appliquer', detail: String((e && e.message) || e) }; }
+}
+// pont.js _droitVitrine : porter à la fiche change l'image vendue.
+const vitrine = async (ctx) => (await ctx.droit('products:edit')) || (await ctx.droit('inventory:edit'));
 const LOT_CHAINE = { detourage: ['detourage'], fantome: ['detourage', 'fantome'], humain: ['detourage', 'fantome', 'humain'] };
 
 module.exports = {
@@ -296,5 +359,109 @@ module.exports = {
       if (!r || !r.ok) return { ok: false, motif: 'export', detail: (r && r.error) || '' };
       return { ok: true, code: it.code, fichier: (r && r.path) || (it.code + '.png') };
     } catch (e) { return { ok: false, motif: 'export', detail: String((e && e.message) || e) }; }
+  },
+
+  /* photos.js _photosToutesCoeur : toutes les photos, pour les choix en lot (« effacer les non liées »…). */
+  'photos:toutes': async (ctx) => {
+    const g = await garde(ctx); if (g) return g;
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const items = PH.lire(ctx.magasin).items;
+    const ix = PH.indexFiches(D.produits(ctx.magasin));
+    return { ok: true, photos: items.map((x) => ({
+      id: x.id, code: x.code, nom: x.name || x.code,
+      lotId: x.lotId || '', lotNom: x.lotNom || '', lotSource: x.lotSource || '', lotTs: x.lotTs || x.ts || 0,
+      poids: x.sizeBytes || 0, lie: !!x.linkedId,
+      attachee: PH.fichesDe(x, ix).length > 0,
+      enCours: /…$/.test(String(x.status || '')),
+      prevuId: x.produitPrevu || '',
+      traite: !!((x.faits || []).length || x.transparent || x.fantome || x.humain),
+    })) };
+  },
+
+  /* photos.js _photosEspaceCoeur : l'espace occupé dans le stockage (adm-espace.php). */
+  'photos:espace': async (ctx) => {
+    const g = await garde(ctx); if (g) return g;
+    if (!(await ctx.droit('photos:view'))) return { ok: false, motif: 'droit' };
+    try {
+      const r = await ctx.post('adm-espace.php', {});
+      const j = r.illisible ? null : r.json;
+      if (!r.httpOk || !j) return { ok: false, motif: 'stockage', detail: 'Le serveur a répondu ' + r.status + '.' };
+      if (!j.ok) return { ok: false, motif: 'stockage', detail: String(j.error || '') };
+      return j;
+    } catch (e) { return { ok: false, motif: 'stockage', detail: String((e && e.message) || e) }; }
+  },
+
+  /* photos.js _photoPivoterCoeur : l'originale pivotée ; les variantes calculées sur l'ancienne orientation partent ;
+     l'ancien fichier n'est effacé qu'APRÈS le dépôt du nouveau (et jamais ce que « Annuler » cite encore). */
+  'photos:pivoter': async (ctx, id, degres) => {
+    const g = await garde(ctx); if (g) return g;
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const it = PH.lire(ctx.magasin).items.find((x) => x.id === String(id || ''));
+    if (!it) return { ok: false, motif: 'introuvable' };
+    const perdus = ['transparent', 'result', 'fantome', 'humain'].filter((c) => !!it[c]);
+    const avantPivot = PH.instantane(it);
+    try {
+      const source = await PH.donneeLocale(ctx, it.src);
+      it.src = await ctx.images.pivoter(source, parseInt(degres, 10) || 90);
+      perdus.forEach((c) => { it[c] = null; });
+      it.bgKey = ''; it.status = 'pivotée';
+      it.sizeBytes = PH.octets(it.src);
+    } catch (e) { return { ok: false, motif: 'pivot', detail: String((e && e.message) || e) }; }
+    await PH.monter(ctx, it, 'src');
+    await PH.persister(ctx, it);
+    PH.menage(ctx, it, avantPivot);
+    return { ok: true, photo: PH.ligne(it, PH.indexFiches(D.produits(ctx.magasin))), perdus: perdus.length };
+  },
+
+  /* photos.js _photosRangerCoeur : chaque photo portée ou sans mannequin repliée sur son résultat, puis rangée. */
+  'photos:ranger': async (ctx) => {
+    const g = await garde(ctx); if (g) return g;
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    let repliees = 0;
+    for (const it of PH.lire(ctx.magasin).items) {
+      if (PH.replier(ctx, it)) { repliees++; await PH.persister(ctx, it); }
+    }
+    return { ok: true, repliees };
+  },
+
+  'photos:annuler': async (ctx, id) => { const g = await garde(ctx); if (g) return g; return annulerUn(ctx, String(id || '')); },
+  /* photos.js _photosAnnulerLotCoeur : une à une ; sans précédent = compté à part, le reste nommé. */
+  'photos:annulerLot': async (ctx, ids) => {
+    const g = await garde(ctx); if (g) return g;
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const liste = Array.isArray(ids) ? ids : [];
+    let faites = 0, sansPrecedent = 0;
+    const echecs = [];
+    for (const id of liste) {
+      const r = await annulerUn(ctx, id);
+      if (r.ok) { faites++; continue; }
+      if (r.motif === 'aucun_precedent') { sansPrecedent++; continue; }
+      const it = PH.lire(ctx.magasin).items.find((x) => x.id === id);
+      echecs.push({ id, nom: (it && (it.name || it.code)) || String(id), detail: r.detail || r.motif || 'échec' });
+    }
+    return { ok: true, total: liste.length, faites, sansPrecedent, echecs };
+  },
+  'photos:appliquer': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('photos')) || !(await vitrine(ctx))) return non('droit');
+    return appliquerUn(ctx, String(id || ''));
+  },
+  /* photos.js _photosAppliquerLotCoeur : une à une ; non liées et liens incertains comptés à part. */
+  'photos:appliquerLot': async (ctx, ids) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('photos')) || !(await vitrine(ctx))) return non('droit');
+    if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
+    const liste = Array.isArray(ids) ? ids : [];
+    let faites = 0, nonLiees = 0, incertaines = 0;
+    const echecs = [];
+    for (const id of liste) {
+      const r = await appliquerUn(ctx, id);
+      if (r.ok) { faites++; continue; }
+      if (r.motif === 'non_liee') { nonLiees++; continue; }
+      if (r.motif === 'lien_incertain') { incertaines++; continue; }
+      const it = PH.lire(ctx.magasin).items.find((x) => x.id === id);
+      echecs.push({ id, nom: (it && (it.name || it.code)) || String(id), detail: r.detail || r.motif || 'échec' });
+    }
+    return { ok: true, total: liste.length, faites, nonLiees, incertaines, echecs };
   },
 };

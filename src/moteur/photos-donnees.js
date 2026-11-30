@@ -226,5 +226,82 @@ async function ecrireImagesProduit(ctx, pid, construire) {
   return { ok: false, motif: 'conflit', detail: 'la fiche a été modifiée ailleurs entre-temps' };
 }
 
-module.exports = { appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
+/* photos.js _instantane : les adresses que la photo cite (ses états, et l'état PRÉCÉDENT que « Annuler » rétablirait). */
+const ADRESSES = ['src', 'transparent', 'result', 'fantome', 'humain'];
+const ETAT_CHAMPS = ['src', 'transparent', 'result'];
+const precedentAdresses = (it) => { const p = it && it.precedent && it.precedent.etat; if (!p) return []; return ETAT_CHAMPS.map((c) => String(p[c] || '')).filter(estAdresse); };
+const instantane = (it) => ADRESSES.map((c) => String(it[c] || '')).filter(estAdresse).concat(precedentAdresses(it));
+/* photos.js _menage : efface ce que la photo ne cite PLUS — jamais tant qu'une nouvelle image n'est qu'en mémoire. */
+function menage(ctx, it, avant) {
+  if (!avant || !avant.length) return 0;
+  if (['transparent', 'result'].some((c) => String(it[c] || '').indexOf('data:') === 0)) return 0;
+  const restants = instantane(it);
+  const morts = [];
+  avant.forEach((a) => { if (restants.indexOf(a) < 0 && morts.indexOf(a) < 0) morts.push(a); });
+  const PEx = require('./produits-ecriture');
+  morts.forEach((a) => { PEx.effacerObjet(ctx, a, it.id).catch(() => {}); });
+  return morts.length;
+}
+/* photos.js _replier : une photo portée ou sans mannequin devient son RÉSULTAT (les étapes intermédiaires partent). */
+function replier(ctx, it) {
+  if (!it) return false;
+  if (!it.fantome && !it.humain) return false;
+  const avant = instantane(it);
+  if (it.humain) { it.result = it.humain; it.transparent = null; it.bgKey = ''; }
+  else if (it.fantome) { it.result = it.fantome; it.transparent = null; it.bgKey = ''; }
+  it.fantome = null; it.humain = null;
+  poserPoids(it);
+  menage(ctx, it, avant);
+  return true;
+}
+
+/* photos.js _etatCourant / _etatRangeable : l'état d'une photo (ce que « Annuler » rétablit), et s'il a une adresse. */
+const etatCourant = (it) => {
+  const e = { bgKey: it.bgKey || '', faits: (it.faits || []).slice(), sizeBytes: it.sizeBytes || 0 };
+  ETAT_CHAMPS.forEach((c) => { e[c] = String(it[c] || ''); });
+  return e;
+};
+const etatRangeable = (e) => ETAT_CHAMPS.some((c) => estAdresse(e[c]));
+/* photos.js _urlsProduit : toutes les adresses d'images qu'une fiche cite (principale, galerie, couleurs). */
+function urlsProduit(p) {
+  const u = [];
+  if (p.image) u.push(p.image);
+  const pousse = (o) => {
+    if (!o || typeof o !== 'object') return;
+    Object.values(o).forEach((v) => { if (typeof v === 'string') { if (v) u.push(v); } else pousse(v); });
+  };
+  pousse(p.additionalImages);
+  pousse(p.colorVariants);
+  return u;
+}
+/* photos.js _remplacerUrlProduit : une adresse remplacée partout où la fiche la cite (galerie en tableau OU en objet). */
+function remplacerUrlProduit(p, ancienne, neuve) {
+  const patch = {};
+  let n = 0;
+  if (ancienne && p.image === ancienne) { patch.image = neuve; n++; }
+  const ai = p.additionalImages;
+  if (ai && typeof ai === 'object') {
+    const copie = Array.isArray(ai) ? ai.slice() : Object.assign({}, ai);
+    let touche = false;
+    Object.keys(copie).forEach((k) => { if (copie[k] && copie[k] === ancienne) { copie[k] = neuve; touche = true; n++; } });
+    if (touche) patch.additionalImages = copie;
+  }
+  const cv = p.colorVariants;
+  if (cv && typeof cv === 'object') {
+    const copie = Object.assign({}, cv);
+    let touche = false;
+    Object.keys(copie).forEach((c) => {
+      const sl = copie[c];
+      if (!sl || typeof sl !== 'object') return;
+      const s2 = Array.isArray(sl) ? sl.slice() : Object.assign({}, sl);
+      let t2 = false;
+      Object.keys(s2).forEach((k) => { if (s2[k] && s2[k] === ancienne) { s2[k] = neuve; t2 = true; n++; } });
+      if (t2) { copie[c] = s2; touche = true; }
+    });
+    if (touche) patch.colorVariants = copie;
+  }
+  return { patch, n };
+}
+
+module.exports = { etatCourant, etatRangeable, urlsProduit, remplacerUrlProduit, instantane, menage, replier, appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
   lier, effacerObjets, oter, retirer, genVerrous };

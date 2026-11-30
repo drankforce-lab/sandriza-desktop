@@ -618,4 +618,30 @@ const VIGNETTE = `(donnee, cote) => new Promise((resolve) => {
   } catch (e) { resolve(''); }
 })`;
 
-module.exports = { VIGNETTE, COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU, GP_RECADRER, GP_FINIR, TEINTER, NORMALISER };
+/* PIVOTER — imagetools.js pivoter : un quart de tour (90, 180, 270), réencodé en WebP 0,92 ; une image illisible est
+   rendue telle quelle. */
+const PIVOTER = `(base64, degres) => new Promise((resolve) => {
+  const Q = 0.92;
+  const img = new Image();
+  const faire = () => {
+    try {
+      const d = ((parseInt(degres, 10) || 90) % 360 + 360) % 360;
+      const l = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      const quart = (d === 90 || d === 270);
+      const c = document.createElement('canvas');
+      c.width = quart ? h : l;
+      c.height = quart ? l : h;
+      const x = c.getContext('2d');
+      x.translate(c.width / 2, c.height / 2);
+      x.rotate(d * Math.PI / 180);
+      x.drawImage(img, -l / 2, -h / 2);
+      resolve(c.toDataURL('image/webp', Q));
+    } catch (e) { resolve(base64); }
+  };
+  img.onload = faire;
+  img.onerror = () => resolve(base64);
+  img.src = base64;
+  if (img.complete && img.naturalWidth > 0) faire();
+})`;
+
+module.exports = { PIVOTER, VIGNETTE, COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU, GP_RECADRER, GP_FINIR, TEINTER, NORMALISER };
