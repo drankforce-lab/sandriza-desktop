@@ -494,4 +494,18 @@ module.exports = {
         qte: r.qty || 0, prix: r.price || 0, raison: r.reason || '' }, rond(r.productId))); })(),
     };
   },
+
+  // pont.js stockRabaisComptoirRapport / stockEndommagesRapport : le registre imprimable, imprimé par l'application.
+  'stock:rabaisComptoirRapport': async (ctx, annee, texte) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await invLire(ctx))) return non('droit');
+    const r = await module.exports['stock:rabaisComptoir'](ctx, annee, texte);
+    return SD.rapport('rabais', r, (html, o) => ctx.effets.imprimer(html, o), ctx.maintenant)(annee, texte);
+  },
+  'stock:endommagesRapport': async (ctx, annee) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await invLire(ctx))) return non('droit');
+    const r = await module.exports['stock:endommages'](ctx, annee);
+    return SD.rapport('endommages', r, (html, o) => ctx.effets.imprimer(html, o), ctx.maintenant)(annee);
+  },
 };

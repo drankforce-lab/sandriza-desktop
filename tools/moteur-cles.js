@@ -153,6 +153,8 @@ function sourceFonction(src, nom) {
     // admin.js : les registres de l'Inventaire (rabais du comptoir, marchandise endommagée)
     posArr: source(ADM, '_posArr'), posRegistreRabais: source(ADM, '_posRegistreRabais'),
     getReturnRequests: source(ADM, '_getReturnRequests'), getDamagedInventoryRows: source(ADM, '_getDamagedInventoryRows'),
+    // pont.js : les rapports imprimables de l'Inventaire (la fonction entière, rejouée par le moteur)
+    rapportRabais: source(PONT, 'stockRabaisComptoirRapport'), rapportEndommages: source(PONT, 'stockEndommagesRapport'),
     // shop.js : la teinte d'une photo (fond repéré aux coins, vêtement colorisé en TSL)
     hexToHsl: sourceFonction(SHOP, '_hexToHsl'), hslToRgb: sourceFonction(SHOP, '_hslToRgb'), colorize: sourceFonction(SHOP, '_canvasSrcColorize'),
   };

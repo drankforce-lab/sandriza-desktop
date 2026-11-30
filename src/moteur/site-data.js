@@ -64,4 +64,16 @@ function registres(mg) {
   return vm.runInNewContext(REGISTRES, { JSON, Array, Math, Object, Date, String, DB, localStorage })();
 }
 
-module.exports = { aides, paliers, registres, skuPad6: SKUPAD6, pageDemandee: PAGE._pageDemandee, couper: PAGE._couper, qTient: PAGE._qTient };
+/* LES RAPPORTS IMPRIMABLES (pont.js) : la fonction du SITE, rejouée telle quelle. La session et le droit sont vérifiés
+   avant par le moteur ; le registre vient du moteur (déjà calculé) ; l'impression est confiée à `imprimer`. L'heure est
+   celle du moteur (le banc la fige). */
+function rapport(nom, resultat, imprimer, maintenant) {
+  const D0 = Date;
+  class DateMoteur extends D0 { constructor(...a) { if (a.length) super(...a); else super(maintenant()); } static now() { return maintenant(); } }
+  const Admin = { _printOrderDoc: imprimer, _getDamagedInventoryRows: () => [] };
+  const bac = { String, Date: DateMoteur, Admin, _session: () => true, _invLire: () => true, _non: (m) => ({ ok: false, motif: m }),
+    stockRabaisComptoir: () => resultat, stockEndommages: () => resultat };
+  return vm.runInNewContext('(' + (nom === 'rabais' ? S.rapportRabais : S.rapportEndommages) + ')', bac);
+}
+
+module.exports = { aides, paliers, registres, rapport, skuPad6: SKUPAD6, pageDemandee: PAGE._pageDemandee, couper: PAGE._couper, qTient: PAGE._qTient };

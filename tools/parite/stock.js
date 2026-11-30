@@ -182,6 +182,11 @@ module.exports = [
       R('stock:endommages', 'tout', []),
       R('stock:endommages', 'une année', ['2025']),
       R('stock:endommages', 'aucun retour', [], { base: BASE }),
+      R('stock:rabaisComptoirRapport', 'imprimé (tout)', [], { effets: true, horloge: 4102444800000 }),
+      R('stock:rabaisComptoirRapport', 'imprimé (filtré)', [2026, ' léa <b> '], { effets: true, horloge: 4102444800000 }),
+      R('stock:rabaisComptoirRapport', 'sans droit', [], { effets: true, droits: ['orders'] }),
+      R('stock:endommagesRapport', 'imprimé (tout)', [], { effets: true, horloge: 4102444800000 }),
+      R('stock:endommagesRapport', 'imprimé (une année)', ['2026'], { effets: true, horloge: 4102444800000 }),
     ];
   })(),
 ];
