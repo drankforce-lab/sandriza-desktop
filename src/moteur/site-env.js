@@ -35,9 +35,12 @@ function construire(st, plus) {
   };
   const Staff = {
     can: (p) => !!st.droits[p],
+    hasPermission: (s, p) => !!st.droits[p],
     getCurrentStaff: () => { const c = C(); return c.staff ? c.staff() : null; },
     addLog: (type, action, extra) => { const c = C(); if (c.effets && c.effets.journalPersonnel) c.effets.journalPersonnel(type, action, extra); },
   };
+  // sessionStorage : le moteur n'en a pas (une session d'onglet n'existe pas au poste)
+  const sessionStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
   const Toast = { show: (m, genre, duree) => { const c = C(); if (c.avis) c.avis(m, genre, duree); } };
   const DateVraie = global.Date;
   function DateMoteur(...a) {
@@ -48,7 +51,7 @@ function construire(st, plus) {
   DateMoteur.now = () => C().maintenant(); DateMoteur.UTC = DateVraie.UTC; DateMoteur.parse = DateVraie.parse;
   const MathMoteur = Object.create(global.Math); MathMoteur.random = () => C().aleatoire();
   const setTimeout = (fn, ms) => { const t = global.setTimeout(fn, ms); if (t && t.unref) t.unref(); return t; };
-  const env = { localStorage, turso, db, Staff, Toast, Date: DateMoteur, Math: MathMoteur, setTimeout, console: { warn: () => {}, error: () => {}, log: () => {} },
+  const env = { localStorage, sessionStorage, turso, db, Staff, Toast, Date: DateMoteur, Math: MathMoteur, setTimeout, console: { warn: () => {}, error: () => {}, log: () => {} },
     Lang: undefined, window: {}, C };
   return Object.assign(env, typeof plus === 'function' ? plus(env) : (plus || {}));
 }
