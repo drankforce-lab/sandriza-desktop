@@ -169,6 +169,8 @@ async function cotéNatif(s) {
       relireListe: async () => null,
       // le courriel « expiré » du balayage : côté site, une fonction INTERNE que le banc ne double pas — neutre des deux côtés
       courrielRetourExpire: () => {},
+      // les documents de la banque (PDF, CSV téléchargé, archive) : côté site, des fonctions INTERNES de bankrec.js — neutre des deux côtés
+      banqueDocument: () => {},
       // l'étiquette de retour « maison » : la MÊME routine (copiée d'admin.js), dans la même page que le site
       etiquetteRetourPdf: async (r, o, t, langue) => evalPage('(' + require('../src/moteur/admin-routines').RETOUR_PDF + ')(' + [r, o, t, langue].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'),
       // l'impression d'expédition : les MÊMES effets et verdicts que les doublures de la page (ci-dessous)
