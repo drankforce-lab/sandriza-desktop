@@ -11,6 +11,8 @@ const SD = require('../site-data');
 const A = require('../argent');
 const F = require('../fiches');
 const PE = require('../produits-ecriture');
+const ECR = require('../ecritures');
+const RB = require('../remboursement');
 
 const liste = (mg, k) => { try { const v = JSON.parse(mg.get(k)); return Array.isArray(v) ? v : (v || []); } catch (e) { return []; } };
 const commandes = (mg) => liste(mg, 'elg_orders');
@@ -134,6 +136,269 @@ async function verifEcrire(ctx, id, comptes) {
   const verifScan = Object.keys(propre).length ? { comptes: propre, par: qui, au: new Date(ctx.maintenant()).toISOString() } : null;
   try { F.commandeMaj(ctx, o.id, { verifScan }); } catch (e) { return non('echec'); }
   return { ok: true, au: verifScan ? verifScan.au : '' };
+}
+
+// ── Lot 3 : la suppression, la corbeille (data.js deleteOrder, corbeille*, syncPrivateList ; admin.js _commandeSupprimer*) ──
+const CORB = 'elg_orders_corbeille';
+const fmt = (n) => parseFloat(n || 0).toFixed(2) + ' $';
+const lireCle = (ctx, k) => { try { const v = JSON.parse(ctx.magasin.get(k) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const corbeille = (ctx) => lireCle(ctx, CORB);
+const corbeillePoser = (ctx, l) => ctx.magasin.set(CORB, JSON.stringify(l));
+const credits = (ctx) => lireCle(ctx, 'elg_store_credits');
+let derniereListe = '';
+const refusTexte = (e) => (ECR.refusLisible(e) || String((e && e.message) || e || 'inconnu')).slice(0, 300);
+async function configEntree(ctx, cle, id, valeur) {                  // TursoDB.configEntree
+  try { await ECR.fiable(ctx, 'config_entree', { key: cle, id: String(id), valeur: valeur === undefined ? null : valeur }, 'liste : ' + cle); derniereListe = ''; return true; }
+  catch (e) { derniereListe = refusTexte(e); return false; }
+}
+async function listeEcrire(ctx, op, params, cle) {                    // configListUpsert / configListRemove
+  try { await ECR.fiable(ctx, op, params, 'liste : ' + cle); derniereListe = ''; return true; }
+  catch (e) { derniereListe = refusTexte(e); return false; }
+}
+// TursoDB.syncPrivateList : la liste locale posée sans synchro, puis chaque entrée changée ou retirée part seule.
+function listePrivee(ctx, cleLocale, cleServeur, liste) {
+  const arr = Array.isArray(liste) ? liste : [];
+  const avant = {};
+  lireCle(ctx, cleLocale).forEach((x) => { if (x && x.id) avant[x.id] = JSON.stringify(x); });
+  ctx.magasin.set(cleLocale, JSON.stringify(arr));
+  const ecr = [], gardes = new Set();
+  arr.forEach((x) => {
+    if (!x || !x.id) return;
+    gardes.add(x.id);
+    if (avant[x.id] === undefined || avant[x.id] !== JSON.stringify(x)) ecr.push(listeEcrire(ctx, 'config_list_upsert', { key: cleServeur, item: x, position: 'append' }, cleServeur));
+  });
+  Object.keys(avant).forEach((id) => { if (!gardes.has(id)) ecr.push(listeEcrire(ctx, 'config_list_remove', { key: cleServeur, id }, cleServeur)); });
+  return Promise.all(ecr).then((rs) => rs.every((r) => r !== false)).catch(() => false);
+}
+// TursoDB.remove : un verrou d'un collègue est DIT
+const retirer = (ctx, table, id) => ECR.fiable(ctx, 'remove', { table, id }, 'table ' + table).catch((e) => { if (ECR.estVerrou(e)) ECR.avisVerrou(ctx, table, e); throw e; });
+const PAS_PRETE = 'corbeille pas encore chargée sur ce poste — réessayez dans un instant';
+// data.js corbeillePrete / corbeilleAssurer : la corbeille n'est pas publique ; tant que la configuration privée n'est pas
+// chargée, écrire c'est écraser celle du nuage — on recharge une fois, sinon on refuse.
+async function corbeilleAssurer(ctx) {
+  if (ctx.magasin.configPriveeChargee !== false) return true;
+  try { ctx.magasin.appliquerConfigPrivee(await ctx.turso('admin_private_config', {})); } catch (e) {}
+  return ctx.magasin.configPriveeChargee !== false;
+}
+const nomComplet = (s) => {
+  if (!s) return '';
+  const propre = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  let p = propre(s.firstName), n = propre(s.lastName);
+  if (!p && !n) { const aff = propre(s.name || s.nom || ''); if (aff) { const i = aff.indexOf(' '); p = i < 0 ? aff : aff.slice(0, i); n = i < 0 ? '' : aff.slice(i + 1); } }
+  return (p + ' ' + n).trim() || String(s.email || '');
+};
+function rembourseAvant(ctx, id) {
+  const r = remboursementsDe(ctx.magasin, id);
+  const articles = r.filter((x) => x.type !== 'fees_refund').reduce((s, x) => s + (x.total || 0), 0);
+  return { r, articles };
+}
+// data.js deleteOrder : le DOSSIER d'abord (au serveur, on attend son oui), la cascade ensuite, puis les pièces.
+async function supprimerCommande(ctx, id, contexte) {
+  if (!(await corbeilleAssurer(ctx))) return { ok: false, error: 'corbeille', detail: PAS_PRETE };
+  const order = commande(ctx.magasin, id);
+  if (!order) return { ok: false, error: 'not_found' };
+  const cx = contexte || {};
+  const lieeA = (i) => (order.invoiceId && i.id === order.invoiceId) || (i.orderId && i.orderId === id) || (order.orderNumber && i.orderNumber && i.orderNumber === order.orderNumber);
+  const _factures = factures(ctx.magasin).filter(lieeA);
+  const _remb = remboursementsDe(ctx.magasin, id);
+  const rIds = new Set(_remb.map((r) => r.id));
+  const tousCredits = credits(ctx);
+  const _creditsNes = tousCredits.filter((c) => rIds.has(c.refundId));
+  const _creditsUtil = tousCredits.filter((c) => !rIds.has(c.refundId) && (c.usages || []).some((u) => u.orderId === id));
+  const _billets = lireCle(ctx, 'elg_support_tickets').filter((t) => t.orderId === id);
+  const _retActifs = lireCle(ctx, 'elg_return_requests').filter((r) => r.orderId === id);
+  const _retArch = lireCle(ctx, 'elg_return_requests_archive').filter((r) => r.orderId === id);
+  const _clientAvant = order.userId ? (() => { const u = client(ctx.magasin, order.userId); return u ? { id: u.id, orders: u.orders, totalSpent: u.totalSpent } : null; })() : null;
+  const dossier = {
+    id: 'corb_' + ctx.maintenant().toString(36) + '_' + ctx.aleatoire().toString(36).slice(2, 8),
+    orderId: id, orderNumber: order.orderNumber || '', supprimeeLe: new Date(ctx.maintenant()).toISOString(),
+    parId: cx.parId || '', parNom: cx.parNom || '', parCourriel: cx.parCourriel || '', motif: cx.motif || '',
+    commande: order, factures: _factures, remboursements: _remb, creditsNes: _creditsNes, creditsUtilises: _creditsUtil,
+    billets: _billets, retoursActifs: _retActifs, retoursArchives: _retArch, client: _clientAvant,
+    stock: Array.isArray(cx.stock) ? cx.stock : [], square: cx.square || null,
+  };
+  try {
+    if (!(await configEntree(ctx, 'orders_corbeille', dossier.id, dossier))) return { ok: false, error: 'corbeille', detail: derniereListe || 'le serveur n’a pas reçu le dossier' };
+    corbeillePoser(ctx, corbeille(ctx).concat([dossier]));
+  } catch (e) { return { ok: false, error: 'corbeille', detail: String((e && e.message) || e) }; }
+  let incomplet = '';
+  if (typeof cx.cascade === 'function') {
+    let ext = null;
+    try { ext = await cx.cascade(); } catch (e) { ext = { abandon: true, motif: 'cascade', detail: String((e && e.message) || e) }; }
+    if (ext && ext.abandon) {
+      try { await configEntree(ctx, 'orders_corbeille', dossier.id, null); } catch (e) {}
+      corbeillePoser(ctx, corbeille(ctx).filter((x) => x.id !== dossier.id));
+      return { ok: false, error: ext.motif || 'cascade', detail: ext.detail || '' };
+    }
+    if (ext && Array.isArray(ext.stock)) dossier.stock = ext.stock;
+    if (ext && ext.square) dossier.square = ext.square;
+    _remb.splice(0, _remb.length, ...remboursementsDe(ctx.magasin, id));
+    const r2 = new Set(_remb.map((r) => r.id));
+    _creditsNes.splice(0, _creditsNes.length, ...credits(ctx).filter((c) => r2.has(c.refundId)));
+    try { if (!(await configEntree(ctx, 'orders_corbeille', dossier.id, dossier))) incomplet = derniereListe || 'le serveur n’a pas pris le complément'; }
+    catch (e) { incomplet = String((e && e.message) || e); }
+    corbeillePoser(ctx, corbeille(ctx).map((x) => x.id === dossier.id ? dossier : x));
+  }
+  // 1. les factures liées (par lien direct ET par référence)
+  {
+    const invs = factures(ctx.magasin);
+    const del = new Set(invs.filter(lieeA).map((i) => i.id));
+    if (del.size) { ctx.magasin.set('elg_invoices', JSON.stringify(invs.filter((i) => !del.has(i.id)))); del.forEach((iid) => { retirer(ctx, 'invoices', iid).catch(() => {}); }); }
+  }
+  // 2. les crédits : nés ici → retirés ; dépensés ici → leur solde rendu
+  const rembs = remboursementsDe(ctx.magasin, id);
+  const rembIds = new Set(rembs.map((r) => r.id));
+  const majCredits = credits(ctx).map((c) => {
+    if (rembIds.has(c.refundId)) { retirer(ctx, 'store_credits', c.id).catch(() => {}); return null; }
+    const ici = (c.usages || []).filter((u) => u.orderId === id);
+    if (!ici.length) return c;
+    const rendu = ici.reduce((s, u) => s + (u.amount || 0), 0);
+    const maj = Object.assign({}, c, { remaining: parseFloat((c.remaining + rendu).toFixed(2)), usages: c.usages.filter((u) => u.orderId !== id) });
+    ECR.fiable(ctx, 'upsert', { table: 'store_credits', id: c.id, data: JSON.stringify(maj) }, 'table store_credits').catch(() => {});
+    return maj;
+  }).filter(Boolean);
+  ECR.ecrireCle(ctx, 'elg_store_credits', JSON.stringify(majCredits));
+  // 3. les remboursements
+  rembs.forEach((r) => { retirer(ctx, 'refunds', r.id).catch(() => {}); });
+  ECR.ecrireCle(ctx, 'elg_refunds', JSON.stringify(lireCle(ctx, 'elg_refunds').filter((r) => r.orderId !== id)));
+  // 4. les billets, puis les demandes de retour (actives et archivées) — leurs photos attendent la purge
+  try { const t = lireCle(ctx, 'elg_support_tickets'); const k = t.filter((x) => x.orderId !== id); if (k.length !== t.length) listePrivee(ctx, 'elg_support_tickets', 'support_tickets', k); } catch (e) {}
+  [['elg_return_requests', 'return_reqs'], ['elg_return_requests_archive', 'return_reqs_archive']].forEach(([lk, tk]) => {
+    try { const a = lireCle(ctx, lk); if (!a.some((r) => r.orderId === id)) return; listePrivee(ctx, lk, tk, a.filter((r) => r.orderId !== id)); } catch (e) {}
+  });
+  // 5. la commande elle-même — on ATTEND le serveur
+  ctx.magasin.set('elg_orders', JSON.stringify(commandes(ctx.magasin).filter((o) => o.id !== id)));
+  try { await retirer(ctx, 'orders', id); }
+  catch (e) { return { ok: false, error: e.message, corbeilleId: dossier.id }; }
+  // 6. les compteurs de la cliente
+  let clientApres = null;
+  if (order.userId) {
+    const reste = commandes(ctx.magasin).filter((o) => o.userId === order.userId);
+    const tot = parseFloat(reste.reduce((s, o) => s + (o.total || 0), 0).toFixed(2));
+    F.clientMaj(ctx, order.userId, { orders: reste.length, totalSpent: tot });
+    clientApres = { orders: reste.length, totalSpent: tot };
+  }
+  const rapport = {
+    corbeilleId: dossier.id, orderNumber: order.orderNumber || '', total: order.total || 0,
+    retire: { commande: 1, factures: _factures.length, remboursements: _remb.length, creditsSupprimes: _creditsNes.length, billets: _billets.length,
+      retoursActifs: _retActifs.length, retoursArchives: _retArch.length },
+    rendu: {
+      stock: (dossier.stock || []).reduce((s, m) => s + (m.quantite || 0), 0), lignesStock: (dossier.stock || []).length,
+      creditsRecredites: _creditsUtil.length,
+      montantRecredite: parseFloat(_creditsUtil.reduce((s, c) => s + (c.usages || []).filter((u) => u.orderId === id).reduce((t, u) => t + (u.amount || 0), 0), 0).toFixed(2)),
+    },
+    client: (_clientAvant && clientApres) ? { id: _clientAvant.id, avant: _clientAvant, apres: clientApres } : null,
+    irreversible: (() => {
+      const l = [], sq = dossier.square;
+      if (sq && sq.etat === 'initie') l.push({ quoi: 'square', montant: sq.montant });
+      if (sq && sq.etat === 'echec') l.push({ quoi: 'square_echec', detail: sq.detail });
+      if (sq && sq.etat === 'reseau') l.push({ quoi: 'square_reseau', detail: sq.detail });
+      if (incomplet) l.push({ quoi: 'dossier_incomplet', detail: incomplet });
+      return l;
+    })(),
+  };
+  return { ok: true, corbeilleId: dossier.id, rapport };
+}
+// data.js restaurerCommandeCorbeille : le serveur remet tout (corbeille_restaurer, tout-ou-rien) ; le miroir suit.
+async function corbeilleServeur(ctx, cid) {                           // TursoDB.corbeilleRestaurer (un réessai sur panne réseau)
+  for (let essai = 0; ; essai++) {
+    try { return await ctx.turso('corbeille_restaurer', { id: String(cid || '') }); }
+    catch (e) {
+      const d = (e && e.data) || {};
+      if ((!e || !e.status) && essai === 0) { await new Promise((r) => setTimeout(r, 900)); continue; }
+      return { ok: false, motif: d.error || (e && e.message) || 'echec', statut: (e && e.status) || 0 };
+    }
+  }
+}
+async function restaurer(ctx, cid) {
+  if (!(await corbeilleAssurer(ctx))) return { ok: false, error: 'corbeille', detail: PAS_PRETE };
+  const d = corbeille(ctx).find((x) => x.id === cid);
+  if (!d) return { ok: false, error: 'not_found' };
+  if (commande(ctx.magasin, d.orderId)) return { ok: false, error: 'deja_presente' };
+  const srv = await corbeilleServeur(ctx, cid);
+  if (!srv || !srv.ok) {
+    const m = (srv && srv.motif) || 'echec';
+    if (m === 'introuvable') {
+      corbeillePoser(ctx, corbeille(ctx).filter((x) => x.id !== cid));
+      return { ok: false, error: 'introuvable', detail: 'Ce dossier n’est plus dans la corbeille du serveur : il vient d’être remis en place (ou purgé) depuis un autre poste. Rien n’a été remis une seconde fois.' };
+    }
+    if (m === 'deja_presente') return { ok: false, error: 'deja_presente' };
+    return { ok: false, error: m, detail: m };
+  }
+  const rapport = { orderNumber: d.orderNumber, remis: {}, manque: [] };
+  const sr = srv.rapport || null;
+  ctx.magasin.set('elg_orders', JSON.stringify(commandes(ctx.magasin).filter((o) => o.id !== d.orderId).concat([srv.commande || d.commande])));
+  rapport.remis.commande = 1;
+  if ((d.factures || []).length) {
+    const inv = factures(ctx.magasin), connus = new Set(inv.map((i) => i.id));
+    const aj = d.factures.filter((f) => !connus.has(f.id));
+    ctx.magasin.set('elg_invoices', JSON.stringify(inv.concat(aj)));
+    rapport.remis.factures = aj.length;
+  }
+  if ((d.remboursements || []).length) {
+    const r = lireCle(ctx, 'elg_refunds'), connus = new Set(r.map((x) => x.id));
+    const aj = d.remboursements.filter((x) => !connus.has(x.id));
+    ECR.ecrireCle(ctx, 'elg_refunds', JSON.stringify(r.concat(aj)));
+    rapport.remis.remboursements = aj.length;
+  }
+  {
+    const parId = new Map(credits(ctx).map((c) => [c.id, c]));
+    let nes = 0, repris = 0;
+    (d.creditsNes || []).forEach((c) => { if (!parId.has(c.id)) { parId.set(c.id, c); nes++; } });
+    (d.creditsUtilises || []).forEach((c) => {
+      const cur = parId.get(c.id); if (!cur) return;
+      const ici = (c.usages || []).filter((u) => u.orderId === d.orderId);
+      if (!ici.length || (cur.usages || []).some((u) => u.orderId === d.orderId)) return;
+      const montant = ici.reduce((s, u) => s + (u.amount || 0), 0);
+      parId.set(c.id, Object.assign({}, cur, { remaining: parseFloat(((cur.remaining || 0) - montant).toFixed(2)), usages: (cur.usages || []).concat(ici) }));
+      repris++;
+    });
+    ECR.ecrireCle(ctx, 'elg_store_credits', JSON.stringify(Array.from(parId.values())));
+    rapport.remis.creditsRecrees = nes; rapport.remis.creditsRepris = repris;
+  }
+  if (sr && sr.remis) Object.assign(rapport.remis, sr.remis);
+  const remettre = (lk, liste) => {
+    if (!liste || !liste.length) return 0;
+    try {
+      const arr = lireCle(ctx, lk), connus = new Set(arr.map((x) => x.id));
+      const aj = liste.filter((x) => !connus.has(x.id));
+      const tk = { elg_support_tickets: 'support_tickets', elg_return_requests: 'return_reqs', elg_return_requests_archive: 'return_reqs_archive' }[lk];
+      if (aj.length) listePrivee(ctx, lk, tk, arr.concat(aj));
+      return aj.length;
+    } catch (e) { return 0; }
+  };
+  rapport.remis.billets = remettre('elg_support_tickets', d.billets);
+  rapport.remis.retoursActifs = remettre('elg_return_requests', d.retoursActifs);
+  rapport.remis.retoursArchives = remettre('elg_return_requests_archive', d.retoursArchives);
+  let reprisStock = 0, lignes = 0, manquants = 0;
+  const stSrv = (srv && srv.stock) || {};
+  for (const m of (d.stock || [])) {
+    const p = D.produit(ctx.magasin, m.productId);
+    if (!p) { manquants++; continue; }
+    if (stSrv[m.productId] && typeof stSrv[m.productId] === 'object') PE.produitLocal(ctx, m.productId, { stock: stSrv[m.productId] });
+    else {
+      const st = JSON.parse(JSON.stringify(p.stock || {})); const v = st[m.cle];
+      const n = Math.max(0, ((v && typeof v === 'object') ? (parseInt(v.qty, 10) || 0) : (parseInt(v, 10) || 0)) - (m.quantite || 0));
+      st[m.cle] = (v && typeof v === 'object') ? Object.assign({}, v, { qty: n }) : n;
+      PE.produitLocal(ctx, m.productId, { stock: st });
+    }
+    reprisStock += (m.quantite || 0); lignes++;
+  }
+  rapport.remis.stock = sr && sr.remis ? (sr.remis.stock || 0) : reprisStock;
+  rapport.remis.lignesStock = sr && sr.remis ? (sr.remis.lignesStock || 0) : lignes;
+  if (manquants) rapport.manque.push({ quoi: 'produit_absent', nombre: manquants });
+  if (sr && Array.isArray(sr.manque)) sr.manque.filter((x) => x && x.quoi !== 'produit_absent').forEach((x) => rapport.manque.push(x));
+  if (d.commande && d.commande.userId) {
+    const uid = d.commande.userId;
+    const siennes = commandes(ctx.magasin).filter((o) => o.userId === uid);
+    const tot = parseFloat(siennes.reduce((s, o) => s + (o.total || 0), 0).toFixed(2));
+    F.clientMaj(ctx, uid, { orders: siennes.length, totalSpent: tot });
+    rapport.remis.client = { id: uid, orders: siennes.length, totalSpent: tot };
+  }
+  const sq = d.square;
+  if (sq && sq.etat === 'initie') rapport.manque.push({ quoi: 'square', montant: sq.montant });
+  corbeillePoser(ctx, corbeille(ctx).filter((x) => x.id !== cid));
+  return { ok: true, rapport };
 }
 
 module.exports = {
@@ -587,6 +852,177 @@ module.exports = {
       if (!(await F.verdict(ctx, 'orders', String(id)))) return { ok: false, motif: 'echec', detail: 'le serveur n’a pas pris la modification' };
     } catch (e) { return non('echec'); }
     return { ok: true };
+  },
+  /* ══ LOT 3 — LA SUPPRESSION ET LA CORBEILLE, LES FRAIS RENDUS (admin.js _commandeSupprimer*, _corbeille*Coeur,
+     _fraisRetenusEcrire). De l'argent sort (Square) : l'aperçu énonce la cascade AVANT, l'écriture revalide. */
+  'commandes:supprimerApercu': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('orders:delete'))) return non('droit');
+    id = String(id || '');
+    const o = commande(ctx.magasin, id);
+    if (!o) return { ok: false, motif: 'introuvable' };
+    const { r: refunds, articles } = rembourseAvant(ctx, id);
+    const rIds = new Set(refunds.map((r) => r.id));
+    const tous = credits(ctx);
+    const nes = tous.filter((c) => rIds.has(c.refundId));
+    const utilises = tous.filter((c) => (c.usages || []).some((u) => u.orderId === id) && !rIds.has(c.refundId));
+    const nbArticles = (o.items || []).reduce((s, i) => s + (i.quantity || 1), 0);
+    const sq = !!(ctx.magasin.get('elg_sq_token') && ctx.magasin.get('elg_sq_app_id'));
+    const reste = parseFloat(Math.max(0, (o.total || 0) - articles).toFixed(2));
+    const deja = refunds.length > 0 && reste <= 0;
+    const elements = [
+      '📦 Commande ' + o.orderNumber,
+      o.invoiceId ? '📄 Facture liée' : null,
+      nbArticles ? '📬 Inventaire rétabli pour ' + nbArticles + ' article' + (nbArticles > 1 ? 's' : '') : null,
+      o.squarePaymentId && sq && !deja ? '💳 Remboursement Square de ' + fmt(reste) + ' initié' + (articles > 0 ? ' (' + fmt(articles) + ' déjà remboursés séparément)' : '') : null,
+      o.squarePaymentId && deja ? '✅ Déjà entièrement remboursée — aucun remboursement Square supplémentaire' : null,
+      refunds.length ? '↩ ' + refunds.length + ' remboursement' + (refunds.length > 1 ? 's' : '') : null,
+      nes.length ? '🎁 ' + nes.length + ' crédit' + (nes.length > 1 ? 's' : '') + ' boutique supprimé' + (nes.length > 1 ? 's' : '') : null,
+      utilises.length ? '🎁 ' + utilises.length + ' crédit' + (utilises.length > 1 ? 's' : '') + ' boutique restauré' + (utilises.length > 1 ? 's' : '') + ' (solde récupéré)' : null,
+    ].filter(Boolean);
+    return { ok: true, numero: o.orderNumber, client: ((((o.shipping || {}).firstName) || '') + ' ' + (((o.shipping || {}).lastName) || '')).trim(),
+      date: o.createdAt, total: o.total || 0, statut: o.status, statutLibelle: ORDER_STATUS[o.status] || o.status, elements };
+  },
+  /* IRRÉVERSIBLE : le dossier de corbeille part d'abord ; PUIS les points (un refus arrête tout), le stock rendu par
+     différence (seul ce que le serveur a pris entre au dossier), le solde remboursé par le serveur (rb_ecrire). */
+  'commandes:supprimerEcrire': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('orders:delete'))) return non('droit');
+    try {
+      id = String(id || '');
+      if (!(await corbeilleAssurer(ctx))) return { ok: false, motif: 'corbeille', detail: PAS_PRETE, square: null };
+      let square = null;
+      const o = commande(ctx.magasin, id);
+      if (!o) return { ok: false, motif: 'introuvable' };
+      const cascade = async () => {
+        if (o.userId) {
+          try { await ctx.turso('points_supprimer', { orderId: id, motif: 'supprimee' }); }
+          catch (e) { return { abandon: true, motif: 'points', detail: 'les points du client n’ont pas pu être retirés au serveur (' + String((e && e.message) || e) + ') — rien n’a été supprimé, réessayez' }; }
+        }
+        const mouvements = [], deltas = {}, parProduit = {};
+        (o.items || []).forEach((item) => {
+          const p = D.produit(ctx.magasin, item.productId);
+          if (!p) return;
+          const cle = item.size + '-' + item.color, avant = (p.stock || {})[cle] || 0, q = (item.quantity || 1);
+          (deltas[item.productId] = deltas[item.productId] || {})[cle] = ((deltas[item.productId] || {})[cle] || 0) + q;
+          (parProduit[item.productId] = parProduit[item.productId] || []).push({ productId: item.productId, cle, avant, apres: avant + q, quantite: q });
+        });
+        for (const pid of Object.keys(deltas)) {
+          if (await PE.ajusterStock(ctx, pid, deltas[pid], 'commande ' + (o.orderNumber || id) + ' supprimée')) mouvements.push(...parProduit[pid]);
+          else { try { ctx.avis('⚠ Le stock de « ' + ((D.produit(ctx.magasin, pid) || {}).name || pid) + ' » n’a PAS été remis : le serveur ne l’a pas pris. Corrigez-le dans Inventaire.', 'error', 12000); } catch (e) {} }
+        }
+        if (o.squarePaymentId) {
+          const { r: ex, articles } = rembourseAvant(ctx, id);
+          const reste = parseFloat(Math.max(0, (o.total || 0) - articles).toFixed(2));
+          if (ex.length > 0 && reste <= 0) square = { etat: 'deja' };
+          else {
+            const rb = await RB.rbServeur(ctx, 'suppression', o, {
+              customerId: o.userId, customerName: ((((o.shipping || {}).firstName) || '') + ' ' + (((o.shipping || {}).lastName) || '')).trim(),
+              items: [], subtotal: reste, total: reste, netTotal: reste, type: 'original', reason: 'Annulation commande ' + o.orderNumber,
+            }, 'Annulation commande ' + o.orderNumber);
+            if (!rb.ok) square = { etat: 'reseau', detail: rb.motif };
+            else if (rb.squareErreur) square = { etat: 'echec', detail: rb.squareErreur, refundNumber: rb.refund && rb.refund.refundNumber };
+            else square = { etat: 'initie', montant: reste, refundNumber: rb.refund && rb.refund.refundNumber };
+          }
+        }
+        return { stock: mouvements, square };
+      };
+      const moi = ctx.staff ? ctx.staff() : null;
+      const res = await supprimerCommande(ctx, id, { cascade, parId: (moi && moi.id) || '', parNom: moi ? nomComplet(moi) : '', parCourriel: (moi && moi.email) || '' });
+      if (!res || !res.ok) {
+        if (res && res.error === 'corbeille') return { ok: false, motif: 'corbeille', detail: res.detail || '', square };
+        if (res && (res.error === 'points' || res.error === 'cascade')) return { ok: false, motif: res.error, detail: res.detail || '', square: null };
+        return { ok: false, motif: 'serveur', detail: (res && res.error) || 'erreur inconnue', square };
+      }
+      return { ok: true, square, rapport: res.rapport, corbeilleId: res.corbeilleId };
+    } catch (e) { return non('echec'); }
+  },
+  // ── la corbeille : lire demande orders:view ; remettre ou purger demandent orders:delete ──
+  'commandes:corbeille:liste': async (ctx) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('orders:view'))) return non('droit');
+    try {
+      const l = corbeille(ctx).slice().sort((a, b) => new Date(b.supprimeeLe || 0) - new Date(a.supprimeeLe || 0));
+      const presentes = new Set(commandes(ctx.magasin).map((o) => String(o.id)));
+      const peut = !!(await ctx.droit('orders:delete'));
+      return { ok: true, peutRestaurer: peut, dossiers: l.map((d) => ({
+        id: d.id, orderId: d.orderId, orderNumber: d.orderNumber, supprimeeLe: d.supprimeeLe, parNom: d.parNom || d.parCourriel || '', motif: d.motif || '',
+        client: [(d.commande && d.commande.shipping && d.commande.shipping.firstName) || '', (d.commande && d.commande.shipping && d.commande.shipping.lastName) || ''].filter(Boolean).join(' '),
+        total: (d.commande && d.commande.total) || 0, dejaPresente: presentes.has(String(d.orderId)),
+        pieces: { factures: (d.factures || []).length, remboursements: (d.remboursements || []).length,
+          credits: (d.creditsNes || []).length + (d.creditsUtilises || []).length, retours: (d.retoursActifs || []).length + (d.retoursArchives || []).length,
+          billets: (d.billets || []).length, lignesStock: (d.stock || []).length },
+        squareRembourse: !!(d.square && d.square.etat === 'initie'), squareMontant: (d.square && d.square.montant) || 0,
+      })) };
+    } catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  },
+  'commandes:corbeille:fiche': async (ctx, cid) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('orders:view'))) return non('droit');
+    const d = corbeille(ctx).find((x) => x.id === String(cid || ''));
+    if (!d) return { ok: false, motif: 'introuvable' };
+    return { ok: true, peutRestaurer: !!(await ctx.droit('orders:delete')), dossier: d, dejaPresente: !!commande(ctx.magasin, d.orderId) };
+  },
+  // Remettre : le SERVEUR repose tout, une seule fois (corbeille_restaurer) ; le miroir ne fait que suivre.
+  'commandes:corbeille:restaurer': async (ctx, cid) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('orders:delete'))) return non('droit');
+    cid = String(cid || '');
+    const d = corbeille(ctx).find((x) => x.id === cid);
+    if (!d) return { ok: false, motif: 'introuvable' };
+    let r;
+    try { r = await restaurer(ctx, cid); } catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+    if (!r || !r.ok) {
+      if (r && r.error === 'deja_presente') return { ok: false, motif: 'deja_presente' };
+      if (r && r.error === 'introuvable') return { ok: false, motif: 'introuvable', detail: r.detail || '' };
+      return { ok: false, motif: 'echec', detail: (r && (r.detail || r.error)) || '' };
+    }
+    journal(ctx, 'Restauration de la commande ' + (d.orderNumber || d.orderId), { section: 'orders' });
+    return { ok: true, rapport: r.rapport };
+  },
+  // Purger : le dossier quitte la corbeille DU SERVEUR, seul ; les photos des retours ne partent qu'après ce oui.
+  'commandes:corbeille:purger': async (ctx, cid) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('orders:delete'))) return non('droit');
+    try {
+      cid = String(cid || '');
+      const d0 = corbeille(ctx).find((x) => x.id === cid);
+      if (!d0) return { ok: false, motif: 'introuvable' };
+      let r;
+      if (!(await corbeilleAssurer(ctx))) r = { ok: false, error: 'corbeille', detail: PAS_PRETE };
+      else {
+        const d = corbeille(ctx).find((x) => x.id === cid);
+        if (!d) r = { ok: false, error: 'not_found' };
+        else if (!(await configEntree(ctx, 'orders_corbeille', cid, null))) r = { ok: false, error: 'echec', detail: derniereListe || '' };
+        else {
+          let photos = 0;
+          (d.retoursActifs || []).concat(d.retoursArchives || []).forEach((x) => { if (x && x.photo) { photos++; PE.effacerObjet(ctx, x.photo).catch(() => {}); } });
+          corbeillePoser(ctx, corbeille(ctx).filter((x) => x.id !== cid));
+          r = { ok: true, photos };
+        }
+      }
+      if (!r || !r.ok) return { ok: false, motif: 'echec', detail: (r && (r.detail || r.error)) || '' };
+      journal(ctx, 'Purge du dossier de corbeille ' + (d0.orderNumber || d0.orderId), { section: 'orders' });
+      return { ok: true, photos: r.photos || 0 };
+    } catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  },
+  // Les frais de service retenus, rendus : l'écriture revalide l'aperçu (un collègue a pu les rendre entre-temps).
+  'commandes:fraisEcrire': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('refunds:add'))) return non('droit');
+    try {
+      const a = await module.exports['commandes:fraisApercu'](ctx, id);
+      if (!a.ok) return a;
+      const o = commande(ctx.magasin, String(id || ''));
+      const rb = await RB.rbServeur(ctx, 'frais', o, {
+        customerId: o.userId, customerName: ((((o.shipping || {}).firstName) || '') + ' ' + (((o.shipping || {}).lastName) || '')).trim(),
+        items: [], subtotal: 0, tps: 0, tvq: 0, shippingRefund: 0, total: a.montant, type: 'fees_refund',
+        reason: a.dejaRembourse > 0 ? 'Remboursement partiel des frais de service retenus (' + fmt(a.dejaRembourse) + ' déjà remb. sur ' + fmt(a.totalRetenu) + ')' : 'Remboursement des frais de service retenus',
+        sqFee: 0, netTotal: a.montant, retainFees: false,
+      }, 'Remboursement frais de service retenus');
+      if (!rb.ok) return { ok: false, motif: rb.motif };
+      return { ok: true, numero: rb.refund.refundNumber, montant: a.montant, square: rb.squareErreur ? { etat: 'echec', detail: rb.squareErreur } : { etat: 'initie' } };
+    } catch (e) { return non('echec'); }
   },
 };
 Object.defineProperty(module.exports, 'interne', { value: { commandes, commande, factures, remboursementsDe, client, statutsPont, verrouNom, verrousPage, filePreparation, rembourses, ouvrir }, enumerable: false });

@@ -65,11 +65,38 @@ const BASE_ETQ = Object.assign({}, BASE, { elg_orders: COMMANDES.map((o) => o.id
 const BASE_LIER = Object.assign({}, BASE, { elg_invoices: FACTURES.concat([{ id: 'f5b', invoiceNumber: 'FAC-0006', orderId: 'o5' }]),
   elg_orders: COMMANDES.map((o) => o.id === 'o5' ? Object.assign({}, o, { invoiceId: 'f5b' }) : o) });
 
+// lot 3 : la suppression et la corbeille
+const CREDITS = [
+  { id: 'sc1', creditNumber: 'CR-001', refundId: 'r3', customerId: 'u1', amount: 57.49, remaining: 57.49, usages: [] },
+  { id: 'sc2', creditNumber: 'CR-002', customerId: 'u1', amount: 50, remaining: 10, usages: [{ orderId: 'o3', amount: 25 }, { orderId: 'o9', amount: 15 }] },
+  { id: 'sc3', creditNumber: 'CR-003', customerId: 'u2', amount: 20, remaining: 20, usages: [] },
+];
+const BILLETS = [{ id: 't1', orderId: 'o3', sujet: 'Où est mon colis' }, { id: 't2', orderId: 'o1', sujet: 'Taille' }];
+const RETOURS = [{ id: 'rr1', orderId: 'o3', photo: 'https://photos.sandriza.com/returns/2026/rr1.jpg' }, { id: 'rr2', orderId: 'o5' }];
+const RETOURS_ARCH = [{ id: 'ra1', orderId: 'o3' }];
+const DOSSIER = { id: 'corb_x1', orderId: 'o77', orderNumber: 'ELG-0077', supprimeeLe: '2026-11-25T10:00:00.000Z', parNom: 'Alice B.', motif: '',
+  commande: { id: 'o77', orderNumber: 'ELG-0077', userId: 'u1', total: 80, status: 'confirmed', shipping: { firstName: 'Marie', lastName: 'Tremblay' }, items: [I('p1', 'S', 'Bleu nuit', 2, 40)] },
+  factures: [{ id: 'f77', invoiceNumber: 'FAC-0077', orderId: 'o77' }, { id: 'f3', invoiceNumber: 'FAC-0003' }],
+  remboursements: [{ id: 'r77', orderId: 'o77', total: 10 }], creditsNes: [{ id: 'sc77', refundId: 'r77', remaining: 10 }],
+  creditsUtilises: [{ id: 'sc3', usages: [{ orderId: 'o77', amount: 5 }] }], billets: [{ id: 't77', orderId: 'o77' }],
+  retoursActifs: [{ id: 'rr77', orderId: 'o77', photo: 'https://photos.sandriza.com/returns/2026/rr77.jpg' }], retoursArchives: [],
+  stock: [{ productId: 'p1', cle: 'S-Bleu nuit', avant: 1, apres: 3, quantite: 2 }, { productId: 'pX', cle: 'U', quantite: 1 }],
+  square: { etat: 'initie', montant: 70 } };
+const DOSSIER2 = { id: 'corb_x2', orderId: 'o1', orderNumber: 'ELG-1001', supprimeeLe: '2026-11-26T10:00:00.000Z', parCourriel: 'marc@sandriza.com',
+  commande: { id: 'o1', orderNumber: 'ELG-1001', total: 103.47, shipping: {} } };
+const BASE_SUP = Object.assign({}, BASE, { elg_store_credits: CREDITS, elg_support_tickets: BILLETS, elg_return_requests: RETOURS,
+  elg_return_requests_archive: RETOURS_ARCH, elg_orders_corbeille: [DOSSIER, DOSSIER2], elg_sq_token: 'tok', elg_sq_app_id: 'app' });
+const H3 = Date.UTC(2026, 10, 30, 17, 0, 0);
+const SUP_OK = [T('config_entree', { ok: true }), T('points_supprimer', { ok: true }), T('stock_ajuster', { ok: true }), T('remove', { ok: true }), T('upsert', { ok: true }),
+  T('config_list_upsert', { ok: true }), T('config_list_remove', { ok: true })];
+const RB_OK = T('rb_ecrire', { ok: true, refund: { id: 'r9', refundNumber: 'RMB-09', orderId: 'o3', total: 108.01, type: 'original' }, order: { id: 'o3', refunds: ['r3', 'r9'] } });
+
 module.exports = [
   // ── contexte et statuts ──
   S('commandes:contexte', 'sans session', [], { session: null, staff: null }),
   S('commandes:contexte', 'sans droit', [], { droits: ['products'] }),
   S('commandes:contexte', 'expédition seule', [], { droits: ['shipping'] }),
+  S('commandes:contexte', 'édition sans suppression', [], { droits: ['orders', 'orders:edit'] }),
   S('commandes:contexte', 'complet (années d’expédition)', []),
   S('commandes:contexte', 'magasin vide', [], { base: {} }),
   S('commandes:statuts', 'quelques commandes', [['o1', 'o5', 'zz', 7]]),
@@ -216,4 +243,53 @@ module.exports = [
   S('commande:prete', 'plus prête', ['o3', 0], { serveur: OK }),
   S('commande:prete', 'introuvable', ['zz', true]),
   S('commande:prete', 'refus du serveur', ['o3', true], { horloge: HE, serveur: [T('upsert', { error: 'panne' }, 500)] }),
+
+  // ══ LOT 3 — la suppression, la corbeille, les frais rendus ══
+  S('commandes:supprimerApercu', 'sans droit', ['o3'], { droits: ['orders:edit'] }),
+  S('commandes:supprimerApercu', 'introuvable', ['zz']),
+  S('commandes:supprimerApercu', 'la cascade complète (Square, crédits nés et dépensés)', ['o3'], { base: BASE_SUP }),
+  S('commandes:supprimerApercu', 'sans Square configuré', ['o3']),
+  S('commandes:supprimerApercu', 'déjà entièrement remboursée', ['o5'], { base: Object.assign({}, BASE_SUP, { elg_refunds: REMB.concat([{ id: 'r8', orderId: 'o5', total: 60, type: 'original' }]) }) }),
+  S('commandes:supprimerApercu', 'sans rien d’autre', ['o6'], { base: BASE_SUP }),
+  S('commandes:supprimerEcrire', 'sans droit', ['o3'], { droits: ['orders'] }),
+  S('commandes:supprimerEcrire', 'introuvable', ['zz'], { configPrivee: true, serveur: SUP_OK }),
+  S('commandes:supprimerEcrire', 'la cascade complète : dossier, points, stock, Square, pièces', ['o3'],
+    { base: BASE_SUP, configPrivee: true, horloge: H3, graine: 7, effets: true, serveur: SUP_OK.concat([RB_OK]) }),
+  S('commandes:supprimerEcrire', 'Square refusé : la suppression continue', ['o2'],
+    { base: BASE_SUP, configPrivee: true, horloge: H3 + 1000, graine: 8, effets: true, serveur: SUP_OK.concat([T('rb_ecrire', { ok: false, error: 'montant' })]) }),
+  S('commandes:supprimerEcrire', 'déjà remboursée : rien à Square', ['o5'],
+    { configPrivee: true, base: Object.assign({}, BASE_SUP, { elg_refunds: REMB.concat([{ id: 'r8', orderId: 'o5', total: 60, type: 'original' }]) }), horloge: H3 + 2000, graine: 9, effets: true, serveur: SUP_OK }),
+  S('commandes:supprimerEcrire', 'le dossier refusé : rien n’est supprimé', ['o3'],
+    { base: BASE_SUP, configPrivee: true, horloge: H3 + 3000, graine: 10, effets: true, serveur: [T('config_entree', { error: 'trop_gros' }, 413)] }),
+  S('commandes:supprimerEcrire', 'les points refusés : le dossier retiré, rien n’est supprimé', ['o1'],
+    { base: BASE_SUP, configPrivee: true, horloge: H3 + 4000, graine: 11, effets: true, serveur: [T('config_entree', { ok: true }), T('points_supprimer', { error: 'panne' }, 500)] }),
+  S('commandes:supprimerEcrire', 'stock refusé : dit, et hors du dossier', ['o6'],
+    { base: BASE_SUP, configPrivee: true, horloge: H3 + 5000, graine: 12, effets: true, serveur: [T('config_entree', { ok: true }), T('stock_ajuster', { error: 'panne' }, 500), T('remove', { ok: true })] }),
+  S('commandes:supprimerEcrire', 'la commande non retirée au serveur', ['o6'],
+    { base: BASE_SUP, configPrivee: true, horloge: H3 + 6000, graine: 13, effets: true, serveur: [T('config_entree', { ok: true }), T('stock_ajuster', { ok: true }), T('remove', { error: 'record_locked' }, 423)] }),
+  S('commandes:supprimerEcrire', 'corbeille pas chargée sur ce poste : refusé', ['o3'], { base: BASE_SUP, effets: true }),
+  S('commandes:corbeille:purger', 'corbeille pas chargée : refusé', ['corb_x1'], { base: BASE_SUP, effets: true }),
+  S('commandes:corbeille:liste', 'sans droit', [], { droits: ['orders'] }),
+  S('commandes:corbeille:liste', 'les dossiers (la plus récente d’abord)', [], { base: BASE_SUP, droits: ['orders:view'] }),
+  S('commandes:corbeille:liste', 'vide', []),
+  S('commandes:corbeille:fiche', 'un dossier', ['corb_x1'], { base: BASE_SUP }),
+  S('commandes:corbeille:fiche', 'commande déjà présente', ['corb_x2'], { base: BASE_SUP }),
+  S('commandes:corbeille:fiche', 'introuvable', ['corb_zz'], { base: BASE_SUP }),
+  S('commandes:corbeille:restaurer', 'sans droit', ['corb_x1'], { base: BASE_SUP, configPrivee: true, droits: ['orders:view'] }),
+  S('commandes:corbeille:restaurer', 'déjà présente', ['corb_x2'], { base: BASE_SUP, configPrivee: true }),
+  S('commandes:corbeille:restaurer', 'remise en place', ['corb_x1'], { base: BASE_SUP, configPrivee: true, effets: true,
+    serveur: [T('corbeille_restaurer', { ok: true, commande: Object.assign({}, DOSSIER.commande, { restauree: true }), stock: {}, rapport: { remis: { factures: 1 }, manque: [{ quoi: 'note' }] } }), T('config_list_upsert', { ok: true }), T('upsert', { ok: true })] }),
+  S('commandes:corbeille:restaurer', 'le stock rendu par le serveur', ['corb_x1'], { base: BASE_SUP, configPrivee: true, effets: true,
+    serveur: [T('corbeille_restaurer', { ok: true, stock: { p1: { 'S-Bleu nuit': 1 } } }), T('config_list_upsert', { ok: true }), T('upsert', { ok: true })] }),
+  S('commandes:corbeille:restaurer', 'déjà remise ailleurs', ['corb_x1'], { base: BASE_SUP, configPrivee: true, effets: true, serveur: [T('corbeille_restaurer', { error: 'introuvable' }, 404)] }),
+  S('commandes:corbeille:restaurer', 'refusée', ['corb_x1'], { base: BASE_SUP, configPrivee: true, effets: true, serveur: [T('corbeille_restaurer', { error: 'droit_insuffisant' }, 403)] }),
+  S('commandes:corbeille:purger', 'sans droit', ['corb_x1'], { base: BASE_SUP, configPrivee: true, droits: ['orders:view'] }),
+  S('commandes:corbeille:purger', 'purgé (photos parties)', ['corb_x1'], { base: BASE_SUP, configPrivee: true, effets: true, serveur: [T('config_entree', { ok: true }), { fichier: 'r2-upload.php', json: { ok: true } }] }),
+  S('commandes:corbeille:purger', 'refusé : rien ne part', ['corb_x1'], { base: BASE_SUP, configPrivee: true, effets: true, serveur: [T('config_entree', { error: 'panne' }, 500)] }),
+  S('commandes:corbeille:purger', 'introuvable', ['corb_zz'], { base: BASE_SUP }),
+  S('commandes:fraisEcrire', 'rendus', ['o5'], { serveur: [T('rb_ecrire', { ok: true, refund: { id: 'r10', refundNumber: 'RMB-10', orderId: 'o5', total: 1.47, type: 'fees_refund' }, order: { id: 'o5', refunds: ['r1', 'r2', 'r10'] } })] }),
+  S('commandes:fraisEcrire', 'Square refuse', ['o5'], { serveur: [T('rb_ecrire', { ok: true, refund: { id: 'r10', refundNumber: 'RMB-10', orderId: 'o5', total: 1.47 }, squareErreur: 'carte expirée' })] }),
+  S('commandes:fraisEcrire', 'refus du serveur', ['o5'], { serveur: [T('rb_ecrire', { ok: false, error: 'deja' })] }),
+  S('commandes:fraisEcrire', 'rien à rendre', ['o3']),
+  S('commandes:fraisEcrire', 'sans droit', ['o5'], { droits: ['orders:edit'] }),
 ];

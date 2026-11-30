@@ -64,6 +64,7 @@ class Magasin {
 
   /** data.js privateConfigEnsure : la configuration privée (ce que le rôle permet de voir). */
   appliquerConfigPrivee(json) {
+    this.configPriveeChargee = true;   // data.js _privLoaded : la corbeille et les listes privées sont sûres à écrire
     const cfg = (json && json.config && typeof json.config === 'object') ? json.config : {};
     const cleDe = (k) => CLES.CFG_MAP[k] || (k.indexOf('bank_rec_') === 0 ? ('elg_bankrec_' + k.slice(9)) : ('elg_' + k));
     (Array.isArray(json && json.retenues) ? json.retenues : []).forEach((k) => this.del(cleDe(k)));
@@ -74,6 +75,7 @@ class Magasin {
   async charger(ctx) {
     this.appliquerFetchAll(await ctx.turso('fetch_all', {}));
     try { this.appliquerProduitsComplets(await ctx.turso('products_fetch_full', {})); } catch (e) { /* comme le site : on garde le public */ }
+    this.configPriveeChargee = false;
     try { this.appliquerConfigPrivee(await ctx.turso('admin_private_config', {})); } catch (e) {}
     this.chargeLe = Date.now();
   }

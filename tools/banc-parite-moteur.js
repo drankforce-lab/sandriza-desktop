@@ -178,6 +178,7 @@ async function cotéNatif(s) {
   let capture = null;
   if (s.capture) ctx.sauvegarderFiche = async (id, fiche, opts) => { capture = JSON.parse(JSON.stringify({ id, fiche, opts })); throw new Error('capture'); };
   Object.entries(s.base || {}).forEach(([k, v]) => ctx.magasin.set(k, typeof v === 'string' ? v : JSON.stringify(v)));
+  ctx.magasin.configPriveeChargee = s.configPrivee === true;
   if (s.charge) {
     const mg = new Magasin(); let erreur = null;
     try { await mg.charger(ctx); } catch (e) { erreur = String(e && e.message || e); }
@@ -304,7 +305,7 @@ async function main() {
       // session, cache des métadonnées d'inventaire…) ne doivent pas déborder sur le suivant (mesuré le 2026-11-29).
       if (s.charge || s.domaine !== domainePrecedent) { await ouvrir(); domainePrecedent = s.domaine; }
       const expr = `(async () => {
-        const S = ${JSON.stringify({ session: s.session || null, staff: s.staff || null, droits: s.droits === undefined ? true : s.droits, serveur: s.serveur || [], op: s.op, args: s.args || [], charge: !!s.charge, base: s.base || {}, observes: observes(s), capture: !!s.capture })};
+        const S = ${JSON.stringify({ session: s.session || null, staff: s.staff || null, droits: s.droits === undefined ? true : s.droits, serveur: s.serveur || [], op: s.op, args: s.args || [], charge: !!s.charge, base: s.base || {}, observes: observes(s), capture: !!s.capture, configPrivee: s.configPrivee === true })};
         window.__capture = null;
         window._invVoeu = ${JSON.stringify(String(s.voeu || ''))};
         window._falVoeu = ${JSON.stringify(String(s.voeuFal || ''))};
@@ -362,6 +363,10 @@ async function main() {
         try { sessionStorage.removeItem('elg_staff_pending_token'); localStorage.removeItem('elg_session'); } catch (e) {}
         Staff.getSession = () => S.session; Staff.getCurrentStaff = () => S.staff;
         Staff.can = (p) => S.droits === true || (Array.isArray(S.droits) && S.droits.includes(p));
+        // la configuration privée (corbeille…) : la page du banc ne l'a jamais chargée ; un scénario « configPrivee: true » la dit
+        // chargée, le temps de son opération seulement (des tâches de fond du site attendent ce feu vert).
+        if (window.__vraiPriv) TursoDB.privateConfigLoaded = window.__vraiPriv;
+        if (S.configPrivee) { window.__vraiPriv = window.__vraiPriv || TursoDB.privateConfigLoaded; TursoDB.privateConfigLoaded = () => true; }
         Staff.hasPermission = (s, p) => Staff.can(p);   // admin.js _hp (le même droit, par la personne)
         /* (2026-11-30) UN GESTE PRÉALABLE côté site (s.avant) : un module qui garde sa liste EN MÉMOIRE (Photos) la relit à
            chaque visite de son écran ; au banc, la base est posée après le chargement — on la lui fait relire. */
