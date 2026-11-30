@@ -49,6 +49,11 @@ function avisPanne(ctx, libelle) {
   if (!ctx.personnel || !ctx.personnel()) return;
   if (ctx.avis) ctx.avis('⚠ Sauvegarde dans le nuage échouée (' + libelle + ') — vos changements récents ne sont PAS à l\'abri. Vérifiez la connexion ou reconnectez-vous.', 'error', 13000);
 }
+// data.js signalerEchec : l'avis d'un lot dont des écritures n'ont pas été confirmées (droit, ou panne ; jamais un verrou).
+function signalerEchec(ctx, libelle, motif) {
+  const e = { message: String(motif || '') };
+  if (estDroit(e)) avisDroit(ctx, libelle); else if (!estVerrou(e)) avisPanne(ctx, libelle);
+}
 async function fiable0(ctx, op, params, libelle) {
   try { return await ctx.turso(op, params); }
   catch (e1) {
@@ -96,4 +101,4 @@ async function verdicts(ps) {
   return { ok: rs.every((v) => v === true), refus: rs.find((v) => typeof v === 'string' && v) || '' };
 }
 
-module.exports = { fiable, ecrireCle, refusLisible, estDroit, estVerrou, estRefus, garderVerdict, verdicts, LS_VERS_SERVEUR };
+module.exports = { fiable, ecrireCle, signalerEchec, refusLisible, estDroit, estVerrou, estRefus, garderVerdict, verdicts, LS_VERS_SERVEUR };

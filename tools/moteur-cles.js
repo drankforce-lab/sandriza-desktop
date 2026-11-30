@@ -130,6 +130,7 @@ function sourceFonction(src, nom) {
   const PONT = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'pont.js'), 'utf8');
   const SHOP = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'shop.js'), 'utf8');
   const PAL = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'paliers.js'), 'utf8');
+  const ADM = fs.readFileSync(path.resolve(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'admin.js'), 'utf8');
   cles.SRC = {
     zoneTissu: source(IT, 'zoneTissu'),
     gpLab: source(PONT, '_gpLab'), gpRgb: source(PONT, '_gpRgb'), gpMoyenneLab: source(PONT, '_gpMoyenneLab'),
@@ -149,6 +150,9 @@ function sourceFonction(src, nom) {
     // paliers.js : l'accès anticipé (réglages bornés, instant d'ouverture à tous)
     palDefaut: source(PAL, 'DEFAUT_PALIERS'), palMax: source(PAL, 'MAX'), palBorner: source(PAL, '_borner'),
     palReglages: source(PAL, 'reglages'), finAnticipeMs: source(PAL, 'finAnticipeMs'), enAccesAnticipe: source(PAL, 'enAccesAnticipe'),
+    // admin.js : les registres de l'Inventaire (rabais du comptoir, marchandise endommagée)
+    posArr: source(ADM, '_posArr'), posRegistreRabais: source(ADM, '_posRegistreRabais'),
+    getReturnRequests: source(ADM, '_getReturnRequests'), getDamagedInventoryRows: source(ADM, '_getDamagedInventoryRows'),
     // shop.js : la teinte d'une photo (fond repéré aux coins, vêtement colorisé en TSL)
     hexToHsl: sourceFonction(SHOP, '_hexToHsl'), hslToRgb: sourceFonction(SHOP, '_hslToRgb'), colorize: sourceFonction(SHOP, '_canvasSrcColorize'),
   };

@@ -117,4 +117,71 @@ module.exports = [
       L('droits partiels', {}, { droits: ['inventory', 'inventory:add'] }),
     ];
   })(),
+  // stock:skuUn / skuTous / skuLot / vendreLot / venteFinale (écritures par lot, compte rendu du serveur)
+  ...(() => {
+    const H = 4102444800000;
+    const T = (op, json, status, max, si) => ({ fichier: 'turso-proxy.php', op, json, status, max, si });
+    const PS = [
+      { id: 'q1', name: 'Sans SKU robe', category: 'robes', active: false },
+      { id: 'q2', name: 'Sans SKU haut', category: 'hauts', active: false, createdAt: new Date(H - 3600000).toISOString() },
+      { id: 'q3', name: 'Sans SKU sans code', category: 'vestes' },
+      { id: 'q4', name: 'Robe numérotée', sku: 'ROB-000001', category: 'robes', active: true },
+      { id: 'q5', name: 'Robe 3', sku: 'ROB-000003', category: 'robes', active: false },
+    ];
+    const BS = { elg_products: PS, elg_inv_cats: [{ catKey: 'robes', code: 'ROB' }, { catKey: 'hauts', code: 'HAU' }], elg_paliers_cfg: { anticipeHeures: 6 } };
+    const OK = [T('upsert', { ok: true })];
+    const L = (op, nom, args, serveur, extra) => Object.assign({ nom, op, args, session: SESSION, staff: STAFF, base: BS, observer: ['elg_products'],
+      serveur: serveur || OK, effets: true, horloge: H }, extra || {});
+    return [
+      L('stock:skuUn', 'sans droit', ['q1'], [], { droits: ['inventory'] }),
+      L('stock:skuUn', 'introuvable', ['zz'], []),
+      L('stock:skuUn', 'déjà numéroté', ['q4'], []),
+      L('stock:skuUn', 'catégorie sans code', ['q3'], []),
+      L('stock:skuUn', 'premier libre de la catégorie', ['q1']),
+      L('stock:skuTous', 'tous', []),
+      L('stock:skuTous', 'aucun à faire', [], [], { base: { elg_products: [PS[3]], elg_inv_cats: BS.elg_inv_cats } }),
+      L('stock:skuTous', 'un refusé par le serveur (droit)', [], [T('upsert', { error: 'droit_insuffisant' }, 403, 1), T('upsert', { ok: true })]),
+      L('stock:skuTous', 'tous refusés (panne)', [], [T('upsert', { error: 'base' }, 500)]),
+      L('stock:skuTous', 'produit absent du serveur', [], [T('upsert', { error: 'absent' }, 404, 1), T('upsert', { ok: true })]),
+      L('stock:skuLot', 'cochés', [['q2', 'q3', 'q4', 'q2', '', 'zz']]),
+      L('stock:skuLot', 'rien de numérotable', [['q3']], []),
+      L('stock:skuLot', 'rien du tout', [['q4']], []),
+      L('stock:vendreLot', 'mis en vente, un en accès anticipé', [['q1', 'q2', 'q4']]),
+      L('stock:vendreLot', 'déjà en vente', [['q4']], []),
+      L('stock:venteFinale', 'cochée', [['q1', 'q4', 'q1', 'zz'], 1]),
+      L('stock:venteFinale', 'décochée', [['q5'], false]),
+      L('stock:venteFinale', 'aucun identifiant', [[]], []),
+      L('stock:venteFinale', 'conflit compté comme refus', [['q4'], true], [T('upsert', { error: 'conflict', current: {} }, 409)]),
+    ];
+  })(),
+  // stock:rabaisComptoir / stock:endommages (registres reconstruits des commandes et des retours)
+  ...(() => {
+    const CMD = [
+      { id: 'o1', orderNumber: 'C-1001', posSale: true, status: 'completed', createdAt: '2026-03-02T15:00:00.000Z', invoiceId: 'i1', posBy: 'Bobby',
+        paymentMethod: 'carte', shipping: { firstName: 'Léa', lastName: 'Roy', email: 'lea@x.ca' },
+        items: [{ productId: 'p1', name: 'Robe Alizé', sku: 'ROB-000001-S-RO', size: 'S', color: 'rouge', quantity: 2, originalPrice: 80, price: 60, discountPct: 25, discountNote: 'défaut' },
+          { productId: 'p2', name: 'Chandail', quantity: 1, originalPrice: 40, price: 40 },
+          { productId: 'p3', name: 'Jupe', quantity: 1, originalPrice: 50, price: 35, prixForce: { par: 'Marie', motif: 'prix d’ami' } }],
+        posDiscount: { montant: 12.345, type: 'pct', valeur: 10, note: 'fidélité', autorisation: { par: 'Marie' } } },
+      { id: 'o2', orderNumber: 'C-0900', posSale: true, status: 'completed', createdAt: '2025-12-20T15:00:00.000Z', items: [{ productId: 'zz', name: 'Inconnu', quantity: 1, originalPrice: 10, price: 5, discountPct: 50, rabaisNip: { par: 'Bobby' } }] },
+      { id: 'o3', posSale: true, status: 'cancelled', createdAt: '2026-01-01T00:00:00.000Z', items: [{ quantity: 1, originalPrice: 10, price: 1, discountPct: 90 }] },
+      { id: 'o4', status: 'completed', createdAt: '2026-01-01T00:00:00.000Z', items: [{ quantity: 1, originalPrice: 10, price: 1, discountPct: 90 }] },
+    ];
+    const RET = [{ orderNum: 'W-1', processedAt: '2026-04-01T10:00:00.000Z', inventoryNotes: [{ productId: 'p1', name: 'Robe Alizé', qty: 2, price: 80, reason: 'tache' }, { productId: 'p2', backToStock: true }] },
+      { orderId: 'o9', createdAt: '2025-11-01T10:00:00.000Z', inventoryNotes: [{ productId: 'p4', price: 12.5 }] }];
+    const BR = Object.assign({}, BASE, { elg_orders: CMD, elg_invoices: [{ id: 'i1', invoiceNumber: 'F-77', customerName: 'Léa R.' }],
+      elg_return_requests: RET, elg_return_requests_archive: [{ orderNum: 'W-0', updatedAt: '2026-02-01T10:00:00.000Z', inventoryNotes: [{ productId: 'p3', qty: 1, price: 50 }] }] });
+    const R = (op, nom, args, extra) => S(op, nom, args, Object.assign({ base: BR }, extra || {}));
+    return [
+      R('stock:rabaisComptoir', 'sans droit', [], { droits: ['orders'] }),
+      R('stock:rabaisComptoir', 'tout', []),
+      R('stock:rabaisComptoir', 'une année', [2026]),
+      R('stock:rabaisComptoir', 'texte', ['all', 'MARIE']),
+      R('stock:rabaisComptoir', 'aucune commande', [], { base: BASE }),
+      R('stock:endommages', 'sans droit', [], { droits: ['orders'] }),
+      R('stock:endommages', 'tout', []),
+      R('stock:endommages', 'une année', ['2025']),
+      R('stock:endommages', 'aucun retour', [], { base: BASE }),
+    ];
+  })(),
 ];

@@ -363,4 +363,36 @@ async function sauvegarderFiche(ctx, id, data, opts, histFmt) {
   return verdict;
 }
 
-module.exports = { sauvegarderFiche, deposer, relireObjet, effacerObjet, upsertPatch, upsert, ajusterStock, produitLocal, produitMaj, creerProduit, jsonStable };
+/* data.js updateProductsLot : UNE écriture locale, une file de QUATRE envois, et le compte de ce que le SERVEUR a pris.
+   changes : [{ id, data }] → { ok, demandes, confirmes, echecs:[ids], local }. */
+async function produitsLot(ctx, changes) {
+  const prods = D.produits(ctx.magasin);
+  const rang = new Map(); prods.forEach((p, i) => rang.set(p.id, i));
+  const faits = [];
+  (Array.isArray(changes) ? changes : []).forEach((c) => {
+    const i = c && rang.get(c.id);
+    if (i === undefined || !c.data || typeof c.data !== 'object') return;
+    prods[i] = Object.assign({}, prods[i], c.data);
+    faits.push({ id: c.id, data: c.data, ligne: prods[i] });
+  });
+  if (!faits.length) return { ok: true, demandes: 0, confirmes: 0, echecs: [], local: true };
+  let local = true;
+  try { poserLocal(ctx, prods); } catch (e) { local = false; }
+  let k = 0, confirmes = 0;
+  const echecs = [];
+  const travailleur = async () => {
+    while (k < faits.length) {
+      const f = faits[k++];
+      try {
+        let r = await upsertPatch(ctx, 'products', f.id, f.data, null);
+        if (r && r.absent) { await upsert(ctx, 'products', f.id, f.ligne); r = { ok: true }; }
+        if (!r || r.ok !== true) throw new Error((r && r.erreur) || (r && r.conflit ? 'conflit' : 'échec'));
+        confirmes++;
+      } catch (e) { echecs.push(f.id); }
+    }
+  };
+  await Promise.all([0, 1, 2, 3].map(travailleur));
+  if (echecs.length) { try { ECR.signalerEchec(ctx, echecs.length + ' produit(s) d’un lot', 'non confirmés par le serveur'); } catch (e) {} }
+  return { ok: echecs.length === 0 && local, demandes: faits.length, confirmes, echecs, local };
+}
+module.exports = { produitsLot, sauvegarderFiche, deposer, relireObjet, effacerObjet, upsertPatch, upsert, ajusterStock, produitLocal, produitMaj, creerProduit, jsonStable };

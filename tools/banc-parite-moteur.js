@@ -59,6 +59,11 @@ function repondre(regles, fichier, corps, qa) {
   return r ? { status: r.status || 200, json: r.json, brut: r.brut } : { status: 500, json: { error: 'sans_regle' } };
 }
 
+/* L'ÉTAT DU MOTEUR vit aussi longtemps que la PAGE du site : un fichier de scénarios (une page neuve par domaine). Dans
+   l'application, il est partagé d'une opération à l'autre — comme les variables de la page (anti-répétition des avis…). */
+let _etatDomaine = { d: null, e: {} };
+const etatDuDomaine = (s) => { if (_etatDomaine.d !== s.domaine) _etatDomaine = { d: s.domaine, e: {} }; return _etatDomaine.e; };
+
 // ── le NOUVEAU moteur ──
 async function cotéNatif(s) {
   const journal = []; let pannes = 0; const effets = [];
@@ -77,7 +82,7 @@ async function cotéNatif(s) {
     session: async () => s.session || null,
     droit: async (perm) => s.droits === undefined || s.droits === true || (Array.isArray(s.droits) && s.droits.includes(perm)),
     turso: srv.turso, post: srv.post, siteRafraichir: async () => {},
-    magasin: new Magasin(), etat: {},
+    magasin: new Magasin(), etat: etatDuDomaine(s),
     maintenant: () => (s.horloge != null ? s.horloge : Date.now()),
     aleatoire: s.graine != null ? mulberry(s.graine) : Math.random,
     jeton: async () => (s.session && s.session.token) || null,

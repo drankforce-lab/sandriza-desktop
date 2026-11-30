@@ -121,7 +121,105 @@ async function stockEcrire(ctx, id, saisie) {
   return { ok: true, nom: p.name || '', etiquettes, notifs, avis: [] };
 }
 
+/* data.js skuGenerateur : le plus petit numéro libre de la catégorie, le catalogue lu UNE fois, les numéros réservés
+   au fil des attributions. */
+function skuGenerateur(mg) {
+  const cats = D.categoriesInventaire(mg);
+  const prods = D.produits(mg);
+  const pris = {};
+  const prisDe = (prefix) => {
+    if (pris[prefix]) return pris[prefix];
+    const s = new Set();
+    prods.forEach((p) => { const k = p.sku; if (k && k.startsWith(prefix)) { const n = parseInt(k.slice(prefix.length), 10); if (!isNaN(n)) s.add(n); } });
+    return (pris[prefix] = { s, bas: 1 });
+  };
+  return (catKey) => {
+    const cat = cats.find((c) => c.catKey === catKey);
+    if (!cat) return null;
+    const prefix = cat.code + '-';
+    const u = prisDe(prefix);
+    let n = u.bas;
+    while (u.s.has(n)) n++;
+    u.s.add(n); u.bas = n + 1;
+    return `${cat.code}-${String(n).padStart(6, '0')}`;
+  };
+}
+// pont.js _lotVerdict / _lot : le compte rendu d'un lot, celui du SERVEUR.
+async function lot(ctx, changes) {
+  const r = await PE.produitsLot(ctx, changes);
+  if (!r) return non('echec');
+  const v = { ok: r.confirmes > 0 || r.demandes === 0, n: r.confirmes, demandes: r.demandes, nonConfirmes: (r.echecs || []).length };
+  if (!r.local) { v.quota = true; v.motifLocal = 'quota'; }
+  if (!v.ok) { v.motif = 'serveur'; v.detail = v.nonConfirmes + ' modification(s) refusée(s) ou injoignable(s) — rien n’a été confirmé par le serveur.'; }
+  return v;
+}
+// pont.js _idsConnus : les produits des identifiants reçus (sans doublon, inconnus écartés).
+function idsConnus(mg, ids) {
+  const liste = Array.isArray(ids) ? [...new Set(ids.filter(Boolean).map(String))] : [];
+  const parId = {}; (D.produits(mg) || []).forEach((p2) => { parId[p2.id] = p2; });
+  return liste.map((id) => parId[id]).filter(Boolean);
+}
+
 module.exports = {
+  // pont.js stockSkuUn : le SKU d'un produit (le premier libre de sa catégorie).
+  'stock:skuUn': async (ctx, id) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('inventory:edit'))) return non('droit');
+    const p2 = D.produit(ctx.magasin, String(id || ''));
+    if (!p2) return non('introuvable');
+    if (p2.sku) return { ok: true, sku: p2.sku, deja: true };
+    const sku = D.prochainSku(ctx.magasin, p2.category);
+    if (!sku) return non('categorie_sans_code');
+    PE.produitMaj(ctx, p2.id, { sku });
+    return { ok: true, sku };
+  },
+  // pont.js stockSkuTous : un SKU pour chaque produit qui n'en a pas.
+  'stock:skuTous': async (ctx) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('inventory:edit'))) return non('droit');
+    const gen = skuGenerateur(ctx.magasin);
+    const changes = [];
+    (D.produits(ctx.magasin) || []).filter(p2 => !p2.sku).forEach(p2 => {
+      const sku = gen(p2.category);
+      if (sku) changes.push({ id: p2.id, data: { sku } });
+    });
+    return lot(ctx, changes);
+  },
+  // pont.js stockSkuLot : les SKU des produits COCHÉS.
+  'stock:skuLot': async (ctx, ids) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('inventory:edit'))) return non('droit');
+    const gen = skuGenerateur(ctx.magasin);
+    const changes = []; let sansCode = 0;
+    idsConnus(ctx.magasin, ids).filter((p2) => !p2.sku).forEach((p2) => {
+      const sku = gen(p2.category);
+      if (sku) changes.push({ id: p2.id, data: { sku } }); else sansCode++;
+    });
+    if (!changes.length) return Object.assign(non(sansCode ? 'categorie_sans_code' : 'aucun_produit'), { sansCode });
+    return Object.assign(await lot(ctx, changes), { sansCode });
+  },
+  // pont.js stockVendreLot : mettre en vente les produits cochés ; ceux qui entrent en accès anticipé sont comptés.
+  'stock:vendreLot': async (ctx, ids) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('inventory:edit'))) return non('droit');
+    const prods = idsConnus(ctx.magasin, ids).filter((p2) => !p2.active);
+    if (!prods.length) return non('aucun_produit');
+    const r = await lot(ctx, prods.map((p2) => ({ id: p2.id, data: { active: true } })));
+    let anticipes = 0;
+    try { const PAL = SD.paliers(ctx.magasin, ctx.maintenant); prods.forEach((p2) => { const p3 = D.produit(ctx.magasin, p2.id); if (p3 && PAL.enAccesAnticipe(p3)) anticipes++; }); } catch (e) {}
+    return Object.assign(r, { anticipes });
+  },
+  // pont.js stockVenteFinale : la vente finale, cochée ou décochée, sur des identifiants.
+  'stock:venteFinale': async (ctx, ids, activer) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('inventory:edit'))) return non('droit');
+    const liste = Array.isArray(ids) ? ids.filter(Boolean).map(String) : [];
+    if (!liste.length) return non('aucun_produit');
+    const connus = new Set((D.produits(ctx.magasin) || []).map((p2) => p2.id));
+    const changes = [...new Set(liste)].filter((id) => connus.has(id)).map((id) => ({ id, data: { finalSale: !!activer } }));
+    const r = await lot(ctx, changes);
+    return Object.assign(r, { activer: !!activer });
+  },
   /* pont.js stockEnregistrer : le verrou de la fiche, l'écriture, puis les avis « de retour en stock » — envoyés si
      l'infolettre est configurée (domaine Clients et marketing : ctx.effets.courrielsRetourStock), sinon la liste des
      adresses à prévenir à la main, rendue à la fenêtre. */
@@ -358,6 +456,42 @@ module.exports = {
         enVente: x.p.active !== false, venteFinale: !!x.p.finalSale,
         ouvertLe: (() => { try { return (x.p.active !== false && PAL.enAccesAnticipe(x.p)) ? (PAL.finAnticipeMs(x.p) || 0) : 0; } catch (e) { return 0; } })(),
       })),
+    };
+  },
+
+  // pont.js stockRabaisComptoir : le registre des ventes à rabais du comptoir, par année et par texte.
+  'stock:rabaisComptoir': async (ctx, annee, texte) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await invLire(ctx))) return non('droit');
+    const tous = SD.registres(ctx.magasin)._posRegistreRabais();
+    const annees = [...new Set(tous.map(r => new Date(r.date).getFullYear()))].filter(isFinite).sort((a, b) => b - a);
+    const an = String(annee || 'all');
+    const q = String(texte || '').trim().toLowerCase();
+    const vue = tous.filter(r => (an === 'all' || String(new Date(r.date).getFullYear()) === an)
+      && (!q || [r.nom, r.sku, r.facture, r.commande, r.client, r.remarque, r.par]
+        .some(v => String(v || '').toLowerCase().indexOf(q) >= 0)));
+    return {
+      ok: true, annees,
+      totalRabais: parseFloat(vue.reduce((s2, r) => s2 + (r.rabais || 0), 0).toFixed(2)),
+      nbArticles: vue.filter(r => r.type === 'article').reduce((s2, r) => s2 + (r.qte || 0), 0),
+      nbVentes: new Set(vue.map(r => r.commandeId)).size,
+      lignes: (() => { const rond = rondProduit(ctx.magasin); return vue.map(r => r.produitId ? Object.assign({}, r, rond(r.produitId)) : r); })(),
+    };
+  },
+  // pont.js stockEndommages : la marchandise endommagée (notes d'inventaire des retours), par année.
+  'stock:endommages': async (ctx, annee) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await invLire(ctx))) return non('droit');
+    const tous = SD.registres(ctx.magasin)._getDamagedInventoryRows();
+    const annees = [...new Set(tous.map(r => new Date(r.date).getFullYear()))].sort((a, b) => b - a);
+    const an = String(annee || 'all');
+    const vue = an === 'all' ? tous : tous.filter(r => String(new Date(r.date).getFullYear()) === an);
+    return {
+      ok: true, annees,
+      totalQte: vue.reduce((s2, r) => s2 + (r.qty || 0), 0),
+      totalValeur: parseFloat(vue.reduce((s2, r) => s2 + (r.qty || 0) * (r.price || 0), 0).toFixed(2)),
+      lignes: (() => { const rond = rondProduit(ctx.magasin); return vue.map(r => Object.assign({ date: r.date, commande: r.orderNum, nom: r.name,
+        qte: r.qty || 0, prix: r.price || 0, raison: r.reason || '' }, rond(r.productId))); })(),
     };
   },
 };

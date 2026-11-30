@@ -48,4 +48,20 @@ function paliers(mg, maintenant) {
 
 const PAGE = vm.runInNewContext(`({ _pageDemandee: ${S.pageDemandee}, _couper: ${S.couper}, _qTient: ${S.qTient} })`, { Math, String, parseInt });
 
-module.exports = { aides, paliers, skuPad6: SKUPAD6, pageDemandee: PAGE._pageDemandee, couper: PAGE._couper, qTient: PAGE._qTient };
+/* LES REGISTRES DE L'INVENTAIRE (admin.js), sur le magasin : ventes à rabais du comptoir, marchandise endommagée. */
+const REGISTRES = `(function () {
+  const _posArr = ${S.posArr};
+  const _posRegistreRabais = ${S.posRegistreRabais};
+  const _getReturnRequests = ${S.getReturnRequests};
+  const _getDamagedInventoryRows = ${S.getDamagedInventoryRows};
+  return { _posRegistreRabais, _getDamagedInventoryRows };
+})`;
+function registres(mg) {
+  const liste = (k) => { try { return JSON.parse(mg.get(k)) || []; } catch (e) { return []; } };
+  const DB = { getOrders: () => liste('elg_orders'), getInvoiceById: (id) => liste('elg_invoices').find((i) => i.id === id),
+    getReturnArchive: () => liste('elg_return_requests_archive') };
+  const localStorage = { getItem: (k) => mg.get(k) };
+  return vm.runInNewContext(REGISTRES, { JSON, Array, Math, Object, Date, String, DB, localStorage })();
+}
+
+module.exports = { aides, paliers, registres, skuPad6: SKUPAD6, pageDemandee: PAGE._pageDemandee, couper: PAGE._couper, qTient: PAGE._qTient };
