@@ -22,9 +22,9 @@ function generer(nom, site) {
     + 'const { ' + desc.env.join(', ') + ' } = env;\n';
   if (desc.turso) {
     const t = fermeture(corpsModule(lire('data.js'), 'const TursoDB = (() => {'), desc.turso, { fichier: 'data.js',
-      exclure: ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', '_currentSessionToken'].concat(desc.tursoExclure || []) });
+      exclure: ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', '_currentSessionToken', '_lsSetOrig'].concat(desc.tursoExclure || []) });
     n += t.noms.length;
-    src += 'const TursoDB = (() => {\nconst { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;\n' + t.texte
+    src += 'const TursoDB = (() => {\nconst { call, _reliableCall, setLocalOnly, refusLisible, _lsSetOrig } = env.turso;\n' + t.texte
       + '\nreturn Object.assign({}, env.turso, { setLocalOnly, ' + desc.turso.join(', ') + ' });\n})();\n';
   } else src += 'const TursoDB = env.turso;\n';
   if (desc.db) {
@@ -53,6 +53,12 @@ function generer(nom, site) {
     let x;
     while ((x = re.exec(src))) if (!m.coeurs.includes(x[1]) && !manque.includes(m.global + '.' + x[1])) manque.push(m.global + '.' + x[1]);
   });
+  // De même pour TursoDB : un nom ni copié de data.js, ni fourni par l'environnement commun (site-env), ni déclaré
+  // fourni par le domaine (`tursoFournis`).
+  const tFournis = ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', 'uploadObjectIfDataUrl', 'deleteObject'].concat(desc.turso || [], desc.tursoFournis || []);
+  const reT = /(?:^|[^\w$.])TursoDB\.([A-Za-z_$][\w$]*)/g;
+  let y;
+  while ((y = reT.exec(src))) if (!tFournis.includes(y[1]) && !manque.includes('TursoDB.' + y[1])) manque.push('TursoDB.' + y[1]);
   if (manque.length) throw new Error(nom + ' : appel(s) vers un nom non exporté — ajouter aux cœurs : ' + manque.join(', '));
   try { new Function('module', src.replace("'use strict';", '')); } catch (e) { throw new Error(nom + '-coeur ne se compile pas : ' + e.message); }
   fs.writeFileSync(path.join(__dirname, '..', 'src', 'moteur', nom + '-coeur.js'), src);

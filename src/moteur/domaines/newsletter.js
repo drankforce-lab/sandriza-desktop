@@ -51,6 +51,8 @@ function instance(ctx) {
     _reliableCall: (op, p, libelle) => ECR.fiable(C(), op, p, libelle),
     setLocalOnly: (k, v) => { try { C().magasin.set(k, typeof v === 'string' ? v : JSON.stringify(v)); return true; } catch (e) { return false; } },
     refusLisible: (e) => ECR.refusLisible(e),
+    // data.js _lsSetOrig : écrire au poste SANS renvoi, après le verdict du serveur (la configuration acceptée par cfg_cas)
+    _lsSetOrig: (k, v) => { if (C().magasin.get(k) !== String(v)) C().magasin.set(k, String(v)); },
     sessionToken: () => st.jeton || '',
     // data.js syncAndReconcileList : la page relit la liste et la réconcilie ; le moteur prend la copie fraîche
     syncAndReconcileList: async (lsKey, cle) => {

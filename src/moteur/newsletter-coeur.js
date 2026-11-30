@@ -3,7 +3,7 @@
 module.exports = function creer(env) {
 const { localStorage, Staff, Lang, fetch, location, setTimeout, document, Date, Math, console } = env;
 const TursoDB = (() => {
-const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const { call, _reliableCall, setLocalOnly, refusLisible, _lsSetOrig } = env.turso;
 const setConfig = (key, value) => _reliableCall('set_config', { key, value }, 'configuration : ' + key);
 const reliableConfigSave = async (tursoKey, value) => {
     const s = (typeof value === 'string') ? value : JSON.stringify(value);
@@ -37,6 +37,9 @@ const cfgVersion = async (key, lsKey, value) => {
 const nlTrigger = (trigger, subId, email, orderId) => call('nl_trigger', { trigger, subId: subId || '', email: email || '', orderId: orderId || '' }).catch(() => null);
 return Object.assign({}, env.turso, { setLocalOnly, marketing, cfgVersion, nlTrigger, reliableConfigSave, setConfig, configListRemove, configListUpsert, lastListError });
 })();
+const _logEchec = (quoi) => (e) => {
+  try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
+};
 const DB = (() => {
 const productRef = (p) => (p && (p.ref || p.id)) || '';
 return Object.assign({}, env.db, { productRef });
