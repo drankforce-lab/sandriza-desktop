@@ -10,6 +10,8 @@ module.exports = {
     'updateProductLocal', 'updateSupplier', 'validStockKeys', 'variantSku'],
   globaux: ['_logEchec'],
   modules: [
+    // (2026-12-01) l'envoi des courriels : sans lui, ces branches ne s'exécutaient JAMAIS au moteur (garde typeof muette)
+    { fichier: 'newsletter.js', global: 'Newsletter', coeurs: ['getCfg'] },
     // la prévision des ventes (le réassort « intelligent »)
     { fichier: 'prevision.js', global: 'Prevision', coeurs: ['donnees'] },
     // les familles de produits qu'un fournisseur déclare (l'import de produits)

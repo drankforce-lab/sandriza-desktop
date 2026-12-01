@@ -71,6 +71,17 @@ const transport = async (url, init) => {
   const prefs = (() => { try { return (JSON.parse(memoire.get('elg_staff_users')).find((u) => u.id === 's1') || {}).adminPrefs || {}; } catch (e) { return {}; } })();
   acte('le profil : la préférence est posée dans la mémoire', rp && rp.ok === true && prefs.repli_filtres === true);
   acte('et portée au serveur avec la session', journal.slice(avant).some((j) => j.op && j.session === 'jeton-natif'));
+  // les fonctions du site que la page exécutait pour le moteur (effets-coeur.js) : ici, sans page
+  const cx = await C.ouvrir();
+  let msg = ''; try { await cx.effets.factureCourriel('zz'); } catch (e) { msg = String(e.message || e); }
+  acte('la facture par courriel : le code du site répond (« facture introuvable »), pas une page absente', msg === 'facture introuvable');
+  acte('les photos liées : une liste, sans page', Array.isArray(await cx.effets.photosLiees({ id: 'p1' })));
+  // les routines du site (admin-routines.js), dans leur bac à sable
+  await cx.effets.bcVoeu('cours');
+  const v1 = await cx.effets.bcVoeu(), v2 = await cx.effets.bcVoeu();
+  acte('une routine : le vœu posé se relit UNE fois (puis vide), comme dans la page', v1 && v1.voeu === 'cours' && v2 && v2.voeu === '');
+  acte('une routine de courriel : un billet inconnu est refusé sans planter', (await cx.effets.courrielBillet({ id: 'zz' })) === false);
+  await cx.fermer();
   const f = await op('session:fermer');
   await new Promise((r) => setTimeout(r, 200));
   acte('fermer la session : acceptée, révoquée au serveur', f && f.ok === true && journal.some((j) => j.op === 'session_revoke' && j.session === 'jeton-natif'));

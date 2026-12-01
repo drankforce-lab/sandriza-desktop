@@ -1,5 +1,5 @@
 'use strict';
-/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/finances.js) depuis grandlivre.js, backup.js, analyseproduits.js, currency.js, cart.js, promo.js, bons-commande.js, vehicules.js, tresorerie.js, tax.js, rappels.js, prevision.js, payments.js, objectifs.js, fermeture.js, expenses.js, encanrapports.js, demarque.js, compta.js, billing.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
+/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/finances.js) depuis newsletter.js, social.js, grandlivre.js, backup.js, analyseproduits.js, currency.js, cart.js, promo.js, bons-commande.js, vehicules.js, tresorerie.js, tax.js, rappels.js, prevision.js, payments.js, objectifs.js, fermeture.js, expenses.js, encanrapports.js, demarque.js, compta.js, billing.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
@@ -429,6 +429,235 @@ return Object.assign({}, env.db, { updateProduct, getPickups, precoDate, getUser
 const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
 };
+const Newsletter = (() => {
+const KEYS = { cfg:'elg_nl_cfg', subs:'elg_nl_subs', camps:'elg_nl_camps', chains:'elg_nl_chains', logs:'elg_nl_logs', enroll:'elg_nl_enroll', segments:'elg_nl_segments' };
+const RESEND = '/resend-proxy.php?path=';
+const _defBrand = () => localStorage.getItem('elg_brand_name') || 'SANDRIZA';
+const _defAddr  = () => { try { return JSON.parse(localStorage.getItem('elg_footer_cfg')||'{}').address || ''; } catch { return ''; } };
+const getCfg  = () => { try { return JSON.parse(localStorage.getItem(KEYS.cfg))||{ apiKey:'',fromEmail:'',fromName:_defBrand(),replyTo:'',testMode:false,testEmail:'',testTel:'',companyName:_defBrand(),companyAddress:_defAddr(),fromEmailTransactional:'',fromNameTransactional:'',websiteUrl:'' }; } catch { return {}; } };
+const _fromStr = () => { const c=getCfg(); return `${c.fromName||_defBrand()} <${c.fromEmail}>`; };
+const _EMO = '[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{2604}\\u{2607}-\\u{27BF}\\u{2B00}-\\u{2BFF}\\u{2190}-\\u{21FF}\\u{2300}-\\u{23FF}\\uFE0F\\u200D\\u20E3]';
+const sansEmoji = (t) => String(t == null ? '' : t)
+    .replace(new RegExp('(>|^)(?:' + _EMO + '|\\s)*' + _EMO + '\\s*', 'gmu'), '$1')
+    .replace(new RegExp(_EMO, 'gu'), '')
+    .replace(/ {2,}/g, ' ');
+const apiSend = async (to, subject, html, fromOverride, attachments) => {
+    subject = sansEmoji(subject).trim();
+    const c = getCfg();
+    if (!c.apiKey) throw new Error('Clé API Resend non configurée.');
+    const body = { from: fromOverride || _fromStr(), to:Array.isArray(to)?to:[to], subject, html };
+    if (c.replyTo) body.reply_to = c.replyTo;
+    if (attachments && attachments.length) body.attachments = attachments;
+    const r = await fetch(`${RESEND}/emails`,{ method:'POST', headers:{ 'Authorization':`Bearer ${c.apiKey}`, 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.message||d.name||`HTTP ${r.status}`);
+    return d;
+  };
+const siteUrl = () => {
+    let w = ''; try { w = String((getCfg() || {}).websiteUrl || '').trim(); } catch (e) {}
+    if (/^https:\/\/[^\s]+$/i.test(w)) return w.replace(/[?#].*$/, '').replace(/\/?$/, '/');
+    const h = (typeof location !== 'undefined' && location.hostname) || '';
+    if (/^https?:$/.test(location.protocol) && h && !/^adm(test)?\./i.test(h)) return location.origin + '/';
+    return 'https://www.sandriza.com/';
+  };
+const _getEmailTplCfg = () => { try { return JSON.parse(localStorage.getItem('elg_email_tpl')||'{}'); } catch { return {}; } };
+const _getEmailTemplate = (key) => {
+    const cfg = _getEmailTplCfg();
+    const id = (cfg.assignments||{})[key] || 'default';
+    return ((cfg.templates||[]).find(t=>t.id===id)) || {};
+  };
+const _ENV_DEF = { headerBgFrom: '#1C2541', headerBgTo: '#2A365C', footerBg: '#1C2541', footerTextColor: '#D9C7A3' };
+const _ENV_ANCIEN = { headerBgFrom: '#1a1a2e', headerBgTo: '#2d1b69', footerBg: '#1a1a2e', footerTextColor: '#c4a882' };
+const _envCouleurs = (tpl) => {
+    const o = {};
+    Object.keys(_ENV_DEF).forEach((k) => {
+      let v = String((tpl && tpl[k]) || '').trim();
+      if (!v || v.toLowerCase() === _ENV_ANCIEN[k] || !/^#[0-9a-f]{3,8}$/i.test(v)) v = _ENV_DEF[k];
+      o[k] = v;
+    });
+    return o;
+  };
+const _envE = (x) => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+const _envApercu = (corps) => {
+    const brut = String(corps || '').replace(/<(style|script)[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<(br|\/p|\/h[1-6]|\/div|\/tr|\/li)[^>]*>/gi, ' · ');
+    const d = document.createElement('template');
+    d.innerHTML = brut;
+    const t = (d.content.textContent || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}️]/gu, '').replace(/\s+/g, ' ').replace(/(\s*·\s*)+/g, ' · ').replace(/^[\s·]+|[\s·]+$/g, '');
+    return t.length > 120 ? t.slice(0, 117).trimEnd() + '…' : t;
+  };
+const _enveloppe = (o) => {
+    const marque = o.marque || 'SANDRIZA', tpl = o.tpl || {}, c = _envCouleurs(tpl);
+    const hFrom = c.headerBgFrom, hTo = c.headerBgTo, fBg = c.footerBg, fCol = c.footerTextColor;
+    const sous = o.sousTitre || '', adr = String(o.adresse || '').trim();
+    const site = String(o.site || siteUrl()).replace(/\/?$/, '/');
+    const soc = o.societe || marque, lang = o.lang === 'en' ? 'en' : 'fr';
+    if (!o.garderEmojis) o = Object.assign({}, o, { corps: sansEmoji(o.corps) });
+    const apercu = String(o.apercu || '').trim() || _envApercu(o.corps);
+    const gif = tpl.gifBanner === true, anim = tpl.animated === true && !gif;
+    const animCss = anim ? '<style>@keyframes elgShine{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}'
+      + `.elg-hd{background-image:linear-gradient(120deg,${hFrom} 0%,${hTo} 45%,${hFrom} 90%)!important;background-size:220% 220%!important;animation:elgShine 7s ease-in-out infinite}`
+      + `.elg-ft{background-image:linear-gradient(120deg,${fBg} 0%,${hTo} 50%,${fBg} 100%)!important;background-size:220% 220%!important;animation:elgShine 12s ease-in-out infinite}`
+      + '@media (prefers-reduced-motion:reduce){.elg-hd,.elg-ft{animation:none}}</style>' : '';
+    const hx = (x) => String(x).replace('#', '');
+    const gifUrl = `https://www.sandriza.com/email-gif.php?h1=${hx(hFrom)}&h2=${hx(hTo)}&tc=${hx(fCol)}&brand=${encodeURIComponent(marque)}&sub=${encodeURIComponent(sous)}&w=600&h=150&v=3`;
+    // le JEU de logos (2026-10-18) : le même choix que sz_marque_jeu (lib-courriel.php)
+    const jeu = o.jeu ? (o.jeu === 'nouveau' ? 'nouveau' : 'ancien') : (localStorage.getItem('elg_marque_jeu') === 'nouveau' ? 'nouveau' : 'ancien');
+    // Le gabarit « Logo Sz » (2026-11-24) : le même que sz_enveloppe (lib-courriel.php) — bandeau noir du logo, filet caramel.
+    // « Défaut » (et l'absence de gabarit) porte TOUJOURS le logo Sz (2026-11-24, sa demande) — comme sz_enveloppe.
+    const logoSz = tpl.logoSz === true || !tpl.id || tpl.id === 'default';
+    const entete = logoSz
+      ? `<tr><td bgcolor="#111111" align="center" style="background-color:#111111;padding:0;line-height:0;font-size:0"><a href="${_envE(site)}" target="_blank" style="text-decoration:none"><img src="https://www.sandriza.com/assets/marque/nouveau/courriel-entete-noir-anime-${lang}.gif" width="820" height="205" alt="${_envE(marque)}" style="display:block;width:100%;max-width:820px;height:auto;border:0"></a></td></tr>`
+        + '<tr><td bgcolor="#C49A6C" style="background-color:#C49A6C;height:3px;line-height:3px;font-size:0;mso-line-height-rule:exactly">&nbsp;</td></tr>'
+      : jeu === 'nouveau'
+      // (2026-11-22) Le même en-tête que le serveur (lib-courriel.php) : le logo animé sur l'ivoire.
+      ? `<tr><td bgcolor="#FAF6EF" align="center" style="background-color:#FAF6EF;padding:0;line-height:0;font-size:0"><a href="${_envE(site)}" target="_blank" style="text-decoration:none"><img src="https://www.sandriza.com/assets/marque/nouveau/courriel-entete-anime-${lang}.gif" width="820" height="205" alt="${_envE(marque)}" style="display:block;width:100%;max-width:820px;height:auto;border:0"></a></td></tr>`
+      : gif
+      ? `<tr><td bgcolor="${hFrom}" style="background-color:${hFrom};padding:0;line-height:0;font-size:0"><a href="${_envE(site)}" target="_blank" style="text-decoration:none"><img src="${_envE(gifUrl)}" width="720" height="180" alt="${_envE(marque)}" style="display:block;margin:0 auto;width:100%;max-width:720px;height:auto;border:0"></a></td></tr>`
+      : `<tr><td${anim ? ' class="elg-hd"' : ''} bgcolor="${hFrom}" align="center" style="background-color:${hFrom};background-image:linear-gradient(135deg,${hFrom} 0%,${hTo} 100%);padding:32px 40px;text-align:center">`
+        + `<a href="${_envE(site)}" target="_blank" style="text-decoration:none;color:#FFFFFF"><span style="font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:700;letter-spacing:6px;color:#FFFFFF">${_envE(marque.toUpperCase())}</span></a>`
+        + (sous ? `<div style="font-family:Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${fCol};margin-top:6px">${_envE(sous)}</div>` : '')
+        + '</td></tr>';
+    // Le pied CLAIR (2026-10-06, « trop sombre ») : le même que sz_enveloppe (lib-courriel.php),
+    // indépendant de la couleur du gabarit.
+    const lienP = 'color:#1C2541;text-decoration:none;font-weight:bold';
+    const liens = [`<a href="${_envE(site)}" style="${lienP}">${lang === 'en' ? 'Visit the shop' : 'Visiter la boutique'}</a>`,
+      `<a href="${_envE(site + '#account')}" style="${lienP}">${lang === 'en' ? 'My account' : 'Mon compte'}</a>`];
+    if (o.prefs) liens.push(`<a href="${_envE(o.prefs)}" style="color:#6B7080;text-decoration:underline">${lang === 'en' ? 'Email preferences' : 'Mes préférences'}</a>`);
+    if (o.desabo) liens.push(`<a href="${_envE(o.desabo)}" style="color:#6B7080;text-decoration:underline">${lang === 'en' ? 'Unsubscribe' : 'Se désabonner'}</a>`);
+    const piedTete = logoSz
+      ? '<img src="https://www.sandriza.com/assets/marque/nouveau/monogramme-sz.png" width="40" height="48" alt="Sz" style="display:block;margin:0 auto 10px;width:40px;height:48px;border:0">'
+        + `<div style="font-family:Georgia,'Times New Roman',serif;font-size:14px;letter-spacing:6px;color:#111111;margin:0 0 8px">${_envE(String(marque).toUpperCase())}</div>`
+        + '<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 10px"><tr><td width="40" bgcolor="#C49A6C" style="width:40px;height:1px;line-height:1px;font-size:0;background-color:#C49A6C">&nbsp;</td></tr></table>'
+      : `<div style="font-family:Georgia,'Times New Roman',serif;font-size:15px;letter-spacing:5px;color:${jeu === 'nouveau' ? '#111111' : '#1C2541'};margin:0 0 6px">${_envE(String(marque).toUpperCase())}</div>`;
+    const piedFond = logoSz ? '#FAF6EF' : '#FAF7F2';
+    const pied = `<tr><td bgcolor="${piedFond}" align="center" style="background-color:${piedFond};border-top:1px solid #EFE7DA;padding:${logoSz ? '28px' : '26px'} 40px 24px;text-align:center;font-family:Arial,Helvetica,sans-serif">`
+      + piedTete
+      + (sous ? `<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#896237;margin:0 0 12px">${_envE(sous)}</div>` : '')
+      + `<p style="margin:0 0 14px;font-size:12px;line-height:1.6">${liens.join(' <span style="color:#6B7080">&nbsp;·&nbsp;</span> ')}</p>`
+      + (adr ? `<p style="margin:0 0 4px;font-size:11px;line-height:1.5;color:#6B7080">${_envE(adr)}</p>` : '')
+      + `<p style="margin:0;font-size:11px;line-height:1.5;color:#6B7080">© ${new Date().getFullYear()} ${_envE(soc)}</p></td></tr>`;
+    return `<!DOCTYPE html><html lang="${lang}" xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>`
+      + '<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting">'
+      + `<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${_envE(marque)}</title>`
+      + '<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->'
+      + '<style>body{margin:0;padding:0;background:#FDFCFA;-webkit-text-size-adjust:100%}a{color:#8E2C3C}img{border:0;outline:none}table{border-collapse:collapse}'
+      + '@media (max-width:840px){.sz-pad{padding:26px 16px 22px!important}}</style>' + animCss + '</head>'
+      + '<body style="margin:0;padding:0;background:#FDFCFA">'
+      + `<div style="display:none;max-height:0;max-width:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#FDFCFA;opacity:0">${_envE(apercu)}${'&#847;&zwnj;&nbsp;'.repeat(40)}</div>`
+      + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FDFCFA" style="background-color:#FDFCFA"><tr><td align="center" style="padding:24px 10px">'
+      + '<!--[if mso]><table role="presentation" width="820" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td><![endif]-->'
+      + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="max-width:820px;width:100%;background-color:#FFFFFF;border:1px solid #E8E0D4;border-radius:10px;border-collapse:separate;overflow:hidden">'
+      + entete
+      + `<tr><td class="sz-pad" style="padding:36px 28px 30px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#33384A">${o.corps || ''}</td></tr>`
+      + pied
+      + '</table>'
+      + '<!--[if mso]></td></tr></table><![endif]-->'
+      + '</td></tr></table></body></html>';
+  };
+const _wrap = (bodyHtml, sub, tplKey, opts) => {
+    const c = getCfg(); const tpl = _getEmailTemplate(tplKey);
+    const fc = (() => { try { return JSON.parse(localStorage.getItem('elg_footer_cfg') || '{}'); } catch { return {}; } })();
+    const brand = localStorage.getItem('elg_brand_name') || 'SANDRIZA';
+    const sous = tpl.headerSubtitle !== undefined ? tpl.headerSubtitle : (fc.tagline || '');
+    const o = opts || {};
+    return _enveloppe({ corps: bodyHtml, marque: brand, tpl, sousTitre: sous, adresse: fc.address || '', site: siteUrl(),
+      societe: c.companyName || brand, lang: o.lang, apercu: o.apercu, prefs: o.prefs,
+      garderEmojis: o.garderEmojis || tplKey === 'newsletter',
+      desabo: o.desabo || (sub && sub.token ? `${siteUrl()}#unsubscribe?token=${encodeURIComponent(sub.token)}` : null) });
+  };
+const _biDivider   = `<div style="border-top:2px solid #e0d8d0;margin:36px 0 24px;padding-top:20px;text-align:center"><p style="font-size:11px;color:#686868;letter-spacing:1.5px;text-transform:uppercase;margin:0">EN &nbsp;<strong>English version below</strong>&nbsp; · &nbsp;Version anglaise ci-dessous</p></div>`;
+const bilingualHtml     = (fr, en)       => fr + _biDivider + en;
+const bilingualSubject     = (fr, en)       => `${fr}  |  ${en}`;
+return { _wrap, apiSend, bilingualHtml, bilingualSubject, getCfg };
+})();
+const Social = (() => {
+const PATTERNS_KEY = 'elg_social_patterns';
+const QUEUE_KEY    = 'elg_social_queue';
+const DEFAULT_PATTERNS = [
+    {
+      id: 'dp-new-product', name: 'Nouveau produit', trigger: 'new_product', enabled: true,
+      networks: ['facebook','instagram'],
+      template: '✨ Nouveau chez {{boutique.name}} !\n\n👗 {{product.name}}\n💰 {{product.price}}\n\nDécouvrez notre nouvelle arrivée en boutique 🛍️\n\n{{hashtags}}',
+      hashtags: ['mode','élégance','nouveauté','fashion','boutique'],
+      includeImage: true,
+    },
+    {
+      id: 'dp-new-collection', name: 'Nouvelle collection', trigger: 'new_collection', enabled: true,
+      networks: ['facebook','instagram','pinterest'],
+      template: '🎉 Nouvelle collection disponible chez {{boutique.name}} !\n\n📦 {{collection.name}}\n\nDécouvrez tous les articles de cette collection sur notre boutique en ligne 👉 {{boutique.url}}\n\n{{hashtags}}',
+      hashtags: ['nouvelle collection','mode','élégance','fashion','style'],
+      includeImage: true,
+    },
+    {
+      id: 'dp-new-promo', name: 'Promotion', trigger: 'new_promo', enabled: true,
+      networks: ['facebook','instagram'],
+      template: '🏷️ PROMOTION EXCLUSIVE !\n\n{{promo.discount}} de réduction avec le code : {{promo.code}}\n\nProfitez-en vite sur {{boutique.url}} 🛍️\n\n{{hashtags}}',
+      hashtags: ['promo','soldes','réduction','mode','offre'],
+      includeImage: false,
+    },
+  ];
+const getPatterns  = () => { try { return JSON.parse(localStorage.getItem(PATTERNS_KEY)) || []; } catch { return []; } };
+const getQueue     = () => { try { return JSON.parse(localStorage.getItem(QUEUE_KEY))    || []; } catch { return []; } };
+const saveQueue    = (q) => localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+const _getCfg = (key) => localStorage.getItem(key) || '';
+const _netEnabled  = (net) => _getCfg(`elg_${net}_enabled`) === '1';
+const _allPatterns = () => {
+    const stored = getPatterns();
+    return DEFAULT_PATTERNS.map(def => {
+      const found = stored.find(p => p.id === def.id);
+      return found ? { ...def, ...found } : { ...def };
+    }).concat(stored.filter(p => !DEFAULT_PATTERNS.find(d => d.id === p.id)));
+  };
+const resolveTemplate = (tpl, ctx) => {
+    const tags = ctx.hashtags || [];
+    const vars = {
+      '{{product.name}}':     ctx.product?.name || '',
+      '{{product.price}}':    ctx.product ? `${(ctx.product.salePrice||ctx.product.price||0).toFixed(2)} $` : '',
+      '{{product.category}}': ctx.product?.category || '',
+      '{{collection.name}}':  ctx.collection?.name || '',
+      '{{promo.code}}':       ctx.promo?.code || '',
+      '{{promo.discount}}':   ctx.promo?.discount ? `${ctx.promo.discount}%` : ctx.promo?.value ? `${ctx.promo.value}$` : '',
+      '{{boutique.name}}':    localStorage.getItem('elg_brand_name') || 'SANDRIZA',
+      '{{boutique.url}}':     (typeof window !== 'undefined' ? window.location.origin : '') || 'https://boutique-elegance.com',
+      '{{hashtags}}':         tags.map(h => h.startsWith('#') ? h : `#${h}`).join(' '),
+    };
+    return Object.entries(vars).reduce((s,[k,v]) => s.replaceAll(k, v), tpl);
+  };
+const triggerPattern = (triggerType, ctx) => {
+    const patterns = _allPatterns().filter(p => p.enabled && p.trigger === triggerType);
+    if (!patterns.length) return;
+    const queue = getQueue();
+    patterns.forEach(pat => {
+      const content = resolveTemplate(pat.template, { ...ctx, hashtags: pat.hashtags || [] });
+      queue.push({
+        id:          'sq-' + Date.now().toString(36) + Math.random().toString(36).slice(2,5),
+        patternId:   pat.id, patternName: pat.name,
+        networks:    (pat.networks||[]).filter(_netEnabled),
+        content,
+        imageUrl:    pat.includeImage ? (ctx.imageUrl || null) : null,
+        status:      'pending',
+        scheduledAt: null, publishedAt: null,
+        error:       null,
+        createdAt:   new Date().toISOString(),
+      });
+    });
+    saveQueue(queue);
+    const n = patterns.length;
+    if (typeof Toast !== 'undefined')
+      Toast.show(`📱 ${n} publication${n>1?'s':''} ajoutée${n>1?'s':''} à la file d'attente sociale.`, 'info', 5000);
+  };
+const _sociauxMois = (pre) => getQueue().filter((e) => {
+    const d = String(e.scheduledAt || (e.status !== 'pending' && e.status !== 'held' ? e.publishedAt : '') || '');
+    return d && _isoLocal(d).indexOf(pre) === 0;
+  }).map((e) => ({ id: e.id, quand: e.scheduledAt || e.publishedAt, statut: e.status, titre: e.patternName || '',
+    reseaux: e.networks || [], retenue: e.status === 'held', texte: String(e.content || '').slice(0, 120) }));
+const _isoLocal = (iso) => {
+    const d = new Date(iso); if (isNaN(d)) return '';
+    const z = (x) => String(x).padStart(2, '0');
+    return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes());
+  };
+return { _sociauxMois, triggerPattern, _isoLocal };
+})();
 const GrandLivre = (() => {
 const _taxeNonRecup = (e) => {
     try { const c = (typeof Expenses !== 'undefined' && Expenses.CAT_MAP) ? Expenses.CAT_MAP[e.category] : null; return !!(c && c.taxes === false); }
@@ -4109,5 +4338,5 @@ const tresorerieReglages = async (s) => {
   };
 return { calendrierMois, objectifsDonnees, objectifsEtat, objectifsEcrire, objectifsSupprimer, fermetureDonnees, fermetureFermer, tresorerieDonnees, previsionDonnees, demarqueDonnees, demarqueAppliquer, fiabiliteRapport, fiabiliteLancer, tresorerieReglages, encanVendre, encanGagne, encanAnnuler, encanEtat, encanSeance, encanRapportsDonnees, liquidationDonnees, liquidationChoix, liquidationCats, liquidationRetirer, liquidationLot, liquidationParCat, etatLire, impotDonnees, impotProfil, impotProfilEcrire, impotMemo, comptableDonnees, comptableCreer, comptableRevoquer, comptableContact, comptableRetirer, analyseReappro, analyseRentabilite, margesAnalyser, margesAppliquer };
 })();
-return { GrandLivre, Backups, AnalyseProduits, Currency, Cart, Promo, BonsCommande, Vehicules, Tresorerie, Tax, Rappels, Prevision, Payments, Objectifs, Fermeture, Expenses, EncanRapports, Demarque, Compta, Billing, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["backups","billing","billing:edit","compta","compta:edit","customers","expenses:edit","expenses:view","impot","impot:edit","inventory","inventory:edit","liquidation","liquidation:add","liquidation:edit","orders","orders:edit","orders:view","photos","products","products:edit","promotions:edit","shipping","sociaux"] };
+return { Newsletter, Social, GrandLivre, Backups, AnalyseProduits, Currency, Cart, Promo, BonsCommande, Vehicules, Tresorerie, Tax, Rappels, Prevision, Payments, Objectifs, Fermeture, Expenses, EncanRapports, Demarque, Compta, Billing, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["backups","billing","billing:edit","compta","compta:edit","customers","expenses:edit","expenses:view","impot","impot:edit","inventory","inventory:edit","liquidation","liquidation:add","liquidation:edit","newsletter","orders","orders:edit","orders:view","photos","products","products:edit","promotions:edit","shipping","sociaux"] };
 };

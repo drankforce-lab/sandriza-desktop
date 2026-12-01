@@ -336,12 +336,64 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     };
     /* admin.js, après l'enregistrement : le nom et la description traduits par le service de traduction (domaine des
        langues, encore dans la page), puis une écriture PARTIELLE (nameEN / descriptionEN, sans `expect`). En arrière-plan. */
+    /* LES FONCTIONS DU SITE que la page exécutait pour le moteur (effets-coeur.js, copiées par fermeture : photos liées,
+       courriels, facture par courriel, file de la caisse, taux de change, fidélité, publication, document du livre) :
+       sans page, exécutées ICI — même signature, même retour que la version page ci-dessus. */
+    let effetsCoeurs = {};
+    if (natif) {
+      const E = require('./site-env');
+      const inst = () => E.instance(ctx, 'effets', [], (env) => require('./effets-coeur')(env), { renderSection: () => {} });
+      const A = async () => E.preparer(ctx, inst());
+      const tenter = async (f, defaut) => { try { return await f(await A()); } catch (e) { return defaut; } };
+      const tache = (f) => { tenter(f, null); };   // les « lancer et oublier » de la page
+      /* LES ROUTINES DU SITE (admin-routines.js : fonctions d'admin.js NON exportées, copiées telles quelles) : sans page,
+         dans un bac à sable qui leur donne les MÊMES noms que la page — DB, Newsletter, TursoDB (du cœur des effets), Staff,
+         Toast, localStorage (le magasin), window (un état propre à l'application), fetch (une adresse du site : son
+         serveur ; une adresse externe : le réseau, comme la page). */
+      const routine = async (nom, args) => {
+        const a = await A(); const st = inst(); const env = st.env;
+        const fen = etat.__fenetreRoutines || (etat.__fenetreRoutines = {});
+        const fetchR = async (url, init) => {
+          const u = String(url);
+          if (/^https?:\/\//i.test(u)) return global.fetch(u, init);
+          const r = await ctx.brut(u, Object.assign({}, init || {}));
+          return { ok: r.ok, status: r.status, text: async () => r.texte, json: async () => JSON.parse(r.texte) };
+        };
+        const bac = require('vm').createContext({ DB: a.DB, Newsletter: a.Newsletter, TursoDB: a.TursoDB, Staff: env.Staff, Toast: env.Toast,
+          localStorage: env.localStorage, window: fen, fetch: fetchR, setTimeout, clearTimeout, AbortController, console: env.console,
+          Date: env.Date, Math: env.Math, Intl, URL, URLSearchParams, encodeURIComponent, decodeURIComponent });
+        const f = require('vm').runInContext('(' + require('./admin-routines')[nom] + ')', bac);
+        return f(...args);
+      };
+      effetsCoeurs = {
+        attacherOrigines: (id, liste) => tenter((a) => a.Photos._attacherOriginesCoeur(id, liste), null),
+        photosLiees: async (p) => (await tenter((a) => a.Photos.lieesAuProduit(p), [])) || [],
+        retirerPhotoApresProduit: async (phId) => !!(await tenter((a) => a.Photos._retirerApresProduitCoeur(phId), false)),
+        grosPlanRanger: (d) => tenter((a) => a.Photos._photoGrosPlanRangerCoeur(d), null),
+        produitsComplets: async () => { await tenter((a) => a.TursoDB.productsEnsureFull(), null); },
+        lockList: async (scopes) => { try { return (await (await A()).TursoDB.lockList(scopes)) || []; } catch (e) { return { erreur: String((e && e.message) || e) }; } },
+        courrielExpedition: (id) => { tache((a) => a.Admin._sendShippingEmail(id)); },
+        courrielRetour: async (id, statut, note, credit) => (await tenter((a) => a.Admin._retourCourriel(id, statut, note, credit), null)) || { envoye: false, erreur: 'indisponible' },
+        courrielRetourExpire: (id) => { tache((a) => a.Admin._retourCourriel(id, 'expired_rejected')); },
+        factureCourriel: async (id) => { const a = await A(); await a.Billing.emailInvoice(id); },
+        tauxChange: () => tenter((a) => a.Currency.getRate(), null),
+        evenementCommande: (id, statut) => { tache((a) => a.Loyalty.onOrderEvent(id, statut)); },
+        social: (type, c) => { tache((a) => a.Social.triggerPattern(type, c === undefined ? null : c)); },
+        livreDocument: (type, annee) => tenter((a) => a.Admin._livreDocumentCoeur(String(type || ''), annee === undefined ? null : annee), null),
+        bcVoeu: (v) => tenter(() => routine('BC_VOEU', [v === undefined ? null : v]), null),
+        ipPoste: async () => { if (etat.__ipPoste) return etat.__ipPoste; const r = await tenter(() => routine('IP_POSTE', []), null); if (r && r.ip && r.ip !== '—') etat.__ipPoste = r; return r; },
+        courrielBillet: async (tk) => !!(await tenter(() => routine('COURRIEL_BILLET', [tk === undefined ? null : tk]), false)),
+        courrielCredit: (credit, to, nom, ref) => { tache(() => routine('COURRIEL_CREDIT', [credit, to, nom, ref].map((v) => (v === undefined ? null : v)))); },
+        avisMdpClient: (u) => tenter(() => routine('AVIS_MDP_CLIENT', [u === undefined ? null : u]), null),
+        courrielsRetourStock: async (notifs, id) => (await tenter((a) => a.Admin._sendBackInStockEmails(notifs, id, { stay: true }), null)) || { sent: 0, failed: (notifs && notifs.length) || 0 },
+      };
+    }
     // le profil et le journal du personnel (staff.js setPref / addLog) : sans page, par l'identité native
     const effetsIdentite = natif ? {
       prefEcrire: (key, val) => { try { return id().setPref(key, val); } catch (e) { return false; } },
       journalPersonnel: (type, action, extra) => { try { return id().addLog(type, action, extra || {}); } catch (e) { return null; } },
     } : {};
-    ctx.effets = Object.assign({}, effetsPage, effetsIdentite, (natif && natif.effets) || {}, {
+    ctx.effets = Object.assign({}, effetsPage, effetsIdentite, effetsCoeurs, (natif && natif.effets) || {}, {
       traduire: (id, nom, desc) => { (async () => {
         try {
           const PE = require('./produits-ecriture');

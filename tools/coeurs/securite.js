@@ -14,6 +14,8 @@ module.exports = {
     'ecrireConfig', 'staffRemove', 'staffMfa', 'coffreDeposer', 'presence', 'gardien'],
   globaux: ['_logEchec'],
   modules: [
+    // (2026-12-01) l'envoi des courriels : sans lui, ces branches ne s'exécutaient JAMAIS au moteur (garde typeof muette)
+    { fichier: 'newsletter.js', global: 'Newsletter', coeurs: ['_wrap', 'apiSend', 'bilingualHtml', 'fromTransactionnel'] },
     { fichier: 'staff.js', global: 'Staff', coeurs: ['secDonnees', 'secPwPolicyEcrireCoeur', 'secInactiviteEcrireCoeur', 'secGeoEcrireCoeur',
       'secVerifInactiviteStaffCoeur', 'secVerifInactiviteClientCoeur', 'secFormDonnees', 'secCompteEcrireCoeur',
       'secSupprimerCoeur', 'secCompteActifCoeur', 'secInvitationCoeur', 'secMfaEtatCoeur', 'secMfaInitCoeur', 'secMfaExemptCoeur', 'secMfaDisableCoeur',

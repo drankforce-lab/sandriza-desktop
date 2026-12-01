@@ -19,6 +19,8 @@ module.exports = {
   staffNatif: ['_loadGatedAdminModules'],
   globaux: ['_logEchec'],
   modules: [
+    // (2026-12-01) l'envoi des courriels : sans lui, ces branches ne s'exécutaient JAMAIS au moteur (garde typeof muette)
+    { fichier: 'newsletter.js', global: 'Newsletter', coeurs: ['_wrap', 'apiSend', 'bilingualHtml', 'fromTransactionnel'] },
     { fichier: 'data.js', global: 'RateLimit', coeurs: ['checkLock', 'clearFailures', 'getFailureCount', 'getStatus', 'registerFailure'], ouverture: 'const RateLimit = (() => {' },
     { fichier: 'pont.js', global: 'Pont', ouverture: '(() => {', coeurs: C.filter((n) => n.indexOf('connexion') === 0).concat(['sessionActivite', 'sessionRester', 'sessionFermer']), exclure: ['_session', '_droit', '_non', '_ouvrirFenetre'] },
   ],

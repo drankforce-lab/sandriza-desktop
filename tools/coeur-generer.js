@@ -146,7 +146,10 @@ function generer(nom, site) {
   // garde vers la page — Lang, PrintAgent… — est souvent voulue) ; `gardesVoulues` les reconnaît une à une.
   const connus = new Set(desc.env.concat(desc.modules.map((m) => m.global), desc.gardesVoulues || [],
     ['TursoDB', 'DB', 'window', 'document', 'navigator', 'module', 'require', 'crypto', 'Intl', 'globalThis', 'process', 'Buffer', 'Blob', 'File',
-      'URL', 'AbortController', 'structuredClone', 'BgSync', 'Lang', 'PrintAgent', 'Toast', 'Staff', 'Auth', 'App', 'Social', 'Newsletter', 'sessionStorage']));
+      'URL', 'AbortController', 'structuredClone', 'BgSync', 'Lang', 'PrintAgent', 'Toast', 'Staff', 'Auth', 'App', 'sessionStorage']));
+  // ⚠ (2026-12-01) Newsletter et Social NE SONT PLUS « connus » : une garde vers eux est un vrai module du site (l'envoi des
+  // courriels, la publication) — le moteur le fournit (modules) ou le déclare voulu (gardesVoulues). Ils masquaient la
+  // facture par courriel (« module d'envoi absent ») sans que rien ne le dise.
   const gardes = [...new Set((codeSeul.match(/typeof\s+([A-Z][\w$]*)\s*[!=]==/g) || []).map((x) => x.replace(/typeof\s+/, '').replace(/\s*[!=]==$/, '')))]
     .filter((g) => !connus.has(g) && !new RegExp('(?:const|let|var|function)\\s+' + g + '(?![\\w$])').test(codeSeul));
   if (gardes.length) console.log('⚠ ' + nom + ' : garde(s) typeof vers un module non fourni — ' + gardes.join(', '));

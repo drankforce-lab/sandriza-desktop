@@ -1,5 +1,5 @@
 'use strict';
-/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/catalogue.js) depuis cart.js, admin.js, catalogio.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
+/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/catalogue.js) depuis newsletter.js, cart.js, admin.js, catalogio.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
@@ -462,6 +462,13 @@ return Object.assign({}, env.db, { getWarehouses, variantSku, createProduct, upd
 const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
 };
+const Newsletter = (() => {
+const KEYS = { cfg:'elg_nl_cfg', subs:'elg_nl_subs', camps:'elg_nl_camps', chains:'elg_nl_chains', logs:'elg_nl_logs', enroll:'elg_nl_enroll', segments:'elg_nl_segments' };
+const _defBrand = () => localStorage.getItem('elg_brand_name') || 'SANDRIZA';
+const _defAddr  = () => { try { return JSON.parse(localStorage.getItem('elg_footer_cfg')||'{}').address || ''; } catch { return ''; } };
+const getCfg  = () => { try { return JSON.parse(localStorage.getItem(KEYS.cfg))||{ apiKey:'',fromEmail:'',fromName:_defBrand(),replyTo:'',testMode:false,testEmail:'',testTel:'',companyName:_defBrand(),companyAddress:_defAddr(),fromEmailTransactional:'',fromNameTransactional:'',websiteUrl:'' }; } catch { return {}; } };
+return { getCfg };
+})();
 const Cart = (() => {
 const NOTIFS_KEY = 'elg_stock_notifs';
 const getStockNotifs = () => { try { return JSON.parse(localStorage.getItem(NOTIFS_KEY)) || []; } catch { return []; } };
@@ -1703,5 +1710,5 @@ const catalogioAvis      = (id) => _cio('_avisCoeur', [String(id || '')], 'produ
 const catalogioReinit    = () => _cio('_reinitCoeur', [], 'products');
 return { boiteSaison, boiteProposer, boiteComposer, boiteValider, boiteDevalider, boitePrelever, boiteReglages, boiteReglagesEcrire, boiteProduits, catalogioEtat, catalogioExporter, catalogioModele, catalogioAnalyser, catalogioLignes, catalogioAppliquer, catalogioRapport, catalogioAvis, catalogioReinit };
 })();
-return { Cart, Admin, CatalogIO, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["liquidation","photos","products","products:add","products:edit"] };
+return { Newsletter, Cart, Admin, CatalogIO, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["liquidation","photos","products","products:add","products:edit"] };
 };

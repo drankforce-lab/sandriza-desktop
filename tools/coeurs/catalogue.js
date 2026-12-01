@@ -6,6 +6,8 @@ module.exports = {
   db: ['getWarehouses', 'variantSku', 'createProduct', 'updateProduct', 'updateProductLocal', 'getInvMeta', 'getSizeGuides'],
   globaux: ['_logEchec'],
   modules: [
+    // (2026-12-01) l'envoi des courriels : sans lui, ces branches ne s'exécutaient JAMAIS au moteur (garde typeof muette)
+    { fichier: 'newsletter.js', global: 'Newsletter', coeurs: ['getCfg'] },
     { fichier: 'cart.js', global: 'Cart', coeurs: ['getStockNotifs'] },
     { fichier: 'admin.js', global: 'Admin', coeurs: ['_prodHistRecord', 'renderSection', '_sendBackInStockEmails'], exclure: ['renderSection', '_sendBackInStockEmails'] },
     { fichier: 'catalogio.js', global: 'CatalogIO', coeurs: ['_analyserCoeur', '_appliquerCoeur', '_avisCoeur', '_etatCoeur', '_exporterCoeur', '_lignesCoeur', '_modeleCoeur', '_rapportCoeur', '_reinitCoeur'], exclure: ['_progres'] },

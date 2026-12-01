@@ -1,5 +1,5 @@
 'use strict';
-/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/divers.js) depuis secondevie.js, promo.js, expenses.js, cart.js, assistante.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
+/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/divers.js) depuis newsletter.js, secondevie.js, promo.js, expenses.js, cart.js, assistante.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
@@ -526,6 +526,8 @@ const keys = { users:'elg_users', products:'elg_products', orders:'elg_orders', 
     ordersCorbeille:'elg_orders_corbeille' };
 const get    = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
 const set    = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const getUsers    = () => get(keys.users);
+const getUserById = (id)    => getUsers().find(u => u.id === id);
 const _verdicts = {};
 const _ecrireFiche = (table, id, data, ligne, label, defaire, attendu) => {
     let perso = false;
@@ -969,11 +971,343 @@ const lowStockVariants = (product) => {
   };
 let _hotCache = null;
 const resetHotCache = () => { _hotCache = null; };
-return Object.assign({}, env.db, { lowStockVariants, getSupplierById, sweepOrdersArchive, sweepReturnArchive, getArchivedOrders, getReturnArchive, getArchivedInvoices, getArchivedRefunds, getOrderById, reactivateOrder, updateOrder, getGaConfig, getPhoneConfig, getReturnRefDate, getReturnPolicyConfig, getInvoices, updateProductsLot, updateProduct, getCollections, variantSku, resetHotCache, getShippingConfig, getSecondeVieCfg });
+return Object.assign({}, env.db, { lowStockVariants, getSupplierById, sweepOrdersArchive, sweepReturnArchive, getArchivedOrders, getReturnArchive, getArchivedInvoices, getArchivedRefunds, getOrderById, reactivateOrder, updateOrder, getGaConfig, getPhoneConfig, getReturnRefDate, getReturnPolicyConfig, getInvoices, updateProductsLot, updateProduct, getCollections, variantSku, resetHotCache, getShippingConfig, getSecondeVieCfg, getUserById });
 })();
 const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
 };
+const Newsletter = (() => {
+const KEYS = { cfg:'elg_nl_cfg', subs:'elg_nl_subs', camps:'elg_nl_camps', chains:'elg_nl_chains', logs:'elg_nl_logs', enroll:'elg_nl_enroll', segments:'elg_nl_segments' };
+const RESEND = '/resend-proxy.php?path=';
+const _defBrand = () => localStorage.getItem('elg_brand_name') || 'SANDRIZA';
+const _defAddr  = () => { try { return JSON.parse(localStorage.getItem('elg_footer_cfg')||'{}').address || ''; } catch { return ''; } };
+const getCfg  = () => { try { return JSON.parse(localStorage.getItem(KEYS.cfg))||{ apiKey:'',fromEmail:'',fromName:_defBrand(),replyTo:'',testMode:false,testEmail:'',testTel:'',companyName:_defBrand(),companyAddress:_defAddr(),fromEmailTransactional:'',fromNameTransactional:'',websiteUrl:'' }; } catch { return {}; } };
+const _EMAIL_CTRL_KEY = 'elg_email_controls';
+const getEmailControls = () => { try { return JSON.parse(localStorage.getItem(_EMAIL_CTRL_KEY)||'{}'); } catch { return {}; } };
+const canSend = category => getEmailControls()[category] !== false;
+const _fromStr = () => { const c=getCfg(); return `${c.fromName||_defBrand()} <${c.fromEmail}>`; };
+const fromTransactionnel = () => { const c=getCfg(); const e=c.fromEmailTransactional||c.fromEmail; return e ? `${c.fromNameTransactional||c.fromName||_defBrand()} <${e}>` : undefined; };
+const _EMO = '[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{2604}\\u{2607}-\\u{27BF}\\u{2B00}-\\u{2BFF}\\u{2190}-\\u{21FF}\\u{2300}-\\u{23FF}\\uFE0F\\u200D\\u20E3]';
+const sansEmoji = (t) => String(t == null ? '' : t)
+    .replace(new RegExp('(>|^)(?:' + _EMO + '|\\s)*' + _EMO + '\\s*', 'gmu'), '$1')
+    .replace(new RegExp(_EMO, 'gu'), '')
+    .replace(/ {2,}/g, ' ');
+const apiSend = async (to, subject, html, fromOverride, attachments) => {
+    subject = sansEmoji(subject).trim();
+    const c = getCfg();
+    if (!c.apiKey) throw new Error('Clé API Resend non configurée.');
+    const body = { from: fromOverride || _fromStr(), to:Array.isArray(to)?to:[to], subject, html };
+    if (c.replyTo) body.reply_to = c.replyTo;
+    if (attachments && attachments.length) body.attachments = attachments;
+    const r = await fetch(`${RESEND}/emails`,{ method:'POST', headers:{ 'Authorization':`Bearer ${c.apiKey}`, 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.message||d.name||`HTTP ${r.status}`);
+    return d;
+  };
+const siteUrl = () => {
+    let w = ''; try { w = String((getCfg() || {}).websiteUrl || '').trim(); } catch (e) {}
+    if (/^https:\/\/[^\s]+$/i.test(w)) return w.replace(/[?#].*$/, '').replace(/\/?$/, '/');
+    const h = (typeof location !== 'undefined' && location.hostname) || '';
+    if (/^https?:$/.test(location.protocol) && h && !/^adm(test)?\./i.test(h)) return location.origin + '/';
+    return 'https://www.sandriza.com/';
+  };
+const _getEmailTplCfg = () => { try { return JSON.parse(localStorage.getItem('elg_email_tpl')||'{}'); } catch { return {}; } };
+const _getEmailTemplate = (key) => {
+    const cfg = _getEmailTplCfg();
+    const id = (cfg.assignments||{})[key] || 'default';
+    return ((cfg.templates||[]).find(t=>t.id===id)) || {};
+  };
+const _ENV_DEF = { headerBgFrom: '#1C2541', headerBgTo: '#2A365C', footerBg: '#1C2541', footerTextColor: '#D9C7A3' };
+const _ENV_ANCIEN = { headerBgFrom: '#1a1a2e', headerBgTo: '#2d1b69', footerBg: '#1a1a2e', footerTextColor: '#c4a882' };
+const _envCouleurs = (tpl) => {
+    const o = {};
+    Object.keys(_ENV_DEF).forEach((k) => {
+      let v = String((tpl && tpl[k]) || '').trim();
+      if (!v || v.toLowerCase() === _ENV_ANCIEN[k] || !/^#[0-9a-f]{3,8}$/i.test(v)) v = _ENV_DEF[k];
+      o[k] = v;
+    });
+    return o;
+  };
+const _envE = (x) => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+const _envApercu = (corps) => {
+    const brut = String(corps || '').replace(/<(style|script)[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<(br|\/p|\/h[1-6]|\/div|\/tr|\/li)[^>]*>/gi, ' · ');
+    const d = document.createElement('template');
+    d.innerHTML = brut;
+    const t = (d.content.textContent || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}️]/gu, '').replace(/\s+/g, ' ').replace(/(\s*·\s*)+/g, ' · ').replace(/^[\s·]+|[\s·]+$/g, '');
+    return t.length > 120 ? t.slice(0, 117).trimEnd() + '…' : t;
+  };
+const _enveloppe = (o) => {
+    const marque = o.marque || 'SANDRIZA', tpl = o.tpl || {}, c = _envCouleurs(tpl);
+    const hFrom = c.headerBgFrom, hTo = c.headerBgTo, fBg = c.footerBg, fCol = c.footerTextColor;
+    const sous = o.sousTitre || '', adr = String(o.adresse || '').trim();
+    const site = String(o.site || siteUrl()).replace(/\/?$/, '/');
+    const soc = o.societe || marque, lang = o.lang === 'en' ? 'en' : 'fr';
+    if (!o.garderEmojis) o = Object.assign({}, o, { corps: sansEmoji(o.corps) });
+    const apercu = String(o.apercu || '').trim() || _envApercu(o.corps);
+    const gif = tpl.gifBanner === true, anim = tpl.animated === true && !gif;
+    const animCss = anim ? '<style>@keyframes elgShine{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}'
+      + `.elg-hd{background-image:linear-gradient(120deg,${hFrom} 0%,${hTo} 45%,${hFrom} 90%)!important;background-size:220% 220%!important;animation:elgShine 7s ease-in-out infinite}`
+      + `.elg-ft{background-image:linear-gradient(120deg,${fBg} 0%,${hTo} 50%,${fBg} 100%)!important;background-size:220% 220%!important;animation:elgShine 12s ease-in-out infinite}`
+      + '@media (prefers-reduced-motion:reduce){.elg-hd,.elg-ft{animation:none}}</style>' : '';
+    const hx = (x) => String(x).replace('#', '');
+    const gifUrl = `https://www.sandriza.com/email-gif.php?h1=${hx(hFrom)}&h2=${hx(hTo)}&tc=${hx(fCol)}&brand=${encodeURIComponent(marque)}&sub=${encodeURIComponent(sous)}&w=600&h=150&v=3`;
+    // le JEU de logos (2026-10-18) : le même choix que sz_marque_jeu (lib-courriel.php)
+    const jeu = o.jeu ? (o.jeu === 'nouveau' ? 'nouveau' : 'ancien') : (localStorage.getItem('elg_marque_jeu') === 'nouveau' ? 'nouveau' : 'ancien');
+    // Le gabarit « Logo Sz » (2026-11-24) : le même que sz_enveloppe (lib-courriel.php) — bandeau noir du logo, filet caramel.
+    // « Défaut » (et l'absence de gabarit) porte TOUJOURS le logo Sz (2026-11-24, sa demande) — comme sz_enveloppe.
+    const logoSz = tpl.logoSz === true || !tpl.id || tpl.id === 'default';
+    const entete = logoSz
+      ? `<tr><td bgcolor="#111111" align="center" style="background-color:#111111;padding:0;line-height:0;font-size:0"><a href="${_envE(site)}" target="_blank" style="text-decoration:none"><img src="https://www.sandriza.com/assets/marque/nouveau/courriel-entete-noir-anime-${lang}.gif" width="820" height="205" alt="${_envE(marque)}" style="display:block;width:100%;max-width:820px;height:auto;border:0"></a></td></tr>`
+        + '<tr><td bgcolor="#C49A6C" style="background-color:#C49A6C;height:3px;line-height:3px;font-size:0;mso-line-height-rule:exactly">&nbsp;</td></tr>'
+      : jeu === 'nouveau'
+      // (2026-11-22) Le même en-tête que le serveur (lib-courriel.php) : le logo animé sur l'ivoire.
+      ? `<tr><td bgcolor="#FAF6EF" align="center" style="background-color:#FAF6EF;padding:0;line-height:0;font-size:0"><a href="${_envE(site)}" target="_blank" style="text-decoration:none"><img src="https://www.sandriza.com/assets/marque/nouveau/courriel-entete-anime-${lang}.gif" width="820" height="205" alt="${_envE(marque)}" style="display:block;width:100%;max-width:820px;height:auto;border:0"></a></td></tr>`
+      : gif
+      ? `<tr><td bgcolor="${hFrom}" style="background-color:${hFrom};padding:0;line-height:0;font-size:0"><a href="${_envE(site)}" target="_blank" style="text-decoration:none"><img src="${_envE(gifUrl)}" width="720" height="180" alt="${_envE(marque)}" style="display:block;margin:0 auto;width:100%;max-width:720px;height:auto;border:0"></a></td></tr>`
+      : `<tr><td${anim ? ' class="elg-hd"' : ''} bgcolor="${hFrom}" align="center" style="background-color:${hFrom};background-image:linear-gradient(135deg,${hFrom} 0%,${hTo} 100%);padding:32px 40px;text-align:center">`
+        + `<a href="${_envE(site)}" target="_blank" style="text-decoration:none;color:#FFFFFF"><span style="font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:700;letter-spacing:6px;color:#FFFFFF">${_envE(marque.toUpperCase())}</span></a>`
+        + (sous ? `<div style="font-family:Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${fCol};margin-top:6px">${_envE(sous)}</div>` : '')
+        + '</td></tr>';
+    // Le pied CLAIR (2026-10-06, « trop sombre ») : le même que sz_enveloppe (lib-courriel.php),
+    // indépendant de la couleur du gabarit.
+    const lienP = 'color:#1C2541;text-decoration:none;font-weight:bold';
+    const liens = [`<a href="${_envE(site)}" style="${lienP}">${lang === 'en' ? 'Visit the shop' : 'Visiter la boutique'}</a>`,
+      `<a href="${_envE(site + '#account')}" style="${lienP}">${lang === 'en' ? 'My account' : 'Mon compte'}</a>`];
+    if (o.prefs) liens.push(`<a href="${_envE(o.prefs)}" style="color:#6B7080;text-decoration:underline">${lang === 'en' ? 'Email preferences' : 'Mes préférences'}</a>`);
+    if (o.desabo) liens.push(`<a href="${_envE(o.desabo)}" style="color:#6B7080;text-decoration:underline">${lang === 'en' ? 'Unsubscribe' : 'Se désabonner'}</a>`);
+    const piedTete = logoSz
+      ? '<img src="https://www.sandriza.com/assets/marque/nouveau/monogramme-sz.png" width="40" height="48" alt="Sz" style="display:block;margin:0 auto 10px;width:40px;height:48px;border:0">'
+        + `<div style="font-family:Georgia,'Times New Roman',serif;font-size:14px;letter-spacing:6px;color:#111111;margin:0 0 8px">${_envE(String(marque).toUpperCase())}</div>`
+        + '<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 10px"><tr><td width="40" bgcolor="#C49A6C" style="width:40px;height:1px;line-height:1px;font-size:0;background-color:#C49A6C">&nbsp;</td></tr></table>'
+      : `<div style="font-family:Georgia,'Times New Roman',serif;font-size:15px;letter-spacing:5px;color:${jeu === 'nouveau' ? '#111111' : '#1C2541'};margin:0 0 6px">${_envE(String(marque).toUpperCase())}</div>`;
+    const piedFond = logoSz ? '#FAF6EF' : '#FAF7F2';
+    const pied = `<tr><td bgcolor="${piedFond}" align="center" style="background-color:${piedFond};border-top:1px solid #EFE7DA;padding:${logoSz ? '28px' : '26px'} 40px 24px;text-align:center;font-family:Arial,Helvetica,sans-serif">`
+      + piedTete
+      + (sous ? `<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#896237;margin:0 0 12px">${_envE(sous)}</div>` : '')
+      + `<p style="margin:0 0 14px;font-size:12px;line-height:1.6">${liens.join(' <span style="color:#6B7080">&nbsp;·&nbsp;</span> ')}</p>`
+      + (adr ? `<p style="margin:0 0 4px;font-size:11px;line-height:1.5;color:#6B7080">${_envE(adr)}</p>` : '')
+      + `<p style="margin:0;font-size:11px;line-height:1.5;color:#6B7080">© ${new Date().getFullYear()} ${_envE(soc)}</p></td></tr>`;
+    return `<!DOCTYPE html><html lang="${lang}" xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>`
+      + '<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting">'
+      + `<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${_envE(marque)}</title>`
+      + '<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->'
+      + '<style>body{margin:0;padding:0;background:#FDFCFA;-webkit-text-size-adjust:100%}a{color:#8E2C3C}img{border:0;outline:none}table{border-collapse:collapse}'
+      + '@media (max-width:840px){.sz-pad{padding:26px 16px 22px!important}}</style>' + animCss + '</head>'
+      + '<body style="margin:0;padding:0;background:#FDFCFA">'
+      + `<div style="display:none;max-height:0;max-width:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#FDFCFA;opacity:0">${_envE(apercu)}${'&#847;&zwnj;&nbsp;'.repeat(40)}</div>`
+      + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FDFCFA" style="background-color:#FDFCFA"><tr><td align="center" style="padding:24px 10px">'
+      + '<!--[if mso]><table role="presentation" width="820" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td><![endif]-->'
+      + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="max-width:820px;width:100%;background-color:#FFFFFF;border:1px solid #E8E0D4;border-radius:10px;border-collapse:separate;overflow:hidden">'
+      + entete
+      + `<tr><td class="sz-pad" style="padding:36px 28px 30px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#33384A">${o.corps || ''}</td></tr>`
+      + pied
+      + '</table>'
+      + '<!--[if mso]></td></tr></table><![endif]-->'
+      + '</td></tr></table></body></html>';
+  };
+const _wrap = (bodyHtml, sub, tplKey, opts) => {
+    const c = getCfg(); const tpl = _getEmailTemplate(tplKey);
+    const fc = (() => { try { return JSON.parse(localStorage.getItem('elg_footer_cfg') || '{}'); } catch { return {}; } })();
+    const brand = localStorage.getItem('elg_brand_name') || 'SANDRIZA';
+    const sous = tpl.headerSubtitle !== undefined ? tpl.headerSubtitle : (fc.tagline || '');
+    const o = opts || {};
+    return _enveloppe({ corps: bodyHtml, marque: brand, tpl, sousTitre: sous, adresse: fc.address || '', site: siteUrl(),
+      societe: c.companyName || brand, lang: o.lang, apercu: o.apercu, prefs: o.prefs,
+      garderEmojis: o.garderEmojis || tplKey === 'newsletter',
+      desabo: o.desabo || (sub && sub.token ? `${siteUrl()}#unsubscribe?token=${encodeURIComponent(sub.token)}` : null) });
+  };
+const _biDivider   = `<div style="border-top:2px solid #e0d8d0;margin:36px 0 24px;padding-top:20px;text-align:center"><p style="font-size:11px;color:#686868;letter-spacing:1.5px;text-transform:uppercase;margin:0">EN &nbsp;<strong>English version below</strong>&nbsp; · &nbsp;Version anglaise ci-dessous</p></div>`;
+const _biDividerFR = `<div style="border-top:2px solid #e0d8d0;margin:36px 0 24px;padding-top:20px;text-align:center"><p style="font-size:11px;color:#686868;letter-spacing:1.5px;text-transform:uppercase;margin:0">FR &nbsp;<strong>Version française ci-dessous</strong>&nbsp; · &nbsp;French version below</p></div>`;
+const bilingualHtml     = (fr, en)       => fr + _biDivider + en;
+const bilingualHtmlLang = (fr, en, lang) => lang === 'en' ? en + _biDividerFR + fr : fr + _biDivider + en;
+const bilingualSubject     = (fr, en)       => `${fr}  |  ${en}`;
+const bilingualSubjectLang = (fr, en, lang) => lang === 'en' ? `${en}  |  ${fr}` : `${fr}  |  ${en}`;
+const orderLangCtx = (order) => {
+    if (order && order.userId && typeof DB !== 'undefined' && DB.getUserById) {
+      const u = DB.getUserById(order.userId);
+      return { single: true, lang: (u && u.preferredLang) || 'fr' };
+    }
+    return { single: false, lang: (order && order.browserLang) || 'fr' };
+  };
+const emailBodyFor    = (fr, en, ctx) => (ctx && ctx.single) ? ((ctx.lang === 'en') ? en : fr) : bilingualHtmlLang(fr, en, (ctx && ctx.lang) || 'fr');
+const emailSubjectFor = (fr, en, ctx) => (ctx && ctx.single) ? ((ctx.lang === 'en') ? en : fr) : bilingualSubjectLang(fr, en, (ctx && ctx.lang) || 'fr');
+function _tc(o) {
+    return '<p style="margin:0 0 6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#9B2335;text-align:center">' + o.sur + '</p>'
+      + '<h1 style="font-family:Georgia,serif;font-size:28px;line-height:1.25;color:#1C2541;margin:0 0 12px;text-align:center">' + o.titre + '</h1>'
+      + '<p style="color:#4A4F5C;line-height:1.75;font-size:15px;margin:0 auto 24px;max-width:520px;text-align:center">' + o.intro + '</p>'
+      + (o.milieu || '')
+      + '<div style="text-align:center;margin:26px 0 18px"><a href="' + o.lien + '" style="background:' + (o.fond || '#1C2541') + ';color:#ffffff;padding:15px 38px;text-decoration:none;border-radius:999px;font-weight:600;font-size:15px;display:inline-block">' + o.bouton + '</a></div>'
+      + (o.note ? '<p style="color:#6B7080;line-height:1.65;font-size:12.5px;margin:0 auto;max-width:520px;text-align:center">' + o.note + '</p>' : '');
+  }
+function _tcCode(code, sous) {
+    return '<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 8px"><tr><td style="background-color:#1C2541;border-radius:12px;padding:16px 34px;font-family:Consolas,Menlo,monospace;font-size:24px;font-weight:700;letter-spacing:4px;color:#D9C7A3;text-align:center">' + code + '</td></tr></table>'
+      + (sous ? '<p style="color:#6B7080;font-size:12.5px;margin:0 0 8px;text-align:center">' + sous + '</p>' : '');
+  }
+const _tcPanier = (total) => '{{panier}}<div style="border-top:1px solid #EFEAE4;padding-top:14px;margin:0 0 4px;text-align:right;font-size:15px;color:#1C2541">' + total + ' <strong>{{panierTotal}}</strong></div>';
+const TPL = {
+    // Les trois modèles de départ (2026-10-06) — le corps est rendu depuis leurs blocs à l'appel.
+    editorial: { name:'Éditorial — photo et produits', subject:'Nos nouveautés sont arrivées', get body() { return _b2h(TPL_BLOCKS.editorial); } },
+    lookbook:  { name:'Lookbook — trois tenues', subject:'Trois façons de la porter', get body() { return _b2h(TPL_BLOCKS.lookbook); } },
+    eclair:    { name:'Offre éclair — rabais et pièces soldées', subject:'-25 % jusqu’à dimanche', get body() { return _b2h(TPL_BLOCKS.eclair); } },
+    welcome: { name:'Bienvenue', subject:bilingualSubject(`Bienvenue chez ${_defBrand()}, {{firstName}}`, `Welcome to ${_defBrand()}, {{firstName}}`),
+      body:bilingualHtml(_tc({ sur:'Bienvenue', titre:'Heureux de vous compter parmi nous', intro:`Vous découvrirez nos nouveautés et nos ventes privées en premier, une fois par semaine au plus. Pour commencer, voici ce qui vient d’arriver.`, bouton:'Découvrir les nouveautés', lien:'{{shopUrl}}', note:'Une question sur une taille ou une coupe ? Écrivez-nous : nous répondons personnellement.' }), _tc({ sur:'Welcome', titre:'We are glad to have you with us', intro:`You will discover our new arrivals and private sales first, once a week at most. To begin, here is what just arrived.`, bouton:'Discover the new arrivals', lien:'{{shopUrl}}', note:'A question about a size or a fit? Write to us: we answer personally.' })) },
+    promo: { name:'Promotion et soldes', subject:bilingualSubject(`{{discountPercent}} % de rabais : {{promoTitle}}`, `{{discountPercent}}% off: {{promoTitle}}`),
+      body:bilingualHtml(_tc({ sur:'Offre de la maison', titre:'{{promoTitle}}', intro:'{{promoDescription}}', milieu:_tcCode('{{promoCode}}', '{{discountPercent}} % de rabais · jusqu’au {{expiryDate}}'), bouton:'Profiter de l’offre', lien:'{{shopUrl}}', fond:'#9B2335', note:'Entrez le code dans le champ « Code promo » au paiement.' }), _tc({ sur:'A house offer', titre:'{{promoTitle}}', intro:'{{promoDescription}}', milieu:_tcCode('{{promoCode}}', '{{discountPercent}}% off · until {{expiryDate}}'), bouton:'Enjoy the offer', lien:'{{shopUrl}}', fond:'#9B2335', note:'Enter the code in the “Promo code” field at checkout.' })) },
+    /* (2026-11-26, revue des courriels) Réécrit : plus de prix inventés (« Robes dès 89,99 $ »), plus d'émoji dans le
+       sujet (il partait tel quel avec une campagne), la charte (bleu nuit, surtitre bordeaux, un seul bouton). */
+    newcollection: { name:'Nouvelle collection', subject:bilingualSubject("{{collectionName}} : la nouvelle collection est arrivée", "{{collectionName}}: the new collection is here"),
+      body:bilingualHtml(`<p style="margin:0 0 6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#9B2335;text-align:center">Nouvelle collection</p>
+<h1 style="font-family:Georgia,serif;font-size:30px;line-height:1.2;color:#1C2541;margin:0 0 8px;text-align:center">{{collectionName}}</h1>
+<p style="color:#4A4F5C;line-height:1.8;font-size:15px;margin:0 auto 26px;max-width:520px;text-align:center">{{collectionDescription}}</p>
+<div style="text-align:center;margin:0 0 22px">
+  <a href="{{shopUrl}}" style="background:#1C2541;color:#ffffff;padding:15px 38px;text-decoration:none;border-radius:999px;font-weight:600;font-size:15px;display:inline-block">Découvrir la collection</a>
+</div>
+<p style="color:#6B7080;line-height:1.7;font-size:12.5px;margin:0;text-align:center">Les premières pièces partent souvent vite : les tailles sont en quantités limitées.</p>`, `<p style="margin:0 0 6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#9B2335;text-align:center">New collection</p>
+<h1 style="font-family:Georgia,serif;font-size:30px;line-height:1.2;color:#1C2541;margin:0 0 8px;text-align:center">{{collectionName}}</h1>
+<p style="color:#4A4F5C;line-height:1.8;font-size:15px;margin:0 auto 26px;max-width:520px;text-align:center">{{collectionDescription}}</p>
+<div style="text-align:center;margin:0 0 22px">
+  <a href="{{shopUrl}}" style="background:#1C2541;color:#ffffff;padding:15px 38px;text-decoration:none;border-radius:999px;font-weight:600;font-size:15px;display:inline-block">Discover the collection</a>
+</div>
+<p style="color:#6B7080;line-height:1.7;font-size:12.5px;margin:0;text-align:center">The first pieces often go quickly: sizes are available in limited quantities.</p>`) },
+    promoCode: { name:'Code promo personnel', subject:bilingualSubject(`{{firstName}}, {{discountPercent}} % rien que pour vous`, `{{firstName}}, {{discountPercent}}% just for you`),
+      body:bilingualHtml(_tc({ sur:'Rien que pour vous', titre:'{{discountPercent}} % sur votre prochaine commande', intro:'Un code à votre nom, pour vous faire plaisir. Il vaut sur toute la boutique, sauf mention contraire sur la fiche.', milieu:_tcCode('{{promoCode}}', 'Jusqu’au {{expiryDate}} · une commande'), bouton:'Utiliser mon code', lien:'{{shopUrl}}', fond:'#9B2335' }), _tc({ sur:'Just for you', titre:'{{discountPercent}}% off your next order', intro:'A code in your name, to treat yourself. It applies across the shop, unless a product page says otherwise.', milieu:_tcCode('{{promoCode}}', 'Until {{expiryDate}} · one order'), bouton:'Use my code', lien:'{{shopUrl}}', fond:'#9B2335' })) },
+    cartSeq1: { name:'Panier 1/3 — Votre sélection vous attend (1 h)', subject:bilingualSubject(`{{firstName}}, votre sélection vous attend`, `{{firstName}}, your selection is waiting`),
+      body:bilingualHtml(_tc({ sur:'Votre panier', titre:'Vous avez laissé quelque chose de beau', intro:'Votre sélection est là où vous l’avez laissée. Il ne reste qu’à la finaliser.', milieu:_tcPanier('Total :'), bouton:'Retrouver mon panier', lien:'{{lienPanier}}', note:'Une hésitation sur une taille ? Écrivez-nous : nous vous répondons personnellement.' }), _tc({ sur:'Your cart', titre:'You left something beautiful behind', intro:'Your selection is right where you left it. All that is left is to complete it.', milieu:_tcPanier('Total:'), bouton:'Back to my cart', lien:'{{lienPanier}}', note:'Unsure about a size? Write to us: we answer personally.' })) },
+    cartSeq2: { name:'Panier 2/3 — Ce qu’on en dit (24 h)', subject:bilingualSubject(`« {{premierProduit}} » vous attend toujours`, `“{{premierProduit}}” is still waiting for you`),
+      body:bilingualHtml(_tc({ sur:'Votre sélection', titre:'Ce qu’on en dit', intro:'Pour vous aider à vous décider, voici votre sélection et ce que d’autres en ont pensé.', milieu:'{{panier}}{{avisClients}}', bouton:'Finaliser ma commande', lien:'{{lienPanier}}' }), _tc({ sur:'Your selection', titre:'What others say', intro:'To help you decide, here is your selection and what others thought of it.', milieu:'{{panier}}{{avisClients}}', bouton:'Complete my order', lien:'{{lienPanier}}' })) },
+    cartSeq3: { name:'Panier 3/3 — Un coup de pouce, 10 % (72 h)', subject:bilingualSubject(`{{firstName}}, 10 % pour finaliser votre panier`, `{{firstName}}, 10% to complete your cart`),
+      body:bilingualHtml(_tc({ sur:'Un coup de pouce', titre:'10 % pour finaliser votre sélection', intro:'Votre sélection vous attend encore. Pour vous décider, voici un code valable sur cette commande.', milieu:'{{panier}}' + _tcCode('{{codeRelance}}', 'À saisir au paiement · une commande'), bouton:'Utiliser mon code', lien:'{{lienPanier}}', fond:'#9B2335' }), _tc({ sur:'A little nudge', titre:'10% to complete your selection', intro:'Your selection is still waiting. To help you decide, here is a code for this order.', milieu:'{{panier}}' + _tcCode('{{codeRelance}}', 'Enter it at checkout · one order'), bouton:'Use my code', lien:'{{lienPanier}}', fond:'#9B2335' })) },
+    cartReminder: { name:'Panier — Rappel doux', subject:bilingualSubject(`{{firstName}}, vous avez oublié quelque chose`, `{{firstName}}, you left something behind`),
+      body:bilingualHtml(_tc({ sur:'Votre panier', titre:'Votre sélection vous attend', intro:'Vous avez laissé {{panierNb}} pièce(s) dans votre panier. Elles n’attendent que vous.', milieu:_tcPanier('Total :'), bouton:'Reprendre ma commande', lien:'{{lienPanier}}', note:'Retours simples depuis votre compte · Nous répondons à vos questions' }), _tc({ sur:'Your cart', titre:'Your selection is waiting', intro:'You left {{panierNb}} piece(s) in your cart. They are waiting just for you.', milieu:_tcPanier('Total:'), bouton:'Resume my order', lien:'{{lienPanier}}', note:'Easy returns from your account · We answer your questions' })) },
+    cartScarcity: { name:'Panier — Pièces en quantités limitées', subject:bilingualSubject(`« {{premierProduit}} » est toujours dans votre panier`, `“{{premierProduit}}” is still in your cart`),
+      body:bilingualHtml(_tc({ sur:'Quantités limitées', titre:'Elle est toujours là, pour l’instant', intro:'Nos pièces sont produites en petites séries : une taille peut partir sans prévenir. Votre sélection, elle, vous attend.', milieu:'{{panier}}', bouton:'Finaliser ma commande', lien:'{{lienPanier}}' }), _tc({ sur:'Limited quantities', titre:'Still here, for now', intro:'Our pieces are made in small runs: a size can go without warning. Your selection is still waiting for you.', milieu:'{{panier}}', bouton:'Complete my order', lien:'{{lienPanier}}' })) },
+    cartHelp: { name:'Panier — Une hésitation ?', subject:bilingualSubject(`Une hésitation sur la taille, {{firstName}} ?`, `Unsure about the size, {{firstName}}?`),
+      body:bilingualHtml(_tc({ sur:'Nous sommes là', titre:'Trouvons la bonne taille ensemble', intro:'Notre guide des tailles donne les mesures de chaque pièce. Et si un doute reste, écrivez-nous : nous vous répondons personnellement.', milieu:'{{panier}}<p style="text-align:center;margin:8px 0 0"><a href="https://www.sandriza.com/#tailles" style="color:#1C2541;font-weight:600;text-decoration:underline">Voir le guide des tailles</a></p>', bouton:'Retrouver mon panier', lien:'{{lienPanier}}', note:'Un retour reste simple depuis votre compte, si la taille ne convient pas.' }), _tc({ sur:'We are here', titre:'Let us find the right size together', intro:'Our size guide gives the measurements of every piece. And if a doubt remains, write to us: we answer personally.', milieu:'{{panier}}<p style="text-align:center;margin:8px 0 0"><a href="https://www.sandriza.com/#tailles" style="color:#1C2541;font-weight:600;text-decoration:underline">See the size guide</a></p>', bouton:'Back to my cart', lien:'{{lienPanier}}', note:'A return stays simple from your account, if the size is not right.' })) },
+    cartLast: { name:'Panier — Dernier rappel', subject:bilingualSubject(`Un dernier mot sur votre sélection, {{firstName}}`, `One last word about your selection, {{firstName}}`),
+      body:bilingualHtml(_tc({ sur:'Dernier rappel', titre:'Votre sélection vous attend encore', intro:'C’est notre dernier rappel : nous ne vous écrirons plus à propos de ce panier. Vos pièces restent disponibles tant que le stock le permet.', milieu:_tcPanier('Total :'), bouton:'Finaliser ma commande', lien:'{{lienPanier}}' }), _tc({ sur:'Last reminder', titre:'Your selection is still waiting', intro:'This is our last reminder: we will not write to you about this cart again. Your pieces remain available while stock lasts.', milieu:_tcPanier('Total:'), bouton:'Complete my order', lien:'{{lienPanier}}' })) }
+  };
+const TPL_BLOCKS = {
+    /* Les trois modèles de départ choisis le 2026-10-06 (A Éditorial, B Lookbook, C Offre
+       éclair). Leurs blocs « produits » partent vides : on y choisit les pièces. */
+    editorial:[
+      {type:'image', url:'', lien:'{{shopUrl}}', alt:'Nouvelle collection'},
+      {type:'heading', text:'L’automne, en douceur', size:'h1', align:'center', color:'#1C2541'},
+      {type:'text', content:'Lainages, tons terre et coupes fluides : nos nouveautés sont arrivées.', align:'center'},
+      {type:'produits', titre:'', refs:'', colonnes:'2'},
+      {type:'button', text:'Découvrir la collection', url:'{{shopUrl}}', bgColor:'#1C2541', textColor:'#ffffff', align:'center'}
+    ],
+    lookbook:[
+      {type:'heading', text:'Trois façons de la porter', size:'h1', align:'center', color:'#1C2541'},
+      {type:'text', content:'Au bureau, le week-end, le soir : une pièce, trois tenues.', align:'center'},
+      {type:'produits', titre:'', refs:'', colonnes:'3'},
+      {type:'button', text:'Voir les looks', url:'{{shopUrl}}', bgColor:'#1C2541', textColor:'#ffffff', align:'center'}
+    ],
+    eclair:[
+      {type:'discountHero', subtitle:'Jusqu’à dimanche', percent:'25', label2:'sur la collection'},
+      {type:'codeBox', label:'Votre code', code:'{{promoCode}}', note:'Valable jusqu’au {{expiryDate}}'},
+      {type:'produits', titre:'Les pièces en solde', refs:'', colonnes:'3'},
+      {type:'button', text:'J’en profite', url:'{{shopUrl}}', bgColor:'#9B2335', textColor:'#ffffff', align:'center'}
+    ],
+    welcome:[
+      {type:'heading', text:'Bienvenue, {{firstName}} !', size:'h1', align:'center', color:'#111111'},
+      {type:'text', content:`Nous sommes ravies de vous accueillir dans la communauté ${_defBrand()}. Vous recevrez en avant-première nos nouvelles collections, offres exclusives et conseils style.`, align:'left'},
+      /* ⚠ PAS DE PICTOGRAMME PAR DÉFAUT : il partirait EN COULEUR dans le
+         courriel, et aucun filtre CSS ne s'y applique (voir la note de la
+         3.52.0). Le champ existe encore — qui en veut un le met — mais on ne
+         l'impose plus. */
+      {type:'highlightBox', icon:'', title:'Votre cadeau de bienvenue', desc:'10% de réduction sur votre première commande', code:'BIENVENUE10'},
+      {type:'button', text:'Découvrir la collection →', url:'{{shopUrl}}', bgColor:'#C49A6C', textColor:'#ffffff', align:'center'}
+    ],
+    promo:[
+      {type:'discountHero', subtitle:'Offre limitée', percent:'{{discountPercent}}', label2:'de réduction'},
+      {type:'heading', text:'{{promoTitle}}', size:'h2', align:'center', color:'#111111'},
+      {type:'text', content:'{{promoDescription}}', align:'center'},
+      {type:'codeBox', label:'Code promo :', code:'{{promoCode}}', note:"Valide jusqu'au {{expiryDate}}"},
+      {type:'button', text:"Profiter de l'offre →", url:'{{shopUrl}}', bgColor:'#111111', textColor:'#ffffff', align:'center'}
+    ],
+    newcollection:[
+      {type:'heading', text:'Nouvelle collection', size:'h1', align:'center', color:'#111111'},
+      {type:'heading', text:'{{collectionName}}', size:'h2', align:'center', color:'#C49A6C'},
+      {type:'text', content:'{{collectionDescription}}', align:'center'},
+      {type:'button', text:'Voir la collection →', url:'{{shopUrl}}', bgColor:'#C49A6C', textColor:'#ffffff', align:'center'}
+    ],
+    promoCode:[
+      {type:'heading', text:'Bonjour {{firstName}},', size:'h2', align:'left', color:'#111111'},
+      {type:'text', content:'En tant que membre privilégiée, nous avons une offre spéciale pour vous :', align:'left'},
+      {type:'codeBox', label:'Votre code exclusif', code:'{{promoCode}}', note:'Réduction de {{discountPercent}}% · Valide jusqu\'au {{expiryDate}}'},
+      {type:'button', text:'Utiliser mon code →', url:'{{shopUrl}}', bgColor:'#111111', textColor:'#ffffff', align:'center'}
+    ]
+  };
+const _produitsDuBloc = (refs) => {
+    const liste = String(refs || '').split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
+    let tous = []; try { tous = (typeof DB !== 'undefined' && DB.getProducts) ? DB.getProducts() : []; } catch (e) { tous = []; }
+    return liste.map((r) => tous.find((p) => p && (String(p.ref || '') === r || String(p.id || '') === r))).filter(Boolean);
+  };
+const _blocProduits = (b) => {
+    const prods = _produitsDuBloc(b.refs);
+    if (!prods.length) return '';
+    const cols = String(b.colonnes) === '3' ? 3 : 2;
+    const base = siteUrl();
+    const m = (n) => (Math.round((+n || 0) * 100) / 100).toFixed(2).replace('.', ',') + ' $';
+    const cellule = (p) => {
+      const lien = base + '#product?id=' + encodeURIComponent(p.ref || p.id);
+      const img = String(p.image || '').replace(/^http:/i, 'https:');
+      const solde = +p.salePrice > 0 && +p.salePrice < +p.price;
+      return `<td width="${Math.floor(100 / cols)}%" style="padding:0 6px 14px;vertical-align:top;text-align:center">`
+        + (/^https:\/\//.test(img) ? `<a href="${_envE(lien)}" style="text-decoration:none"><img src="${_envE(img)}" width="${cols === 3 ? 170 : 260}" alt="${_envE(p.name)}" style="display:block;width:100%;height:auto;border:0;border-radius:8px"></a>` : '')
+        + `<a href="${_envE(lien)}" style="text-decoration:none"><div style="font-family:Georgia,serif;font-size:15px;color:#1C2541;margin-top:8px">${_envE(p.name)}</div></a>`
+        + `<div style="font-size:14px;margin-top:2px">${solde ? `<strong style="color:#9B2335">${m(p.salePrice)}</strong> <s style="color:#6B7080">${m(p.price)}</s>` : `<span style="color:#1C2541">${m(p.price)}</span>`}</div></td>`;
+    };
+    let lignes = '';
+    for (let i = 0; i < prods.length; i += cols) {
+      const morceau = prods.slice(i, i + cols);
+      while (morceau.length < cols) morceau.push(null);
+      lignes += '<tr>' + morceau.map((p) => p ? cellule(p) : `<td width="${Math.floor(100 / cols)}%"></td>`).join('') + '</tr>';
+    }
+    return (b.titre ? `<p style="font-family:Georgia,serif;font-size:18px;color:#1C2541;text-align:center;margin:8px 0 12px">${_envE(b.titre)}</p>` : '')
+      + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 12px">${lignes}</table>`;
+  };
+const _b2h = blocks => (blocks||[]).map(_b2hOne).join('\n');
+const _b2hOne = b => {
+    const al = a => `text-align:${a||'left'}`;
+    switch(b.type){
+      case 'heading':{
+        const fs=b.size==='h1'?'28px':'20px', fw=b.size==='h1'?'700':'600';
+        return `<${b.size||'h2'} style="font-family:Georgia,'Times New Roman',serif;font-size:${fs};font-weight:${fw};color:${b.color||'#111111'};margin:0 0 16px;${al(b.align)}">${b.text||''}</${b.size||'h2'}>`;
+      }
+      case 'text': return `<p style="color:#555555;line-height:1.8;font-size:15px;margin:0 0 20px;${al(b.align)}">${(b.content||'').replace(/\n/g,'<br>')}</p>`;
+      case 'button': return `<div style="text-align:${b.align||'center'};margin:24px 0"><a href="${b.url||'{{shopUrl}}'}" style="background:${b.bgColor||'#C49A6C'};color:${b.textColor||'#ffffff'};padding:14px 36px;text-decoration:none;border-radius:4px;font-weight:600;font-size:15px;display:inline-block">${b.text||'Cliquer'}</a></div>`;
+      case 'divider': return `<hr style="border:none;border-top:1px solid #e5e0d8;margin:1.5rem 0">`;
+      case 'image': {
+        const u = String(b.url || '').trim();
+        if (!/^https:\/\//i.test(u)) return '';
+        const img = `<img src="${_envE(u)}" width="520" alt="${_envE(b.alt || '')}" style="display:block;width:100%;max-width:520px;height:auto;border:0;border-radius:8px;margin:0 auto">`;
+        return `<div style="margin:0 0 20px">${b.lien ? `<a href="${_envE(b.lien)}" style="text-decoration:none">${img}</a>` : img}</div>`;
+      }
+      case 'produits': return _blocProduits(b);
+      case 'spacer':  return `<div style="height:${b.height||24}px"></div>`;
+      case 'codeBox': return `<div style="text-align:center;padding:24px 16px;background:#F8F6F3;border-radius:8px;margin:20px 0">
+  <p style="font-size:13px;color:#686868;margin:0 0 12px;text-transform:uppercase;letter-spacing:2px">${b.label||'Code promo'}</p>
+  <div style="background:#fff;border:2px dashed #C49A6C;font-size:24px;font-weight:700;letter-spacing:4px;padding:12px 32px;display:inline-block;border-radius:4px;color:#111">${b.code||'{{promoCode}}'}</div>
+  ${b.note?`<p style="font-size:12px;color:#686868;margin:8px 0 0">${b.note}</p>`:''}
+</div>`;
+      case 'discountHero': return `<div style="text-align:center;background-color:#1C2541;background-image:linear-gradient(135deg,#1C2541,#2A365C);padding:32px;border-radius:8px;margin:0 0 24px">
+  <div style="font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#D9C7A3;background-color:#1C2541;margin-bottom:8px">${b.subtitle||'Offre limitée'}</div>
+  <div style="font-family:Georgia,serif;font-size:64px;font-weight:700;color:#D9C7A3;background-color:#1C2541;line-height:1">${b.percent||'{{discountPercent}}'}%</div>
+  <div style="font-size:18px;color:#fff;letter-spacing:1px">${b.label2||'de réduction'}</div>
+</div>`;
+      case 'highlightBox': return `<div style="background:#F8F6F3;border-radius:8px;padding:28px;margin:20px 0;text-align:center">
+  ${b.icon ? `<div style="font-size:40px;margin-bottom:12px">${b.icon}</div>` : ''}
+  <h2 style="font-family:Georgia,serif;font-size:20px;color:#111;margin:0 0 8px">${b.title||''}</h2>
+  <p style="color:#555;font-size:14px;margin:0${b.code?' 0 16px':''}">${b.desc||''}</p>
+  ${b.code?`<div style="background:#111;color:#C49A6C;font-size:22px;font-weight:700;letter-spacing:4px;padding:12px 32px;display:inline-block;border-radius:4px">${b.code}</div>`:''}
+</div>`;
+      case 'rawHtml': return b.content||'';
+      default: return '';
+    }
+  };
+return { TPL, _wrap, apiSend, canSend, emailBodyFor, emailSubjectFor, fromTransactionnel, getCfg, orderLangCtx, siteUrl };
+})();
 const SecondeVie = (() => {
 const _peut = (d) => (typeof Staff !== 'undefined' && Staff.can) ? !!Staff.can(d) : false;
 const _reprises = () => {
@@ -2565,5 +2899,5 @@ const incidentSupprimer = async (id) => {
   };
 return { incidentsDonnees, incidentEcrire, incidentSupprimer, collectionContexte, collectionLire, telIaJournal, telResume, telSmsEnvoyer, telSmsLu, telSmsSuppr, telSmsPage, telVmLu, telVmSuppr, assistanteDemander, courrielsExemples, brouillonLire, brouillonEcrire, brouillonJeter, nipEtat, nipEcrire, nipRetirer, produitsListe, produitsOuvrir, produitsNouveau, collectionsListe, collectionsOuvrir, collectionsNouvelle, codesbarresListe, codesbarresProduit, statsGa, statsTelephonie, archivesListe, archivesReactiver, archivesOuvrir, secondeVieDonnees, secondeVieTraiter, secondeVieRegler, recherchePartout, produitsLot, veilleurAnnonces, verrousListe, adresseSuggerer, uiRepli };
 })();
-return { SecondeVie, Promo, Expenses, Cart, Assistante, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["analytics","analytics:view","billing","blacklist","collections","collections:add","collections:edit","config-comms","config-comms:edit","config-shipping","config-shipping:edit","customers","dashboard","expenses","inventory","inventory:edit","newsletter","orders","orders:edit","photos","products","products:add","products:edit","promotions","refunds","refunds:add","returns-mgmt","returns-mgmt:edit","security-incidents","security-incidents:delete","security-incidents:edit","security-incidents:view","shipping","suppliers"] };
+return { Newsletter, SecondeVie, Promo, Expenses, Cart, Assistante, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["analytics","analytics:view","billing","blacklist","collections","collections:add","collections:edit","config-comms","config-comms:edit","config-shipping","config-shipping:edit","customers","dashboard","expenses","inventory","inventory:edit","newsletter","orders","orders:edit","photos","products","products:add","products:edit","promotions","refunds","refunds:add","returns-mgmt","returns-mgmt:edit","security-incidents","security-incidents:delete","security-incidents:edit","security-incidents:view","shipping","suppliers"] };
 };

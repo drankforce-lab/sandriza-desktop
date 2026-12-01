@@ -8,6 +8,8 @@ module.exports = {
   fenetre: [{ fichier: 'shop.js', nom: 'SZG_SYSTEMES' }],
   globaux: ['_logEchec'],
   modules: [
+    // (2026-12-01) l'envoi des courriels : sans lui, ces branches ne s'exécutaient JAMAIS au moteur (garde typeof muette)
+    { fichier: 'newsletter.js', global: 'Newsletter', coeurs: ['_wrap', 'apiSend', 'bilingualHtml', 'bilingualSubject'] },
     { fichier: 'vehicules.js', global: 'Vehicules', coeurs: ['partDepense'] },
     { fichier: 'expenses.js', global: 'Expenses', coeurs: ['CAT_MAP', 'getExpensesByYear', 'tpsAdmissible', 'tvqAdmissible', 'getExpenses'] },
     { fichier: 'payments.js', global: 'Payments', coeurs: ['getSquareSummary'] },

@@ -7,6 +7,8 @@ module.exports = {
   gardesVoulues: ['CARRIERS'],
   globaux: ['_logEchec'],
   modules: [
+    { fichier: 'newsletter.js', global: 'Newsletter', coeurs: ['_wrap', 'apiSend', 'bilingualHtml', 'bilingualSubject', 'getCfg'] },
+    { fichier: 'social.js', global: 'Social', coeurs: ['_sociauxMois', 'triggerPattern', '_isoLocal'] },
     { fichier: 'grandlivre.js', global: 'GrandLivre', coeurs: ['livreCoeur'] },
     { fichier: 'backup.js', global: 'Backups', coeurs: ['_comptableDonnees', '_comptableCreer', '_comptableRevoquer', '_comptableContactEcrire', '_comptableContactRetirer'], ouverture: '(function () {' },
     { fichier: 'analyseproduits.js', global: 'AnalyseProduits', coeurs: ['reappro', 'rentabilite', 'csvRentabilite'] },

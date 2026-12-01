@@ -4,9 +4,10 @@ module.exports = {
   env: ['localStorage', 'sessionStorage', 'Staff', 'Toast', 'window', 'fetch', 'navigator', 'crypto', 'Date', 'Math', 'Intl', 'console', 'setTimeout'],
   turso: ['setConfig', 'configListUpsert', 'configListRemove', 'lastListError', 'marketing', 'lockList', 'courrielBoutique', 'nipEtat', 'nipEcrire', 'nipRetirer', 'avisClientesExemples', 'reveilsExemples', 'desaboUrl', 'upsertPatch', 'upsert', 'signalerEchec', 'isLockedError', 'syncPrivateList', 'repriseTraiter', 'ecrireConfig'],
   tursoExclure: ['_revHandle', '_msgHandle'],
-  db: ['lowStockVariants', 'getSupplierById', 'sweepOrdersArchive', 'sweepReturnArchive', 'getArchivedOrders', 'getReturnArchive', 'getArchivedInvoices', 'getArchivedRefunds', 'getOrderById', 'reactivateOrder', 'updateOrder', 'getGaConfig', 'getPhoneConfig', 'getReturnRefDate', 'getReturnPolicyConfig', 'getInvoices', 'updateProductsLot', 'updateProduct', 'getCollections', 'variantSku', 'resetHotCache', 'getShippingConfig', 'getSecondeVieCfg'],
+  db: ['lowStockVariants', 'getSupplierById', 'sweepOrdersArchive', 'sweepReturnArchive', 'getArchivedOrders', 'getReturnArchive', 'getArchivedInvoices', 'getArchivedRefunds', 'getOrderById', 'reactivateOrder', 'updateOrder', 'getGaConfig', 'getPhoneConfig', 'getReturnRefDate', 'getReturnPolicyConfig', 'getInvoices', 'updateProductsLot', 'updateProduct', 'getCollections', 'variantSku', 'resetHotCache', 'getShippingConfig', 'getSecondeVieCfg', 'getUserById'],
   globaux: ['_logEchec'],
   modules: [
+    { fichier: 'newsletter.js', global: 'Newsletter', coeurs: ['TPL', '_wrap', 'apiSend', 'canSend', 'emailBodyFor', 'emailSubjectFor', 'fromTransactionnel', 'getCfg', 'orderLangCtx', 'siteUrl'] },
     { fichier: 'secondevie.js', global: 'SecondeVie', coeurs: ['donnees', 'traiter', 'reglagesEcrire'] },
     { fichier: 'promo.js', global: 'Promo', coeurs: ['getPromos'] },
     { fichier: 'expenses.js', global: 'Expenses', coeurs: ['getExpenses'] },

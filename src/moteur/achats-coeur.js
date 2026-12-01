@@ -1,5 +1,5 @@
 'use strict';
-/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/achats.js) depuis prevision.js, importfournisseur.js, bons-commande.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
+/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/achats.js) depuis newsletter.js, prevision.js, importfournisseur.js, bons-commande.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
@@ -261,6 +261,13 @@ return Object.assign({}, env.db, { createSupplier, deleteSupplier, getCarriersCo
 const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
 };
+const Newsletter = (() => {
+const KEYS = { cfg:'elg_nl_cfg', subs:'elg_nl_subs', camps:'elg_nl_camps', chains:'elg_nl_chains', logs:'elg_nl_logs', enroll:'elg_nl_enroll', segments:'elg_nl_segments' };
+const _defBrand = () => localStorage.getItem('elg_brand_name') || 'SANDRIZA';
+const _defAddr  = () => { try { return JSON.parse(localStorage.getItem('elg_footer_cfg')||'{}').address || ''; } catch { return ''; } };
+const getCfg  = () => { try { return JSON.parse(localStorage.getItem(KEYS.cfg))||{ apiKey:'',fromEmail:'',fromName:_defBrand(),replyTo:'',testMode:false,testEmail:'',testTel:'',companyName:_defBrand(),companyAddress:_defAddr(),fromEmailTransactional:'',fromNameTransactional:'',websiteUrl:'' }; } catch { return {}; } };
+return { getCfg };
+})();
 const Prevision = (() => {
 const JOUR = 86400000, SEM = 7 * JOUR;
 const R2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -912,5 +919,5 @@ const fournisseurEnregistrer = async (id, saisie) => {
   };
 return { fournisseurContexte, fournisseurLire, fournisseurEnregistrer, bcDonnees, bcPropositions, bcChercher, bcEcrire, bcCreerGroupes, bcEnvoyer, bcAnnuler, bcClore, bcRecevoir, fournisseursListe, fournisseursOuvrir, fournisseursNouveau, fournisseursSupprimer };
 })();
-return { Prevision, ImportFournisseur, BonsCommande, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["inventory","inventory:edit","products","products:edit","suppliers","suppliers:add","suppliers:delete","suppliers:edit"] };
+return { Newsletter, Prevision, ImportFournisseur, BonsCommande, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["inventory","inventory:edit","products","products:edit","suppliers","suppliers:add","suppliers:delete","suppliers:edit"] };
 };
