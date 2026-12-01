@@ -458,6 +458,9 @@ function szBulle(t, cible){
 }
 function szDire(texte, genre, cible){
   var t = texte == null ? '' : String(texte);
+  /* (2026-12-01) « Erreur inattendue (pas_encore_natif) » : une opération que l'application autonome ne sait pas encore faire
+     sans la page. Ce n'est pas une erreur à corriger : une phrase claire, sans la bulle rouge ni son bouton « Corriger ». */
+  if (t.indexOf('pas_encore_natif') >= 0) { t = '${T("Cette action n’est pas encore disponible dans l’application autonome.")}'; genre = ''; }
   /* (2026-11-27) Le dernier message, retenu pour la fenetre mere quand cette page est une boite (szBoite). */
   try { if (t) window.__szDernierDire = { message: t, type: String(genre || ''), t: Date.now() }; } catch (e) {}
   var bulle = genre === 'err' && !!t;

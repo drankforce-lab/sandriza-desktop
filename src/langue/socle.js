@@ -364,4 +364,5 @@ module.exports = {
   "Un nombre : chiffres et une virgule.": "A number: digits and one decimal point.",
   "Un numéro : chiffres, espaces, + ( ) -.": "A number: digits, spaces, + ( ) -.",
   "Lettres et chiffres seulement.": "Letters and digits only.",
+  "Cette action n’est pas encore disponible dans l’application autonome.": "This action is not available in the standalone application yet.",
 };
