@@ -96,6 +96,23 @@ acte('les copies du site et pdf.js sont à jour (site-local-generer --verifier)'
   acte('la facture (code du site) est composée et envoyée à l’imprimante des factures', f1.r && f1.r.ok === true && /F-2026-0042/.test(fdoc) && /Robe Alizé/.test(fdoc));
   const f2 = await facture('', APPF);
   acte('sans imprimante de factures : refusée avec le message du site, aucune fenêtre', f2.r && f2.r.ok === false && /imprimante/i.test(f2.r.detail || '') && !f2.vus.some((v) => v[0] === 'doc'));
+  // L'ÉTIQUETTE DE RETOUR : la vraie routine du site, le VRAI jsPDF embarqué (vendor/) — un vrai PDF
+  {
+    const R = require('../src/moteur/admin-routines');
+    const bac = vm.createContext({ console: { log: () => {}, warn: () => {}, error: () => {} }, Promise, JSON, Date, Math, Object, Array, String, Number, Uint8Array, ArrayBuffer,
+      TextEncoder, TextDecoder, setTimeout, atob: (x) => Buffer.from(x, 'base64').toString('binary'), btoa: (x) => Buffer.from(x, 'binary').toString('base64'),
+      document: { createElement: () => ({}), head: { appendChild: () => {} } }, navigator: { userAgent: 'banc' } });
+    bac.window = bac; bac.self = bac; bac.globalThis = bac;
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'site-local', 'vendor', 'jspdf.umd.min.js'), 'utf8'), bac);
+    const r = { id: 'r1', returnAuthNumber: 'RA-0007', orderNum: 'SZ-1001', customerName: 'Léa Tremblay', items: [{ name: 'Robe Alizé', size: 'S', color: 'Bleu', quantity: 1 }] };
+    const o = { id: 'o1', orderNumber: 'SZ-1001', shipping: { firstName: 'Léa', lastName: 'Tremblay', address: '1 rue Principale', city: 'Montréal', province: 'QC', postalCode: 'H2X 1Y4' } };
+    const d = await vm.runInContext('(async function(){' + IP.corpsAvecStockage({ elg_brand_name: 'SANDRIZA' }, 'return await (' + R.RETOUR_PDF + ')('
+      + [r, o, 'canada_post', 'fr'].map((v) => JSON.stringify(v)).join(',') + ')') + '})()', bac);
+    const pdf = (typeof d === 'string' && d.startsWith('data:application/pdf;base64,')) ? Buffer.from(d.split(',').pop(), 'base64') : Buffer.alloc(0);
+    const txt = pdf.toString('latin1');
+    acte('l’étiquette de retour : un vrai PDF (jsPDF embarqué, routine du site)', pdf.slice(0, 5).toString() === '%PDF-');
+    acte('il porte l’autorisation, la commande, l’article et la personne', ['RA-0007', 'SZ-1001', 'Robe', 'Tremblay'].every((x) => txt.includes(x)));
+  }
   const { Magasin } = require('../src/moteur/magasin');
   const m = new Magasin(); m.set('elg_staff_session', '{"token":"x"}'); m.set('elg_orders', '[]'); m.set('elg_twilio_auth_token', 'x'); m.set('autre', '1');
   const inst = IP.instantaneSansSecret(m);

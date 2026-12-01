@@ -19,6 +19,9 @@ const FICHIERS = ['barcode.js', 'etiquette.js', 'printagent.js'];
 const PDFJS = {
   'pdf.min.js': 'sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==',
   'pdf.worker.min.js': 'sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw==',
+  // jsPDF 2.5.2 (l'étiquette de retour, admin.js _ensureJsPDF) : l'empreinte publiée par jsDelivr
+  // (https://data.jsdelivr.com/v1/package/npm/jspdf@2.5.2/flat, /dist/jspdf.umd.min.js)
+  'jspdf.umd.min.js': 'sha256-hbosw/+FiiD6Sf5uRXvshj6kC1Wp83JeWKlA5i9vYaQ=',
 };
 const ENTETE = (f) => '/* COPIÉ TEL QUEL de assets/js/' + f + ' par tools/site-local-generer.js — NE PAS MODIFIER À LA MAIN. */\n';
 
@@ -40,7 +43,8 @@ for (const f of (siteAbsent && verifier) ? [] : FICHIERS) {
 }
 for (const [f, sri] of Object.entries(PDFJS)) {
   let b = null; try { b = fs.readFileSync(path.join(DEST, 'vendor', f)); } catch (e) {}
-  const h = b ? 'sha512-' + crypto.createHash('sha512').update(b).digest('base64') : '';
+  const algo = sri.split('-')[0];
+  const h = b ? algo + '-' + crypto.createHash(algo).update(b).digest('base64') : '';
   if (h !== sri) { console.log('✗ vendor/' + f + ' : absent ou différent de l’empreinte publiée (' + sri.slice(0, 20) + '…)'); fautes++; }
   else console.log('✓ vendor/' + f + ' conforme à son empreinte');
 }

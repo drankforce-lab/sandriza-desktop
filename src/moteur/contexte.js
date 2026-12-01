@@ -429,6 +429,13 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
           let transporteurs = {}; try { transporteurs = a.DB.getCarriersConfig() || {}; } catch (e) {}
           return enImp(docCorps(idCmd, 'return await _openLabelPrint(' + JSON.stringify(String(idCmd || '')) + ',' + JSON.stringify(b64 || null) + ')', await droitsDocs(), { transporteurs, etiquette }), appliquer);
         },
+        /* L'ÉTIQUETTE DE RETOUR (admin.js _buildReturnLabelPdf, routine RETOUR_PDF) : dessinée par jsPDF dans la page
+           d'impression (jsPDF 2.5.2 embarqué, à l'adresse que le site demande) ; la marque lue dans un instantané sans secret. */
+        etiquetteRetourPdf: async (r, o, t, langue) => {
+          const IP = require('./impression-page');
+          return enImp(IP.corpsAvecStockage(IP.instantaneSansSecret(natif.memoire), 'return await (' + require('./admin-routines').RETOUR_PDF + ')('
+            + [r, o, t, langue].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'));
+        },
         bcVoeu: (v) => tenter(() => routine('BC_VOEU', [v === undefined ? null : v]), null),
         ipPoste: async () => { if (etat.__ipPoste) return etat.__ipPoste; const r = await tenter(() => routine('IP_POSTE', []), null); if (r && r.ip && r.ip !== '—') etat.__ipPoste = r; return r; },
         courrielBillet: async (tk) => !!(await tenter(() => routine('COURRIEL_BILLET', [tk === undefined ? null : tk]), false)),

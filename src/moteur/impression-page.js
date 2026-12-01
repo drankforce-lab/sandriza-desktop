@@ -48,6 +48,8 @@ function servir(url, origine) {
     const f = u.pathname.slice(PDFJS.length);
     if (f === 'pdf.min.js' || f === 'pdf.worker.min.js') return { type: 'text/javascript; charset=utf-8', fichier: path.join(LOCAL, 'vendor', f) };
   }
+  // jsPDF 2.5.2, à l'adresse que admin.js _ensureJsPDF demande (vendor/, vérifié contre son empreinte)
+  if (u.hostname === 'cdn.jsdelivr.net' && u.pathname === '/npm/jspdf@2.5.2/dist/jspdf.umd.min.js') return { type: 'text/javascript; charset=utf-8', fichier: path.join(LOCAL, 'vendor', 'jspdf.umd.min.js') };
   return null;
 }
 
@@ -131,3 +133,13 @@ function instantaneSansSecret(memoire) {
 }
 module.exports.corpsFacture = corpsFacture;
 module.exports.instantaneSansSecret = instantaneSansSecret;
+
+/** Un code qui lit le stockage du site (la marque…) : le même localStorage de REMPLACEMENT que les factures, sur un
+    instantané sans secret, déclaré dans la portée de la fonction. */
+function corpsAvecStockage(snap, appel) {
+  const NL = String.fromCharCode(10);
+  return 'var _lsv=' + JSON.stringify(snap || {}) + ';' + NL
+    + 'var localStorage={getItem:function(k){return Object.prototype.hasOwnProperty.call(_lsv,k)?_lsv[k]:null},'
+    + 'setItem:function(k,v){_lsv[k]=String(v)},removeItem:function(k){delete _lsv[k]}};' + NL + appel + ';';
+}
+module.exports.corpsAvecStockage = corpsAvecStockage;
