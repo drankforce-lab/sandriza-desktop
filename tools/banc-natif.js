@@ -30,7 +30,9 @@ const impression = { executer: async (corps, profil) => {
   const fen = { __szFile: [], __szProfil: profil, Staff: { getCurrentStaff: () => (profil && profil.staff) || null, getPref: () => null } };
   const bac = vm.createContext({ window: fen, console: { log: () => {}, warn: () => {}, error: () => {} }, Promise, JSON, Date, Math, Object, Array, String, Number, Intl, setTimeout,
     document: { getElementById: () => null }, Toast: { show: () => {} }, Lang: { isEN: () => false }, localStorage: { getItem: () => null },
-    PrintAgent: { hasToken: () => true, preflight: async () => ({ ok: true, printer: 'Laser' }),
+    atob: (x) => Buffer.from(x, 'base64').toString('binary'), btoa: (x) => Buffer.from(x, 'binary').toString('base64'), Uint8Array,
+    PrintAgent: { hasToken: () => true, preflight: async () => ({ ok: true, printer: 'Laser', info: { pdfHelper: true } }),
+      printShippingPdf: async (b64) => { if (!impressionReussit) return false; imprimes.push('PDF:' + b64); return true; }, dernierRefusPdf: () => 'imprimante hors ligne',
       printDoc: async (html) => { if (!impressionReussit) throw new Error('imprimante hors ligne'); imprimes.push(html); return 'Laser'; },
       lastJobId: () => 'j1', jobResult: async () => ({ state: impressionReussit ? 'ok' : 'failed' }) } });
   bac.globalThis = bac;
@@ -115,6 +117,14 @@ const transport = async (url, init) => {
   await new Promise((r) => setTimeout(r, 150));
   const o8 = JSON.parse(memoire.get('elg_orders')).find((o) => o.id === 'o8');
   acte('impression échouée : verdict refusé, et la commande RESTE confirmée', rb2 && rb2.ok === false && o8 && o8.status === 'confirmed');
+  impressionReussit = true;
+  // L'ÉTIQUETTE D'EXPÉDITION (admin.js _openLabelPrint) : le PDF imprimé, puis le bordereau qui le suit
+  const re = await cx2.effets.imprimerEtiquette('o7', 'JVBERi0xLjQK');
+  acte('étiquette d’expédition : le PDF part à l’imprimante d’expédition', re && re.ok === true && imprimes.includes('PDF:JVBERi0xLjQK'));
+  acte('et son bordereau est imprimé à la suite', re && re.bordereau === true);
+  impressionReussit = false;
+  const re2 = await cx2.effets.imprimerEtiquette('o7', 'JVBERi0xLjQK');
+  acte('étiquette refusée par l’imprimante : le verdict le dit (motif du site)', re2 && re2.ok === false && /hors ligne/.test(re2.detail || ''));
   impressionReussit = true;
   await cx2.fermer();
   const f = await op('session:fermer');

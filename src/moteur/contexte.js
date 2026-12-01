@@ -355,14 +355,20 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
          dans un bac à sable qui leur donne les MÊMES noms que la page — DB, Newsletter, TursoDB (du cœur des effets), Staff,
          Toast, localStorage (le magasin), window (un état propre à l'application), fetch (une adresse du site : son
          serveur ; une adresse externe : le réseau, comme la page). */
-      const docCorps = (idCommande, appel, droits) => {
+      const docCorps = (idCommande, appel, droits, plus) => {
         const D = require('./impression-ops').DOCS;
         const cmd = idCommande ? (natif.memoire.json('elg_orders', []).find((x) => x && x.id === String(idCommande)) || null) : null;
         const ids = new Set(((cmd && cmd.items) || []).map((it) => it && it.productId).filter(Boolean));
         const produits = {}; natif.memoire.json('elg_products', []).forEach((p) => { if (p && ids.has(p.id)) produits[p.id] = p; });
-        return require('./impression-page').corpsDocument(D, cmd, produits, appel, { droits: droits || {}, entrepots: natif.memoire.json('elg_warehouses', []) });
+        return require('./impression-page').corpsDocument(D, cmd, produits, appel, Object.assign({ droits: droits || {}, entrepots: natif.memoire.json('elg_warehouses', []) }, plus || {}));
       };
       const factCorps = (appel) => { const IP = require('./impression-page'); return IP.corpsFacture(require('./impression-ops').FACTURES, IP.instantaneSansSecret(natif.memoire), appel); };
+      // les écritures qu'un document a mises en FILE, appliquées par le moteur (la vraie fonction de data.js)
+      const appliquer = async (f) => {
+        if (f[0] === 'majCommande') { const a = await A(); a.DB.updateOrder(f[1], f[2]); }
+        else if (f[0] === 'journal') { try { id().addLog(f[1], f[2], f[3] || {}); } catch (e) {} }
+      };
+      const droitsDocs = async () => ({ 'orders:edit': await ctx.droit('orders:edit'), orders: await ctx.droit('orders'), 'shipping:edit': await ctx.droit('shipping:edit') });
       const routine = async (nom, args) => {
         const a = await A(); const st = inst(); const env = st.env;
         const fen = etat.__fenetreRoutines || (etat.__fenetreRoutines = {});
@@ -402,11 +408,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
             /* le bon de PRÉLÈVEMENT (admin.js printPickingSlip, natif = vrai : aucun écran) : imprimé d'abord ; s'il l'est,
                le document demande « en préparation » et une ligne au journal — mis en FILE, appliqués ICI avec la vraie
                fonction de data.js (DB.updateOrder : magasin + serveur). Pas d'impression : pas d'écriture. */
-            const droits = { 'orders:edit': await ctx.droit('orders:edit'), orders: await ctx.droit('orders') };
-            const appliquer = async (f) => {
-              if (f[0] === 'majCommande') { const a = await A(); a.DB.updateOrder(f[1], f[2]); }
-              else if (f[0] === 'journal') { try { id().addLog(f[1], f[2], f[3] || {}); } catch (e) {} }
-            };
+            const droits = await droitsDocs();
             return (await enImp(docCorps(idCmd, 'var ok=await printPickingSlip(' + JSON.stringify(String(idCmd || '')) + ',true,true);return ok===false?{ok:false,motif:_dernierEchecImpression()||""}:{ok:true}', droits), appliquer)) || { ok: false, motif: 'indisponible' };
           }
           return (await enImp(docCorps(idCmd, 'var ok=await printPackingSlip(' + JSON.stringify(String(idCmd || '')) + ');return ok===false?{ok:false,motif:_dernierEchecImpression()||""}:{ok:true}'))) || { ok: false, motif: 'indisponible' };
@@ -417,6 +419,16 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         etatCompteImprimer: async (id) => (await enImp(factCorps('try{await Billing.printStatement(' + JSON.stringify(id) + ');return {ok:true}}catch(e){return {ok:false,motif:"impression",detail:String((e&&e.message)||e)}}'))) || { ok: false, motif: 'impression' },
         // le HTML d'une facture et sa vue lisent les feuilles de style de la PAGE du site : pas encore sans page
         factureHtml: async () => null, factureVoir: async () => false,
+        /* L'ÉTIQUETTE D'EXPÉDITION (admin.js _openLabelPrint, puis son bordereau) : le PDF rangé au serveur est PRÉCHARGÉ
+           ici ; la configuration des transporteurs est passée ; la page d'impression n'a pas de réseau. */
+        imprimerEtiquette: async (idCmd, b64) => {
+          const a = await A();
+          const cmd = natif.memoire.json('elg_orders', []).find((x) => x && x.id === String(idCmd)) || null;
+          let etiquette = null;
+          if (!b64 && cmd && cmd.labelR2Url) { try { etiquette = { url: cmd.labelR2Url, dataUrl: await a.TursoDB.fetchObjectDataUrl(cmd.labelR2Url) }; } catch (e) { etiquette = null; } }
+          let transporteurs = {}; try { transporteurs = a.DB.getCarriersConfig() || {}; } catch (e) {}
+          return enImp(docCorps(idCmd, 'return await _openLabelPrint(' + JSON.stringify(String(idCmd || '')) + ',' + JSON.stringify(b64 || null) + ')', await droitsDocs(), { transporteurs, etiquette }), appliquer);
+        },
         bcVoeu: (v) => tenter(() => routine('BC_VOEU', [v === undefined ? null : v]), null),
         ipPoste: async () => { if (etat.__ipPoste) return etat.__ipPoste; const r = await tenter(() => routine('IP_POSTE', []), null); if (r && r.ip && r.ip !== '—') etat.__ipPoste = r; return r; },
         courrielBillet: async (tk) => !!(await tenter(() => routine('COURRIEL_BILLET', [tk === undefined ? null : tk]), false)),

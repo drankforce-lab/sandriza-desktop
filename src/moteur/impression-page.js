@@ -94,16 +94,18 @@ function corpsDocument(D, cmd, produits, appel, extra) {
   /* x.droits : les droits jugés par le MOTEUR (Staff.hasPermission) ; x.entrepots : les emplacements (bon de prélèvement).
      Les ÉCRITURES du document (DB.updateOrder : « en préparation » ; Staff.addLog) sont mises en FILE : le moteur les
      applique APRÈS, avec la vraie fonction de data.js — et seulement ce que le document a réellement demandé. */
-  return 'var _snap=' + JSON.stringify({ cmd: cmd || null, produits: produits || {}, droits: x.droits || {}, entrepots: x.entrepots || [] }) + ';' + NL
+  return 'var _snap=' + JSON.stringify({ cmd: cmd || null, produits: produits || {}, droits: x.droits || {}, entrepots: x.entrepots || [], transporteurs: x.transporteurs || null, etiquette: x.etiquette || null }) + ';' + NL
     + 'var _file=(typeof window!=="undefined"&&window.__szFile)?window.__szFile:(globalThis.__szFile=globalThis.__szFile||[]);' + NL
     + D.VARIANT_SKU + NL
     + 'var DB={getOrderById:function(i){return _snap.cmd&&_snap.cmd.id===String(i)?_snap.cmd:null},'
     + 'getProductById:function(i){return _snap.produits[String(i)]||null},variantSku:variantSku,'
     + 'getWarehouseById:function(i){return _snap.entrepots.find(function(w){return w&&w.id===i})||null},'
-    + 'getOrderArchiveDate:function(){return null},getRefundsByOrder:function(){return []},'
+    + 'getOrderArchiveDate:function(){return null},getRefundsByOrder:function(){return []},getCarriersConfig:function(){return _snap.transporteurs||{}},'
     + 'updateOrder:function(i,patch){_file.push(["majCommande",String(i),patch]);if(_snap.cmd&&_snap.cmd.id===String(i))_snap.cmd=Object.assign({},_snap.cmd,patch);return _snap.cmd}};' + NL
     + 'var Staff=Object.assign({},(typeof window!=="undefined"&&window.Staff)||{},{hasPermission:function(s,p){return !!_snap.droits[p]},'
     + 'addLog:function(t,a,e){_file.push(["journal",t,a,e||{}]);return null}});' + NL
+    /* l'étiquette d'expédition rangée au serveur : PRÉCHARGÉE par le moteur (x.etiquette) — la page ne demande rien au réseau */
+    + 'var TursoDB={fetchObjectDataUrl:function(u){return (_snap.etiquette&&_snap.etiquette.url===u)?Promise.resolve(_snap.etiquette.dataUrl):Promise.reject(new Error("étiquette non préchargée"))}};' + NL
     + D.TEXTE + NL + appel + ';';
 }
 module.exports.corpsDocument = corpsDocument;

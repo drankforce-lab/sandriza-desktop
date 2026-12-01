@@ -22,7 +22,7 @@ const droits = [...new Set((f.texte.match(/_droit\('([\w:-]+)'\)/g) || []).map((
    DB.variantSku de data.js copié). Ni verrou, ni modale, ni changement de statut : ceux-là restent à part. */
 const A = fs.readFileSync(path.join(SITE, 'assets', 'js', 'admin.js'), 'utf8').replace(/\r\n/g, '\n');
 const D = fs.readFileSync(path.join(SITE, 'assets', 'js', 'data.js'), 'utf8').replace(/\r\n/g, '\n');
-const ADMIN = ['_printOrderDoc', 'printPackingSlip', 'printPickingSlip', '_dernierEchecImpression'];
+const ADMIN = ['_printOrderDoc', 'printPackingSlip', 'printPickingSlip', '_openLabelPrint', '_dernierEchecImpression'];
 const fa = fermeture(corpsModule(A, 'const Admin = (() => {'), ADMIN, { fichier: 'admin.js' });
 const fd = fermeture(corpsModule(D, 'const DB = (() => {'), ['variantSku'], { fichier: 'data.js' });
 const DOCS = { ADMIN, TEXTE: fa.texte, VARIANT_SKU: fd.texte,

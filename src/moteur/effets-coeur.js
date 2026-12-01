@@ -861,7 +861,20 @@ const stockCommit = async (orderId) => {
     }
   };
 const syncSeq = (seq) => _reliableCall('sync_seq', { seq }, 'séquences');
-return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, lockList, productsEnsureFull, configListUpsertR, syncPrivateList, courrielBoutique, desaboUrl, avisStockMaintenant, upsert, stockCommit, pointsAttribuer, fetchAll, upsertPatch, signalerEchec, syncSeq, isLockedError });
+const _objCache = new Map();
+const fetchObjectDataUrl = async (url) => {
+    if (typeof url !== 'string' || !url || url.startsWith('data:')) return url;
+    if (_objCache.has(url)) return _objCache.get(url);
+    const res = await fetch('r2-upload.php', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session: _currentSessionToken(), action: 'fetch', url }),
+    });
+    const j = await res.json().catch(() => null);
+    if (!j || !j.ok || !j.dataUrl) throw new Error((j && j.error) || 'Relecture R2 échouée.');
+    _objCache.set(url, j.dataUrl);
+    return j.dataUrl;
+  };
+return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, lockList, productsEnsureFull, configListUpsertR, syncPrivateList, courrielBoutique, desaboUrl, avisStockMaintenant, upsert, stockCommit, pointsAttribuer, fetchAll, upsertPatch, signalerEchec, syncSeq, isLockedError, fetchObjectDataUrl });
 })();
 const DB = (() => {
 const keys = { users:'elg_users', products:'elg_products', orders:'elg_orders', invoices:'elg_invoices', seq:'elg_seq', refunds:'elg_refunds', storeCredits:'elg_store_credits',
@@ -996,6 +1009,7 @@ const saveInvoices     = i  => set(keys.invoices, i);
 const getInvoiceById   = (id)  => getInvoices().find(i => i.id === id);
 const getRefunds        = () => { try { return JSON.parse(localStorage.getItem(keys.refunds)) || []; } catch { return []; } };
 const getRefundsByOrder = ordId => getRefunds().filter(r => r.orderId === ordId);
+const getCarriersConfig = () => { try { const r = localStorage.getItem('elg_carriers_cfg'); return r ? JSON.parse(r) : {}; } catch { return {}; } };
 const getReturnPolicyConfig = () => {
     try {
       const r = JSON.parse(localStorage.getItem('elg_return_address')||'{}');
@@ -1021,7 +1035,7 @@ const getReturnRefDate = (order) => {
 const getReturnArchive = () => { try { return JSON.parse(localStorage.getItem('elg_return_requests_archive')||'[]'); } catch { return []; } };
 let _hotCache = null;
 const resetHotCache = () => { _hotCache = null; };
-return Object.assign({}, env.db, { resetHotCache, getUserById, getOrderById, getRefundsByOrder, getReturnPolicyDays, getInvoiceById, productRefById, saveOrders, saveInvoices, getInvoices, reserveOrderNumber, reserveInvoiceNumber, updateOrder, getReturnRefDate, getReturnPolicyConfig, getReturnArchive });
+return Object.assign({}, env.db, { resetHotCache, getUserById, getOrderById, getRefundsByOrder, getReturnPolicyDays, getInvoiceById, productRefById, saveOrders, saveInvoices, getInvoices, reserveOrderNumber, reserveInvoiceNumber, updateOrder, getReturnRefDate, getReturnPolicyConfig, getReturnArchive, getCarriersConfig });
 })();
 const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
