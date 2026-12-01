@@ -37,7 +37,28 @@ class MagasinPage extends Magasin {
   }
 }
 
-function creer({ siteWC, appUrl, BrowserWindow }) {
+/* LE MODE NATIF (étape 8.3 — sa décision du 2026-11-30 : tout en natif) : `natif` = { memoire, transport, effets }.
+   Plus de page du tout : le magasin EST la mémoire de l'application (memoire.js, chiffrée sur le disque) ; qui est
+   connecté et ce qu'il peut faire sont jugés comme staff.js les juge (identite-coeur.js, copié tel quel) ; le réseau
+   passe par la session de l'application (transport) ; les effets qui tenaient à la page sont fournis par la coquille
+   (natif.effets) ou, absents, rendent « indisponible » comme une page qui n'a pas le module. */
+function creer({ siteWC, appUrl, BrowserWindow, natif }) {
+  // ── l'identité native : staff.js getSession / getCurrentStaff / can, sur la mémoire de l'application ──
+  let identite = null;
+  const id = () => {
+    if (identite) return identite;
+    const M = natif.memoire;
+    identite = require('./identite-coeur')({
+      localStorage: { getItem: (k) => M.get(k), setItem: (k, v) => M.set(k, v), removeItem: (k) => M.del(k) },
+      sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      Staff: {}, Toast: { show: () => {} }, window: {}, fetch: null, navigator: {}, crypto: global.crypto, Date, Math, Intl,
+      console: { warn: () => {}, error: () => {}, log: () => {} }, setTimeout,
+      turso: { _lsSetOrig: (k, v) => M.set(k, v) }, db: {},
+    }).Staff;
+    return identite;
+  };
+  const resumeStaff = (s) => (s ? { id: s.id || '', firstName: s.firstName || '', lastName: s.lastName || '', email: s.email || '', name: s.name || '',
+    username: s.username || '', role: s.role || '' } : null);
   const lirePage = async (code) => {
     const wc = siteWC(); if (!wc) return null;
     try { return await wc.executeJavaScript(code, true); } catch (e) { return null; }
@@ -96,12 +117,14 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
   const verrous = require('./verrous').creer();
   let cache = { t: 0, s: null, perms: new Map() };
   const session = async () => {
+    if (natif) return id().getSession();
     if (Date.now() - cache.t < 5000) return cache.s;
     const s = await lirePage('(function(){try{return (typeof Staff!=="undefined"&&Staff.getSession)?Staff.getSession():null}catch(e){return null}})()');
     cache = { t: Date.now(), s: s || null, perms: new Map() };
     return cache.s;
   };
   const droit = async (perm) => {
+    if (natif) return !!id().can(String(perm));
     await session();
     if (cache.perms.has(perm)) return cache.perms.get(perm);
     const v = await lirePage('(function(){try{if(typeof Staff==="undefined"||!Staff.can)return true;return !!Staff.can(' + JSON.stringify(String(perm)) + ')}catch(e){return false}})()');
@@ -111,10 +134,14 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
   const jeton = async () => {
     const s = await session();
     if (s && s.token) return s.token;
+    if (natif) {   // data.js _currentSessionToken : le jeton en attente (connexion en cours), sinon la session client
+      const o = etat.__connexionOnglet; if (o && o.has('elg_staff_pending_token')) return o.get('elg_staff_pending_token');
+      try { const c = JSON.parse(natif.memoire.get('elg_session')); return (c && c.token) || null; } catch (e) { return null; }
+    }
     return await lirePage('(function(){try{var p=sessionStorage.getItem("elg_staff_pending_token");if(p)return p;var c=JSON.parse(localStorage.getItem("elg_session"));return c&&c.token||null}catch(e){return null}})()');
   };
   const acteur = async () => (await lirePage('(function(){try{var s=(typeof Staff!=="undefined"&&Staff.getCurrentStaff)?Staff.getCurrentStaff():null;if(!s)return "";var n=((s.firstName||"")+" "+(s.lastName||"")).trim();return n||s.email||""}catch(e){return ""}})()')) || '';
-  const transport = (url, init) => { const wc = siteWC(); return (wc ? wc.session.fetch(url, init) : fetch(url, init)); };
+  const transport = (url, init) => { if (natif && natif.transport) return natif.transport(url, init); const wc = siteWC(); return (wc ? wc.session.fetch(url, init) : fetch(url, init)); };
   const base = () => { try { return new URL(appUrl()).origin + '/'; } catch (e) { return 'https://adm.sandriza.com/'; } };
   const srv = () => serveur.creer({ base: base(), transport, jeton, acteur });
 
@@ -247,10 +274,14 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
 
   /** Le contexte d'UNE opération : la session et le stockage de la page lus d'un coup, puis le magasin. */
   async function ouvrir() {
-    const lu = await lirePage('(function(){try{var o={},n=localStorage.length;for(var i=0;i<n;i++){var k=localStorage.key(i);o[k]=Storage.prototype.getItem.call(localStorage,k)}'
+    const lu = natif ? { staff: resumeStaff(id().getCurrentStaff()) } : await lirePage('(function(){try{var o={},n=localStorage.length;for(var i=0;i<n;i++){var k=localStorage.key(i);o[k]=Storage.prototype.getItem.call(localStorage,k)}'
       + 'var s=(typeof Staff!=="undefined"&&Staff.getCurrentStaff)?Staff.getCurrentStaff():null;return {ls:o,staff:s?{id:s.id||"",firstName:s.firstName||"",lastName:s.lastName||"",email:s.email||"",name:s.name||"",username:s.username||"",role:s.role||""}:null}}catch(e){return null}})()') || { ls: {}, staff: null };
-    const magasin = new MagasinPage(lirePage);
-    for (const k of Object.keys(lu.ls || {})) Magasin.prototype.set.call(magasin, k, lu.ls[k]);
+    let magasin;
+    if (natif) magasin = natif.memoire;   // la mémoire de l'application : rien à copier, rien à reposer
+    else {
+      magasin = new MagasinPage(lirePage);
+      for (const k of Object.keys(lu.ls || {})) Magasin.prototype.set.call(magasin, k, lu.ls[k]);
+    }
     const nomActeur = lu.staff ? ((((lu.staff.firstName || '') + ' ' + (lu.staff.lastName || '')).trim()) || lu.staff.email || '') : '';
     const ctx = {
       session, droit, jeton, magasin, etat, verrous, images,
@@ -283,7 +314,7 @@ function creer({ siteWC, appUrl, BrowserWindow }) {
     };
     /* admin.js, après l'enregistrement : le nom et la description traduits par le service de traduction (domaine des
        langues, encore dans la page), puis une écriture PARTIELLE (nameEN / descriptionEN, sans `expect`). En arrière-plan. */
-    ctx.effets = Object.assign({}, effetsPage, {
+    ctx.effets = Object.assign({}, effetsPage, (natif && natif.effets) || {}, {
       traduire: (id, nom, desc) => { (async () => {
         try {
           const PE = require('./produits-ecriture');
