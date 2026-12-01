@@ -526,6 +526,18 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         appelPage: async (objet, nom, args) => {
           const a = Array.isArray(args) ? args : [];
           if (objet === 'PromoPrint' && require('./impression-ops').PROMO.COEURS.includes(String(nom))) return effetsCoeurs.promoPeindre(String(nom), a);
+          /* L'IMAGE D'UNE ÉPINGLE (newsletter.js _epingleRenduCoeur, copié) : peinte dans la page d'impression ; la photo du
+             stockage préchargée ici, le droit d'écrire l'infolettre jugé ici. */
+          if (objet === 'Newsletter' && nom === '_epingleRenduCoeur') {
+            const E = require('./impression-ops').EPINGLE;
+            const m = (a[0] && typeof a[0] === 'object') ? a[0] : {};
+            let photo = null;
+            if (/^https:\/\//i.test(String(m.photo || ''))) { try { photo = { url: m.photo, dataUrl: await (await A()).TursoDB.fetchObjectDataUrl(m.photo) }; } catch (e) { photo = null; } }
+            const ok = !!(await ctx.droit('newsletter:edit'));
+            return (await enImp('var _ep=' + JSON.stringify({ ok, photo }) + ';var Staff={can:function(){return _ep.ok}};'
+              + 'var TursoDB={fetchObjectDataUrl:function(u){return (_ep.photo&&_ep.photo.url===u)?Promise.resolve(_ep.photo.dataUrl):Promise.reject(new Error("photo non préchargée"))}};'
+              + String.fromCharCode(10) + E.TEXTE + String.fromCharCode(10) + 'return await _epingleRenduCoeur(' + JSON.stringify(m) + ')')) || { ok: false, motif: 'echec' };
+          }
           if (objet === 'Admin' && nom === '_printOrderDoc') { await effetsCoeurs.imprimer(a[0], a[1]); return true; }
           // les exports CSV (journaux, segment) — par le lien natif ; la localisation du poste ; l'inactivité des clients
           if (objet === 'Staff' && /^(journalExport(Acces|Prints|Auto)Coeur|secMaLocalisationCoeur)$/.test(String(nom))) return id()[nom](...a);

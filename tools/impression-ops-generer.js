@@ -80,9 +80,15 @@ const PROMO = { COEURS: PCOEURS,
   TEXTE: 'var LogoLibrary=(function(){' + fll.texte + '\nreturn {getAll:getAll};})();\n' + fpp.texte + '\n',
   CLES: [...new Set(((fpp.texte + fll.texte).match(/['"`](elg_[a-z0-9_]+)['"`]/g) || []).map((x) => x.slice(1, -1)))].sort() };
 try { new Function(PROMO.TEXTE); } catch (e) { throw new Error('l’atelier promo ne se compile pas : ' + e.message); }
+/* L'IMAGE D'UNE ÉPINGLE (newsletter.js _epingleRenduCoeur : un canevas aux formats des réseaux) — copiée telle quelle, peinte
+   dans la page d'impression ; la photo du stockage PRÉCHARGÉE par le moteur. */
+const NLS = fs.readFileSync(path.join(SITE, 'assets', 'js', 'newsletter.js'), 'utf8').replace(/\r\n/g, '\n');
+const fep = fermeture(corpsModule(NLS, 'const Newsletter = (() => {'), ['_epingleRenduCoeur'], { fichier: 'newsletter.js' });
+const EPINGLE = { TEXTE: fep.texte, CLES: [...new Set((fep.texte.match(/['"`](elg_[a-z0-9_]+)['"`]/g) || []).map((x) => x.slice(1, -1)))].sort() };
+try { new Function(EPINGLE.TEXTE); } catch (e) { throw new Error('l’épingle ne se compile pas : ' + e.message); }
 const src = "'use strict';\n/* GÉNÉRÉ par tools/impression-ops-generer.js depuis pont.js, admin.js, billing.js, data.js, tax.js, promoprint.js et logolib.js — NE PAS MODIFIER À LA MAIN. */\n"
   + 'module.exports = {\n  OPS: ' + JSON.stringify(PORTES) + ',\n  DROITS: ' + JSON.stringify(droits) + ',\n  TEXTE: ' + JSON.stringify(f.texte)
-  + ',\n  DOCS: ' + JSON.stringify(DOCS) + ',\n  FACTURES: ' + JSON.stringify(FACTURES) + ',\n  PROMO: ' + JSON.stringify(PROMO) + ',\n};\n';
+  + ',\n  DOCS: ' + JSON.stringify(DOCS) + ',\n  FACTURES: ' + JSON.stringify(FACTURES) + ',\n  PROMO: ' + JSON.stringify(PROMO) + ',\n  EPINGLE: ' + JSON.stringify(EPINGLE) + ',\n};\n';
 try { new Function(f.texte); } catch (e) { throw new Error('les portes d’impression ne se compilent pas : ' + e.message); }
 try { new Function(fa.texte); new Function(fd.texte); } catch (e) { throw new Error('les documents d’admin.js ne se compilent pas : ' + e.message); }
 fs.writeFileSync(path.join(__dirname, '..', 'src', 'moteur', 'impression-ops.js'), src);

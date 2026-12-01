@@ -34,7 +34,11 @@ const impression = { executer: async (corps, profil) => {
     // comme le pont de la vraie page : la préférence posée se relit aussitôt, et part en file
     setPref: (k, v) => { if (profil) (profil.prefs = profil.prefs || {})[k] = v; fen.__szFile.push(['pref', k, v]); return true; } } };
   const bac = vm.createContext({ window: fen, console: { log: () => {}, warn: () => {}, error: () => {} }, Promise, JSON, Date, Math, Object, Array, String, Number, Intl, setTimeout,
-    document: { getElementById: () => null }, Toast: { show: () => {} }, Lang: { isEN: () => false }, localStorage: { getItem: () => null },
+    // un CANEVAS de remplacement (le banc n'a pas de navigateur) : il retient les images posées, rend une donnée PNG
+    document: { getElementById: () => null, createElement: (t) => (t === 'canvas' ? { width: 0, height: 0, toDataURL: () => 'data:image/png;base64,QkFOQw==',
+      getContext: () => new Proxy({ poses: [] }, { get: (o, k) => (k in o ? o[k] : k === 'measureText' ? () => ({ width: 10 }) : k === 'drawImage' ? (im) => { canevasImages.push(im && im.src); } : () => {}), set: (o, k, v) => { o[k] = v; return true; } }) } : {}) },
+    Image: class { set src(v) { this._s = v; this.naturalWidth = this.width = 100; this.naturalHeight = this.height = 100; setTimeout(() => (/^data:/.test(v) ? this.onload && this.onload() : this.onerror && this.onerror()), 0); } get src() { return this._s; } },
+    Toast: { show: () => {} }, Lang: { isEN: () => false }, localStorage: { getItem: () => null },
     atob: (x) => Buffer.from(x, 'base64').toString('binary'), btoa: (x) => Buffer.from(x, 'binary').toString('base64'), Uint8Array, Blob, URL,
     PrintAgent: { hasToken: () => true, preflight: async () => ({ ok: true, printer: 'Laser', info: { pdfHelper: true } }),
       printShippingPdf: async (b64) => { if (!impressionReussit) return false; imprimes.push('PDF:' + b64); return true; }, dernierRefusPdf: () => 'imprimante hors ligne',
@@ -45,6 +49,7 @@ const impression = { executer: async (corps, profil) => {
   return { r, file: fen.__szFile };
 }, pdf: async (h) => { pdfsVus.push(String(h)); return Buffer.from('%PDF-1.7 banc'); } };
 const pdfsVus = [];
+const canevasImages = [];
 const repondre = (corps) => {
   switch (corps.op) {
     case 'staff_verify_password': return corps.password === 'bon-mdp-banc' ? { ok: true, staffId: 's1', token: 'jeton-natif' } : { ok: false };
@@ -205,6 +210,11 @@ const transport = async (url, init) => {
     const cal = (() => { try { return (JSON.parse(memoire.get('elg_staff_users')).find((u) => u.id === 's1') || {}).adminPrefs.promoCal || {}; } catch (e) { return {}; } })();
     acte('la calibration : rendue par le site, et posée dans le profil par le moteur', ca && ca.ok === true && ca.echelle === 105 && Object.keys(cal).some((k) => /2x3\.5$/.test(k) && cal[k].scale === 105));
     acte('l’image du modèle est PRÉCHARGÉE par le moteur (la page ne joint aucun réseau)', journal.slice(j0).some((j) => j.op === 'r2:fetch'));
+    // L'IMAGE D'UNE ÉPINGLE : newsletter.js _epingleRenduCoeur copié, peint dans la page d'impression, la photo préchargée
+    const j1 = journal.length;
+    const ep = await op('nl:epingleRendu', { reseau: 'pinterest', photo: 'https://photos.exemple/robe-banc.jpg', titre: 'Robe Alizé', texte: 'Nouvelle collection' });
+    acte('l’épingle : une image rendue par le code du site, la photo du stockage préchargée et posée',
+      ep && ep.ok === true && String(ep.image).startsWith('data:image/png') && ep.photoPosee === true && journal.slice(j1).some((j) => j.op === 'r2:fetch') && canevasImages.some((x) => /^data:/.test(String(x))));
     acte('l’éditeur web et la planche restent hors du mode natif, dits comme tels', (await op('promo:editeur', 'd1')).motif === 'pas_encore_natif');
     // la session SANS les droits de l'atelier (comme le reçu plus haut) : le moteur juge, la page ne reçoit que son verdict
     const sSans = JSON.parse(sAv); sSans.permissions = (sSans.permissions || []).filter((x) => !/^promotions/.test(x));
