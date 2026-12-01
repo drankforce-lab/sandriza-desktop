@@ -81,8 +81,10 @@ function construire(st, plus) {
     randomUUID: () => global.crypto.randomUUID(),
   };
   const setTimeout = (fn, ms) => { const t = global.setTimeout(fn, ms); if (t && t.unref) t.unref(); return t; };
+  /* ⚠ Intl (2026-12-01) : les cœurs le nomment (« const { …, Intl } = env ») — absent, il valait undefined et tout
+     Intl.NumberFormat / DateTimeFormat levait au moteur (le document du grand livre, le document fiscal). Celui de Node. */
   const env = { localStorage, sessionStorage, turso, db, Staff, Toast, crypto: cryptoMoteur, Date: DateMoteur, Math: MathMoteur, setTimeout, console: { warn: () => {}, error: () => {}, log: () => {} },
-    Lang: undefined, window: {}, C };
+    Intl: global.Intl, Lang: undefined, window: {}, C };
   return Object.assign(env, typeof plus === 'function' ? plus(env) : (plus || {}));
 }
 

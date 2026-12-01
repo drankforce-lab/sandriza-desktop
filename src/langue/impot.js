@@ -70,6 +70,7 @@ module.exports = {
   'La valeur du stock à la date de clôture, au coût — nécessaire au calcul du coût des marchandises vendues.':
     'The value of stock at the closing date, at cost — needed to work out the cost of goods sold.',
   'Composition du document…': 'Building the document…',
+  'Document enregistré en PDF dans les exports.': 'Document saved as a PDF in the exports folder.',
   'Document ouvert dans la fenêtre principale — prêt à imprimer.':
     'Document opened in the main window — ready to print.',
 

@@ -855,7 +855,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('impot')}
       dire('${T("Composition du document…")}');
       appeler('impot:document', [dc.getAttribute('data-doc'), D.annee, TRIM]).then(function(r){
         OCCUPE = false; dessiner();
-        dire(r.ok ? '${T("Document ouvert dans la fenêtre principale — prêt à imprimer.")}' : expliquer(r),
+        // l'application autonome l'enregistre en PDF dans les exports ; sinon la page du site l'ouvre
+        dire(r.ok ? (r.pdf ? '${T("Document enregistré en PDF dans les exports.")}' : '${T("Document ouvert dans la fenêtre principale — prêt à imprimer.")}') : expliquer(r),
           r.ok ? 'bon' : 'err');
       });
     }

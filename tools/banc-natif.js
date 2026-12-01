@@ -258,6 +258,17 @@ const transport = async (url, init) => {
     acte('SÉCURITÉ : sans le droit d’écrire les commandes, pas de verrou', vd && vd.motif === 'droit');
     MOTEUR.natif(false);
   }
+  // LE DOCUMENT FISCAL : composé par le site (_printDoc copié), devenu un VRAI PDF dans les exports
+  {
+    const sI = memoire.get('elg_staff_session');
+    const sIs = JSON.parse(sI); sIs.permissions = (sIs.permissions || []).concat(['impot']); memoire.set('elg_staff_session', JSON.stringify(sIs));
+    const n3 = exportsFaits.length, p3 = pdfsVus.length;
+    const id = await op('impot:document', 'tps-trim', new Date().getFullYear(), 3);
+    memoire.set('elg_staff_session', sI);
+    const fI = exportsFaits.slice(n3).find((x) => /^impot-remise-tps-tvq-\d{4}-T4\.pdf$/.test(x[0]));
+    acte('le document fiscal : un PDF dans les exports, le document du site (remise TPS/TVQ, T4)', id && id.ok === true && id.pdf === true && !!fI
+      && pdfsVus.slice(p3).some((h) => h.includes('Remise TPS/TVQ') && h.includes('GST34')));
+  }
   // LE CLIQUET : les effets qui demandent ENCORE la page en mode natif — la liste exacte, ni plus ni moins
   // ⚠ (2026-12-01) PLUS AUCUN : tout effet de page a son chemin natif — un effet ajouté sans équivalent fera rougir ce banc
   const RESTENT = [];

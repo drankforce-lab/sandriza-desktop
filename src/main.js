@@ -5476,6 +5476,10 @@ const effetsNatifs = () => ({
      ou retiré (Max-Age=0) — dans la session HTTP de l'application, pour l'adresse de la boutique : les relais du serveur
      l'exigent. ⚠ LISTE BLANCHE : elg_adm seul ; HttpOnly (aucune page ne le lit). */
   cookie: async (texte) => temoinNatif(texte),
+  // la version de l'application (pont.js notesLire : window.sandrizaDesktop.version)
+  versionApp: () => app.getVersion(),
+  // la fenêtre de maintenance (preload ouvrirMaintenance → fenetre:maintenance)
+  ouvrirMaintenance: () => appelCoquille('fenetre:maintenance'),
   // staff.js connexionOuvrir : la connexion réussie referme la fenêtre de connexion
   fermerConnexion: () => { try { connexionRetirer(); } catch (e) {} menuNatifEnvoyer(); },
 });
