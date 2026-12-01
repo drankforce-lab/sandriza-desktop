@@ -5356,9 +5356,6 @@ const appelCoquille = async (canal, ...args) => {
   const wc = (mainWindow && !mainWindow.isDestroyed()) ? mainWindow.webContents : null;
   return f({ sender: wc, senderFrame: wc ? wc.mainFrame : null }, ...args);
 };
-const _FENETRES_NATIVES = { commande: 'fenetre:commande', expedition: 'fenetre:expedition', produit: 'fenetre:produit', 'produit-import': 'fenetre:produitImport',
-  remboursement: 'fenetre:remboursement', 'commande-detail': 'fenetre:commandeDetail', facture: 'fenetre:facture', factures: 'fenetre:factures',
-  client: 'fenetre:client', retour: 'fenetre:retour', collection: 'fenetre:collection', fournisseur: 'fenetre:fournisseur', etatcompte: 'fenetre:etatcompte' };
 const _rien = () => {};
 let _posDernierNatif = null;
 // Ce que la page donnait au moteur, fourni par la coquille.
@@ -5368,10 +5365,8 @@ const effetsNatifs = () => ({
   usbLecteurs: () => appelCoquille('usb:scan'),
   usbVignette: (chemin, cote) => appelCoquille('usb:vignette', String(chemin || ''), cote || 220),
   usbLire: async (chemin) => (await appelCoquille('usb:read', String(chemin || ''))) || '',
-  ouvrirFenetre: async (quoi, id) => {
-    const c = _FENETRES_NATIVES[quoi]; if (!c) return { ok: false, motif: 'operation_inconnue' };
-    try { appelCoquille(c, String(id || '')); return { ok: true }; } catch (e) { return { ok: false, motif: 'echec' }; }
-  },
+  // un gestionnaire de la coquille, appelé directement (la table des fenêtres natives vit dans contexte.js)
+  appelCoquille: (canal, ...args) => appelCoquille(String(canal || ''), ...args),
   posOuvrir: async () => {
     try { await appelCoquille('menu:action', 'affichage-client'); } catch (e) { return 'echec'; }
     if (_posDernierNatif) setTimeout(() => { try { const w = fenetresNatives.get('pos-client'); if (w && !w.isDestroyed()) w.webContents.send('pos:etat', _posDernierNatif); } catch (e) {} }, 800);

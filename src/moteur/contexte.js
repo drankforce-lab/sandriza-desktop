@@ -467,6 +467,16 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
           if (etat.__fileMinut.unref) etat.__fileMinut.unref();
           return true;
         },
+        /* OUVRIR UNE FENÊTRE NATIVE (pont.js _ouvrirFenetre) : le même gestionnaire de la coquille que le préchargement
+           appelait (fenetre:commande, fenetre:produit…), demandé directement — de vraies fenêtres natives, jamais une page. */
+        ouvrirFenetre: async (quoi, idF) => {
+          const T = { commande: 'fenetre:commande', expedition: 'fenetre:expedition', produit: 'fenetre:produit', 'produit-import': 'fenetre:produitImport',
+            remboursement: 'fenetre:remboursement', 'commande-detail': 'fenetre:commandeDetail', facture: 'fenetre:facture', factures: 'fenetre:factures',
+            client: 'fenetre:client', retour: 'fenetre:retour', collection: 'fenetre:collection', fournisseur: 'fenetre:fournisseur', etatcompte: 'fenetre:etatcompte' };
+          const canal = T[quoi]; if (!canal) return { ok: false, motif: 'operation_inconnue' };
+          const f = natif.effets && natif.effets.appelCoquille; if (!f) return { ok: false, motif: 'indisponible' };
+          try { f(canal, String(idF || '')); return { ok: true }; } catch (e) { return { ok: false, motif: 'echec' }; }
+        },
         bcVoeu: (v) => tenter(() => routine('BC_VOEU', [v === undefined ? null : v]), null),
         ipPoste: async () => { if (etat.__ipPoste) return etat.__ipPoste; const r = await tenter(() => routine('IP_POSTE', []), null); if (r && r.ip && r.ip !== '—') etat.__ipPoste = r; return r; },
         courrielBillet: async (tk) => !!(await tenter(() => routine('COURRIEL_BILLET', [tk === undefined ? null : tk]), false)),
