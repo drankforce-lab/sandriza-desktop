@@ -168,6 +168,8 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     return res ? res.r : null;
   };
   const effetsPage = {
+    // les portes d'impression copiées (domaines/impression.js) : là où vit PrintAgent — la page d'impression native en mode natif
+    impressionCorps: (corps) => enImp(corps),
     attacherOrigines: (id, liste) => enPage('if(typeof Photos!=="undefined"&&Photos._attacherOriginesCoeur)return await Photos._attacherOriginesCoeur(' + JSON.stringify(id) + ',' + JSON.stringify(liste) + ');return null'),
     // data.js productsEnsureFull : les champs privés des produits, UNE fois par vie de la page (elle s'en souvient).
     // preload saveExport → export:save (dossier des exports, code d'export) : la fenêtre du site en est le parent.
