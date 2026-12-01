@@ -453,7 +453,18 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         factureImprimerAttendre: async (id) => (await enImp(factCorps('try{await Billing.printInvoice(' + JSON.stringify(id) + ');return {ok:true}}catch(e){return {ok:false,motif:"impression",detail:String((e&&e.message)||e)}}'))) || { ok: false, motif: 'impression' },
         etatCompteImprimer: async (id) => (await enImp(factCorps('try{await Billing.printStatement(' + JSON.stringify(id) + ');return {ok:true}}catch(e){return {ok:false,motif:"impression",detail:String((e&&e.message)||e)}}'))) || { ok: false, motif: 'impression' },
         // le HTML d'une facture et sa vue lisent les feuilles de style de la PAGE du site : pas encore sans page
-        factureHtml: async () => null, factureVoir: async () => false,
+        /* LA FACTURE AFFICHÉE (facture:lire — la fenêtre native de facture) : Billing.renderInvoiceHTML, le gabarit du site, dans
+           la page d'impression sur l'instantané (liste blanche) ; ses règles de style extraites de styles.css à la génération
+           (impression-ops.js FACTURES.CSS), comme la routine du site les lisait dans la page. */
+        factureHtml: async (idF) => {
+          const corps = 'var inv=DB.getInvoiceById(' + JSON.stringify(String(idF || '')) + ');if(!inv)return null;var html="";'
+            + 'try{html=Billing.renderInvoiceHTML(inv)||""}catch(e){html=""}if(!html)return null;'
+            + 'var d=html.indexOf(' + JSON.stringify('<div class="modal-body') + ');if(d>=0)html=html.slice(d);return {html:html}';
+          const r = await enImp(factCorps(corps));
+          return (r && r.html) ? { html: r.html, css: require('./impression-ops').FACTURES.CSS } : null;
+        },
+        // la VUE web d'une facture : sans page, factures:ouvrir prend la fenêtre native (son premier choix)
+        factureVoir: async () => false,
         /* L'ÉTIQUETTE D'EXPÉDITION (admin.js _openLabelPrint, puis son bordereau) : le PDF rangé au serveur est PRÉCHARGÉ
            ici ; la configuration des transporteurs est passée ; la page d'impression n'a pas de réseau. */
         imprimerEtiquette: async (idCmd, b64) => {

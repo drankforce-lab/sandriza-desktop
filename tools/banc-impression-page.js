@@ -96,6 +96,18 @@ acte('les copies du site et pdf.js sont à jour (site-local-generer --verifier)'
   acte('la facture (code du site) est composée et envoyée à l’imprimante des factures', f1.r && f1.r.ok === true && /F-2026-0042/.test(fdoc) && /Robe Alizé/.test(fdoc));
   const f2 = await facture('', APPF);
   acte('sans imprimante de factures : refusée avec le message du site, aucune fenêtre', f2.r && f2.r.ok === false && /imprimante/i.test(f2.r.detail || '') && !f2.vus.some((v) => v[0] === 'doc'));
+  // LA FACTURE AFFICHÉE (facture:lire, fenêtre native) : le même corps que contexte.js factureHtml, et le style embarqué
+  {
+    const ctxSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'moteur', 'contexte.js'), 'utf8');
+    acte('contexte.js : factureHtml est natif (plus « async () => null »)', /factureHtml: async \(idF\)/.test(ctxSrc) && !/factureHtml: async \(\) => null/.test(ctxSrc));
+    const lire = (id) => 'var inv=DB.getInvoiceById(' + JSON.stringify(id) + ');if(!inv)return null;var html="";try{html=Billing.renderInvoiceHTML(inv)||""}catch(e){html=""}'
+      + 'if(!html)return null;var d=html.indexOf(' + JSON.stringify('<div class="modal-body') + ');if(d>=0)html=html.slice(d);return {html:html}';
+    const h1 = await facture('Laser', lire('f1'));
+    acte('la facture affichée porte son numéro et ses articles, sans imprimer', h1.r && /F-2026-0042/.test(h1.r.html) && /Robe Alizé/.test(h1.r.html) && !h1.vus.some((v) => v[0] === 'doc'));
+    const h2 = await facture('Laser', lire('absente'));
+    acte('une facture absente : rien (null)', h2.r === null);
+    acte('le style embarqué : les règles .invoice de styles.css et l’accent', /\.invoice/.test(F.CSS) && /--c-accent:/.test(F.CSS) && !/<\/?style/i.test(F.CSS) && F.CSS.length > 500);
+  }
   // L'ÉTIQUETTE DE RETOUR : la vraie routine du site, le VRAI jsPDF embarqué (vendor/) — un vrai PDF
   {
     const R = require('../src/moteur/admin-routines');

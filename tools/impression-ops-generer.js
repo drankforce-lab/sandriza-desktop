@@ -49,6 +49,23 @@ const FACTURES = {
   CLES: [...new Set(((fb.texte + fdb.texte + ftx.texte).match(/['"`](elg_[a-z0-9_]+)['"`]/g) || []).map((x) => x.slice(1, -1)))].sort(),
   AUTRES: [...new Set((fb.texte + fdb.texte + ftx.texte).match(/\b(TursoDB|Staff|Admin|Lang|Newsletter|PrintAgent|Toast)\.[A-Za-z_$][\w$]*/g) || [])].sort() };
 try { new Function(FACTURES.TEXTE); } catch (e) { throw new Error('les factures ne se compilent pas : ' + e.message); }
+/* LE STYLE D'UNE FACTURE AFFICHÉE (facture:lire, la fenêtre native de facture) : la routine du site (FACTURE_HTML) lisait
+   dans la PAGE les règles de premier niveau dont le sélecteur contient « .invoice », plus l'accent et la police des titres.
+   Sans page, elles sont extraites ICI de assets/css/styles.css — les mêmes règles, à la génération. */
+const CSS = fs.readFileSync(path.join(SITE, 'assets', 'css', 'styles.css'), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
+const reglesInvoice = []; {
+  let i = 0, prof = 0, debut = 0;
+  for (; i < CSS.length; i++) {
+    const c = CSS[i];
+    if (c === '{') { if (prof === 0) { /* début d'une règle de premier niveau */ } prof++; }
+    else if (c === '}') { prof--; if (prof === 0) { const r = CSS.slice(debut, i + 1).trim(); const sel = r.slice(0, r.indexOf('{')).trim();
+      if (sel[0] !== '@' && sel.indexOf('.invoice') >= 0) reglesInvoice.push(r.replace(/\s+/g, ' ')); debut = i + 1; } }
+  }
+}
+const varRoot = (nom, defaut) => { const m = CSS.match(new RegExp(':root\\s*\\{[^}]*' + nom + '\\s*:\\s*([^;]+);')); return m ? m[1].trim() : defaut; };
+FACTURES.CSS = reglesInvoice.join(' ') + ' :root{--c-border:#e2e0da;--c-black:#111;--c-accent:' + varRoot('--c-accent', '#b45309')
+  + ';--c-text:#1a1a1a;--c-text-muted:#6b7280;--c-error:#b91c1c;--c-success:#15803d;--radius:8px;--radius-lg:12px;--font-heading:'
+  + varRoot('--font-heading', 'Georgia, serif') + '}';
 const src = "'use strict';\n/* GÉNÉRÉ par tools/impression-ops-generer.js depuis pont.js, admin.js, billing.js, data.js et tax.js — NE PAS MODIFIER À LA MAIN. */\n"
   + 'module.exports = {\n  OPS: ' + JSON.stringify(PORTES) + ',\n  DROITS: ' + JSON.stringify(droits) + ',\n  TEXTE: ' + JSON.stringify(f.texte)
   + ',\n  DOCS: ' + JSON.stringify(DOCS) + ',\n  FACTURES: ' + JSON.stringify(FACTURES) + ',\n};\n';
