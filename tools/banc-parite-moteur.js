@@ -359,7 +359,9 @@ async function main() {
     await cdp('Page.enable'); await cdp('Page.addScriptToEvaluateOnNewDocument', { source: STUB });
     // Le banc n'a besoin que des SCRIPTS : images, vidéos, polices et feuilles externes bloquées (chaque page neuve en est allégée).
     await cdp('Network.enable');
-    await cdp('Network.setBlockedURLs', { urls: ['*.webp', '*.jpg', '*.jpeg', '*.png', '*.gif', '*.svg', '*.mp4', '*.webm', '*.woff', '*.woff2', '*.ttf', '*fonts.googleapis.com*', '*fonts.gstatic.com*', '*.ico', '*images.unsplash.com*'] });
+    const BLOQUES = ['*.webp', '*.jpg', '*.jpeg', '*.png', '*.gif', '*.svg', '*.mp4', '*.webm', '*.woff', '*.woff2', '*.ttf', '*fonts.googleapis.com*', '*fonts.gstatic.com*', '*.ico', '*images.unsplash.com*'];
+    await cdp('Network.setBlockedURLs', { urls: BLOQUES });
+    let _bloquesLeves = false;
     const ouvrir = async () => {
       await cdp('Page.navigate', { url: 'http://127.0.0.1:' + srv.address().port + '/index.html' });
       for (let i = 0; i < 300; i++) { await att(60); const r = await cdp('Runtime.evaluate', { expression: '!!(window.SzPont&&window.Staff&&window.TursoDB&&window.DB)', returnByValue: true }); if (r.result && r.result.result && r.result.result.value) break; }
@@ -389,6 +391,9 @@ async function main() {
       // …et une page NEUVE au début de chaque domaine : les tâches de fond et les caches d'un domaine (validation de
       // session, cache des métadonnées d'inventaire…) ne doivent pas déborder sur le suivant (mesuré le 2026-11-29).
       if (s.charge || s.domaine !== domainePrecedent) { await ouvrir(); domainePrecedent = s.domaine; }
+      /* (2026-12-01) un scénario qui FOURNIT ses fichiers (un logo de la marque…) : la page doit pouvoir les lire — le blocage
+         des images (qui allège chaque page) est levé le temps de ce scénario, puis remis. */
+      { const veut = !!(s.fichiers && Object.keys(s.fichiers).length); if (veut !== _bloquesLeves) { await cdp('Network.setBlockedURLs', { urls: veut ? [] : BLOQUES }); _bloquesLeves = veut; } }
       const expr = `(async () => {
         const S = ${JSON.stringify({ session: s.session || null, staff: s.staff || null, droits: s.droits === undefined ? true : s.droits, serveur: s.serveur || [], op: s.op, args: s.args || [], charge: !!s.charge, base: s.base || {}, observes: observes(s), capture: !!s.capture, configPrivee: s.configPrivee === true })};
         window.__capture = null;

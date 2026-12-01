@@ -17,9 +17,20 @@ const inst = (ctx) => E.instance(ctx, 'configuration', [], (env) => require('../
   _session: () => true, _droit: (p) => env.Staff.can(p), _non: (motif) => ({ ok: false, motif }),
   // fetch de la page : une adresse du site, par son serveur (tarifs-livraison.php…)
   fetch: async (url, init) => {
-    const r = await env.C().brut(String(url), Object.assign({}, init || {}));
+    /* (2026-12-01) un FICHIER STATIQUE du site (le logo, admin.js _marqueFichier : fetch('/assets/…') puis FileReader) : lu
+       tel quel par le moteur (ctx.fichierSite → data: URL) ; blob() le porte jusqu'au FileReader ci-dessous. */
+    const u = String(url);
+    if (/^\/assets\/[^?#]+\.[a-z0-9]+$/i.test(u)) {
+      try { const d = await env.C().fichierSite(u.slice(1)); return { ok: true, status: 200, blob: async () => ({ __dataUrl: String(d) }) }; }
+      catch (e) { return { ok: false, status: 404, blob: async () => null }; }
+    }
+    const r = await env.C().brut(u, Object.assign({}, init || {}));
     return { ok: r.ok, status: r.status, text: async () => r.texte, json: async () => JSON.parse(r.texte) };
   },
+  FileReader: function FileReader() { const o = this; o.result = null;
+    o.readAsDataURL = (b) => { setTimeout(() => { if (b && b.__dataUrl) { o.result = b.__dataUrl; if (o.onload) o.onload(); } else if (o.onerror) { o.error = new Error('lecture'); o.onerror(); } }, 0); }; },
+  // admin.js _applyThemes : poser les thèmes sur la PAGE — sans page, rien à peindre (les fenêtres natives ont les leurs)
+  _applyThemes: () => {},
   _ouvrirFenetre: async (quoi, id) => { const c = env.C(); return c.effets && c.effets.ouvrirFenetre ? c.effets.ouvrirFenetre(quoi, id) : { ok: false, motif: 'indisponible' }; },
 }));
 const porte = (nom) => async (ctx, ...a) => {
@@ -38,6 +49,9 @@ module.exports = {
   'config:marque:ecrire': porte('configMarqueEcrire'),
   'config:marque:reinit': porte('configMarqueReinit'),
   'config:marque:jeu': porte('configMarqueJeu'),
+  // (2026-12-01) l'apparence (thèmes : la valeur au serveur ; la page les peignait) et un fichier de la marque (lu tel quel)
+  'config:apparence:ecrire': porte('configApparenceEcrire'),
+  'config:marque:fichier': porte('configMarqueFichier'),
   'config:icones:donnees': porte('configIconesDonnees'),
   'config:icones:supprimer': porte('configIconeSupprimer'),
   'config:conformite:donnees': porte('configConformiteDonnees'),

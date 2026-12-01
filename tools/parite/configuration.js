@@ -98,4 +98,17 @@ module.exports = [
   S('config:vip:donnees', 'le VIP', []),
   S('config:vip:ecrire', 'des bornes', [{ actif: true, titre: '  Accès privé  ', rabaisPct: 95 }]),
   S('config:vip:envoyer', 'en lecture seule', [], RL),
+  // l'apparence (thèmes : la valeur au serveur) et un fichier de la marque (le logo lu tel quel, le même fichier des deux côtés)
+  ...(() => { const LOGO = 'assets/marque/nouveau/svg/logo-sandriza-fr.svg';
+    const F = { [LOGO]: 'data:image/svg+xml;base64,' + require('fs').readFileSync(require('path').resolve(__dirname, '..', '..', '..', 'Sandriza', LOGO)).toString('base64') };
+    const RA = { droits: ['config-appearance'] };
+    return [
+      S('config:apparence:ecrire', 'le thème de l’administration', [{ adm: 'ocean' }], { observer: ['elg_adm_theme'] }),
+      S('config:apparence:ecrire', 'un thème inconnu', [{ adm: 'arc-en-ciel' }]),
+      S('config:apparence:ecrire', 'rien à écrire', [{}]),
+      S('config:apparence:ecrire', 'en lecture seule', [{ adm: 'ocean' }], RA),
+      S('config:apparence:ecrire', 'le serveur refuse', [{ adm: 'violet' }], { serveur: [T('set_config', { error: 'droit_insuffisant' }, 403), OK], observer: ['elg_adm_theme'] }),
+      S('config:marque:fichier', 'le logo vectoriel', [LOGO], { fichiers: F }),
+      S('config:marque:fichier', 'un fichier hors de la liste', ['assets/js/data.js'], { fichiers: F }),
+    ]; })(),
 ];

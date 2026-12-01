@@ -9,5 +9,11 @@ module.exports = [
   { ops: 'config:nav:ecrire', nom: 'libellé non borné', fichier: K, de: "label: String(c.label == null ? '' : c.label).trim().slice(0, 30),", a: "label: String(c.label == null ? '' : c.label).trim()," },
   { ops: 'config:vip:ecrire', nom: 'rabais VIP non borné', fichier: K, de: 'rabaisPct: ent(s.rabaisPct, 1, 90, cur.rabaisPct),', a: 'rabaisPct: parseInt(s.rabaisPct, 10),' },
   { ops: 'config:cles:ecrire', nom: 'clé vide écrasant l’existante', fichier: K, de: 'if (!v) return; // vide : on conserve la clé déjà enregistrée', a: 'if (false) return;' },
-  { ops: 'config:transporteurs:donnees', nom: 'relais du serveur oublié', fichier: D, de: 'const r = await env.C().brut(String(url), Object.assign({}, init || {}));', a: "const r = { ok: false, status: 0, texte: '' };" },
+  { ops: 'config:transporteurs:donnees', nom: 'relais du serveur oublié', fichier: D, de: 'const r = await env.C().brut(u, Object.assign({}, init || {}));', a: "const r = { ok: false, status: 0, texte: '' };" },
+  { ops: 'config:apparence:ecrire', nom: 'thème écrit en lecture seule', fichier: K,
+    de: "const _apparenceEcrire = (saisie) => {\n    if (!_hp('config-appearance:edit')) return Promise.resolve({ ok: false, motif: 'lecture_seule' });",
+    a: "const _apparenceEcrire = (saisie) => {\n    if (false) return Promise.resolve({ ok: false, motif: 'lecture_seule' });" },
+  { ops: 'config:marque:fichier', nom: 'fichier lu hors de la liste de la marque', fichier: K,
+    de: "if (!trouve) return { ok: false, motif: 'fichier_inconnu', detail: c };",
+    a: "if (!trouve) trouve = { chemin: c };" },
 ];

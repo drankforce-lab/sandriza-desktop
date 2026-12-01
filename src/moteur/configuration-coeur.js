@@ -1,7 +1,7 @@
 'use strict';
 /* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/configuration.js) depuis tax.js, conformite.js, payments.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
-const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
+const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout, FileReader, _applyThemes } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
@@ -1276,6 +1276,7 @@ const _sqEnregistrer = async ({ mode, appId, locId, token }) => {
 return { _sqConfigDonnees, _sqConfigEcrireCoeur, _sqOptionsCoeur, _sqModeCoeur, _sqTesterCoeur };
 })();
 const Admin = (() => {
+const _applyThemes = env._applyThemes;
 const IC = {
     // Horloge et alerte : les seules manquantes pour retirer les émojis de couleur
     // des tuiles (« en attente », « en rupture »). Même facture que les autres —
@@ -2099,6 +2100,21 @@ const _MARQUE_FICHIERS = (() => {
       ] },
     ];
   })();
+const _marqueFichier = async (chemin) => {
+    const c = String(chemin || '');
+    let trouve = null;
+    _MARQUE_FICHIERS.forEach(g => g.fichiers.forEach(x => { if (x.chemin === c) trouve = x; }));
+    if (!trouve) return { ok: false, motif: 'fichier_inconnu', detail: c };
+    let rep;
+    try { rep = await fetch('/' + c, { cache: 'no-cache' }); }
+    catch (e) { return { ok: false, motif: 'reseau', detail: String((e && e.message) || e) }; }
+    if (!rep.ok) return { ok: false, motif: 'reseau', detail: 'HTTP ' + rep.status };
+    const blob = await rep.blob();
+    const dataUrl = await new Promise((res, rej) => {
+      const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.onerror = () => rej(r.error); r.readAsDataURL(blob);
+    });
+    return { ok: true, nom: c.split('/').pop(), dataUrl };
+  };
 const _marqueDonnees = () => {
     let grad = {}; try { grad = JSON.parse(localStorage.getItem('elg_brand_gradient') || '{}') || {}; } catch (e) {}
     let clt  = {}; try { clt  = JSON.parse(localStorage.getItem('elg_client_login_theme') || '{}') || {}; } catch (e) {}
@@ -2467,6 +2483,10 @@ const _logothequeRetirerCoeur = (id) => {
     _logoSave(arr.filter((x) => x.id !== i));
     return Object.assign({ ok: true }, _logothequeDonnees());
   };
+const _APPARENCE_CLES = {
+    adm:   { ls: 'elg_adm_theme',   cfg: 'adm_theme',   choix: () => _ADM_THEMES },
+    store: { ls: 'elg_store_theme', cfg: 'store_theme', choix: () => _STORE_THEMES },
+  };
 const _apparenceDonnees = () => ({
     ok: true,
     admThemes:   _ADM_THEMES.map(t => ({ id: t.id, label: t.label, bg: t.bg, accent: t.accent })),
@@ -2475,6 +2495,27 @@ const _apparenceDonnees = () => ({
     store: localStorage.getItem('elg_store_theme') || '',
     peutModifier: !!_hp('config-appearance:edit'),
   });
+const _apparenceEcrire = (saisie) => {
+    if (!_hp('config-appearance:edit')) return Promise.resolve({ ok: false, motif: 'lecture_seule' });
+    const s = saisie || {};
+    const aEcrire = [];
+    for (const champ of Object.keys(_APPARENCE_CLES)) {
+      if (!(champ in s)) continue; // on n'écrit que ce qui est proposé
+      const d = _APPARENCE_CLES[champ];
+      const v = String(s[champ] == null ? '' : s[champ]);
+      // Un thème inconnu poserait un `data-...-theme` sans feuille de style :
+      // l'écran partirait sur des couleurs par défaut sans qu'on sache pourquoi.
+      if (!d.choix().some(t => t.id === v)) return Promise.resolve({ ok: false, motif: 'theme_inconnu', detail: champ + ' = ' + v });
+      aEcrire.push([d, v]);
+    }
+    if (!aEcrire.length) return Promise.resolve({ ok: false, motif: 'rien_a_ecrire' });
+    aEcrire.forEach(([d, v]) => { try { _lsSetOrig(d.ls, v); } catch (e) {} });
+    try { _applyThemes(); } catch (e) {}
+    return Promise.all(aEcrire.map(([d, v]) => TursoDB.setConfig(d.cfg, v)))
+      .then(() => Object.assign({ ok: true }, _apparenceDonnees()))
+      .catch((e) => { _logEchec('setConfig thème')(e);
+        return { ok: false, motif: 'nuage', detail: String((e && e.message) || e) }; });
+  };
 const _bdDonnees = () => ({
     ok: true,
     /* ⚠⚠⚠ RESTAURER REMPLACE LES DONNÉES D'AUJOURD'HUI par celles d'un autre
@@ -2786,7 +2827,7 @@ const _getReturnAddress = () => {
     if (windowDays % 2 !== 0) windowDays += 1;
     return { name:r.name||b('name')||'SANDRIZA', street:r.street||b('address'), city:r.city||b('city'), province:r.province||b('province')||'QC', postal:r.postal||b('postal'), country:r.country||'Canada', windowDays, halfDays: windowDays/2, splitRefundEnabled: r.splitRefundEnabled !== false };
   };
-return { _analyticsDonnees, _analyticsEcrireCoeur, _apparenceDonnees, _bdDonnees, _carriersDonnees, _carriersEcrireCoeur, _carriersReessayer, _carriersTester, _clesDonnees, _clesEcrireCoeur, _clesRetirer, _conformiteDonnees, _conformiteEcrireCoeur, _footerDonnees, _footerEcrire, _gabaritCopierCoeur, _gabaritEcrireCoeur, _gabaritSupprimerCoeur, _gabaritsAssignEcrireCoeur, _gabaritsDonnees, _hoursDonnees, _hoursEcrire, _iconeSupprimerCoeur, _iconesDonnees, _livraisonDonnees, _livraisonEcrireCoeur, _logothequeAjouterCoeur, _logothequeDonnees, _logothequeRenommerCoeur, _logothequeRetirerCoeur, _mannequinAjouterCoeur, _mannequinRetirerCoeur, _mannequinsDonnees, _marqueDonnees, _marqueEcrire, _marqueJeu, _marqueReinit, _modelesVueEcrireCoeur, _modelesVueRetirerCoeur, _modelesVuesDonnees, _navDonnees, _navEcrireCoeur, _navReinitCoeur, _paysDonnees, _paysExclureCoeur, _paysRelireCoeur, _retoursConfigDonnees, _retoursConfigEcrireCoeur, _taxesDonnees, _taxesEcrireCoeur, _taxesReferenceCoeur, _taxesReinitCoeur, _taxesRevisionCoeur, _vipDonnees, _vipEcrireCoeur, _vipEnvoyerCoeur };
+return { _analyticsDonnees, _analyticsEcrireCoeur, _apparenceDonnees, _bdDonnees, _carriersDonnees, _carriersEcrireCoeur, _carriersReessayer, _carriersTester, _clesDonnees, _clesEcrireCoeur, _clesRetirer, _conformiteDonnees, _conformiteEcrireCoeur, _footerDonnees, _footerEcrire, _gabaritCopierCoeur, _gabaritEcrireCoeur, _gabaritSupprimerCoeur, _gabaritsAssignEcrireCoeur, _gabaritsDonnees, _hoursDonnees, _hoursEcrire, _iconeSupprimerCoeur, _iconesDonnees, _livraisonDonnees, _livraisonEcrireCoeur, _logothequeAjouterCoeur, _logothequeDonnees, _logothequeRenommerCoeur, _logothequeRetirerCoeur, _mannequinAjouterCoeur, _mannequinRetirerCoeur, _mannequinsDonnees, _marqueDonnees, _marqueEcrire, _marqueJeu, _marqueReinit, _modelesVueEcrireCoeur, _modelesVueRetirerCoeur, _modelesVuesDonnees, _navDonnees, _navEcrireCoeur, _navReinitCoeur, _paysDonnees, _paysExclureCoeur, _paysRelireCoeur, _retoursConfigDonnees, _retoursConfigEcrireCoeur, _taxesDonnees, _taxesEcrireCoeur, _taxesReferenceCoeur, _taxesReinitCoeur, _taxesRevisionCoeur, _vipDonnees, _vipEcrireCoeur, _vipEnvoyerCoeur, _apparenceEcrire, _applyThemes, _marqueFichier };
 })();
 const Pont = (() => {
 const _session = env._session;
@@ -2833,6 +2874,13 @@ const configApparenceDonnees = () => {
     try { return Admin._apparenceDonnees(); }
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
+const configApparenceEcrire = async (saisie) => {
+    if (!_session()) return _non('session');
+    if (!_cfgApparence()) return _non('droit');
+    if (typeof Admin === 'undefined' || !Admin._apparenceEcrire) return _non('indisponible');
+    try { return await Admin._apparenceEcrire(saisie || {}); }
+    catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  };
 const configMarqueDonnees = () => {
     if (!_session()) return _non('session');
     if (!_cfgApparence()) return _non('droit');
@@ -2852,6 +2900,13 @@ const configMarqueJeu = async (jeu) => {
     if (!_cfgApparence()) return _non('droit');
     if (typeof Admin === 'undefined' || !Admin._marqueJeu) return _non('indisponible');
     try { return await Admin._marqueJeu(String(jeu || '')); }
+    catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  };
+const configMarqueFichier = async (chemin) => {
+    if (!_session()) return _non('session');
+    if (!_cfgApparence()) return _non('droit');
+    if (typeof Admin === 'undefined' || !Admin._marqueFichier) return _non('indisponible');
+    try { return await Admin._marqueFichier(String(chemin || '')); }
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const configMarqueReinit = async (quoi) => {
@@ -3085,7 +3140,7 @@ const configSaisonsDeposer = async (dataUrl) => {
       return { ok: true, url: String(u) };
     } catch (e) { return { ok: false, motif: 'stockage', detail: String((e && e.message) || e) }; }
   };
-return { configAnalyticsDonnees, configAnalyticsEcrire, configApparenceDonnees, configBdDonnees, configBtAcces, configBtAccesEcrire, configBtCopie, configBtJournal, configBtVerrou, configClesDonnees, configClesEcrire, configClesRetirer, configConformiteDonnees, configConformiteEcrire, configFooterDonnees, configFooterEcrire, configGabaritCopier, configGabaritEcrire, configGabaritSupprimer, configGabaritsAttributions, configGabaritsDonnees, configHeuresDonnees, configHeuresEcrire, configIconeSupprimer, configIconesDonnees, configLivraisonDonnees, configLivraisonEcrire, configLogothequeAjouter, configLogothequeDonnees, configLogothequeRenommer, configLogothequeRetirer, configMannequinAjouter, configMannequinRetirer, configMannequinsDonnees, configMarqueDonnees, configMarqueEcrire, configMarqueJeu, configMarqueReinit, configModelesDonnees, configModelesEcrire, configModelesRetirer, configNavDonnees, configNavEcrire, configNavReinit, configPaiementsDonnees, configPaiementsEcrire, configPaiementsMode, configPaiementsOptions, configPaiementsTester, configPaysDonnees, configPaysExclure, configPaysRelire, configRetoursDonnees, configRetoursEcrire, configSaisonsDeposer, configTaxesDonnees, configTaxesEcrire, configTaxesReference, configTaxesReinit, configTaxesRevision, configTransporteursDonnees, configTransporteursEcrire, configTransporteursReessayer, configTransporteursTester, configVipDonnees, configVipEcrire, configVipEnvoyer };
+return { configApparenceEcrire, configMarqueFichier, configAnalyticsDonnees, configAnalyticsEcrire, configApparenceDonnees, configBdDonnees, configBtAcces, configBtAccesEcrire, configBtCopie, configBtJournal, configBtVerrou, configClesDonnees, configClesEcrire, configClesRetirer, configConformiteDonnees, configConformiteEcrire, configFooterDonnees, configFooterEcrire, configGabaritCopier, configGabaritEcrire, configGabaritSupprimer, configGabaritsAttributions, configGabaritsDonnees, configHeuresDonnees, configHeuresEcrire, configIconeSupprimer, configIconesDonnees, configLivraisonDonnees, configLivraisonEcrire, configLogothequeAjouter, configLogothequeDonnees, configLogothequeRenommer, configLogothequeRetirer, configMannequinAjouter, configMannequinRetirer, configMannequinsDonnees, configMarqueDonnees, configMarqueEcrire, configMarqueJeu, configMarqueReinit, configModelesDonnees, configModelesEcrire, configModelesRetirer, configNavDonnees, configNavEcrire, configNavReinit, configPaiementsDonnees, configPaiementsEcrire, configPaiementsMode, configPaiementsOptions, configPaiementsTester, configPaysDonnees, configPaysExclure, configPaysRelire, configRetoursDonnees, configRetoursEcrire, configSaisonsDeposer, configTaxesDonnees, configTaxesEcrire, configTaxesReference, configTaxesReinit, configTaxesRevision, configTransporteursDonnees, configTransporteursEcrire, configTransporteursReessayer, configTransporteursTester, configVipDonnees, configVipEcrire, configVipEnvoyer };
 })();
 return { Tax, Conformite, Payments, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["config-appearance","config-appearance:edit","config-comms","config-comms:edit","config-payments","config-payments:edit","config-shipping","config-shipping:edit","config-system","config-system:edit","newsletter","payments","payments:edit","shipping"] };
 };
