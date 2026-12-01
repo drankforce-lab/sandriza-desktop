@@ -5372,10 +5372,13 @@ const menuNatifEnvoyer = () => {
     const Staff = ctxMoteur().identite(); if (!Staff) return;
     const M = memoireNative();
     let u = null; try { u = new URL(appUrl()); } catch (e) {}
+    /* l'écran que appbar.js compare à la fenêtre pour dire « plein écran » : ce N'EST PAS une fenêtre (pas de minHeight à
+       exiger) ; ses dimensions diffèrent de outerWidth/outerHeight (0) pour que le menu ne se croie pas en plein écran */
+    const ecranFactice = {}; ecranFactice.width = 1; ecranFactice.height = 1;
     const env = { Staff, localStorage: { getItem: (k) => M.get(k), setItem: () => {}, removeItem: () => {} },
       window: { matchMedia: (q) => ({ matches: /dark/.test(String(q)) ? !!reglages.get('sombre') : false }), outerWidth: 0, outerHeight: 0 },
       document: { documentElement: { getAttribute: (a) => (a === 'data-admin-ui' && reglages.get('sombre') ? 'dark' : null), classList: { contains: () => false } } },
-      Admin: {}, D: { version: app.getVersion() }, location: { hostname: u ? u.hostname : '' }, screen: { width: 1, height: 1 } };
+      Admin: {}, D: { version: app.getVersion() }, location: { hostname: u ? u.hostname : '' }, screen: ecranFactice };
     const modele = require('./moteur/menu-natif').construire(env, reglages.lire());
     appelCoquille('menu:modele', modele);
   } catch (e) { cnxDire('menu natif : ' + ((e && e.message) || e)); }
