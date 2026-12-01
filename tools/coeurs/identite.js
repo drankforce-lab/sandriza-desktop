@@ -4,7 +4,9 @@
    — copiés tels quels, sur la mémoire native de l'application. Employé par contexte.js en mode natif. */
 module.exports = {
   env: ['localStorage', 'sessionStorage', 'Staff', 'Toast', 'window', 'fetch', 'navigator', 'crypto', 'Date', 'Math', 'Intl', 'console', 'setTimeout'],
-  staff: ['getSession', 'getCurrentStaff', 'can', 'isSuper', 'hasPermission'],
-  globaux: [],
+  staff: ['getSession', 'getCurrentStaff', 'can', 'isSuper', 'hasPermission', 'setPref', 'addLog'],
+  // setPref (le profil de la personne) et addLog (le journal du personnel) écrivent au serveur
+  turso: ['setConfig', 'staffUpsert', 'configListUpsert'],
+  globaux: ['_logEchec'],
   modules: [],
 };

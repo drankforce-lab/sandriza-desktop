@@ -53,7 +53,10 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
       sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
       Staff: {}, Toast: { show: () => {} }, window: {}, fetch: null, navigator: {}, crypto: global.crypto, Date, Math, Intl,
       console: { warn: () => {}, error: () => {}, log: () => {} }, setTimeout,
-      turso: { _lsSetOrig: (k, v) => M.set(k, v) }, db: {},
+      // setPref / addLog écrivent au serveur : par le serveur du moteur (le jeton de la session de la mémoire)
+      turso: { _lsSetOrig: (k, v) => { if (M.get(k) !== String(v)) M.set(k, String(v)); }, call: (op, p) => srv().turso(op, p), _reliableCall: (op, p) => srv().turso(op, p),
+        setLocalOnly: (k, v) => { M.set(k, typeof v === 'string' ? v : JSON.stringify(v)); return true; }, refusLisible: (e) => require('./ecritures').refusLisible(e),
+        sessionToken: () => { try { const x = JSON.parse(M.get('elg_staff_session')); return (x && x.token) || ''; } catch (e) { return ''; } } }, db: {},
     }).Staff;
     return identite;
   };
@@ -314,7 +317,12 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     };
     /* admin.js, après l'enregistrement : le nom et la description traduits par le service de traduction (domaine des
        langues, encore dans la page), puis une écriture PARTIELLE (nameEN / descriptionEN, sans `expect`). En arrière-plan. */
-    ctx.effets = Object.assign({}, effetsPage, (natif && natif.effets) || {}, {
+    // le profil et le journal du personnel (staff.js setPref / addLog) : sans page, par l'identité native
+    const effetsIdentite = natif ? {
+      prefEcrire: (key, val) => { try { return id().setPref(key, val); } catch (e) { return false; } },
+      journalPersonnel: (type, action, extra) => { try { return id().addLog(type, action, extra || {}); } catch (e) { return null; } },
+    } : {};
+    ctx.effets = Object.assign({}, effetsPage, effetsIdentite, (natif && natif.effets) || {}, {
       traduire: (id, nom, desc) => { (async () => {
         try {
           const PE = require('./produits-ecriture');

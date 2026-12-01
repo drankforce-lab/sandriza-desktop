@@ -1,11 +1,15 @@
 'use strict';
-/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/identite.js) depuis  — NE PAS MODIFIER À LA MAIN. */
+/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/identite.js) depuis data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, sessionStorage, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
 const Staff = (() => {
 const STAFF_KEY    = 'elg_staff_users';
 const SESSION_KEY  = 'elg_staff_session';
+const LOGS_KEY     = 'elg_audit_logs';
+const PENDING_TOKEN_KEY       = 'elg_staff_pending_token';
+const _getPendingToken   = () => sessionStorage.getItem(PENDING_TOKEN_KEY);
+const LOG_MAX_DAYS = 30;
 const PERMISSION_DEFS = {
     // ── Boutique ─────────────────────────────────────────────
     dashboard:       { label: 'Tableau de bord',           actions: ['view'],
@@ -180,6 +184,47 @@ const ROLES = {
         && !p.startsWith('security-incidents:')) },
   };
 const getStaffUsers  = () => { try { return JSON.parse(localStorage.getItem(STAFF_KEY)) || []; } catch { return []; } };
+const _SECRETS_STAFF = ['password', 'passwordHistory', 'securityA1', 'securityA2', 'resetToken', 'resetTokenExpiresAt'];
+const _sansSecrets = (x) => {
+    if (!x || typeof x !== 'object') return x;
+    const c = Object.assign({}, x); _SECRETS_STAFF.forEach((k) => { delete c[k]; }); return c;
+  };
+const saveStaffUsers = (u, changed) => {
+    const before = localStorage.getItem(STAFF_KEY);
+    _lsSetOrig(STAFF_KEY, JSON.stringify((u || []).map(_sansSecrets)));
+    if (typeof TursoDB === 'undefined') return Promise.resolve({ ok: false, error: 'module absent' });
+    // `changed` accepte un compte OU une liste de comptes (migration de noms
+    // d'usager, qui en touche plusieurs d'un coup).
+    const list = Array.isArray(changed) ? changed.filter(x => x && x.id) : (changed && changed.id ? [changed] : []);
+    if (!list.length) {
+      // Repli VOLONTAIRE et signalé : ne rien synchroniser serait une perte muette.
+      console.warn('[staff_users] écriture en BLOC (compte touché non précisé) — risque d\'effacer un compte créé sur un autre poste');
+      return TursoDB.setConfig('staff_users', JSON.stringify(u))
+        .then(() => ({ ok: true })).catch(e => { console.error(e); return { ok: false, error: (e && e.message) || 'échec' }; });
+    }
+    return Promise.all(list.map(c => TursoDB.staffUpsert(c))).then(rs => {
+      const r = rs.find(x => !x.ok) || { ok: true };
+      if (r.ok) return r;
+      // ⚠ ON N'ANNULE QUE SUR UN REFUS DÉLIBÉRÉ.
+      // Le serveur a tranché : l'écran ne doit pas continuer d'afficher un
+      // changement qui n'a pas eu lieu, on remet donc l'état d'avant.
+      // En revanche, sur une PANNE (réseau, session expirée), annuler ferait
+      // perdre la saisie de la personne — un changement de mot de passe
+      // s'évanouirait sous ses yeux. On garde alors la modification locale ;
+      // l'alerte « sauvegarde infonuagique échouée » a déjà été affichée par
+      // _reliableCall, et elle dit la vérité : ce n'est pas encore dans le nuage.
+      if (!r.refused) return r;
+      if (before !== null) _lsSetOrig(STAFF_KEY, before);
+      // Le refus de RÉUTILISATION est affiché par l'appelant, à côté du champ
+      // concerné : une bulle passagère est le mauvais endroit pour une erreur de
+      // formulaire qu'on doit corriger tout de suite.
+      if (r.refused === 'last_superadmin') {
+        Toast.show('⚠ Refusé : il ne resterait aucun super-administrateur actif.', 'error', 9000);
+        try { if (typeof Admin !== 'undefined' && Admin.renderSection) Admin.renderSection('staff'); } catch {}
+      }
+      return r;
+    });
+  };
 const getStaffById    = (id) => getStaffUsers().find(s => s.id === id) || null;
 const getSession   = () => {
     try {
@@ -228,9 +273,122 @@ const hasPermission = (staff, perm) => {
   };
 const can = (perm) => { const s = getCurrentStaff(); return !s || hasPermission(s, perm); };
 const isSuper = () => { const s = getCurrentStaff(); return !s || s.role === 'superadmin'; };
-return Object.assign({}, env.Staff, { getSession, getCurrentStaff, can, isSuper, hasPermission });
+let _ipCache = null;
+const _fetchIP = async () => {
+    if (_ipCache) return _ipCache;
+    const _abort = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
+    try {
+      const r = await fetch('https://ipapi.co/json/', { signal: _abort(3000) });
+      const d = await r.json();
+      _ipCache = { ip: d.ip||'—', country: d.country_name||'—', cc: d.country_code||'', city: d.city||'—' };
+    } catch {
+      try {
+        const r2 = await fetch('https://api.ipify.org?format=json', { signal: _abort(2000) });
+        const d2 = await r2.json();
+        _ipCache = { ip: d2.ip||'—', country: '—', cc: '', city: '—' };
+      } catch { _ipCache = { ip: 'inconnu', country: '—', cc: '', city: '—' }; }
+    }
+    return _ipCache;
+  };
+const getLogs = () => {
+    try {
+      const raw  = localStorage.getItem(LOGS_KEY);
+      const logs = raw ? JSON.parse(raw) : [];
+      const cut  = Date.now() - LOG_MAX_DAYS * 86400000;
+      const keep = logs.filter(l => new Date(l.ts).getTime() > cut);
+      if (keep.length !== logs.length) saveLogs(keep);
+      return keep;
+    } catch { return []; }
+  };
+const saveLogs  = (logs) => { TursoDB.setLocalOnly(LOGS_KEY, JSON.stringify(logs)); };
+const addLog = async (type, action, extra = {}) => {
+    const ipInfo = await _fetchIP();
+    const sess   = getSession();
+    const entry  = {
+      id:     'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      ts:     new Date().toISOString(),
+      type,
+      staffId: extra.staffId || sess?.id || null,
+      email:   extra.email   || sess?.email || '—',
+      ip:      ipInfo.ip,
+      country: ipInfo.country,
+      cc:      ipInfo.cc,
+      city:    ipInfo.city,
+      ua:      navigator.userAgent.slice(0, 200),
+      action,
+      section: extra.section || null,
+    };
+    // Ajout côté SERVEUR (lecture-fusion-écriture) : le poste qui journalise
+    // n'a pas forcément la liste complète en cache — la réenregistrer en bloc
+    // effacerait l'historique d'audit des autres postes.
+    //
+    // ⚠ SAUF AVANT L'AUTHENTIFICATION. Sans session (mot de passe refusé, compte
+    // inconnu), le proxy REFUSE cette écriture — et il a raison : autrement,
+    // n'importe qui pourrait forger ou noyer des entrées d'audit. Tenter quand
+    // même déclenchait l'alarme « Sauvegarde infonuagique échouée (liste :
+    // audit_logs) », qui fait craindre une perte de données alors qu'il n'y a
+    // rien à perdre (signalé le 2026-07-29 après un simple mot de passe raté).
+    // Ces événements sont journalisés par le SERVEUR, avec la vraie adresse IP —
+    // voir audit_append_server dans turso-proxy.php. On garde uniquement le
+    // miroir local ici, pour l'affichage immédiat.
+    if (getSession()?.token || _getPendingToken()) {
+      TursoDB.configListUpsert('audit_logs', entry, 'prepend').catch(() => {});
+    }
+    const logs = getLogs();
+    logs.unshift(entry);
+    saveLogs(logs.slice(0, 5000));
+  };
+const setPref = (key, val) => {
+    const s = getSession(); if (!s) return false;
+    const users = getStaffUsers();
+    const idx = users.findIndex(x => x.id === s.id);
+    if (idx < 0) return false;
+    const prefs = Object.assign({}, users[idx].adminPrefs || {});
+    prefs[key] = val;
+    users[idx] = Object.assign({}, users[idx], { adminPrefs: prefs });
+    // Seul le compte de la personne connectee est touche : on n'envoie que lui.
+    saveStaffUsers(users, users[idx]);
+    return true;
+  };
+return Object.assign({}, env.Staff, { getSession, getCurrentStaff, can, isSuper, hasPermission, setPref, addLog });
 })();
-const TursoDB = env.turso;
+const TursoDB = (() => {
+const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
+const isRefusedError = (e) => {
+    const m = String((e && e.message) || e);
+    // (2026-10-19) le NIP des photos : un refus qui attend une saisie, jamais un aléa à réessayer
+    return m.indexOf('last_superadmin') >= 0 || m.indexOf('password_reused') >= 0 || m.indexOf('staff_droit') >= 0
+      || m.indexOf('photos_nip_') >= 0
+      // (2026-10-19) un numéro ou un identifiant déjà pris : l'appelant RENUMÉROTE (DB._creerEnBase), il ne réessaie pas tel quel
+      || m === 'numero_pris' || m === 'id_existe' || m === 'sku_pris'
+      // (2026-10-30) la cabine d'essayage n'est pas prête : la préparer, pas réessayer
+      || m === 'cabine_requise'
+      // (2026-10-21) un modèle de l'Atelier modifié ailleurs, ou absent pour une écriture par morceaux : l'Atelier le dit
+      || m === 'modele_modifie' || m === 'modele_absent';
+  };
+const setConfig = (key, value) => _reliableCall('set_config', { key, value }, 'configuration : ' + key);
+let _lastListError = '', _lastListErrorData = null;
+const configListUpsert = async (key, item, position) => {
+    try { await _reliableCall('config_list_upsert', { key, item, position: position || 'append' }, 'liste : ' + key); _lastListError = ''; return true; }
+    catch (e) { _lastListError = (refusLisible(e) || String((e && e.message) || e || 'inconnu')).slice(0, 300); return false; }
+  };
+const staffUpsert = async (entry) => {
+    try { await _reliableCall('config_list_upsert', { key: 'staff_users', item: entry }, 'comptes du personnel'); return { ok: true }; }
+    catch (e) {
+      const m = String((e && e.message) || e);
+      if (m.indexOf('password_reused') >= 0) return { ok: false, refused: 'password_reused' };
+      // (2026-10-15) Le serveur réserve les fiches des autres, et les rôles, à qui gère le personnel.
+      if (m.indexOf('staff_droit') >= 0) return { ok: false, refused: 'droit' };
+      if (isRefusedError(e)) return { ok: false, refused: 'last_superadmin' };
+      return { ok: false, error: (e && e.message) || 'échec' };
+    }
+  };
+return Object.assign({}, env.turso, { setLocalOnly, setConfig, staffUpsert, configListUpsert });
+})();
 const DB = env.db;
-return { TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["analytics:view","billing:add","billing:edit","billing:view","blacklist","blacklist:add","blacklist:view","chat","chat:edit","chat:view","collections","collections:view","compta:edit","compta:view","customers","customers:edit","customers:view","dashboard:view","expenses:add","expenses:delete","expenses:edit","expenses:view","giftcards","giftcards:view","impot:edit","impot:view","inventory","inventory:edit","inventory:view","liquidation","liquidation:add","liquidation:edit","liquidation:view","loyalty","loyalty:edit","loyalty:view","newsletter:add","newsletter:edit","newsletter:view","orders","orders:edit","orders:view","pages","pages:edit","pages:view","payments:view","photos","photos:view","products","products:edit","products:view","promotions","recommendations","recommendations:edit","recommendations:view","refunds:add","refunds:view","reviews","reviews:edit","reviews:view","shipping","shipping:edit","shipping:view","sociaux","suppliers","suppliers:add","suppliers:edit","suppliers:view"] };
+const _logEchec = (quoi) => (e) => {
+  try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
+};
+return { TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["analytics:view","billing:add","billing:edit","billing:view","blacklist","blacklist:add","blacklist:view","chat","chat:edit","chat:view","collections","collections:view","compta:edit","compta:view","customers","customers:edit","customers:view","dashboard:view","expenses:add","expenses:delete","expenses:edit","expenses:view","giftcards","giftcards:view","impot:edit","impot:view","inventory","inventory:edit","inventory:view","liquidation","liquidation:add","liquidation:edit","liquidation:view","loyalty","loyalty:edit","loyalty:view","newsletter:add","newsletter:edit","newsletter:view","orders","orders:edit","orders:view","pages","pages:edit","pages:view","payments:view","photos","photos:view","products","products:edit","products:view","promotions","recommendations","recommendations:edit","recommendations:view","refunds:add","refunds:view","reviews","reviews:edit","reviews:view","shipping","shipping:edit","shipping:view","sociaux","staff","suppliers","suppliers:add","suppliers:edit","suppliers:view"] };
 };

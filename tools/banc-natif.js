@@ -64,6 +64,13 @@ const transport = async (url, init) => {
   const rep = await op('repertoire:donnees', '', '', '');
   acte('une opération ordinaire passe, sans page', rep && rep.ok === true && Array.isArray(rep.entrees));
   acte('les requêtes portent la session de l’application', journal.filter((j) => j.op && j.op !== 'staff_verify_password' && j.op !== 'staff_fetch_full').every((j) => j.session === 'jeton-natif'));
+  // le profil de la personne (staff.js setPref) : sans page, par l'identité native, jusqu'au serveur
+  const avant = journal.length;
+  const rp = await op('ui:repli', { nom: 'filtres', replie: true });
+  await new Promise((r) => setTimeout(r, 100));
+  const prefs = (() => { try { return (JSON.parse(memoire.get('elg_staff_users')).find((u) => u.id === 's1') || {}).adminPrefs || {}; } catch (e) { return {}; } })();
+  acte('le profil : la préférence est posée dans la mémoire', rp && rp.ok === true && prefs.repli_filtres === true);
+  acte('et portée au serveur avec la session', journal.slice(avant).some((j) => j.op && j.session === 'jeton-natif'));
   const f = await op('session:fermer');
   await new Promise((r) => setTimeout(r, 200));
   acte('fermer la session : acceptée, révoquée au serveur', f && f.ok === true && journal.some((j) => j.op === 'session_revoke' && j.session === 'jeton-natif'));
