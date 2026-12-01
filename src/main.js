@@ -5403,7 +5403,8 @@ const effetsNatifs = () => ({
   fermerConnexion: () => { try { connexionRetirer(); } catch (e) {} },
 });
 const ctxMoteur = () => (_ctxMoteur || (_ctxMoteur = require('./moteur/contexte').creer({ siteWC: () => (natifAllume() ? null : siteWC()), appUrl, BrowserWindow,
-  natif: natifAllume() ? { memoire: memoireNative(), transport: (u, i) => session.defaultSession.fetch(u, i), effets: effetsNatifs(), impression: impressionNative() } : null })));
+  natif: natifAllume() ? { memoire: memoireNative(), transport: (u, i) => session.defaultSession.fetch(u, i), effets: effetsNatifs(), impression: impressionNative(),
+    ua: (() => { try { return session.defaultSession.getUserAgent(); } catch (e) { return ''; } })() } : null })));
 // la page d'impression native (src/moteur/impression-page.js) : créée au premier geste d'impression
 let _impressionNative = null;
 const impressionNative = () => (_impressionNative || (_impressionNative = require('./moteur/impression-page').creer({ BrowserWindow, session,

@@ -51,7 +51,11 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     identite = require('./identite-coeur')({
       localStorage: { getItem: (k) => M.get(k), setItem: (k, v) => M.set(k, v), removeItem: (k) => M.del(k) },
       sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
-      Staff: {}, Toast: { show: () => {} }, window: {}, fetch: null, navigator: {}, crypto: global.crypto, Date, Math, Intl,
+      /* addLog (le journal du personnel) note le NAVIGATEUR et l'adresse IP du poste (un service externe, comme la page) :
+         natif.ua et natif.fetchExterne (le banc en donne de faux — aucun essai ne sort sur le réseau). */
+      Staff: {}, Toast: { show: () => {} }, window: {}, crypto: global.crypto, Date, Math, Intl,
+      fetch: (u, i) => (natif.fetchExterne || global.fetch)(u, i),
+      navigator: { userAgent: String(natif.ua || 'Sandriza (application)') },
       console: { warn: () => {}, error: () => {}, log: () => {} }, setTimeout,
       // setPref / addLog écrivent au serveur : par le serveur du moteur (le jeton de la session de la mémoire)
       turso: { _lsSetOrig: (k, v) => { if (M.get(k) !== String(v)) M.set(k, String(v)); }, call: (op, p) => srv().turso(op, p), _reliableCall: (op, p) => srv().turso(op, p),
@@ -152,7 +156,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
   const enPage = (corps) => lirePage('(async function(){try{' + corps + '}catch(e){return null}})()');
   /* L'IMPRESSION sans page (natif.impression : src/moteur/impression-page.js) : le code de l'effet, inchangé, tourne dans
      la page d'impression native ; ce qu'elle a mis en file (préférence, journal des impressions, avis) est appliqué ici. */
-  const enImp = async (corps) => {
+  const enImp = async (corps, autres) => {
     if (!(natif && natif.impression)) return enPage(corps);
     const moi = id().getCurrentStaff();
     const profil = { prefs: (moi && moi.adminPrefs) || {}, staff: resumeStaff(moi) };
@@ -163,6 +167,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         if (f[0] === 'pref') id().setPref(f[1], f[2]);
         else if (f[0] === 'liste') srv().turso('config_list_upsert', { key: f[1], item: f[2], position: f[3] || 'append' }).catch(() => {});
         else if (f[0] === 'avis' && natif.effets && natif.effets.avis) natif.effets.avis(f[1], f[2], f[3]);
+        else if (autres) await autres(f);
       } catch (e) {}
     }
     return res ? res.r : null;
@@ -350,12 +355,12 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
          dans un bac à sable qui leur donne les MÊMES noms que la page — DB, Newsletter, TursoDB (du cœur des effets), Staff,
          Toast, localStorage (le magasin), window (un état propre à l'application), fetch (une adresse du site : son
          serveur ; une adresse externe : le réseau, comme la page). */
-      const docCorps = (idCommande, appel) => {
+      const docCorps = (idCommande, appel, droits) => {
         const D = require('./impression-ops').DOCS;
         const cmd = idCommande ? (natif.memoire.json('elg_orders', []).find((x) => x && x.id === String(idCommande)) || null) : null;
         const ids = new Set(((cmd && cmd.items) || []).map((it) => it && it.productId).filter(Boolean));
         const produits = {}; natif.memoire.json('elg_products', []).forEach((p) => { if (p && ids.has(p.id)) produits[p.id] = p; });
-        return require('./impression-page').corpsDocument(D, cmd, produits, appel);
+        return require('./impression-page').corpsDocument(D, cmd, produits, appel, { droits: droits || {}, entrepots: natif.memoire.json('elg_warehouses', []) });
       };
       const factCorps = (appel) => { const IP = require('./impression-page'); return IP.corpsFacture(require('./impression-ops').FACTURES, IP.instantaneSansSecret(natif.memoire), appel); };
       const routine = async (nom, args) => {
@@ -392,9 +397,19 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
            d'impression native, avec la commande et ses produits en INSTANTANÉ (DB.getOrderById / getProductById /
            variantSku) — rien d'autre de la mémoire ne lui est donné. Le bon de PRÉLÈVEMENT (verrou, statut) reste à part. */
         imprimer: async (html, o) => { const r = await enImp(docCorps(null, 'await _printOrderDoc(' + JSON.stringify(html) + ',' + JSON.stringify(o || {}) + ');return true')); if (r !== true) throw new Error('impression indisponible'); },
-        imprimerDoc: async (genre, id) => {
-          if (genre === 'prelevement') return { ok: false, motif: 'pas_encore_natif' };
-          return (await enImp(docCorps(id, 'var ok=await printPackingSlip(' + JSON.stringify(String(id || '')) + ');return ok===false?{ok:false,motif:_dernierEchecImpression()||""}:{ok:true}'))) || { ok: false, motif: 'indisponible' };
+        imprimerDoc: async (genre, idCmd) => {
+          if (genre === 'prelevement') {
+            /* le bon de PRÉLÈVEMENT (admin.js printPickingSlip, natif = vrai : aucun écran) : imprimé d'abord ; s'il l'est,
+               le document demande « en préparation » et une ligne au journal — mis en FILE, appliqués ICI avec la vraie
+               fonction de data.js (DB.updateOrder : magasin + serveur). Pas d'impression : pas d'écriture. */
+            const droits = { 'orders:edit': await ctx.droit('orders:edit'), orders: await ctx.droit('orders') };
+            const appliquer = async (f) => {
+              if (f[0] === 'majCommande') { const a = await A(); a.DB.updateOrder(f[1], f[2]); }
+              else if (f[0] === 'journal') { try { id().addLog(f[1], f[2], f[3] || {}); } catch (e) {} }
+            };
+            return (await enImp(docCorps(idCmd, 'var ok=await printPickingSlip(' + JSON.stringify(String(idCmd || '')) + ',true,true);return ok===false?{ok:false,motif:_dernierEchecImpression()||""}:{ok:true}', droits), appliquer)) || { ok: false, motif: 'indisponible' };
+          }
+          return (await enImp(docCorps(idCmd, 'var ok=await printPackingSlip(' + JSON.stringify(String(idCmd || '')) + ');return ok===false?{ok:false,motif:_dernierEchecImpression()||""}:{ok:true}'))) || { ok: false, motif: 'indisponible' };
         },
         // LES FACTURES (billing.js copié) : dans la page d'impression, sur un instantané des clés du site SANS session ni jeton
         factureImprimer: (id) => { enImp(factCorps('await Billing.printInvoice(' + JSON.stringify(id) + ');return true')); },

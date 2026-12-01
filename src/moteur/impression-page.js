@@ -88,11 +88,22 @@ module.exports = { creer, servir, html, SCRIPTS };
 
 /** Le code d'un DOCUMENT imprimé (admin.js copié : impression-ops.js DOCS) avec la commande et ses produits en INSTANTANÉ —
     DB.getOrderById / getProductById / variantSku, rien d'autre de la mémoire. Pur : éprouvé par tools/banc-impression-page.js. */
-function corpsDocument(D, cmd, produits, appel) {
+function corpsDocument(D, cmd, produits, appel, extra) {
   const NL = String.fromCharCode(10);
-  return 'var _snap=' + JSON.stringify({ cmd: cmd || null, produits: produits || {} }) + ';' + NL + D.VARIANT_SKU + NL
+  const x = extra || {};
+  /* x.droits : les droits jugés par le MOTEUR (Staff.hasPermission) ; x.entrepots : les emplacements (bon de prélèvement).
+     Les ÉCRITURES du document (DB.updateOrder : « en préparation » ; Staff.addLog) sont mises en FILE : le moteur les
+     applique APRÈS, avec la vraie fonction de data.js — et seulement ce que le document a réellement demandé. */
+  return 'var _snap=' + JSON.stringify({ cmd: cmd || null, produits: produits || {}, droits: x.droits || {}, entrepots: x.entrepots || [] }) + ';' + NL
+    + 'var _file=(typeof window!=="undefined"&&window.__szFile)?window.__szFile:(globalThis.__szFile=globalThis.__szFile||[]);' + NL
+    + D.VARIANT_SKU + NL
     + 'var DB={getOrderById:function(i){return _snap.cmd&&_snap.cmd.id===String(i)?_snap.cmd:null},'
-    + 'getProductById:function(i){return _snap.produits[String(i)]||null},variantSku:variantSku};' + NL
+    + 'getProductById:function(i){return _snap.produits[String(i)]||null},variantSku:variantSku,'
+    + 'getWarehouseById:function(i){return _snap.entrepots.find(function(w){return w&&w.id===i})||null},'
+    + 'getOrderArchiveDate:function(){return null},getRefundsByOrder:function(){return []},'
+    + 'updateOrder:function(i,patch){_file.push(["majCommande",String(i),patch]);if(_snap.cmd&&_snap.cmd.id===String(i))_snap.cmd=Object.assign({},_snap.cmd,patch);return _snap.cmd}};' + NL
+    + 'var Staff=Object.assign({},(typeof window!=="undefined"&&window.Staff)||{},{hasPermission:function(s,p){return !!_snap.droits[p]},'
+    + 'addLog:function(t,a,e){_file.push(["journal",t,a,e||{}]);return null}});' + NL
     + D.TEXTE + NL + appel + ';';
 }
 module.exports.corpsDocument = corpsDocument;

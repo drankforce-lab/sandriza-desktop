@@ -24,6 +24,19 @@ const FETCH_ALL = (() => {
 })();
 
 const journal = [];
+const vm = require('vm');
+let impressionReussit = true; const imprimes = [];
+const impression = { executer: async (corps, profil) => {
+  const fen = { __szFile: [], __szProfil: profil, Staff: { getCurrentStaff: () => (profil && profil.staff) || null, getPref: () => null } };
+  const bac = vm.createContext({ window: fen, console: { log: () => {}, warn: () => {}, error: () => {} }, Promise, JSON, Date, Math, Object, Array, String, Number, Intl, setTimeout,
+    document: { getElementById: () => null }, Toast: { show: () => {} }, Lang: { isEN: () => false }, localStorage: { getItem: () => null },
+    PrintAgent: { hasToken: () => true, preflight: async () => ({ ok: true, printer: 'Laser' }),
+      printDoc: async (html) => { if (!impressionReussit) throw new Error('imprimante hors ligne'); imprimes.push(html); return 'Laser'; },
+      lastJobId: () => 'j1', jobResult: async () => ({ state: impressionReussit ? 'ok' : 'failed' }) } });
+  bac.globalThis = bac;
+  const r = await vm.runInContext('(async function(){' + corps + '})()', bac);
+  return { r, file: fen.__szFile };
+} };
 const repondre = (corps) => {
   switch (corps.op) {
     case 'staff_verify_password': return corps.password === 'bon-mdp-banc' ? { ok: true, staffId: 's1', token: 'jeton-natif' } : { ok: false };
@@ -44,7 +57,7 @@ const transport = async (url, init) => {
   const vus = [];
   const C = require('../src/moteur/contexte').creer({
     siteWC: () => null, appUrl: () => 'https://admtest.sandriza.com/', BrowserWindow: null,
-    natif: { memoire, transport, effets: {
+    natif: { memoire, transport, impression, ua: 'BancNatif/1.0', fetchExterne: async () => ({ ok: true, json: async () => ({ ip: '203.0.113.7', country_name: 'Canada', country_code: 'CA', city: 'Montréal' }) }), effets: {
       pageLieu: async () => ({ origin: 'https://admtest.sandriza.com', hostname: 'admtest.sandriza.com', href: 'https://admtest.sandriza.com/', ua: 'banc', cle: false, poste: 'BANC' }),
       sessionFermee: () => vus.push('sessionFermee'),
     } },
@@ -82,6 +95,28 @@ const transport = async (url, init) => {
   acte('une routine : le vœu posé se relit UNE fois (puis vide), comme dans la page', v1 && v1.voeu === 'cours' && v2 && v2.voeu === '');
   acte('une routine de courriel : un billet inconnu est refusé sans planter', (await cx.effets.courrielBillet({ id: 'zz' })) === false);
   await cx.fermer();
+  // le BON DE PRÉLÈVEMENT : imprimé dans la (fausse) page d'impression ; s'il l'est, « en préparation » appliqué PAR LE MOTEUR
+  const cmds = JSON.parse(memoire.get('elg_orders') || '[]');
+  cmds.push({ id: 'o7', orderNumber: 'SZ-1007', userId: 'u1', status: 'confirmed', createdAt: new Date().toISOString(), items: [{ productId: 'p1', name: 'Robe Alizé', size: 'S', color: 'Bleu', quantity: 1, price: 120 }] });
+  cmds.push({ id: 'o8', orderNumber: 'SZ-1008', userId: 'u1', status: 'confirmed', createdAt: new Date().toISOString(), items: [{ productId: 'p1', name: 'Robe Alizé', size: 'S', color: 'Bleu', quantity: 1, price: 120 }] });
+  memoire.set('elg_orders', JSON.stringify(cmds));
+  const cx2 = await C.ouvrir();
+  const avantBon = journal.length;
+  const rb = await cx2.effets.imprimerDoc('prelevement', 'o7');
+  await new Promise((r) => setTimeout(r, 150));
+  const o7 = JSON.parse(memoire.get('elg_orders')).find((o) => o.id === 'o7');
+  acte('bon de prélèvement : imprimé (le vrai code du site), verdict ok', rb && rb.ok === true && imprimes.some((h) => /SZ-1007/.test(h)));
+  acte('puis « en préparation », appliqué par le moteur dans la mémoire', o7 && o7.status === 'preparing');
+  acte('et porté au serveur avec la session', journal.slice(avantBon).some((j) => j.op && j.op !== 'fetch_all' && j.session === 'jeton-natif'));
+  const lignes = JSON.parse(memoire.get('elg_audit_logs') || '[]');
+  acte('et la ligne au journal du personnel (navigateur et poste notés)', lignes.some((l) => /SZ-1007/.test(l.action || '') && l.ua === 'BancNatif/1.0' && l.ip === '203.0.113.7'));
+  impressionReussit = false;
+  const rb2 = await cx2.effets.imprimerDoc('prelevement', 'o8');
+  await new Promise((r) => setTimeout(r, 150));
+  const o8 = JSON.parse(memoire.get('elg_orders')).find((o) => o.id === 'o8');
+  acte('impression échouée : verdict refusé, et la commande RESTE confirmée', rb2 && rb2.ok === false && o8 && o8.status === 'confirmed');
+  impressionReussit = true;
+  await cx2.fermer();
   const f = await op('session:fermer');
   await new Promise((r) => setTimeout(r, 200));
   acte('fermer la session : acceptée, révoquée au serveur', f && f.ok === true && journal.some((j) => j.op === 'session_revoke' && j.session === 'jeton-natif'));
