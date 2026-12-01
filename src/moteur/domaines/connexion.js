@@ -123,3 +123,6 @@ module.exports = domaine('connexion', (env) => require('../connexion-coeur')(env
     QR: require('../qr'),
   };
 }, { sansSession: true });
+// la frontière des octets, pour le banc de la clé native (tools/banc-webauthn-natif.js)
+// ⚠ NON ÉNUMÉRABLE : chaque propriété énumérable du domaine est enregistrée comme une OPÉRATION (index.js)
+Object.defineProperty(module.exports, '__frontiere', { value: { enB64, deB64 }, enumerable: false });

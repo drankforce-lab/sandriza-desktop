@@ -5309,12 +5309,50 @@ const memoireNative = () => {
   try { _memoireNative.charger(); } catch (e) {}
   return _memoireNative;
 };
+/* LA CLÉ D'IDENTIFICATION (WebAuthn) EN MODE NATIF. Le navigateur n'accorde une clé qu'à une page de la BONNE ORIGINE
+   (celle du site, où la clé a été enregistrée) — une page « data: » n'en a aucune. La fenêtre de connexion est donc
+   servie LOCALEMENT sous l'adresse du site, dans une partition qui lui est propre : son protocole https ne répond QUE
+   cette page, tiré de l'application ; aucune requête ne part sur le réseau. La demande de clé (navigator.credentials)
+   s'exécute dans cette vue, où la personne est en train d'agir (Windows Hello exige une fenêtre au premier plan). */
+const PARTITION_CNX = 'sz-connexion-natif';
+let _cnxProtocole = false;
+const urlConnexionNative = () => { let o = 'https://admtest.sandriza.com'; try { o = new URL(appUrl()).origin; } catch (e) {} return o + '/__sz-connexion'; };
+const poserProtocoleConnexion = () => {
+  if (_cnxProtocole) return;
+  const ses = session.fromPartition(PARTITION_CNX);
+  ses.protocol.handle('https', (req) => {
+    try { if (new URL(req.url).pathname === '/__sz-connexion') return new Response(pageConnexion(), { headers: { 'content-type': 'text/html; charset=utf-8' } }); } catch (e) {}
+    return new Response('', { status: 404 });
+  });
+  _cnxProtocole = true;
+};
+// navigator.credentials dans la vue de connexion : options et réponse sérialisées ({ __b64 } pour les octets)
+const _JS_WEBAUTHN = '(async function(genre,o){'
+  + 'function de(v){if(v&&typeof v==="object"&&typeof v.__b64==="string"&&Object.keys(v).length===1){var b=atob(v.__b64),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}'
+  + 'if(Array.isArray(v))return v.map(de);if(v&&typeof v==="object"){var r={};for(var k in v)r[k]=de(v[k]);return r;}return v;}'
+  + 'function en(b){var u=new Uint8Array(b),s="";for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return {__b64:btoa(s)};}'
+  + 'try{var c=await navigator.credentials[genre==="create"?"create":"get"](de(o));if(!c)return {erreur:{name:"NotAllowedError",message:"annulé"}};'
+  + 'var r={id:c.id,type:c.type,rawId:en(c.rawId),authenticatorAttachment:c.authenticatorAttachment||"",response:{clientDataJSON:en(c.response.clientDataJSON)}};'
+  + 'if(c.response.authenticatorData)r.response.authenticatorData=en(c.response.authenticatorData);'
+  + 'if(c.response.signature)r.response.signature=en(c.response.signature);'
+  + 'if(c.response.userHandle)r.response.userHandle=en(c.response.userHandle);'
+  + 'if(c.response.attestationObject)r.response.attestationObject=en(c.response.attestationObject);'
+  + 'try{if(c.response.getTransports)r.response.transports=c.response.getTransports();}catch(e){}'
+  + 'return {credential:r};}catch(e){return {erreur:{name:(e&&e.name)||"NotAllowedError",message:String((e&&e.message)||e)}};}})';
+const webauthnNatif = async (genre, o) => {
+  const v = vueConnexion; const wc = v && v.webContents;
+  if (!wc || wc.isDestroyed()) return { erreur: { name: 'NotSupportedError', message: 'La fenêtre de connexion est fermée.' } };
+  try { return await wc.executeJavaScript(_JS_WEBAUTHN + '(' + JSON.stringify(String(genre)) + ',' + JSON.stringify(o) + ')', true); }
+  catch (e) { return { erreur: { name: 'NotAllowedError', message: String((e && e.message) || e) } }; }
+};
 // Ce que la page donnait au moteur, fourni par la coquille.
 const effetsNatifs = () => ({
+  webauthn: webauthnNatif,
   pageLieu: async () => {
     let u = null; try { u = new URL(appUrl()); } catch (e) {}
     return { origin: u ? u.origin : '', hostname: u ? u.hostname : '', href: u ? u.href : '', ua: (() => { try { return session.defaultSession.getUserAgent(); } catch (e) { return ''; } })(),
-      cle: false,   // la clé d'identification (WebAuthn) native n'est pas encore branchée : mot de passe et code seulement
+      // la clé d'identification : proposée quand la fenêtre de connexion native est là (elle porte la demande)
+      cle: !!(vueConnexion && vueConnexion.webContents && !vueConnexion.webContents.isDestroyed()),
       poste: String(os.hostname() || '').slice(0, 40), enLigne: true };
   },
   // la fin de session (staff.js clearSession) : les fenêtres de la session se ferment, la connexion revient
@@ -7144,10 +7182,11 @@ const connexionMontrer = () => {
   }
   let view;
   try {
-    view = new WebContentsView({ webPreferences: {
+    if (natifAllume()) poserProtocoleConnexion();
+    view = new WebContentsView({ webPreferences: Object.assign({
       preload: path.join(__dirname, 'pont-preload.js'), minimumFontSize: 11,
       contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true,
-    } });
+    }, natifAllume() ? { partition: PARTITION_CNX } : {}) });
   } catch (e) { return false; }
   /* UN FOND DÈS LA CRÉATION : sans lui la vue est BLANCHE avant sa première
      peinture, et un rectangle blanc plein cadre se lit comme une panne. */
@@ -7234,8 +7273,8 @@ const connexionMontrer = () => {
     });
   } catch (e) {}
   try {
-    view.webContents.loadURL('data:text/html;charset=utf-8,'
-      + encodeURIComponent(pageConnexion()));
+    view.webContents.loadURL(natifAllume() ? urlConnexionNative() : ('data:text/html;charset=utf-8,'
+      + encodeURIComponent(pageConnexion())));
   } catch (e) { connexionRetirer(); return false; }
   /* ⚠ HUIT SECONDES, ET SEULEMENT POUR L ÉCHEC : si le contenu n a jamais fini
      de charger, on rend la place à l écran web plutôt que de laisser un cadre

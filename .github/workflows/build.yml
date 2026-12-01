@@ -531,6 +531,8 @@ jobs:
           # ⚠ LE MODE NATIF (étape 8.3) : l'application SANS PAGE, de bout en bout — connexion, données chargées dans
           # la mémoire, droits jugés comme staff.js, opération ordinaire, fermeture de session.
           node tools/banc-natif.js
+          # ⚠ LA CLÉ D'IDENTIFICATION NATIVE : les octets de WebAuthn traversent la frontière intacts, un refus garde son nom.
+          node tools/banc-webauthn-natif.js
           # ⚠ ET « REPRENDRE » DOIT RENDRE LA SAISIE (2026-10-07) : les Offres et les
           # Campagnes posaient les champs PUIS redessinaient depuis un état vide —
           # la boîte paraissait, tout était vert, et le formulaire revenait VIDE.
