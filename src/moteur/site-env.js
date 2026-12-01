@@ -85,7 +85,18 @@ function construire(st, plus) {
      Intl.NumberFormat / DateTimeFormat levait au moteur (le document du grand livre, le document fiscal). Celui de Node. */
   const env = { localStorage, sessionStorage, turso, db, Staff, Toast, crypto: cryptoMoteur, Date: DateMoteur, Math: MathMoteur, setTimeout, console: { warn: () => {}, error: () => {}, log: () => {} },
     Intl: global.Intl, Lang: undefined, window: {}, C };
-  return Object.assign(env, typeof plus === 'function' ? plus(env) : (plus || {}));
+  Object.assign(env, typeof plus === 'function' ? plus(env) : (plus || {}));
+  /* (2026-12-01) L'ANTI-RÉPÉTITION DES AVIS « Sauvegarde dans le nuage échouée » et « Refusé par le serveur » : UN SEUL état,
+     comme la page (data.js le garde sur window). Chaque cœur reçoit son propre window : ces deux champs y sont reliés à
+     l'état du contexte — celui qu'emploie déjà ecritures.js (avisPanne, avisDroit). Avant, chaque cœur avait le sien :
+     deux alertes en moins de 15 s là où le site n'en montre qu'une. */
+  if (env.window && typeof env.window === 'object') {
+    for (const [champ, cle] of [['__szAvisPanne', 'dernierAvisPanne'], ['__szAvisDroit', 'dernierAvisDroit']]) {
+      Object.defineProperty(env.window, champ, { configurable: true, enumerable: false,
+        get: () => C().etat[cle] || 0, set: (v) => { C().etat[cle] = v; } });
+    }
+  }
+  return env;
 }
 
 /** L'instance d'un domaine (UNE par application, comme la page) : `fabrique(env)` crée le cœur généré. */

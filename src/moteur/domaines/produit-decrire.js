@@ -114,7 +114,8 @@ module.exports = {
         avecNom: !!d.avecNom,
       });
       const fibres = Array.isArray(r.fibres) ? r.fibres : [];
-      return d.avecNom ? { ok: true, texte: r.texte, nom: r.nom, fibres } : { ok: true, texte: r.texte, fibres };
+      const anglicismes = Array.isArray(r.anglicismes) ? r.anglicismes : []; // (2026-12-01, constat) repérés, jamais transmis
+      return d.avecNom ? { ok: true, texte: r.texte, nom: r.nom, fibres, anglicismes } : { ok: true, texte: r.texte, fibres, anglicismes };
     } catch (e) {
       const m = String((e && e.message) || '');
       if (m === 'cle_absente') return { ok: false, motif: 'ia', detail: 'Clé d’écriture IA absente : Configuration › Clés et plafond de dépense IA.' };

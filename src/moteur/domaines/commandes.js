@@ -202,6 +202,7 @@ async function supprimerCommande(ctx, id, contexte) {
   const _factures = factures(ctx.magasin).filter(lieeA);
   const _remb = remboursementsDe(ctx.magasin, id);
   const rIds = new Set(_remb.map((r) => r.id));
+  const _rembAvant = new Set(rIds);
   const tousCredits = credits(ctx);
   const _creditsNes = tousCredits.filter((c) => rIds.has(c.refundId));
   const _creditsUtil = tousCredits.filter((c) => !rIds.has(c.refundId) && (c.usages || []).some((u) => u.orderId === id));
@@ -246,7 +247,11 @@ async function supprimerCommande(ctx, id, contexte) {
     if (del.size) { ctx.magasin.set('elg_invoices', JSON.stringify(invs.filter((i) => !del.has(i.id)))); del.forEach((iid) => { retirer(ctx, 'invoices', iid).catch(() => {}); }); }
   }
   // 2. les crédits : nés ici → retirés ; dépensés ici → leur solde rendu
-  const rembs = remboursementsDe(ctx.magasin, id);
+  // (2026-12-01, constat) LA FICHE DU REMBOURSEMENT SQUARE NÉE DE CETTE SUPPRESSION RESTE : le serveur l'écrit
+  // « pour que l'argent rendu reste visible en comptabilité » — l'étape 3 l'effaçait aussitôt avec les autres. On garde
+  // celles apparues pendant la cascade quand Square a bien été lancé (le dossier les porte aussi : la restauration la réécrit).
+  const garderRemb = (r) => !_rembAvant.has(r.id) && !!(dossier.square && dossier.square.etat === 'initie');
+  const rembs = remboursementsDe(ctx.magasin, id).filter((r) => !garderRemb(r));
   const rembIds = new Set(rembs.map((r) => r.id));
   const majCredits = credits(ctx).map((c) => {
     if (rembIds.has(c.refundId)) { retirer(ctx, 'store_credits', c.id).catch(() => {}); return null; }
@@ -260,7 +265,7 @@ async function supprimerCommande(ctx, id, contexte) {
   ECR.ecrireCle(ctx, 'elg_store_credits', JSON.stringify(majCredits));
   // 3. les remboursements
   rembs.forEach((r) => { retirer(ctx, 'refunds', r.id).catch(() => {}); });
-  ECR.ecrireCle(ctx, 'elg_refunds', JSON.stringify(lireCle(ctx, 'elg_refunds').filter((r) => r.orderId !== id)));
+  ECR.ecrireCle(ctx, 'elg_refunds', JSON.stringify(lireCle(ctx, 'elg_refunds').filter((r) => r.orderId !== id || garderRemb(r))));
   // 4. les billets, puis les demandes de retour (actives et archivées) — leurs photos attendent la purge
   try { const t = lireCle(ctx, 'elg_support_tickets'); const k = t.filter((x) => x.orderId !== id); if (k.length !== t.length) listePrivee(ctx, 'elg_support_tickets', 'support_tickets', k); } catch (e) {}
   [['elg_return_requests', 'return_reqs'], ['elg_return_requests_archive', 'return_reqs_archive']].forEach(([lk, tk]) => {

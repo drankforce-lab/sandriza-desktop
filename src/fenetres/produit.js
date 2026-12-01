@@ -2148,6 +2148,8 @@ function pageProduit(id, importId) {
       var resteF = (r.fibres && r.fibres.length) ? ' ${T("Le texte nomme encore")} ' + guillemets(r.fibres) + ' ${T("— retirez-le, ou inscrivez la composition.")}' : '';
       /* (2026-11-22, sa demande : « on doit pouvoir réviser et approuver avant la création ») La proposition ne s écrit
          plus d elle-même dans la fiche : elle s ouvre dans la boîte de révision (reviserIa). */
+      /* (2026-12-01, constat) Les anglicismes restés après la seconde demande : la fenêtre le dit aussi, avant d approuver. */
+      if (r.anglicismes && r.anglicismes.length) resteF += ' ${T("Anglicismes à remplacer :")} ' + guillemets(r.anglicismes) + '.';
       reviserIa(r, avecNom, ancienNom, resteF, depuisPhotos);
     });
   }

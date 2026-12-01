@@ -1,4 +1,5 @@
 'use strict';
+const HB = Date.UTC(2026, 10, 30, 12, 0, 0); // horloge figée des brouillons (voir produit:brouillon*)
 /* Scénarios de parité — domaine Produit (étape 1). Chaque branche de chaque opération du site a son scénario. */
 const SESSION = { token: 'jeton-banc', staffId: 's1', expiresAt: 9999999999999 };
 const STAFF = { id: 's1', firstName: 'Bobby', lastName: 'Banc', email: 'banc@exemple.ca' };
@@ -49,11 +50,13 @@ module.exports = [
   { nom: 'réseau en panne', op: 'produit:changements', args: ['p9'], session: SESSION, staff: STAFF, base: {}, serveur: [T('product_history', { error: 'base' }, 500)] },
   { nom: 'sans droit', op: 'produit:historique', args: ['p9'], session: SESSION, staff: STAFF, droits: ['orders'], base: {}, serveur: [] },
   // produit:brouillon* (la clé de profil vient de la session : « app:<id> » ou « app:default »)
+  // ⚠ (2026-12-01) HORLOGE FIGÉE (HB) : l'âge se calculait avec Date.now() au CHARGEMENT du fichier ; dans le banc entier,
+  // le scénario passe ~45 min plus tard — le brouillon « récent » avait expiré (TTL 30 min) et l'écart dépendait de l'heure.
   { nom: 'aucun brouillon', op: 'produit:brouillonLire', session: SESSION, staff: STAFF, base: {}, observer: ['elg_pf_draft'], serveur: [] },
   { nom: 'brouillon récent', op: 'produit:brouillonLire', session: Object.assign({ id: 's1' }, SESSION), staff: STAFF,
-    base: { elg_pf_draft: { 'app:s1': { ts: Date.now() - 5 * 60000 - 20000, nom: 'Chandail' }, 'app:autre': { ts: 1 } } }, serveur: [] },
+    horloge: HB, base: { elg_pf_draft: { 'app:s1': { ts: HB - 5 * 60000 - 20000, nom: 'Chandail' }, 'app:autre': { ts: 1 } } }, serveur: [] },
   { nom: 'brouillon périmé : retiré', op: 'produit:brouillonLire', session: SESSION, staff: STAFF,
-    base: { elg_pf_draft: { 'app:default': { ts: Date.now() - 40 * 60000 }, 'app:s9': { ts: 2 } } }, serveur: [], attente: 1300 },
+    horloge: HB, base: { elg_pf_draft: { 'app:default': { ts: HB - 40 * 60000 }, 'app:s9': { ts: 2 } } }, serveur: [], attente: 1300 },
   { nom: 'brouillons illisibles', op: 'produit:brouillonLire', session: SESSION, staff: STAFF, base: { elg_pf_draft: 'pas du json' }, serveur: [] },
   { nom: 'sans session', op: 'produit:brouillonLire', session: null, staff: null, base: {}, serveur: [] },
   { nom: 'écrire', op: 'produit:brouillonEcrire', args: [{ ts: 1700000000000, nom: 'Robe', photos: ['data:image/png;base64,AAAA'] }], session: SESSION, staff: STAFF,

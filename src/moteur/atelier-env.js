@@ -67,7 +67,13 @@ function instance(ctx) {
   DateMoteur.now = () => C().maintenant(); DateMoteur.UTC = DateVraie.UTC; DateMoteur.parse = DateVraie.parse;
   const MathMoteur = Object.create(global.Math); MathMoteur.random = () => C().aleatoire();
   const crypto = { getRandomValues: (t) => C().aleaOctets(t), subtle: (global.crypto && global.crypto.subtle) || undefined };
-  st.api = creerAtelier({ TursoDB, Staff, DB, ImageTools, localStorage, Date: DateMoteur, Math: MathMoteur, fetch: (...a) => fetch(...a), crypto,
+  st.api = creerAtelier({ TursoDB, Staff, DB, ImageTools, localStorage, Date: DateMoteur, Math: MathMoteur, fetch: async (url, init) => {
+      // (2026-12-01) groq-proxy.php : une adresse DU SITE part par son serveur (session comprise), comme domaines/gestion.js
+      const u = String(url);
+      if (/^(https?|data):/i.test(u)) return fetch(url, init);
+      const r = await C().brut(u, Object.assign({}, init || {}));
+      return { ok: r.ok, status: r.status, text: async () => r.texte, json: async () => JSON.parse(r.texte) };
+    }, crypto,
     page: (src, ...args) => C().images.executer(src, ...args) });
   return st;
 }

@@ -24,7 +24,7 @@ const upsertPatch = (table, id, champs, attendu, extra) => {
     const p = _upsertPatch0(table, id, champs, attendu, extra);
     // Au journal des verdicts (voir _reliableCall) : « absente » n'est pas un échec — l'écriture complète
     // qui suit y entre à son tour.
-    _jvNoter(p.then((r) => !!(r && (r.ok || r.absent)), () => false));
+    _jvNoter(p.then((r) => !!(r && (r.ok || r.absent || r.conflit)), () => false)); // un conflit n'est pas un refus : chaque appelant le traite et le dit
     return p;
   };
 const _upsertPatch0 = async (table, id, champs, attendu, extra) => {
@@ -710,7 +710,6 @@ const _PRIVATE_KEYS = [
     // l'administration recharge la liste par admin_private_config.
     'giftcards',
   ];
-let _lastSyncWarn = 0;
 const _notifySyncFailure = (label, err) => {
     try { console.error('[Turso] échec de sauvegarde infonuagique —', label, err); } catch {}
     const now = new Date().getTime();
@@ -719,8 +718,9 @@ const _notifySyncFailure = (label, err) => {
     // (relecture du 2026-11-22) SEULEMENT les écritures de la caisse — commandes, factures, numéros : une fiche produit
     // ou une commande modifiée ailleurs pendant la coupure doit toujours dire qu'elle n'a pas été sauvée.
     try { if ((window.__szCaisseHorsLigne || 0) > now && /order|invoice|commande|facture|seq/i.test(String(label || ''))) return; } catch (x) {}
-    if (now - _lastSyncWarn < 15000) return; // anti-spam : une alerte / 15 s max
-    _lastSyncWarn = now;
+    const _dAv = window.__szAvisPanne || 0; // UN SEUL anti-spam pour toute la page (et tout le moteur : relié à son état)
+    if (now >= _dAv && now - _dAv < 15000) return; // une alerte / 15 s max (une heure qui RECULE ne fait pas taire l'alerte)
+    window.__szAvisPanne = now;
     // ⚠ CE MESSAGE EST ÉCRIT POUR L'ADMINISTRATION, PAS POUR UNE CLIENTE
     // (2026-08-04). Il est apparu en pleine boutique, sur l'écran de confirmation
     // de commande : « Sauvegarde dans le nuage échouée (table products) —
@@ -740,9 +740,8 @@ const _notifySyncFailure = (label, err) => {
   };
 const isLockedError = (e) => String((e && e.message) || e).indexOf('record_locked') >= 0;
 const isDroitError = (e) => /droit_insuffisant|lecture_seule|forbidden|gc_par_serveur|argent_par_entree/.test(String((e && e.message) || e));
-let _lastDroitWarn = 0;
 const _notifyDroit = (label) => {
-    const now = Date.now(); if (now - _lastDroitWarn < 8000) return; _lastDroitWarn = now;
+    const now = Date.now(); const _dDr = window.__szAvisDroit || 0; if (now >= _dDr && now - _dDr < 8000) return; window.__szAvisDroit = now;
     try { if (typeof Toast !== 'undefined') Toast.show('⛔ Refusé par le serveur (' + label + ') : votre rôle ne permet pas cette modification. Rien n’a été enregistré.', 'error', 11000); } catch (x) {}
   };
 const signalerEchec = (label, motif) => {

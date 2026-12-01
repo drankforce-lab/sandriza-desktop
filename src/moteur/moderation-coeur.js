@@ -61,7 +61,10 @@ const _tout = () => {
   };
 const _local = (l) => { try { TursoDB.setLocalOnly(CLE, JSON.stringify(l)); } catch (e) {} };
 const _peut = (d) => (typeof Staff !== 'undefined' && Staff.can) ? !!Staff.can(d) : false;
-const _qui = () => { try { const u = Auth.getCurrentUser(); return u ? ((u.firstName || '') + ' ' + (u.lastName || '')).trim() || u.email || '' : ''; } catch (e) { return ''; } };
+const _qui = () => { try { // (2026-12-01) la personne du PERSONNEL qui répond — Auth est la session d'une cliente, vide au poste
+    const s = (typeof Staff !== 'undefined' && Staff.getCurrentStaff) ? Staff.getCurrentStaff() : null;
+    const u = s || ((typeof Auth !== 'undefined' && Auth.getCurrentUser) ? Auth.getCurrentUser() : null);
+    return u ? ((u.firstName || '') + ' ' + (u.lastName || '')).trim() || u.email || '' : ''; } catch (e) { return ''; } };
 const donnees = (filtre) => {
     const f = ['attente', 'publiee', 'masquee', 'toutes'].indexOf(String(filtre)) >= 0 ? String(filtre) : 'attente';
     const l = _tout();

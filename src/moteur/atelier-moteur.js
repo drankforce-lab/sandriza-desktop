@@ -2236,8 +2236,8 @@ module.exports = function creerAtelier(env) {
       + '« chemisier » = blouse en tissu TISSÉ (pas de la maille), fluide, sans col de chemise ; « chemise » = boutonnée devant, avec un col ; '
       + '« debardeur » = sans manches. Une manche au-dessus du coude est « courte ». Si un champ ne s’applique pas, mets la première valeur.';
     try {
-      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + cle },
+      const res = await fetch('groq-proxy.php', { // (2026-12-01) la clé reste au serveur : groq-proxy.php
+        method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ model: 'qwen/qwen3.8-27b', max_tokens: 700, temperature: 0,
           messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: dataUrl } }, { type: 'text', text: consigne }] }] }),
       });

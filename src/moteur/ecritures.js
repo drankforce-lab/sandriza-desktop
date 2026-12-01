@@ -41,7 +41,7 @@ const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // data.js _notifyDroit / _notifySyncFailure : les avis du site, mot pour mot, avec leur anti-répétition (8 s, 15 s).
 function avisDroit(ctx, libelle) {
-  const t = ctx.maintenant(), e = ctx.etat; if (t - (e.dernierAvisDroit || 0) < 8000) return; e.dernierAvisDroit = t;
+  const t = ctx.maintenant(), e = ctx.etat; if (t >= (e.dernierAvisDroit || 0) && t - (e.dernierAvisDroit || 0) < 8000) return; e.dernierAvisDroit = t;
   if (ctx.avis) ctx.avis('⛔ Refusé par le serveur (' + libelle + ') : votre rôle ne permet pas cette modification. Rien n’a été enregistré.', 'error', 11000);
 }
 function avisPanne(ctx, libelle) {
@@ -49,7 +49,7 @@ function avisPanne(ctx, libelle) {
   // La caisse hors ligne a constaté la coupure (window.__szCaisseHorsLigne) : ses écritures (commandes, factures,
   // numéros) sont gardées dans sa file — l'alerte se tait le temps de la coupure, pour elles seulement.
   if ((e.__szCaisseHorsLigne || 0) > t && /order|invoice|commande|facture|seq/i.test(String(libelle || ''))) return;
-  if (t - (e.dernierAvisPanne || 0) < 15000) return; e.dernierAvisPanne = t;
+  if (t >= (e.dernierAvisPanne || 0) && t - (e.dernierAvisPanne || 0) < 15000) return; e.dernierAvisPanne = t; // une heure qui RECULE ne fait pas taire l'alerte (data.js)
   if (!ctx.personnel || !ctx.personnel()) return;
   if (ctx.avis) ctx.avis('⚠ Sauvegarde dans le nuage échouée (' + libelle + ') — vos changements récents ne sont PAS à l\'abri. Vérifiez la connexion ou reconnectez-vous.', 'error', 13000);
 }

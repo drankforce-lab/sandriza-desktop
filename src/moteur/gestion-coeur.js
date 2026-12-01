@@ -306,9 +306,9 @@ const _groqExtract = async (prompt, mode, payload) => {
     let raw = '', usedModel = '', lastErr = null;
     for (const model of models) {
       try {
-        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        const res = await fetch('groq-proxy.php', { // (2026-12-01) la clé reste au serveur : groq-proxy.php
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'authorization': `Bearer ${key}` },
+          credentials: 'same-origin', headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ model, messages: [{ role: 'user', content }], max_tokens: 700, temperature: 0 })
         });
         if (!res.ok) { const er = await res.json().catch(() => ({})); lastErr = new Error(er.error?.message || `Erreur ${res.status}`); continue; }

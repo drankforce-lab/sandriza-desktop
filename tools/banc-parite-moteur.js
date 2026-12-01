@@ -364,9 +364,15 @@ async function main() {
       /* LE REPOS après l'ouverture : la page lance ses tâches de démarrage. L'une est une MIGRATION UNIQUE (pont.js, fin :
          numéro CA par défaut, dates de mise en vente) qui attend une session ET des produits — elle tombait sur le premier
          scénario qui les avait. On la déclenche ici, avec une session et un produit fictifs, puis tout est effacé. */
+      /* (2026-12-01) L'ÉCHAUFFEMENT À UNE HEURE FIGÉE TRÈS ANCIENNE. Sa migration tente une écriture que le faux serveur refuse :
+         la page note alors son avis « Sauvegarde dans le nuage échouée » (anti-répétition de 15 s, variable privée de data.js).
+         Noté à l'heure RÉELLE, il tombait APRÈS les heures figées des scénarios (HE, HX… du 2026-11-30) : l'écart négatif
+         restait « < 15 s » pour toujours, la page se taisait et le moteur (neuf à chaque scénario) parlait — trois faux écarts
+         apparus le jour où la date réelle a dépassé celles du banc. À l'heure 0, l'avis noté ne fait taire aucun scénario. */
+      await cdp('Runtime.evaluate', { expression: 'window.__HORLOGE = 0;' });
       await cdp('Runtime.evaluate', { expression: "try{localStorage.setItem('elg_staff_session',JSON.stringify({token:'echauffement',expiresAt:9999999999999}));localStorage.setItem('elg_products',JSON.stringify([{id:'prod_echauffement'}]));if(window.DB&&DB.resetHotCache)DB.resetHotCache();}catch(e){}" });
       await att(3000);
-      await cdp('Runtime.evaluate', { expression: 'try{Storage.prototype.clear.call(localStorage);if(window.DB&&DB.resetHotCache)DB.resetHotCache();}catch(e){}' });
+      await cdp('Runtime.evaluate', { expression: 'try{Storage.prototype.clear.call(localStorage);if(window.DB&&DB.resetHotCache)DB.resetHotCache();}catch(e){} window.__HORLOGE = null;' });
     };
     await ouvrir();
     console.error('  · page du site ouverte');

@@ -59,7 +59,7 @@ async function patch0(ctx, table, id, champs, attendu, extra) {        // _upser
 }
 function upsertPatch(ctx, table, id, champs, attendu, extra) {        // upsertPatch (son verdict au journal)
   const p = patch0(ctx, table, id, champs, attendu, extra);
-  if (Array.isArray(ctx.journalEcritures)) ctx.journalEcritures.push(p.then((r) => !!(r && (r.ok || r.absent)), () => false));
+  if (Array.isArray(ctx.journalEcritures)) ctx.journalEcritures.push(p.then((r) => !!(r && (r.ok || r.absent || r.conflit)), () => false)); // data.js : un conflit n'est pas un refus
   return p;
 }
 const upsert = (ctx, table, id, obj, billet, extra) =>                 // upsert (fiable)

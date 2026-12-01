@@ -151,6 +151,7 @@ module.exports = {
   'La composition est obligatoire : le nom ou la description nomme une fibre.': 'The composition is required: the name or description mentions a fibre.',
   'La composition ne contient pas une fibre que le texte annonce :': 'The composition does not include a fibre announced in the text:',
   'Le texte nomme encore': 'The text still mentions',
+  'Anglicismes à remplacer :': 'Anglicisms to replace:',
   '— retirez-le, ou inscrivez la composition.': '— remove it, or enter the composition.',
 
   /* ── TAILLES ET COULEURS ────────────────────────────────────────────────── */
