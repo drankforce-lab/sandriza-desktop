@@ -54,7 +54,7 @@ module.exports = [
   ...(() => { const NL = Object.assign({}, BASE, { elg_nl_cfg: { fromName: 'Sandriza', fromEmail: 'bonjour@sandriza.com', apiKey: 're_banc' } });
     const RS = (json, status) => ({ fichier: 'resend-proxy.php', json, status });
     return [
-      S('etat:courriel', 'à la cliente', ['u1'], { base: NL, serveur: [RS({ id: 'em_1' }), OK] }),
+      S('etat:courriel', 'au client', ['u1'], { base: NL, serveur: [RS({ id: 'em_1' }), OK] }),
       S('etat:courriel', 'à une autre adresse (droit d’écriture)', ['u1', 'comptable@exemple.ca'], { base: NL, serveur: [RS({ id: 'em_2' }), OK] }),
       S('etat:courriel', 'à une autre adresse sans droit d’écriture : refusé', ['u1', 'pirate@exemple.ca'], { base: NL, droits: ['billing'] }),
       S('etat:courriel', 'sans expéditeur configuré', ['u1'], { base: BASE }),
