@@ -484,6 +484,11 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         },
         // LA FIN D'UN IMPORT (pont.js _importFinaliser, copié) : photos rattachées, fiche du fournisseur mise à jour
         importFinaliser: async (importId, prodId, avant) => (await tenter((a) => a.PontInterne._importFinaliser(importId, prodId, avant), null)) || { ok: false, motif: 'echec' },
+        /* LES DEUX CHEMINS HÉRITÉS des coquilles anciennes, qu'aucune fenêtre native actuelle n'emprunte : l'étiquette « maison »
+           par l'assistant du site (commande:etiquette — les fenêtres font l'étiquette par expedition:etiquette, natif) et la
+           planification par l'écran web (ramassages:planifier sans saisie). Sans page : un AVIS qui dit où le faire. */
+        etiquetteMaison: async () => { if (natif.effets && natif.effets.avis) natif.effets.avis('L’étiquette se crée dans la fenêtre « Expédier une commande ».', 'warning', 8000); throw new Error('pas_encore_natif'); },
+        planificationWeb: () => { if (natif.effets && natif.effets.avis) natif.effets.avis('Le ramassage se planifie dans la fenêtre « Planifier un ramassage ».', 'warning', 8000); },
         // le document bancaire : en mode natif, le domaine banque prend son chemin natif (CSV) — cet effet de page n'est plus appelé
         banqueDocument: () => false,
         bcVoeu: (v) => tenter(() => routine('BC_VOEU', [v === undefined ? null : v]), null),

@@ -134,7 +134,8 @@ const transport = async (url, init) => {
   const fi = await cx2.effets.importFinaliser('imp_inconnu', 'p1', null);
   acte('la fin d’un import : le code du site répond sans page (import inconnu)', !!fi && typeof fi === 'object');
   // LE CLIQUET : les effets qui demandent ENCORE la page en mode natif — la liste exacte, ni plus ni moins
-  const RESTENT = ['etiquetteMaison', 'planificationWeb'];
+  // ⚠ (2026-12-01) PLUS AUCUN : tout effet de page a son chemin natif — un effet ajouté sans équivalent fera rougir ce banc
+  const RESTENT = [];
   // la coquille RÉELLE : les effets que main.js fournit (effetsNatifs), lus dans le fichier — le contexte en reçoit des doublures
   const mainSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'main.js'), 'utf8');
   const blocCoq = mainSrc.slice(mainSrc.indexOf('const effetsNatifs = () => ({'), mainSrc.indexOf('const ctxMoteur = () =>'));
@@ -143,7 +144,7 @@ const transport = async (url, init) => {
   const cx3 = await C3.ouvrir();
   const liees = Object.keys(cx3.effets).filter((k) => String(cx3.effets[k]).indexOf('enPage(') >= 0).sort();
   await cx3.fermer();
-  acte('les effets encore liés à la page sont EXACTEMENT ceux qu’on sait (' + RESTENT.join(', ') + ')', JSON.stringify(liees) === JSON.stringify(RESTENT));
+  acte('aucun effet de la page n’est encore appelé en mode natif' + (RESTENT.length ? ' sauf ' + RESTENT.join(', ') : ''), JSON.stringify(liees) === JSON.stringify(RESTENT));
   if (JSON.stringify(liees) !== JSON.stringify(RESTENT)) console.log('      vus : ' + liees.join(', '));
   await cx2.fermer();
   const f = await op('session:fermer');
