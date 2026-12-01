@@ -487,8 +487,45 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         },
         /* L'APPEL GÉNÉRIQUE d'un module de la page (appelPage) : sans page, ce qui a son équivalent natif y va ; le RESTE répond
            explicitement « pas_encore_natif » — jamais un échec muet (liste : la mémoire du projet, étape 8.3). */
+        /* L'ATELIER PROMO QUI PEINT (impression-ops.js PROMO : promoprint.js copié) dans la page d'impression — un vrai canevas,
+           Barcode et PrintAgent y vivent. UNE instance gardée dans la page (le site en a une : la rasterisation d'un lot, l'état de
+           l'imprimante et le cache d'images durent d'un appel à l'autre) ; avant chaque appel, un INSTANTANÉ (liste blanche, champs
+           secrets retirés) et les droits jugés ici. Les images du stockage sont PRÉCHARGÉES par le moteur (la page ne joint aucun
+           réseau) ; ses écritures restent les siennes : la calibration passe par Staff.setPref, mise en file comme toute préférence. */
+        promoPeindre: async (nom, a) => {
+          const IO = require('./impression-ops'), IP = require('./impression-page');
+          if (!IO.PROMO.COEURS.includes(nom)) return { ok: false, motif: 'pas_encore_natif', detail: 'PromoPrint.' + nom };
+          const snap = IP.instantane(natif.memoire, IO.PROMO.CLES);
+          const lis = (k) => { try { const v = JSON.parse(snap[k] || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+          const adresses = new Set();
+          const deModele = (d) => { if (!d) return; if (d.bg && d.bg.src) adresses.add(d.bg.src); for (const el of d.elements || []) if (el && el.src) adresses.add(el.src); };
+          if (nom === '_promoLogosCoeur') lis('elg_logo_library').slice(0, 120).forEach((l) => l && l.url && adresses.add(l.url));
+          else if (nom === '_promoApercuModeleCoeur' && a[1]) deModele(a[1]);
+          else if (nom === '_promoDonnees') lis('elg_promo_designs').forEach(deModele);
+          else deModele(lis('elg_promo_designs').find((d) => d && d.id === String(a[0] || '')));
+          const cache = etat.__promoImg || (etat.__promoImg = new Map());
+          const img = {};
+          const A2 = await A();
+          for (const u of [...adresses].filter((x) => /^https:\/\//i.test(String(x))).slice(0, 150)) {
+            if (!cache.has(u)) { try { const d = await A2.TursoDB.fetchObjectDataUrl(u); if (d) cache.set(u, d); } catch (e) {} if (cache.size > 300) cache.delete(cache.keys().next().value); }
+            if (cache.has(u)) img[u] = cache.get(u);
+          }
+          const droits = { promotions: !!(await ctx.droit('promotions')), 'promotions:edit': !!(await ctx.droit('promotions:edit')) };
+          const NL = String.fromCharCode(10);
+          const corps = 'if(!window.__szPromo){window.__szPromoMem={};window.__szPromoImg={};window.__szPromoDroits={};window.__szPromo=(function(){'
+            + 'var localStorage={getItem:function(k){var m=window.__szPromoMem;return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},'
+            + 'setItem:function(k,v){window.__szPromoMem[k]=String(v)},removeItem:function(k){delete window.__szPromoMem[k]}};'
+            + 'var TursoDB={fetchObjectDataUrl:function(u){var d=window.__szPromoImg[u];return d?Promise.resolve(d):Promise.reject(new Error("image non préchargée"))},'
+            + 'syncPrivateList:function(lk,tk,arr){window.__szPromoMem[lk]=JSON.stringify(arr||[])}};'
+            + 'var Staff=Object.assign({},window.Staff,{can:function(p){return !!window.__szPromoDroits[p]}});var open=function(){};' + NL
+            + IO.PROMO.TEXTE + NL + 'return {' + IO.PROMO.COEURS.join(',') + '};})()}' + NL
+            + 'window.__szPromoMem=' + JSON.stringify(snap) + ';window.__szPromoImg=' + JSON.stringify(img) + ';window.__szPromoDroits=' + JSON.stringify(droits) + ';' + NL
+            + 'return await window.__szPromo[' + JSON.stringify(nom) + '].apply(null,' + JSON.stringify(a) + ')';
+          return (await enImp(corps)) || { ok: false, motif: 'echec' };
+        },
         appelPage: async (objet, nom, args) => {
           const a = Array.isArray(args) ? args : [];
+          if (objet === 'PromoPrint' && require('./impression-ops').PROMO.COEURS.includes(String(nom))) return effetsCoeurs.promoPeindre(String(nom), a);
           if (objet === 'Admin' && nom === '_printOrderDoc') { await effetsCoeurs.imprimer(a[0], a[1]); return true; }
           // les exports CSV (journaux, segment) — par le lien natif ; la localisation du poste ; l'inactivité des clients
           if (objet === 'Staff' && /^(journalExport(Acces|Prints|Auto)Coeur|secMaLocalisationCoeur)$/.test(String(nom))) return id()[nom](...a);

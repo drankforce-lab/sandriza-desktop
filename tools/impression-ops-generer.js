@@ -66,9 +66,23 @@ const varRoot = (nom, defaut) => { const m = CSS.match(new RegExp(':root\\s*\\{[
 FACTURES.CSS = reglesInvoice.join(' ') + ' :root{--c-border:#e2e0da;--c-black:#111;--c-accent:' + varRoot('--c-accent', '#b45309')
   + ';--c-text:#1a1a1a;--c-text-muted:#6b7280;--c-error:#b91c1c;--c-success:#15803d;--radius:8px;--radius-lg:12px;--font-heading:'
   + varRoot('--font-heading', 'Georgia, serif') + '}';
-const src = "'use strict';\n/* GÉNÉRÉ par tools/impression-ops-generer.js depuis pont.js, admin.js, billing.js, data.js et tax.js — NE PAS MODIFIER À LA MAIN. */\n"
+/* L'ATELIER PROMO QUI PEINT (promoprint.js : vignettes, aperçus, lecture d'un modèle, logothèque, imprimante, calibration,
+   impression par lot) — « UN SEUL MOTEUR DE RENDU : _paint » : copié TEL QUEL, exécuté dans la page d'impression native (un
+   vrai canevas, Barcode et PrintAgent y vivent). La logothèque (logolib.js getAll) lue de même. ⚠ Restent hors du mode
+   natif : _promoOuvrirEditeur (l'éditeur WEB) et _promoPlancheCoeur (une page du site imprimée par le navigateur). */
+const PP = fs.readFileSync(path.join(SITE, 'assets', 'js', 'promoprint.js'), 'utf8').replace(/\r\n/g, '\n');
+const LL = fs.readFileSync(path.join(SITE, 'assets', 'js', 'logolib.js'), 'utf8').replace(/\r\n/g, '\n');
+const PCOEURS = ['_promoDonnees', '_promoApercu', '_promoModeleLire', '_promoApercuModeleCoeur', '_promoLogosCoeur', '_promoImprimanteCoeur',
+  '_promoCalibration', '_promoCalibrerCoeur', '_promoImprimerLotCoeur'];
+const fpp = fermeture(corpsModule(PP, 'window.PromoPrint = (function () {'), PCOEURS, { fichier: 'promoprint.js' });
+const fll = fermeture(corpsModule(LL, LL.match(/(?:const|window\.)\s*LogoLibrary\s*=\s*\(\s*(?:\(\)\s*=>|function\s*\(\))\s*\{/)[0]), ['getAll'], { fichier: 'logolib.js' });
+const PROMO = { COEURS: PCOEURS,
+  TEXTE: 'var LogoLibrary=(function(){' + fll.texte + '\nreturn {getAll:getAll};})();\n' + fpp.texte + '\n',
+  CLES: [...new Set(((fpp.texte + fll.texte).match(/['"`](elg_[a-z0-9_]+)['"`]/g) || []).map((x) => x.slice(1, -1)))].sort() };
+try { new Function(PROMO.TEXTE); } catch (e) { throw new Error('l’atelier promo ne se compile pas : ' + e.message); }
+const src = "'use strict';\n/* GÉNÉRÉ par tools/impression-ops-generer.js depuis pont.js, admin.js, billing.js, data.js, tax.js, promoprint.js et logolib.js — NE PAS MODIFIER À LA MAIN. */\n"
   + 'module.exports = {\n  OPS: ' + JSON.stringify(PORTES) + ',\n  DROITS: ' + JSON.stringify(droits) + ',\n  TEXTE: ' + JSON.stringify(f.texte)
-  + ',\n  DOCS: ' + JSON.stringify(DOCS) + ',\n  FACTURES: ' + JSON.stringify(FACTURES) + ',\n};\n';
+  + ',\n  DOCS: ' + JSON.stringify(DOCS) + ',\n  FACTURES: ' + JSON.stringify(FACTURES) + ',\n  PROMO: ' + JSON.stringify(PROMO) + ',\n};\n';
 try { new Function(f.texte); } catch (e) { throw new Error('les portes d’impression ne se compilent pas : ' + e.message); }
 try { new Function(fa.texte); new Function(fd.texte); } catch (e) { throw new Error('les documents d’admin.js ne se compilent pas : ' + e.message); }
 fs.writeFileSync(path.join(__dirname, '..', 'src', 'moteur', 'impression-ops.js'), src);

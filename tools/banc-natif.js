@@ -29,7 +29,10 @@ const dessins = [];
 const vm = require('vm');
 let impressionReussit = true; const imprimes = [];
 const impression = { executer: async (corps, profil) => {
-  const fen = { __szFile: [], __szProfil: profil, Staff: { getCurrentStaff: () => (profil && profil.staff) || null, getPref: () => null } };
+  const fen = { __szFile: [], __szProfil: profil, Staff: { getCurrentStaff: () => (profil && profil.staff) || null,
+    getPref: (k, d) => { const p = (profil && profil.prefs) || {}; return Object.prototype.hasOwnProperty.call(p, k) ? p[k] : d; },
+    // comme le pont de la vraie page : la préférence posée se relit aussitôt, et part en file
+    setPref: (k, v) => { if (profil) (profil.prefs = profil.prefs || {})[k] = v; fen.__szFile.push(['pref', k, v]); return true; } } };
   const bac = vm.createContext({ window: fen, console: { log: () => {}, warn: () => {}, error: () => {} }, Promise, JSON, Date, Math, Object, Array, String, Number, Intl, setTimeout,
     document: { getElementById: () => null }, Toast: { show: () => {} }, Lang: { isEN: () => false }, localStorage: { getItem: () => null },
     atob: (x) => Buffer.from(x, 'base64').toString('binary'), btoa: (x) => Buffer.from(x, 'binary').toString('base64'), Uint8Array, Blob, URL,
@@ -191,8 +194,24 @@ const transport = async (url, init) => {
     const zb = zip ? Buffer.from(zip[1].split(',')[1], 'base64') : Buffer.alloc(0);
     acte('l’archive de l’année : le ZIP du site (rapports HTML + LISEZ-MOI) dans les exports',
       zb.readUInt32LE(0) === 0x04034b50 && zb.toString('latin1').includes('README.txt') && zb.toString('latin1').includes('conciliation-' + an));
-    memoire.set('elg_staff_session', sAv); memoire.set('elg_staff_users', uAv);
     if (!recId) console.log('      création : ' + JSON.stringify(cr));
+    // L'ATELIER PROMO QUI PEINT : promoprint.js copié, dans la page d'impression ; l'image du stockage PRÉCHARGÉE par le moteur
+    memoire.set('elg_promo_designs', JSON.stringify([{ id: 'd1', name: 'Carte de banc', w: 2, h: 3.5, shape: 'rect', elements: [{ id: 'e1', type: 'image', src: 'https://photos.exemple/logo-banc.png', xPct: 0, yPct: 0, wPct: 50, hPct: 50 }] }]));
+    const j0 = journal.length;
+    const im = await op('promo:imprimante');
+    acte('l’atelier promo : l’imprimante lue par le code du site dans la page d’impression', im && im.ok === true && im.prete === true && im.imprimante === 'Laser');
+    const ca = await op('promo:calibrer', 'd1', 'scale', 105);
+    await new Promise((r) => setTimeout(r, 100));
+    const cal = (() => { try { return (JSON.parse(memoire.get('elg_staff_users')).find((u) => u.id === 's1') || {}).adminPrefs.promoCal || {}; } catch (e) { return {}; } })();
+    acte('la calibration : rendue par le site, et posée dans le profil par le moteur', ca && ca.ok === true && ca.echelle === 105 && Object.keys(cal).some((k) => /2x3\.5$/.test(k) && cal[k].scale === 105));
+    acte('l’image du modèle est PRÉCHARGÉE par le moteur (la page ne joint aucun réseau)', journal.slice(j0).some((j) => j.op === 'r2:fetch'));
+    acte('l’éditeur web et la planche restent hors du mode natif, dits comme tels', (await op('promo:editeur', 'd1')).motif === 'pas_encore_natif');
+    // la session SANS les droits de l'atelier (comme le reçu plus haut) : le moteur juge, la page ne reçoit que son verdict
+    const sSans = JSON.parse(sAv); sSans.permissions = (sSans.permissions || []).filter((x) => !/^promotions/.test(x));
+    memoire.set('elg_staff_session', JSON.stringify(sSans)); memoire.set('elg_staff_users', uAv);
+    const refus = await op('promo:calibrer', 'd1', 'scale', 110);
+    memoire.set('elg_staff_session', sAv);
+    acte('SÉCURITÉ : sans le droit « promotions », l’atelier refuse', refus && refus.ok === false && refus.motif === 'droit');
   }
   // LE CLIQUET : les effets qui demandent ENCORE la page en mode natif — la liste exacte, ni plus ni moins
   // ⚠ (2026-12-01) PLUS AUCUN : tout effet de page a son chemin natif — un effet ajouté sans équivalent fera rougir ce banc
