@@ -16,4 +16,7 @@ module.exports = [
   { ops: 'config:marque:fichier', nom: 'fichier lu hors de la liste de la marque', fichier: K,
     de: "if (!trouve) return { ok: false, motif: 'fichier_inconnu', detail: c };",
     a: "if (!trouve) trouve = { chemin: c };" },
+  { ops: 'config:gabarits:gifApercu', nom: 'image animée lue comme du texte', fichier: D,
+    de: " || /^email-gif\\.php\\?/.test(u)) {",
+    a: ") {" },
 ];

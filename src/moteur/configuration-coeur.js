@@ -3112,6 +3112,24 @@ const configBdDonnees = () => {
 const configVipDonnees = () => _cfgAppel(_cfgSysteme, '_vipDonnees');
 const configVipEcrire  = (saisie) => _cfgAppel(_cfgSysteme, '_vipEcrireCoeur', saisie || {});
 const configVipEnvoyer = () => _cfgAppel(_cfgSysteme, '_vipEnvoyerCoeur');
+const configGabaritsGifApercu = async (p) => {
+    if (!_session()) return _non('session');
+    if (!_cfgComms()) return _non('droit');
+    const q = p || {};
+    const hx = (s) => String(s == null ? '' : s).replace('#', '');
+    const qs = 'h1=' + encodeURIComponent(hx(q.h1)) + '&h2=' + encodeURIComponent(hx(q.h2))
+      + '&tc=' + encodeURIComponent(hx(q.tc)) + '&brand=' + encodeURIComponent(String(q.brand || ''))
+      + '&sub=' + encodeURIComponent(String(q.sub || '')) + '&w=600&h=150&v=3';
+    try {
+      const r = await fetch('email-gif.php?' + qs, { credentials: 'include' });
+      if (!r.ok) return { ok: false, motif: 'echec', detail: 'HTTP ' + r.status };
+      const blob = await r.blob();
+      const dataUrl = await new Promise((res, rej) => {
+        const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(new Error('lecture')); fr.readAsDataURL(blob);
+      });
+      return { ok: true, dataUrl: String(dataUrl || '') };
+    } catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  };
 const configIconesDonnees = () => {
     if (!_session()) return _non('session');
     if (!_cfgApparence()) return _non('droit');
@@ -3140,7 +3158,7 @@ const configSaisonsDeposer = async (dataUrl) => {
       return { ok: true, url: String(u) };
     } catch (e) { return { ok: false, motif: 'stockage', detail: String((e && e.message) || e) }; }
   };
-return { configApparenceEcrire, configMarqueFichier, configAnalyticsDonnees, configAnalyticsEcrire, configApparenceDonnees, configBdDonnees, configBtAcces, configBtAccesEcrire, configBtCopie, configBtJournal, configBtVerrou, configClesDonnees, configClesEcrire, configClesRetirer, configConformiteDonnees, configConformiteEcrire, configFooterDonnees, configFooterEcrire, configGabaritCopier, configGabaritEcrire, configGabaritSupprimer, configGabaritsAttributions, configGabaritsDonnees, configHeuresDonnees, configHeuresEcrire, configIconeSupprimer, configIconesDonnees, configLivraisonDonnees, configLivraisonEcrire, configLogothequeAjouter, configLogothequeDonnees, configLogothequeRenommer, configLogothequeRetirer, configMannequinAjouter, configMannequinRetirer, configMannequinsDonnees, configMarqueDonnees, configMarqueEcrire, configMarqueJeu, configMarqueReinit, configModelesDonnees, configModelesEcrire, configModelesRetirer, configNavDonnees, configNavEcrire, configNavReinit, configPaiementsDonnees, configPaiementsEcrire, configPaiementsMode, configPaiementsOptions, configPaiementsTester, configPaysDonnees, configPaysExclure, configPaysRelire, configRetoursDonnees, configRetoursEcrire, configSaisonsDeposer, configTaxesDonnees, configTaxesEcrire, configTaxesReference, configTaxesReinit, configTaxesRevision, configTransporteursDonnees, configTransporteursEcrire, configTransporteursReessayer, configTransporteursTester, configVipDonnees, configVipEcrire, configVipEnvoyer };
+return { configGabaritsGifApercu, configApparenceEcrire, configMarqueFichier, configAnalyticsDonnees, configAnalyticsEcrire, configApparenceDonnees, configBdDonnees, configBtAcces, configBtAccesEcrire, configBtCopie, configBtJournal, configBtVerrou, configClesDonnees, configClesEcrire, configClesRetirer, configConformiteDonnees, configConformiteEcrire, configFooterDonnees, configFooterEcrire, configGabaritCopier, configGabaritEcrire, configGabaritSupprimer, configGabaritsAttributions, configGabaritsDonnees, configHeuresDonnees, configHeuresEcrire, configIconeSupprimer, configIconesDonnees, configLivraisonDonnees, configLivraisonEcrire, configLogothequeAjouter, configLogothequeDonnees, configLogothequeRenommer, configLogothequeRetirer, configMannequinAjouter, configMannequinRetirer, configMannequinsDonnees, configMarqueDonnees, configMarqueEcrire, configMarqueJeu, configMarqueReinit, configModelesDonnees, configModelesEcrire, configModelesRetirer, configNavDonnees, configNavEcrire, configNavReinit, configPaiementsDonnees, configPaiementsEcrire, configPaiementsMode, configPaiementsOptions, configPaiementsTester, configPaysDonnees, configPaysExclure, configPaysRelire, configRetoursDonnees, configRetoursEcrire, configSaisonsDeposer, configTaxesDonnees, configTaxesEcrire, configTaxesReference, configTaxesReinit, configTaxesRevision, configTransporteursDonnees, configTransporteursEcrire, configTransporteursReessayer, configTransporteursTester, configVipDonnees, configVipEcrire, configVipEnvoyer };
 })();
 return { Tax, Conformite, Payments, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["config-appearance","config-appearance:edit","config-comms","config-comms:edit","config-payments","config-payments:edit","config-shipping","config-shipping:edit","config-system","config-system:edit","newsletter","payments","payments:edit","shipping"] };
 };

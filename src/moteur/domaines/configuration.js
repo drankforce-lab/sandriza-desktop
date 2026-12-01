@@ -20,8 +20,9 @@ const inst = (ctx) => E.instance(ctx, 'configuration', [], (env) => require('../
     /* (2026-12-01) un FICHIER STATIQUE du site (le logo, admin.js _marqueFichier : fetch('/assets/…') puis FileReader) : lu
        tel quel par le moteur (ctx.fichierSite → data: URL) ; blob() le porte jusqu'au FileReader ci-dessous. */
     const u = String(url);
-    if (/^\/assets\/[^?#]+\.[a-z0-9]+$/i.test(u)) {
-      try { const d = await env.C().fichierSite(u.slice(1)); return { ok: true, status: 200, blob: async () => ({ __dataUrl: String(d) }) }; }
+    // et l'image animée d'un en-tête de courriel (email-gif.php, fabriquée par le serveur) : la même lecture binaire
+    if (/^\/assets\/[^?#]+\.[a-z0-9]+$/i.test(u) || /^email-gif\.php\?/.test(u)) {
+      try { const d = await env.C().fichierSite(u.replace(/^\//, '')); return { ok: true, status: 200, blob: async () => ({ __dataUrl: String(d) }) }; }
       catch (e) { return { ok: false, status: 404, blob: async () => null }; }
     }
     const r = await env.C().brut(u, Object.assign({}, init || {}));
@@ -93,6 +94,8 @@ module.exports = {
   'config:gabarits:ecrire': porte('configGabaritEcrire'),
   'config:gabarits:copier': porte('configGabaritCopier'),
   'config:gabarits:supprimer': porte('configGabaritSupprimer'),
+  // l'aperçu de l'en-tête animé (email-gif.php, lu en binaire comme un fichier du site)
+  'config:gabarits:gifApercu': porte('configGabaritsGifApercu'),
   'config:gabarits:attributions': porte('configGabaritsAttributions'),
   'config:logotheque:donnees': porte('configLogothequeDonnees'),
   'config:logotheque:ajouter': porte('configLogothequeAjouter'),

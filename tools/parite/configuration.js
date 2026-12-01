@@ -111,4 +111,12 @@ module.exports = [
       S('config:marque:fichier', 'le logo vectoriel', [LOGO], { fichiers: F }),
       S('config:marque:fichier', 'un fichier hors de la liste', ['assets/js/data.js'], { fichiers: F }),
     ]; })(),
+  // l'aperçu de l'en-tête animé : la page lit email-gif.php en binaire ; le même GIF, à la même adresse, des deux côtés
+  ...(() => { const Q = 'email-gif.php?h1=112233&h2=445566&tc=ffffff&brand=SANDRIZA&sub=Infolettre&w=600&h=150&v=3';
+    const GIF = { [Q]: 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' };
+    const P = { h1: '#112233', h2: '#445566', tc: '#ffffff', brand: 'SANDRIZA', sub: 'Infolettre' };
+    return [
+      S('config:gabarits:gifApercu', 'l’en-tête animé', [P], { fichiers: GIF }),
+      S('config:gabarits:gifApercu', 'sans droit', [P], { fichiers: GIF, droits: ['orders'] }),
+    ]; })(),
 ];
