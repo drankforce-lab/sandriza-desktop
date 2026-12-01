@@ -19,11 +19,13 @@ const DEFS = ['RETAIN', 'LS', 'TK', 'NOW', 'CY', '_getYear', '_conf', '_envoyerA
   '_unwrapCache', '_getSquareTxCache', '_banqueCSVTexte', '_estSuper', '_refus', '_ecritureOk', '_banqueDonnees', '_banqueCreer',
   '_banqueSupprimer', '_banqueEntreeEcrire', '_banqueEntreeSupprimer', '_banqueVersementEcrire', '_banqueVersementSupprimer',
   '_banqueApparier', '_banqueDesapparier', '_banqueNotes', '_banqueCompleter', '_banqueVerrouiller', '_banqueImporterSquare',
-  '_banqueImporterDepenses', '_banqueDocumentCoeur', '_versementsDeLAnnee'];
+  '_banqueImporterDepenses', '_banqueDocumentCoeur', '_versementsDeLAnnee',
+  // le RAPPORT et l'ARCHIVE de l'année (mode natif, étape 8.3) : le même HTML, le même ZIP que le site
+  '_getBiz', '_crc32', '_makeZip', '_BR_PDF_CSS', '_genPdfHtml'];
 // Rendus au domaine : les cœurs, l'attente du verdict, et ce que d'autres domaines lisent.
-const RENDUS = DEFS.filter((n) => /^_banque/.test(n)).concat(['_oublierEnvoi', '_verdictEnvoi', '_versementsDeLAnnee']);
+const RENDUS = DEFS.filter((n) => /^_banque/.test(n)).concat(['_oublierEnvoi', '_verdictEnvoi', '_versementsDeLAnnee', '_genPdfHtml', '_makeZip', '_exportZipYearSite']);
 // Ce que la page seule sait faire (téléchargements, fenêtre d'impression) : l'environnement les délègue à la page.
-const ENV = ['localStorage', 'TursoDB', 'Toast', 'Staff', 'Date', 'Math', '_exportZipYear', '_exportCSV', '_openPdfWin'];
+const ENV = ['localStorage', 'TursoDB', 'Toast', 'Staff', 'Date', 'Math', '_exportZipYear', '_exportCSV', '_openPdfWin', '_dlBlob'];
 
 const pos = (n) => { const m = new RegExp('\\n\\s*(?:const|let) ' + n.replace(/\$/g, '\\$') + ' +=').exec(SRC); if (!m) throw new Error('introuvable : ' + n); return m.index; };
 // Expenses (expenses.js) : ce que l'import des dépenses lit — les dépenses d'une année et les libellés des catégories.
@@ -31,7 +33,11 @@ const DEP = fs.readFileSync(path.join(SITE, 'assets', 'js', 'expenses.js'), 'utf
 const extraireDep = (nom) => require('./extraire-def')(DEP, nom, 'expenses.js');
 const expenses = 'const Expenses = (() => {\n' + ['LS', 'CATS', 'CAT_MAP', '_get', 'getExpensesByYear'].map(extraireDep).join('\n')
   + '\nreturn { getExpensesByYear, CAT_MAP };\n})();\n';
-const corps = expenses + DEFS.slice().sort((a, b) => pos(a) - pos(b)).map(extraire).join('\n');
+/* L'ARCHIVE DE L'ANNÉE telle que le site la compose (_exportZipYear), copiée sous le nom _exportZipYearSite : le nom du site
+   reste à l'environnement (la page hors mode natif) ; _dlBlob (le téléchargement) est fourni par le domaine. */
+const zipSite = extraire('_exportZipYear').replace(/\bconst _exportZipYear\b/, 'const _exportZipYearSite');
+if (!/_exportZipYearSite/.test(zipSite)) throw new Error('_exportZipYear : renommage manqué');
+const corps = expenses + DEFS.slice().sort((a, b) => pos(a) - pos(b)).map(extraire).join('\n') + '\n' + zipSite;
 const src = "'use strict';\n/* GÉNÉRÉ par tools/bankrec-generer.js depuis bankrec.js — NE PAS MODIFIER À LA MAIN. */\n"
   + 'module.exports = function creer(env) {\n'
   + 'const { ' + ENV.join(', ') + ' } = env;\n'

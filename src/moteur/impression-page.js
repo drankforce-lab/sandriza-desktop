@@ -87,8 +87,21 @@ function creer({ BrowserWindow, session, origine, preload }) {
       + 'try{r=await (async function(){' + corps + '})()}catch(e){r=null}var f=window.__szFile;window.__szFile=[];return {r:r,file:f}})()';
     return win.webContents.executeJavaScript(js, true);
   }
+  /** Un HTML (déjà composé par le code du site, valeurs échappées) → un vrai PDF (Buffer). Une fenêtre cachée À PART, JavaScript
+      COUPÉ, même partition non persistante (rien d'autre que data: ne part) ; détruite aussitôt. */
+  async function pdf(htmlDoc, options) {
+    await ouvrir();   // pose le protocole et le filtre de la partition
+    const w = new BrowserWindow({ show: false, width: 816, height: 1056,
+      webPreferences: { partition: PARTITION, javascript: false, contextIsolation: true, sandbox: true } });
+    try {
+      w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+      w.webContents.on('will-navigate', (e) => e.preventDefault());
+      await w.loadURL('data:text/html;charset=utf-8;base64,' + Buffer.from(String(htmlDoc || ''), 'utf8').toString('base64'));
+      return await w.webContents.printToPDF(Object.assign({ pageSize: 'Letter', printBackground: true, preferCSSPageSize: true }, options || {}));
+    } finally { try { if (!w.isDestroyed()) w.destroy(); } catch (e) {} }
+  }
   const fermer = () => { try { if (win && !win.isDestroyed()) win.destroy(); } catch (e) {} win = null; prete = null; };
-  return { executer, fermer };
+  return { executer, pdf, fermer };
 }
 
 module.exports = { creer, servir, html, SCRIPTS };

@@ -49,8 +49,7 @@ function instance(ctx) {
     try { Promise.resolve(c.effets.banqueDocument(quoi, annee, id || null, c.magasin.get('elg_bankrec_' + annee))).catch(() => {}); } catch (e) {}
   };
   /* LE MODE NATIF (ctx.natif, étape 8.3) : pas de page pour télécharger. Le CSV est le MÊME texte que la fenêtre native
-     obtient déjà (_banqueCSVTexte), écrit dans le dossier des exports ; le rapport PDF et l'archive de l'année ne sont pas
-     encore natifs — un avis le dit (jamais un clic sans effet). */
+     obtient déjà (_banqueCSVTexte), écrit dans le dossier des exports ; le rapport et l'archive de l'année, plus bas. */
   const natifCsv = (y, recId) => {
     const c = C();
     try {
@@ -58,11 +57,30 @@ function instance(ctx) {
       if (d && c.effets && c.effets.enregistrerExport) Promise.resolve(c.effets.enregistrerExport(d.nom, d.csv)).catch(() => {});
     } catch (e) {}
   };
-  const pasEncore = (quoi) => { const c = C(); try { if (c.avis) c.avis(quoi + ' : pas encore disponible dans l’application autonome.', 'warning', 8000); } catch (e) {} };
-  st.api = creerCoeur({ localStorage, TursoDB, Toast, Staff, Date: DateMoteur, Math: MathMoteur,
-    _exportZipYear: (y) => (C().natif ? pasEncore('L’archive de l’année') : page('annee', y)),
+  const avis = (m, g) => { const c = C(); try { if (c.avis) c.avis(m, g, 8000); } catch (e) {} };
+  /* L'ARCHIVE DE L'ANNÉE (natif) : _exportZipYear du site copié TEL QUEL (_exportZipYearSite : les rapports HTML, le README, le
+     ZIP) ; son téléchargement (_dlBlob) écrit le ZIP dans le dossier des exports. */
+  const dlBlob = (contenu, nom) => {
+    const c = C();
+    if (!(c.effets && c.effets.enregistrerExport)) return;
+    const b = Buffer.from(typeof contenu === 'string' ? Buffer.from(contenu, 'utf8') : contenu);
+    Promise.resolve(c.effets.enregistrerExport(nom, 'data:application/octet-stream;base64,' + b.toString('base64'))).catch(() => {});
+  };
+  /* LE RAPPORT (natif) : le site l'ouvrait dans une fenêtre pour « Imprimer → Enregistrer en PDF ». Ici le même HTML
+     (_genPdfHtml, sans le script d'impression) devient un VRAI PDF dans le dossier des exports. */
+  const natifPdf = (rec) => {
+    const c = C();
+    if (!(c.effets && c.effets.pdfExport)) { avis('Le rapport PDF n’a pas pu être produit.', 'error'); return; }
+    let h = ''; try { h = st.api._genPdfHtml(rec, true); } catch (e) { h = ''; }
+    if (!h) { avis('Le rapport PDF n’a pas pu être produit.', 'error'); return; }
+    const nom = 'conciliation-' + rec.year + '-' + String(rec.label || rec.id).replace(/[^a-z0-9A-ZÀ-ÿ\s_-]/g, '').trim().replace(/\s+/g, '-') + '.pdf';
+    Promise.resolve(c.effets.pdfExport(nom, h)).then((r) => { if (!(r && r.ok) && !(r && r.annule)) avis('Le rapport PDF n’a pas pu être enregistré.', 'error'); })
+      .catch(() => avis('Le rapport PDF n’a pas pu être enregistré.', 'error'));
+  };
+  st.api = creerCoeur({ localStorage, TursoDB, Toast, Staff, Date: DateMoteur, Math: MathMoteur, _dlBlob: dlBlob,
+    _exportZipYear: (y) => (C().natif ? st.api._exportZipYearSite(y) : page('annee', y)),
     _exportCSV: (y, recId) => (C().natif ? natifCsv(y, recId) : page('csv', y, recId)),
-    _openPdfWin: (rec) => (C().natif ? pasEncore('Le rapport PDF') : page('pdf', rec.year, rec.id)) });
+    _openPdfWin: (rec) => (C().natif ? natifPdf(rec) : page('pdf', rec.year, rec.id)) });
   return st.api;
 }
 

@@ -40,7 +40,8 @@ const impression = { executer: async (corps, profil) => {
   bac.globalThis = bac;
   const r = await vm.runInContext('(async function(){' + corps + '})()', bac);
   return { r, file: fen.__szFile };
-} };
+}, pdf: async (h) => { pdfsVus.push(String(h)); return Buffer.from('%PDF-1.7 banc'); } };
+const pdfsVus = [];
 const repondre = (corps) => {
   switch (corps.op) {
     case 'staff_verify_password': return corps.password === 'bon-mdp-banc' ? { ok: true, staffId: 's1', token: 'jeton-natif' } : { ok: false };
@@ -168,6 +169,31 @@ const transport = async (url, init) => {
   const exp = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'expenses.js'), 'utf8');
   const blocExp = exp.slice(exp.indexOf('const _compressImage'), exp.indexOf('const _compressImage') + 900);
   acte('la compression du reçu copiée est encore celle du site (1 000 px, WebP 0,72)', !exp.includes('const _compressImage') || (blocExp.includes('const MAX = 1000;') && blocExp.includes("toDataURL('image/webp', 0.72)")));
+  // LA CONCILIATION BANCAIRE : le rapport (un vrai PDF, page d'impression sans JavaScript) et l'archive de l'année (le ZIP du site)
+  {
+    const sAv = memoire.get('elg_staff_session'), uAv = memoire.get('elg_staff_users');
+    memoire.set('elg_staff_session', JSON.stringify(Object.assign(JSON.parse(sAv), { role: 'superadmin' })));
+    memoire.set('elg_staff_users', JSON.stringify(JSON.parse(uAv).map((u) => Object.assign({}, u, { role: 'superadmin' }))));
+    const an = new Date().getFullYear();
+    const cr = await op('banque:creer', an, 'Relevé de banc');
+    const recId = cr && (cr.id || (cr.rec && cr.rec.id) || (cr.conciliation && cr.conciliation.id));
+    const n0 = exportsFaits.length;
+    const rp1 = await op('banque:document', an, recId, 'pdf');
+    await new Promise((r) => setTimeout(r, 100));
+    const pdfFait = exportsFaits.slice(n0).find((x) => /\.pdf$/.test(x[0]));
+    acte('le rapport de conciliation : un PDF dans les exports, depuis le HTML du site, sans son script d’impression',
+      rp1 && rp1.ok !== false && !!pdfFait && /^data:application\/pdf;base64,/.test(pdfFait[1]) && Buffer.from(pdfFait[1].split(',')[1], 'base64').toString().startsWith('%PDF')
+      && pdfsVus.some((h) => h.includes('Relevé de banc') && !/window\.print/.test(h)));
+    const n1 = exportsFaits.length;
+    await op('banque:document', an, null, 'annee');
+    await new Promise((r) => setTimeout(r, 100));
+    const zip = exportsFaits.slice(n1).find((x) => /\.zip$/.test(x[0]));
+    const zb = zip ? Buffer.from(zip[1].split(',')[1], 'base64') : Buffer.alloc(0);
+    acte('l’archive de l’année : le ZIP du site (rapports HTML + LISEZ-MOI) dans les exports',
+      zb.readUInt32LE(0) === 0x04034b50 && zb.toString('latin1').includes('README.txt') && zb.toString('latin1').includes('conciliation-' + an));
+    memoire.set('elg_staff_session', sAv); memoire.set('elg_staff_users', uAv);
+    if (!recId) console.log('      création : ' + JSON.stringify(cr));
+  }
   // LE CLIQUET : les effets qui demandent ENCORE la page en mode natif — la liste exacte, ni plus ni moins
   // ⚠ (2026-12-01) PLUS AUCUN : tout effet de page a son chemin natif — un effet ajouté sans équivalent fera rougir ce banc
   const RESTENT = [];

@@ -541,6 +541,14 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         planificationWeb: () => { if (natif.effets && natif.effets.avis) natif.effets.avis('Le ramassage se planifie dans la fenêtre « Planifier un ramassage ».', 'warning', 8000); },
         // le document bancaire : en mode natif, le domaine banque prend son chemin natif (CSV) — cet effet de page n'est plus appelé
         banqueDocument: () => false,
+        /* UN RAPPORT EN PDF dans le dossier des exports (le rapport de conciliation : le site l'ouvrait dans une fenêtre pour
+           « Imprimer → PDF ») : le HTML du site, rendu en vrai PDF par la page d'impression (JavaScript coupé). */
+        pdfExport: async (nom, htmlDoc) => {
+          if (!(natif.impression && natif.impression.pdf && natif.effets && natif.effets.enregistrerExport)) return { ok: false, error: 'indisponible' };
+          let b = null; try { b = await natif.impression.pdf(htmlDoc); } catch (e) { b = null; }
+          if (!b || !b.length) return { ok: false, error: 'echec' };
+          return (await natif.effets.enregistrerExport(nom, 'data:application/pdf;base64,' + Buffer.from(b).toString('base64'))) || { ok: false, error: 'echec' };
+        },
         bcVoeu: (v) => tenter(() => routine('BC_VOEU', [v === undefined ? null : v]), null),
         ipPoste: async () => { if (etat.__ipPoste) return etat.__ipPoste; const r = await tenter(() => routine('IP_POSTE', []), null); if (r && r.ip && r.ip !== '—') etat.__ipPoste = r; return r; },
         courrielBillet: async (tk) => !!(await tenter(() => routine('COURRIEL_BILLET', [tk === undefined ? null : tk]), false)),
