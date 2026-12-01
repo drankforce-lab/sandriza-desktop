@@ -350,6 +350,13 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
          dans un bac à sable qui leur donne les MÊMES noms que la page — DB, Newsletter, TursoDB (du cœur des effets), Staff,
          Toast, localStorage (le magasin), window (un état propre à l'application), fetch (une adresse du site : son
          serveur ; une adresse externe : le réseau, comme la page). */
+      const docCorps = (idCommande, appel) => {
+        const D = require('./impression-ops').DOCS;
+        const cmd = idCommande ? (natif.memoire.json('elg_orders', []).find((x) => x && x.id === String(idCommande)) || null) : null;
+        const ids = new Set(((cmd && cmd.items) || []).map((it) => it && it.productId).filter(Boolean));
+        const produits = {}; natif.memoire.json('elg_products', []).forEach((p) => { if (p && ids.has(p.id)) produits[p.id] = p; });
+        return require('./impression-page').corpsDocument(D, cmd, produits, appel);
+      };
       const routine = async (nom, args) => {
         const a = await A(); const st = inst(); const env = st.env;
         const fen = etat.__fenetreRoutines || (etat.__fenetreRoutines = {});
@@ -380,6 +387,14 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         evenementCommande: (id, statut) => { tache((a) => a.Loyalty.onOrderEvent(id, statut)); },
         social: (type, c) => { tache((a) => a.Social.triggerPattern(type, c === undefined ? null : c)); },
         livreDocument: (type, annee) => tenter((a) => a.Admin._livreDocumentCoeur(String(type || ''), annee === undefined ? null : annee), null),
+        /* LES DOCUMENTS IMPRIMÉS (admin.js _printOrderDoc, printPackingSlip — copiés, impression-ops.js DOCS) : dans la page
+           d'impression native, avec la commande et ses produits en INSTANTANÉ (DB.getOrderById / getProductById /
+           variantSku) — rien d'autre de la mémoire ne lui est donné. Le bon de PRÉLÈVEMENT (verrou, statut) reste à part. */
+        imprimer: async (html, o) => { const r = await enImp(docCorps(null, 'await _printOrderDoc(' + JSON.stringify(html) + ',' + JSON.stringify(o || {}) + ');return true')); if (r !== true) throw new Error('impression indisponible'); },
+        imprimerDoc: async (genre, id) => {
+          if (genre === 'prelevement') return { ok: false, motif: 'pas_encore_natif' };
+          return (await enImp(docCorps(id, 'var ok=await printPackingSlip(' + JSON.stringify(String(id || '')) + ');return ok===false?{ok:false,motif:_dernierEchecImpression()||""}:{ok:true}'))) || { ok: false, motif: 'indisponible' };
+        },
         bcVoeu: (v) => tenter(() => routine('BC_VOEU', [v === undefined ? null : v]), null),
         ipPoste: async () => { if (etat.__ipPoste) return etat.__ipPoste; const r = await tenter(() => routine('IP_POSTE', []), null); if (r && r.ip && r.ip !== '—') etat.__ipPoste = r; return r; },
         courrielBillet: async (tk) => !!(await tenter(() => routine('COURRIEL_BILLET', [tk === undefined ? null : tk]), false)),

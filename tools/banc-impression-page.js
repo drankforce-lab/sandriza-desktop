@@ -49,5 +49,30 @@ acte('et la préférence posée se relit aussitôt', vm.runInContext('Staff.getP
 let v = 0; try { execFileSync(process.execPath, [path.join(__dirname, 'site-local-generer.js'), '--verifier'], { stdio: 'pipe' }); } catch (e) { v = 1; console.log(String(e.stdout || '')); }
 acte('les copies du site et pdf.js sont à jour (site-local-generer --verifier)', v === 0);
 
-console.log(fautes ? '✗ PAGE D’IMPRESSION : ' + fautes + ' faute(s)' : '✓ PAGE D’IMPRESSION : tous les actes tiennent');
+(async () => {
+  const D = require('../src/moteur/impression-ops').DOCS;
+  const cmd = { id: 'o1', orderNumber: 'SZ-1001', status: 'preparing', createdAt: '2026-11-10T15:00:00.000Z',
+    shipping: { firstName: 'Léa', lastName: 'Tremblay', address: '1 rue Principale', city: 'Montréal', province: 'QC', postalCode: 'H2X 1Y4', country: 'CA' },
+    items: [{ productId: 'p1', name: 'Robe Alizé', size: 'S', color: 'Bleu', quantity: 2, price: 120 }] };
+  const produits = { p1: { id: 'p1', name: 'Robe Alizé', sku: 'RA', sizes: ['S'], colors: ['Bleu'] } };
+  const essai = async (c, appel) => {
+    const vus = [];
+    const bac = vm.createContext({ console: { log: () => {}, warn: () => {}, error: () => {} }, Promise, JSON, Date, Math, Object, Array, String, Number, setTimeout,
+      PrintAgent: { hasToken: () => true, preflight: async () => ({ ok: true, printer: 'Laser' }), printDoc: async (html) => { vus.push(['doc', html]); return 'Laser'; },
+        lastJobId: () => 'j1', jobResult: async () => ({ state: 'ok' }) },
+      Toast: { show: (m) => vus.push(['avis', m]) }, Lang: { isEN: () => false }, localStorage: { getItem: () => null } });
+    const r = await vm.runInContext('(async function(){' + IP.corpsDocument(D, c, produits, appel) + '})()', bac);
+    return { r, vus };
+  };
+  const APPEL = 'var ok=await printPackingSlip("o1");return ok===false?{ok:false,motif:_dernierEchecImpression()||""}:{ok:true}';
+  const e1 = await essai(cmd, APPEL);
+  const doc = (e1.vus.find((v) => v[0] === 'doc') || [])[1] || '';
+  acte('le bon d’emballage (code du site) est composé et envoyé à l’imprimante', e1.r && e1.r.ok === true && doc.length > 1000);
+  acte('il porte la commande, le produit et le SKU de la variante (variantSku copié)', /SZ-1001/.test(doc) && /Robe Alizé/.test(doc) && /RA-S/.test(doc));
+  const e2 = await essai(null, APPEL);
+  acte('une commande absente de l’instantané : rien n’est imprimé', !e2.vus.some((v) => v[0] === 'doc'));
+  const e3 = await essai(null, 'await _printOrderDoc("<p>Bon</p>",{jobName:"Bon"});return true');
+  acte('un document déjà composé par le moteur part tel quel', e3.r === true && (e3.vus.find((v) => v[0] === 'doc') || [])[1] === '<p>Bon</p>');
+  console.log(fautes ? '✗ PAGE D’IMPRESSION : ' + fautes + ' faute(s)' : '✓ PAGE D’IMPRESSION : tous les actes tiennent');
 process.exit(fautes ? 1 : 0);
+})();
