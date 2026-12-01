@@ -1,0 +1,38 @@
+'use strict';
+/* Scénarios de parité — les réglages encore liés à la page (étape 8.3) : la téléphonie (lire — l'origine de la page dans
+   les adresses des webhooks, aucun secret ne ressort —, écrire, bloquer et débloquer un numéro) et le mode lancement
+   (l'état réel du serveur, launch_toggle.php ; basculer). ⚠ AUCUN SECRET : la configuration du standard n'a que les
+   booléens « configuré » ; rien ne joint Twilio, seul le faux serveur répond. */
+const SESSION = { token: 'jeton-banc', staffId: 's1', id: 's1', firstName: 'Bobby', lastName: 'Banc', expiresAt: 9999999999999 };
+const STAFF = { id: 's1', firstName: 'Bobby', lastName: 'Banc', email: 'banc@exemple.ca', role: 'admin' };
+const T = (op, json, status) => ({ fichier: 'turso-proxy.php', op, json, status });
+const L = (json, status) => ({ fichier: 'launch_toggle.php', json, status });
+const H = Date.UTC(2026, 10, 20, 15);
+const TEL = { enabled: true, twilioNumber: '+15145550100', langMode: 'fr', hasAccountSid: true, hasAuthToken: true, bloques: [{ numero: '+15145550199', note: 'pourriel' }],
+  greeting: { fr: 'Bonjour', en: 'Hello' }, menu: [{ digit: '1', label: 'Ventes', action: 'forward', number: '+15145550111' }], forward: { numbers: ['+15145550111'] } };
+const BASE = { elg_phone_cfg: TEL, elg_launched: '0' };
+const OK = { fichier: 'turso-proxy.php', json: { ok: true } };
+const S = (op, nom, args, extra) => Object.assign({ nom, op, args, session: SESSION, staff: STAFF, base: BASE, serveur: [OK], horloge: H, graine: 31, effets: true, attente: 200 }, extra || {});
+const RL = { droits: ['config-comms', 'config-system'] };
+
+module.exports = [
+  // ── la téléphonie ──
+  S('config:telephonie:donnees', 'la configuration (webhooks à l’origine du site, aucun secret)', []),
+  S('config:telephonie:donnees', 'sans droit', [], { droits: ['orders'] }),
+  S('config:telephonie:donnees', 'rien d’enregistré', [], { base: {} }),
+  S('config:telephonie:ecrire', 'un accueil et un menu', [{ enabled: true, langMode: 'bi', greeting: { fr: '  Bienvenue chez nous  ', en: 'Welcome' },
+    menu: [{ digit: '2', label: 'Service', action: 'message', message: { fr: 'Laissez un message' } }] }], { serveur: [T('phone_save', { ok: true }), OK] }),
+  S('config:telephonie:ecrire', 'en lecture seule', [{ enabled: false }], RL),
+  S('config:telephonie:ecrire', 'le serveur refuse', [{ enabled: true }], { serveur: [T('phone_save', { error: 'droit_insuffisant' }, 403), OK] }),
+  S('config:telephonie:bloquer', 'un numéro', ['+1 514 555-0177', 'insistant'], { serveur: [T('phone_bloquer', { ok: true, bloques: [{ numero: '+15145550177', note: 'insistant' }] }), OK] }),
+  S('config:telephonie:bloquer', 'en lecture seule', ['+15145550177'], RL),
+  S('config:telephonie:debloquer', 'un numéro', ['+15145550199'], { serveur: [T('phone_debloquer', { ok: true, bloques: [] }), OK] }),
+  S('config:telephonie:debloquer', 'sans droit', ['+15145550199'], { droits: ['orders'] }),
+  // ── le mode lancement ──
+  S('config:lancement:donnees', 'l’état du serveur (prélancement)', [], { serveur: [L({ ok: true, launched: false, source: 'flag', msg: '' }), OK] }),
+  S('config:lancement:donnees', 'le serveur ne répond pas', [], { serveur: [L({ ok: false, msg: 'Accès refusé' }, 403), OK] }),
+  S('config:lancement:donnees', 'sans droit', [], { droits: ['orders'] }),
+  S('config:lancement:basculer', 'lancer', ['launch'], { serveur: [L({ ok: true, launched: true, msg: 'Site lancé' }), OK] }),
+  S('config:lancement:basculer', 'une action inconnue', ['zz']),
+  S('config:lancement:basculer', 'en lecture seule', ['launch'], RL),
+];

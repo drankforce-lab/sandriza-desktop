@@ -52,6 +52,7 @@ const impression = { executer: async (corps, profil) => {
   return { r, file: fen.__szFile };
 }, pdf: async (h) => { pdfsVus.push(String(h)); return Buffer.from('%PDF-1.7 banc'); } };
 const pdfsVus = [];
+const temoins = [];
 const canevasImages = [];
 let dom = {};
 const repondre = (corps) => {
@@ -79,6 +80,7 @@ const transport = async (url, init) => {
     natif: { memoire, transport, impression, images: { compresser: async (d) => d, normaliser: async (d) => d, executer: async (src, d) => { dessins.push(src); return 'data:image/webp;base64,UklGRg=='; } }, ua: 'BancNatif/1.0', fetchExterne: async () => ({ ok: true, json: async () => ({ ip: '203.0.113.7', country_name: 'Canada', country_code: 'CA', city: 'Montréal' }) }), effets: {
       pageLieu: async () => ({ origin: 'https://admtest.sandriza.com', hostname: 'admtest.sandriza.com', href: 'https://admtest.sandriza.com/', ua: 'banc', cle: false, poste: 'BANC' }),
       sessionFermee: () => vus.push('sessionFermee'),
+      cookie: (t) => { temoins.push(String(t)); return true; },
       enregistrerExport: async (nom, texte) => { exportsFaits.push([nom, texte]); return { ok: true }; },
     } },
   });
@@ -90,6 +92,7 @@ const transport = async (url, init) => {
   acte('bon mot de passe : il entre', e && e.ok === true && e.suite === 'entre');
   const s = await C.session();
   acte('la session est dans la mémoire de l’application (jeton du serveur)', !!s && s.token === 'jeton-natif' && s.id === 's1');
+  acte('le témoin de session (elg_adm) part à la coquille — les relais du serveur l’exigent', temoins.some((t) => t.indexOf('elg_adm=jeton-natif') === 0));
   acte('les données sont chargées dans la mémoire (fetch_all avec le NOUVEAU jeton)', journal.some((j) => j.op === 'fetch_all' && j.session === 'jeton-natif')
     && JSON.parse(memoire.get('elg_products') || '[]').some((p) => p.id === 'p1'));
   acte('un droit du rôle (gérant : fournisseurs) est accordé', await C.droit('suppliers'));
@@ -278,6 +281,21 @@ const transport = async (url, init) => {
   await new Promise((r) => setTimeout(r, 200));
   acte('fermer la session : acceptée, révoquée au serveur', f && f.ok === true && journal.some((j) => j.op === 'session_revoke' && j.session === 'jeton-natif'));
   acte('et plus aucune session, la coquille avisée', !(await C.session()) && vus.includes('sessionFermee'));
+  acte('le témoin de session est retiré à la fermeture', temoins.some((t) => /^elg_adm=;.*max-age=0/i.test(t)));
+  // la coquille (main.js temoinNatif) : elg_adm SEUL, valeur sûre, Max-Age=0 retire — lue dans le fichier, éprouvée avec un faux pot
+  {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'main.js'), 'utf8');
+    const corps = src.slice(src.indexOf('function temoinNatif('), src.indexOf('let _impressionNative = null;'));
+    const pot = []; const session = { defaultSession: { cookies: { set: async (c) => { pot.push(['set', c]); }, remove: async (u, n) => { pot.push(['remove', u, n]); } } } };
+    const temoinNatif = new Function('session', 'appUrl', corps + '; return temoinNatif;')(session, () => 'https://admtest.sandriza.com/');
+    await temoinNatif('elg_adm=abc123; path=/; Secure; SameSite=Lax; Max-Age=43200');
+    await temoinNatif('autre=volé; path=/');
+    await temoinNatif('elg_adm=<script>; path=/');
+    await temoinNatif('elg_adm=; path=/; Max-Age=0');
+    acte('la coquille pose elg_adm (HttpOnly, sécurisé, pour la boutique) et le retire', pot.length === 2 && pot[0][0] === 'set' && pot[0][1].name === 'elg_adm'
+      && pot[0][1].httpOnly === true && pot[0][1].secure === true && pot[0][1].url === 'https://admtest.sandriza.com' && pot[1][0] === 'remove');
+    acte('SÉCURITÉ : aucun autre témoin, aucune valeur douteuse', !pot.some((x) => x[1] && x[1].name && x[1].name !== 'elg_adm') && !pot.some((x) => x[1] && /</.test(String(x[1].value))));
+  }
   acte('après la fermeture, une opération ordinaire est refusée', (await op('repertoire:donnees', '', '', '')).motif === 'session');
 
   console.log(fautes ? '✗ MODE NATIF : ' + fautes + ' faute(s)' : '✓ MODE NATIF : tous les actes tiennent');

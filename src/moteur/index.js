@@ -130,5 +130,6 @@ enregistrer(require('./domaines/memoire'));
 enregistrer(require('./domaines/connexion'));
 enregistrer(require('./domaines/impression'));
 enregistrer(require('./domaines/verrou'));
+enregistrer(require('./domaines/reglages'));
 
 module.exports = { enregistrer, retour, essai, natif, NATIF_SEUL, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };

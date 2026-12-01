@@ -5472,6 +5472,10 @@ const effetsNatifs = () => ({
   // l'avertissement d'inactivité : la fenêtre native du décompte, toujours au-dessus
   decompte: (sec) => { try { ouvrirDecompte(sec); } catch (e) {} },
   attirerAttention: () => { try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.flashFrame(true); } catch (e) {} },
+  /* LE TÉMOIN DE SESSION du personnel (staff.js : 'elg_adm=<jeton>; path=/; Secure; SameSite=Lax; Max-Age=43200') posé —
+     ou retiré (Max-Age=0) — dans la session HTTP de l'application, pour l'adresse de la boutique : les relais du serveur
+     l'exigent. ⚠ LISTE BLANCHE : elg_adm seul ; HttpOnly (aucune page ne le lit). */
+  cookie: async (texte) => temoinNatif(texte),
   // staff.js connexionOuvrir : la connexion réussie referme la fenêtre de connexion
   fermerConnexion: () => { try { connexionRetirer(); } catch (e) {} menuNatifEnvoyer(); },
 });
@@ -5479,6 +5483,20 @@ const ctxMoteur = () => (_ctxMoteur || (_ctxMoteur = require('./moteur/contexte'
   natif: natifAllume() ? { memoire: memoireNative(), transport: (u, i) => session.defaultSession.fetch(u, i), effets: effetsNatifs(), impression: impressionNative(),
     ua: (() => { try { return session.defaultSession.getUserAgent(); } catch (e) { return ''; } })() } : null })));
 // la page d'impression native (src/moteur/impression-page.js) : créée au premier geste d'impression
+function temoinNatif(texte) {
+  const parts = String(texte || '').split(';').map((x) => x.trim());
+  const eg = parts[0].indexOf('=');
+  if (eg <= 0) return false;
+  const nom = parts[0].slice(0, eg).trim(), valeur = parts[0].slice(eg + 1).trim();
+  if (nom !== 'elg_adm' || !/^[A-Za-z0-9._~-]{0,512}$/.test(valeur)) return false;
+  let origine = ''; try { origine = new URL(appUrl()).origin; } catch (e) { return false; }
+  const age = parts.map((p) => /^max-age=(-?\d+)$/i.exec(p)).find(Boolean);
+  const secondes = age ? parseInt(age[1], 10) : 43200;
+  const jar = session.defaultSession.cookies;
+  if (!valeur || secondes <= 0) return jar.remove(origine, nom).then(() => true, () => false);
+  return jar.set({ url: origine, name: nom, value: valeur, path: '/', secure: true, httpOnly: true, sameSite: 'lax',
+    expirationDate: Math.floor(Date.now() / 1000) + Math.min(secondes, 43200) }).then(() => true, () => false);
+}
 let _impressionNative = null;
 const impressionNative = () => (_impressionNative || (_impressionNative = require('./moteur/impression-page').creer({ BrowserWindow, session,
   origine: () => { try { return new URL(appUrl()).origin; } catch (e) { return 'https://admtest.sandriza.com'; } }, preload: path.join(__dirname, 'preload.js') })));

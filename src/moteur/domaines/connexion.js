@@ -111,7 +111,11 @@ module.exports = domaine('connexion', (env) => require('../connexion-coeur')(env
       addEventListener: rien, removeEventListener: rien, close: rien,
     },
     location: { get hostname() { return String(lieu().hostname || ''); }, hash: '' },
-    document: { getElementById: () => null, querySelectorAll: () => [], addEventListener: rien, removeEventListener: rien, activeElement: null, cookie: '',
+    /* LE TÉMOIN DE SESSION (staff.js setSession / logout : document.cookie = 'elg_adm=…') : les relais du serveur
+       (launch_toggle, ia-texte-proxy, fal-proxy, carrier-proxy, adm-*) l'exigent. Sans page, l'écriture va à l'effet
+       « cookie » — la coquille le pose dans la session HTTP de l'application (liste blanche : elg_adm seul). */
+    document: { getElementById: () => null, querySelectorAll: () => [], addEventListener: rien, removeEventListener: rien, activeElement: null,
+      get cookie() { return ''; }, set cookie(v) { const f = effet('cookie'); if (f) { try { Promise.resolve(f(String(v || ''))).catch(() => {}); } catch (e) {} } },
       head: { appendChild: rien }, createElement: () => ({ setAttribute: rien, appendChild: rien, style: {} }) },
     App: { render: rien, chargement: rien },
     // les minuteries répétées de la page (le compte à rebours du code) : elles ne retiennent pas l'application ouverte
