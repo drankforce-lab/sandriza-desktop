@@ -104,6 +104,8 @@ module.exports = domaine('connexion', (env) => require('../connexion-coeur')(env
         // présents seulement si la coquille les sert : la page vérifie `d.decompte` avant d'y compter
         get decompte() { const f = effet('decompte'); return f ? (sec) => f(sec) : undefined; },
         get attirerAttention() { const f = effet('attirerAttention'); return f ? () => f() : undefined; },
+        // staff.js connexionOuvrir : la connexion réussie referme la fenêtre de connexion (la coquille)
+        get fermerConnexion() { const f = effet('fermerConnexion'); return f ? () => f() : undefined; },
         get poste() { return String(lieu().poste || ''); },
       },
       addEventListener: rien, removeEventListener: rien, close: rien,

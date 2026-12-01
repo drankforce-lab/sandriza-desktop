@@ -1052,7 +1052,8 @@ const armerEcheance = (secondes) => {
        tôt cinq secondes après l'évaluation du module. La zone morte temporelle
        d'un `const` est refermée depuis longtemps. Écrit pour que la prochaine
        lecture ne le « corrige » pas en le déplaçant. */
-    try { runAdmin("if(typeof Staff!=='undefined'&&Staff.fermerMaintenant)Staff.fermerMaintenant()"); } catch (e) {}
+    if (natifAllume()) { try { executerOpSite0('session:fermer', [], null); } catch (e) {} }
+    else { try { runAdmin("if(typeof Staff!=='undefined'&&Staff.fermerMaintenant)Staff.fermerMaintenant()"); } catch (e) {} }
     /* ⚠ ET ON REFERME LA FENÊTRE DANS TOUS LES CAS. C'est exactement le tableau
        qu'il a photographié : un décompte à zéro, au-dessus de tout, sans rien
        derrière. Même si le rappel échoue, laisser ce reste à l'écran est pire
@@ -5288,11 +5289,50 @@ let _opsSiteEnVol = 0;
    à l'ancien moteur sans relivrer — l'interrupteur de retour du plan. */
 const MOTEUR = require('./moteur');
 let _ctxMoteur = null;
-const ctxMoteur = () => (_ctxMoteur || (_ctxMoteur = require('./moteur/contexte').creer({ siteWC, appUrl, BrowserWindow })));
+/* ══ LE MODE NATIF (étape 8.3 — sa décision du 2026-11-30 : tout en natif) ══════════════════════════════════════════
+   L'application SANS LA PAGE DU SITE : la connexion, la session, les données (mémoire chiffrée de l'application) et
+   toutes les opérations migrées s'exécutent ici. ⚠ TROIS CONDITIONS, toutes nécessaires : la boutique de TEST
+   (jamais la production), le réglage du poste « natif », et le cadre natif (c'est lui qui dessine l'administration —
+   sans lui, la fenêtre principale EST la page). Lu une fois : changer le réglage demande de relancer l'application.
+   Une opération pas encore migrée rend « pas_encore_natif » au lieu de chercher une page qui n'existe pas. */
+let _natif = null;
+const natifAllume = () => {
+  if (_natif === null) { try { _natif = enTest() && reglages.get('natif') === true && cadreNatifAllume(); } catch (e) { _natif = false; } }
+  return _natif;
+};
+let _memoireNative = null;
+const memoireNative = () => {
+  if (_memoireNative) return _memoireNative;
+  const { MemoireNative, coffreElectron } = require('./moteur/memoire');
+  const { safeStorage } = require('electron');
+  _memoireNative = new MemoireNative({ fichier: path.join(app.getPath('userData'), 'memoire', 'boutique-test.bin'), coffre: coffreElectron(safeStorage) });
+  try { _memoireNative.charger(); } catch (e) {}
+  return _memoireNative;
+};
+// Ce que la page donnait au moteur, fourni par la coquille.
+const effetsNatifs = () => ({
+  pageLieu: async () => {
+    let u = null; try { u = new URL(appUrl()); } catch (e) {}
+    return { origin: u ? u.origin : '', hostname: u ? u.hostname : '', href: u ? u.href : '', ua: (() => { try { return session.defaultSession.getUserAgent(); } catch (e) { return ''; } })(),
+      cle: false,   // la clé d'identification (WebAuthn) native n'est pas encore branchée : mot de passe et code seulement
+      poste: String(os.hostname() || '').slice(0, 40), enLigne: true };
+  },
+  // la fin de session (staff.js clearSession) : les fenêtres de la session se ferment, la connexion revient
+  sessionFermee: () => { try { _fermerFenetresDeSession(); } catch (e) {} try { connexionMontrer(); } catch (e) {} },
+  // l'avertissement d'inactivité : la fenêtre native du décompte, toujours au-dessus
+  decompte: (sec) => { try { ouvrirDecompte(sec); } catch (e) {} },
+  attirerAttention: () => { try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.flashFrame(true); } catch (e) {} },
+  // staff.js connexionOuvrir : la connexion réussie referme la fenêtre de connexion
+  fermerConnexion: () => { try { connexionRetirer(); } catch (e) {} },
+});
+const ctxMoteur = () => (_ctxMoteur || (_ctxMoteur = require('./moteur/contexte').creer({ siteWC: () => (natifAllume() ? null : siteWC()), appUrl, BrowserWindow,
+  natif: natifAllume() ? { memoire: memoireNative(), transport: (u, i) => session.defaultSession.fetch(u, i), effets: effetsNatifs() } : null })));
 /* Les deux réglages du poste : « moteurRetour » (renvoyer des opérations à l'ancien moteur) et « moteurEssai » (en activer
    d'autres, sur la boutique de TEST seulement — jamais en production). Le mot « produit » vaut tout le domaine. */
 function moteurReglages() {
   try { MOTEUR.retour(reglages.get('moteurRetour') || []); } catch (e) {}
+  // le mode natif : TOUTES les opérations migrées s'exécutent ici (il n'y a pas de page pour les autres)
+  if (natifAllume()) { try { MOTEUR.essai(MOTEUR.liste()); } catch (e) {} return; }
   try {
     // Sur la boutique de TEST, le domaine en cours d'essai est actif par défaut (réglage absent) ; une liste vide l'éteint.
     const v = reglages.get('moteurEssai');
@@ -5321,6 +5361,7 @@ async function executerOpSite0(nom, args, emetteur) {
       const ctx = await ctxMoteur().ouvrir();
       try { return await MOTEUR.executer(nom, args, ctx); } finally { try { await ctx.fermer(); } catch (e) {} }
     }
+    if (natifAllume()) return { ok: false, motif: 'pas_encore_natif', detail: nom };
     return await _executerOpSite0Corps(nom, args, emetteur);
   }
   finally { _opsSiteEnVol = Math.max(0, _opsSiteEnVol - 1); }
@@ -7363,6 +7404,8 @@ const _ajusterVuesCadre = () => {
 };
 const poserCadreNatif = () => {
   if (!mainWindow || mainWindow.isDestroyed()) return false;
+  // le mode natif : le cadre SEUL — aucune page du site n'est créée ni chargée
+  if (natifAllume()) return poserCadreSeul();
   try {
     /* Le SITE : MEME prechargement et MEMES options que la fenetre principale
        d hier. Il doit rester exactement la page qu il etait — c est lui qui
@@ -7414,6 +7457,23 @@ const poserCadreNatif = () => {
     try { mainWindow.loadURL(appUrl()).catch(() => {}); } catch (er) {}
     return false;
   }
+};
+
+/* Le mode natif (étape 8.3) : le cadre seul, puis la connexion native s'il n'y a pas de session dans la mémoire. */
+const poserCadreSeul = () => {
+  try {
+    vueCadre = new WebContentsView({ webPreferences: {
+      preload: path.join(__dirname, 'pont-preload.js'), minimumFontSize: 11,
+      contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true,
+    } });
+    try { vueCadre.setBackgroundColor(_fondTheme()); } catch (e) {}
+    mainWindow.contentView.addChildView(vueCadre);
+    _ajusterVuesCadre();
+    mainWindow.on('resize', _ajusterVuesCadre);
+    vueCadre.webContents.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(pageCadre())).catch(() => {});
+    (async () => { let s = null; try { s = await ctxMoteur().session(); } catch (e) {} if (!s) { try { connexionMontrer(); } catch (e) {} } })();
+    return true;
+  } catch (e) { vueCadre = null; return false; }
 };
 
 /* ══ LE SITE A CHANGÉ : RECHARGER, SANS RIEN CASSER (2026-11-29, sa demande : « fais que l'application se recharge quand
