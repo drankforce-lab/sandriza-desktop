@@ -45,7 +45,13 @@ function domaine(cle, fabrique, ops, plus, options) {
     if (options && options.capture) base.window.open = () => { const c = C(); c.etat.__docCapture = '';
       return { document: { write: (h) => { c.etat.__docCapture += String(h || ''); }, close: () => {} }, focus: () => {}, print: () => {} }; };
     if (options && options.bureau) Object.defineProperty(base.window, 'sandrizaDesktop', { enumerable: true, get: () => {
-      const c = C(); return (c.effets && c.effets.docPdf) ? { docPdf: (h, o) => c.effets.docPdf(h, o) } : undefined; } });
+      const c = C(), f = c.effets || {};
+      if (!f.docPdf && !f.enregistrerExport) return undefined;
+      const d = {};
+      if (f.docPdf) d.docPdf = (h, o) => f.docPdf(h, o);
+      // preload saveExport (dossier des exports) : l'effet enregistrerExport — ex. backup.js _deposerDossier
+      if (f.enregistrerExport) { d.isDesktop = true; d.saveExport = (nom, donnee) => f.enregistrerExport(nom, donnee); }
+      return d; } });
     return Object.assign(base, typeof plus === 'function' ? plus(env) : (plus || {}));
   });
   const porte = (nom) => async (ctx, ...a) => {

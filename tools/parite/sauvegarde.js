@@ -34,4 +34,13 @@ module.exports = [
   S('sauvegarde:purger', 'sans droit', [], SANS),
   S('sauvegarde:photosAdresse', 'compter', ['compter'], { serveur: [B('photos_adresse', { ok: true, mode: 'compter', ancien: 'https://ancien.exemple', nouveau: 'https://photos.sandriza.com', total: 7, parTable: { products: 7 } })] }),
   S('sauvegarde:photosAdresse', 'appliquer : refusé à l’administrateur', ['appliquer'], AD),
+  // télécharger une sauvegarde chiffrée : le fichier part au dossier des exports (le lien de la page n'a pas d'objet au poste)
+  S('sauvegarde:telecharger', 'le fichier chiffré', ['cle-chiffree-1', 'sauv-2026-11-30'], { serveur: [B('download', { ok: true, blobBase64: 'U0FORFJJWkEtQkFDS1VQ' })] }),
+  S('sauvegarde:telecharger', 'refusé par le serveur', ['cle-x', 'sauv-x'], { serveur: [B('download', { ok: false, error: 'Clé inconnue.' }, 404)] }),
+  S('sauvegarde:telecharger', 'sans droit', ['cle-chiffree-1', 'sauv-1'], { droits: ['orders'] }),
+  // restaurer : les REFUS seulement — une restauration réussie recharge la page (2 s après), ce qui couperait le banc ;
+  // côté moteur, elle recharge la mémoire de l'application (effet memoireRecharger, mode natif)
+  S('sauvegarde:restaurer', 'pas super-administrateur', ['cle-chiffree-1', 'abcdef12'], AD),
+  S('sauvegarde:restaurer', 'refusée par le serveur', ['cle-chiffree-1', 'abcdef12'], { serveur: [B('restore', { ok: false, error: 'Confirmation absente.' }, 400)] }),
+  S('sauvegarde:restaurer', 'sans droit', ['cle-chiffree-1'], { droits: ['orders'] }),
 ];

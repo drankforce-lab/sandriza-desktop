@@ -642,6 +642,9 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     };
     ctx.effets = Object.assign({}, effetsPage, effetsIdentite, effetsCoeurs, (natif && natif.effets) || {}, {
       traduireTexte: (t) => traduireT(t),
+      /* (2026-12-01) APRÈS UNE RESTAURATION (backup.js : location.reload, la page relit tout) : sans page, la mémoire de
+         l'application est rechargée du serveur (memoire:charger). Avec une page, la page se recharge d'elle-même. */
+      memoireRecharger: async () => { if (!natif) return; try { await require('./domaines/memoire')['memoire:charger'](ctx); } catch (e) {} },
       traduire: (id, nom, desc) => { (async () => {
         try {
           const PE = require('./produits-ecriture');

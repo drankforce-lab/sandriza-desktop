@@ -1,7 +1,7 @@
 'use strict';
 /* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/sauvegarde.js) depuis backup.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
-const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
+const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout, document, URL, Blob, atob, location } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
@@ -46,6 +46,13 @@ const _call = async (action, extra) => {
     let j; try { j = await r.json(); } catch { throw new Error('Réponse serveur illisible.'); }
     if (!r.ok || !j.ok) throw new Error(j && j.error ? j.error : ('Erreur serveur (HTTP ' + r.status + ').'));
     return j;
+  };
+const _deposerDossier = (blobBase64, name) => {
+    try {
+      const D = window.sandrizaDesktop;
+      if (!D || !D.isDesktop || !D.saveExport) return;
+      D.saveExport(name, 'data:application/octet-stream;base64,' + blobBase64);
+    } catch (e) {}
   };
 const _cptSuper = () => {
     try { return (typeof Staff === 'undefined') || Staff.isSuper(); }
@@ -152,11 +159,57 @@ const _sauvegardeCreerCoeur = async (note, jeton) => {
         estSuper: true, peutEcrire: true, retentionMois: 12, sauvegardes: await _bkListe() };
     } catch (e) { return _bkNon('echec', String((e && e.message) || e)); }
   };
+const _sauvegardeTelechargerCoeur = async (encKey, id) => {
+    try {
+      const j = await _call('download', { encKey });
+      const bin = atob(j.blobBase64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const blob = new Blob([bytes], { type: 'application/octet-stream' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (id || 'sauvegarde') + '.enc';
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      _deposerDossier(j.blobBase64, a.download);
+      return { ok: true, nom: a.download };
+    } catch (e) { return _bkNon('echec', String((e && e.message) || e)); }
+  };
 const _sauvegardeIntegriteCoeur = async (encKey) => {
     if (!_bkSuper()) return _bkNon('droit');
     try {
       const j = await _call('integrity', { encKey });
       return { ok: true, integrite: j.integrite || null };
+    } catch (e) { return _bkNon('echec', String((e && e.message) || e)); }
+  };
+const _sauvegardeRestaurerCoeur = async (encKey, jeton) => {
+    if (!_bkSuper()) return _bkNon('droit');
+    try {
+      /* ⚠ LE JETON RESTE FACULTATIF, pour la même raison qu'à la création :
+         une coquille plus ancienne appelle ce cœur avec un seul argument, et
+         une restauration ne peut pas devenir impossible parce qu'un mécanisme
+         d'AFFICHAGE manque. Le filtre est le même — un jeton mal formé est
+         simplement omis, jamais transmis tel quel. */
+      const _jt = String(jeton || '').trim();
+      const j = await _call('restore', Object.assign(
+        { encKey, confirm: 'RESTAURER' },
+        /^[a-f0-9]{8,64}$/.test(_jt) ? { jeton: _jt } : {}));
+      const total = Object.values(j.restored || {}).reduce((a, v) => a + (+v || 0), 0);
+      setTimeout(() => { try { location.reload(); } catch (e) {} }, 2000);
+      /* ⚠ CE QUE LA RESTAURATION A FAIT REMONTE JUSQU'À L'ÉCRAN (2026-09-09).
+         Trois choses que le serveur savait et que personne ne voyait :
+         `app` — la version de l'application a-t-elle suivi la base, ou non
+           (et pourquoi) ; une base d'hier sous un exécutable d'aujourd'hui est
+           exactement ce que sa demande voulait éviter ;
+         `sessionsFermees` — combien de collègues viennent d'être déconnectés,
+           parce qu'il l'apprendra de toute façon, et mieux ici ;
+         `filet` — la sauvegarde prise juste avant d'écraser. Sans son nom
+           remonté ici, le retour en arrière existerait sans que personne ne
+           puisse le trouver. */
+      return { ok: true, total, rechargement: true,
+        app: j.app || null,
+        sessionsFermees: (+j.sessionsFermees || 0),
+        filet: j.filet || null };
     } catch (e) { return _bkNon('echec', String((e && e.message) || e)); }
   };
 const _sauvegardeSupprimerCoeur = async (encKey) => {
@@ -183,7 +236,7 @@ const _photosAdresseCoeur = async (mode) => {
         parTable: j.parTable || {}, ecrit: +j.ecrit || 0 };
     } catch (e) { return _bkNon('echec', String((e && e.message) || e)); }
   };
-return { _sauvegardeDonnees, _sauvegardeCreerCoeur, _sauvegardeProgresCoeur, _sauvegardeIntegriteCoeur, _sauvegardeSupprimerCoeur, _sauvegardePurgerCoeur, _photosAdresseCoeur };
+return { _sauvegardeRestaurerCoeur, _sauvegardeTelechargerCoeur, _deposerDossier, _sauvegardeDonnees, _sauvegardeCreerCoeur, _sauvegardeProgresCoeur, _sauvegardeIntegriteCoeur, _sauvegardeSupprimerCoeur, _sauvegardePurgerCoeur, _photosAdresseCoeur };
 })();
 const Pont = (() => {
 const _session = env._session;
@@ -200,11 +253,13 @@ const _bkCoeur = async (nom, args) => {
 const sauvegardeDonnees     = () => _bkCoeur('_sauvegardeDonnees', []);
 const sauvegardeCreer       = (note, jeton) => _bkCoeur('_sauvegardeCreerCoeur', [note, jeton]);
 const sauvegardeProgres     = (jeton) => _bkCoeur('_sauvegardeProgresCoeur', [jeton]);
+const sauvegardeTelecharger = (encKey, id) => _bkCoeur('_sauvegardeTelechargerCoeur', [encKey, id]);
 const sauvegardeIntegrite   = (encKey) => _bkCoeur('_sauvegardeIntegriteCoeur', [encKey]);
+const sauvegardeRestaurer   = (encKey, jeton) => _bkCoeur('_sauvegardeRestaurerCoeur', [encKey, jeton]);
 const sauvegardeSupprimer   = (encKey) => _bkCoeur('_sauvegardeSupprimerCoeur', [encKey]);
 const sauvegardePurger      = () => _bkCoeur('_sauvegardePurgerCoeur', []);
 const sauvegardePhotosAdresse = (mode) => _bkCoeur('_photosAdresseCoeur', [mode === 'appliquer' ? 'appliquer' : 'compter']);
-return { sauvegardeDonnees, sauvegardeCreer, sauvegardeProgres, sauvegardeIntegrite, sauvegardeSupprimer, sauvegardePurger, sauvegardePhotosAdresse };
+return { sauvegardeRestaurer, sauvegardeTelecharger, sauvegardeDonnees, sauvegardeCreer, sauvegardeProgres, sauvegardeIntegrite, sauvegardeSupprimer, sauvegardePurger, sauvegardePhotosAdresse };
 })();
 return { Backups, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["backups"] };
 };
