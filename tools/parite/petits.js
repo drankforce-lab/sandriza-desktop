@@ -21,7 +21,7 @@ module.exports = [
   S('notes:lire', 'sans session', [], { session: null }),
   S('prevision:reappro', 'le volet du réassort', []),
   S('prevision:reappro', 'le volet refusé', [], { dockRefus: true }),
-  S('etat:imprimer', 'l’état de compte d’une cliente', ['u1'], { pageCode: 'Billing.printStatement=async function(){};return await SzPont.executer(S.op, ...S.args)' }),
+  S('etat:imprimer', 'l’état de compte d’un client', ['u1'], { pageCode: 'Billing.printStatement=async function(){};return await SzPont.executer(S.op, ...S.args)' }),
   S('etat:imprimer', 'sans droit', ['u1'], { droits: ['products'] }),
   // ouvrir : la fenêtre de maintenance, un volet de l'assistante, un module de configuration
   S('maintenance:ouvrir', 'la fenêtre de maintenance (la coquille ne l’offre pas au banc)', []),
