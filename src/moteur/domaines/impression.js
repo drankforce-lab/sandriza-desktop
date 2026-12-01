@@ -23,4 +23,23 @@ const porte = (nom) => async (ctx, ...args) => {
 
 const ops = {};
 for (const [op, nom] of Object.entries(IO.OPS)) ops[op] = porte(nom);
+/* imprimantes:tester (pont.js imprimantesTester → admin.js _paTest, copié dans IO.DOCS) : même droit, même verdict
+   (« ok » une fois le test envoyé ; sans imprimante choisie, l'avis du site le dit). En mode natif, la page d'impression
+   ne reçoit que la MARQUE (instantané), seule clé que _paTest lit. */
+ops['imprimantes:tester'] = async (ctx, genre) => {
+  if (!(await ctx.session())) return non('session');
+  if (!(await ctx.droit('config-shipping:edit'))) return non('droit');
+  const f = ctx.effets && ctx.effets.impressionCorps;
+  if (!f) return non('indisponible');
+  const IP = require('../impression-page');
+  // les AVIS du test (« Choisissez d'abord une imprimante ») reviennent au moteur, qui les rend par son canal d'avis
+  let corps = 'var _av=[];var Toast={show:function(m,g,d){_av.push([String(m||""),g||"",d==null?null:d])}};'
+    + IP.corpsDocument(IO.DOCS, null, {}, 'await _paTest(' + JSON.stringify(String(genre || '')) + ');return {ok:true,__avis:_av}', {});
+  if (ctx.natif) corps = IP.corpsAvecStockage({ elg_brand_name: ctx.magasin.get('elg_brand_name') }, corps);
+  let r = null;
+  try { r = await f(corps); } catch (e) { r = null; }
+  if (!r) return non('echec');
+  for (const a of r.__avis || []) { try { if (ctx.avis) ctx.avis(a[0], a[1], a[2]); } catch (e) {} }
+  return { ok: r.ok === true };
+};
 module.exports = ops;

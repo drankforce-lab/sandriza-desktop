@@ -16,4 +16,6 @@ module.exports = [
   S('etiquettes:lisibilite', 'aucune étiquette', [[{ nom: 'sans sku' }]]),
   S('etiquettes:lisibilite', 'sans droit', [[{ sku: 'RA-S' }]], { droits: ['orders'] }),
   S('etiquettes:planche', 'sans droit', [], { droits: ['orders'] }),
+  S('imprimantes:tester', 'sans droit', ['barcode'], { droits: ['config-shipping'] }),
+  S('imprimantes:tester', 'aucune imprimante choisie : l’avis du site', ['invoice']),
 ];
