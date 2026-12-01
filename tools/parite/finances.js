@@ -50,6 +50,17 @@ module.exports = [
   S('liquidation:parCategorie', 'sans catégorie', [{}]),
   S('etat:lire', 'l’état de compte de Léa', ['u1']),
   S('etat:lire', 'introuvable', ['zz']),
+  // l'état de compte PAR COURRIEL (le PDF joint : l'application le rend — absent au banc des deux côtés, le document passe dans le corps)
+  ...(() => { const NL = Object.assign({}, BASE, { elg_nl_cfg: { fromName: 'Sandriza', fromEmail: 'bonjour@sandriza.com', apiKey: 're_banc' } });
+    const RS = (json, status) => ({ fichier: 'resend-proxy.php', json, status });
+    return [
+      S('etat:courriel', 'à la cliente', ['u1'], { base: NL, serveur: [RS({ id: 'em_1' }), OK] }),
+      S('etat:courriel', 'à une autre adresse (droit d’écriture)', ['u1', 'comptable@exemple.ca'], { base: NL, serveur: [RS({ id: 'em_2' }), OK] }),
+      S('etat:courriel', 'à une autre adresse sans droit d’écriture : refusé', ['u1', 'pirate@exemple.ca'], { base: NL, droits: ['billing'] }),
+      S('etat:courriel', 'sans expéditeur configuré', ['u1'], { base: BASE }),
+      S('etat:courriel', 'adresse invalide', ['u1', 'pas-une-adresse'], { base: NL }),
+      S('etat:courriel', 'refusé par le service d’envoi', ['u1'], { base: NL, serveur: [RS({ message: 'domaine non vérifié' }, 422), OK] }),
+    ]; })(),
   S('impot:donnees', 'l’année 2026', [{ annee: 2026 }]),
   S('impot:profil', 'le profil fiscal', []),
   S('impot:profil:ecrire', 'en lecture seule', [{}], SANS),

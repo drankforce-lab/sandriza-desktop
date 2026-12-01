@@ -44,7 +44,7 @@ function essai(liste) { _essai = new Set((Array.isArray(liste) ? liste : []).map
 /* NATIF SEULEMENT (étape 8.3) : des opérations que le moteur ne peut tenir QUE sans la page du site — les verrous que les
    fenêtres prennent : avec la page vivante, ses verrous et ceux du moteur se croiseraient. Actives quand main.js a dit
    « mode natif » (natif(true)), jamais par l'essai ni par la bascule. */
-const NATIF_SEUL = new Set(['verrou:prendre', 'verrou:rendre']);
+const NATIF_SEUL = new Set(['verrou:prendre', 'verrou:rendre', 'imprimantes:choisir']);
 let _natif = false;
 function natif(v) { _natif = !!v; }
 const actif = (nom) => a(nom) && (NATIF_SEUL.has(String(nom)) ? _natif : (BASCULE.has(String(nom)) || _essai.has(String(nom)))) && !_retour.has(String(nom));

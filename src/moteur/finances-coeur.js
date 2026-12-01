@@ -1,7 +1,7 @@
 'use strict';
 /* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/finances.js) depuis newsletter.js, social.js, grandlivre.js, backup.js, analyseproduits.js, currency.js, cart.js, promo.js, bons-commande.js, vehicules.js, tresorerie.js, tax.js, rappels.js, prevision.js, payments.js, objectifs.js, fermeture.js, expenses.js, encanrapports.js, demarque.js, compta.js, billing.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
-const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
+const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout, location, document } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
@@ -565,17 +565,16 @@ const _wrap = (bodyHtml, sub, tplKey, opts) => {
       desabo: o.desabo || (sub && sub.token ? `${siteUrl()}#unsubscribe?token=${encodeURIComponent(sub.token)}` : null) });
   };
 const _biDivider   = `<div style="border-top:2px solid #e0d8d0;margin:36px 0 24px;padding-top:20px;text-align:center"><p style="font-size:11px;color:#686868;letter-spacing:1.5px;text-transform:uppercase;margin:0">EN &nbsp;<strong>English version below</strong>&nbsp; · &nbsp;Version anglaise ci-dessous</p></div>`;
+const _biDividerFR = `<div style="border-top:2px solid #e0d8d0;margin:36px 0 24px;padding-top:20px;text-align:center"><p style="font-size:11px;color:#686868;letter-spacing:1.5px;text-transform:uppercase;margin:0">FR &nbsp;<strong>Version française ci-dessous</strong>&nbsp; · &nbsp;French version below</p></div>`;
 const bilingualHtml     = (fr, en)       => fr + _biDivider + en;
+const bilingualHtmlLang = (fr, en, lang) => lang === 'en' ? en + _biDividerFR + fr : fr + _biDivider + en;
 const bilingualSubject     = (fr, en)       => `${fr}  |  ${en}`;
-return { _wrap, apiSend, bilingualHtml, bilingualSubject, getCfg };
+const bilingualSubjectLang = (fr, en, lang) => lang === 'en' ? `${en}  |  ${fr}` : `${fr}  |  ${en}`;
+return { _wrap, apiSend, bilingualHtml, bilingualSubject, getCfg, bilingualHtmlLang, bilingualSubjectLang };
 })();
 const Social = (() => {
 const PATTERNS_KEY = 'elg_social_patterns';
 const QUEUE_KEY    = 'elg_social_queue';
-/* (2026-12-01, sa décision) LES PUBLICATIONS AUTOMATIQUES SONT ÉTEINTES PAR DÉFAUT. Elles ne partaient jamais (le site
-   testait « window.Social », toujours faux) ; réparées, elles mettraient en file une publication à chaque offre, produit
-   ou collection. Un patron par défaut ne s'allume que si quelqu'un l'a ACTIVÉ lui-même (choixAuto, posé à l'enregistrement
-   du patron) — un « enabled: true » hérité de l'ancien défaut ne compte pas. Rien ne PUBLIE seul : la file attend « Publier ». */
 const DEFAULT_PATTERNS = [
     {
       id: 'dp-new-product', name: 'Nouveau produit', trigger: 'new_product', enabled: false,
@@ -3525,6 +3524,68 @@ const _getBrandInfo = () => {
     };
   };
 const _isEN = () => typeof Lang !== 'undefined' && Lang.isEN();
+const _statementCourriel = (userId, en) => {
+    const user = DB.getUserById(userId);
+    if (!user) return '';
+    const L = (fr, an) => (en ? an : fr);
+    const e = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const m = (n) => { const v = parseFloat(n || 0); const t = v.toLocaleString(en ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return en ? '$' + t : t + ' $'; };
+    const d = (x) => x ? new Date(x).toLocaleDateString(en ? 'en-CA' : 'fr-CA', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
+    const F = 'font-family:Arial,Helvetica,sans-serif;';
+    const th = (t, droite) => '<td style="' + F + 'padding:9px 10px;background:#1C2541;color:#ffffff;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase' + (droite ? ';text-align:right' : '') + '">' + t + '</td>';
+    const td = (t, droite, extra) => '<td style="' + F + 'padding:9px 10px;border-bottom:1px solid #EFE8DD;font-size:13px;color:#33384A' + (droite ? ';text-align:right;white-space:nowrap' : '') + (extra || '') + '">' + t + '</td>';
+    const estPayee = (i) => i.status === 'paid' || i.status === 'demo';
+    const invoices = DB.getInvoicesByUser(userId).filter((i) => !i.archived || true).sort((a, b) => new Date(b.issuedAt) - new Date(a.issuedAt));
+    const totalBilled = invoices.filter((i) => i.status !== 'cancelled').reduce((t, i) => t + (+i.total || 0), 0);
+    const totalPaid = invoices.filter(estPayee).reduce((t, i) => t + (+i.total || 0), 0);
+    const balance = invoices.filter((i) => i.status === 'unpaid' || i.status === 'overdue').reduce((t, i) => t + (+i.total || 0), 0);
+    const refunds = DB.getRefundsByUser(userId) || [];
+    const now = new Date();
+    const credits = (DB.getStoreCreditsByUser(userId) || []).filter((c) => c.remaining > 0.005 && (!c.expiresAt || new Date(c.expiresAt) > now));
+    const totalCredits = credits.reduce((t, c) => t + (+c.remaining || 0), 0);
+    const totalRefunded = refunds.reduce((t, x) => t + (+x.total || 0), 0);
+    const b = _getBrandInfo();
+    const puce = (i) => {
+      const retard = i.status === 'unpaid' && new Date(i.dueDate) < now;
+      const [lib, c, f] = estPayee(i) ? [L('Payée', 'Paid'), '#2F6B47', '#E6F2EA'] : (retard || i.status === 'overdue') ? [L('En retard', 'Overdue'), '#9B2335', '#FBE9EC']
+        : i.status === 'cancelled' ? [L('Annulée', 'Cancelled'), '#6B7080', '#EEF0F4'] : [L('À payer', 'Due'), '#8A5A00', '#FDF3E1'];
+      return '<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;color:' + c + ';background:' + f + '">' + lib + '</span>';
+    };
+    const tuile = (lib, val, coul) => '<td width="25%" style="' + F + 'padding:12px 8px;background:#F6F1EA;border-radius:8px;text-align:center;vertical-align:top">'
+      + '<div style="font-family:Georgia,serif;font-size:19px;font-weight:700;color:' + (coul || '#1C2541') + '">' + val + '</div>'
+      + '<div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#6B7080;margin-top:4px">' + lib + '</div></td>';
+    let h = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 18px"><tr>'
+      + '<td style="' + F + 'vertical-align:top"><div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9B2335;font-weight:700">' + L('État de compte', 'Account statement') + '</div>'
+      + '<div style="font-family:Georgia,serif;font-size:20px;color:#1C2541;margin-top:4px">' + e(((user.firstName || '') + ' ' + (user.lastName || '')).trim()) + '</div>'
+      + '<div style="font-size:13px;color:#6B7080">' + e(user.email || '') + '</div></td>'
+      + '<td style="' + F + 'vertical-align:top;text-align:right;font-size:13px;color:#6B7080">' + L('Au', 'As of') + ' ' + e(d(now)) + '<br>' + e(b.name || '') + '</td></tr></table>';
+    h += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border-spacing:6px 0;margin:0 -6px 20px"><tr>'
+      + tuile(L('Facturé', 'Billed'), m(totalBilled)) + tuile(L('Payé', 'Paid'), m(totalPaid), '#2F6B47')
+      + tuile(L('Remboursé', 'Refunded'), m(totalRefunded)) + tuile(L('Crédit disponible', 'Available credit'), m(totalCredits), '#2F6B47') + '</tr></table>';
+    h += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 18px;border:1px solid #EFE8DD">'
+      + '<tr>' + th(L('Facture', 'Invoice')) + th(L('Date', 'Date')) + th(L('Montant', 'Amount'), true) + th(L('Statut', 'Status'), true) + '</tr>'
+      + (invoices.length ? invoices.map((i) => '<tr>' + td('<strong style="color:#1C2541">' + e(i.invoiceNumber) + '</strong>' + (i.orderNumber ? '<div style="font-size:11px;color:#6B7080">' + L('Commande', 'Order') + ' ' + e(i.orderNumber) + '</div>' : ''))
+          + td(e(d(i.issuedAt))) + td(m(i.total), true, ';font-weight:700;color:#1C2541') + td(puce(i), true) + '</tr>').join('')
+        : '<tr>' + td(L('Aucune facture', 'No invoice'), false, ';color:#6B7080') + td('') + td('') + td('') + '</tr>')
+      + '</table>';
+    if (credits.length) {
+      h += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 18px;border:1px solid #EFE8DD">'
+        + '<tr>' + th(L('Crédit boutique', 'Store credit')) + th(L('Émis le', 'Issued')) + th(L('Solde', 'Balance'), true) + '</tr>'
+        + credits.map((c) => '<tr>' + td('<span style="font-family:Consolas,monospace">' + e(c.creditNumber || '') + '</span>') + td(e(d(c.createdAt))) + td(m(c.remaining), true, ';font-weight:700;color:#2F6B47') + '</tr>').join('')
+        + '</table>';
+    }
+    if (refunds.length) {
+      h += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 18px;border:1px solid #EFE8DD">'
+        + '<tr>' + th(L('Remboursement', 'Refund')) + th(L('Date', 'Date')) + th(L('Montant', 'Amount'), true) + '</tr>'
+        + refunds.map((x) => '<tr>' + td(e(x.refundNumber || '')) + td(e(d(x.createdAt))) + td('−' + m(x.total), true, ';color:#8A5A00') + '</tr>').join('')
+        + '</table>';
+    }
+    h += '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr>'
+      + '<td style="' + F + 'padding:14px 16px;background:' + (balance > 0 ? '#FBE9EC' : '#E6F2EA') + ';border-radius:8px;font-size:14px;font-weight:700;color:' + (balance > 0 ? '#9B2335' : '#2F6B47') + '">'
+      + (balance > 0 ? L('Solde à régler', 'Balance due') : L('Votre compte est à jour', 'Your account is up to date')) + '</td>'
+      + '<td style="' + F + 'padding:14px 16px;background:' + (balance > 0 ? '#FBE9EC' : '#E6F2EA') + ';border-radius:8px;text-align:right;font-family:Georgia,serif;font-size:22px;font-weight:700;color:' + (balance > 0 ? '#9B2335' : '#2F6B47') + '">' + m(balance) + '</td></tr></table>';
+    return h;
+  };
 const _statementCorps = (userId, en) => {
     const user = DB.getUserById(userId);
     if (!user) return null;
@@ -3588,7 +3649,92 @@ const _statementCorps = (userId, en) => {
     </div>`;
     return { user, html, balance, totalBilled, totalPaid };
   };
-return { _statementCorps };
+const _statementPourPdf = (corps) => '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8">'
+    + '<title>État de compte</title><style>'
+    + '@page{size:letter;margin:0}'
+    + '*{box-sizing:border-box;margin:0;padding:0}'
+    + 'body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;'
+    + 'padding:0;background:#fff;color:#111;font-size:12.5px}'
+    + 'table{border-collapse:collapse;width:100%}'
+    + '</style></head><body>' + corps + '</body></html>';
+const emailStatement = async (userId, adresse) => {
+    const _esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const doc = _statementCorps(userId);
+    if (!doc) throw new Error('client introuvable');
+    const user = doc.user;
+    const to = String(adresse || user.email || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new Error('aucune adresse courriel valide');
+    if (typeof Newsletter === 'undefined' || !Newsletter.apiSend) throw new Error('module d’envoi absent');
+
+    const cfg = Newsletter.getCfg ? Newsletter.getCfg() : {};
+    const fromE = cfg.fromEmailTransactional || cfg.fromEmail;
+    const fromN = cfg.fromNameTransactional || cfg.fromName || (localStorage.getItem('elg_brand_name') || 'SANDRIZA');
+    if (!fromE) throw new Error('expéditeur non configuré');
+
+    /* ⚠ LE DOCUMENT PART EN PIÈCE JOINTE, PAS DANS LE CORPS DU MESSAGE.
+       Recopié dans le courriel, l'état de compte se déforme d'une messagerie à
+       l'autre, s'imprime mal et ne se conserve pas — la cliente reçoit une page
+       web, pas un document. En PDF, c'est une pièce qu'elle garde, imprime et
+       transmet telle quelle (demandé le 2026-08-09).
+       Le PDF est fabriqué par l'application (fenêtre cachée → printToPDF). Au
+       navigateur, cette voie n'existe pas : on retombe alors sur le document
+       dans le corps, plutôt que de n'envoyer qu'un message qui annonce une
+       pièce jointe absente. */
+    let piece = null;
+    try {
+      const d = (typeof window !== 'undefined') ? window.sandrizaDesktop : null;
+      if (d && d.docPdf) {
+        const r = await d.docPdf(_statementPourPdf(doc.html), {});
+        if (r && r.ok && r.base64) {
+          const jour = new Date().toISOString().slice(0, 10);
+          piece = [{ filename: 'etat-de-compte-' + jour + '.pdf', content: r.base64 }];
+        }
+      }
+    } catch (e) { piece = null; }
+
+    // La ligne de solde existe dans les DEUX langues (l'anglais l'omettait), et le document n'est
+    // joint qu'UNE fois, après les deux textes (il était répété dans chaque langue) — 2026-10-06.
+    const soldeEN = doc.balance > 0
+      ? '<p style="color:#991b1b;font-size:14px;line-height:1.7;margin:0 0 16px">Balance due: <strong>' + fmt(doc.balance) + '</strong>.</p>'
+      : '<p style="color:#166534;font-size:14px;line-height:1.7;margin:0 0 16px">Your account is up to date — no balance due.</p>';
+    const solde = doc.balance > 0
+      ? '<p style="color:#991b1b;font-size:14px;line-height:1.7;margin:0 0 16px">Solde à régler : <strong>' + fmt(doc.balance) + '</strong>.</p>'
+      : '<p style="color:#166534;font-size:14px;line-height:1.7;margin:0 0 16px">Votre compte est à jour — aucun solde à régler.</p>';
+
+    const corpsFR = piece
+      ? '<p style="color:#555;font-size:14px;line-height:1.7;margin:0 0 16px">Vous trouverez votre état de compte en <strong>pièce jointe</strong> (PDF), à consulter et à conserver.</p>'
+      : '<p style="color:#555;font-size:14px;line-height:1.7;margin:0 0 16px">Voici le relevé de votre compte, à conserver.</p>';
+    const corpsEN = piece
+      ? '<p style="color:#555;font-size:14px;line-height:1.7;margin:0 0 16px">Your account statement is <strong>attached</strong> as a PDF — please review it and keep it for your records.</p>'
+      : '<p style="color:#555;font-size:14px;line-height:1.7;margin:0 0 16px">Here is your account statement — please keep it for your records.</p>';
+    // Le document du COURRIEL (tableaux), dans la langue du client — aussi quand le PDF est joint :
+    // le client voit l'essentiel sans ouvrir la pièce jointe.
+    const docFR = _statementCourriel(userId, (user.preferredLang || 'fr') === 'en');
+
+    const bodyFR = '<h2 style="font-family:Georgia,serif;font-size:20px;color:#1C2541;margin:0 0 12px">Votre état de compte</h2>'
+      + corpsFR + solde
+      + '<p style="color:#776654;font-size:12.5px;line-height:1.7;margin:18px 0 0">Une question sur ce relevé ? Répondez à ce courriel, nous vous répondrons.</p>';
+    const bodyEN = '<h2 style="font-family:Georgia,serif;font-size:20px;color:#1C2541;margin:0 0 12px">Your account statement</h2>'
+      + corpsEN + soldeEN
+      + '<p style="color:#776654;font-size:12.5px;line-height:1.7;margin:18px 0 0">Any question about this statement? Just reply to this email.</p>';
+    const body = (Newsletter.bilingualHtmlLang
+      ? Newsletter.bilingualHtmlLang(bodyFR, bodyEN, user.preferredLang || 'fr') : bodyFR) + (docFR ? '<div style="margin-top:24px">' + docFR + '</div>' : '');
+    const html = Newsletter._wrap ? Newsletter._wrap(body, null, 'invoice') : body;
+    const subj = Newsletter.bilingualSubjectLang
+      ? Newsletter.bilingualSubjectLang('Votre état de compte', 'Your account statement', user.preferredLang || 'fr')
+      : 'Votre état de compte';
+
+    await Newsletter.apiSend(to, subj, html, fromN + ' <' + fromE + '>', piece);
+    try {
+      if (typeof Staff !== 'undefined' && Staff.addLog) {
+        Staff.addLog('action', 'État de compte de ' + _esc(user.firstName + ' ' + user.lastName)
+          + ' envoyé par courriel à ' + to + (piece ? ' (PDF en pièce jointe).' : ' (document dans le message).'),
+          { section: 'billing' });
+      }
+    } catch (e) {}
+    return to;
+  };
+return { _statementCorps, emailStatement, _statementPourPdf };
 })();
 const Admin = (() => {
 const fmt = n => `${parseFloat(n||0).toFixed(2)} $`;
@@ -4135,6 +4281,23 @@ const etatLire = (userId) => {
       nom: ((d.user.firstName || '') + ' ' + (d.user.lastName || '')).trim(),
       courriel: String(d.user.email || '').trim() };
   };
+const etatCourriel = async (uid, adresse) => {
+    if (!_session()) return _non('session');
+    if (!_etatDroit()) return _non('droit');
+    /* (2026-10-25, audit) UNE AUTRE ADRESSE QUE CELLE DU CLIENT exige un droit d'écriture : un droit de
+       lecture expédiait le PDF d'un client (factures, soldes, coordonnées) à n'importe qui. Le destinataire
+       est journalisé par Billing.emailStatement. */
+    const _n = (x) => String(x || '').trim().toLowerCase();
+    if (adresse && _n(adresse)) {
+      let propre = '';
+      try { const d = Billing._statementCorps(String(uid || '')); propre = d && d.user ? d.user.email : ''; } catch (e) { propre = ''; }
+      if (_n(adresse) !== _n(propre) && !_droit('billing:edit') && !_droit('customers:edit')) return _non('droit');
+    }
+    try {
+      const to = await Billing.emailStatement(String(uid || ''), adresse ? String(adresse) : '');
+      return { ok: true, adresse: to };
+    } catch (e) { return { ok: false, motif: 'courriel', detail: String((e && e.message) || e) }; }
+  };
 const impotDonnees = (saisie) => {
     if (!_session()) return _non('session');
     if (!_droit('impot')) return _non('droit');
@@ -4339,7 +4502,7 @@ const tresorerieReglages = async (s) => {
     try { const r = await Tresorerie.reglagesCoeur(s || {}); return (r && r.ok) ? { ok: true } : _non((r && r.motif) || 'echec'); }
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
-return { calendrierMois, objectifsDonnees, objectifsEtat, objectifsEcrire, objectifsSupprimer, fermetureDonnees, fermetureFermer, tresorerieDonnees, previsionDonnees, demarqueDonnees, demarqueAppliquer, fiabiliteRapport, fiabiliteLancer, tresorerieReglages, encanVendre, encanGagne, encanAnnuler, encanEtat, encanSeance, encanRapportsDonnees, liquidationDonnees, liquidationChoix, liquidationCats, liquidationRetirer, liquidationLot, liquidationParCat, etatLire, impotDonnees, impotProfil, impotProfilEcrire, impotMemo, comptableDonnees, comptableCreer, comptableRevoquer, comptableContact, comptableRetirer, analyseReappro, analyseRentabilite, margesAnalyser, margesAppliquer };
+return { etatCourriel, calendrierMois, objectifsDonnees, objectifsEtat, objectifsEcrire, objectifsSupprimer, fermetureDonnees, fermetureFermer, tresorerieDonnees, previsionDonnees, demarqueDonnees, demarqueAppliquer, fiabiliteRapport, fiabiliteLancer, tresorerieReglages, encanVendre, encanGagne, encanAnnuler, encanEtat, encanSeance, encanRapportsDonnees, liquidationDonnees, liquidationChoix, liquidationCats, liquidationRetirer, liquidationLot, liquidationParCat, etatLire, impotDonnees, impotProfil, impotProfilEcrire, impotMemo, comptableDonnees, comptableCreer, comptableRevoquer, comptableContact, comptableRetirer, analyseReappro, analyseRentabilite, margesAnalyser, margesAppliquer };
 })();
-return { Newsletter, Social, GrandLivre, Backups, AnalyseProduits, Currency, Cart, Promo, BonsCommande, Vehicules, Tresorerie, Tax, Rappels, Prevision, Payments, Objectifs, Fermeture, Expenses, EncanRapports, Demarque, Compta, Billing, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["backups","billing","billing:edit","compta","compta:edit","customers","expenses:edit","expenses:view","impot","impot:edit","inventory","inventory:edit","liquidation","liquidation:add","liquidation:edit","newsletter","orders","orders:edit","orders:view","photos","products","products:edit","promotions:edit","shipping","sociaux"] };
+return { Newsletter, Social, GrandLivre, Backups, AnalyseProduits, Currency, Cart, Promo, BonsCommande, Vehicules, Tresorerie, Tax, Rappels, Prevision, Payments, Objectifs, Fermeture, Expenses, EncanRapports, Demarque, Compta, Billing, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["backups","billing","billing:edit","compta","compta:edit","customers","customers:edit","expenses:edit","expenses:view","impot","impot:edit","inventory","inventory:edit","liquidation","liquidation:add","liquidation:edit","newsletter","orders","orders:edit","orders:view","photos","products","products:edit","promotions:edit","shipping","sociaux"] };
 };

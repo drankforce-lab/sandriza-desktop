@@ -1,13 +1,13 @@
 'use strict';
 /* La gestion financière (étape 7) : trésorerie, prévision, démarque, fiabilité des données, impôt et profil fiscal, accès du comptable, état de compte, marges, analyse des produits, liquidation, encan, fermeture de caisse, objectifs, calendrier. Portes dans pont.js ; cœurs dans admin.js et les modules qu'elles emploient. RESTENT À LA PAGE : la prévision du réassort (vœu d'ouverture partagé), le document fiscal (dessiné par la page), les impressions (fermeture de caisse, état de compte) et l'envoi d'un état de compte (PDF composé par l'application). Le bandeau de la boutique se redessine par la page. */
 module.exports = {
-  env: ['localStorage', 'sessionStorage', 'Staff', 'Toast', 'window', 'fetch', 'navigator', 'crypto', 'Date', 'Math', 'Intl', 'console', 'setTimeout'],
+  env: ['localStorage', 'sessionStorage', 'Staff', 'Toast', 'window', 'fetch', 'navigator', 'crypto', 'Date', 'Math', 'Intl', 'console', 'setTimeout', 'location', 'document'],
   turso: ['setConfig', 'configListUpsert', 'configListRemove', 'lastListError', 'marketing', 'encan', 'productHistoryAppend', 'fiabilite', 'upsertPatch', 'upsert', 'signalerEchec', 'coffreDeposer'],
   db: ['updateProduct', 'getPickups', 'precoDate', 'getUserById', 'getInvoicesByUser', 'getRefundsByUser', 'getStoreCreditsByUser', 'paliersLivraison', 'clientCanadien', 'zoneIntl', 'getSuppliers', 'variantSku', 'updateProductsLot', 'getStoreCredits'],
   gardesVoulues: ['CARRIERS'],
   globaux: ['_logEchec'],
   modules: [
-    { fichier: 'newsletter.js', global: 'Newsletter', coeurs: ['_wrap', 'apiSend', 'bilingualHtml', 'bilingualSubject', 'getCfg'] },
+    { fichier: 'newsletter.js', global: 'Newsletter', coeurs: ['_wrap', 'apiSend', 'bilingualHtml', 'bilingualSubject', 'getCfg', 'bilingualHtmlLang', 'bilingualSubjectLang'] },
     { fichier: 'social.js', global: 'Social', coeurs: ['_sociauxMois', 'triggerPattern', '_isoLocal'] },
     { fichier: 'grandlivre.js', global: 'GrandLivre', coeurs: ['livreCoeur'] },
     { fichier: 'backup.js', global: 'Backups', coeurs: ['_comptableDonnees', '_comptableCreer', '_comptableRevoquer', '_comptableContactEcrire', '_comptableContactRetirer'], ouverture: '(function () {' },
@@ -28,9 +28,9 @@ module.exports = {
     { fichier: 'encanrapports.js', global: 'EncanRapports', coeurs: ['COLONNES', 'calculer', 'csv'] },
     { fichier: 'demarque.js', global: 'Demarque', coeurs: ['_droit', 'appliquer', 'donnees'] },
     { fichier: 'compta.js', global: 'Compta', coeurs: ['rabaisDe', 'venteNetteDe', 'estVente', 'resultatCoeur'] },
-    { fichier: 'billing.js', global: 'Billing', coeurs: ['_statementCorps'] },
+    { fichier: 'billing.js', global: 'Billing', coeurs: ['_statementCorps', 'emailStatement', '_statementPourPdf'] },
     { fichier: 'admin.js', global: 'Admin', coeurs: ['_impotDonnees', '_impotMemoDonnees', '_impotProfilDonnees', '_impotProfilEcrireCoeur', '_liquidationCatsCoeur', '_liquidationChoixCoeur', '_liquidationDonnees', '_liquidationLotCoeur', '_liquidationParCatCoeur', '_liquidationRetirerCoeur'] },
-    { fichier: 'pont.js', global: 'Pont', ouverture: '(() => {', coeurs: ['calendrierMois', 'objectifsDonnees', 'objectifsEtat', 'objectifsEcrire', 'objectifsSupprimer', 'fermetureDonnees', 'fermetureFermer', 'tresorerieDonnees', 'previsionDonnees', 'demarqueDonnees', 'demarqueAppliquer', 'fiabiliteRapport', 'fiabiliteLancer', 'tresorerieReglages', 'encanVendre', 'encanGagne', 'encanAnnuler', 'encanEtat', 'encanSeance', 'encanRapportsDonnees', 'liquidationDonnees', 'liquidationChoix', 'liquidationCats', 'liquidationRetirer', 'liquidationLot', 'liquidationParCat', 'etatLire', 'impotDonnees', 'impotProfil', 'impotProfilEcrire', 'impotMemo', 'comptableDonnees', 'comptableCreer', 'comptableRevoquer', 'comptableContact', 'comptableRetirer', 'analyseReappro', 'analyseRentabilite', 'margesAnalyser', 'margesAppliquer'],
+    { fichier: 'pont.js', global: 'Pont', ouverture: '(() => {', coeurs: ['etatCourriel', 'calendrierMois', 'objectifsDonnees', 'objectifsEtat', 'objectifsEcrire', 'objectifsSupprimer', 'fermetureDonnees', 'fermetureFermer', 'tresorerieDonnees', 'previsionDonnees', 'demarqueDonnees', 'demarqueAppliquer', 'fiabiliteRapport', 'fiabiliteLancer', 'tresorerieReglages', 'encanVendre', 'encanGagne', 'encanAnnuler', 'encanEtat', 'encanSeance', 'encanRapportsDonnees', 'liquidationDonnees', 'liquidationChoix', 'liquidationCats', 'liquidationRetirer', 'liquidationLot', 'liquidationParCat', 'etatLire', 'impotDonnees', 'impotProfil', 'impotProfilEcrire', 'impotMemo', 'comptableDonnees', 'comptableCreer', 'comptableRevoquer', 'comptableContact', 'comptableRetirer', 'analyseReappro', 'analyseRentabilite', 'margesAnalyser', 'margesAppliquer'],
       exclure: ['_session', '_droit', '_non', '_ouvrirFenetre'] },
   ],
 };

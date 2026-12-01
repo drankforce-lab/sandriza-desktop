@@ -11,6 +11,9 @@ module.exports = [
   S('imprimantes:etat', 'l’état', []),
   S('imprimantes:etat', 'sans droit', [], { droits: ['orders'] }),
   S('imprimantes:liste', 'sans droit', [], { droits: ['orders'] }),
+  // imprimantes:choisir (natif seulement : la fenêtre Imprimantes) — les refus, identiques ; le choix lui-même ouvre une boîte
+  S('imprimantes:choisir', 'sans droit', ['etiquette'], { droits: ['orders'] }),
+  S('imprimantes:choisir', 'sans session', ['etiquette'], { session: null, staff: null }),
   S('imprimantes:definir', 'genre inconnu', ['zz', 'Zebra']),
   S('imprimantes:definir', 'lecture seule', ['barcode', 'Zebra'], { droits: ['config-shipping'] }),
   S('etiquettes:lisibilite', 'aucune étiquette', [[{ nom: 'sans sku' }]]),

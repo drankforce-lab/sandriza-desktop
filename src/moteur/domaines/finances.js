@@ -5,7 +5,7 @@
    portes) et les modules de chaque section (tresorerie.js, prevision.js, demarque.js, fermeture.js, objectifs.js,
    encanrapports.js, analyseproduits.js, compta.js, expenses.js, tax.js, billing.js, promo.js…).
    RESTENT À LA PAGE : la prévision du réassort (vœu d'ouverture partagé), le document fiscal, les impressions
-   (fermeture de caisse, état de compte) et l'envoi d'un état de compte (PDF composé par l'application). Le bandeau de
+   (fermeture de caisse, état de compte) — l'envoi d'un état de compte passe maintenant au moteur (2026-12-01). Le bandeau de
    la boutique, après une offre de liquidation, se redessine par la page. */
 module.exports = require('../porte-pont').domaine('finances', (env) => require('../finances-coeur')(env), {
   'calendrier:mois': 'calendrierMois',
@@ -35,6 +35,8 @@ module.exports = require('../porte-pont').domaine('finances', (env) => require('
   'liquidation:lot': 'liquidationLot',
   'liquidation:parCategorie': 'liquidationParCat',
   'etat:lire': 'etatLire',
+  // l'état de compte par courriel : le PDF joint est rendu par l'application (effet docPdf), l'envoi par le serveur (apiSend)
+  'etat:courriel': 'etatCourriel',
   'impot:donnees': 'impotDonnees',
   'impot:profil': 'impotProfil',
   'impot:profil:ecrire': 'impotProfilEcrire',
@@ -51,4 +53,6 @@ module.exports = require('../porte-pont').domaine('finances', (env) => require('
 }, (env) => ({
   // promo.js initBar : le bandeau de la PAGE se redessine (effet)
   initBar: () => { const c = env.C(); if (c.effets && c.effets.bandeauRafraichir) c.effets.bandeauRafraichir(); },
-}));
+  // newsletter.js _envApercu (l'aperçu du courriel de l'état de compte) : le texte d'un HTML, sans page
+  document: require('../document-gabarit').document,
+}), { bureau: true });   // window.sandrizaDesktop.docPdf : l'état de compte joint en PDF (etat:courriel)

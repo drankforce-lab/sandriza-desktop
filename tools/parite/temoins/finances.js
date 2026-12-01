@@ -8,4 +8,7 @@ module.exports = [
   { ops: 'liquidation:parCategorie', nom: 'aucune catégorie acceptée', fichier: K, de: "if (!cles.length) return { ok: false, motif: 'aucune_categorie' };", a: '' },
   { ops: 'comptable:donnees', nom: 'super-administrateur jugé sans sa fiche', fichier: E, de: "return !p || p.role === 'superadmin'; },", a: "return !!p && p.role === 'superadmin'; }," },
   { ops: 'liquidation:donnees', nom: 'droit passé à l’enveloppe non relu', fichier: K, de: '"liquidation:add","liquidation:edit"', a: '"liquidation:edit"' },
+  { ops: 'etat:courriel', nom: 'état de compte envoyé à une autre adresse sans droit d’écriture', fichier: K,
+    de: "if (_n(adresse) !== _n(propre) && !_droit('billing:edit') && !_droit('customers:edit')) return _non('droit');",
+    a: "if (false) return _non('droit');" },
 ];

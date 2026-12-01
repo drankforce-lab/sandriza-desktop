@@ -35,7 +35,13 @@ function domaine(cle, fabrique, ops, plus, options) {
         return { ok: r.ok, status: r.status, text: async () => r.texte, json: async () => JSON.parse(r.texte) };
       },
       window: { location },
+      location,   // (2026-12-01) le site le lit aussi tout court (newsletter.js : location.origin)
     };
+    /* (2026-12-01) options.bureau : window.sandrizaDesktop.docPdf (un document HTML rendu en PDF par l'application — la
+       page d'impression native, JavaScript coupé). Absent sans l'effet (au banc, avec une page) : le site retombe alors
+       sur son repli, comme dans un navigateur. */
+    if (options && options.bureau) Object.defineProperty(base.window, 'sandrizaDesktop', { enumerable: true, get: () => {
+      const c = C(); return (c.effets && c.effets.docPdf) ? { docPdf: (h, o) => c.effets.docPdf(h, o) } : undefined; } });
     return Object.assign(base, typeof plus === 'function' ? plus(env) : (plus || {}));
   });
   const porte = (nom) => async (ctx, ...a) => {

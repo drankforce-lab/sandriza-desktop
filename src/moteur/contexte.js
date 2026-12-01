@@ -608,6 +608,13 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         banqueDocument: () => false,
         /* UN RAPPORT EN PDF dans le dossier des exports (le rapport de conciliation : le site l'ouvrait dans une fenêtre pour
            « Imprimer → PDF ») : le HTML du site, rendu en vrai PDF par la page d'impression (JavaScript coupé). */
+        /* preload docPdf (le PDF d'un document, rendu par l'application) : la page d'impression native, JavaScript coupé ;
+           rend { ok, base64 } comme doc:pdf — billing.js emailStatement en fait une pièce jointe. */
+        docPdf: async (htmlDoc, opts) => {
+          if (!(natif.impression && natif.impression.pdf)) return { ok: false, error: 'indisponible' };
+          let b = null; try { b = await natif.impression.pdf(htmlDoc, (opts && opts.margins) ? { margins: opts.margins } : undefined); } catch (e) { b = null; }
+          return (b && b.length) ? { ok: true, base64: Buffer.from(b).toString('base64') } : { ok: false, error: 'echec' };
+        },
         pdfExport: async (nom, htmlDoc) => {
           if (!(natif.impression && natif.impression.pdf && natif.effets && natif.effets.enregistrerExport)) return { ok: false, error: 'indisponible' };
           let b = null; try { b = await natif.impression.pdf(htmlDoc); } catch (e) { b = null; }

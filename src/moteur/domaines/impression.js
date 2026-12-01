@@ -42,4 +42,15 @@ ops['imprimantes:tester'] = async (ctx, genre) => {
   for (const a of r.__avis || []) { try { if (ctx.avis) ctx.avis(a[0], a[1], a[2]); } catch (e) {} }
   return { ok: r.ok === true };
 };
+/* imprimantes:choisir (pont.js → PrintAgent.pickPrinter : une boîte DESSINÉE DANS LA PAGE). Sans page, le choix se fait là
+   où les fenêtres natives le font déjà : la fenêtre Imprimantes (liste + définir, sur place) — ouverte par la coquille.
+   NATIF SEULEMENT (index.js NATIF_SEUL) : avec une page, la page garde sa boîte. Aucune fenêtre native n'appelle plus ce
+   geste (elles proposent la liste) ; il reste pour qui l'appellerait. Le choix n'est pas rendu : il est fait dans la fenêtre. */
+ops['imprimantes:choisir'] = async (ctx) => {
+  if (!(await ctx.session())) return non('session');
+  if (!(await ctx.droit('config-shipping:edit'))) return non('droit');
+  const f = ctx.effets && ctx.effets.appelCoquille; if (!f) return non('indisponible');
+  try { await f('menu:action', 'imprimantes'); } catch (e) { return non('echec'); }
+  return { ok: true, choisie: '' };
+};
 module.exports = ops;
