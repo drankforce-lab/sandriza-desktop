@@ -219,6 +219,8 @@ async function cotéNatif(s) {
       modele3dPresent: async () => !!s.modele3d,
       modele3d: async (et, jeton, a, b) => { effets.push(['3d', et]); return (s.modele3d || {})[et] || null; },
       dockOuvrir: async (vue, mode) => { effets.push(['dock', vue, mode === undefined ? null : mode]); return s.dockRefus ? 'echec' : 'ok'; },
+      // (2026-12-01) s.version : la version de l'application (preload version) — absente, comme avant
+      versionApp: s.version ? () => s.version : undefined,
       courrielsRetourStock: async (n, id) => { effets.push(['retourStock', id, n]); return { sent: n.length, failed: 0 }; },
       grosPlanRanger: async (d) => { effets.push(['grosPlanRanger', d.produit, d.produitNom, d.image]); return { ok: true, url: 'https://photos.sandriza.com/phototheque/2026/gros-plan.jpg', code: 'PH-000777' }; },
     },
@@ -446,6 +448,7 @@ async function main() {
           posOuvrir: () => { window.__effets.push(['posOuvrir']); },
           ouvrirExplorateur: async () => { window.__effets.push(['explorateur']); return ${!!s.dockRefus} ? false : true; },
           dockOuvrir: async (v, m) => { window.__effets.push(['dock', v, m === undefined ? null : m]); return ${!!s.dockRefus} ? false : true; },
+          version: ${JSON.stringify(s.version || undefined) || 'undefined'},
           modele3dTnb: ${s.modele3d ? 'async (et, j, a, b) => { window.__effets.push([\'3d\', et]); return (' + JSON.stringify(s.modele3d) + ')[et] || null; }' : 'undefined'} });
         /* (2026-12-01) s.fenetre : la page peut ouvrir une fenêtre (window.open), comme dans l'application — le Chrome sans
            tête du banc la bloque (null). Une fenêtre factice qui accepte le document ; sinon, le window.open d'origine. */

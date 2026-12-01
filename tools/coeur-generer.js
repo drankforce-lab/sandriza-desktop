@@ -67,8 +67,10 @@ function generer(nom, site) {
     + 'const { ' + desc.env.filter((x) => !(desc.staff && x === 'Staff') && !(desc.fenetre && x === 'window')).join(', ') + ' } = env;\n'
     // Des globaux « window.X » du site (ex. window.SZG_SYSTEMES de shop.js : les systèmes de tailles), copiés tels quels
     // et joints au window de l'env.
+    /* (2026-12-01) les noms de « fenetre » sont AJOUTÉS au window de l'environnement, pas à une copie : Object.assign({}, …)
+       perdait les champs RELIÉS à l'état (site-env : avis, jetons, vœux — des accesseurs non énumérables). */
     + (desc.fenetre ? 'const window = (() => {\n' + desc.fenetre.map((f) => require('./extraire-def')(lire(f.fichier), f.nom, f.fichier, '')).join('\n')
-      + '\nreturn Object.assign({}, env.window, { ' + desc.fenetre.map((f) => f.nom).join(', ') + ' });\n})();\n' : '')
+      + '\nreturn Object.assign(env.window || {}, { ' + desc.fenetre.map((f) => f.nom).join(', ') + ' });\n})();\n' : '')
     // data.js _lsSetOrig : global du site (staff.js, cfgVersion…) — visible de TOUS les modules générés, pas du seul TursoDB
     + 'const _lsSetOrig = env.turso._lsSetOrig;\n';
   if (desc.staff) {

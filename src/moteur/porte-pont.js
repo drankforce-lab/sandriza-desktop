@@ -46,8 +46,10 @@ function domaine(cle, fabrique, ops, plus, options) {
       return { document: { write: (h) => { c.etat.__docCapture += String(h || ''); }, close: () => {} }, focus: () => {}, print: () => {} }; };
     if (options && options.bureau) Object.defineProperty(base.window, 'sandrizaDesktop', { enumerable: true, get: () => {
       const c = C(), f = c.effets || {};
-      if (!f.docPdf && !f.enregistrerExport) return undefined;
+      if (!f.docPdf && !f.enregistrerExport && !f.versionApp) return undefined;
       const d = {};
+      // preload version : la version de l'application (pont.js _coquilleAuMoins, admin.js _dockPossible)
+      if (f.versionApp) Object.defineProperty(d, 'version', { enumerable: true, get: () => { try { return String(f.versionApp() || ''); } catch (e) { return ''; } } });
       if (f.docPdf) d.docPdf = (h, o) => f.docPdf(h, o);
       // preload saveExport (dossier des exports) : l'effet enregistrerExport — ex. backup.js _deposerDossier
       if (f.enregistrerExport) { d.isDesktop = true; d.saveExport = (nom, donnee) => f.enregistrerExport(nom, donnee); }

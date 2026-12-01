@@ -10,7 +10,7 @@ const SZG_SYSTEMES = [
   { k: 'fr', fr: 'France', en: 'France', court: 'FR', re: /^(fr|france)\b/i },
   { k: 'it', fr: 'Italie', en: 'Italy', court: 'IT', re: /^(it|ita|italie|italy)\b/i },
 ];
-return Object.assign({}, env.window, { SZG_SYSTEMES });
+return Object.assign(env.window || {}, { SZG_SYSTEMES });
 })();
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
@@ -1219,6 +1219,7 @@ const _sauvegardeDonnees = async () => {
 return { _sauvegardeDonnees };
 })();
 const Admin = (() => {
+const renderSection = env.renderSection;
 const ORDER_STATUS = { pending:'En attente', confirmed:'Confirmée', preparing:'En préparation', verification:'Vérification', shipped:'En livraison', delivered:'Livrée', cancelled:'Annulée' };
 const STATUTS_A_TRAITER = ['confirmed', 'preparing', 'verification'];
 const _hp = (perm) => {
@@ -1243,6 +1244,210 @@ const _pref = (key, def, legacyKey) => {
       return v === undefined ? def : v;
     }
     return def;
+  };
+const _DOCKABLES = { dashboard: 'tableau', inventory: 'inventaire', orders: 'commandes', products: 'produits',
+    customers: 'clients', collections: 'collections', suppliers: 'fournisseurs', 'returns-mgmt': 'retours',
+    'barcode-print': 'codesbarres', reviews: 'avis',
+    'support-mgmt': 'messagerie',
+    archives: 'archives',
+    payments: 'paiements',
+    giftcards: 'cartescadeaux',
+    coupons: 'coupons',
+    promotions: 'promotions',
+    chat: 'chat',
+    sociaux: 'sociaux',
+    // Les six derniers ecrans web portes en natif (#30, 3.8.0 puis 3.12.0).
+    blacklist: 'listenoire',
+    'my-profile': 'profil',
+    liquidation: 'liquidation',
+    'catalog-io': 'catalogio',
+    'inv-meta': 'invmeta',
+    newsletter: 'newsletter',
+    analytics: 'publicite',
+    // Configuration des reseaux sociaux en fenetre native (#10, 3.7.0).
+    'config-sociaux': 'sociaux-config',
+    // Configuration du chat en fenetre native (#31, 3.9.0). La fenetre `chat`
+    // ne porte que les OPERATIONS : ses reglages n'avaient plus d'ecran.
+    'config-chat': 'chat-config',
+    loyalty: 'fidelisation',
+    recommendations: 'recommandations',
+    'search-misses': 'recherches',
+    // Transferts de stock (4.9.0) — ancrable depuis 4.11.0, sur sa demande.
+    // Sa section hôte n'existe que pour l'ancrage (voir `case 'transferts'`).
+    // Rapports et budget (#116) — née native, section hôte seule.
+    'compta-rapports': 'compta',
+    // Livre en partie double (#128, phase 2) — meme cas : nee native, section hote seule.
+    // ⚠ LA VALEUR EST LA CLE DE LA FENETRE, PAS CELLE DU DROIT. Recopiee de la
+    // ligne du dessus, elle disait 'compta' : l entree de menu 'livre' ne menait
+    // alors NULLE PART, et c est le verificateur qui l a dit — pas l ecran, qui
+    // se serait contente de ne rien ouvrir au clic.
+    'compta-livre': 'livre',
+    transferts: 'transferts',
+    // Bons de commande fournisseurs (2026-10-27) — née native, section hôte seule (voir `case 'bons-commande'`).
+    'bons-commande': 'bons-commande',
+    // La cabine d'essayage (2026-10-30) — même cas : née native, section hôte seule.
+    'cabine-essayage': 'config-cabine',
+    // Images des produits (4.13.0) — même cas : née native, section hôte seule.
+    'images-produits': 'images',
+    abonnes: 'abonnes',
+    journal: 'journal',
+    campagnes: 'campagnes',
+    statistiques: 'statistiques',
+    /* ⚠⚠ `mkt-stats` MÈNE À LA MÊME FENÊTRE, ET C'EST UNE CORRECTION, PAS UN
+       CONFORT (2026-08-19). Il y avait DEUX entrées « Statistiques » : celle du
+       MENU (`app: 'statistiques'`, 2.2.0) ouvrait la fenêtre native, celle de la
+       BARRE LATÉRALE (`ni('mkt-stats'…)`) dessinait l'écran WEB — et rien ne le
+       signalait. C'est mot pour mot le défaut des deux entrées « Imprimantes »,
+       qui a coûté des heures : même nom, deux écrans, et l'on croit la fenêtre
+       cassée alors qu'on ne l'ouvre jamais.
+       La fenêtre `statistiques` porte les DEUX onglets de cet écran (Google
+       Analytics et Téléphonie) ; le troisième, « Recherche invalide », a sa
+       propre fenêtre — `search-misses` → `recherches`, juste au-dessus. */
+    'mkt-stats': 'statistiques',
+    photos: 'photos',
+    promo: 'promo',
+    depenses: 'depenses',
+    // Registre des déplacements et des véhicules (2026-10-02) — même droit que les dépenses.
+    vehicules: 'vehicules',
+    // Rappels (2026-10-02).
+    rappels: 'rappels',
+    // Objectifs et défis de vente (2026-11-20).
+    objectifs: 'objectifs',
+    // Employés : horaires, pointage, commissions, paie (2026-11-22).
+    employes: 'employes',
+    // Relance des clients endormis (2026-11-20).
+    relance: 'relance',
+    // Fermeture de caisse (2026-11-21).
+    fermeture: 'fermeture',
+    // Trésorerie des 90 jours (2026-11-22).
+    tresorerie: 'tresorerie',
+    // Prévision des ventes de la saison (2026-11-22).
+    prevision: 'prevision',
+    // Démarque intelligente (2026-11-22, grand chantier).
+    demarque: 'demarque',
+    // L'assistante d'exploitation (2026-11-22, grand chantier).
+    assistante: 'assistante',
+    // La santé des données (2026-11-22) : le contrôle de nuit stock / ventes / pièces comptables.
+    fiabilite: 'fiabilite',
+    // Le calendrier (2026-11-18, relooking).
+    calendrier: 'calendrier',
+    // La boîte de style (2026-11-23, lot 3) : composer, valider, prélever.
+    boite: 'boite',
+    // La page Réglages de la maquette (2026-11-18) : le menu Configuration mis en page (fenêtre native).
+    reglages: 'reglages',
+    // Atelier de création (2026-10-16) — droit des produits.
+    atelier: 'atelier',
+    // Analyses de fibres → étiquettes thermocollantes (2026-10-25) — droit des produits.
+    fibres: 'fibres',
+    refunds: 'remboursements',
+    impot: 'impot',
+    liens: 'liens',
+    'lien-comptable': 'comptable',
+    'fal-suivi': 'fal-suivi',
+    bankrec: 'bankrec',
+    // Factures n'a pas d'entrée de barre latérale : sa section hôte n'existe
+    // que pour l'ancrage (le menu Comptabilité → Factures y mène) ; en repli
+    // web, la route dessine l'écran Facturation complet.
+    factures: 'factures',
+    // ⚠ `billing` (menu « Facturation ») pointe vers LE MÊME écran natif que
+    // `factures` (depuis 1.61.0 la fenêtre `factures` porte tout le tableau de
+    // bord : les six tuiles, l'encaissement, l'état de compte). Sans cette ligne
+    // `billing` n'était PAS ancrable — le menu « Facturation » tombait sur le web
+    // (signalé le 2026-08-14, « zéro natif »). Il ancre maintenant la fenêtre
+    // `factures`, comme « Factures ».
+    billing: 'factures',
+    /* Onglets de Configuration portés en fenêtre native (palier 5). Comme
+       « factures », ce sont des sections HÔTES sans entrée de barre latérale :
+       elles n'existent que pour porter l'ancrage. ⚠ SANS CETTE LIGNE la fenêtre
+       s'ouvre bien mais NE S'ANCRE PAS — elle naît toujours détachée, et le
+       bouton « ⚓ Ancrer » n'a nulle part où se poser (relevé le 2026-08-10 sur
+       « Thème et apparence »). Repli web : le même onglet de Configuration. */
+    'config-heures': 'config-heures',
+    'config-footer': 'config-footer',
+    'config-apparence': 'config-apparence',
+    'config-marque': 'config-marque',
+    'config-icones': 'config-icones',
+    'config-taxes': 'config-taxes',
+    /* (2026-11-21, sa capture : « Compte de paiement ne marche pas ») Ces deux écrans sont nés natifs et la coquille les
+       ouvre comme ANCRABLES (dock:naviguer) : sans section hôte ici, `_sectionDeCle` ne trouvait rien et le clic de
+       menu n'ouvrait RIEN, sans message. */
+    'compte-paiement': 'compte-paiement',
+    'config-conformite': 'config-conformite',
+    'config-paiements': 'config-paiements',
+    'config-cles': 'config-cles',
+    'config-livraison': 'config-livraison',
+    'config-retours': 'config-retours',
+    'config-navigation': 'config-navigation',
+    'config-carriers': 'config-carriers',
+    'config-automations': 'config-automations',
+    'config-telephonie': 'config-telephonie',
+    'config-models': 'config-models',
+    'config-gabarits': 'config-gabarits',
+    'config-logotheque': 'config-logotheque',
+    'config-analytics': 'config-analytics',
+    // Réglages des modules, déplacés dans Configuration (2026-11-22).
+    'config-infolettre': 'config-infolettre',
+    'config-fidelite': 'config-fidelite',
+    'config-relance': 'config-relance',
+    'config-secondevie': 'config-secondevie',
+    'config-tresorerie': 'config-tresorerie',
+    'config-boite': 'config-boite',
+    'images-boutique': 'images-boutique',
+    'occasions': 'occasions',
+    'grandes-occasions': 'grandes-occasions',
+    'config-turso': 'config-turso',
+    'config-homepage': 'config-homepage',
+    'config-launch': 'config-launch',
+    pages: 'pages',
+    // Sécurité → « Accès Utilisateurs » en fenêtre native (#6 Lot A). Section
+    // `staff` ; le cle de fenêtre est `securite`. La fenêtre native porte tout
+    // (création/édition/MFA/invitation/suppression, vérifié 2026-08-14).
+    // #10 lot 3 : repli web = _replNatif (renderStaffAdmin reste, code mort).
+    staff: 'securite',
+    // Sécurité → « Réglages de sécurité » en fenêtre native (#29, sortis
+    // d'Accès utilisateurs le 2026-08-14). #10 lot 3 : repli web = _replNatif.
+    'security-policy': 'reglages-securite',
+    // Sécurité → « Journaux » en fenêtre native (#7 Lot 7a). #10 lot 3 :
+    // repli web = _replNatif (renderJournaux reste dans staff.js, code mort).
+    journaux: 'journaux',
+    // Sécurité → « Incidents de sécurité » en fenêtre native (#26). Registre
+    // Loi 25. #10 lot 3 : repli web = _replNatif (renderSecurityIncidents retiré).
+    'security-incidents': 'incidents',
+    // Sécurité → « Sauvegarde » en fenêtre native (#27). #10 lot 3 : repli web
+    // = _replNatif (Backups.renderAdmin reste dans backup.js, code mort).
+    sauvegarde: 'sauvegarde',
+    // Sécurité → « Gardien » ANCRABLE depuis 7.9.0 (2026-10-09, sa demande :
+    // « que la fenêtre soit ancrée »). Née native : section hôte seule.
+    gardien: 'gardien',
+    // Sécurité → « NIP » (2026-10-19, sa demande) : TOUS les NIP au même endroit, super-administrateur seul.
+    // Née native, section hôte seule (comme le Gardien) ; le cœur et le serveur refusent tout autre rôle.
+    nips: 'nips',
+    entreprise: 'entreprise',   // (2026-11-18) Configuration › Mon entreprise — née native (impot.js, mode « entreprise »)
+    // #37 : apps de terrain ANCRABLES par défaut (avant : fenêtres autonomes,
+    // « toujours pas ancré »). shipping → fenêtre `expeditions`, pos → `caisse`,
+    // et `ramassages` a sa propre section hôte (repli _replNatif) car il n'existe
+    // qu'en modale côté web.
+    shipping: 'expeditions',
+    pos: 'caisse',
+    ramassages: 'ramassages',
+    studio: 'studio' };
+const _DOCK_MIN = { gardien: '7.9.0', nips: '7.62.0', entreprise: '8.54.0', dashboard: '1.51.0', inventory: '1.51.0', orders: '1.52.0', products: '1.53.0',
+    customers: '1.54.0', collections: '1.54.0', suppliers: '1.54.0', 'returns-mgmt': '1.54.0',
+    'barcode-print': '1.55.0', reviews: '1.58.0', factures: '1.55.0', billing: '1.61.0', 'support-mgmt': '1.59.0',
+    archives: '1.60.0', payments: '1.62.0', giftcards: '1.63.0', coupons: '1.64.0', promotions: '1.68.0', chat: '1.69.0', sociaux: '1.70.0', loyalty: '1.71.0', recommendations: '1.72.0', 'search-misses': '1.73.0', abonnes: '1.74.0', journal: '1.75.0', campagnes: '2.1.0', statistiques: '2.2.0', 'mkt-stats': '2.2.0', photos: '2.3.0', promo: '2.4.0', depenses: '2.5.0', refunds: '2.7.0', impot: '2.8.0', liens: '2.10.0', bankrec: '2.11.0', 'fal-suivi': '2.13.1', 'lien-comptable': '2.25.0', 'config-cles': '2.34.0', studio: '2.35.0', 'config-livraison': '2.37.0', 'config-carriers': '2.39.0', 'config-automations': '2.40.0', 'config-retours': '2.44.0', 'config-navigation': '2.45.0', 'config-telephonie': '2.51.0', 'config-models': '2.52.0', 'config-gabarits': '2.52.0', 'config-logotheque': '2.52.0', 'config-analytics': '2.55.0', 'config-turso': '2.56.0', 'config-homepage': '2.58.0', 'config-launch': '2.60.0', pages: '2.61.0', staff: '2.65.0', journaux: '2.68.0', 'security-incidents': '2.75.0', sauvegarde: '2.76.0', 'security-policy': '3.2.0', 'config-sociaux': '3.7.0', blacklist: '3.8.0', 'my-profile': '3.8.0', 'config-chat': '3.9.0', liquidation: '3.12.0', 'catalog-io': '3.13.0', 'inv-meta': '3.14.0', newsletter: '3.15.0', analytics: '3.16.0', shipping: '3.23.0', pos: '3.23.0', ramassages: '3.23.0', transferts: '4.11.0', 'images-produits': '4.13.0', 'bons-commande': '8.10.0', 'cabine-essayage': '8.17.0' };
+const _dockPossible = (section) => {
+    if (!_DOCKABLES[section]) return false;
+    const d = window.sandrizaDesktop || {};
+    const v = String(d.version || '0').split('.').map((n) => parseInt(n, 10) || 0);
+    const m = String(_DOCK_MIN[section] || '0').split('.').map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(v.length, m.length); i++) {
+      if ((v[i] || 0) !== (m[i] || 0)) return (v[i] || 0) > (m[i] || 0);
+    }
+    return true;
+  };
+const _dockEtat = (cle) => {
+    const m = _pref('dock_etats', {}) || {};
+    return m[cle] === 'detache' ? 'detache' : 'ancre';
   };
 const DASH_TILES = [['products','👗','Produits actifs'],['orders','📦','Commandes'],['customers','👥','Clients actifs'],['revenue','💰','Revenus (payés)'],['messagerie','💬','Messagerie'],['returns_new','↩','Nouveaux retours'],['returns_expiring','⏳','Retours sur le point d\'expirer']];
 const _getDashTilesCfg = () => { try { return { ...Object.fromEntries(DASH_TILES.map(([k])=>[k,true])), ...(_pref('dash_tiles_cfg', null, 'elg_dash_tiles_cfg') || {}) }; } catch { return Object.fromEntries(DASH_TILES.map(([k])=>[k,true])); } };
@@ -1989,7 +2194,7 @@ const _retourLigne = (r) => ({
     etiquette: r.cpLabelPdf ? 'reelle' : (r.labelPdfDataUrl ? 'generee' : ''),
     fraisBoutique: r.shippingPaidBy === 'store',
   });
-return { _builtinFooterEcrireCoeur, _contactInboxViderCoeur, _contactMsgSupprimerCoeur, _customPageDonnees, _customPageEcrireCoeur, _customPageFooterCoeur, _customPageSupprimerCoeur, _getDashTilesCfg, _pageContactEcrireCoeur, _pageFaqEcrireCoeur, _pageSizesEcrireCoeur, _pageVedetteAjouterCoeur, _pageVedetteRetirerCoeur, _pagesDonnees, _politiqueApercuCoeur, _politiqueEcrireCoeur, _tableauDonnees, _tableauVerrousCoeur };
+return { _DOCKABLES, _DOCK_MIN, _dockPossible, _dockEtat, renderSection, _builtinFooterEcrireCoeur, _contactInboxViderCoeur, _contactMsgSupprimerCoeur, _customPageDonnees, _customPageEcrireCoeur, _customPageFooterCoeur, _customPageSupprimerCoeur, _getDashTilesCfg, _pageContactEcrireCoeur, _pageFaqEcrireCoeur, _pageSizesEcrireCoeur, _pageVedetteAjouterCoeur, _pageVedetteRetirerCoeur, _pagesDonnees, _politiqueApercuCoeur, _politiqueEcrireCoeur, _tableauDonnees, _tableauVerrousCoeur };
 })();
 const Pont = (() => {
 const _session = env._session;
@@ -2312,6 +2517,76 @@ const tableauTuiles = (cfg) => {
     } catch (e) { return _non('echec'); }
     return { ok: true };
   };
+const _coquilleAuMoins = (min) => {
+    const d = (typeof window !== 'undefined' && window.sandrizaDesktop) ? window.sandrizaDesktop : null;
+    const v = String((d && d.version) || '0').split('.').map((n) => parseInt(n, 10) || 0);
+    const m = String(min).split('.').map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(v.length, m.length); i++) {
+      if ((v[i] || 0) !== (m[i] || 0)) return (v[i] || 0) > (m[i] || 0);
+    }
+    return true;
+  };
+const tableauOuvrir = (cible) => {
+    if (!_session()) return _non('session');
+    const c = String(cible || '');
+    /* « Tout voir » et les tuiles mènent au NATIF (règle du 2026-08-08), dans
+       l'état retenu de l'écran — ancré ou détaché. Commandes : la section de la
+       barre latérale est ancrable depuis 1.52.0, c'est le flux d'ancrage qui
+       honore l'état (dock:ouvrir rouvre détaché ce qui a été laissé détaché).
+       Coquille plus ancienne : la fenêtre Commandes, comme avant. */
+    if (c === 'orders') {
+      if (_coquilleAuMoins('1.52.0')) {
+        try { Admin.renderSection('orders'); return { ok: true }; } catch (e) { return _non('echec'); }
+      }
+      return _ouvrirFenetre('commandes', '');
+    }
+    // Factures : ANCRÉE dans sa section hôte depuis 1.55.0 (état retenu) ;
+    // la fenêtre native (1.52.0) puis l'écran web Facturation en replis.
+    if (c === 'billing' && _coquilleAuMoins('1.55.0')) {
+      try { Admin.renderSection('factures'); return { ok: true }; } catch (e) { return _non('echec'); }
+    }
+    if (c === 'billing' && _coquilleAuMoins('1.52.0')) {
+      const r = _ouvrirFenetre('factures', '');
+      if (r.ok) return r;
+    }
+    const sections = { products: 'products', customers: 'customers', billing: 'billing',
+      'support-mgmt': 'support-mgmt', 'returns-pending': 'returns-mgmt', 'returns-expiring': 'returns-mgmt', returns: 'returns-mgmt',
+      /* Cibles des tuiles « ce qu'il reste à faire » (#25). Elles restent une
+         LISTE BLANCHE : une clé inconnue rend une erreur nette plutôt que
+         d'ouvrir un écran approchant. */
+      inventory: 'inventory', reviews: 'reviews', chat: 'chat',
+      // (2026-11-20) La bande de l'objectif épinglé, au tableau de bord.
+      objectifs: 'objectifs',
+      employes: 'employes',
+      'security-incidents': 'security-incidents', sauvegarde: 'sauvegarde',
+      // (2026-10-18, sa demande) le détail des traitements d'image s'ouvre depuis les pastilles Fal.ai / Photoroom
+      'fal-suivi': 'fal-suivi',
+      // (2026-10-18) la pastille The New Black : le même écran, ouvert sur son onglet (vœu lu par fal:suivi)
+      'tnb-suivi': 'fal-suivi',
+      // (2026-10-27) « Fixer un objectif » : le budget des Rapports, où vit le revenu prévu de chaque mois
+      'compta-rapports': 'compta-rapports',
+      // (2026-11-22) la ligne « Claude » des Soldes : la comptabilité, ouverte sur l'onglet des coûts d'IA
+      'ia-couts': 'compta-rapports',
+      // (2026-11-22) « À faire aujourd'hui » : la santé des données, les bons de commande, la téléphonie, la caisse
+      fiabilite: 'fiabilite', 'bons-commande': 'bons-commande', 'config-telephonie': 'config-telephonie', pos: 'pos' };
+    /* LES LIENS DU TABLEAU DE BORD (2026-10-12, sa demande : « rends les liens cliquables et apporte-nous où
+       les éléments sont cités ») : « inventory-reappro » ouvre l'Inventaire sur le Réapprovisionnement,
+       « inventory-rupture » / « inventory-low » sur la liste filtrée. Le vœu est RETENU ici et la fenêtre le
+       lit une seule fois (stock:voeu), à l'ouverture comme au retour. Liste blanche, comme le reste. */
+    const VOEUX_INV = { 'inventory-reappro': 'reappro', 'inventory-rupture': 'rupture', 'inventory-low': 'low' };
+    if (VOEUX_INV[c]) {
+      window._invVoeu = VOEUX_INV[c];
+      try { Admin.renderSection('inventory'); return { ok: true }; } catch (e) { return _non('echec'); }
+    }
+    if (!sections[c]) return _non('echec');
+    try {
+      if (c === 'returns-pending') window._adminInitTab = 'pending';
+      if (c === 'returns-expiring') window._adminInitTab = 'expiring_soon';
+      if (c === 'tnb-suivi') window._falVoeu = 'tnb';
+      Admin.renderSection(sections[c]);
+      return { ok: true };
+    } catch (e) { return _non('echec'); }
+  };
 const _pagesLire = () => _droit('pages') || _droit('pages:edit');
 const pagesDonnees = () => {
     if (!_session()) return _non('session');
@@ -2375,7 +2650,7 @@ const pagesCustomEcrire = async (id, d) => {
     if (r && r.detail) ko.detail = r.detail;
     return ko;
   };
-return { pagesDonnees, pagesFaqEcrire, pagesContactEcrire, pagesSizesEcrire, pagesVedetteAjouter, pagesVedetteRetirer, pagesFooter, pagesCustomFooter, pagesCustomSupprimer, pagesInboxSupprimer, pagesInboxVider, pagesPolitiqueEcrire, pagesPolitiqueApercu, pagesCustomDonnees, pagesCustomEcrire, liensPaquets, liensListe, liensCreer, liensRevoquer, liensSupprimer, liensMotDePasse, liensJournal, liensComptes, liensCourriel, tableauLire, tableauEtiquettesVu, tableauSoldes, tableauVerrous, tableauTuiles, tableauSauvegarde };
+return { tableauOuvrir, pagesDonnees, pagesFaqEcrire, pagesContactEcrire, pagesSizesEcrire, pagesVedetteAjouter, pagesVedetteRetirer, pagesFooter, pagesCustomFooter, pagesCustomSupprimer, pagesInboxSupprimer, pagesInboxVider, pagesPolitiqueEcrire, pagesPolitiqueApercu, pagesCustomDonnees, pagesCustomEcrire, liensPaquets, liensListe, liensCreer, liensRevoquer, liensSupprimer, liensMotDePasse, liensJournal, liensComptes, liensCourriel, tableauLire, tableauEtiquettesVu, tableauSoldes, tableauVerrous, tableauTuiles, tableauSauvegarde };
 })();
-return { Newsletter, Vehicules, Expenses, Payments, Currency, LiveChat, Compta, Backups, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["backups","chat","compta:edit","customers","dashboard","newsletter","orders","orders:delete","orders:edit","pages","pages:add","pages:delete","pages:edit","products","returns-mgmt","shipping","shipping:edit","staff","staff:edit"] };
+return { Newsletter, Vehicules, Expenses, Payments, Currency, LiveChat, Compta, Backups, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["backups","bankrec","billing","chat","collections","compta","compta:edit","customers","dashboard","impot","inventory","liquidation","newsletter","orders","orders:delete","orders:edit","pages","pages:add","pages:delete","pages:edit","photos","products","promotions","returns-mgmt","reviews","shipping","shipping:edit","sociaux","staff","staff:edit"] };
 };

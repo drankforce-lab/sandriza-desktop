@@ -610,6 +610,9 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
            « Imprimer → PDF ») : le HTML du site, rendu en vrai PDF par la page d'impression (JavaScript coupé). */
         /* preload docPdf (le PDF d'un document, rendu par l'application) : la page d'impression native, JavaScript coupé ;
            rend { ok, base64 } comme doc:pdf — billing.js emailStatement en fait une pièce jointe. */
+        // les VŒUX d'ouverture (pont.js tableauOuvrir) : sans page, dans l'état du moteur (site-env les y pose) — lus une fois
+        voeuInventaire: async () => { const v = String(etat.__voeuInv || ''); etat.__voeuInv = ''; return v; },
+        voeuFal: async () => { const v = String(etat.__voeuFal || ''); etat.__voeuFal = ''; return v; },
         docPdf: async (htmlDoc, opts) => {
           if (!(natif.impression && natif.impression.pdf)) return { ok: false, error: 'indisponible' };
           let b = null; try { b = await natif.impression.pdf(htmlDoc, (opts && opts.margins) ? { margins: opts.margins } : undefined); } catch (e) { b = null; }

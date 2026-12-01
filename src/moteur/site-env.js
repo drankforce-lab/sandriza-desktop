@@ -92,9 +92,11 @@ function construire(st, plus) {
      deux alertes en moins de 15 s là où le site n'en montre qu'une. */
   if (env.window && typeof env.window === 'object') {
     // (2026-12-01) et les jetons des tâches planifiées (data.js les garde EN MÉMOIRE sur window, jamais au stockage)
-    for (const [champ, cle] of [['__szAvisPanne', 'dernierAvisPanne'], ['__szAvisDroit', 'dernierAvisDroit'], ['_elgCronJetons', '__cronJetons']]) {
+    // et les VŒUX d'ouverture d'un écran (pont.js tableauOuvrir : Inventaire sur le réassort, l'onglet des retours, Fal/TNB)
+    for (const [champ, cle, defaut] of [['__szAvisPanne', 'dernierAvisPanne', 0], ['__szAvisDroit', 'dernierAvisDroit', 0], ['_elgCronJetons', '__cronJetons', 0],
+      ['_invVoeu', '__voeuInv', ''], ['_falVoeu', '__voeuFal', ''], ['_adminInitTab', '__voeuOnglet', '']]) {
       Object.defineProperty(env.window, champ, { configurable: true, enumerable: false,
-        get: () => C().etat[cle] || 0, set: (v) => { C().etat[cle] = v; } });
+        get: () => C().etat[cle] || defaut, set: (v) => { C().etat[cle] = v; } });
     }
   }
   return env;

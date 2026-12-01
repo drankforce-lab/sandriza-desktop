@@ -59,4 +59,8 @@ module.exports = [
   S('pages:sizes:ecrire', 'lecture seule', [{ guides: [] }], { droits: ['pages'] }),
   S('pages:politique:apercu', 'les variables résolues', ['<p>Retours sous {{JOURS_RETOUR}} jours — {{BOUTIQUE}}, {{MARQUE}}, {{COURRIEL}}</p>']),
   S('pages:politique:apercu', 'sans droit', ['<p>x</p>'], { droits: ['orders'] }),
+  // ouvrir une tuile (NATIF SEULEMENT : la page du banc n'est pas une administration ouverte — son renderSection s'arrête
+  // avant la vue native) : les refus ici ; la logique native est éprouvée par tools/essai-tableau-ouvrir.js
+  S('tableau:ouvrir', 'une cible inconnue', ['zz'], { version: '9.9.0' }),
+  S('tableau:ouvrir', 'sans session', ['inventory'], { session: null, staff: null }),
 ];
