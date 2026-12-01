@@ -35,4 +35,12 @@ module.exports = [
   S('refus du relais', D(), [IA({ ok: false, error: 'plafond de dépense atteint' }, undefined, 429)]),
   S('réponse vide', D(), [IA({ ok: true, texte: '  «  » ' })]),
   S('nom et description vides', D({ avecNom: true }), [IA({ ok: true, structure: {} })]),
+  // collection:decrire (admin.js _redigerDescription : la même rédaction, « collection de mode », sans nom)
+  ...(() => { const C = (nom, donnees, serveur, extra) => Object.assign(S(nom, donnees, serveur, extra), { op: 'collection:decrire' });
+    return [
+      C('collection : sans droit', { nom: 'Hiver doux', imageDataUrl: PNG }, [], { droits: ['products'] }),
+      C('collection : photo absente', { nom: 'Hiver doux' }, []),
+      C('collection : la description', { nom: 'Hiver doux', imageDataUrl: PNG }, [OK]),
+      C('collection : clé absente', { nom: 'Hiver doux', imageDataUrl: PNG }, [IA({ ok: false, error: 'cle_absente' }, undefined, 412)]),
+    ]; })(),
 ];

@@ -40,6 +40,10 @@ function domaine(cle, fabrique, ops, plus, options) {
     /* (2026-12-01) options.bureau : window.sandrizaDesktop.docPdf (un document HTML rendu en PDF par l'application — la
        page d'impression native, JavaScript coupé). Absent sans l'effet (au banc, avec une page) : le site retombe alors
        sur son repli, comme dans un navigateur. */
+    /* options.capture : la fenêtre que le site ouvre pour IMPRIMER (window.open → document.write) — aucune fenêtre ne
+       s'ouvre ; son HTML est gardé dans l'état (__docCapture) pour que le domaine l'imprime à sa façon. */
+    if (options && options.capture) base.window.open = () => { const c = C(); c.etat.__docCapture = '';
+      return { document: { write: (h) => { c.etat.__docCapture += String(h || ''); }, close: () => {} }, focus: () => {}, print: () => {} }; };
     if (options && options.bureau) Object.defineProperty(base.window, 'sandrizaDesktop', { enumerable: true, get: () => {
       const c = C(); return (c.effets && c.effets.docPdf) ? { docPdf: (h, o) => c.effets.docPdf(h, o) } : undefined; } });
     return Object.assign(base, typeof plus === 'function' ? plus(env) : (plus || {}));

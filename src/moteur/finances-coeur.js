@@ -2865,6 +2865,7 @@ const _pad = (n) => (n < 10 ? '0' : '') + n;
 const _iso = (d) => d.getFullYear() + '-' + _pad(d.getMonth() + 1) + '-' + _pad(d.getDate());
 const _auj = () => _iso(new Date());
 const _r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const _esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const getFermetures = () => { try { const v = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(v) ? v.filter((x) => x && x.id) : []; } catch (e) { return []; } };
 const _ecrireLocal = (arr) => {
     try { if (typeof TursoDB !== 'undefined' && TursoDB.setLocalOnly) TursoDB.setLocalOnly(LS, arr); else localStorage.setItem(LS, JSON.stringify(arr)); }
@@ -2949,7 +2950,45 @@ const fermerCoeur = async (saisie) => {
     try { if (typeof Staff !== 'undefined' && Staff.addLog) Staff.addLog('caisse', 'Fermeture du ' + jour + ' — écart ' + c.ecart.toFixed(2) + ' $'); } catch (x) {}
     return { ok: true, entree: e };
   };
-return { COUPURES, MODES, _auj, _droit, fermerCoeur, fondPropose, getFermetures, journee };
+const _argent = (n) => { try { return Number(n || 0).toLocaleString('fr-CA', { style: 'currency', currency: 'CAD' }); } catch (e) { return Number(n || 0).toFixed(2) + ' $'; } };
+const rapportHtml = (f) => {
+    const j = f.journee || journee(f.jour);
+    const marque = (() => { try { return localStorage.getItem('elg_brand_name') || 'SANDRIZA'; } catch (e) { return 'SANDRIZA'; } })();
+    const lg = (a, b, fort) => '<tr' + (fort ? ' style="font-weight:700"' : '') + '><td>' + _esc(a) + '</td><td style="text-align:right">' + _esc(b) + '</td></tr>';
+    return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Rapport Z ' + _esc(f.jour) + '</title>'
+      + '<style>body{font:13px/1.45 Arial,sans-serif;color:#111;max-width:420px;margin:18px auto}h1{font-size:18px;margin:0}h2{font-size:13px;margin:16px 0 4px;text-transform:uppercase;letter-spacing:.06em}'
+      + 'table{width:100%;border-collapse:collapse}td{padding:3px 0;border-bottom:1px dotted #bbb}.m{color:#555;font-size:12px}</style></head><body>'
+      + '<h1>' + _esc(marque) + ' — Rapport Z</h1><div class="m">Journée du ' + _esc(f.jour) + ' · fermée par ' + _esc(f.par || '—') + ' le ' + _esc(String(f.fermeLe || '').replace('T', ' ').slice(0, 16)) + '</div>'
+      + '<h2>Ventes</h2><table>'
+      + MODES.map((m) => lg(m.nom + ' (' + j.parMode[m.cle].nb + ')', _argent(j.parMode[m.cle].total))).join('')
+      + lg('Total des ventes (' + j.nbVentes + ')', _argent(j.total), true)
+      + lg('dont TPS', _argent(j.tps)) + lg('dont TVQ', _argent(j.tvq)) + lg('Rabais accordés', _argent(j.rabais))
+      + lg('Articles vendus', String(j.articles)) + lg('Panier moyen', _argent(j.panier))
+      + (j.liens ? lg('Liens de paiement en attente (' + j.liens + ')', _argent(j.liensTotal)) : '')
+      + (j.nbRemb ? lg('Remboursements (' + j.nbRemb + ')', _argent(j.rembComptant + j.rembAutres)) : '')
+      + '</table><h2>Tiroir-caisse</h2><table>'
+      + lg('Fond au départ', _argent(f.fond)) + lg('+ Ventes comptant', _argent(j.parMode.comptant.total))
+      + (j.rembComptant ? lg('− Remboursements comptant', _argent(j.rembComptant)) : '')
+      + (f.sorties || []).map((x) => lg('− Sortie : ' + (x.motif || '—'), _argent(x.montant))).join('')
+      + lg('Attendu dans le tiroir', _argent(f.attendu), true) + lg('Compté', _argent(f.compte), true)
+      + lg('Écart', _argent(f.ecart), true) + lg('Fond laissé pour demain', _argent(f.fondSuivant))
+      + '</table>'
+      + (f.terminalRapport != null ? '<h2>Terminal Square</h2><table>' + lg('Selon les ventes', _argent(j.parMode.terminal.total)) + lg('Selon le terminal', _argent(f.terminalRapport)) + lg('Écart', _argent(f.ecartTerminal), true) + '</table>' : '')
+      + (f.note ? '<h2>Note</h2><p>' + _esc(f.note) + '</p>' : '')
+      + '</body></html>';
+  };
+const imprimerCoeur = (id) => {
+    const f = getFermetures().find((x) => x.id === id || x.jour === id);
+    if (!f) return { ok: false, motif: 'introuvable' };
+    try {
+      const w = window.open('', '_blank');
+      if (!w) return { ok: false, motif: 'impression' };
+      w.document.write(rapportHtml(f)); w.document.close();
+      setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400);
+      return { ok: true };
+    } catch (e) { return { ok: false, motif: 'impression', detail: String((e && e.message) || e) }; }
+  };
+return { COUPURES, MODES, _auj, _droit, fermerCoeur, fondPropose, getFermetures, journee, imprimerCoeur, rapportHtml };
 })();
 const Expenses = (() => {
 const LS = 'elg_expenses';
@@ -4458,6 +4497,7 @@ const fermetureFermer = async (s) => {
     try { const r = await Fermeture.fermerCoeur(s || {}); return (r && r.ok) ? { ok: true, id: r.entree.id, ecart: r.entree.ecart } : _non((r && r.motif) || 'echec'); }
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
+const fermetureImprimer = (id) => { const g = _ferGarde(); if (g) return g; return Fermeture.imprimerCoeur(String(id || '')); };
 const _fbGarde = () => {
     if (!_session()) return _non('session');
     if (!_droit('orders:edit') && !_droit('inventory:edit') && !_droit('billing:edit') && !_droit('compta:edit')) return _non('droit');
@@ -4502,7 +4542,7 @@ const tresorerieReglages = async (s) => {
     try { const r = await Tresorerie.reglagesCoeur(s || {}); return (r && r.ok) ? { ok: true } : _non((r && r.motif) || 'echec'); }
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
-return { etatCourriel, calendrierMois, objectifsDonnees, objectifsEtat, objectifsEcrire, objectifsSupprimer, fermetureDonnees, fermetureFermer, tresorerieDonnees, previsionDonnees, demarqueDonnees, demarqueAppliquer, fiabiliteRapport, fiabiliteLancer, tresorerieReglages, encanVendre, encanGagne, encanAnnuler, encanEtat, encanSeance, encanRapportsDonnees, liquidationDonnees, liquidationChoix, liquidationCats, liquidationRetirer, liquidationLot, liquidationParCat, etatLire, impotDonnees, impotProfil, impotProfilEcrire, impotMemo, comptableDonnees, comptableCreer, comptableRevoquer, comptableContact, comptableRetirer, analyseReappro, analyseRentabilite, margesAnalyser, margesAppliquer };
+return { etatCourriel, fermetureImprimer, calendrierMois, objectifsDonnees, objectifsEtat, objectifsEcrire, objectifsSupprimer, fermetureDonnees, fermetureFermer, tresorerieDonnees, previsionDonnees, demarqueDonnees, demarqueAppliquer, fiabiliteRapport, fiabiliteLancer, tresorerieReglages, encanVendre, encanGagne, encanAnnuler, encanEtat, encanSeance, encanRapportsDonnees, liquidationDonnees, liquidationChoix, liquidationCats, liquidationRetirer, liquidationLot, liquidationParCat, etatLire, impotDonnees, impotProfil, impotProfilEcrire, impotMemo, comptableDonnees, comptableCreer, comptableRevoquer, comptableContact, comptableRetirer, analyseReappro, analyseRentabilite, margesAnalyser, margesAppliquer };
 })();
 return { Newsletter, Social, GrandLivre, Backups, AnalyseProduits, Currency, Cart, Promo, BonsCommande, Vehicules, Tresorerie, Tax, Rappels, Prevision, Payments, Objectifs, Fermeture, Expenses, EncanRapports, Demarque, Compta, Billing, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["backups","billing","billing:edit","compta","compta:edit","customers","customers:edit","expenses:edit","expenses:view","impot","impot:edit","inventory","inventory:edit","liquidation","liquidation:add","liquidation:edit","newsletter","orders","orders:edit","orders:view","photos","products","products:edit","promotions:edit","shipping","sociaux"] };
 };

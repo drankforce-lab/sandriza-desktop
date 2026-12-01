@@ -7,7 +7,7 @@
    RESTENT À LA PAGE : la prévision du réassort (vœu d'ouverture partagé), le document fiscal, les impressions
    (fermeture de caisse, état de compte) — l'envoi d'un état de compte passe maintenant au moteur (2026-12-01). Le bandeau de
    la boutique, après une offre de liquidation, se redessine par la page. */
-module.exports = require('../porte-pont').domaine('finances', (env) => require('../finances-coeur')(env), {
+const D = require('../porte-pont').domaine('finances', (env) => require('../finances-coeur')(env), {
   'calendrier:mois': 'calendrierMois',
   'objectifs:donnees': 'objectifsDonnees',
   'objectifs:etat': 'objectifsEtat',
@@ -55,4 +55,18 @@ module.exports = require('../porte-pont').domaine('finances', (env) => require('
   initBar: () => { const c = env.C(); if (c.effets && c.effets.bandeauRafraichir) c.effets.bandeauRafraichir(); },
   // newsletter.js _envApercu (l'aperçu du courriel de l'état de compte) : le texte d'un HTML, sans page
   document: require('../document-gabarit').document,
-}), { bureau: true });   // window.sandrizaDesktop.docPdf : l'état de compte joint en PDF (etat:courriel)
+}), { bureau: true, capture: true });   // window.sandrizaDesktop.docPdf : l'état de compte joint en PDF (etat:courriel)
+
+/* fermeture:imprimer (pont.js fermetureImprimer → fermeture.js imprimerCoeur) : le site ouvre le rapport dans une fenêtre
+   et lance l'impression. Le moteur capte ce HTML (option capture) ; SANS page (mode natif, la coquille répond), il l'imprime
+   par la page d'impression native (effet imprimer) — comme le site, une vraie impression. Avec une page, le verdict du site. */
+D['fermeture:imprimer'] = async (ctx, id) => {
+  if (!(await ctx.session())) return { ok: false, motif: 'session' };
+  ctx.etat.__docCapture = '';
+  const r = await (await D.__api(ctx)).Pont.fermetureImprimer(id);
+  const html = ctx.etat.__docCapture; ctx.etat.__docCapture = '';
+  if (!(r && r.ok && html && ctx.effets && ctx.effets.appelCoquille && ctx.effets.imprimer)) return r;
+  try { await ctx.effets.imprimer(html, {}); } catch (e) { return { ok: false, motif: 'impression', detail: String((e && e.message) || e) }; }
+  return r;
+};
+module.exports = D;

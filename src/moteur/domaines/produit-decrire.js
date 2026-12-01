@@ -124,4 +124,21 @@ module.exports = {
       return { ok: false, motif: 'ia', detail: m };
     }
   },
+  /* pont.js collectionDecrire → admin.js _redigerDescription (= _redigerFiche sans nom, rend le texte) : la description d'une
+     COLLECTION à partir de sa photo — la même rédaction que la fiche produit, catégorie « collection de mode ». */
+  'collection:decrire': async (ctx, donnees) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('collections:edit')) && !(await ctx.droit('collections:add'))) return non('droit');
+    const d = (donnees && typeof donnees === 'object') ? donnees : {};
+    if (!d.imageDataUrl) return non('photo_absente');
+    try {
+      const r = await redigerFiche(ctx, { nom: String(d.nom || ''), categorie: 'collection de mode', couleurs: '', imageDataUrl: String(d.imageDataUrl), avecNom: false });
+      return { ok: true, texte: r.texte };
+    } catch (e) {
+      const m = String((e && e.message) || '');
+      if (m === 'cle_absente') return non('cle_absente');
+      if (m === 'photo_absente') return non('photo_absente');
+      return { ok: false, motif: 'ia', detail: m };
+    }
+  },
 };

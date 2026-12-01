@@ -442,6 +442,10 @@ async function main() {
           ouvrirExplorateur: async () => { window.__effets.push(['explorateur']); return ${!!s.dockRefus} ? false : true; },
           dockOuvrir: async (v, m) => { window.__effets.push(['dock', v, m === undefined ? null : m]); return ${!!s.dockRefus} ? false : true; },
           modele3dTnb: ${s.modele3d ? 'async (et, j, a, b) => { window.__effets.push([\'3d\', et]); return (' + JSON.stringify(s.modele3d) + ')[et] || null; }' : 'undefined'} });
+        /* (2026-12-01) s.fenetre : la page peut ouvrir une fenêtre (window.open), comme dans l'application — le Chrome sans
+           tête du banc la bloque (null). Une fenêtre factice qui accepte le document ; sinon, le window.open d'origine. */
+        window.__openVrai = window.__openVrai || window.open;
+        window.open = ${s.fenetre ? 'function(){return {document:{write:function(){},close:function(){}},focus:function(){},print:function(){},close:function(){}};}' : 'window.__openVrai'};
         window.__HORLOGE = ${s.horloge != null ? s.horloge : 'null'}; window.__ALEA = ${s.graine != null ? 'window.__MULBERRY(' + s.graine + ')' : 'null'};
         if (S.capture) { window.__pfDoSaveVrai = window.__pfDoSaveVrai || Admin._pfDoSave; Admin._pfDoSave = async (id, fiche, opts) => { window.__capture = JSON.parse(JSON.stringify({ id, fiche, opts })); throw new Error('capture'); }; }
         else if (window.__pfDoSaveVrai) Admin._pfDoSave = window.__pfDoSaveVrai;

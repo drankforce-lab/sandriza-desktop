@@ -29,6 +29,13 @@ module.exports = [
   S('objectifs:supprimer', 'introuvable', ['zz']),
   S('fermeture:donnees', 'la journée', ['2026-11-20']),
   S('fermeture:fermer', 'sans montant compté', [{ jour: '2026-11-20' }]),
+  // imprimer le rapport d'une fermeture (la page ouvre une fenêtre et imprime ; le moteur capte le HTML — imprimé en mode natif)
+  ...(() => { const FER = Object.assign({}, BASE, { elg_fermetures: [{ id: 'fer_1', jour: '2026-11-19', fond: 200, compte: { especes: 512.35 }, attendu: 510, ecart: 2.35, par: 'Bobby Banc', le: '2026-11-19T22:10:00.000Z' }] });
+    return [
+      S('fermeture:imprimer', 'le rapport d’une journée fermée', ['fer_1'], { base: FER, fenetre: true }),
+      S('fermeture:imprimer', 'introuvable', ['fer_zz'], { base: FER }),
+      S('fermeture:imprimer', 'sans droit', ['fer_1'], { base: FER, droits: ['products'], fenetre: true }),
+    ]; })(),
   S('tresorerie:donnees', 'la trésorerie', []),
   S('tresorerie:reglages', 'en lecture seule', [{}], SANS),
   S('prevision:donnees', 'la prévision', [{ semaines: 8 }]),
