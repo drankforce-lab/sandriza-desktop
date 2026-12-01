@@ -250,6 +250,8 @@ function colReprendre(ctx) {
   }
 }
 
+/* (2026-12-01) exposé au démarrage du mode natif (main.js moteurDemarrageNatif) : sans page, personne d'autre ne le reprend. */
+const _colReprendre = colReprendre;
 module.exports = {
   'imagesboutique:donnees': async (ctx) => {
     if (!(await ctx.session())) return non('session');
@@ -428,3 +430,4 @@ module.exports = {
     } catch (e) { return { ok: false, motif: 'echec', detail: msg(e) }; }
   },
 };
+Object.defineProperty(module.exports, 'reprendre', { enumerable: false, value: (ctx) => _colReprendre(ctx) });

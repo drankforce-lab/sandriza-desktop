@@ -5531,6 +5531,27 @@ async function moteurApresChargementSite() {
     require('./moteur/domaines/produit').reprendreVideos(ctx);
   } catch (e) {}
 }
+/* (2026-12-01, constats « travaux de fond » et « file de la caisse ») LE DÉMARRAGE DU MODE NATIF. Avec une page, c'est elle
+   qui reprenait à son chargement : la sonde des vidéos, la file des Générations, le travail de la collection d'images, et
+   la file des ventes faites hors ligne (renvoyée 8 s après, puis toutes les 30 s). Sans page, PERSONNE ne le faisait avant
+   la première opération du domaine — des ventes hors ligne d'une séance précédente attendaient la vente suivante. Une fois
+   par séance de l'application, à l'ouverture de session ; l'état du moteur est partagé (contexte.js), ses gardes empêchent
+   une seconde reprise quand le domaine est appelé ensuite. Un seul envoyeur de la file : il n'y a pas de page. */
+let _natifRepris = false;
+async function moteurDemarrageNatif() {
+  if (_natifRepris || !natifAllume()) return;
+  _natifRepris = true;
+  try {
+    const ctx = await ctxMoteur().ouvrir();
+    try { require('./moteur/domaines/produit').reprendreVideos(ctx); } catch (e) {}
+    try { require('./moteur/generations').charger(ctx); } catch (e) {}
+    try { const IB = require('./moteur/domaines/imagesboutique'); if (IB.reprendre) IB.reprendre(ctx); } catch (e) {}
+    let file = []; try { file = JSON.parse(ctx.magasin.get('elg_caisse_file') || '[]'); } catch (e) { file = []; }
+    if (Array.isArray(file) && file.some((v) => v && !v.refus)) {
+      setTimeout(() => { executerOpSite0('caisse:fileEnvoyer', []).catch(() => {}); }, 8000);
+    }
+  } catch (e) { _natifRepris = false; }
+}
 async function executerOpSite0(nom, args, emetteur) {
   _opsSiteEnVol++;
   try {
@@ -9926,6 +9947,7 @@ ipcMain.handle('menu:modele', (e, m) => {
     if (_modele.connecte) _aServi = true;
     /* Les rappels s arment a l ouverture de session et se taisent a sa fermeture. */
     try { rappelsNotif.surSession(!!_modele.connecte); } catch (er) {}
+    if (_modele.connecte) moteurDemarrageNatif().catch(() => {});   // mode natif : les travaux de fond reprennent (sans page)
     /* ⚠⚠ LE CADRE NATIF NE SURVIT PAS À UN CHANGEMENT DE PERSONNE (#142).
        `cadreNatif` vit dans `reglages` — donc DANS LA MACHINE, pas dans le
        compte —, et `partir()` le lit AVANT toute connexion. Ce qu'il a vécu :
