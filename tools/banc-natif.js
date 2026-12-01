@@ -24,6 +24,7 @@ const FETCH_ALL = (() => {
 })();
 
 const journal = [];
+const exportsFaits = [];
 const vm = require('vm');
 let impressionReussit = true; const imprimes = [];
 const impression = { executer: async (corps, profil) => {
@@ -62,6 +63,7 @@ const transport = async (url, init) => {
     natif: { memoire, transport, impression, ua: 'BancNatif/1.0', fetchExterne: async () => ({ ok: true, json: async () => ({ ip: '203.0.113.7', country_name: 'Canada', country_code: 'CA', city: 'Montréal' }) }), effets: {
       pageLieu: async () => ({ origin: 'https://admtest.sandriza.com', hostname: 'admtest.sandriza.com', href: 'https://admtest.sandriza.com/', ua: 'banc', cle: false, poste: 'BANC' }),
       sessionFermee: () => vus.push('sessionFermee'),
+      enregistrerExport: async (nom, texte) => { exportsFaits.push([nom, texte]); return { ok: true }; },
     } },
   });
   const op = async (nom, ...args) => { const ctx = await C.ouvrir(); try { return await MOTEUR.executer(nom, args, ctx); } finally { await ctx.fermer(); } };
@@ -133,6 +135,13 @@ const transport = async (url, init) => {
   // la fin d'un import (pont.js _importFinaliser, copié) : un import inconnu répond, sans planter
   const fi = await cx2.effets.importFinaliser('imp_inconnu', 'p1', null);
   acte('la fin d’un import : le code du site répond sans page (import inconnu)', !!fi && typeof fi === 'object');
+  // LE TÉLÉCHARGEMENT NATIF : un export du site (Blob + lien <a download>) écrit par la coquille dans le dossier des exports
+  await cx2.effets.appelPage('Analytics', '_analyticsSegExportCoeur', ['all']);
+  await new Promise((r) => setTimeout(r, 100));
+  const ex = exportsFaits.find((e) => /^segment-all-/.test(e[0]));
+  acte('un export CSV du site part dans le dossier des exports (lien natif, sans page)', !!ex && /Prénom,?.*Courriel|"Prénom","Nom","Courriel"/.test(ex[1]));
+  const rj = await cx2.effets.appelPage('Staff', 'journalExportAccesCoeur', []);
+  acte('SÉCURITÉ : l’export du journal d’accès reste refusé au gérant (droit « staff »)', rj && rj.ok === false && rj.motif === 'droit' && !exportsFaits.some((e) => /^journaux_/.test(e[0])));
   // LE CLIQUET : les effets qui demandent ENCORE la page en mode natif — la liste exacte, ni plus ni moins
   // ⚠ (2026-12-01) PLUS AUCUN : tout effet de page a son chemin natif — un effet ajouté sans équivalent fera rougir ce banc
   const RESTENT = [];

@@ -43,6 +43,23 @@ class MagasinPage extends Magasin {
    passe par la session de l'application (transport) ; les effets qui tenaient à la page sont fournis par la coquille
    (natif.effets) ou, absents, rendent « indisponible » comme une page qui n'a pas le module. */
 function creer({ siteWC, appUrl, BrowserWindow, natif }) {
+  /* LE TÉLÉCHARGEMENT SANS PAGE : les exports du site fabriquent un Blob, puis cliquent un lien <a download>. Le Blob et
+     URL.createObjectURL existent dans Node ; ce « document » ne fournit que le LIEN, dont le clic écrit le fichier dans le
+     dossier des exports par la coquille (export:save — le code d'export y est demandé, comme pour tout export). */
+  const documentNatif = {
+    createElement: (t) => {
+      if (String(t).toLowerCase() !== 'a') return { style: {}, setAttribute() {}, appendChild() {}, remove() {} };
+      const a = { href: '', download: '', style: {}, setAttribute(k, v) { this[k] = v; }, remove() {},
+        click() {
+          let b = null; try { b = require('buffer').resolveObjectURL(String(this.href || '')); } catch (e) { b = null; }
+          const f = natif && natif.effets && natif.effets.enregistrerExport;
+          if (b && f) b.text().then((t) => f(String(this.download || 'export.csv'), t)).catch(() => {});
+        } };
+      return a;
+    },
+    body: { appendChild() {}, removeChild() {} },
+    documentElement: { getAttribute: () => null, classList: { contains: () => false } },
+  };
   // ── l'identité native : staff.js getSession / getCurrentStaff / can, sur la mémoire de l'application ──
   let identite = null;
   const id = () => {
@@ -53,7 +70,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
       sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
       /* addLog (le journal du personnel) note le NAVIGATEUR et l'adresse IP du poste (un service externe, comme la page) :
          natif.ua et natif.fetchExterne (le banc en donne de faux — aucun essai ne sort sur le réseau). */
-      Staff: {}, Toast: { show: () => {} }, window: {}, crypto: global.crypto, Date, Math, Intl,
+      Staff: {}, Toast: { show: () => {} }, window: {}, document: documentNatif, crypto: global.crypto, Date, Math, Intl,
       fetch: (u, i) => (natif.fetchExterne || global.fetch)(u, i),
       navigator: { userAgent: String(natif.ua || 'Sandriza (application)') },
       console: { warn: () => {}, error: () => {}, log: () => {} }, setTimeout,
@@ -354,7 +371,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
       /* ce que ces fonctions demandaient à la PAGE : redessiner (sans objet), charger un module à la demande (tout est déjà là),
          normaliser une image au canevas (la page d'images locale du moteur — images-page.js NORMALISER, même routine) */
       const inst = () => E.instance(ctx, 'effets', [], (env) => require('./effets-coeur')(env), {
-        renderSection: () => {}, _modRecuperer: async () => true, normalizeImage: (b64) => ctx.images.normaliser(b64) });
+        renderSection: () => {}, _modRecuperer: async () => true, normalizeImage: (b64) => ctx.images.normaliser(b64), document: documentNatif });
       const A = async () => E.preparer(ctx, inst());
       const tenter = async (f, defaut) => { try { return await f(await A()); } catch (e) { return defaut; } };
       const tache = (f) => { tenter(f, null); };   // les « lancer et oublier » de la page
@@ -451,6 +468,10 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         appelPage: async (objet, nom, args) => {
           const a = Array.isArray(args) ? args : [];
           if (objet === 'Admin' && nom === '_printOrderDoc') { await effetsCoeurs.imprimer(a[0], a[1]); return true; }
+          // les exports CSV (journaux, segment) — par le lien natif ; la localisation du poste ; l'inactivité des clients
+          if (objet === 'Staff' && /^(journalExport(Acces|Prints|Auto)Coeur|secMaLocalisationCoeur)$/.test(String(nom))) return id()[nom](...a);
+          if (objet === 'Analytics' && nom === '_analyticsSegExportCoeur') { const A2 = await A(); return A2.Analytics._analyticsSegExportCoeur(...a); }
+          if (objet === 'Admin' && nom === 'checkCustomerInactivity') { const A2 = await A(); return A2.Admin.checkCustomerInactivity(...a); }
           if (objet === 'Admin' && nom === '_lockRenewStop') { try { ctx.verrous.arreterRenouvellement && ctx.verrous.arreterRenouvellement(a[0], a[1]); } catch (e) {} return true; }
           return { ok: false, motif: 'pas_encore_natif', detail: String(objet) + '.' + String(nom) };
         },

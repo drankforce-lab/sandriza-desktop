@@ -1,7 +1,7 @@
 'use strict';
 /* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/identite.js) depuis data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
-const { localStorage, sessionStorage, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
+const { localStorage, sessionStorage, Toast, window, document, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
 const Staff = (() => {
 const STAFF_KEY    = 'elg_staff_users';
@@ -338,6 +338,73 @@ const addLog = async (type, action, extra = {}) => {
     logs.unshift(entry);
     saveLogs(logs.slice(0, 5000));
   };
+const exportLogsCSV = () => {
+    const logs = getLogs();
+    const hdr  = 'Date/Heure,Type,Nom,Courriel,IP,Pays,Ville,Action,Section';
+    const body = logs.map(l => {
+      const s = l.staffId ? getStaffById(l.staffId) : null;
+      const name = s ? s.firstName + ' ' + s.lastName : '—';
+      return [l.ts, l.type, name, l.email, l.ip, l.country, l.city,
+        '"' + (l.action||'').replace(/"/g, '""') + '"', l.section||''].join(',');
+    }).join('\n');
+    const blob = new Blob(['﻿' + hdr + '\n' + body], { type: 'text/csv;charset=utf-8' });
+    const url  = URL.createObjectURL(blob);
+    const a    = Object.assign(document.createElement('a'), { href: url, download: 'journaux_elegance_' + new Date().toISOString().slice(0, 10) + '.csv' });
+    a.click(); URL.revokeObjectURL(url);
+  };
+const _csvChamp = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+const exportAutomationsCSV = () => {
+    const rows = getLogs().filter(l => l && l.type === 'automation');
+    const hdr  = 'Date/Heure,Section,Action';
+    const body = rows.map(l => [_csvChamp(l.ts), _csvChamp(l.section), _csvChamp(l.action)].join(',')).join('\n');
+    const blob = new Blob(['﻿' + hdr + '\n' + body], { type: 'text/csv;charset=utf-8' });
+    const url  = URL.createObjectURL(blob);
+    const a    = Object.assign(document.createElement('a'), { href: url, download: 'automatisations_elegance_' + new Date().toISOString().slice(0, 10) + '.csv' });
+    a.click(); URL.revokeObjectURL(url);
+  };
+const _flag  = (cc) => { if (!cc || cc.length !== 2) return '🌍'; return String.fromCodePoint(...[...cc.toUpperCase()].map(c => 0x1F1E0 + c.charCodeAt(0) - 65)); };
+const _prLog = () => {
+    try { return (typeof PrintAgent !== 'undefined' && PrintAgent.getPrintLog) ? PrintAgent.getPrintLog() : []; }
+    catch (e) { return []; }
+  };
+const exportPrintsCSV = () => {
+    const rows = _prLog();
+    if (!rows.length) { Toast.show('Aucune impression à exporter.', 'warning'); return; }
+    const KINDS = (typeof PrintAgent !== 'undefined' && PrintAgent.PRINT_KINDS) ? PrintAgent.PRINT_KINDS : {};
+    const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const head = ['Date', 'Type', 'Document', 'Quantité', 'Imprimante', 'Voie', 'Format', 'DPI', 'Par', 'Poste', 'État', 'Note'];
+    const lines = [head.join(',')].concat(rows.map(r => [
+      new Date(r.at).toISOString(), KINDS[r.kind] || r.kind || '', r.label || '', r.qty || 1,
+      r.printer || '', r.via || '', r.size || '', r.dpi || '', r.who || '', r.poste || '',
+      r.ok === false ? 'Échec' : 'Imprimé', r.note || '',
+    ].map(esc).join(',')));
+    const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'impressions-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+const secMaLocalisationCoeur = async () => {
+    if (!can('staff')) return { ok: false, motif: 'droit' };
+    _ipCache = null;
+    try {
+      const info = await _fetchIP();
+      return { ok: true, ip: info.ip || '', cc: info.cc || '', pays: info.country || '', drapeau: _flag(info.cc) };
+    } catch (e) { return { ok: false, motif: 'echec', detail: (e && e.message) || String(e) }; }
+  };
+const journalExportAccesCoeur = () => {
+    if (!can('staff')) return { ok:false, motif:'droit' };
+    try { exportLogsCSV(); return { ok:true }; } catch (e) { return { ok:false, motif:'echec', detail:(e&&e.message)||String(e) }; }
+  };
+const journalExportAutoCoeur = () => {
+    if (!can('staff')) return { ok:false, motif:'droit' };
+    try { exportAutomationsCSV(); return { ok:true }; } catch (e) { return { ok:false, motif:'echec', detail:(e&&e.message)||String(e) }; }
+  };
+const journalExportPrintsCoeur = () => {
+    if (!can('staff')) return { ok:false, motif:'droit' };
+    try { exportPrintsCSV(); return { ok:true }; } catch (e) { return { ok:false, motif:'echec', detail:(e&&e.message)||String(e) }; }
+  };
 const setPref = (key, val) => {
     const s = getSession(); if (!s) return false;
     const users = getStaffUsers();
@@ -350,7 +417,7 @@ const setPref = (key, val) => {
     saveStaffUsers(users, users[idx]);
     return true;
   };
-return Object.assign({}, env.Staff, { getSession, getCurrentStaff, can, isSuper, hasPermission, setPref, addLog, ROLES, PERMISSIONS });
+return Object.assign({}, env.Staff, { getSession, getCurrentStaff, can, isSuper, hasPermission, setPref, addLog, ROLES, PERMISSIONS, journalExportAccesCoeur, journalExportPrintsCoeur, journalExportAutoCoeur, secMaLocalisationCoeur });
 })();
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;

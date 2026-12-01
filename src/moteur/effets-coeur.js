@@ -1,7 +1,7 @@
 'use strict';
-/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/effets.js) depuis imagetools.js, newsletter.js, vehicules.js, tax.js, promo.js, payments.js, grandlivre.js, expenses.js, compta.js, cart.js, photos.js, billing.js, currency.js, loyalty.js, social.js, importfournisseur.js, pont.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
+/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/effets.js) depuis imagetools.js, newsletter.js, vehicules.js, tax.js, promo.js, payments.js, grandlivre.js, expenses.js, compta.js, cart.js, photos.js, billing.js, currency.js, loyalty.js, social.js, importfournisseur.js, pont.js, analytics.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
-const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
+const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout, document } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
@@ -1011,6 +1011,7 @@ const get    = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } 
 const set    = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const getSeq = () => { try { return JSON.parse(localStorage.getItem(keys.seq)) || {}; } catch { return {}; } };
 const getUsers    = () => get(keys.users);
+const saveUsers   = u  => set(keys.users, u);
 const getUserById = (id)    => getUsers().find(u => u.id === id);
 const _verdicts = {};
 const _ecrireFiche = (table, id, data, ligne, label, defaire, attendu) => {
@@ -1039,6 +1040,16 @@ const _ecrireFiche = (table, id, data, ligne, label, defaire, attendu) => {
     }
     _verdicts[table + ':' + id] = p;
     return p;
+  };
+const updateUser = (id, data) => {
+    const users = getUsers(); const i = users.findIndex(u => u.id === id);
+    if (i < 0) return null;
+    const avant = users[i];
+    users[i] = { ...users[i], ...data }; saveUsers(users);
+    _ecrireFiche('users', id, data, users[i], 'fiche client', () => {
+      const cur = getUsers(); const j = cur.findIndex(u => u.id === id); if (j >= 0) { cur[j] = avant; saveUsers(cur); }
+    });
+    return users[i];
   };
 const _sanitizeStockVal = v => typeof v === 'number' ? v
     : (v && typeof v === 'object') ? (Number(v.qty ?? v.quantity ?? v.value) || 0)
@@ -1180,7 +1191,7 @@ const getReturnRefDate = (order) => {
 const getReturnArchive = () => { try { return JSON.parse(localStorage.getItem('elg_return_requests_archive')||'[]'); } catch { return []; } };
 let _hotCache = null;
 const resetHotCache = () => { _hotCache = null; };
-return Object.assign({}, env.db, { resetHotCache, getUserById, getOrderById, getRefundsByOrder, getReturnPolicyDays, getInvoiceById, productRefById, saveOrders, saveInvoices, getInvoices, reserveOrderNumber, reserveInvoiceNumber, updateOrder, getReturnRefDate, getReturnPolicyConfig, getReturnArchive, getCarriersConfig, reserverIdsProduits });
+return Object.assign({}, env.db, { resetHotCache, getUserById, getOrderById, getRefundsByOrder, getReturnPolicyDays, getInvoiceById, productRefById, saveOrders, saveInvoices, getInvoices, reserveOrderNumber, reserveInvoiceNumber, updateOrder, getReturnRefDate, getReturnPolicyConfig, getReturnArchive, getCarriersConfig, reserverIdsProduits, updateUser });
 })();
 const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
@@ -1704,8 +1715,26 @@ return { getRules, gstHst, linesForOrder, qst };
 })();
 const Promo = (() => {
 const KEYS = { promos:'elg_promos', coupons:'elg_coupons', giftcards:'elg_giftcards' };
+const _listLocal = (key, v) => {
+    const s = JSON.stringify(v);
+    try {
+      if (typeof TursoDB !== 'undefined' && TursoDB.setLocalOnly) TursoDB.setLocalOnly(key, s);
+      else localStorage.setItem(key, s);
+    } catch { try { localStorage.setItem(key, s); } catch {} }
+  };
+const _putList = (lsKey, cfgKey, v, changed) => {
+    _listLocal(lsKey, v);
+    if (changed && typeof TursoDB !== 'undefined' && TursoDB.configListUpsert) {
+      return TursoDB.configListUpsert(cfgKey, changed);
+    }
+    // (2026-10-15) Plus de repli EN BLOC : le serveur le refuse (argent_par_entree) — il remettait tous
+    // les compteurs d'usage de cette copie. Un appelant qui ne précise pas l'entrée n'écrit rien, et le dit.
+    console.error('[' + cfgKey + '] écriture refusée : l\'entrée modifiée n\'a pas été précisée (aucune écriture en bloc).');
+    return Promise.resolve(false);
+  };
 const getCoupons  = () => { try { return JSON.parse(localStorage.getItem(KEYS.coupons))||[]; } catch { return []; } };
-return { getCoupons };
+const putCoupons  = (v, changed) => _putList(KEYS.coupons, 'coupons', v, changed);
+return { getCoupons, putCoupons };
 })();
 const Payments = (() => {
 const _cacheKey        = yr => `elg_sq_pmts_${yr}`;
@@ -3682,6 +3711,47 @@ const _photosPret = async () => {
   };
 return { _importFinaliser };
 })();
+const Analytics = (() => {
+const _segmentCoeur = ({ orderCount, totalSpent, daysSince }) =>
+    !orderCount                                  ? 'prospect'
+      : (daysSince != null && daysSince > 90)    ? 'inactif'
+      : (totalSpent >= 500 || orderCount >= 5)   ? 'vip'
+      : orderCount >= 2                          ? 'regulier'
+      : 'nouveau';
+const _segmentCustomers = () => {
+    const users = DB.getUsers().filter(u => u.role === 'customer' && !u.deleted);
+    const orders = DB.getOrders().filter(o => o.status !== 'cancelled');
+    const nowMs = Date.now();
+    // (2026-10-19, lot M) Les commandes INDEXÉES par client en UNE passe — avant, chaque client reparcourait
+    // toutes les commandes (clients × commandes), ce qui figeait la page sur une grosse boutique.
+    const parClient = new Map();
+    orders.forEach(o => { const l = parClient.get(o.userId); if (l) l.push(o); else parClient.set(o.userId, [o]); });
+    return users.map(u => {
+      const uOrders = (parClient.get(u.id) || []).slice().sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const lastO = uOrders[0] ? new Date(uOrders[0].createdAt) : null;
+      const daysSince = lastO ? Math.floor((nowMs - lastO) / 86400000) : null;
+      const isPromo = uOrders.some(o => o.autoDiscount > 0 || !!o.couponCode);
+      const totalSpent = parseFloat(uOrders.reduce((s,o) => s + (o.total||0), 0).toFixed(2));
+      const orderCount = uOrders.length;
+      const segment = _segmentCoeur({ orderCount, totalSpent, daysSince });
+      return { ...u, orderCount, totalSpent, lastO, daysSince, isPromo, segment };
+    });
+  };
+const _analyticsSegExportCoeur = (seg) => {
+    const customers = _segmentCustomers();
+    const f = seg || 'all';
+    const filtered = f === 'all' ? customers : f === 'promo' ? customers.filter(c => c.isPromo) : customers.filter(c => c.segment === f);
+    const rows = [['Prénom', 'Nom', 'Courriel', 'Segment', 'Commandes', 'Dépense totale', 'Dernière commande', 'Acheteur promo'],
+      ...filtered.map(c => [c.firstName || '', c.lastName || '', c.email || '', c.segment, c.orderCount, c.totalSpent.toFixed(2), c.lastO ? new Date(c.lastO).toLocaleDateString('fr-CA') : '', c.isPromo ? 'Oui' : 'Non'])];
+    const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'segment-' + f + '-' + new Date().toLocaleDateString('fr-CA').replace(/\//g, '-') + '.csv';
+    a.click();
+    return { ok: true, n: filtered.length };
+  };
+return { _analyticsSegExportCoeur };
+})();
 const Admin = (() => {
 const _modRecuperer = env._modRecuperer;
 const renderSection = env.renderSection;
@@ -3922,6 +3992,113 @@ const _posFileEnvoyer = () => {
     return _posFileEnCours;
   };
 function _posFileDesarmer() { if (_posFileMinut) { clearInterval(_posFileMinut); _posFileMinut = null; } }
+const checkCustomerInactivity = async () => {
+    const cfg = (() => { try { return { staffEnabled:true, staffDays:180, custEnabled:true, custDays:730, ...JSON.parse(localStorage.getItem('elg_inactivity_cfg')||'{}') }; } catch { return { staffEnabled:true, staffDays:180, custEnabled:true, custDays:730 }; } })();
+    if (!cfg.custEnabled) return;
+    const now    = Date.now();
+    const warnMs = (cfg.custDays - 30) * 86400000;
+    const deactMs = cfg.custDays * 86400000;
+    /* (2026-10-25, audit F1) TROIS DÉFAUTS DE L'AVIS D'INACTIVITÉ.
+       · `reactToken` n'était jamais effacé à la connexion : une cliente avertie qui revenait n'était plus
+         jamais avertie, et au cycle suivant son compte se désactivait SANS courriel. Un jeton posé AVANT la
+         dernière connexion est périmé : il est ignoré (et effacé).
+       · Sans Resend, `_send` avalait l'échec, et le jeton et le coupon étaient posés quand même — puis le
+         compte se désactivait 30 jours plus tard sans que personne ait été prévenu. Le jeton ne se pose
+         qu'après un envoi RÉUSSI ; un coupon créé pour un envoi raté est désactivé.
+       · Les comptes supprimés (`deleted`) étaient visés aussi.
+       On ne désactive plus qu'un compte réellement AVERTI il y a 30 jours ou plus. */
+    const users  = DB.getUsers().filter(u => u.active && !u.deleted && u.role !== 'admin');
+    const brand  = localStorage.getItem('elg_brand_name') || 'SANDRIZA';
+    const _send  = async (to, subject, html) => {
+      try {
+        if (!to || typeof Newsletter === 'undefined' || !Newsletter.apiSend) return false;
+        let wrapped = html;
+        // (2026-11-26) Le lien de désinscription signé par le serveur, en petit dans le pied (sa règle, la LCAP).
+        const _desabo = (typeof TursoDB !== 'undefined' && TursoDB.desaboUrl) ? await TursoDB.desaboUrl(to) : null;
+        if (Newsletter._wrap) wrapped = Newsletter._wrap(html, null, 'cust_inactivity', _desabo ? { desabo: _desabo } : undefined);
+        await Newsletter.apiSend(to, subject, wrapped, (Newsletter.fromTransactionnel ? Newsletter.fromTransactionnel() : undefined));
+        return true;
+      } catch { return false; }
+    };
+    // Sans configuration d'envoi, personne ne peut être averti : on ne pose rien et on ne désactive personne.
+    let _nlCfg = {};
+    try { _nlCfg = (typeof Newsletter !== 'undefined' && Newsletter.getCfg) ? (Newsletter.getCfg() || {}) : {}; } catch (e) { _nlCfg = {}; }
+    const _envoiPossible = !!(_nlCfg.apiKey && _nlCfg.fromEmail);
+    for (const u of users) {
+      const lastAct = u.lastLogin ? new Date(u.lastLogin).getTime() : new Date(u.createdAt || 0).getTime();
+      const elapsed = now - lastAct;
+      const sentAt = u.reactTokenSent ? new Date(u.reactTokenSent).getTime() : 0;
+      // Un avertissement envoyé AVANT la dernière connexion ne compte plus : la cliente est revenue.
+      const _perime = !!u.reactToken && u.lastLogin && sentAt > 0 && new Date(u.lastLogin).getTime() > sentAt;
+      if (_perime) DB.updateUser(u.id, { reactToken: null, reactTokenSent: null });
+      const _averti = !!u.reactToken && !_perime;
+      if (elapsed >= deactMs && _averti) {
+        if ((now - sentAt) < 30 * 86400000) continue;
+        DB.updateUser(u.id, { active: false, deactivatedReason: 'inactivity', deactivatedAt: new Date().toISOString(), reactToken: null, reactTokenSent: null });
+      } else if (elapsed >= warnMs && !_averti && _envoiPossible) {
+        const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        const token = Array.from({length:40}, () => chars[Math.floor(Math.random()*chars.length)]).join('');
+        let _cpnCree = null;
+        /* ══ « ON VOUS A GARDÉ QUELQUE CHOSE » (refait le 2026-10-06, sa demande : un rabais de
+           10 % et un élément accrocheur pour faire revenir le client) ══════════════════════
+           • Un code PERSONNEL de 10 %, valable 30 jours, une utilisation (même forme que le
+             cadeau d'anniversaire : forUserId, loyaltyGenerated).
+           • L'accroche : les TROIS dernières nouveautés, en photo — ce qui a changé depuis sa
+             dernière visite.
+           • Plus de lien « Réactiver » : il menait à une page qui vérifiait le jeton dans la
+             liste LOCALE (vide chez le client) et ne fonctionnait pas. Se CONNECTER suffit :
+             la connexion remet le compteur d'inactivité à zéro (`lastLogin`, serveur). */
+        const _en = u.preferredLang === 'en';
+        const _base = (typeof Newsletter !== 'undefined' && Newsletter.siteUrl ? Newsletter.siteUrl() : 'https://www.sandriza.com/');
+        const _x = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        let _code = '';
+        try {
+          if (typeof Promo !== 'undefined' && Promo.getCoupons && Promo.putCoupons) {
+            const _abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            _code = 'RETOUR-' + Array.from({ length: 6 }, () => _abc[Math.floor(Math.random() * _abc.length)]).join('');
+            const _fin = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+            const _cpn = { id: 'c_retour_' + Math.random().toString(36).slice(2, 10), code: _code,
+              name: 'Bon retour — ' + (u.firstName || u.email), type: 'percent', value: 10, minOrder: 0, maxUses: 1, usedCount: 0, usedBy: [],
+              notCumulable: true, active: true, perCustomer: false, startDate: new Date().toISOString().slice(0, 10), endDate: _fin,
+              createdAt: new Date().toISOString(), loyaltyGenerated: true, forUserId: u.id, retourInactivite: true };
+            const _liste = Promo.getCoupons(); _liste.push(_cpn);
+            if (await Promo.putCoupons(_liste, _cpn)) _cpnCree = _cpn; else _code = '';
+          }
+        } catch (e) { _code = ''; }
+        const _nouv = (DB.getProducts ? DB.getProducts() : []).filter((p) => p && p.active !== false && /^https:\/\//.test(String(p.image || '')))
+          .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 3);
+        const _vitrine = _nouv.length ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border-spacing:6px 0;margin:0 -6px 20px"><tr>'
+          + _nouv.map((p) => { const nom = _en ? (p.nameEN || p.name) : p.name; const l = _base + '#product?id=' + encodeURIComponent(p.ref || p.id);
+              return '<td width="33%" style="vertical-align:top;text-align:center"><a href="' + _x(l) + '" style="text-decoration:none"><img src="' + _x(p.image) + '" width="170" alt="' + _x(nom) + '" style="display:block;width:100%;max-width:170px;height:auto;border-radius:8px;border:0;margin:0 auto">'
+                + '<div style="font-size:13px;color:#1C2541;margin-top:6px">' + _x(nom) + '</div></a></td>'; }).join('') + '</tr></table>' : '';
+        const _btn = 'display:inline-block;background:#1C2541;color:#ffffff;padding:13px 28px;border-radius:999px;text-decoration:none;font-weight:600';
+        const _codeBox = _code ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 20px"><tr><td align="center" style="background:#F6F1EA;border:2px dashed #1C2541;border-radius:10px;padding:16px">'
+          + '<div style="font-family:Georgia,serif;font-size:30px;font-weight:700;color:#9B2335">10 %</div>'
+          + '<div style="font-family:Consolas,monospace;font-size:20px;letter-spacing:3px;font-weight:700;color:#1C2541;margin-top:4px">' + _x(_code) + '</div>'
+          + '<div style="font-size:12px;color:#6B7080;margin-top:6px">' + (_en ? 'Valid 30 days, once.' : 'Valable 30 jours, une fois.') + '</div></td></tr></table>' : '';
+        const bodyHtml = _en
+          ? '<p style="margin:0 0 4px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#9B2335">We miss you</p>'
+            + '<h2 style="font-family:Georgia,serif;font-size:24px;color:#1C2541;margin:0 0 12px">' + _x(u.firstName || '') + (u.firstName ? ', ' : '') + 'a lot has changed since your last visit</h2>'
+            + '<p style="color:#33384A;line-height:1.7;margin:0 0 18px">To welcome you back, here is <strong>10% off</strong> your next order.</p>'
+            + _codeBox + _vitrine
+            + '<p style="margin:0 0 14px"><a href="' + _x(_base) + '#shop" style="' + _btn + '">See the new arrivals</a></p>'
+            + '<p style="font-size:12px;color:#6B7080;line-height:1.6;margin:0">Your account has been inactive for ' + (cfg.custDays - 30) + ' days and will be deactivated in 30 days. <a href="' + _x(_base) + '#login" style="color:#9B2335;font-weight:600">Signing in</a> is enough to keep it.</p>'
+          : '<p style="margin:0 0 4px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#9B2335">Vous nous manquez</p>'
+            + '<h2 style="font-family:Georgia,serif;font-size:24px;color:#1C2541;margin:0 0 12px">' + _x(u.firstName || '') + (u.firstName ? ', b' : 'B') + 'ien des choses ont changé depuis votre dernière visite</h2>'
+            + '<p style="color:#33384A;line-height:1.7;margin:0 0 18px">Pour vous accueillir à nouveau, voici <strong>10 % de rabais</strong> sur votre prochaine commande.</p>'
+            + _codeBox + _vitrine
+            + '<p style="margin:0 0 14px"><a href="' + _x(_base) + '#shop" style="' + _btn + '">Voir les nouveautés</a></p>'
+            + '<p style="font-size:12px;color:#6B7080;line-height:1.6;margin:0">Votre compte est inactif depuis ' + (cfg.custDays - 30) + ' jours et sera désactivé dans 30 jours. <a href="' + _x(_base) + '#login" style="color:#9B2335;font-weight:600">Vous connecter</a> suffit pour le garder.</p>';
+        const _parti = await _send(u.email, (_en ? 'A gift to welcome you back — ' : 'Un cadeau pour votre retour — ') + brand, bodyHtml);
+        if (_parti) {
+          DB.updateUser(u.id, { reactToken: token, reactTokenSent: new Date().toISOString() });
+        } else if (_cpnCree && typeof Promo !== 'undefined') {
+          // Courriel non parti : le code n'a été vu par personne — il est désactivé, l'avertissement se refera.
+          try { const _off = { ..._cpnCree, active: false }; await Promo.putCoupons(Promo.getCoupons().map((c) => c.id === _off.id ? _off : c), _off); } catch (e) {}
+        }
+      }
+    }
+  };
 const CARRIERS = {
     'postes-canada': { name: 'Postes Canada', logo: '📮', prefix: 'PC',  trackUrl: 'https://www.canadapost-postescanada.ca/track-reperage/fr#/details/', trackingApi: 'canadapost' },
     'purolator':     { name: 'Purolator',     logo: '🟡', prefix: 'PUR', trackUrl: 'https://www.purolator.com/fr/shipping/tracker?pin=',                 trackingApi: 'purolator'  },
@@ -4938,7 +5115,7 @@ const _retourCourriel = async (id, statut, noteRefus, credit) => {
     try { return { envoye: await _sendReturnEmail(r, statut, { rejectionNote: noteRefus || '', credit: credit || null }) }; }
     catch (e) { return { envoye: false, erreur: (e && e.message) || 'erreur Resend' }; }
   };
-return { _livreDocumentCoeur, _modRecuperer, _posFileEnvoyer, _retourCourriel, _sendBackInStockEmails, _sendShippingEmail, renderSection };
+return { _livreDocumentCoeur, _modRecuperer, _posFileEnvoyer, _retourCourriel, _sendBackInStockEmails, _sendShippingEmail, checkCustomerInactivity, renderSection };
 })();
 const Pont = (() => {
 const _session = env._session;
@@ -4948,5 +5125,5 @@ const _ouvrirFenetre = env._ouvrirFenetre;
 
 return {  };
 })();
-return { ImageTools, Newsletter, Vehicules, Tax, Promo, Payments, GrandLivre, Expenses, Compta, Cart, Photos, Billing, Currency, Loyalty, Social, ImportFournisseur, PontInterne, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["billing","blacklist","expenses","giftcards","inventory","newsletter","orders","photos","photos:edit","products","shipping","staff"] };
+return { ImageTools, Newsletter, Vehicules, Tax, Promo, Payments, GrandLivre, Expenses, Compta, Cart, Photos, Billing, Currency, Loyalty, Social, ImportFournisseur, PontInterne, Analytics, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["billing","blacklist","expenses","giftcards","inventory","newsletter","orders","photos","photos:edit","products","shipping","staff"] };
 };
