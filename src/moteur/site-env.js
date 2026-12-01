@@ -91,7 +91,8 @@ function construire(st, plus) {
      l'état du contexte — celui qu'emploie déjà ecritures.js (avisPanne, avisDroit). Avant, chaque cœur avait le sien :
      deux alertes en moins de 15 s là où le site n'en montre qu'une. */
   if (env.window && typeof env.window === 'object') {
-    for (const [champ, cle] of [['__szAvisPanne', 'dernierAvisPanne'], ['__szAvisDroit', 'dernierAvisDroit']]) {
+    // (2026-12-01) et les jetons des tâches planifiées (data.js les garde EN MÉMOIRE sur window, jamais au stockage)
+    for (const [champ, cle] of [['__szAvisPanne', 'dernierAvisPanne'], ['__szAvisDroit', 'dernierAvisDroit'], ['_elgCronJetons', '__cronJetons']]) {
       Object.defineProperty(env.window, champ, { configurable: true, enumerable: false,
         get: () => C().etat[cle] || 0, set: (v) => { C().etat[cle] = v; } });
     }

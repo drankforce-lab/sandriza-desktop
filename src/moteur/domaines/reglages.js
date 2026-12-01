@@ -37,4 +37,9 @@ module.exports = {
   'config:telephonie:debloquer': porte('configTelephonieDebloquer'),
   'config:lancement:donnees': porte('configLancementDonnees'),
   'config:lancement:basculer': porte('configLancementBasculer'),
+  // les automatisations : leurs adresses portent le jeton de la tâche planifiée — window._elgCronJetons, relié à l'état du
+  // moteur (site-env), rempli au démarrage du mode natif (main.js moteurDemarrageNatif, comme data.js privateConfigEnsure)
+  'config:automations:donnees': porte('configAutomationsDonnees'),
+  'config:automations:email': porte('configAutomationsEmail'),
+  'config:automations:stats': porte('configAutomationsStats'),
 };

@@ -134,6 +134,99 @@ const _lancementBasculerCoeur = async (action) => {
     _majMetaRobots(!!d.launched);
     return Object.assign({ ok: true, msg: d.msg || '' }, await _lancementDonnees());
   };
+const _AUTOMATION_JOBS = [
+    // ⚡ RÉVEIL — en premier parce que c'est le seul qui sert à la CLIENTE et non à
+    // l'administration. Render endort le service faute de visites ; le premier
+    // visiteur suivant paie le réveil. L'endroit où ça coûte cher, c'est le RETOUR
+    // du paiement hébergé : elle vient de payer, et notre serveur se réveille
+    // pendant qu'elle attend sa confirmation.
+    { key:'keepalive', icon:'⚡', name:'Réveil de l\'hébergement', file:'cron-keepalive.php', schedule:'Toutes les 10 minutes',
+      desc:"Garde le serveur et la connexion à la base éveillés, pour qu'aucun client n'attende un réveil — surtout au retour d'un paiement.",
+      recommendation:"Toutes les 10 minutes (Render s'endort après environ 15 minutes sans visite). N'écrit rien, n'envoie aucun courriel : une requête SELECT 1 et c'est tout.",
+      recipient:'none' },
+    // (2026-10-29, sa demande) la grille de repli des frais de livraison, cotée chaque nuit.
+    { key:'tarifsmin', icon:'🚚', name:'Frais de livraison de repli', file:'cron-tarifs-minimums.php', schedule:'Une fois par jour (la nuit)',
+      desc:"Cote chaque jour un colis de 1 kg vers chaque province et vers les États-Unis, et garde le prix le plus bas majoré : c'est le frais appliqué (× les kilos entamés) si aucun transporteur ne répond au moment de la commande.",
+      recommendation:"Une fois par jour, la nuit. N'envoie aucun courriel et ne facture rien : une cotation ne coûte rien chez aucun transporteur.",
+      recipient:'none' },
+    { key:'stats', icon:'📊', name:'Statistiques quotidiennes', file:'cron-daily-stats.php', schedule:'Une fois par jour',
+      desc:"Commandes d'hier, revenu brut, variantes à réapprovisionner et retours en attente.",
+      recommendation:"Une fois par jour, idéalement en soirée pour couvrir toute la journée précédente.",
+      recipient:'single', emailKey:'elg_stats_notify_email', fallbackKeys:['elg_notify_email','elg_biz_email'] },
+    { key:'pwexpiry', icon:'🔑', name:'Expiration des mots de passe', file:'cron-password-expiry.php', schedule:'Une fois par jour',
+      desc:"Avertit chaque membre du personnel quelques jours avant l'expiration de son mot de passe.",
+      recommendation:"Une fois par jour.",
+      recipient:'perStaff' },
+    { key:'coupon', icon:'🎁', name:'Rappel de coupon expirant', file:'cron-customer-reminders.php', schedule:'Une fois par jour',
+      desc:'Prévient un client 3 jours avant l\'expiration d\'un coupon de récompense fidélité.',
+      recommendation:"Une fois par jour.",
+      recipient:'perCustomer' },
+    { key:'delivery', icon:'📦', name:'Suivi de livraison automatique', file:'cron-check-deliveries.php', schedule:'Aux 30 minutes',
+      desc:"Vérifie le statut auprès du transporteur et confirme la livraison au client dès qu'elle est détectée.",
+      recommendation:"Aux 30 minutes, pour détecter rapidement une livraison confirmée par le transporteur.",
+      recipient:'perCustomer' },
+    { key:'chains', icon:'🔗', name:'Chaînes automatisées infolettre', file:'cron-process-chains.php', schedule:'Aux heures',
+      desc:'Traite les étapes dues des séquences infolettre (voir Newsletter → Automatisation).',
+      recommendation:"Aux heures (toutes les heures). ⚠️ Si des inscriptions se sont accumulées sans jamais avoir été traitées, le premier passage enverra tout d'un coup — faites un test manuel et vérifiez le résultat avant d'activer l'horaire régulier.",
+      recipient:'perCustomer' },
+    { key:'campagnes', icon:'📣', name:'Envoi des campagnes infolettre', file:'cron-envoi-campagnes.php', schedule:'Toutes les 5 minutes',
+      desc:'Sert la file d’envoi des campagnes lancées (paquets de 100, reprise des seuls destinataires non servis, pause sur limite de Resend). Sans elle, une campagne n’avance que pendant que sa fenêtre est ouverte.',
+      recommendation:"Toutes les 5 minutes. Un passage sans campagne lancée ne fait rien.",
+      recipient:'perCustomer' },
+    { key:'social', icon:'📱', name:'Publication réseaux sociaux', file:'cron-publish-social.php', schedule:'Une fois par jour',
+      desc:'Publie automatiquement les entrées en attente de la file des réseaux sociaux.',
+      recommendation:"Une fois par jour.",
+      recipient:'none' },
+    { key:'maintenance', icon:'🧹', name:'Entretien', file:'cron-maintenance.php', schedule:'Une fois par jour',
+      desc:'Purge l\'archive des retours et les sessions expirées.',
+      recommendation:"Une fois par jour, idéalement la nuit (ex. 3h du matin, faible trafic).",
+      recipient:'none' },
+    { key:'taxreview', icon:'💰', name:'Vérification des taux de taxe', file:'cron-tax-review.php', schedule:'Une fois par jour',
+      desc:'Compare chaque taux enregistré au taux officiel et avertit par courriel dès qu\'un taux diverge, qu\'une province manque ou qu\'une ligne de taxe est en trop. Rappelle aussi de réviser les taux au-delà de 90 jours.',
+      recommendation:"Une fois par jour. Rien n'est envoyé quand tout concorde : un courriel signifie qu'un taux mérite un coup d'œil.",
+      recipient:'single', emailKey:'elg_taxreview_notify_email', fallbackKeys:['elg_stats_notify_email','elg_notify_email','elg_biz_email'] },
+    { key:'sauvnuit', icon:'💾', name:'Sauvegarde de nuit', file:'cron-sauvegarde.php', schedule:'Une fois par nuit',
+      desc:"Chiffre toute la base et l'envoie hors du site : dans le second stockage (autre compte Cloudflare) et par courriel à l'adresse SAUV_COURRIEL. Un échec envoie une alerte à l'adresse des avis.",
+      recommendation:"Une fois par nuit (ex. 2h). Variables Render requises : SAUV2_R2_ENDPOINT, SAUV2_R2_BUCKET, SAUV2_R2_ACCESS_KEY_ID, SAUV2_R2_SECRET_ACCESS_KEY, SAUV_COURRIEL.",
+      recipient:'none' },
+    { key:'etiqprix', icon:'🏷️', name:'Prix des étiquettes après coup', file:'cron-surveiller-etiquettes.php', schedule:'Une fois par jour',
+      desc:"Relit chez Postes Canada le prix des étiquettes créées ces 30 derniers jours ; un ajustement (re-pesée, correction d'adresse…) crée une alerte au tableau de bord et au journal inviolable. FedEx n'expose pas ses ajustements par API.",
+      recommendation:"Une fois par jour.",
+      recipient:'none' },
+    { key:'anniv', icon:'🎂', name:"Cadeau d'anniversaire", file:'cron-anniversaire.php', schedule:'Une fois par jour',
+      desc:"Envoie un code de 10 %, valable 30 jours, aux clients abonnés à l'infolettre le mois de leur anniversaire (une fois par année).",
+      recommendation:"Une fois par jour, le matin.",
+      recipient:'perCustomer' },
+    { key:'boite', icon:'📦', name:'Boîte de style', file:'cron-boite.php', schedule:'Une fois par jour',
+      desc:"Avis 7 jours avant chaque prélèvement d'une boîte, avis 30 et 7 jours avant un renouvellement annuel, renouvellement le jour prévu (jamais sans avis livré), carte refusée : nouvel essai aux 3 jours puis pause. Rien n'est prélevé pendant une maintenance de la boutique.",
+      recommendation:"Une fois par jour, le matin.",
+      recipient:'perCustomer' },
+  ];
+const _STATS_METRICS = [
+    { key:'orders',       label:'Commandes' },
+    { key:'revenue',      label:'Revenu brut' },
+    { key:'netRevenue',   label:'Ventes nettes (revenu − remboursements)' },
+    { key:'avgOrder',     label:'Panier moyen' },
+    { key:'itemsSold',    label:'Articles vendus' },
+    { key:'taxes',        label:'Taxes perçues' },
+    { key:'shipping',     label:'Livraison encaissée' },
+    { key:'discounts',    label:'Rabais accordés (coupons)' },
+    { key:'refunds',      label:'Remboursements effectués' },
+    { key:'credits',      label:'Crédits boutique émis' },
+    { key:'toPrepare',    label:'Commandes à préparer (à ce jour)' },
+    { key:'newCustomers', label:'Nouveaux clients' },
+    { key:'subsNew',      label:'Nouveaux abonnés infolettre' },
+    { key:'subsUnsub',    label:'Désabonnements infolettre' },
+    { key:'social',       label:'Publications réseaux sociaux' },
+    { key:'lowStock',     label:'Variantes à réapprovisionner (sous leur seuil)' },
+    { key:'returns',      label:'Retours nécessitant attention' },
+  ];
+const _getStatsMetricsCfg = () => {
+    let cfg = null;
+    try { cfg = JSON.parse(localStorage.getItem('elg_stats_metrics') || 'null'); } catch {}
+    if (!cfg || typeof cfg !== 'object') { cfg = {}; _STATS_METRICS.forEach(m => cfg[m.key] = true); }
+    return cfg;
+  };
 const _telephonieDonnees = () => {
     const c = DB.getPhoneConfig() || {};
     const org = (location.origin || 'https://www.sandriza.com');
@@ -268,7 +361,50 @@ const _telBloquesCoeur = async (op, numero, note) => {
   };
 const _telBloquerCoeur   = (numero, note) => _telBloquesCoeur('bloquer', numero, note);
 const _telDebloquerCoeur = (numero) => _telBloquesCoeur('debloquer', numero);
-return { _lancementBasculerCoeur, _lancementDonnees, _telBloquerCoeur, _telDebloquerCoeur, _telephonieDonnees, _telephonieEcrireCoeur };
+const _automationsDonnees = () => {
+    const origin = 'https://www.sandriza.com';
+    const statsCfg = _getStatsMetricsCfg();
+    return { ok: true,
+      jobs: _AUTOMATION_JOBS.map((j) => ({
+        key: j.key, name: j.name, icon: j.icon, schedule: j.schedule, desc: j.desc,
+        recommendation: j.recommendation, recipient: j.recipient,
+        // Jeton obtenu du SERVEUR (`cron_jetons`, personnel actif) et gardé en
+        // mémoire seulement (data.js) : il n'est plus écrit dans ce fichier public.
+        url: (window._elgCronJetons && window._elgCronJetons[j.file])
+          ? origin + '/' + j.file + '?token=' + window._elgCronJetons[j.file] : '',
+        email: j.recipient === 'single'
+          ? (localStorage.getItem(j.emailKey) || j.fallbackKeys.map((k) => localStorage.getItem(k)).find(Boolean) || '')
+          : '',
+      })),
+      statsMetrics: _STATS_METRICS.map((m) => ({ key: m.key, label: m.label, actif: statsCfg[m.key] !== false })),
+      /* ⚠ UNE AUTOMATISATION ENVOIE TOUTE SEULE, sans que personne relise. */
+      peutModifier: !!_hp('config-comms:edit'),
+    };
+  };
+const _cfgEcrireAttendu = async (lsKey, valeur) => {
+    let avant = null; try { avant = localStorage.getItem(lsKey); } catch (e) {}
+    localStorage.setItem(lsKey, valeur);   // auto-poussé vers Turso (data.js)
+    const ok = await TursoDB.verdictConfig(lsKey);
+    if (!ok) { try { if (avant === null) localStorage.removeItem(lsKey); else TursoDB.setLocalOnly(lsKey, avant); } catch (e) {} }
+    return ok;
+  };
+const _automationEmailEcrire = async (saisie) => {
+    if (!_hp('config-comms:edit')) return { ok: false, motif: 'lecture_seule' };
+    const s = saisie || {};
+    const job = _AUTOMATION_JOBS.find((j) => j.key === String(s.key || ''));
+    if (!job || job.recipient !== 'single') return { ok: false, motif: 'introuvable' };
+    if (!(await _cfgEcrireAttendu(job.emailKey, String(s.email || '').trim()))) return { ok: false, motif: 'nuage' };
+    return Object.assign({ ok: true }, _automationsDonnees());
+  };
+const _automationStatsEcrire = async (actifs) => {
+    if (!_hp('config-comms:edit')) return { ok: false, motif: 'lecture_seule' };
+    const a = (actifs && typeof actifs === 'object') ? actifs : {};
+    const cfg = {};
+    _STATS_METRICS.forEach((m) => { cfg[m.key] = !!a[m.key]; });
+    if (!(await _cfgEcrireAttendu('elg_stats_metrics', JSON.stringify(cfg)))) return { ok: false, motif: 'nuage' };
+    return Object.assign({ ok: true }, _automationsDonnees());
+  };
+return { _lancementBasculerCoeur, _lancementDonnees, _telBloquerCoeur, _telDebloquerCoeur, _telephonieDonnees, _telephonieEcrireCoeur, _automationsDonnees, _automationEmailEcrire, _automationStatsEcrire };
 })();
 const Pont = (() => {
 const _session = env._session;
@@ -285,6 +421,15 @@ const _cfgAppel = async (garde, nom, ...args) => {
     try { return await Admin[nom](...args); }
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
+const configAutomationsDonnees = () => {
+    if (!_session()) return _non('session');
+    if (!_cfgComms()) return _non('droit');
+    if (typeof Admin === 'undefined' || !Admin._automationsDonnees) return _non('indisponible');
+    try { return Admin._automationsDonnees(); }
+    catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  };
+const configAutomationsEmail = (saisie) => _cfgAppel(_cfgComms, '_automationEmailEcrire', saisie || {});
+const configAutomationsStats = (actifs) => _cfgAppel(_cfgComms, '_automationStatsEcrire', actifs || {});
 const configTelephonieDonnees = () => {
     if (!_session()) return _non('session');
     if (!_cfgComms()) return _non('droit');
@@ -303,7 +448,7 @@ const configLancementDonnees = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const configLancementBasculer = (action) => _cfgAppel(_cfgSysteme, '_lancementBasculerCoeur', String(action || ''));
-return { configTelephonieDonnees, configTelephonieEcrire, configTelephonieBloquer, configTelephonieDebloquer, configLancementDonnees, configLancementBasculer };
+return { configTelephonieDonnees, configTelephonieEcrire, configTelephonieBloquer, configTelephonieDebloquer, configLancementDonnees, configLancementBasculer, configAutomationsDonnees, configAutomationsEmail, configAutomationsStats };
 })();
-return { Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["config-comms","config-comms:edit","config-system","config-system:edit"] };
+return { Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["config-comms","config-comms:edit","config-system","config-system:edit","orders","refunds","shipping"] };
 };

@@ -15,4 +15,13 @@ module.exports = [
   { ops: 'config:lancement:donnees', nom: 'relais du serveur oublié', fichier: D,
     de: "const r = await env.C().brut(String(url), Object.assign({}, init || {}));",
     a: "const r = { ok: false, status: 0, texte: '' };" },
+  { ops: 'config:automations:email', nom: 'courriel écrit en lecture seule', fichier: K,
+    de: "const _automationEmailEcrire = async (saisie) => {\n    if (!_hp('config-comms:edit')) return { ok: false, motif: 'lecture_seule' };",
+    a: "const _automationEmailEcrire = async (saisie) => {\n    if (false) return { ok: false, motif: 'lecture_seule' };" },
+  { ops: 'config:automations:stats', nom: 'métriques écrites en lecture seule', fichier: K,
+    de: "const _automationStatsEcrire = async (actifs) => {\n    if (!_hp('config-comms:edit')) return { ok: false, motif: 'lecture_seule' };",
+    a: "const _automationStatsEcrire = async (actifs) => {\n    if (false) return { ok: false, motif: 'lecture_seule' };" },
+  { ops: 'config:automations:donnees', nom: 'courriel de repli oublié', fichier: K,
+    de: "(localStorage.getItem(j.emailKey) || j.fallbackKeys.map((k) => localStorage.getItem(k)).find(Boolean) || '')",
+    a: "(localStorage.getItem(j.emailKey) || '')" },
 ];

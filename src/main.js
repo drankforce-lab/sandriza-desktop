@@ -5543,6 +5543,9 @@ async function moteurDemarrageNatif() {
   _natifRepris = true;
   try {
     const ctx = await ctxMoteur().ouvrir();
+    // data.js privateConfigEnsure : les jetons des tâches planifiées (écran Automatisations), EN MÉMOIRE seulement —
+    // window._elgCronJetons des cœurs est relié à cet état (site-env)
+    try { const cj = await ctx.turso('cron_jetons', {}); if (cj && cj.jetons) ctx.etat.__cronJetons = cj.jetons; } catch (e) {}
     try { require('./moteur/domaines/produit').reprendreVideos(ctx); } catch (e) {}
     try { require('./moteur/generations').charger(ctx); } catch (e) {}
     try { const IB = require('./moteur/domaines/imagesboutique'); if (IB.reprendre) IB.reprendre(ctx); } catch (e) {}

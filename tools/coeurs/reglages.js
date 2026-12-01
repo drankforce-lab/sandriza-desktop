@@ -6,8 +6,8 @@ module.exports = {
   db: ['getPhoneConfig', 'savePhoneConfig', 'setPhoneBloques'],
   globaux: ['_logEchec'],
   modules: [
-    { fichier: 'admin.js', global: 'Admin', coeurs: ['_lancementBasculerCoeur', '_lancementDonnees', '_telBloquerCoeur', '_telDebloquerCoeur', '_telephonieDonnees', '_telephonieEcrireCoeur'] },
-    { fichier: 'pont.js', global: 'Pont', ouverture: '(() => {', coeurs: ['configTelephonieDonnees', 'configTelephonieEcrire', 'configTelephonieBloquer', 'configTelephonieDebloquer', 'configLancementDonnees', 'configLancementBasculer'],
+    { fichier: 'admin.js', global: 'Admin', coeurs: ['_lancementBasculerCoeur', '_lancementDonnees', '_telBloquerCoeur', '_telDebloquerCoeur', '_telephonieDonnees', '_telephonieEcrireCoeur', '_automationsDonnees', '_automationEmailEcrire', '_automationStatsEcrire'] },
+    { fichier: 'pont.js', global: 'Pont', ouverture: '(() => {', coeurs: ['configTelephonieDonnees', 'configTelephonieEcrire', 'configTelephonieBloquer', 'configTelephonieDebloquer', 'configLancementDonnees', 'configLancementBasculer', 'configAutomationsDonnees', 'configAutomationsEmail', 'configAutomationsStats'],
       exclure: ['_session', '_droit', '_non', '_ouvrirFenetre'] },
   ],
 };

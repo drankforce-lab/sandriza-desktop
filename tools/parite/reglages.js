@@ -35,4 +35,13 @@ module.exports = [
   S('config:lancement:basculer', 'lancer', ['launch'], { serveur: [L({ ok: true, launched: true, msg: 'Site lancé' }), OK] }),
   S('config:lancement:basculer', 'une action inconnue', ['zz']),
   S('config:lancement:basculer', 'en lecture seule', ['launch'], RL),
+  // ── les automatisations (jetons des tâches : en mémoire seulement — absents au banc des deux côtés, adresses vides) ──
+  S('config:automations:donnees', 'les tâches, le courriel de repli', [], { base: Object.assign({}, BASE, { elg_notify_email: 'avis@exemple.ca' }) }),
+  S('config:automations:donnees', 'sans droit', [], { droits: ['orders'] }),
+  S('config:automations:email', 'le destinataire des statistiques', [{ key: 'stats', email: '  gerance@exemple.ca ' }], { observer: ['elg_stats_notify_email'] }),
+  S('config:automations:email', 'en lecture seule', [{ key: 'stats', email: 'x@exemple.ca' }], RL),
+  S('config:automations:email', 'une tâche sans destinataire unique', [{ key: 'keepalive', email: 'x@exemple.ca' }]),
+  S('config:automations:email', 'le serveur refuse', [{ key: 'stats', email: 'x@exemple.ca' }], { observer: ['elg_stats_notify_email'], serveur: [T('set_config', { error: 'droit_insuffisant' }, 403), OK] }),
+  S('config:automations:stats', 'les métriques choisies', [{ ventes: true, visites: false }], { observer: ['elg_stats_metrics'] }),
+  S('config:automations:stats', 'en lecture seule', [{ ventes: true }], RL),
 ];
