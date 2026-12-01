@@ -2692,6 +2692,15 @@ const codesbarresProduit = (pid) => {
     }));
     return { ok: true, id: p.id, nom: p.name || '', variantes };
   };
+const identite = () => {
+    const s = _session();
+    if (!s) return _non('session');
+    return {
+      ok: true,
+      nom: [s.firstName, s.lastName].filter(Boolean).join(' ') || 'Utilisateur',
+      role: s.roleLabel || s.role || '',
+    };
+  };
 const collectionContexte = () => {
     if (!_session()) return _non('session');
     if (!_droit('collections')) return _non('droit');
@@ -3036,7 +3045,7 @@ const incidentSupprimer = async (id) => {
     let r; try { r = await Admin._incidentSupprimerCoeur(id); } catch (e) { return _non('echec'); }
     return (r && r.ok) ? r : Object.assign(_non((r && r.motif) || 'echec'), r && r.detail ? { detail: r.detail } : {});
   };
-return { collectionEnregistrer, incidentsDonnees, incidentEcrire, incidentSupprimer, collectionContexte, collectionLire, telIaJournal, telResume, telSmsEnvoyer, telSmsLu, telSmsSuppr, telSmsPage, telVmLu, telVmSuppr, assistanteDemander, courrielsExemples, brouillonLire, brouillonEcrire, brouillonJeter, nipEtat, nipEcrire, nipRetirer, produitsListe, produitsOuvrir, produitsNouveau, collectionsListe, collectionsOuvrir, collectionsNouvelle, codesbarresListe, codesbarresProduit, statsGa, statsTelephonie, archivesListe, archivesReactiver, archivesOuvrir, secondeVieDonnees, secondeVieTraiter, secondeVieRegler, recherchePartout, produitsLot, veilleurAnnonces, verrousListe, adresseSuggerer, uiRepli };
+return { identite, collectionEnregistrer, incidentsDonnees, incidentEcrire, incidentSupprimer, collectionContexte, collectionLire, telIaJournal, telResume, telSmsEnvoyer, telSmsLu, telSmsSuppr, telSmsPage, telVmLu, telVmSuppr, assistanteDemander, courrielsExemples, brouillonLire, brouillonEcrire, brouillonJeter, nipEtat, nipEcrire, nipRetirer, produitsListe, produitsOuvrir, produitsNouveau, collectionsListe, collectionsOuvrir, collectionsNouvelle, codesbarresListe, codesbarresProduit, statsGa, statsTelephonie, archivesListe, archivesReactiver, archivesOuvrir, secondeVieDonnees, secondeVieTraiter, secondeVieRegler, recherchePartout, produitsLot, veilleurAnnonces, verrousListe, adresseSuggerer, uiRepli };
 })();
 return { Newsletter, SecondeVie, Promo, Expenses, Cart, Assistante, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["analytics","analytics:view","billing","blacklist","collections","collections:add","collections:edit","config-comms","config-comms:edit","config-shipping","config-shipping:edit","customers","dashboard","expenses","inventory","inventory:edit","newsletter","orders","orders:edit","photos","products","products:add","products:edit","promotions","refunds","refunds:add","returns-mgmt","returns-mgmt:edit","security-incidents","security-incidents:delete","security-incidents:edit","security-incidents:view","shipping","suppliers"] };
 };

@@ -35,6 +35,20 @@ const inst = (ctx) => E.instance(ctx, 'configuration', [], (env) => require('../
     o.readAsDataURL = (b) => { setTimeout(() => { if (b && b.__dataUrl) { o.result = b.__dataUrl; if (o.onload) o.onload(); } else if (o.onerror) { o.error = new Error('lecture'); o.onerror(); } }, 0); }; },
   // admin.js _applyThemes : poser les thèmes sur la PAGE — sans page, rien à peindre (les fenêtres natives ont les leurs)
   _applyThemes: () => {},
+  /* (2026-12-01) LES ICÔNES : le canevas de imagetools.js (processIconData, pngToIco — copiés, images-page.js ICONE/PNG_ICO)
+     et le détourage local (RETIRER_FOND) tournent dans la PAGE D'IMAGES du moteur ; une erreur y est rendue { err }. */
+  ImageTools: (() => {
+    const IP = require('../images-page');
+    const ex = async (src, ...a) => { const r = await env.C().images.executer(src, ...a); if (r && typeof r === 'object' && r.err) throw new Error(String(r.err)); return r; };
+    return { processIconData: (d) => ex(IP.ICONE, d), pngToIco: (d, t) => ex(IP.PNG_ICO, d, t || null),
+      removeBg: async (d) => { const r = await ex(IP.RETIRER_FOND, d); return (r && typeof r === 'object' && r.image) ? r.image : r; } };   // RETIRER_FOND rend { image }
+  })(),
+  /* _icoTelecharger : le lien de téléchargement de la PAGE (a.click()). Sans page (mode natif, la coquille répond), le .ico
+     part au dossier des exports ; avec une page, rien à cliquer ici. */
+  document: { createElement: (t) => {
+    if (t !== 'a') throw new Error('document.createElement(' + t + ') : pas de page dans le moteur');
+    const a = { href: '', download: '', click: () => { const f = env.C().effets || {}; if (f.appelCoquille && f.enregistrerExport) f.enregistrerExport(a.download, a.href); } };
+    return a; } },
   _ouvrirFenetre: async (quoi, id) => { const c = env.C(); return c.effets && c.effets.ouvrirFenetre ? c.effets.ouvrirFenetre(quoi, id) : { ok: false, motif: 'indisponible' }; },
 }));
 const porte = (nom) => async (ctx, ...a) => {
@@ -114,6 +128,10 @@ module.exports = {
   'config:bt:verrou': porte('configBtVerrou'),
   // la publication de la boutique de test vers la production, étape par étape (le serveur fait le travail)
   'config:bt:sync': porte('configBtSync'),
+  // les icônes : ajouter (réduite, détourée au besoin, déposée), et le .ico multi-résolution (aux exports sans page)
+  'config:icones:ajouter': porte('configIconeAjouter'),
+  'config:icones:ico': porte('configIconeIco'),
+  'config:icones:convertir': porte('configIcoConvertir'),
   'config:saisons:deposer': porte('configSaisonsDeposer'),
   'config:vip:donnees': porte('configVipDonnees'),
   'config:vip:ecrire': porte('configVipEcrire'),

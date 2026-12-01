@@ -124,4 +124,20 @@ module.exports = [
       S('config:gabarits:gifApercu', 'l’en-tête animé', [P], { fichiers: GIF }),
       S('config:gabarits:gifApercu', 'sans droit', [P], { fichiers: GIF, droits: ['orders'] }),
     ]; })(),
+  // les icônes : réduites et détourées dans la page d'images (canevas), déposées au stockage ; le .ico multi-résolution
+  ...(() => { const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z8Dwn4GBgYmBgYEBAB0JAgD3wHJ8AAAAAElFTkSuQmCC';
+    const R2 = { fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/logos/2026/coeur.png' } };
+    const IC = Object.assign({}, BASE, { elg_custom_icons: [{ id: 'ic1', tag: 'coeur', label: 'Cœur', dataUrl: PNG }] });
+    const RA = { droits: ['config-appearance'] };
+    return [
+      S('config:icones:ajouter', 'une icône', [{ nom: 'Étoile filante', image: PNG }], { serveur: [R2, OK], observer: ['elg_custom_icons'], attente: 600 }),
+      S('config:icones:ajouter', 'une icône détourée', [{ nom: 'Lune', image: PNG, retirerFond: true }], { serveur: [R2, OK], observer: ['elg_custom_icons'], attente: 600 }),
+      S('config:icones:ajouter', 'nom requis', [{ nom: '  ', image: PNG }]),
+      S('config:icones:ajouter', 'pas une image', [{ nom: 'Texte', image: 'data:text/plain;base64,QQ==' }]),
+      S('config:icones:ajouter', 'en lecture seule', [{ nom: 'Lune', image: PNG }], RA),
+      S('config:icones:ico', 'le .ico d’une icône', ['ic1'], { base: IC }),
+      S('config:icones:ico', 'introuvable', ['zz'], { base: IC }),
+      S('config:icones:convertir', 'une image en .ico', [{ nom: 'Mon logo', image: PNG }]),
+      S('config:icones:convertir', 'pas une image', [{ nom: 'x', image: 'https://exemple.ca/a.png' }]),
+    ]; })(),
 ];

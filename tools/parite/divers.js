@@ -90,4 +90,9 @@ module.exports = [
   S('adresse:suggerer', 'sans droit', ['123 rue'], SANS),
   S('ui:repli', 'nom invalide', [{ nom: 'A B' }]),
   S('ui:repli', 'un panneau replié', [{ nom: 'filtres', replie: true }]),
+  // l'identité de la personne connectée
+  S('identite', 'la personne connectée', []),
+  S('identite', 'un rôle nommé', [], { session: Object.assign({}, SESSION, { role: 'admin', roleLabel: 'Administratrice' }) }),
+  S('identite', 'sans nom', [], { session: Object.assign({}, SESSION, { firstName: '', lastName: '' }) }),
+  S('identite', 'sans session', [], { session: null, staff: null }),
 ];

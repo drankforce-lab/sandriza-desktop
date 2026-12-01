@@ -22,4 +22,10 @@ module.exports = [
   { ops: 'config:bt:sync', nom: 'nom de lot non borné', fichier: K,
     de: "lot: String(p.lot || '').slice(0, 40)",
     a: "lot: String(p.lot || '')" },
+  { ops: 'config:icones:ajouter', nom: 'icône déposée sans être réduite', fichier: D,
+    de: "return { processIconData: (d) => ex(IP.ICONE, d),",
+    a: "return { processIconData: async (d) => d," },
+  { ops: 'config:icones:ajouter', nom: 'icône ajoutée en lecture seule', fichier: K,
+    de: "const _iconeAjouterCoeur = async (saisie) => {\n    if (!_hp('config-appearance:edit')) return { ok: false, motif: 'lecture_seule' };",
+    a: "const _iconeAjouterCoeur = async (saisie) => {\n    if (false) return { ok: false, motif: 'lecture_seule' };" },
 ];

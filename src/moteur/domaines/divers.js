@@ -51,6 +51,8 @@ module.exports = require('../porte-pont').domaine('divers', (env) => require('..
   'ui:repli': 'uiRepli',
   // (2026-12-01) enregistrer une collection : verrou du moteur, image au stockage, publication sociale et chaîne d'infolettre
   'collection:enregistrer': 'collectionEnregistrer',
+  // le nom et le rôle de la personne connectée (la session du personnel)
+  'identite': 'identite',
 }, (env) => {
   const fx = () => env.C().effets || {};
   return {

@@ -644,4 +644,71 @@ const PIVOTER = `(base64, degres) => new Promise((resolve) => {
   if (img.complete && img.naturalWidth > 0) faire();
 })`;
 
-module.exports = { PIVOTER, VIGNETTE, COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU, GP_RECADRER, GP_FINIR, TEINTER, NORMALISER };
+
+/* (2026-12-01) LES ICÔNES (admin.js _iconeAjouterCoeur, _iconeIcoCoeur, _icoConvertirCoeur) — copiées de imagetools.js :
+   ICONE = processIconData (96 px au plus, PNG) ; PNG_ICO = pngToIco (un .ico multi-résolution, chaque taille en PNG depuis
+   l'ORIGINAL). Elles RÉSOLVENT { err } au lieu de rejeter : la page d'images ne rend que des valeurs. */
+const ICONE = `(dataUrl) => new Promise((resolve) => {
+  if (!/^data:image\\//i.test(String(dataUrl || ''))) { resolve({ err: 'Format non supporté (PNG/JPG/WebP requis)' }); return; }
+  const img = new Image();
+  img.onerror = () => resolve({ err: 'Image invalide ou corrompue' });
+  img.onload = () => {
+    try {
+      const MAX = 96;
+      const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
+      const scale = Math.min(1, MAX / nw, MAX / nh);
+      const cw = Math.max(1, Math.round(nw * scale)), ch = Math.max(1, Math.round(nh * scale));
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      c.getContext('2d').drawImage(img, 0, 0, cw, ch);
+      resolve(c.toDataURL('image/png'));
+    } catch (err) { resolve({ err: err.message || 'Erreur de traitement' }); }
+  };
+  img.src = dataUrl;
+})`;
+const PNG_ICO = `(base64Png, sizes) => new Promise((resolve) => {
+  const _dataUrlToBytes = (dataUrl) => { const bin = atob(dataUrl.split(',')[1]); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return bytes; };
+  sizes = (sizes && sizes.length) ? sizes : [16, 32, 48, 64, 128, 256];
+  const img = new Image();
+  let fait = false;
+  img.onerror = () => resolve({ err: 'Image invalide' });
+  const build = () => {
+    if (fait) return; fait = true;
+    try {
+      const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
+      const pngBlocks = sizes.map(size => {
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        const scale = Math.min(size / nw, size / nh);
+        const dw = Math.max(1, Math.round(nw * scale)), dh = Math.max(1, Math.round(nh * scale));
+        ctx.drawImage(img, Math.round((size - dw) / 2), Math.round((size - dh) / 2), dw, dh);
+        return _dataUrlToBytes(c.toDataURL('image/png'));
+      });
+      const headerSize = 6 + 16 * sizes.length;
+      const buf = new Uint8Array(headerSize + pngBlocks.reduce((s,b)=>s+b.length,0));
+      const dv = new DataView(buf.buffer);
+      dv.setUint16(2, 1, true);
+      dv.setUint16(4, sizes.length, true);
+      let offset = headerSize;
+      sizes.forEach((size, i) => {
+        const e = 6 + i * 16;
+        const dim = size >= 256 ? 0 : size;
+        buf[e] = dim; buf[e+1] = dim; buf[e+2] = 0; buf[e+3] = 0;
+        dv.setUint16(e+4, 1, true); dv.setUint16(e+6, 32, true);
+        dv.setUint32(e+8, pngBlocks[i].length, true);
+        dv.setUint32(e+12, offset, true);
+        buf.set(pngBlocks[i], offset);
+        offset += pngBlocks[i].length;
+      });
+      let bin = ''; for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+      resolve('data:image/x-icon;base64,' + btoa(bin));
+    } catch (e) { resolve({ err: (e && e.message) || String(e) }); }
+  };
+  img.onload = build;
+  img.src = base64Png;
+  if (img.complete && img.naturalWidth > 0) build();
+})`;
+
+module.exports = { ICONE, PNG_ICO, PIVOTER, VIGNETTE, COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU, GP_RECADRER, GP_FINIR, TEINTER, NORMALISER };
