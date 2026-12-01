@@ -94,6 +94,11 @@ module.exports = [
   S('config:bt:copie', 'une étape inconnue', ['zz', {}]),
   S('config:bt:journal', 'le journal', [0], { serveur: [T('bt', { ok: true, journal: [] }), OK] }),
   S('config:bt:verrou', 'un verrou inconnu', ['zz', {}]),
+  // la publication de la boutique de test (le serveur fait le travail ; une étape, ses paramètres bornés)
+  S('config:bt:sync', 'analyser', ['analyser', {}], { serveur: [T('bt', { ok: true, differences: [{ tbl: 'products', cle: 'p1', choix: 'test' }] }), OK] }),
+  S('config:bt:sync', 'publier un élément', ['envoyer', { tbl: 'products', cle: 'p1', choix: 'test', lot: 'x'.repeat(60) }], { serveur: [T('bt', { ok: true, envoyes: 1 }), OK] }),
+  S('config:bt:sync', 'une publication nommée et planifiée', ['planifier', { nom: 'Hiver', quand: 1798000000, elements: [{ tbl: 'products', cle: 'p1', choix: 'test', titre: 'Robe' }] }], { serveur: [T('bt', { ok: true, planifiee: true }), OK] }),
+  S('config:bt:sync', 'le serveur refuse', ['envoyer', { tbl: 'products', cle: 'p1' }], { serveur: [T('bt', { error: 'verrou_production' }, 423), OK] }),
   S('config:saisons:deposer', 'pas une vidéo', ['data:text/plain;base64,QUJD']),
   S('config:vip:donnees', 'le VIP', []),
   S('config:vip:ecrire', 'des bornes', [{ actif: true, titre: '  Accès privé  ', rabaisPct: 95 }]),

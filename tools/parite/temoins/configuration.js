@@ -19,4 +19,7 @@ module.exports = [
   { ops: 'config:gabarits:gifApercu', nom: 'image animée lue comme du texte', fichier: D,
     de: " || /^email-gif\\.php\\?/.test(u)) {",
     a: ") {" },
+  { ops: 'config:bt:sync', nom: 'nom de lot non borné', fichier: K,
+    de: "lot: String(p.lot || '').slice(0, 40)",
+    a: "lot: String(p.lot || '')" },
 ];

@@ -12,7 +12,10 @@ const { non } = require('../outils');
 const inst = (ctx) => E.instance(ctx, 'configuration', [], (env) => require('../configuration-coeur')(env), (env) => ({
   // l'adresse de la PAGE (payments.js choisit le relais du serveur hors d'un fichier local)
   window: { location: { get protocol() { const o = String((env.C().etat.__lieuPage || {}).origin || 'https:'); return o.split(':')[0] + ':'; },
-    get origin() { return String((env.C().etat.__lieuPage || {}).origin || ''); } } },
+    get origin() { return String((env.C().etat.__lieuPage || {}).origin || ''); } },
+    // config:bt:sync prévient la barre de la PAGE (« sz-publication » : le compteur du bouton Publier) — le menu natif n'a
+    // pas ce compteur (l'entrée est retirée sans page) : rien à prévenir.
+    dispatchEvent: () => true },
   // pont.js _session / _droit / _non : la session est vérifiée par le domaine AVANT la porte ; les droits, relus d'avance
   _session: () => true, _droit: (p) => env.Staff.can(p), _non: (motif) => ({ ok: false, motif }),
   // fetch de la page : une adresse du site, par son serveur (tarifs-livraison.php…)
@@ -109,6 +112,8 @@ module.exports = {
   'config:bt:copie': porte('configBtCopie'),
   'config:bt:journal': porte('configBtJournal'),
   'config:bt:verrou': porte('configBtVerrou'),
+  // la publication de la boutique de test vers la production, étape par étape (le serveur fait le travail)
+  'config:bt:sync': porte('configBtSync'),
   'config:saisons:deposer': porte('configSaisonsDeposer'),
   'config:vip:donnees': porte('configVipDonnees'),
   'config:vip:ecrire': porte('configVipEcrire'),

@@ -2966,6 +2966,23 @@ const configBtJournal = async (apres) => {
     try { const r = await TursoDB.bt('journal', { apres: Number(apres) || 0 }); return r && r.ok ? r : _non('echec'); }
     catch (e) { return { ok: false, motif: _btMotif(e) }; }
   };
+const configBtSync = async (etape, params) => {
+    if (!_session()) return _non('session');
+    if (typeof TursoDB === 'undefined' || !TursoDB.bt) return _non('indisponible');
+    const p = params && typeof params === 'object' ? params : {};
+    try {
+      const r = await TursoDB.bt('sync', { etape: String(etape || ''), tbl: String(p.tbl || ''), cle: String(p.cle || ''), choix: String(p.choix || ''),
+        jeton: String(p.jeton || ''), id: Number(p.id) || 0, n: Number(p.n) || 0, erreurs: Number(p.erreurs) || 0, lot: String(p.lot || '').slice(0, 40),
+        // (2026-11-25) la publication NOMMÉE et PLANIFIÉE : son nom, sa date (secondes), ses éléments { tbl, cle, choix, titre }
+        nom: String(p.nom || '').slice(0, 80), quand: Number(p.quand) || 0,
+        elements: Array.isArray(p.elements) ? p.elements.slice(0, 400).map((e) => ({ tbl: String((e && e.tbl) || ''), cle: String((e && e.cle) || ''), choix: String((e && e.choix) || 'test'), titre: String((e && e.titre) || '').slice(0, 120) })) : [] });
+      /* (2026-11-25) Sa remarque : « j'ai fait la publication et ça reste encore à 1 pendant plusieurs secondes ». Le bouton
+         « Publier » de la barre (appbar.js) suit maintenant chaque étape : chaque envoi réussi le décompte tout de suite,
+         l'analyse et la fin de la publication le recalent sur le vrai compte. */
+      try { window.dispatchEvent(new CustomEvent('sz-publication', { detail: { etape: String(etape || ''), choix: String(p.choix || ''), r: r } })); } catch (e2) {}
+      return r && typeof r === 'object' ? r : _non('echec');
+    } catch (e) { return { ok: false, motif: _btMotif(e) }; }
+  };
 const configBtVerrou = async (quoi, params) => {
     if (!_session()) return _non('session');
     if (typeof TursoDB === 'undefined' || !TursoDB.bt) return _non('indisponible');
@@ -3158,7 +3175,7 @@ const configSaisonsDeposer = async (dataUrl) => {
       return { ok: true, url: String(u) };
     } catch (e) { return { ok: false, motif: 'stockage', detail: String((e && e.message) || e) }; }
   };
-return { configGabaritsGifApercu, configApparenceEcrire, configMarqueFichier, configAnalyticsDonnees, configAnalyticsEcrire, configApparenceDonnees, configBdDonnees, configBtAcces, configBtAccesEcrire, configBtCopie, configBtJournal, configBtVerrou, configClesDonnees, configClesEcrire, configClesRetirer, configConformiteDonnees, configConformiteEcrire, configFooterDonnees, configFooterEcrire, configGabaritCopier, configGabaritEcrire, configGabaritSupprimer, configGabaritsAttributions, configGabaritsDonnees, configHeuresDonnees, configHeuresEcrire, configIconeSupprimer, configIconesDonnees, configLivraisonDonnees, configLivraisonEcrire, configLogothequeAjouter, configLogothequeDonnees, configLogothequeRenommer, configLogothequeRetirer, configMannequinAjouter, configMannequinRetirer, configMannequinsDonnees, configMarqueDonnees, configMarqueEcrire, configMarqueJeu, configMarqueReinit, configModelesDonnees, configModelesEcrire, configModelesRetirer, configNavDonnees, configNavEcrire, configNavReinit, configPaiementsDonnees, configPaiementsEcrire, configPaiementsMode, configPaiementsOptions, configPaiementsTester, configPaysDonnees, configPaysExclure, configPaysRelire, configRetoursDonnees, configRetoursEcrire, configSaisonsDeposer, configTaxesDonnees, configTaxesEcrire, configTaxesReference, configTaxesReinit, configTaxesRevision, configTransporteursDonnees, configTransporteursEcrire, configTransporteursReessayer, configTransporteursTester, configVipDonnees, configVipEcrire, configVipEnvoyer };
+return { configBtSync, configGabaritsGifApercu, configApparenceEcrire, configMarqueFichier, configAnalyticsDonnees, configAnalyticsEcrire, configApparenceDonnees, configBdDonnees, configBtAcces, configBtAccesEcrire, configBtCopie, configBtJournal, configBtVerrou, configClesDonnees, configClesEcrire, configClesRetirer, configConformiteDonnees, configConformiteEcrire, configFooterDonnees, configFooterEcrire, configGabaritCopier, configGabaritEcrire, configGabaritSupprimer, configGabaritsAttributions, configGabaritsDonnees, configHeuresDonnees, configHeuresEcrire, configIconeSupprimer, configIconesDonnees, configLivraisonDonnees, configLivraisonEcrire, configLogothequeAjouter, configLogothequeDonnees, configLogothequeRenommer, configLogothequeRetirer, configMannequinAjouter, configMannequinRetirer, configMannequinsDonnees, configMarqueDonnees, configMarqueEcrire, configMarqueJeu, configMarqueReinit, configModelesDonnees, configModelesEcrire, configModelesRetirer, configNavDonnees, configNavEcrire, configNavReinit, configPaiementsDonnees, configPaiementsEcrire, configPaiementsMode, configPaiementsOptions, configPaiementsTester, configPaysDonnees, configPaysExclure, configPaysRelire, configRetoursDonnees, configRetoursEcrire, configSaisonsDeposer, configTaxesDonnees, configTaxesEcrire, configTaxesReference, configTaxesReinit, configTaxesRevision, configTransporteursDonnees, configTransporteursEcrire, configTransporteursReessayer, configTransporteursTester, configVipDonnees, configVipEcrire, configVipEnvoyer };
 })();
 return { Tax, Conformite, Payments, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["config-appearance","config-appearance:edit","config-comms","config-comms:edit","config-payments","config-payments:edit","config-shipping","config-shipping:edit","config-system","config-system:edit","newsletter","payments","payments:edit","shipping"] };
 };
