@@ -147,6 +147,11 @@ const transport = async (url, init) => {
   acte('aucun effet de la page n’est encore appelé en mode natif' + (RESTENT.length ? ' sauf ' + RESTENT.join(', ') : ''), JSON.stringify(liees) === JSON.stringify(RESTENT));
   if (JSON.stringify(liees) !== JSON.stringify(RESTENT)) console.log('      vus : ' + liees.join(', '));
   await cx2.fermer();
+  // ⚠ SÉCURITÉ (revue du 2026-12-01) : un compte DÉSACTIVÉ dont la session est encore en mémoire n'a ni session ni droit
+  const usersAvant = memoire.get('elg_staff_users');
+  memoire.set('elg_staff_users', JSON.stringify(JSON.parse(usersAvant).map((u) => Object.assign({}, u, { active: false }))));
+  acte('SÉCURITÉ : compte désactivé, session en mémoire → aucune session, aucun droit', !(await C.session()) && !(await C.droit('suppliers')) && (await op('repertoire:donnees', '', '', '')).motif === 'session');
+  memoire.set('elg_staff_users', usersAvant);
   const f = await op('session:fermer');
   await new Promise((r) => setTimeout(r, 200));
   acte('fermer la session : acceptée, révoquée au serveur', f && f.ok === true && journal.some((j) => j.op === 'session_revoke' && j.session === 'jeton-natif'));

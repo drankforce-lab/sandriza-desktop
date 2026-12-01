@@ -114,9 +114,19 @@ acte('les copies du site et pdf.js sont à jour (site-local-generer --verifier)'
     acte('il porte l’autorisation, la commande, l’article et la personne', ['RA-0007', 'SZ-1001', 'Robe', 'Tremblay'].every((x) => txt.includes(x)));
   }
   const { Magasin } = require('../src/moteur/magasin');
-  const m = new Magasin(); m.set('elg_staff_session', '{"token":"x"}'); m.set('elg_orders', '[]'); m.set('elg_twilio_auth_token', 'x'); m.set('autre', '1');
-  const inst = IP.instantaneSansSecret(m);
-  acte('l’instantané passé à la page : ni session ni jeton, seulement les clés du site', Object.keys(inst).join(',') === 'elg_orders');
+  // ⚠ SÉCURITÉ (revue du 2026-12-01) : l'instantané = une LISTE BLANCHE, et les champs secrets retirés à toute profondeur
+  const m = new Magasin();
+  m.set('elg_staff_session', '{"token":"x"}'); m.set('elg_nl_cfg', '{"apiKey":"re_secret","fromEmail":"a@b.ca"}');
+  m.set('elg_users', JSON.stringify([{ id: 'u1', firstName: 'Léa', password: 'h', securityA1: 'chat', resetToken: 'r', addresses: [{ street: '1 rue', apiKey: 'zz' }] }]));
+  m.set('elg_carriers_cfg', JSON.stringify({ 'postes-canada': { enabled: true, apiUsername: 'u', apiPassword: 'p', customerNumber: '123' }, fedex: { clientSecret: 's', apiKey: 'k' } }));
+  m.set('elg_orders', '[]'); m.set('elg_fal_key', 'secret');
+  const inst = IP.instantane(m, ['elg_users', 'elg_orders', 'elg_staff_session', 'elg_fal_key']);
+  acte('l’instantané ne contient QUE les clés demandées (ni session, ni clé nommée secrète)', Object.keys(inst).sort().join(',') === 'elg_orders,elg_users');
+  acte('ni la configuration de l’infolettre ni ses clés, puisqu’elles ne sont pas demandées', !('elg_nl_cfg' in inst));
+  const u = JSON.parse(inst.elg_users)[0];
+  acte('les champs secrets d’un compte sont retirés, à toute profondeur', u.firstName === 'Léa' && !('password' in u) && !('securityA1' in u) && !('resetToken' in u) && !('apiKey' in u.addresses[0]) && u.addresses[0].street === '1 rue');
+  const tr = IP.assainirObjet(JSON.parse(m.get('elg_carriers_cfg')));
+  acte('la configuration des transporteurs passe SANS ses identifiants', tr['postes-canada'].enabled === true && tr['postes-canada'].customerNumber === '123' && !('apiPassword' in tr['postes-canada']) && !('clientSecret' in tr.fedex) && !('apiKey' in tr.fedex));
   console.log(fautes ? '✗ PAGE D’IMPRESSION : ' + fautes + ' faute(s)' : '✓ PAGE D’IMPRESSION : tous les actes tiennent');
 process.exit(fautes ? 1 : 0);
 })();

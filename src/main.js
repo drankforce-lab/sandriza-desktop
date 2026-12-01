@@ -5306,6 +5306,8 @@ const natifAllume = () => {
   return _natif;
 };
 let _memoireNative = null;
+// la mémoire native est écrite une dernière fois quand l'application se ferme (le regroupement des écritures attend 300 ms)
+app.on('before-quit', () => { try { if (_memoireNative) _memoireNative.vider(); } catch (e) {} });
 const memoireNative = () => {
   if (_memoireNative) return _memoireNative;
   const { MemoireNative, coffreElectron } = require('./moteur/memoire');
@@ -5326,9 +5328,12 @@ const poserProtocoleConnexion = () => {
   if (_cnxProtocole) return;
   const ses = session.fromPartition(PARTITION_CNX);
   ses.protocol.handle('https', (req) => {
-    try { if (new URL(req.url).pathname === '/__sz-connexion') return new Response(pageConnexion(), { headers: { 'content-type': 'text/html; charset=utf-8' } }); } catch (e) {}
+    // ⚠ SÉCURITÉ : seulement à l'ORIGINE de l'application (pas « n'importe quel hôte /__sz-connexion »)
+    try { const u = new URL(req.url); if (u.pathname === '/__sz-connexion' && u.origin === new URL(urlConnexionNative()).origin) return new Response(pageConnexion(), { headers: { 'content-type': 'text/html; charset=utf-8' } }); } catch (e) {}
     return new Response('', { status: 404 });
   });
+  // ⚠ SÉCURITÉ : https est servi ci-dessus ; tout le reste (http, ws…) est annulé — la vue de connexion ne parle qu'au moteur
+  try { ses.webRequest.onBeforeRequest((d, cb) => cb({ cancel: !/^(https:|data:|blob:|devtools:)/i.test(String(d.url || '')) })); } catch (e) {}
   _cnxProtocole = true;
 };
 // navigator.credentials dans la vue de connexion : options et réponse sérialisées ({ __b64 } pour les octets)
@@ -5358,6 +5363,45 @@ const appelCoquille = async (canal, ...args) => {
 };
 const _rien = () => {};
 let _posDernierNatif = null;
+/* LE MENU DU HAUT EN MODE NATIF (src/moteur/menu-natif.js) : sans page, personne n'envoie le modèle — la coquille le
+   construit (pièces d'appbar.js copiées, identité native : entrées filtrées par les DROITS comme sur le site) et le peint
+   par son gestionnaire habituel (menu:modele). Repoussé à la connexion, à la déconnexion et après un réglage. */
+const menuNatifEnvoyer = () => {
+  if (!natifAllume()) return;
+  try {
+    const Staff = ctxMoteur().identite(); if (!Staff) return;
+    const M = memoireNative();
+    let u = null; try { u = new URL(appUrl()); } catch (e) {}
+    const env = { Staff, localStorage: { getItem: (k) => M.get(k), setItem: () => {}, removeItem: () => {} },
+      window: { matchMedia: (q) => ({ matches: /dark/.test(String(q)) ? !!reglages.get('sombre') : false }), outerWidth: 0, outerHeight: 0 },
+      document: { documentElement: { getAttribute: (a) => (a === 'data-admin-ui' && reglages.get('sombre') ? 'dark' : null), classList: { contains: () => false } } },
+      Admin: {}, D: { version: app.getVersion() }, location: { hostname: u ? u.hostname : '' }, screen: { width: 1, height: 1 } };
+    const modele = require('./moteur/menu-natif').construire(env, reglages.lire());
+    appelCoquille('menu:modele', modele);
+  } catch (e) { cnxDire('menu natif : ' + ((e && e.message) || e)); }
+};
+/* Les actions des entrées que le site confiait à SA page, traduites par menu-natif.js. */
+const actionNatif = async (nom) => {
+  if (nom === 'natif-deconnexion') {
+    let qui = '', role = '';
+    try { const s = ctxMoteur().identite().getCurrentStaff(); qui = s ? ((s.firstName || '') + ' ' + (s.lastName || '')).trim() : ''; role = (s && s.role) || ''; } catch (e) {}
+    const oui = await appelCoquille('deconnexion:demander', qui, role);
+    if (oui) { try { await executerOpSite0('session:fermer', [], null); } catch (e) {} }
+    return;
+  }
+  if (nom === 'natif-sombre') {
+    const v = !reglages.get('sombre');
+    try { reglages.set('sombre', v); } catch (e) {}
+    try { _modele.sombre = v; } catch (e) {}
+    appliquerThemePartout(); menuNatifEnvoyer(); return;
+  }
+  const m = /^natif-regler:([a-z]+):([\w.]+)$/.exec(nom);
+  if (m) {
+    const cle = m[1] === 'mode' ? 'menuMode' : (m[1] === 'taille' ? 'menuTaille' : m[1]);
+    await appelCoquille('menu:set', cle, m[1] === 'taille' ? Number(m[2]) : m[2]);
+    menuNatifEnvoyer();
+  }
+};
 // Ce que la page donnait au moteur, fourni par la coquille.
 const effetsNatifs = () => ({
   // ── ce que la page demandait à la coquille (window.sandrizaDesktop) : le même gestionnaire, appelé directement ──
@@ -5395,11 +5439,15 @@ const effetsNatifs = () => ({
   rafraichirSections: _rien, offreRafraichir: _rien, bandeauRafraichir: _rien,
   /* l'avis (Toast.show du site) : en attendant une bulle dans les fenêtres natives, une notification du système — un avis
      perdu en silence serait pire (une impression échouée, une sauvegarde refusée). */
+  /* l'avis (Toast.show du site) en mode natif. ÉPURÉ (sa règle du 2026-12-01) : seules une ERREUR ou une MISE EN GARDE
+     deviennent une notification du système — un succès ou une information (« bordereau imprimé ») n'en fait pas : la
+     fenêtre native qui a demandé le geste affiche déjà son verdict. Titre = la marque ; corps = le texte du site. */
   avis: (message, genre) => {
+    if (genre !== 'error' && genre !== 'warning') return;
     try { const t = String(message || '').trim(); if (!t) return;
-      // le titre est la MARQUE (rien à traduire) ; le corps est le texte du site, déjà dans la langue de la session
       new Notification({ title: 'Sandriza', body: t.slice(0, 240), silent: genre !== 'error', urgency: genre === 'error' ? 'critical' : 'normal' }).show(); } catch (e) {}
   },
+
   voeuFal: async () => '', voeuInventaire: async () => '',
   webauthn: webauthnNatif,
   pageLieu: async () => {
@@ -5410,12 +5458,19 @@ const effetsNatifs = () => ({
       poste: String(os.hostname() || '').slice(0, 40), enLigne: true };
   },
   // la fin de session (staff.js clearSession) : les fenêtres de la session se ferment, la connexion revient
-  sessionFermee: () => { try { _fermerFenetresDeSession(); } catch (e) {} try { connexionMontrer(); } catch (e) {} },
+  /* la fin de session : les fenêtres de la session se ferment, la MÉMOIRE OUBLIE les données (seul reste ce que l'écran de
+     connexion affiche — revue de sécurité du 2026-12-01), la connexion revient, le menu suit */
+  sessionFermee: () => {
+    try { _fermerFenetresDeSession(); } catch (e) {}
+    try { memoireNative().oublierSauf(['elg_staff_remember_user', 'elg_cnx_fermeture', 'elg_login_theme', 'elg_brand_name', 'elg_logo_letter', 'elg_logo_login', 'elg_logo_admin']); } catch (e) {}
+    try { connexionMontrer(); } catch (e) {}
+    menuNatifEnvoyer();
+  },
   // l'avertissement d'inactivité : la fenêtre native du décompte, toujours au-dessus
   decompte: (sec) => { try { ouvrirDecompte(sec); } catch (e) {} },
   attirerAttention: () => { try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.flashFrame(true); } catch (e) {} },
   // staff.js connexionOuvrir : la connexion réussie referme la fenêtre de connexion
-  fermerConnexion: () => { try { connexionRetirer(); } catch (e) {} },
+  fermerConnexion: () => { try { connexionRetirer(); } catch (e) {} menuNatifEnvoyer(); },
 });
 const ctxMoteur = () => (_ctxMoteur || (_ctxMoteur = require('./moteur/contexte').creer({ siteWC: () => (natifAllume() ? null : siteWC()), appUrl, BrowserWindow,
   natif: natifAllume() ? { memoire: memoireNative(), transport: (u, i) => session.defaultSession.fetch(u, i), effets: effetsNatifs(), impression: impressionNative(),
@@ -7247,6 +7302,12 @@ const connexionMontrer = () => {
       contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true,
     }, natifAllume() ? { partition: PARTITION_CNX } : {}) });
   } catch (e) { return false; }
+  /* ⚠ SÉCURITÉ (revue du 2026-12-01) : servie en https, la vue de connexion n'a plus la garde globale des pages « data: ».
+     En mode natif : aucune fenêtre ne s'ouvre depuis elle, et elle ne navigue nulle part. */
+  if (natifAllume()) {
+    try { view.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); } catch (e) {}
+    try { view.webContents.on('will-navigate', (ev) => { try { ev.preventDefault(); } catch (er) {} }); } catch (e) {}
+  }
   /* UN FOND DÈS LA CRÉATION : sans lui la vue est BLANCHE avant sa première
      peinture, et un rectangle blanc plein cadre se lit comme une panne. */
   try { view.setBackgroundColor('#191238'); } catch (e) {}
@@ -7569,7 +7630,7 @@ const poserCadreSeul = () => {
     _ajusterVuesCadre();
     mainWindow.on('resize', _ajusterVuesCadre);
     vueCadre.webContents.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(pageCadre())).catch(() => {});
-    (async () => { let s = null; try { s = await ctxMoteur().session(); } catch (e) {} if (!s) { try { connexionMontrer(); } catch (e) {} } })();
+    (async () => { let s = null; try { s = await ctxMoteur().session(); } catch (e) {} menuNatifEnvoyer(); if (!s) { try { connexionMontrer(); } catch (e) {} } })();
     return true;
   } catch (e) { vueCadre = null; return false; }
 };
@@ -8814,6 +8875,8 @@ let _modele = { menus: [], taille: 1.15, mode: 'haut', sombre: !!reglages.get('s
    deux chemins vers la même fenêtre finissent par diverger — c est écrit noir sur
    blanc pour `montrerAdministration`, et ça vaut ici aussi. */
 const actionApp = (nom, arg) => {
+  // les entrées traduites du menu natif (natif-deconnexion, natif-sombre, natif-regler:…) — mode natif seulement
+  if (natifAllume() && /^natif-/.test(String(nom || ''))) { actionNatif(String(nom)); return; }
   const id = String(arg == null ? '' : arg);
   const wc = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
   switch (nom) {

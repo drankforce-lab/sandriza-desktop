@@ -68,6 +68,13 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     acte('échec d’écriture : signalé, ancienne version intacte, pas de temporaire', ok === false && g.etatDisque === 'echec'
       && Buffer.compare(avant, fs.readFileSync(fichier)) === 0 && !fs.existsSync(fichier + '.tmp'));
 
+    // 6b. À LA DÉCONNEXION : les données oubliées, l'écran de connexion garde le sien — sur le disque aussi
+    const h = new MemoireNative({ fichier, coffre: coffre(true), delai: 10 });
+    h.set('elg_orders', '[{"id":"o1","email":"lea@exemple.ca"}]'); h.set('elg_staff_remember_user', 'bobby'); h.set('elg_brand_name', 'SANDRIZA'); h.vider();
+    h.oublierSauf(['elg_staff_remember_user', 'elg_brand_name']);
+    const h2 = new MemoireNative({ fichier, coffre: coffre(true) }); h2.charger();
+    acte('déconnexion : les commandes oubliées (mémoire ET disque), le nom retenu et la marque gardés', h.get('elg_orders') === null && h2.get('elg_orders') === null
+      && h2.get('elg_staff_remember_user') === 'bobby' && h2.get('elg_brand_name') === 'SANDRIZA');
     // 7. oublier : mémoire et fichier
     g.oublier();
     acte('oublier : mémoire vide et fichier retiré', g.cles().length === 0 && !fs.existsSync(fichier));

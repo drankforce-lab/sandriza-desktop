@@ -44,6 +44,9 @@ const FACTURES = {
     + 'var Tax=(function(){' + ftx.texte + '\nreturn {' + taxNoms.join(',') + '};})();\n'
     + 'var Billing=(function(){' + fb.texte + '\nreturn {' + BILL.join(',') + '};})();\n',
   DB: dbNoms, TAX: taxNoms,
+  // ⚠ SÉCURITÉ (revue du 2026-12-01) : la LISTE BLANCHE des clés du stockage que ce code lit (relevées dans son texte) —
+  // l'instantané passé à la page d'impression n'en contient pas d'autre.
+  CLES: [...new Set(((fb.texte + fdb.texte + ftx.texte).match(/['"`](elg_[a-z0-9_]+)['"`]/g) || []).map((x) => x.slice(1, -1)))].sort(),
   AUTRES: [...new Set((fb.texte + fdb.texte + ftx.texte).match(/\b(TursoDB|Staff|Admin|Lang|Newsletter|PrintAgent|Toast)\.[A-Za-z_$][\w$]*/g) || [])].sort() };
 try { new Function(FACTURES.TEXTE); } catch (e) { throw new Error('les factures ne se compilent pas : ' + e.message); }
 const src = "'use strict';\n/* GÉNÉRÉ par tools/impression-ops-generer.js depuis pont.js, admin.js, billing.js, data.js et tax.js — NE PAS MODIFIER À LA MAIN. */\n"

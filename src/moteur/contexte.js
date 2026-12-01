@@ -124,14 +124,16 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
   const verrous = require('./verrous').creer();
   let cache = { t: 0, s: null, perms: new Map() };
   const session = async () => {
-    if (natif) return id().getSession();
+    /* ⚠ SÉCURITÉ (revue du 2026-12-01) : staff.js can() rend VRAI sans personne connectée. Une session dont la FICHE n'existe
+       pas (compte désactivé, personnel pas encore chargé) n'est donc PAS une session : sinon chaque droit passerait. */
+    if (natif) { const s = id().getSession(); return (s && id().getCurrentStaff()) ? s : null; }
     if (Date.now() - cache.t < 5000) return cache.s;
     const s = await lirePage('(function(){try{return (typeof Staff!=="undefined"&&Staff.getSession)?Staff.getSession():null}catch(e){return null}})()');
     cache = { t: Date.now(), s: s || null, perms: new Map() };
     return cache.s;
   };
   const droit = async (perm) => {
-    if (natif) return !!id().can(String(perm));
+    if (natif) return !!(id().getCurrentStaff() && id().can(String(perm)));   // aucune fiche active : aucun droit
     await session();
     if (cache.perms.has(perm)) return cache.perms.get(perm);
     const v = await lirePage('(function(){try{if(typeof Staff==="undefined"||!Staff.can)return true;return !!Staff.can(' + JSON.stringify(String(perm)) + ')}catch(e){return false}})()');
@@ -367,7 +369,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         const produits = {}; natif.memoire.json('elg_products', []).forEach((p) => { if (p && ids.has(p.id)) produits[p.id] = p; });
         return require('./impression-page').corpsDocument(D, cmd, produits, appel, Object.assign({ droits: droits || {}, entrepots: natif.memoire.json('elg_warehouses', []) }, plus || {}));
       };
-      const factCorps = (appel) => { const IP = require('./impression-page'); return IP.corpsFacture(require('./impression-ops').FACTURES, IP.instantaneSansSecret(natif.memoire), appel); };
+      const factCorps = (appel) => { const IP = require('./impression-page'); const F = require('./impression-ops').FACTURES; return IP.corpsFacture(F, IP.instantane(natif.memoire, F.CLES), appel); };
       // les écritures qu'un document a mises en FILE, appliquées par le moteur (la vraie fonction de data.js)
       const appliquer = async (f) => {
         if (f[0] === 'majCommande') { const a = await A(); a.DB.updateOrder(f[1], f[2]); }
@@ -431,14 +433,17 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
           const cmd = natif.memoire.json('elg_orders', []).find((x) => x && x.id === String(idCmd)) || null;
           let etiquette = null;
           if (!b64 && cmd && cmd.labelR2Url) { try { etiquette = { url: cmd.labelR2Url, dataUrl: await a.TursoDB.fetchObjectDataUrl(cmd.labelR2Url) }; } catch (e) { etiquette = null; } }
-          let transporteurs = {}; try { transporteurs = a.DB.getCarriersConfig() || {}; } catch (e) {}
+          // ⚠ SÉCURITÉ : la configuration des transporteurs SANS ses identifiants (apiPassword, clés…) — la page n'en a pas besoin
+          let transporteurs = {}; try { transporteurs = require('./impression-page').assainirObjet(a.DB.getCarriersConfig() || {}); } catch (e) {}
           return enImp(docCorps(idCmd, 'return await _openLabelPrint(' + JSON.stringify(String(idCmd || '')) + ',' + JSON.stringify(b64 || null) + ')', await droitsDocs(), { transporteurs, etiquette }), appliquer);
         },
         /* L'ÉTIQUETTE DE RETOUR (admin.js _buildReturnLabelPdf, routine RETOUR_PDF) : dessinée par jsPDF dans la page
            d'impression (jsPDF 2.5.2 embarqué, à l'adresse que le site demande) ; la marque lue dans un instantané sans secret. */
         etiquetteRetourPdf: async (r, o, t, langue) => {
           const IP = require('./impression-page');
-          return enImp(IP.corpsAvecStockage(IP.instantaneSansSecret(natif.memoire), 'return await (' + require('./admin-routines').RETOUR_PDF + ')('
+          const R = require('./admin-routines').RETOUR_PDF;
+          const cles = [...new Set((String(R).match(/['"`](elg_[a-z0-9_]+)['"`]/g) || []).map((x) => x.slice(1, -1)))];
+          return enImp(IP.corpsAvecStockage(IP.instantane(natif.memoire, cles), 'return await (' + R + ')('
             + [r, o, t, langue].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'));
         },
         /* L'APPEL GÉNÉRIQUE d'un module de la page (appelPage) : sans page, ce qui a son équivalent natif y va ; le RESTE répond
@@ -519,7 +524,8 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     return ctx;
   }
 
-  return { ouvrir, session, droit, fermerImages: () => { try { if (pageImages && !pageImages.isDestroyed()) pageImages.destroy(); } catch (e) {} } };
+  // l'identité native (staff.js copié : session, droits, rôles) — le menu natif s'en sert pour filtrer ses entrées
+  return { identite: () => (natif ? id() : null), ouvrir, session, droit, fermerImages: () => { try { if (pageImages && !pageImages.isDestroyed()) pageImages.destroy(); } catch (e) {} } };
 }
 
 module.exports = { creer, MagasinPage };

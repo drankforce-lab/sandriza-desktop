@@ -536,6 +536,9 @@ jobs:
           # ⚠ LA PAGE D'IMPRESSION NATIVE : elle ne sert QUE ses fichiers (rien ne part sur le réseau), son pont met les
           # écritures en file, et ses copies du site et pdf.js sont à jour (pdf.js contre son empreinte publiée).
           node tools/banc-impression-page.js
+          # ⚠ LE MENU DU HAUT EN MODE NATIF : filtré par les droits du site (rien d'ajouté), aucune entrée muette,
+          # « Déconnexion » native.
+          node tools/banc-menu-natif.js
           # ⚠ ET « REPRENDRE » DOIT RENDRE LA SAISIE (2026-10-07) : les Offres et les
           # Campagnes posaient les champs PUIS redessinaient depuis un état vide —
           # la boîte paraissait, tout était vert, et le formulaire revenait VIDE.

@@ -350,7 +350,7 @@ const setPref = (key, val) => {
     saveStaffUsers(users, users[idx]);
     return true;
   };
-return Object.assign({}, env.Staff, { getSession, getCurrentStaff, can, isSuper, hasPermission, setPref, addLog });
+return Object.assign({}, env.Staff, { getSession, getCurrentStaff, can, isSuper, hasPermission, setPref, addLog, ROLES, PERMISSIONS });
 })();
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;

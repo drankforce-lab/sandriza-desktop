@@ -83,6 +83,16 @@ class MemoireNative extends Magasin {
     }
   }
 
+  /** À la DÉCONNEXION (revue de sécurité du 2026-12-01) : oublier les données — clients, commandes, configuration — et ne
+      garder que ce que l'écran de connexion affiche (le nom retenu, la marque, le logo, le thème). Écrit tout de suite. */
+  oublierSauf(cles) {
+    const garder = new Set(cles || []);
+    const garde = new Map([...this.m].filter(([k]) => garder.has(k)));
+    this.m = garde; this.produitsComplets = false; this.transporteursComplets = false;
+    this.sale = true;
+    if (!this.vider() && this.m.size === 0) { try { fs.unlinkSync(this.fichier); } catch (e) {} }
+  }
+
   /** Tout oublier (déconnexion, autre personne) : la mémoire ET le fichier. */
   oublier() {
     if (this.minuterie) { clearTimeout(this.minuterie); this.minuterie = null; }
