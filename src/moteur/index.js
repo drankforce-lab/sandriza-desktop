@@ -41,7 +41,13 @@ const a = (nom) => typeof OPS[nom] === 'function';
    Rien de livré : la production garde bascule.js. */
 let _essai = new Set();
 function essai(liste) { _essai = new Set((Array.isArray(liste) ? liste : []).map(String)); }
-const actif = (nom) => a(nom) && (BASCULE.has(String(nom)) || _essai.has(String(nom))) && !_retour.has(String(nom));
+/* NATIF SEULEMENT (étape 8.3) : des opérations que le moteur ne peut tenir QUE sans la page du site — les verrous que les
+   fenêtres prennent : avec la page vivante, ses verrous et ceux du moteur se croiseraient. Actives quand main.js a dit
+   « mode natif » (natif(true)), jamais par l'essai ni par la bascule. */
+const NATIF_SEUL = new Set(['verrou:prendre', 'verrou:rendre']);
+let _natif = false;
+function natif(v) { _natif = !!v; }
+const actif = (nom) => a(nom) && (NATIF_SEUL.has(String(nom)) ? _natif : (BASCULE.has(String(nom)) || _essai.has(String(nom)))) && !_retour.has(String(nom));
 const liste = () => Object.keys(OPS).sort();
 
 /* SzPont.executer, à l'identique : une opération d'ÉCRITURE ouvre son journal ; son « ok » ne sort que si toutes ses
@@ -123,5 +129,6 @@ enregistrer(require('./domaines/langue'));
 enregistrer(require('./domaines/memoire'));
 enregistrer(require('./domaines/connexion'));
 enregistrer(require('./domaines/impression'));
+enregistrer(require('./domaines/verrou'));
 
-module.exports = { enregistrer, retour, essai, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };
+module.exports = { enregistrer, retour, essai, natif, NATIF_SEUL, a, actif, liste, executer, non, basculees: () => [...BASCULE].filter(a).sort() };

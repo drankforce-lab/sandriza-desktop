@@ -5487,6 +5487,8 @@ const impressionNative = () => (_impressionNative || (_impressionNative = requir
 function moteurReglages() {
   try { MOTEUR.retour(reglages.get('moteurRetour') || []); } catch (e) {}
   // le mode natif : TOUTES les opérations migrées s'exécutent ici (il n'y a pas de page pour les autres)
+  // le mode natif seul tient les verrous des fenêtres (index.js NATIF_SEUL) ; hors natif, la page les garde
+  try { MOTEUR.natif(natifAllume()); } catch (e) {}
   if (natifAllume()) { try { MOTEUR.essai(MOTEUR.liste()); } catch (e) {} return; }
   try {
     // Sur la boutique de TEST, le domaine en cours d'essai est actif par défaut (réglage absent) ; une liste vide l'éteint.

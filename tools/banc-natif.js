@@ -233,6 +233,28 @@ const transport = async (url, init) => {
     memoire.set('elg_staff_session', sAv);
     acte('SÉCURITÉ : sans le droit « promotions », l’atelier refuse', refus && refus.ok === false && refus.motif === 'droit');
   }
+  // LES VERROUS DES FENÊTRES (pont.js verrouPrendreOp / verrouRendre copiés ; ctx.verrous du moteur) — NATIF SEULEMENT
+  {
+    MOTEUR.natif(false);
+    acte('hors mode natif, les verrous des fenêtres restent à la page (jamais deux gestionnaires)', !MOTEUR.actif('verrou:prendre') && !MOTEUR.actif('verrou:rendre'));
+    MOTEUR.natif(true);
+    acte('en mode natif, le moteur les tient', MOTEUR.actif('verrou:prendre') && MOTEUR.actif('verrou:rendre'));
+    const j2 = journal.length;
+    const vp = await op('verrou:prendre', 'orders', 'o7');
+    acte('prendre le verrou d’une commande : obtenu, demandé au serveur', vp && vp.ok === true && vp.obtenu === true && journal.slice(j2).some((j) => j.op === 'lock_acquire'));
+    const vr = await op('verrou:rendre', 'orders', 'o7');
+    await new Promise((r) => setTimeout(r, 50));
+    acte('le rendre : libéré au serveur', vr && vr.ok === true && journal.slice(j2).some((j) => j.op === 'lock_release'));
+    acte('SÉCURITÉ : une portée hors de la liste blanche est refusée', (await op('verrou:prendre', 'staff_users', 's1')).motif === 'portee_inconnue');
+    acte('rendre sans dire quelle fiche : refusé (jamais deviner)', (await op('verrou:rendre', 'orders', '')).motif === 'portee_requise');
+    const sV = memoire.get('elg_staff_session');
+    const sVs = JSON.parse(sV); sVs.permissions = (sVs.permissions || []).filter((x) => !/^(orders|shipping|refunds|returns-mgmt):/.test(x));
+    memoire.set('elg_staff_session', JSON.stringify(sVs));
+    const vd = await op('verrou:prendre', 'orders', 'o8');
+    memoire.set('elg_staff_session', sV);
+    acte('SÉCURITÉ : sans le droit d’écrire les commandes, pas de verrou', vd && vd.motif === 'droit');
+    MOTEUR.natif(false);
+  }
   // LE CLIQUET : les effets qui demandent ENCORE la page en mode natif — la liste exacte, ni plus ni moins
   // ⚠ (2026-12-01) PLUS AUCUN : tout effet de page a son chemin natif — un effet ajouté sans équivalent fera rougir ce banc
   const RESTENT = [];
