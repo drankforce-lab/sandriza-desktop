@@ -29,6 +29,7 @@ const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
 };
 const Expenses = (() => {
+const _compressImage = env._compressImage;
 const LS = 'elg_expenses';
 const NOW = () => new Date().toISOString();
 const CY  = () => new Date().getFullYear();
@@ -107,26 +108,6 @@ const _years = () => {
     set.add(String(CY()));
     return [...set].filter(y => /^\d{4}$/.test(y)).sort((a, b) => b - a);
   };
-const _compressImage = (file) => new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = ev => {
-      // Les PDF ne passent pas par le canvas : stockés tels quels (générlement petits).
-      if (file.type === 'application/pdf') { resolve(ev.target.result); return; }
-      const img = new Image();
-      img.onload = () => {
-        let w = img.width, h = img.height;
-        const MAX = 1000;
-        if (w > MAX || h > MAX) { const r = Math.min(MAX / w, MAX / h); w = Math.round(w * r); h = Math.round(h * r); }
-        const c = document.createElement('canvas'); c.width = w; c.height = h;
-        c.getContext('2d').drawImage(img, 0, 0, w, h);
-        resolve(c.toDataURL('image/webp', 0.72));
-      };
-      img.onerror = reject;
-      img.src = ev.target.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
 const _setLocal = (arr) => {
     try {
       if (typeof TursoDB !== 'undefined' && TursoDB.setLocalOnly) TursoDB.setLocalOnly(LS, arr);

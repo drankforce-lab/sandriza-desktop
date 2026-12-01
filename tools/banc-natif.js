@@ -25,6 +25,7 @@ const FETCH_ALL = (() => {
 
 const journal = [];
 const exportsFaits = [];
+const dessins = [];
 const vm = require('vm');
 let impressionReussit = true; const imprimes = [];
 const impression = { executer: async (corps, profil) => {
@@ -62,7 +63,7 @@ const transport = async (url, init) => {
   const vus = [];
   const C = require('../src/moteur/contexte').creer({
     siteWC: () => null, appUrl: () => 'https://admtest.sandriza.com/', BrowserWindow: null,
-    natif: { memoire, transport, impression, images: { compresser: async (d) => d, normaliser: async (d) => d }, ua: 'BancNatif/1.0', fetchExterne: async () => ({ ok: true, json: async () => ({ ip: '203.0.113.7', country_name: 'Canada', country_code: 'CA', city: 'Montréal' }) }), effets: {
+    natif: { memoire, transport, impression, images: { compresser: async (d) => d, normaliser: async (d) => d, executer: async (src, d) => { dessins.push(src); return 'data:image/webp;base64,UklGRg=='; } }, ua: 'BancNatif/1.0', fetchExterne: async () => ({ ok: true, json: async () => ({ ip: '203.0.113.7', country_name: 'Canada', country_code: 'CA', city: 'Montréal' }) }), effets: {
       pageLieu: async () => ({ origin: 'https://admtest.sandriza.com', hostname: 'admtest.sandriza.com', href: 'https://admtest.sandriza.com/', ua: 'banc', cle: false, poste: 'BANC' }),
       sessionFermee: () => vus.push('sessionFermee'),
       enregistrerExport: async (nom, texte) => { exportsFaits.push([nom, texte]); return { ok: true }; },
@@ -155,6 +156,18 @@ const transport = async (url, init) => {
   const avantE = imprimes.length;
   const reP = await cx2.effets.imprimerEtiquette('o7', null);
   acte('étiquette préchargée du stockage par le moteur, puis imprimée', reP && reP.ok === true && imprimes.slice(avantE).some((h) => /^PDF:/.test(h)) && journal.some((j) => j.op === 'r2:fetch'));
+  // LE REÇU D'UNE DÉPENSE : joint dans le cœur du moteur (celui qu'enregistrer lit), compressé par la page d'images
+  const sansDroit = await op('depenses:recu', 'recu.png', 'data:image/png;base64,iVBORw0KGgo=');
+  acte('SÉCURITÉ : le reçu est refusé au gérant sans le droit « dépenses »', sansDroit && sansDroit.motif === 'droit');
+  const sessAvant = memoire.get('elg_staff_session');
+  const sessD = JSON.parse(sessAvant); sessD.permissions = (sessD.permissions || []).concat(['expenses', 'expenses:add']); memoire.set('elg_staff_session', JSON.stringify(sessD));
+  const rr = await op('depenses:recu', 'recu.png', 'data:image/png;base64,iVBORw0KGgo=');
+  memoire.set('elg_staff_session', sessAvant);
+  acte('le reçu d’une dépense : joint sans page, compressé par le dessin du site (page d’images)', rr && rr.ok === true && rr.joint === true && dessins.some((d) => d.includes('MAX = 1000') && d.includes('0.72')));
+  // ⚠ la copie du dessin ne doit pas DÉRIVER : le site garde-t-il 1 000 px et WebP 0,72 ?
+  const exp = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'expenses.js'), 'utf8');
+  const blocExp = exp.slice(exp.indexOf('const _compressImage'), exp.indexOf('const _compressImage') + 900);
+  acte('la compression du reçu copiée est encore celle du site (1 000 px, WebP 0,72)', !exp.includes('const _compressImage') || (blocExp.includes('const MAX = 1000;') && blocExp.includes("toDataURL('image/webp', 0.72)")));
   // LE CLIQUET : les effets qui demandent ENCORE la page en mode natif — la liste exacte, ni plus ni moins
   // ⚠ (2026-12-01) PLUS AUCUN : tout effet de page a son chemin natif — un effet ajouté sans équivalent fera rougir ce banc
   const RESTENT = [];
