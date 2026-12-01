@@ -353,9 +353,9 @@ async function sauvegarderFiche(ctx, id, data, opts, histFmt) {
       ctx.avis('⚠ Produit enregistré ICI SEULEMENT — le nuage a refusé la création. Reconnectez-vous et ré-enregistrez.', 'error', 13000);
       return { ok: false, motif: 'serveur', detail: String(ctx.etat.dernierRefus || 'création refusée'), id: idEnregistre };
     }
-    /* ⚠ Le site appelle Social.triggerPattern('new_product') derrière `if (window.Social)` — or Social est une constante
-       de module, JAMAIS posée sur window : l'annonce d'un nouveau produit ne part donc jamais (relevé par le banc de
-       parité le 2026-11-29). Le moteur reproduit le comportement RÉEL ; le corriger est une décision à lui soumettre. */
+    /* admin.js : Social.triggerPattern('new_product') — réparé le 2026-12-01 (sa décision : « avec un interrupteur ») ; le
+       patron « Nouveau produit » est éteint par défaut, la file n'est remplie que s'il l'a activé. */
+    { const np = D.produit(ctx.magasin, idEnregistre); if (np) ctx.effets.social('new_product', { product: np, imageUrl: np.image || '' }); }
     ctx.avis('Produit créé.', 'success');
   }
   if (idEnregistre) ctx.effets.traduire(idEnregistre, data.name, data.description);

@@ -223,7 +223,7 @@ const _offreEcrire = (id, saisie) => {
 
     // La publication sociale ne part QUE d'une création active — c'est la règle
     // de l'écran, on ne la change pas en la déplaçant.
-    if (!id && data.active && window.Social) {
+    if (!id && data.active && typeof Social !== 'undefined') {
       const discStr = _discountLabel(data);
       const scopeStr = appli === 'all' ? 'toute la boutique'
         : appli === 'category' ? categories.map((c) => _CAT_LABELS[c] || c).join(' & ')

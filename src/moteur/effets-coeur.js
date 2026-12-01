@@ -3550,23 +3550,27 @@ return { onOrderEvent };
 const Social = (() => {
 const PATTERNS_KEY = 'elg_social_patterns';
 const QUEUE_KEY    = 'elg_social_queue';
+/* (2026-12-01, sa décision) LES PUBLICATIONS AUTOMATIQUES SONT ÉTEINTES PAR DÉFAUT. Elles ne partaient jamais (le site
+   testait « window.Social », toujours faux) ; réparées, elles mettraient en file une publication à chaque offre, produit
+   ou collection. Un patron par défaut ne s'allume que si quelqu'un l'a ACTIVÉ lui-même (choixAuto, posé à l'enregistrement
+   du patron) — un « enabled: true » hérité de l'ancien défaut ne compte pas. Rien ne PUBLIE seul : la file attend « Publier ». */
 const DEFAULT_PATTERNS = [
     {
-      id: 'dp-new-product', name: 'Nouveau produit', trigger: 'new_product', enabled: true,
+      id: 'dp-new-product', name: 'Nouveau produit', trigger: 'new_product', enabled: false,
       networks: ['facebook','instagram'],
       template: '✨ Nouveau chez {{boutique.name}} !\n\n👗 {{product.name}}\n💰 {{product.price}}\n\nDécouvrez notre nouvelle arrivée en boutique 🛍️\n\n{{hashtags}}',
       hashtags: ['mode','élégance','nouveauté','fashion','boutique'],
       includeImage: true,
     },
     {
-      id: 'dp-new-collection', name: 'Nouvelle collection', trigger: 'new_collection', enabled: true,
+      id: 'dp-new-collection', name: 'Nouvelle collection', trigger: 'new_collection', enabled: false,
       networks: ['facebook','instagram','pinterest'],
       template: '🎉 Nouvelle collection disponible chez {{boutique.name}} !\n\n📦 {{collection.name}}\n\nDécouvrez tous les articles de cette collection sur notre boutique en ligne 👉 {{boutique.url}}\n\n{{hashtags}}',
       hashtags: ['nouvelle collection','mode','élégance','fashion','style'],
       includeImage: true,
     },
     {
-      id: 'dp-new-promo', name: 'Promotion', trigger: 'new_promo', enabled: true,
+      id: 'dp-new-promo', name: 'Promotion', trigger: 'new_promo', enabled: false,
       networks: ['facebook','instagram'],
       template: '🏷️ PROMOTION EXCLUSIVE !\n\n{{promo.discount}} de réduction avec le code : {{promo.code}}\n\nProfitez-en vite sur {{boutique.url}} 🛍️\n\n{{hashtags}}',
       hashtags: ['promo','soldes','réduction','mode','offre'],
@@ -3582,7 +3586,7 @@ const _allPatterns = () => {
     const stored = getPatterns();
     return DEFAULT_PATTERNS.map(def => {
       const found = stored.find(p => p.id === def.id);
-      return found ? { ...def, ...found } : { ...def };
+      return found ? { ...def, ...found, enabled: !!(found.enabled && found.choixAuto) } : { ...def };
     }).concat(stored.filter(p => !DEFAULT_PATTERNS.find(d => d.id === p.id)));
   };
 const resolveTemplate = (tpl, ctx) => {
