@@ -4,7 +4,7 @@ module.exports = function creer(env) {
 const { localStorage, sessionStorage, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout, setInterval, QR, App, document, location } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
 const Staff = (() => {
-const { initIdleMonitor, _loadGatedAdminModules } = env.staffNatif;
+const { _loadGatedAdminModules } = env.staffNatif;
 const STAFF_KEY    = 'elg_staff_users';
 const SESSION_KEY  = 'elg_staff_session';
 const LOGS_KEY     = 'elg_audit_logs';
@@ -16,6 +16,7 @@ const PENDING_TOKEN_KEY       = 'elg_staff_pending_token';
 const _setPendingToken   = (token) => sessionStorage.setItem(PENDING_TOKEN_KEY, token);
 const _getPendingToken   = () => sessionStorage.getItem(PENDING_TOKEN_KEY);
 const _clearPendingToken = () => sessionStorage.removeItem(PENDING_TOKEN_KEY);
+const INACTIVITY_CFG_KEY      = 'elg_inactivity_cfg';
 const PW_POLICY_KEY           = 'elg_pw_policy';
 const GEO_CFG_KEY             = 'elg_geo_restrict_cfg';
 const REACT_TOKEN_LEN         = 40;
@@ -30,6 +31,16 @@ const _captchaRequiredFor = (id) => !_staffLocked(id) && _staffFailCount(id) >= 
 const MFA_DEADLINE_MS = 60000;
 let _mfaTimeoutTimer = null, _mfaCountdownInterval = null, _mfaTimedOut = false;
 let _activeMagicToken = '';
+const _IDLE_DEFAUT_MIN = 120;
+const _idleMigre = (c) => {
+    if (c.idleDeuxHeures === true) return c;
+    return { ...c, idleWarnMin: _IDLE_DEFAUT_MIN,
+      idleMaxMin: Math.max(parseFloat(c.idleMaxMin) || 0, _IDLE_DEFAUT_MIN) };
+  };
+const _getInactivityCfg = () => {
+    try { return _idleMigre({ staffEnabled:true, staffDays:180, custEnabled:true, custDays:730, ...JSON.parse(localStorage.getItem(INACTIVITY_CFG_KEY)||'{}') }); }
+    catch { return _idleMigre({ staffEnabled:true, staffDays:180, custEnabled:true, custDays:730 }); }
+  };
 const _getGeoCfg = () => {
     const def = { enabled:false, allowedCountries:['CA'], ipExceptions:[], exemptStaffIds:[] };
     try { return { ...def, ...JSON.parse(localStorage.getItem(GEO_CFG_KEY)||'{}') }; }
@@ -490,6 +501,260 @@ const ACTIVITY_KEY   = 'elg_staff_last_activity';
 const LAST_SEEN_KEY     = 'elg_staff_last_seen';
 const _noterVu = () => {
     try { localStorage.setItem(LAST_SEEN_KEY, String(Date.now())); } catch (e) {}
+  };
+const _idleCfg = () => {
+    try { return _getInactivityCfg() || {}; } catch { return {}; }
+  };
+const _idleWarnMs = () => {
+    const m = parseFloat(_idleCfg().idleWarnMin);
+    return (m > 0 ? m : _IDLE_DEFAUT_MIN) * 60 * 1000;
+  };
+const _idleLogoutMs = () => {
+    const s = parseFloat(_idleCfg().idleLogoutSec);
+    return (s > 0 ? s : 60) * 1000;
+  };
+const _idleMaxMs = () => {
+    const m = parseFloat(_idleCfg().idleMaxMin);
+    return (m > 0 ? m : _IDLE_DEFAUT_MIN) * 60 * 1000;
+  };
+const _travailEnCours = () => {
+    try {
+      const ov = document.getElementById('modal-overlay');
+      if (ov && !ov.classList.contains('hidden')) return true;
+      const a = document.activeElement;
+      if (a && (a.tagName === 'TEXTAREA' || a.isContentEditable)) return true;
+      // L'éditeur enrichi des pages vit dans une <iframe> : le foyer y est sur le
+      // document interne, pas sur un élément de la nôtre.
+      if (a && a.tagName === 'IFRAME' && a.classList.contains('tox-edit-area__iframe')) return true;
+      // ⚠ `typeof Admin`, jamais `window.Admin` : Admin est un `const` de portée
+      // script, donc absent de window (voir reference_module_const_not_on_window),
+      // et carrément absent de l'écran de connexion sur adm.sandriza.com.
+      if (typeof Admin !== 'undefined' && Admin && typeof Admin._editionEnCours === 'function'
+          && Admin._editionEnCours()) return true;
+    } catch (e) { /* dans le doute, on ne suspend rien */ }
+    return false;
+  };
+let _idleWarnTimer = null, _idleLogoutTimer = null, _idleCountdownInterval = null;
+let _idleModalOpen = false, _idleBound = false;
+const _armIdleWarnTimer = () => {
+    clearTimeout(_idleWarnTimer);
+    const last = parseInt(sessionStorage.getItem(ACTIVITY_KEY), 10) || Date.now();
+    _idleWarnTimer = setTimeout(_showIdleWarning, Math.max(_idleWarnMs() - (Date.now() - last), 0));
+  };
+let _lastActivityWrite = 0;
+const _recordActivity = () => {
+    if (_idleModalOpen || !getSession()) return;
+    const now = Date.now();
+    if (now - _lastActivityWrite < 5000) return;
+    _lastActivityWrite = now;
+    sessionStorage.setItem(ACTIVITY_KEY, String(now));
+    /* ⚠ LE MÊME ENTONNOIR POUR LES DEUX HORLOGES, et c'est voulu : toute
+       activité passe par ici, y compris celle des FENÊTRES NATIVES (elles
+       appellent `Staff.noterActivite` par le pont, faute de quoi leurs clics
+       n'atteindraient jamais cette page). Écrire le repère de fermeture
+       ailleurs qu'ici, c'est le condamner à rater le travail réel — celui qui
+       se fait dans une fiche produit ou à la caisse. */
+    _noterVu();
+    _armIdleWarnTimer();
+  };
+const resterConnecte = () => {
+    if (!getSession()) return { ok: false, motif: 'session' };
+    confirmStillHere();
+    return { ok: true };
+  };
+const fermerMaintenant = () => {
+    if (!getSession()) return { ok: false, motif: 'session' };
+    logoutNow();
+    return { ok: true };
+  };
+const noterActivite = () => {
+    if (!getSession()) return { ok: false };
+    if (_idleModalOpen) { confirmStillHere(); return { ok: true, decompteAnnule: true }; }
+    _recordActivity();
+    return { ok: true };
+  };
+const _hideIdleModal = () => {
+    clearInterval(_idleCountdownInterval);
+    // La fenêtre native du décompte se referme par le MÊME chemin que la boîte :
+    // deux fermetures séparées finissent toujours par en oublier une, et il
+    // resterait un décompte au-dessus de tout, à zéro, sans rien derrière.
+    try {
+      const d = (typeof window !== 'undefined') ? window.sandrizaDesktop : null;
+      if (d && d.decompte) d.decompte(0);
+    } catch (e) {}
+    const overlay = document.getElementById('idle-overlay');
+    const box     = document.getElementById('idle-box');
+    // Le voile d'ancrage se REND seulement si la boîte était réellement
+    // ouverte : _hideIdleModal est aussi appelé par les chemins de nettoyage
+    // (stopIdleMonitor, déconnexion) quand rien n'est à l'écran.
+    if (overlay && !overlay.classList.contains('hidden')) {
+      try { if (typeof _dockVoileBoite === 'function') _dockVoileBoite(false); } catch (e) {}
+    }
+    if (overlay) overlay.classList.add('hidden');
+    if (box) box.innerHTML = '';
+  };
+const _showIdleWarning = () => {
+    if (!getSession()) return;
+    // On ne coupe pas la parole à quelqu'un qui travaille. Tant qu'une fenêtre
+    // ou un éditeur est ouvert, on repasse dans 30 s au lieu d'ouvrir le
+    // décompte — jusqu'au plafond, qui lui n'est pas négociable.
+    const _dep = parseInt(sessionStorage.getItem(ACTIVITY_KEY), 10) || Date.now();
+    if (_travailEnCours() && (Date.now() - _dep) < _idleMaxMs()) {
+      clearTimeout(_idleWarnTimer);
+      _idleWarnTimer = setTimeout(_showIdleWarning, 30000);
+      return;
+    }
+    _idleModalOpen = true;
+    const totalMs = _idleLogoutMs();
+    const _totalSec0 = Math.round(totalMs / 1000);
+
+    /* ⚠⚠ UN SEUL DÉCOMPTE, ET C'EST LE NATIF QUAND IL EXISTE.
+       Il y en a eu DEUX à l'écran (2026-08-09) : la fenêtre native ET la boîte de
+       la fenêtre principale, côte à côte, avec le même chiffre. Deux
+       avertissements pour un seul fait, ce n'est pas deux fois plus sûr : c'est
+       une interface qui a l'air cassée, et le doute sur lequel des deux compte
+       vraiment.
+       La fenêtre native gagne parce qu'elle est TOUJOURS AU-DESSUS — c'est
+       précisément ce qui manquait à la boîte. La boîte reste le chemin du
+       navigateur et des coquilles antérieures à 2.10.0. */
+    let _vuNative = false;
+    try {
+      const d = (typeof window !== 'undefined') ? window.sandrizaDesktop : null;
+      if (d && d.decompte) { d.decompte(_totalSec0); _vuNative = true; }
+    } catch (e) {}
+
+    // ⚠ ET ON NE TIRE PLUS LA FENÊTRE PRINCIPALE DEVANT quand le décompte est
+    // natif : elle n'a rien à montrer, et la ramener volerait le premier plan à
+    // la fenêtre où la personne travaille — pour rien.
+    if (!_vuNative) {
+      try {
+        const d2 = (typeof window !== 'undefined') ? window.sandrizaDesktop : null;
+        if (d2 && d2.attirerAttention) d2.attirerAttention();
+      } catch (e) {}
+    }
+
+    const overlay = _vuNative ? null : document.getElementById('idle-overlay');
+    const box     = _vuNative ? null : document.getElementById('idle-box');
+    const totalSec = Math.round(totalMs / 1000);
+    const warnMin = Math.round(_idleWarnMs() / 60000);
+    if (overlay && box) {
+      // Le compte à rebours vit DANS le titre — « Déconnexion (59) » qui décroît —
+      // pour qu'il soit impossible à manquer, et le gros chiffre du corps le
+      // répète. Le bouton sûr (rester connecté) est le bouton principal ; la
+      // déconnexion immédiate reste disponible et bien visible en thème sombre
+      // (voir .btn-logout dans styles.css).
+      box.innerHTML = '<div class="modal-header"><h3>Déconnexion (<span id="idle-countdown">' + totalSec + '</span>)</h3></div>'
+        + '<div class="modal-body" style="display:flex;align-items:center;gap:1.1rem">'
+        + '<div id="idle-ring" style="flex-shrink:0;width:74px;height:74px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800;color:#fff;background:conic-gradient(#ef4444 100%, rgba(255,255,255,0.10) 0)">'
+        + '<span id="idle-countdown-big">' + totalSec + '</span></div>'
+        + '<div style="min-width:0">'
+        + '<p style="font-size:0.92rem;margin:0 0 0.3rem">Aucune activité depuis <strong>' + warnMin + ' minutes</strong>.</p>'
+        + '<p style="font-size:0.85rem;color:var(--c-text-muted);margin:0">Votre session d\'administration se fermera automatiquement à la fin du décompte.</p>'
+        + '</div></div>'
+        + '<div class="modal-footer">'
+        + '<button class="btn btn-logout" onclick="Staff.logoutNow()">Se déconnecter</button>'
+        + '<button class="btn btn-primary" onclick="Staff.confirmStillHere()">✓ Rester connecté</button>'
+        + '</div>';
+      /* ⚠⚠ CETTE BOÎTE N'EST PAS openModal : elle a son propre voile
+         (#idle-overlay), donc le voile d'ancrage d'app.js ne se déclenchait
+         pas — et l'avertissement paraissait SOUS l'écran natif ancré
+         (2026-08-09 : « je ne le voie plus »). On voile les vues ancrées à
+         l'ouverture réelle ; _hideIdleModal les dévoile à la fermeture. */
+      if (overlay.classList.contains('hidden')) {
+        try { if (typeof _dockVoileBoite === 'function') _dockVoileBoite(true); } catch (e) {}
+      }
+      overlay.classList.remove('hidden');
+    }
+    /* ⚠⚠ ET SI PERSONNE N'A RIEN PU VOIR, ON NE DÉCONNECTE PAS. C'est le défaut
+       de fond : le minuteur de fermeture était armé même quand l'avertissement
+       n'avait pas pu s'afficher — la session se fermait alors sans un mot, ce qui
+       est exactement ce qu'on nous décrit. Faute d'avoir averti, on repousse et
+       l'on réessaie ; une session qui dure une minute de trop est un moindre mal
+       qu'un travail perdu sans préavis. */
+    if (!_vuNative && !(overlay && box)) {
+      _idleModalOpen = false;
+      clearTimeout(_idleWarnTimer);
+      _idleWarnTimer = setTimeout(_showIdleWarning, 30000);
+      return;
+    }
+
+    const started = Date.now();
+    clearInterval(_idleCountdownInterval);
+    _idleCountdownInterval = setInterval(() => {
+      const remain = Math.max(totalMs - (Date.now() - started), 0);
+      const sec = Math.ceil(remain / 1000);
+      const el  = document.getElementById('idle-countdown');
+      const big = document.getElementById('idle-countdown-big');
+      const ring = document.getElementById('idle-ring');
+      if (el)  el.textContent  = sec;
+      if (big) big.textContent = sec;
+      // Anneau qui se vide : lecture immédiate du temps restant, sans lire un chiffre.
+      if (ring) {
+        const pct = Math.max(0, Math.min(100, (remain / totalMs) * 100));
+        ring.style.background = 'conic-gradient(#ef4444 ' + pct + '%, rgba(255,255,255,0.10) 0)';
+      }
+      if (remain <= 0) clearInterval(_idleCountdownInterval);
+    }, 250);
+    clearTimeout(_idleLogoutTimer);
+    _idleLogoutTimer = setTimeout(_idleAutoLogout, totalMs);
+  };
+const logoutNow = () => {
+    clearTimeout(_idleWarnTimer); clearTimeout(_idleLogoutTimer); clearInterval(_idleCountdownInterval);
+    _idleModalOpen = false;
+    _hideIdleModal();
+    logout();
+  };
+const _idleAutoLogout = async () => {
+    clearTimeout(_idleWarnTimer); clearTimeout(_idleLogoutTimer);
+    _idleModalOpen = false;
+    _hideIdleModal();
+    // Fermé TOUT DE SUITE, avant la journalisation : `addLog` part sur le réseau
+    // et peut prendre plusieurs secondes. Le décompte est arrivé à zéro, la
+    // personne n'est pas là — laisser la fiche ouverte à l'écran pendant ce
+    // temps, c'est exactement ce qu'on veut éviter. `clearSession` refermera de
+    // toute façon, ceci ne fait que supprimer l'attente.
+    try { if (typeof closeModal === 'function') closeModal(); } catch (e) {}
+    await addLog('logout', 'Déconnexion automatique — inactivité (aucune réponse au décompte de ' + Math.round(_idleLogoutMs() / 1000) + ' s)');
+    clearSession();
+    window.location.hash = '#secure-login';
+    App.render();
+    Toast.show('Session administrateur fermée pour inactivité.', 'warning');
+  };
+const confirmStillHere = () => {
+    clearTimeout(_idleLogoutTimer);
+    _idleModalOpen = false;
+    _hideIdleModal();
+    sessionStorage.setItem(ACTIVITY_KEY, String(Date.now()));
+    _armIdleWarnTimer();
+  };
+let _sessionRefreshTimer = null;
+const SESSION_REFRESH_MS = 30 * 60 * 1000;
+const _refreshServerSession = () => {
+    const sess = getSession();
+    if (!sess?.token) return;
+    TursoDB.sessionActivate(sess.token).catch(() => {});
+  };
+const initIdleMonitor = () => {
+    if (!getSession()) return;
+    const last = parseInt(sessionStorage.getItem(ACTIVITY_KEY), 10);
+    if (last) {
+      if (Date.now() - last >= _idleWarnMs() + _idleLogoutMs()) { _idleAutoLogout(); return; }
+    } else {
+      sessionStorage.setItem(ACTIVITY_KEY, String(Date.now()));
+    }
+    if (!_idleBound) {
+      document.addEventListener('click', _recordActivity, true);
+      // Avec un seuil de 10 minutes (contre 2 h avant), les clics seuls ne
+      // suffisent plus : rediger une longue description sans cliquer aurait
+      // declenche l'avertissement en pleine saisie. La frappe et la saisie
+      // comptent donc aussi (ecriture etranglee a 1 / 5 s dans _recordActivity).
+      document.addEventListener('keydown', _recordActivity, true);
+      document.addEventListener('input', _recordActivity, true);
+      window.addEventListener('hashchange', _recordActivity);
+      _idleBound = true;
+    }
+    if (!_sessionRefreshTimer) _sessionRefreshTimer = setInterval(_refreshServerSession, SESSION_REFRESH_MS);
+    _armIdleWarnTimer();
   };
 const getCurrentStaff = () => {
     const sess = getSession();
@@ -982,6 +1247,14 @@ const loginParCle = async (identifier) => {
     // (La connexion réussie est journalisée par le SERVEUR, dans session_activate.)
     return { ok: true, staff };
   };
+const logout = async () => {
+    await addLog('logout', 'Déconnexion');
+    const sess = getSession();
+    clearSession();
+    if (sess?.token) { try { await TursoDB.sessionRevoke(sess.token); } catch {} }
+    window.location.hash = '#secure-login';
+    App.render();
+  };
 const updateStaff = (id, data) => {
     const users = getStaffUsers();
     const idx = users.findIndex(s => s.id === id);
@@ -1465,7 +1738,7 @@ const _mfaTimeout = async () => {
     window.location.hash = '#secure-login';
     App.render();
   };
-return Object.assign({}, env.Staff, { connexionContexte, connexionCaptchaRequis, connexionEntrer, connexionMfa, connexionMfaAbandon, connexionOubli, connexionNip, connexionMaintenance, connexionEcranWeb, connexionOuvrir, connexionMfaConfig, connexionCle, connexionCleEntrer, connexionCleAjouter, connexionCleDecliner, connexionMfaConfigConfirmer, connexionMdpDonnees, connexionMdpEcrire, connexionQuestionsDonnees, connexionQuestionsEcrire });
+return Object.assign({}, env.Staff, { connexionContexte, connexionCaptchaRequis, connexionEntrer, connexionMfa, connexionMfaAbandon, connexionOubli, connexionNip, connexionMaintenance, connexionEcranWeb, connexionOuvrir, connexionMfaConfig, connexionCle, connexionCleEntrer, connexionCleAjouter, connexionCleDecliner, connexionMfaConfigConfirmer, connexionMdpDonnees, connexionMdpEcrire, connexionQuestionsDonnees, connexionQuestionsEcrire, noterActivite, resterConnecte, fermerMaintenant, getSession });
 })();
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
@@ -2107,6 +2380,24 @@ const _session = env._session;
 const _droit = env._droit;
 const _non = env._non;
 const _ouvrirFenetre = env._ouvrirFenetre;
+const sessionActivite = () => {
+    if (!_session()) return _non('session');
+    if (typeof Staff === 'undefined' || !Staff.noterActivite) return _non('indisponible');
+    try { return Staff.noterActivite() || { ok: true }; }
+    catch (e) { return _non('echec'); }
+  };
+const sessionRester = () => {
+    if (!_session()) return _non('session');
+    if (typeof Staff === 'undefined' || !Staff.resterConnecte) return _non('indisponible');
+    try { return Staff.resterConnecte() || { ok: true }; }
+    catch (e) { return _non('echec'); }
+  };
+const sessionFermer = () => {
+    if (!_session()) return _non('session');
+    if (typeof Staff === 'undefined' || !Staff.fermerMaintenant) return _non('indisponible');
+    try { return Staff.fermerMaintenant() || { ok: true }; }
+    catch (e) { return _non('echec'); }
+  };
 const connexionContexte = async () => {
     try { return await Staff.connexionContexte(); }
     catch (e) { return { ok: false, motif: 'indisponible', detail: String((e && e.message) || e) }; }
@@ -2187,7 +2478,7 @@ const connexionOuvrir = async () => {
     try { return await Staff.connexionOuvrir(); }
     catch (e) { return { ok: false, motif: 'indisponible', detail: String((e && e.message) || e) }; }
   };
-return { connexionContexte, connexionCaptchaRequis, connexionEntrer, connexionMfa, connexionMfaAbandon, connexionOubli, connexionNip, connexionMaintenance, connexionEcranWeb, connexionOuvrir, connexionMfaConfig, connexionCle, connexionCleEntrer, connexionCleAjouter, connexionCleDecliner, connexionMfaConfigConfirmer, connexionMdpDonnees, connexionMdpEcrire, connexionQuestionsDonnees, connexionQuestionsEcrire };
+return { connexionContexte, connexionCaptchaRequis, connexionEntrer, connexionMfa, connexionMfaAbandon, connexionOubli, connexionNip, connexionMaintenance, connexionEcranWeb, connexionOuvrir, connexionMfaConfig, connexionCle, connexionCleEntrer, connexionCleAjouter, connexionCleDecliner, connexionMfaConfigConfirmer, connexionMdpDonnees, connexionMdpEcrire, connexionQuestionsDonnees, connexionQuestionsEcrire, sessionActivite, sessionRester, sessionFermer };
 })();
 return { RateLimit, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["analytics:view","billing:add","billing:edit","billing:view","blacklist","blacklist:add","blacklist:view","chat","chat:edit","chat:view","collections","collections:view","compta:edit","compta:view","customers","customers:edit","customers:view","dashboard:view","expenses:add","expenses:delete","expenses:edit","expenses:view","giftcards","giftcards:view","impot:edit","impot:view","inventory","inventory:edit","inventory:view","liquidation","liquidation:add","liquidation:edit","liquidation:view","loyalty","loyalty:edit","loyalty:view","newsletter:add","newsletter:edit","newsletter:view","orders","orders:edit","orders:view","pages","pages:edit","pages:view","payments:view","photos","photos:view","products","products:edit","products:view","promotions","recommendations","recommendations:edit","recommendations:view","refunds:add","refunds:view","reviews","reviews:edit","reviews:view","shipping","shipping:edit","shipping:view","sociaux","staff","suppliers","suppliers:add","suppliers:edit","suppliers:view"] };
 };

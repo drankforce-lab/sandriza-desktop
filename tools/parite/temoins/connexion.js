@@ -10,4 +10,6 @@ module.exports = [
   { ops: 'connexion:entrer', nom: 'session ouverte jamais portée au serveur', fichier: D, de: "try { const x = JSON.parse(m.get('elg_staff_session')); if (x && x.token) return x.token; } catch (e) {}", a: '' },
   // ⚠ Le jeton en attente (session d'onglet) ne s'éprouve pas ici : le banc le retire avant CHAQUE scénario des deux côtés
   // (comme la page du banc), et un scénario ne fait qu'une opération. Un parcours en plusieurs étapes le couvrira.
+  { ops: 'session:fermer', nom: 'fermer sans révoquer au serveur', fichier: K, de: "if (sess?.token) { try { await TursoDB.sessionRevoke(sess.token); } catch {} }", a: '' },
+  { ops: 'session:activite', nom: 'activité sans session acceptée', fichier: D, de: "return (a && a.Staff && a.Staff.getSession) ? a.Staff.getSession() : null;", a: 'return true;' },
 ];

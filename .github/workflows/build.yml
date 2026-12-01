@@ -525,6 +525,9 @@ jobs:
           # ⚠ LA MÉMOIRE NATIVE (étape 8.1, 2026-11-30) : clients et commandes sur le disque de l'application —
           # jamais en clair (coffre du système), écriture atomique, une rafale = une écriture, illisible = écarté.
           node tools/banc-memoire.js
+          # ⚠ LA SESSION NATIVE (étape 8.2) : l'inactivité de staff.js, copiée, qui tourne DANS l'application —
+          # le décompte natif s'ouvre, la session se ferme au bout, « rester connecté » l'annule vraiment.
+          node tools/banc-session-native.js
           # ⚠ ET « REPRENDRE » DOIT RENDRE LA SAISIE (2026-10-07) : les Offres et les
           # Campagnes posaient les champs PUIS redessinaient depuis un état vide —
           # la boîte paraissait, tout était vert, et le formulaire revenait VIDE.

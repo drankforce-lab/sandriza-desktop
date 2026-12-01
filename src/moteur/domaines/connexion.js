@@ -11,9 +11,15 @@
      · navigator.credentials — la clé d'identification (WebAuthn) : options et réponses SÉRIALISÉES (octets en base64)
        vers un moteur de rendu qui la possède (effet `webauthn`) ; sans lui, « ce poste ne propose pas de clé » ;
      · window.sandrizaDesktop.sessionFermee — la coquille apprend la fin de session (effet `sessionFermee`) ;
-     · document, App — l'interface de la PAGE (minuterie d'inactivité, modales, redessin) : rien à dessiner ici.
-       ⚠ LA DÉCONNEXION POUR INACTIVITÉ de la page n'a pas d'équivalent dans ce domaine : elle sera reprise par la
-       coquille (inactivité du SYSTÈME) à la bascule — voir le suivi (constats). */
+     · window.sandrizaDesktop.decompte / attirerAttention — l'avertissement d'inactivité : la fenêtre NATIVE du
+       décompte, toujours au-dessus (la même que la page appelle aujourd'hui), effets `decompte` et `attirerAttention` ;
+     · document, App — l'interface de la PAGE (modales, redessin) : rien à dessiner ici.
+   LA SESSION OUVERTE (session:activite, session:rester, session:fermer) vit dans le MÊME cœur : la surveillance
+   d'inactivité (avertissement après le délai des réglages de sécurité, déconnexion au bout du décompte) et le
+   rafraîchissement de la session au serveur (toutes les 30 min) sont ceux de staff.js, copiés tels quels — leurs
+   minuteries tournent dans l'application. L'activité, ce sont les gestes dans les fenêtres de l'application (elles
+   appellent session:activite), comme aujourd'hui. ⚠ « Un travail en cours suspend l'avertissement » (une fenêtre
+   d'édition ouverte) lisait le DOM de la page : sans page, il ne suspend rien (document vide). */
 const { domaine } = require('../porte-pont');
 
 const OPS = {
@@ -24,6 +30,7 @@ const OPS = {
   'connexion:cleAjouter': 'connexionCleAjouter', 'connexion:cleDecliner': 'connexionCleDecliner', 'connexion:mfaConfigConfirmer': 'connexionMfaConfigConfirmer',
   'connexion:mdpDonnees': 'connexionMdpDonnees', 'connexion:mdpEcrire': 'connexionMdpEcrire', 'connexion:questionsDonnees': 'connexionQuestionsDonnees',
   'connexion:questionsEcrire': 'connexionQuestionsEcrire',
+  'session:activite': 'sessionActivite', 'session:rester': 'sessionRester', 'session:fermer': 'sessionFermer',
 };
 
 // ── les octets à travers la frontière (WebAuthn) ──
@@ -71,6 +78,9 @@ module.exports = domaine('connexion', (env) => require('../connexion-coeur')(env
   };
   const rien = () => {};
   return {
+    // pont.js _session : Staff.getSession() — celle du cœur (staff.js copié : la session posée au poste, expiration
+    // comprise), pas celle de la page. Lue à l'appel : le cœur est créé après cet environnement.
+    _session: () => { try { const a = C().etat.__coeur_connexion && C().etat.__coeur_connexion.api; return (a && a.Staff && a.Staff.getSession) ? a.Staff.getSession() : null; } catch (e) { return null; } },
     turso: Object.assign({}, env.turso, {
       call: (op, p) => C().turso(op, avecJeton(p)),
       _reliableCall: (op, p, libelle) => ECR.fiable(C(), op, avecJeton(p), libelle),
@@ -89,7 +99,13 @@ module.exports = domaine('connexion', (env) => require('../connexion-coeur')(env
       get location() { return { hash: '', hostname: String(lieu().hostname || ''), origin: String(lieu().origin || '') }; },
       // la clé d'identification n'est proposée que si un moteur de rendu la possède (pageLieu.cle) et que l'effet existe
       get PublicKeyCredential() { return (lieu().cle && effet('webauthn')) ? function PublicKeyCredential() {} : undefined; },
-      sandrizaDesktop: { sessionFermee: () => { const f = effet('sessionFermee'); if (f) f(); }, get poste() { return String(lieu().poste || ''); } },
+      sandrizaDesktop: {
+        sessionFermee: () => { const f = effet('sessionFermee'); if (f) f(); },
+        // présents seulement si la coquille les sert : la page vérifie `d.decompte` avant d'y compter
+        get decompte() { const f = effet('decompte'); return f ? (sec) => f(sec) : undefined; },
+        get attirerAttention() { const f = effet('attirerAttention'); return f ? () => f() : undefined; },
+        get poste() { return String(lieu().poste || ''); },
+      },
       addEventListener: rien, removeEventListener: rien, close: rien,
     },
     location: { get hostname() { return String(lieu().hostname || ''); }, hash: '' },
@@ -98,10 +114,8 @@ module.exports = domaine('connexion', (env) => require('../connexion-coeur')(env
     App: { render: rien, chargement: rien },
     // les minuteries répétées de la page (le compte à rebours du code) : elles ne retiennent pas l'application ouverte
     setInterval: (fn, ms) => { const t = global.setInterval(fn, ms); if (t && t.unref) t.unref(); return t; },
-    // staff.js : ce qui tient à la PAGE. La surveillance d'inactivité ET le rafraîchissement de la session au serveur
-    // reviennent à la coquille (effet `sessionSurveiller`) ; les modules d'administration n'ont pas d'objet sans page.
+    // staff.js : ce qui tient à la PAGE — les modules d'administration n'ont pas d'objet sans page.
     staffNatif: {
-      initIdleMonitor: () => { const f = effet('sessionSurveiller'); if (f) { try { f(); } catch (e) {} } },
       _loadGatedAdminModules: async () => {},
     },
     QR: require('../qr'),

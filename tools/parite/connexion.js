@@ -15,7 +15,10 @@ const PERSONNEL = [BOBBY, ZOE, INACTIF, CHANGER];
 const VERIF = (staffId) => T('staff_verify_password', { ok: true, staffId, token: 'jeton-' + staffId });
 const FULL = T('staff_fetch_full', { ok: true, staff: PERSONNEL });
 const OK = { fichier: 'turso-proxy.php', json: { ok: true } };
-const OBS = ['elg_staff_session', 'elg_staff_remember_user', 'elg_staff_users'];
+const OBS = ['elg_staff_session', 'elg_staff_remember_user', 'elg_staff_users', 'elg_staff_last_seen'];
+// une session ouverte (Bobby), pour les gestes de la session
+const SESSIONO = { session: { token: 'jeton-s1', id: 's1', role: 'admin', email: 'banc@exemple.ca', firstName: 'Bobby', lastName: 'Banc', permissions: ['dashboard:view'], expiresAt: 9999999999999 },
+  staff: { id: 's1', firstName: 'Bobby', lastName: 'Banc', email: 'banc@exemple.ca', role: 'admin' }, base: { elg_staff_users: [{ id: 's1', username: 'bobby', firstName: 'Bobby', lastName: 'Banc', email: 'banc@exemple.ca', role: 'admin', active: true }] } };
 const S = (op, nom, args, extra) => Object.assign({ nom, op, args, session: null, staff: null, droits: [], base: {}, observer: OBS,
   serveur: [OK], horloge: H, graine: 67, effets: true, attente: 300 }, extra || {});
 
@@ -36,4 +39,10 @@ module.exports = [
   S('connexion:cleEntrer', 'clé sans nom', ['', false]),
   S('connexion:maintenance', 'l’état de la maintenance', [], { serveur: [T('maintenance_etat', { ok: true, actif: false }), OK] }),
   S('connexion:nip', 'NIP vide', ['']),
+  // la session ouverte : l'activité notée, rester connecté, fermer maintenant (session révoquée au serveur)
+  S('session:activite', 'sans session', []),
+  S('session:activite', 'l’activité notée', [], SESSIONO),
+  S('session:rester', 'rester connecté', [], SESSIONO),
+  S('session:fermer', 'sans session', []),
+  S('session:fermer', 'fermer maintenant : session révoquée', [], Object.assign({}, SESSIONO, { serveur: [T('session_revoke', { ok: true }), OK] })),
 ];
