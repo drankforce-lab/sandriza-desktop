@@ -1,7 +1,7 @@
 'use strict';
 /* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/divers.js) depuis newsletter.js, secondevie.js, promo.js, expenses.js, cart.js, assistante.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
-const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
+const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout, Lang, Social } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
@@ -460,6 +460,10 @@ const configListRemove = async (key, id, extra) => {
   };
 let _lastListError = '', _lastListErrorData = null;
 const lastListError = () => _lastListError;
+const configEntree = async (key, id, valeur, sous) => {
+    try { await _reliableCall('config_entree', Object.assign({ key, id: String(id), valeur: valeur === undefined ? null : valeur }, sous ? { sous } : {}), 'liste : ' + key); _lastListError = ''; return true; }
+    catch (e) { _lastListError = (refusLisible(e) || String((e && e.message) || e || 'inconnu')).slice(0, 300); return false; }
+  };
 const configListUpsert = async (key, item, position) => {
     try { await _reliableCall('config_list_upsert', { key, item, position: position || 'append' }, 'liste : ' + key); _lastListError = ''; return true; }
     catch (e) { _lastListError = (refusLisible(e) || String((e && e.message) || e || 'inconnu')).slice(0, 300); return false; }
@@ -517,7 +521,8 @@ const courrielBoutique = async (params) => {
     if (!r.ok || d.ok === false) { const er = new Error(d.error || ('HTTP ' + r.status)); er.status = r.status; throw er; }   // (2026-11-22) le statut voyage
     return d;
   };
-return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, lockList, courrielBoutique, nipEtat, nipEcrire, nipRetirer, avisClientesExemples, reveilsExemples, desaboUrl, upsertPatch, upsert, signalerEchec, isLockedError, syncPrivateList, repriseTraiter, ecrireConfig });
+const syncSeq = (seq) => _reliableCall('sync_seq', { seq }, 'séquences');
+return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, lockList, courrielBoutique, nipEtat, nipEcrire, nipRetirer, avisClientesExemples, reveilsExemples, desaboUrl, upsertPatch, upsert, signalerEchec, isLockedError, syncPrivateList, repriseTraiter, ecrireConfig, syncSeq, configEntree });
 })();
 const DB = (() => {
 const keys = { users:'elg_users', products:'elg_products', orders:'elg_orders', invoices:'elg_invoices', seq:'elg_seq', refunds:'elg_refunds', storeCredits:'elg_store_credits',
@@ -525,6 +530,21 @@ const keys = { users:'elg_users', products:'elg_products', orders:'elg_orders', 
     ordersCorbeille:'elg_orders_corbeille' };
 const get    = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
 const set    = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const getSeq = () => { try { return JSON.parse(localStorage.getItem(keys.seq)) || {}; } catch { return {}; } };
+const _alea = () => {
+    try { const b = new Uint8Array(4); crypto.getRandomValues(b); return Array.from(b, (x) => x.toString(36).padStart(2, '0')).join('').slice(0, 6); }
+    catch (e) { return Math.random().toString(36).slice(2, 8); }
+  };
+const nextId = (prefix, existingIds) => {
+    const s = getSeq(); let n = (s[prefix] || 0) + 1;
+    if (existingIds) { while (existingIds.has(`${prefix}_${String(n).padStart(4,'0')}`)) n++; }
+    s[prefix] = n; localStorage.setItem(keys.seq, JSON.stringify(s));
+    TursoDB.syncSeq(s).catch(_logEchec('syncSeq'));
+    // ⚠ SAUF LES PRODUITS : prod-refs.php reconnaît `\bprod_\d+\b` pour traduire l'identifiant interne en
+    // référence publique — avec un suffixe, l'id d'un produit neuf sortirait tel quel en boutique.
+    if (prefix === 'prod') return `${prefix}_${String(n).padStart(4,'0')}`;
+    return `${prefix}_${String(n).padStart(4,'0')}_${_alea()}`;
+  };
 const getUsers    = () => get(keys.users);
 const getUserById = (id)    => getUsers().find(u => u.id === id);
 const _verdicts = {};
@@ -693,6 +713,20 @@ const updateInvoice = (id, data) => {
     return invs[i];
   };
 const getCollections    = () => { try { return JSON.parse(localStorage.getItem('elg_collections')) || []; } catch { return []; } };
+const saveCollections   = c  => TursoDB.setLocalOnly('elg_collections', c);
+const _entreeCol = (id, v) => TursoDB.configEntree('collections', id, v).then((ok) => { if (!ok) _logEchec('collections')(TursoDB.lastListError()); return ok; });
+const createCollection = (data) => {
+    const cols = getCollections();
+    const c = { id: nextId('col', new Set(cols.map(x => x.id))), createdAt: new Date().toISOString(), active: true, productIds: [], ...data };
+    cols.push(c); saveCollections(cols); _entreeCol(c.id, c);
+    return c;
+  };
+const updateCollection = (id, data) => {
+    const cols = getCollections(); const i = cols.findIndex(c => c.id === id);
+    if (i < 0) return null;
+    cols[i] = { ...cols[i], ...data }; saveCollections(cols); _entreeCol(id, cols[i]);
+    return cols[i];
+  };
 const getSuppliers    = () => { try { return JSON.parse(localStorage.getItem('elg_suppliers')) || []; } catch { return []; } };
 const getSupplierById = (id) => getSuppliers().find(s => s.id === id);
 const getRefunds        = () => { try { return JSON.parse(localStorage.getItem(keys.refunds)) || []; } catch { return []; } };
@@ -970,7 +1004,7 @@ const lowStockVariants = (product) => {
   };
 let _hotCache = null;
 const resetHotCache = () => { _hotCache = null; };
-return Object.assign({}, env.db, { lowStockVariants, getSupplierById, sweepOrdersArchive, sweepReturnArchive, getArchivedOrders, getReturnArchive, getArchivedInvoices, getArchivedRefunds, getOrderById, reactivateOrder, updateOrder, getGaConfig, getPhoneConfig, getReturnRefDate, getReturnPolicyConfig, getInvoices, updateProductsLot, updateProduct, getCollections, variantSku, resetHotCache, getShippingConfig, getSecondeVieCfg, getUserById });
+return Object.assign({}, env.db, { lowStockVariants, getSupplierById, sweepOrdersArchive, sweepReturnArchive, getArchivedOrders, getReturnArchive, getArchivedInvoices, getArchivedRefunds, getOrderById, reactivateOrder, updateOrder, getGaConfig, getPhoneConfig, getReturnRefDate, getReturnPolicyConfig, getInvoices, updateProductsLot, updateProduct, getCollections, variantSku, resetHotCache, getShippingConfig, getSecondeVieCfg, getUserById, createCollection, updateCollection, getCollections });
 })();
 const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
@@ -981,9 +1015,16 @@ const RESEND = '/resend-proxy.php?path=';
 const _defBrand = () => localStorage.getItem('elg_brand_name') || 'SANDRIZA';
 const _defAddr  = () => { try { return JSON.parse(localStorage.getItem('elg_footer_cfg')||'{}').address || ''; } catch { return ''; } };
 const getCfg  = () => { try { return JSON.parse(localStorage.getItem(KEYS.cfg))||{ apiKey:'',fromEmail:'',fromName:_defBrand(),replyTo:'',testMode:false,testEmail:'',testTel:'',companyName:_defBrand(),companyAddress:_defAddr(),fromEmailTransactional:'',fromNameTransactional:'',websiteUrl:'' }; } catch { return {}; } };
+const getChains= ()=>{ try { return JSON.parse(localStorage.getItem(KEYS.chains))||[]; } catch { return []; } };
 const _EMAIL_CTRL_KEY = 'elg_email_controls';
 const getEmailControls = () => { try { return JSON.parse(localStorage.getItem(_EMAIL_CTRL_KEY)||'{}'); } catch { return {}; } };
 const canSend = category => getEmailControls()[category] !== false;
+const triggerNewCollection = (colId, colName) => {
+    const activeChs = getChains().filter(c=>c.status==='active'&&c.trigger==='new_collection');
+    if (!activeChs.length) return;
+    // (2026-10-19, lot M) Inscriptions créées AU SERVEUR, sans doublon, sans réécrire la liste du poste.
+    if (typeof TursoDB!=='undefined' && TursoDB.marketing) TursoDB.marketing('enroll_collection', { colId, colName }).then((r) => { if (!r.ok) _logEchec('enroll_collection')(r.error); });
+  };
 const _fromStr = () => { const c=getCfg(); return `${c.fromName||_defBrand()} <${c.fromEmail}>`; };
 const fromTransactionnel = () => { const c=getCfg(); const e=c.fromEmailTransactional||c.fromEmail; return e ? `${c.fromNameTransactional||c.fromName||_defBrand()} <${e}>` : undefined; };
 const _EMO = '[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{2604}\\u{2607}-\\u{27BF}\\u{2B00}-\\u{2BFF}\\u{2190}-\\u{21FF}\\u{2300}-\\u{23FF}\\uFE0F\\u200D\\u20E3]';
@@ -1305,7 +1346,7 @@ const _b2hOne = b => {
       default: return '';
     }
   };
-return { TPL, _wrap, apiSend, canSend, emailBodyFor, emailSubjectFor, fromTransactionnel, getCfg, orderLangCtx, siteUrl };
+return { triggerNewCollection, TPL, _wrap, apiSend, canSend, emailBodyFor, emailSubjectFor, fromTransactionnel, getCfg, orderLangCtx, siteUrl };
 })();
 const SecondeVie = (() => {
 const _peut = (d) => (typeof Staff !== 'undefined' && Staff.can) ? !!Staff.can(d) : false;
@@ -1521,6 +1562,8 @@ const demander = async (question, historique) => {
 return { _droit, demander };
 })();
 const Admin = (() => {
+const _rafraichirSiSection = env._rafraichirSiSection;
+const _lockRenewStop = env._lockRenewStop;
 const fmt = n => `${parseFloat(n||0).toFixed(2)} $`;
 const fmtDate = d => d ? new Date(d).toLocaleDateString('fr-CA') : '—';
 const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
@@ -1887,6 +1930,77 @@ const _archiveReactiverCoeur = (id, pourRemboursement) => {
     DB.reactivateOrder(id);
     Staff.addLog('action', `Commande ${o.orderNumber} réactivée depuis l'archive${pourRemboursement ? ' pour remboursement' : ''} (nouveau délai de 45 jours)`, { section: 'orders' });
     return { ok: true, num: o.orderNumber || '' };
+  };
+const _colEcrire = async (id, data) => {
+    const d = (data && typeof data === 'object') ? data : {};
+    const name = String(d.name || '').trim();
+    if (!name) return { ok: false, motif: 'nom_requis' };
+    // L'image passe par R2 comme partout : une image en base64 laissée dans la
+    // base fait grossir chaque synchronisation sans que personne ne voie pourquoi.
+    let coverImage = String(d.coverImage || '');
+    if (coverImage && typeof TursoDB !== 'undefined' && TursoDB.uploadObjectIfDataUrl) {
+      try { coverImage = await TursoDB.uploadObjectIfDataUrl(coverImage, 'products'); }
+      catch (e) { return { ok: false, motif: 'televersement', detail: (e && e.message) || '' }; }
+    }
+    const fiche = {
+      name,
+      description: String(d.description || '').trim(),
+      season: String(d.season || ''),
+      year: parseInt(d.year, 10) || new Date().getFullYear(),
+      active: d.active !== false,
+      coverImage,
+      productIds: Array.isArray(d.productIds) ? d.productIds.map(String) : [],
+    };
+    /* LE LANCEMENT (8.29.0) : absent de l'envoi (coquille plus ancienne), rien n'est écrit ; null l'efface ; sinon une heure
+       valide est exigée (ISO), les textes bornés à 400. Lu par la boutique (Lancement, #lancement?col=…). */
+    if ('lancement' in d) {
+      const L = d.lancement;
+      const t = (L && L.actif) ? Date.parse(String(L.le || '')) : NaN;
+      fiche.lancement = (L && L.actif && isFinite(t)) ? { actif: true, le: new Date(t).toISOString(), anticipe: !!L.anticipe,
+        texte: String(L.texte || '').trim().slice(0, 400), texteEN: String(L.texteEN || '').trim().slice(0, 400) } : null;
+      if (L && L.actif && !isFinite(t)) return { ok: false, motif: 'lancement_date' };
+    }
+    let col = null;
+    try {
+      if (id) { DB.updateCollection(String(id), fiche); col = DB.getCollections().find(c => c.id === String(id)) || null; }
+      else {
+        DB.createCollection(fiche);
+        col = (DB.getCollections() || []).slice(-1)[0] || null;
+        if (col) {
+          try { if (typeof Social !== 'undefined') Social.triggerPattern('new_collection', { collection: col, imageUrl: col.coverImage || '' }); } catch {}
+          try { if (typeof Newsletter !== 'undefined' && Newsletter.triggerNewCollection) Newsletter.triggerNewCollection(col.id, col.name); } catch {}
+        }
+      }
+    } catch { return { ok: false, motif: 'echec' }; }
+    // Traduction anglaise en arrière-plan — pour les DEUX chemins désormais.
+    if (col && typeof Lang !== 'undefined' && typeof Lang.autoTranslate === 'function') {
+      (async () => {
+        try {
+          let changed = false;
+          const nameEN = await Lang.autoTranslate(col.name);
+          if (nameEN && nameEN !== col.name) { col.nameEN = nameEN; changed = true; }
+          if (col.description) {
+            const descEN = await Lang.autoTranslate(col.description);
+            if (descEN && descEN !== col.description) { col.descriptionEN = descEN; changed = true; }
+          }
+          if (changed) {
+            /* ⚠ ÉCRITURE PARTIELLE (2026-08-21) — même correction que dans
+               `shop.js` et `_pfDoSave`. Ceci poussait `TursoDB.upsert` avec LA
+               COLLECTION ENTIÈRE relue du cache local, et l'écriture part APRÈS
+               l'`await` de traduction : elle pouvait donc reposer une vieille
+               version par-dessus ce qu'un collègue venait de changer — nom, image,
+               liste de produits. Une traduction s'AJOUTE (donc pas d'`expect`),
+               elle ne conteste rien. */
+            const tr = {};
+            if (col.nameEN) tr.nameEN = col.nameEN;
+            if (col.descriptionEN) tr.descriptionEN = col.descriptionEN;
+            DB.updateCollection(col.id, tr);
+            if (typeof TursoDB !== 'undefined' && TursoDB.upsertPatch) TursoDB.upsertPatch('collections', col.id, tr, null).catch(() => {});
+          }
+        } catch {}
+      })();
+    }
+    return { ok: true, modifie: !!id, id: col ? col.id : String(id || '') };
   };
 const CARRIERS = {
     'postes-canada': { name: 'Postes Canada', logo: '📮', prefix: 'PC',  trackUrl: 'https://www.canadapost-postescanada.ca/track-reperage/fr#/details/', trackingApi: 'canadapost' },
@@ -2264,13 +2378,14 @@ const _retourLigne = (r) => ({
     etiquette: r.cpLabelPdf ? 'reelle' : (r.labelPdfDataUrl ? 'generee' : ''),
     fraisBoutique: r.shippingPaidBy === 'store',
   });
-return { CAT_LABELS, _archiveReactiverCoeur, _archivesDonnees, _codesbarresDonnees, _incidentEcrireCoeur, _incidentSupprimerCoeur, _incidentsDonnees, _produitLigne, _produitsDonnees, _sendDeliveryEmail, _sendShippingEmail, _statsGaCoeur, _statsTelephonieCoeur, _tableauVivant, _verrousCoeur };
+return { _colEcrire, CAT_LABELS, _archiveReactiverCoeur, _archivesDonnees, _codesbarresDonnees, _incidentEcrireCoeur, _incidentSupprimerCoeur, _incidentsDonnees, _produitLigne, _produitsDonnees, _sendDeliveryEmail, _sendShippingEmail, _statsGaCoeur, _statsTelephonieCoeur, _tableauVivant, _verrousCoeur, _rafraichirSiSection, _lockRenewStop };
 })();
 const Pont = (() => {
 const _session = env._session;
 const _droit = env._droit;
 const _non = env._non;
 const _ouvrirFenetre = env._ouvrirFenetre;
+const verrouPrendre = env.verrouPrendre;
 const _cfgComms     = () => _droit('config-comms');
 const _caisseNipMotif = (e) => {
     const st = e && e.status, m = String((e && e.message) || '');
@@ -2607,6 +2722,31 @@ const collectionLire = (id) => {
     if (!c) return _non('introuvable');
     return { ok: true, fiche: c };
   };
+const collectionEnregistrer = async (id, saisie) => {
+    if (!_session()) return _non('session');
+    const modif = !!id;
+    if (!_droit(modif ? 'collections:edit' : 'collections:add')) return _non('droit');
+    if (typeof Admin === 'undefined' || !Admin._colEcrire) return _non('indisponible');
+    const d = (saisie && typeof saisie === 'object') ? saisie : {};
+    if (!String(d.name || '').trim()) return _non('nom_requis');
+
+    if (modif) {
+      const v = await verrouPrendre('collections', String(id));
+      if (!v.ok) return v;
+      if (!v.obtenu) return { ok: false, motif: 'verrou', parQui: v.parQui || '' };
+    }
+
+    let r;
+    try { r = await Admin._colEcrire(modif ? String(id) : null, d); }
+    catch { return _non('echec'); }
+    if (!r || !r.ok) return r || _non('echec');
+    // Pas de navigation : la fenêtre principale reste où elle était, et ne se
+    // rafraîchit que si elle montre déjà les collections (même règle que le
+    // produit).
+    try { if (Admin._rafraichirSiSection) Admin._rafraichirSiSection(['collections']); } catch {}
+    try { if (modif && Admin._lockRenewStop) Admin._lockRenewStop(); } catch {}
+    return { ok: true, modifie: modif };
+  };
 const telIaJournal = async () => {
     if (!_session()) return _non('session');
     if (!_cfgComms()) return _non('droit');
@@ -2896,7 +3036,7 @@ const incidentSupprimer = async (id) => {
     let r; try { r = await Admin._incidentSupprimerCoeur(id); } catch (e) { return _non('echec'); }
     return (r && r.ok) ? r : Object.assign(_non((r && r.motif) || 'echec'), r && r.detail ? { detail: r.detail } : {});
   };
-return { incidentsDonnees, incidentEcrire, incidentSupprimer, collectionContexte, collectionLire, telIaJournal, telResume, telSmsEnvoyer, telSmsLu, telSmsSuppr, telSmsPage, telVmLu, telVmSuppr, assistanteDemander, courrielsExemples, brouillonLire, brouillonEcrire, brouillonJeter, nipEtat, nipEcrire, nipRetirer, produitsListe, produitsOuvrir, produitsNouveau, collectionsListe, collectionsOuvrir, collectionsNouvelle, codesbarresListe, codesbarresProduit, statsGa, statsTelephonie, archivesListe, archivesReactiver, archivesOuvrir, secondeVieDonnees, secondeVieTraiter, secondeVieRegler, recherchePartout, produitsLot, veilleurAnnonces, verrousListe, adresseSuggerer, uiRepli };
+return { collectionEnregistrer, incidentsDonnees, incidentEcrire, incidentSupprimer, collectionContexte, collectionLire, telIaJournal, telResume, telSmsEnvoyer, telSmsLu, telSmsSuppr, telSmsPage, telVmLu, telVmSuppr, assistanteDemander, courrielsExemples, brouillonLire, brouillonEcrire, brouillonJeter, nipEtat, nipEcrire, nipRetirer, produitsListe, produitsOuvrir, produitsNouveau, collectionsListe, collectionsOuvrir, collectionsNouvelle, codesbarresListe, codesbarresProduit, statsGa, statsTelephonie, archivesListe, archivesReactiver, archivesOuvrir, secondeVieDonnees, secondeVieTraiter, secondeVieRegler, recherchePartout, produitsLot, veilleurAnnonces, verrousListe, adresseSuggerer, uiRepli };
 })();
 return { Newsletter, SecondeVie, Promo, Expenses, Cart, Assistante, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["analytics","analytics:view","billing","blacklist","collections","collections:add","collections:edit","config-comms","config-comms:edit","config-shipping","config-shipping:edit","customers","dashboard","expenses","inventory","inventory:edit","newsletter","orders","orders:edit","photos","products","products:add","products:edit","promotions","refunds","refunds:add","returns-mgmt","returns-mgmt:edit","security-incidents","security-incidents:delete","security-incidents:edit","security-incidents:view","shipping","suppliers"] };
 };

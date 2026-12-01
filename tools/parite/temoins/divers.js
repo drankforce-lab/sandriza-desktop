@@ -9,4 +9,13 @@ module.exports = [
   { ops: 'ui:repli', nom: 'nom de panneau non vérifié', fichier: K, de: "if (!/^[a-z0-9_]{1,40}$/.test(nom)) return { ok: false, motif: 'introuvable', detail: 'nom de panneau invalide' };", a: '' },
   { ops: 'produits:lot', nom: 'lot vide accepté', fichier: K, de: "if (!liste.length) return _non('aucun_produit');", a: '' },
   { ops: 'nip:etat', nom: 'NIP ouvert à l’administrateur', fichier: K, de: "String(c.role || '').toLowerCase() === 'superadmin'", a: "String(c.role || '').toLowerCase() !== ''" },
+  { ops: 'collection:enregistrer', nom: 'collection modifiée sans prendre le verrou', fichier: 'src/moteur/domaines/divers.js',
+    de: "    verrouPrendre: async (portee, id) => env.C().verrous.prendre(env.C(), String(portee || ''), String(id || '')),",
+    a: "    verrouPrendre: async () => ({ ok: true, obtenu: true })," },
+  { ops: 'collection:enregistrer', nom: 'publication « nouvelle collection » oubliée', fichier: 'src/moteur/domaines/divers.js',
+    de: "    Social: { triggerPattern: (type, c) => { if (fx().social) fx().social(type, c); } },",
+    a: "    Social: { triggerPattern: () => {} }," },
+  { ops: 'collection:enregistrer', nom: 'traduction de la collection oubliée', fichier: 'src/moteur/domaines/divers.js',
+    de: "    Lang: { autoTranslate: (t) => (fx().traduireTexte ? fx().traduireTexte(t) : Promise.resolve('')) },",
+    a: "    Lang: undefined," },
 ];

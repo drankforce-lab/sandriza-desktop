@@ -31,6 +31,16 @@ module.exports = [
   S('collection:contexte', 'le contexte', []),
   S('collection:lire', 'Automne', ['c1']),
   S('collection:lire', 'aucune fiche', ['']),
+  // enregistrer une collection (verrou en modification ; publication « nouvelle collection » et infolettre en création)
+  ...(() => { const VOK = [T('lock_acquire', { ok: true }), OK], COL = { name: 'Hiver doux', description: 'Des laines tendres.', season: 'hiver', year: 2026, active: true, coverImage: 'https://photos.sandriza.com/collections/hiver.webp', productIds: ['p1'] };
+    return [
+      S('collection:enregistrer', 'une nouvelle collection', ['', COL], { observer: ['elg_collections'], attente: 600 }),
+      S('collection:enregistrer', 'modifier Automne', ['c1', Object.assign({}, COL, { name: 'Automne doré' })], { serveur: VOK, observer: ['elg_collections'], attente: 600 }),
+      S('collection:enregistrer', 'tenue par un collègue', ['c1', COL], { serveur: [T('lock_acquire', { ok: false, heldBy: { staffId: 's2', staffName: 'Alice' } })] }),
+      S('collection:enregistrer', 'nom requis', ['', Object.assign({}, COL, { name: '  ' })]),
+      S('collection:enregistrer', 'sans droit de créer', ['', COL], { droits: ['collections:edit'] }),
+      S('collection:enregistrer', 'lancement sans date valide', ['c1', Object.assign({}, COL, { lancement: { actif: true, le: 'demain' } })], { serveur: VOK }),
+    ]; })(),
   S('tel:ia:journal', 'sans droit', [], SANS),
   S('tel:resume', 'le résumé (le serveur répond)', [], { serveur: [TEL('summary', { appels: 3, sms: 2 }), OK] }),
   S('tel:resume', 'le serveur refuse', [], { serveur: [TEL('summary', { error: 'non_configure' }, 400), OK] }),
