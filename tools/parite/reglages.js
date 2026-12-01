@@ -14,6 +14,13 @@ const BASE = { elg_phone_cfg: TEL, elg_launched: '0' };
 const OK = { fichier: 'turso-proxy.php', json: { ok: true } };
 const S = (op, nom, args, extra) => Object.assign({ nom, op, args, session: SESSION, staff: STAFF, base: BASE, serveur: [OK], horloge: H, graine: 31, effets: true, attente: 200 }, extra || {});
 const RL = { droits: ['config-comms', 'config-system'] };
+// l'accueil : le vrai index.html (celui que la page a chargé) — les saisons de départ y sont définies
+const INDEX = { 'index.html': 'data:text/html;base64,' + require('fs').readFileSync(require('path').resolve(__dirname, '..', '..', '..', 'Sandriza', 'index.html')).toString('base64') };
+const BLOCS = [{ id: 'hero', label: 'Bannière', order: 1, visible: true, content: { slides: [{ title: 'Bonjour', titleEN: 'Hello' }] } },
+  { id: 'featured', label: 'Vedettes', order: 2, visible: true, content: { title: 'Nos coups de cœur' } }];
+const BA = Object.assign({}, BASE, { elg_hp_blocks_v2: BLOCS });
+const A = (op, nom, args, extra) => S(op, nom, args, Object.assign({ base: BA, fichiers: INDEX, observer: ['elg_hp_blocks_v2'], attente: 600 }, extra || {}));
+const RA = { droits: ['config-appearance'] };
 
 module.exports = [
   // ── la téléphonie ──
@@ -44,4 +51,14 @@ module.exports = [
   S('config:automations:email', 'le serveur refuse', [{ key: 'stats', email: 'x@exemple.ca' }], { observer: ['elg_stats_notify_email'], serveur: [T('set_config', { error: 'droit_insuffisant' }, 403), OK] }),
   S('config:automations:stats', 'les métriques choisies', [{ ventes: true, visites: false }], { observer: ['elg_stats_metrics'] }),
   S('config:automations:stats', 'en lecture seule', [{ ventes: true }], RL),
+  // ── l'accueil (blocs ; bannières des saisons : valeurs de départ d'index.html) ──
+  A('config:accueil:donnees', 'les blocs et les saisons de départ', []),
+  A('config:accueil:donnees', 'sans droit', [], { droits: ['orders'] }),
+  A('config:accueil:ecrire', 'réordonner, masquer, un titre à traduire', [[{ id: 'featured', order: 1, visible: false, content: { title: 'Nouveautés' } }, { id: 'hero', order: 2 }]],
+    { serveur: [T('config_cas', { ok: true }), OK] }),
+  A('config:accueil:ecrire', 'en lecture seule', [[{ id: 'hero', visible: false }]], RA),
+  A('config:accueil:ecrire', 'devancée ailleurs', [[{ id: 'hero', visible: false }]],
+    { serveur: [T('config_cas', { error: 'config_stale', current: BLOCS.concat([{ id: 'faq', label: 'FAQ', order: 3, visible: true, content: {} }]) }, 409), OK] }),
+  A('config:accueil:reinit', 'les blocs par défaut', [], { serveur: [T('config_cas', { ok: true }), OK] }),
+  A('config:accueil:reinit', 'en lecture seule', [], RA),
 ];

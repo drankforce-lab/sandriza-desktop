@@ -15,6 +15,12 @@ const inst = (ctx) => E.instance(ctx, 'reglages', [], (env) => require('../regla
     get hostname() { return String((env.C().etat.__lieuPage || {}).hostname || ''); } },
   _session: () => true, _droit: (p) => env.Staff.can(p), _non: (motif) => ({ ok: false, motif }),
   FormData: global.FormData,
+  // Lang.autoTranslate de la page (la traduction des textes de l'accueil) : l'effet du moteur — par la page, ou SANS page
+  // par le cœur langue (contexte.js traduireTexte)
+  Lang: { autoTranslate: (t) => { const c = env.C(); return (c.effets && c.effets.traduireTexte) ? c.effets.traduireTexte(t) : Promise.resolve(''); } },
+  // les bannières des saisons : les valeurs de DÉPART d'index.html (window.__szSaisons, window.__szPlans), lues par saisonsSite
+  window: { get __szSaisons() { return (env.C().etat.__saisonsSite || {}).saisons || {}; },
+    get __szPlans() { return (env.C().etat.__saisonsSite || {}).plans || undefined; } },
   // la balise « robots » de la PAGE (_majMetaRobots) : sans page, rien à poser — l'état réel est au serveur (launch_toggle)
   document: { getElementById: () => null, createElement: () => ({}), head: { appendChild: () => {} } },
   // fetch de la page : une adresse du site, par son serveur (launch_toggle.php…)
@@ -24,10 +30,30 @@ const inst = (ctx) => E.instance(ctx, 'reglages', [], (env) => require('../regla
   },
   _ouvrirFenetre: async (quoi, id) => { const c = env.C(); return c.effets && c.effets.ouvrirFenetre ? c.effets.ouvrirFenetre(quoi, id) : { ok: false, motif: 'indisponible' }; },
 }));
+/* index.html définit les saisons de DÉPART dans un script en ligne (window.__szSaisons, window.__szPlans) : la page les a au
+   chargement ; le moteur lit le fichier du site UNE fois, en extrait ces deux définitions et les évalue à part (vm, sans
+   rien d'autre que window, 500 ms au plus). Introuvable : aucune saison de départ — jamais une erreur. */
+async function saisonsSite(ctx) {
+  if (ctx.etat.__saisonsSite) return ctx.etat.__saisonsSite;
+  let html = '';
+  try { const d = await ctx.fichierSite('index.html'); html = Buffer.from(String(d).split(',')[1] || '', 'base64').toString('utf8'); } catch (e) { html = ''; }
+  const i = html.indexOf('window.__szSaisons = {'), j = html.indexOf('window.__szPlans = function', i);
+  const fin = j > i ? html.indexOf('};', html.indexOf('return r;', j)) : -1;
+  if (i < 0 || j <= i || fin <= j) return { saisons: {}, plans: null };
+  const w = {};
+  try { require('vm').runInNewContext(html.slice(i, fin + 2), { window: w }, { timeout: 500 }); } catch (e) { return { saisons: {}, plans: null }; }
+  return (ctx.etat.__saisonsSite = { saisons: w.__szSaisons || {}, plans: typeof w.__szPlans === 'function' ? w.__szPlans : null });
+}
 const porte = (nom) => async (ctx, ...a) => {
   if (!(await ctx.session())) return non('session');
   try { ctx.etat.__lieuPage = (ctx.effets && ctx.effets.pageLieu ? await ctx.effets.pageLieu() : null) || {}; } catch (e) { ctx.etat.__lieuPage = {}; }
   return (await E.preparer(ctx, inst(ctx))).Pont[nom](...a);
+};
+
+const porteSaisons = (nom) => async (ctx, ...a) => {
+  if (!(await ctx.session())) return non('session');
+  await saisonsSite(ctx);
+  return porte(nom)(ctx, ...a);
 };
 
 module.exports = {
@@ -42,4 +68,8 @@ module.exports = {
   'config:automations:donnees': porte('configAutomationsDonnees'),
   'config:automations:email': porte('configAutomationsEmail'),
   'config:automations:stats': porte('configAutomationsStats'),
+  // l'accueil (blocs, bannières des saisons) : les saisons de départ d'index.html d'abord
+  'config:accueil:donnees': porteSaisons('configAccueilDonnees'),
+  'config:accueil:ecrire': porteSaisons('configAccueilEcrire'),
+  'config:accueil:reinit': porteSaisons('configAccueilReinit'),
 };

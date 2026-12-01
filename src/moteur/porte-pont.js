@@ -45,6 +45,8 @@ function domaine(cle, fabrique, ops, plus, options) {
   };
   const r = {};
   Object.keys(ops).forEach((op) => { r[op] = porte(ops[op]); });
+  // (2026-12-01) l'API du cœur, pour un effet du moteur qui en a besoin sans passer par une opération (ex. Lang.autoTranslate)
+  Object.defineProperty(r, '__api', { enumerable: false, value: async (ctx) => E.preparer(ctx, inst(ctx)) });
   return r;
 }
 

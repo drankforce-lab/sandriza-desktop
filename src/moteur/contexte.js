@@ -627,11 +627,18 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
       prefEcrire: (key, val) => { try { return id().setPref(key, val); } catch (e) { return false; } },
       journalPersonnel: (type, action, extra) => { try { return id().addLog(type, action, extra || {}); } catch (e) { return null; } },
     } : {};
+    /* (2026-12-01) TRADUIRE UN TEXTE : avec une page, son Lang.autoTranslate ; SANS page (mode natif), celui du cœur langue
+       (i18n.js copié : dictionnaire, cache, puis le modèle par le serveur — groq_chat). Avant, sans page, rien n'était traduit. */
+    const traduireT = async (t) => {
+      if (!natif) return traduireTexte(t);
+      try { const A = await require('./domaines/langue').__api(ctx); return (await A.Lang.autoTranslate(String(t || ''))) || ''; } catch (e) { return ''; }
+    };
     ctx.effets = Object.assign({}, effetsPage, effetsIdentite, effetsCoeurs, (natif && natif.effets) || {}, {
+      traduireTexte: (t) => traduireT(t),
       traduire: (id, nom, desc) => { (async () => {
         try {
           const PE = require('./produits-ecriture');
-          const [nameEN, descEN] = await Promise.all([traduireTexte(nom), desc ? traduireTexte(desc) : Promise.resolve('')]);
+          const [nameEN, descEN] = await Promise.all([traduireT(nom), desc ? traduireT(desc) : Promise.resolve('')]);
           const tr = {};
           if (nameEN && nameEN !== nom) tr.nameEN = nameEN;
           if (descEN && descEN !== desc) tr.descriptionEN = descEN;

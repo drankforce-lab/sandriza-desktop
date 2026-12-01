@@ -5,7 +5,7 @@ module.exports = {
   turso: ['setConfig', 'configListUpsert', 'configListRemove', 'lastListError', 'marketing', 'groqChat'],
   globaux: ['_logEchec'],
   modules: [
-    { fichier: 'i18n.js', global: 'Lang', coeurs: ['traduireSaisie'] },
+    { fichier: 'i18n.js', global: 'Lang', coeurs: ['traduireSaisie', 'autoTranslate'] },
     { fichier: 'pont.js', global: 'Pont', ouverture: '(() => {', coeurs: ['langueTraduire'],
       exclure: ['_session', '_droit', '_non', '_ouvrirFenetre'] },
   ],

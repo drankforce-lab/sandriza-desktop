@@ -42,6 +42,16 @@ const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
 };
 const Lang = (() => {
+const LANG_KEY  = 'elg_lang';
+const CACHE_KEY = 'elg_i18n_cache';
+let _lang = localStorage.getItem(LANG_KEY);
+const _h = s => {
+    let h = 5381;
+    for (let i = 0; i < Math.min(s.length, 280); i++) h = ((h << 5) + h) ^ s.charCodeAt(i);
+    return (h >>> 0).toString(36);
+  };
+const _gc = () => { try { return JSON.parse(localStorage.getItem(CACHE_KEY)||'{}'); } catch { return {}; } };
+const _pc = c  => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch {} };
 const D = {
     // Navigation
     'Boutique':'Shop', 'Vêtements':'Clothing', 'Panier':'Cart', 'Mon compte':'My Account',
@@ -972,6 +982,7 @@ const D = {
     // en mode anglais, et applyPage() le changerait en « French ». app.js traduit sur place.
   };
 const _MT_JUNK = /MYMEMORY WARNING|MYMEMORY ERROR|USED ALL AVAILABLE|FREE TRANSLATIONS|QUOTA|NEXT AVAILABLE IN|INVALID (SOURCE|TARGET)|PLEASE (TRY|CONTACT|SELECT)/i;
+let _mmExhausted = false;
 const _groqTranslateText = async (text) => {
     try {
       const ctrl = new AbortController();
@@ -991,6 +1002,55 @@ const _groqTranslateText = async (text) => {
       return tr || null;
     } catch { return null; }
   };
+const _apiTranslate = async text => {
+    if (!text?.trim()) return text;
+    const src   = text.trim();
+    const cache = _gc();
+    const key   = `en:${_h(src)}`;
+    if (cache[key]) {
+      // Auto-réparation : purger un avertissement d'API caché par erreur avant ce correctif.
+      if (_MT_JUNK.test(cache[key])) { delete cache[key]; _pc(cache); }
+      else return cache[key];
+    }
+    const srcNums = src.match(/\d+/g) || [];
+    const _accept = (tr) => {
+      if (!tr || tr.toLowerCase() === src.toLowerCase()) return null;
+      if (_MT_JUNK.test(tr)) return null;                       // avertissement/quota → refus
+      const trNums = tr.match(/\d+/g) || [];
+      if (srcNums.some(n => !trNums.includes(n))) return null;  // chiffre perdu → refus
+      return tr;
+    };
+    // 1) Groq d'abord (clé configurée) — pas de limite quotidienne bloquante
+    const gOk = _accept(await _groqTranslateText(src));
+    if (gOk) { cache[key] = gOk; _pc(cache); return gOk; }
+    // 2) MyMemory en secours — sauté si le quota a déjà été constaté cette session
+    if (!_mmExhausted) {
+      try {
+        const ctrl = new AbortController();
+        const tid  = setTimeout(() => ctrl.abort(), 2500);
+        const r    = await fetch(
+          `https://api.mymemory.translated.net/get?q=${encodeURIComponent(src)}&langpair=fr|en&de=${encodeURIComponent('contact@sandriza.ca')}`,
+          { signal: ctrl.signal }
+        );
+        clearTimeout(tid);
+        const d  = await r.json();
+        const status  = parseInt(d?.responseStatus, 10);
+        const details = String(d?.responseDetails || '');
+        // Quota dépassé / erreur : MyMemory répond 200 mais responseStatus 403/429
+        // (ou un message d'avertissement). On coupe l'API pour la session et on garde le FR.
+        if ((status && status !== 200) || _MT_JUNK.test(details)) { _mmExhausted = true; return text; }
+        const tr = _accept(d?.responseData?.translatedText);
+        if (tr) { cache[key] = tr; _pc(cache); return tr; }
+      } catch {}
+    }
+    return text;
+  };
+const autoTranslate = async (text) => {
+    if (!text?.trim()) return '';
+    const inDict = D[text.trim()];
+    if (inDict) return inDict;
+    return _apiTranslate(text.trim());
+  };
 const traduireSaisie = async (text) => {
     const src = String(text || '').trim();
     if (!src) return '';
@@ -1001,7 +1061,8 @@ const traduireSaisie = async (text) => {
     if (n1.some((n) => !n2.includes(n))) return null;   // un chiffre perdu : refus
     return tr;
   };
-return { traduireSaisie };
+const get     = () => _lang;
+return { traduireSaisie, autoTranslate };
 })();
 const Pont = (() => {
 const _session = env._session;

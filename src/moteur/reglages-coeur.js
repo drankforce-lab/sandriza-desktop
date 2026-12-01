@@ -1,7 +1,7 @@
 'use strict';
 /* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/reglages.js) depuis admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
-const { localStorage, sessionStorage, Staff, Toast, window, document, location, fetch, FormData, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
+const { localStorage, sessionStorage, Staff, Toast, window, document, location, fetch, FormData, navigator, crypto, Date, Math, Intl, console, setTimeout, Lang } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
@@ -22,9 +22,17 @@ const marketing = async (action, params) => {
     try { const j = await call('mk', Object.assign({ action }, params || {})); return Object.assign({ ok: true }, j || {}); }
     catch (e) { return Object.assign({}, (e && e.data) || {}, { ok: false, status: (e && e.status) || 0, error: ((e && e.data && e.data.error) || (e && e.message) || 'echec') }); }
   };
+const configCas = async (key, prev, value) => {
+    try { await call('config_cas', { key, prev, value }); return { ok: true }; }
+    catch (e) {
+      const d = (e && e.data) || {};
+      if (d.error === 'config_stale') return { stale: true, current: d.current, by: d.by || '', at: d.at || '' };
+      return { ok: false, error: (e && e.message) || 'échec' };
+    }
+  };
 const phoneBloquer   = (numero, note) => call('phone_bloquer', { numero, note: note || '' });
 const phoneDebloquer = (numero) => call('phone_debloquer', { numero });
-return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, phoneBloquer, phoneDebloquer, phoneSave });
+return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, phoneBloquer, phoneDebloquer, phoneSave, configCas });
 })();
 const DB = (() => {
 const getPhoneConfig = () => { try { const r = localStorage.getItem('elg_phone_cfg'); return r ? JSON.parse(r) : {}; } catch { return {}; } };
@@ -60,7 +68,67 @@ const setPhoneBloques = (liste) => {
     c.bloques = Array.isArray(liste) ? liste : [];
     _lsSetOrig('elg_phone_cfg', JSON.stringify(c));
   };
-return Object.assign({}, env.db, { getPhoneConfig, savePhoneConfig, setPhoneBloques });
+const _HP_SLIDE_DEFAULTS = () => [
+    { id: 's1', image: '',
+      gradient: 'radial-gradient(ellipse 75% 65% at 80% 28%, rgba(196,154,108,0.42) 0%, rgba(196,154,108,0) 58%), radial-gradient(ellipse 55% 70% at 5% 85%, rgba(50,70,210,0.22) 0%, transparent 52%), linear-gradient(140deg, #060616 0%, #10104e 42%, #0c1848 100%)',
+      overlay: 0.05,
+      eyebrow: 'Nouvelle Collection 2024',
+      title: "L'Élégance Authentique",
+      subtitle: "Des pièces soigneusement sélectionnées pour la femme d'aujourd'hui — style, confort et raffinement réunis.",
+      cta1Text: 'Découvrir la collection', cta1Href: '#shop',
+      cta2Text: 'Voir les robes',          cta2Href: '#shop?cat=robes' },
+    { id: 's2', image: '',
+      gradient: 'radial-gradient(ellipse 70% 70% at 22% 48%, rgba(220,70,110,0.35) 0%, transparent 58%), radial-gradient(ellipse 52% 55% at 88% 22%, rgba(160,20,55,0.22) 0%, transparent 48%), linear-gradient(148deg, #13040d 0%, #320c19 42%, #5c1024 100%)',
+      overlay: 0.05,
+      eyebrow: "Collection Été — L'Art de Séduire",
+      title: "La Femme Contemporaine",
+      subtitle: "Robes, blouses et ensembles qui célèbrent la féminité avec audace et sophistication.",
+      cta1Text: 'Explorer les robes', cta1Href: '#shop?cat=robes',
+      cta2Text: 'Voir les hauts',     cta2Href: '#shop?cat=hauts' },
+    { id: 's3', image: '',
+      gradient: 'radial-gradient(ellipse 65% 60% at 72% 36%, rgba(185,148,60,0.34) 0%, transparent 56%), radial-gradient(ellipse 50% 60% at 8% 72%, rgba(50,120,55,0.2) 0%, transparent 50%), linear-gradient(128deg, #050803 0%, #111a0a 35%, #1c2f12 65%, #243818 100%)',
+      overlay: 0.05,
+      eyebrow: 'Tendances Automne — Hiver',
+      title: "Luxe Intemporel",
+      subtitle: "Manteaux luxueux, vestes tailored et accessoires d'exception pour la saison.",
+      cta1Text: 'Voir les manteaux',      cta1Href: '#shop?cat=manteaux',
+      cta2Text: 'Tous les accessoires',   cta2Href: '#shop?cat=accessoires' },
+  ];
+const _HP_DEFAULTS = () => [
+    { id: 'hero', label: 'Bannière héros', visible: true, order: 0,
+      content: { sliderEffect: 'fade', sliderInterval: 6, sliderAutoplay: true, slides: _HP_SLIDE_DEFAULTS() }
+    },
+    { id: 'categories',  label: 'Grille catégories', visible: true, order: 1, content: { eyebrow: 'Explorer par catégorie', title: 'Nos Collections' } },
+    { id: 'featured',    label: 'Coups de cœur',      visible: true, order: 2, content: { eyebrow: 'Sélection de la semaine', title: 'Coups de Coeur' } },
+    { id: 'collections', label: 'Collections',        visible: true, order: 3, content: { eyebrow: 'Nos univers', title: 'Collections' } },
+    { id: 'banner', label: 'Bannière livraison', visible: false, order: 4,
+      content: { eyebrow: 'Livraison offerte', title: 'Commande de {seuil} et plus', subtitle: 'Livraison gratuite partout au Canada. Retour possible sur 30 jours (voir conditions). Paiement sécurisé.', ctaText: 'Magasiner maintenant', ctaHref: '#shop' } },
+  ];
+const getHomepageBlocks = () => {
+    try {
+      const r = localStorage.getItem('elg_hp_blocks_v2');
+      const blocks = r ? JSON.parse(r) : _HP_DEFAULTS();
+      // Migration : bannière déplacée dans le footer — toujours masquée sur la page d'accueil
+      let dirty = false;
+      blocks.forEach(b => { if (b.id === 'banner' && b.visible) { b.visible = false; dirty = true; } });
+      /* (2026-11-02, sa demande) L'ANCIEN TEXTE PAR DÉFAUT de la bannière disait « Retours faciles sous 30 jours » : une
+         bannière enregistrée avec CE texte exact (jamais retouché) prend le nouveau, « Retour possible sur 30 jours (voir
+         conditions) ». Un texte personnalisé n'est jamais touché. Lecture seulement : rien n'est réécrit. */
+      blocks.forEach(b => { if (b && b.id === 'banner' && b.content && b.content.subtitle === 'Livraison gratuite partout au Canada. Retours faciles sous 30 jours. Paiement sécurisé.') b.content.subtitle = 'Livraison gratuite partout au Canada. Retour possible sur 30 jours (voir conditions). Paiement sécurisé.'; });
+      if (dirty) localStorage.setItem('elg_hp_blocks_v2', JSON.stringify(blocks));
+      return blocks;
+    } catch { return _HP_DEFAULTS(); }
+  };
+const saveHomepageBlocks = (b, prev) => {
+    const s = JSON.stringify(b);
+    if (prev === undefined) { localStorage.setItem('elg_hp_blocks_v2', s); TursoDB.setConfig('hp_blocks_v2', s).catch(_logEchec('setConfig hp_blocks_v2')); return Promise.resolve({ ok: true }); }
+    TursoDB.setLocalOnly('elg_hp_blocks_v2', s);
+    return TursoDB.configCas('hp_blocks_v2', prev, b).then((r) => {
+      if (r && r.stale && r.current) TursoDB.setLocalOnly('elg_hp_blocks_v2', JSON.stringify(r.current));
+      return r || { ok: false };
+    });
+  };
+return Object.assign({}, env.db, { getPhoneConfig, savePhoneConfig, setPhoneBloques, getHomepageBlocks, saveHomepageBlocks });
 })();
 const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
@@ -404,13 +472,122 @@ const _automationStatsEcrire = async (actifs) => {
     if (!(await _cfgEcrireAttendu('elg_stats_metrics', JSON.stringify(cfg)))) return { ok: false, motif: 'nuage' };
     return Object.assign({ ok: true }, _automationsDonnees());
   };
-return { _lancementBasculerCoeur, _lancementDonnees, _telBloquerCoeur, _telDebloquerCoeur, _telephonieDonnees, _telephonieEcrireCoeur, _automationsDonnees, _automationEmailEcrire, _automationStatsEcrire };
+const _HP_ICONS = { hero:'🖼️', categories:'🗂️', featured:'⭐', collections:'✨', banner:'📢' };
+const _HP_DESC  = { hero:'Diaporama plein écran avec transitions', categories:'Grille des catégories', featured:'Produits mis en avant', collections:'Cartes des collections actives', banner:'Bannière bas de page avec CTA' };
+const _hsGrad = [
+    { label: 'Nuit bleue',    value: 'linear-gradient(135deg,#1a1a2e 0%,#16213e 40%,#0f3460 100%)' },
+    { label: 'Violet royal',  value: 'linear-gradient(135deg,#2d1040 0%,#4a1b66 50%,#7c3aed 100%)' },
+    { label: 'Forêt sombre',  value: 'linear-gradient(135deg,#0d2137 0%,#1a3a2a 50%,#2d5a3d 100%)' },
+    { label: 'Bordeaux',      value: 'linear-gradient(135deg,#2d0a14 0%,#5a1a26 50%,#8b0000 100%)' },
+    { label: 'Charbon doré',  value: 'linear-gradient(135deg,#1c1c1c 0%,#2d2416 50%,#4a3a1c 100%)' },
+    { label: 'Encre marine',  value: 'linear-gradient(135deg,#0c1b2e 0%,#1e3a5f 50%,#2463a2 100%)' },
+  ];
+const _accueilAutoTrad = () => {
+    if (typeof Lang === 'undefined' || typeof Lang.autoTranslate !== 'function') return;
+    /* ⚠ (2026-10-25, audit F1) LES TRADUCTIONS SE FUSIONNENT DANS LA VERSION RELUE. Les blocs étaient lus AVANT
+       les secondes de traduction, puis réécrits en bloc sans `prev` : une modification de l'accueil faite
+       pendant ce temps était annulée en silence. Désormais : on traduit d'après une lecture, puis on RELIT,
+       on ne pose que les champs `…EN` encore vides dont le texte source n'a pas changé, et l'écriture est
+       conditionnelle (configCas, `prev`) — devancée, elle recommence une fois, sinon elle renonce. */
+    const _cibles = (blocks) => {
+      const l = [];
+      blocks.forEach((b) => {
+        const c = b.content || {};
+        if (b.id === 'hero' && Array.isArray(c.slides)) c.slides.forEach((s, i) => ['eyebrow', 'title', 'subtitle', 'cta1Text', 'cta2Text'].forEach((f) => l.push({ b: b.id, i, f, obj: s })));
+        else ['eyebrow', 'title', 'subtitle', 'ctaText'].forEach((f) => l.push({ b: b.id, i: -1, f, obj: c }));
+      });
+      return l.filter((x) => x.obj && x.obj[x.f] && !x.obj[x.f + 'EN']);
+    };
+    (async () => {
+      const trad = [];
+      await Promise.all(_cibles(DB.getHomepageBlocks()).map(async (x) => {
+        const v = x.obj[x.f];
+        try { const en = await Lang.autoTranslate(v); if (en && en !== v) trad.push({ b: x.b, i: x.i, f: x.f, src: v, en }); } catch (e) {}
+      }));
+      if (!trad.length) return;
+      for (let essai = 0; essai < 2; essai++) {
+        const cur = DB.getHomepageBlocks();
+        const prev = JSON.parse(JSON.stringify(cur));
+        let changed = false;
+        trad.forEach((t) => {
+          const b = cur.find((x) => x.id === t.b); if (!b) return;
+          const obj = t.i >= 0 ? (((b.content || {}).slides || [])[t.i]) : (b.content || null);
+          if (!obj || obj[t.f] !== t.src || obj[t.f + 'EN']) return;   // texte changé entre-temps, ou déjà traduit
+          obj[t.f + 'EN'] = t.en; changed = true;
+        });
+        if (!changed) return;
+        const r = await DB.saveHomepageBlocks(cur, prev);
+        if (!r || !r.stale) return;   // pris, ou refusé : on n'insiste pas (la traduction n'est qu'un confort)
+      }
+    })();
+  };
+const _accueilDonnees = () => ({
+    ok: true,
+    peutModifier: !!_hp('config-appearance:edit'),
+    gradients: _hsGrad,
+    blocs: [...DB.getHomepageBlocks()].sort((a, b) => a.order - b.order).map((b) => ({
+      id: b.id, label: b.label, order: b.order, visible: b.visible !== false,
+      icon: _HP_ICONS[b.id] || '📄', desc: _HP_DESC[b.id] || '', content: b.content || {},
+    })),
+    /* (2026-11-27) Les bannières des saisons : les valeurs de DÉPART (index.html, window.__szSaisons) et leurs plans
+       sous une seule forme (window.__szPlans), avec l'origine du site pour que la fenêtre les affiche. Les réglages
+       modifiés, eux, sont dans le bloc héro (content.saisons) et repartent par config:accueil:ecrire. */
+    saisonsDepart: (() => {
+      try {
+        const D = window.__szSaisons || {}, o = {};
+        Object.keys(D).forEach((k) => {
+          const s = D[k];
+          o[k] = { du: s.du, au: s.au, cote: s.cote, fr: s.fr, en: s.en,
+            plans: (typeof window.__szPlans === 'function' ? window.__szPlans(s) : []).map((p) => ({ video: p.src, poster: p.poster, cx: 0.5 })) };
+        });
+        return o;
+      } catch (e) { return {}; }
+    })(),
+    origine: location.origin,
+  });
+const _accueilEcrireCoeur = async (saisie) => {
+    if (!_hp('config-appearance:edit')) return { ok: false, motif: 'lecture_seule' };
+    const blocs = Array.isArray(saisie) ? saisie : (saisie && saisie.blocs);
+    if (!Array.isArray(blocs)) return { ok: false, motif: 'echec', detail: 'blocs attendus' };
+    const cur = DB.getHomepageBlocks();
+    const _prev = JSON.parse(JSON.stringify(cur));   // (2026-10-19) ce qu'on a LU : l'écriture est conditionnelle
+    const byId = {}; cur.forEach((b) => { byId[b.id] = b; });
+    blocs.forEach((s) => {
+      const b = byId[String(s && s.id || '')]; if (!b) return;
+      if (typeof s.order === 'number') b.order = s.order;
+      if (typeof s.visible === 'boolean') b.visible = s.visible;
+      if (s.content && typeof s.content === 'object') b.content = s.content;
+    });
+    const _r = await DB.saveHomepageBlocks(cur, _prev);
+    if (_r && _r.stale) return { ok: false, motif: 'conflit', detail: 'la page d’accueil vient d’être modifiée ailleurs — rouvrez-la pour repartir de sa version' };
+    if (!_r || !_r.ok) return { ok: false, motif: 'serveur', detail: (_r && _r.error) || 'non enregistré' };
+    _accueilAutoTrad();
+    return Object.assign({ ok: true }, _accueilDonnees());
+  };
+const _accueilReinitCoeur = async () => {
+    if (!_hp('config-appearance:edit')) return { ok: false, motif: 'lecture_seule' };
+    let brut = null; try { brut = localStorage.getItem('elg_hp_blocks_v2'); } catch (e) {}
+    const prev = JSON.parse(JSON.stringify(DB.getHomepageBlocks()));
+    try { localStorage.removeItem('elg_hp_blocks_v2'); } catch (e) {}
+    const def = DB.getHomepageBlocks();   // recrée les blocs par défaut
+    const r = await DB.saveHomepageBlocks(def, prev);
+    if (!r || !r.ok) {
+      // Refus ou version devancée : le miroir reprend ce qu'il avait (ou la version du serveur, posée par saveHomepageBlocks).
+      if (!(r && r.stale) && brut !== null) { try { TursoDB.setLocalOnly('elg_hp_blocks_v2', brut); } catch (e) {} }
+      return r && r.stale
+        ? { ok: false, motif: 'conflit', detail: 'la page d’accueil vient d’être modifiée ailleurs — rouvrez-la pour repartir de sa version' }
+        : { ok: false, motif: 'serveur', detail: (r && r.error) || 'non enregistré' };
+    }
+    return Object.assign({ ok: true }, _accueilDonnees());
+  };
+return { _lancementBasculerCoeur, _lancementDonnees, _telBloquerCoeur, _telDebloquerCoeur, _telephonieDonnees, _telephonieEcrireCoeur, _automationsDonnees, _automationEmailEcrire, _automationStatsEcrire, _accueilDonnees, _accueilEcrireCoeur, _accueilReinitCoeur };
 })();
 const Pont = (() => {
 const _session = env._session;
 const _droit = env._droit;
 const _non = env._non;
 const _ouvrirFenetre = env._ouvrirFenetre;
+const _cfgApparence = () => _droit('config-appearance');
 const _cfgComms     = () => _droit('config-comms');
 const _cfgSysteme   = () => _droit('config-system');
 const _taxeGarde = (nom) => (typeof Admin === 'undefined' || !Admin[nom]);
@@ -440,6 +617,15 @@ const configTelephonieDonnees = () => {
 const configTelephonieEcrire = (saisie) => _cfgAppel(_cfgComms, '_telephonieEcrireCoeur', saisie || {});
 const configTelephonieBloquer   = (numero, note) => _cfgAppel(_cfgComms, '_telBloquerCoeur', numero, note);
 const configTelephonieDebloquer = (numero) => _cfgAppel(_cfgComms, '_telDebloquerCoeur', numero);
+const configAccueilDonnees = () => {
+    if (!_session()) return _non('session');
+    if (!_cfgApparence()) return _non('droit');
+    if (typeof Admin === 'undefined' || !Admin._accueilDonnees) return _non('indisponible');
+    try { return Admin._accueilDonnees(); }
+    catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  };
+const configAccueilEcrire = (blocs) => _cfgAppel(_cfgApparence, '_accueilEcrireCoeur', blocs || []);
+const configAccueilReinit = () => _cfgAppel(_cfgApparence, '_accueilReinitCoeur');
 const configLancementDonnees = async () => {
     if (!_session()) return _non('session');
     if (!_cfgSysteme()) return _non('droit');
@@ -448,7 +634,7 @@ const configLancementDonnees = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const configLancementBasculer = (action) => _cfgAppel(_cfgSysteme, '_lancementBasculerCoeur', String(action || ''));
-return { configTelephonieDonnees, configTelephonieEcrire, configTelephonieBloquer, configTelephonieDebloquer, configLancementDonnees, configLancementBasculer, configAutomationsDonnees, configAutomationsEmail, configAutomationsStats };
+return { configTelephonieDonnees, configTelephonieEcrire, configTelephonieBloquer, configTelephonieDebloquer, configLancementDonnees, configLancementBasculer, configAutomationsDonnees, configAutomationsEmail, configAutomationsStats, configAccueilDonnees, configAccueilEcrire, configAccueilReinit };
 })();
-return { Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["config-comms","config-comms:edit","config-system","config-system:edit","orders","refunds","shipping"] };
+return { Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["collections","config-appearance","config-appearance:edit","config-comms","config-comms:edit","config-system","config-system:edit","orders","refunds","shipping"] };
 };

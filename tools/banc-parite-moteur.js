@@ -141,6 +141,8 @@ async function cotéNatif(s) {
     effets: {
       social: (type, c) => { effets.push(['social', type, c.product && c.product.id, c.imageUrl]); },
       traduire: (id, nom, desc) => { effets.push(['traduire', nom]); if (desc) effets.push(['traduire', desc]); },
+      // Lang.autoTranslate de la page, simulé à l'identique au banc (window.__effets ['traduire', t], rend le texte)
+      traduireTexte: async (t) => { effets.push(['traduire', t]); return t; },
       attacherOrigines: (id, liste) => { effets.push(['origines', id, liste]); },
       // data.js productsEnsureFull : une fois par vie de la page (ici : par fichier de scénarios, comme etat).
       enregistrerExport: async (nom, d) => { effets.push(['export', nom, String(d).slice(0, 60)]); return s.exportRefus ? { ok: false, error: 'code_requis' } : { ok: true, path: 'C:/Exports/' + nom }; },

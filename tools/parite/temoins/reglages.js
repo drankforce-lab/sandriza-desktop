@@ -24,4 +24,13 @@ module.exports = [
   { ops: 'config:automations:donnees', nom: 'courriel de repli oublié', fichier: K,
     de: "(localStorage.getItem(j.emailKey) || j.fallbackKeys.map((k) => localStorage.getItem(k)).find(Boolean) || '')",
     a: "(localStorage.getItem(j.emailKey) || '')" },
+  { ops: 'config:accueil:ecrire', nom: 'accueil écrit en lecture seule', fichier: K,
+    de: "const _accueilEcrireCoeur = async (saisie) => {\n    if (!_hp('config-appearance:edit')) return { ok: false, motif: 'lecture_seule' };",
+    a: "const _accueilEcrireCoeur = async (saisie) => {\n    if (false) return { ok: false, motif: 'lecture_seule' };" },
+  { ops: 'config:accueil:donnees', nom: 'saisons de départ oubliées (index.html)', fichier: D,
+    de: "window: { get __szSaisons() { return (env.C().etat.__saisonsSite || {}).saisons || {}; },",
+    a: "window: { get __szSaisons() { return {}; }," },
+  { ops: 'config:accueil:ecrire', nom: 'traduction de l’accueil oubliée', fichier: D,
+    de: "Lang: { autoTranslate: (t) => { const c = env.C(); return (c.effets && c.effets.traduireTexte) ? c.effets.traduireTexte(t) : Promise.resolve(''); } },",
+    a: "Lang: undefined," },
 ];
