@@ -31,7 +31,7 @@ const impression = { executer: async (corps, profil) => {
   const fen = { __szFile: [], __szProfil: profil, Staff: { getCurrentStaff: () => (profil && profil.staff) || null, getPref: () => null } };
   const bac = vm.createContext({ window: fen, console: { log: () => {}, warn: () => {}, error: () => {} }, Promise, JSON, Date, Math, Object, Array, String, Number, Intl, setTimeout,
     document: { getElementById: () => null }, Toast: { show: () => {} }, Lang: { isEN: () => false }, localStorage: { getItem: () => null },
-    atob: (x) => Buffer.from(x, 'base64').toString('binary'), btoa: (x) => Buffer.from(x, 'binary').toString('base64'), Uint8Array,
+    atob: (x) => Buffer.from(x, 'base64').toString('binary'), btoa: (x) => Buffer.from(x, 'binary').toString('base64'), Uint8Array, Blob, URL,
     PrintAgent: { hasToken: () => true, preflight: async () => ({ ok: true, printer: 'Laser', info: { pdfHelper: true } }),
       printShippingPdf: async (b64) => { if (!impressionReussit) return false; imprimes.push('PDF:' + b64); return true; }, dernierRefusPdf: () => 'imprimante hors ligne',
       printDoc: async (html) => { if (!impressionReussit) throw new Error('imprimante hors ligne'); imprimes.push(html); return 'Laser'; },
@@ -50,8 +50,10 @@ const repondre = (corps) => {
 };
 const transport = async (url, init) => {
   let corps = {}; try { corps = JSON.parse((init && init.body) || '{}'); } catch (e) {}
-  journal.push({ url: String(url), op: corps.op, session: corps.session });
-  const t = JSON.stringify(repondre(corps));
+  journal.push({ url: String(url), op: corps.op || (/r2-upload/.test(String(url)) ? 'r2:' + (corps.action || 'depot') : undefined), session: corps.session });
+  const t = /r2-upload/.test(String(url))
+    ? JSON.stringify(corps.action === 'fetch' ? { ok: true, dataUrl: 'data:application/pdf;base64,JVBERi0xLjQK' } : { ok: true, url: 'https://photos.exemple/divers/x.webp' })
+    : JSON.stringify(repondre(corps));
   return { ok: true, status: 200, headers: { get: () => 'application/json' }, json: async () => JSON.parse(t), text: async () => t };
 };
 
@@ -60,7 +62,7 @@ const transport = async (url, init) => {
   const vus = [];
   const C = require('../src/moteur/contexte').creer({
     siteWC: () => null, appUrl: () => 'https://admtest.sandriza.com/', BrowserWindow: null,
-    natif: { memoire, transport, impression, ua: 'BancNatif/1.0', fetchExterne: async () => ({ ok: true, json: async () => ({ ip: '203.0.113.7', country_name: 'Canada', country_code: 'CA', city: 'Montréal' }) }), effets: {
+    natif: { memoire, transport, impression, images: { compresser: async (d) => d, normaliser: async (d) => d }, ua: 'BancNatif/1.0', fetchExterne: async () => ({ ok: true, json: async () => ({ ip: '203.0.113.7', country_name: 'Canada', country_code: 'CA', city: 'Montréal' }) }), effets: {
       pageLieu: async () => ({ origin: 'https://admtest.sandriza.com', hostname: 'admtest.sandriza.com', href: 'https://admtest.sandriza.com/', ua: 'banc', cle: false, poste: 'BANC' }),
       sessionFermee: () => vus.push('sessionFermee'),
       enregistrerExport: async (nom, texte) => { exportsFaits.push([nom, texte]); return { ok: true }; },
@@ -142,6 +144,17 @@ const transport = async (url, init) => {
   acte('un export CSV du site part dans le dossier des exports (lien natif, sans page)', !!ex && /Prénom,?.*Courriel|"Prénom","Nom","Courriel"/.test(ex[1]));
   const rj = await cx2.effets.appelPage('Staff', 'journalExportAccesCoeur', []);
   acte('SÉCURITÉ : l’export du journal d’accès reste refusé au gérant (droit « staff »)', rj && rj.ok === false && rj.motif === 'droit' && !exportsFaits.some((e) => /^journaux_/.test(e[0])));
+  // LES IMAGES INSÉRÉES d'un HTML : compressées (page d'images), DÉPOSÉES au stockage avec la session, l'adresse remise en place
+  const html = '<p>Bonjour</p><img src="data:image/png;base64,iVBORw0KGgo=">';
+  const avantI = journal.length;
+  const h2 = await cx2.effets.appelPage('TursoDB', 'uploadInlineImages', [html]);
+  acte('images insérées : déposées au stockage (avec la session), l’adresse remplace la donnée', typeof h2 === 'string' && h2.includes('https://photos.exemple/divers/x.webp') && !h2.includes('data:image')
+    && journal.slice(avantI).some((j) => j.op === 'r2:depot' && j.session === 'jeton-natif'));
+  // L'ÉTIQUETTE PRÉCHARGÉE : sans PDF fourni, le moteur va la chercher au stockage (fetchObjectDataUrl) et la page l'imprime
+  const cmdsE = JSON.parse(memoire.get('elg_orders')); cmdsE.find((o) => o.id === 'o7').labelR2Url = 'https://photos.exemple/etiquettes/o7.pdf'; memoire.set('elg_orders', JSON.stringify(cmdsE));
+  const avantE = imprimes.length;
+  const reP = await cx2.effets.imprimerEtiquette('o7', null);
+  acte('étiquette préchargée du stockage par le moteur, puis imprimée', reP && reP.ok === true && imprimes.slice(avantE).some((h) => /^PDF:/.test(h)) && journal.some((j) => j.op === 'r2:fetch'));
   // LE CLIQUET : les effets qui demandent ENCORE la page en mode natif — la liste exacte, ni plus ni moins
   // ⚠ (2026-12-01) PLUS AUCUN : tout effet de page a son chemin natif — un effet ajouté sans équivalent fera rougir ce banc
   const RESTENT = [];

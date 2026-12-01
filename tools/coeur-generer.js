@@ -83,9 +83,12 @@ function generer(nom, site) {
   }
   if (desc.turso) {
     const t = fermeture(corpsModule(lire('data.js'), 'const TursoDB = (() => {'), desc.turso, { fichier: 'data.js',
-      exclure: ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', '_currentSessionToken', '_lsSetOrig'].concat(desc.tursoExclure || []) });
+      exclure: ['call', '_reliableCall', 'setLocalOnly', 'refusLisible', '_currentSessionToken', '_lsSetOrig'].concat(desc.tursoExclure || [], desc.tursoNatif || []) });
     n += t.noms.length;
+    // desc.tursoNatif : des fonctions de data.js REMPLACÉES par le domaine (env.tursoNatif) — ce qui dessine au canevas
+    // (_compressForUpload…), fait par la page d'images locale du moteur
     src += 'const TursoDB = (() => {\nconst { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;\n'
+      + ((desc.tursoNatif || []).length ? 'const { ' + desc.tursoNatif.join(', ') + ' } = env.tursoNatif;\n' : '')
       // data.js _currentSessionToken (exclu) : le jeton de la session, relu d'avance par l'env
       + 'const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;\n' + t.texte
       + '\nreturn Object.assign({}, env.turso, { setLocalOnly, ' + desc.turso.join(', ') + ' });\n})();\n';

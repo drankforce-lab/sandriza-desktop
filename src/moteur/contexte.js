@@ -99,7 +99,8 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     return pageImages.webContents.executeJavaScript(code, true);
   };
   const appel = (src, ...args) => evalImages('(' + src + ')(' + args.map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')');
-  const images = {
+  // natif.images : une DOUBLURE de la page d'images (les bancs, sans Electron) ; en vrai, la page d'images locale
+  const images = (natif && natif.images) || {
     compresser: (d) => appel(IP.COMPRESSER, d),
     versJpeg: (d) => appel(IP.VERS_JPEG, d),
     retirerFond: (d) => appel(IP.RETIRER_FOND, d),
@@ -371,7 +372,17 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
       /* ce que ces fonctions demandaient à la PAGE : redessiner (sans objet), charger un module à la demande (tout est déjà là),
          normaliser une image au canevas (la page d'images locale du moteur — images-page.js NORMALISER, même routine) */
       const inst = () => E.instance(ctx, 'effets', [], (env) => require('./effets-coeur')(env), {
-        renderSection: () => {}, _modRecuperer: async () => true, normalizeImage: (b64) => ctx.images.normaliser(b64), document: documentNatif });
+        renderSection: () => {}, _modRecuperer: async () => true, normalizeImage: (b64) => ctx.images.normaliser(b64), document: documentNatif,
+        // data.js _compressForUpload (canevas) : la MÊME routine, dans la page d'images locale (images-page.js COMPRESSER)
+        tursoNatif: { _compressForUpload: (d) => ctx.images.compresser(d) },
+        /* ⚠ (2026-12-01) LE RÉSEAU DE CES FONCTIONS : une adresse du site (r2-upload.php…) par le serveur du moteur, une adresse
+           externe par le réseau — sans lui, uploadObject et fetchObjectDataUrl levaient « fetch is not defined ». */
+        fetch: async (url, init) => {
+          const u = String(url);
+          if (/^https?:\/\//i.test(u)) return global.fetch(u, init);
+          const r = await ctx.brut(u, Object.assign({}, init || {}));
+          return { ok: r.ok, status: r.status, text: async () => r.texte, json: async () => JSON.parse(r.texte) };
+        } });
       const A = async () => E.preparer(ctx, inst());
       const tenter = async (f, defaut) => { try { return await f(await A()); } catch (e) { return defaut; } };
       const tache = (f) => { tenter(f, null); };   // les « lancer et oublier » de la page
@@ -472,6 +483,8 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
           if (objet === 'Staff' && /^(journalExport(Acces|Prints|Auto)Coeur|secMaLocalisationCoeur)$/.test(String(nom))) return id()[nom](...a);
           if (objet === 'Analytics' && nom === '_analyticsSegExportCoeur') { const A2 = await A(); return A2.Analytics._analyticsSegExportCoeur(...a); }
           if (objet === 'Admin' && nom === 'checkCustomerInactivity') { const A2 = await A(); return A2.Admin.checkCustomerInactivity(...a); }
+          // les images insérées d'un HTML (courriels, pages) : compressées par la page d'images, déposées au stockage
+          if (objet === 'TursoDB' && (nom === 'uploadInlineImages' || nom === 'deleteInlineImages')) { const A2 = await A(); return A2.TursoDB[nom](...a); }
           if (objet === 'Admin' && nom === '_lockRenewStop') { try { ctx.verrous.arreterRenouvellement && ctx.verrous.arreterRenouvellement(a[0], a[1]); } catch (e) {} return true; }
           return { ok: false, motif: 'pas_encore_natif', detail: String(objet) + '.' + String(nom) };
         },

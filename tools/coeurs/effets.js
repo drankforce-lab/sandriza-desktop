@@ -2,8 +2,9 @@
 /* Les EFFETS de la page, réécrits pour le mode natif (étape 8.3) : les fonctions du site que des opérations déjà migrées appelaient dans la page (contexte.js effetsPage) — photos liées, courriels (expédition, retour, rappel de stock), facture par courriel, file de la caisse, taux de change, fidélité, publication automatique, document du livre — copiées par fermeture. Employées par contexte.js en mode natif à la place de la page. */
 module.exports = {
   env: ['localStorage', 'sessionStorage', 'Staff', 'Toast', 'window', 'fetch', 'navigator', 'crypto', 'Date', 'Math', 'Intl', 'console', 'setTimeout', 'document'],
-  turso: ['setConfig', 'configListUpsert', 'configListRemove', 'lastListError', 'marketing', 'lockList', 'productsEnsureFull', 'configListUpsertR', 'syncPrivateList', 'courrielBoutique', 'desaboUrl', 'avisStockMaintenant', 'upsert', 'stockCommit', 'pointsAttribuer', 'fetchAll', 'upsertPatch', 'signalerEchec', 'syncSeq', 'isLockedError', 'fetchObjectDataUrl', 'syncAndReconcileList', 'gcValidate', 'prodIdsReserver'],
+  turso: ['setConfig', 'configListUpsert', 'configListRemove', 'lastListError', 'marketing', 'lockList', 'productsEnsureFull', 'configListUpsertR', 'syncPrivateList', 'courrielBoutique', 'desaboUrl', 'avisStockMaintenant', 'upsert', 'stockCommit', 'pointsAttribuer', 'fetchAll', 'upsertPatch', 'signalerEchec', 'syncSeq', 'isLockedError', 'fetchObjectDataUrl', 'syncAndReconcileList', 'gcValidate', 'prodIdsReserver', 'uploadInlineImages', 'deleteInlineImages'],
   db: ['resetHotCache', 'getUserById', 'getOrderById', 'getRefundsByOrder', 'getReturnPolicyDays', 'getInvoiceById', 'productRefById', 'saveOrders', 'saveInvoices', 'getInvoices', 'reserveOrderNumber', 'reserveInvoiceNumber', 'updateOrder', 'getReturnRefDate', 'getReturnPolicyConfig', 'getReturnArchive', 'getCarriersConfig', 'reserverIdsProduits', 'updateUser'],
+  tursoNatif: ['_compressForUpload'],
   globaux: ['_logEchec'],
   modules: [
     { fichier: 'imagetools.js', global: 'ImageTools', coeurs: ['normalizeImage'], exclure: ['normalizeImage'] },

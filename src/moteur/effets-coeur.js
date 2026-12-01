@@ -5,6 +5,7 @@ const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, cr
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
+const { _compressForUpload } = env.tursoNatif;
 const _currentSessionToken = () => (env.turso.sessionToken && env.turso.sessionToken()) || null;
 const _SEEN_KEYS = { orders: 'elg_orders_seen', users: 'elg_users_seen' };
 const _seenGet = (table) => {
@@ -988,6 +989,20 @@ const stockCommit = async (orderId) => {
     }
   };
 const syncSeq = (seq) => _reliableCall('sync_seq', { seq }, 'séquences');
+const uploadObject = async (dataUrl, folder) => {
+    dataUrl = await _compressForUpload(dataUrl);
+    const m = /^data:([^;]+);base64,(.*)$/.exec(dataUrl || '');
+    if (!m) throw new Error('Format de fichier invalide (data URL attendu).');
+    const contentType = m[1];
+    const ext = (contentType.split('/')[1] || 'bin').replace('jpeg', 'jpg').replace('gltf-binary', 'glb').split('+')[0];
+    const res = await fetch('r2-upload.php', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session: _currentSessionToken(), folder: folder || 'divers', ext, contentType, data: m[2] }),
+    });
+    const j = await res.json().catch(() => null);
+    if (!j || !j.ok) throw new Error((j && j.error) || 'Téléversement R2 échoué.');
+    return j.url;
+  };
 const _objCache = new Map();
 const fetchObjectDataUrl = async (url) => {
     if (typeof url !== 'string' || !url || url.startsWith('data:')) return url;
@@ -1001,7 +1016,34 @@ const fetchObjectDataUrl = async (url) => {
     _objCache.set(url, j.dataUrl);
     return j.dataUrl;
   };
-return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, lockList, productsEnsureFull, configListUpsertR, syncPrivateList, courrielBoutique, desaboUrl, avisStockMaintenant, upsert, stockCommit, pointsAttribuer, fetchAll, upsertPatch, signalerEchec, syncSeq, isLockedError, fetchObjectDataUrl, syncAndReconcileList, gcValidate, prodIdsReserver });
+const _R2_FOLDER_RE = /\/(receipts|products|logos|docs|backups|returns|divers|accounting|reviews|phototheque|brut3d)\//;
+const deleteObject = async (urlOrKey, groupe) => {
+    if (typeof urlOrKey !== 'string' || !urlOrKey || !_R2_FOLDER_RE.test(urlOrKey)) return false;
+    try {
+      const res = await fetch('r2-upload.php', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ session: _currentSessionToken(), action: 'delete', url: urlOrKey },
+          groupe ? { groupe: String(groupe).slice(0, 64) } : {})),
+      });
+      const j = await res.json().catch(() => null);
+      return !!(j && j.ok);
+    } catch { return false; }
+  };
+const deleteInlineImages = async (html) => {
+    if (typeof html !== 'string' || !html) return;
+    const re = /<img\b[^>]*?\bsrc=(["'])(https?:\/\/[^"']+)\1/gi;
+    const seen = new Set(); let m;
+    while ((m = re.exec(html)) !== null) { const u = m[2]; if (!seen.has(u)) { seen.add(u); deleteObject(u).catch(() => {}); } }
+  };
+const uploadInlineImages = async (html) => {
+    if (typeof html !== 'string' || html.indexOf('data:image') < 0) return html;
+    const re = /<img\b[^>]*?\bsrc=(["'])(data:image\/[^"']+)\1/gi;
+    const seen = {}; const jobs = []; let m;
+    while ((m = re.exec(html)) !== null) { if (!(m[2] in seen)) { seen[m[2]] = null; jobs.push(m[2]); } }
+    for (const d of jobs) { try { seen[d] = await uploadObject(d, 'docs'); } catch { seen[d] = null; } }
+    return html.replace(re, (full, q, dataUrl) => seen[dataUrl] ? full.replace(dataUrl, seen[dataUrl]) : full);
+  };
+return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, lockList, productsEnsureFull, configListUpsertR, syncPrivateList, courrielBoutique, desaboUrl, avisStockMaintenant, upsert, stockCommit, pointsAttribuer, fetchAll, upsertPatch, signalerEchec, syncSeq, isLockedError, fetchObjectDataUrl, syncAndReconcileList, gcValidate, prodIdsReserver, uploadInlineImages, deleteInlineImages });
 })();
 const DB = (() => {
 const keys = { users:'elg_users', products:'elg_products', orders:'elg_orders', invoices:'elg_invoices', seq:'elg_seq', refunds:'elg_refunds', storeCredits:'elg_store_credits',
