@@ -751,7 +751,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('promo')}
       dire('${T("Génération de la planche…")}');
       appeler('promo:planche', [CIBLE, id]).then(function(r){
         if (!r.ok) { dire(expliquer(r), 'err'); return; }
-        dire('${T("Planche «")} ' + r.planche + ' ${T("» ouverte dans la fenêtre principale (")}'
+        // l'application autonome l'enregistre en PDF dans les exports ; sinon la page du site l'ouvre
+        dire('${T("Planche «")} ' + r.planche + (r.pdf ? ' ${T("» enregistrée en PDF dans les exports (")}' : ' ${T("» ouverte dans la fenêtre principale (")}')
           + r.parFeuille + ' ${T("par feuille).")}', 'bon');
       });
     };

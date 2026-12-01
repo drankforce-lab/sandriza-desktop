@@ -68,12 +68,14 @@ FACTURES.CSS = reglesInvoice.join(' ') + ' :root{--c-border:#e2e0da;--c-black:#1
   + varRoot('--font-heading', 'Georgia, serif') + '}';
 /* L'ATELIER PROMO QUI PEINT (promoprint.js : vignettes, aperçus, lecture d'un modèle, logothèque, imprimante, calibration,
    impression par lot) — « UN SEUL MOTEUR DE RENDU : _paint » : copié TEL QUEL, exécuté dans la page d'impression native (un
-   vrai canevas, Barcode et PrintAgent y vivent). La logothèque (logolib.js getAll) lue de même. ⚠ Restent hors du mode
-   natif : _promoOuvrirEditeur (l'éditeur WEB) et _promoPlancheCoeur (une page du site imprimée par le navigateur). */
+   vrai canevas, Barcode et PrintAgent y vivent). La logothèque (logolib.js getAll) lue de même. ⚠ Reste hors du mode
+   natif : _promoOuvrirEditeur (l'éditeur WEB). */
 const PP = fs.readFileSync(path.join(SITE, 'assets', 'js', 'promoprint.js'), 'utf8').replace(/\r\n/g, '\n');
 const LL = fs.readFileSync(path.join(SITE, 'assets', 'js', 'logolib.js'), 'utf8').replace(/\r\n/g, '\n');
 const PCOEURS = ['_promoDonnees', '_promoApercu', '_promoModeleLire', '_promoApercuModeleCoeur', '_promoLogosCoeur', '_promoImprimanteCoeur',
-  '_promoCalibration', '_promoCalibrerCoeur', '_promoImprimerLotCoeur'];
+  '_promoCalibration', '_promoCalibrerCoeur', '_promoImprimerLotCoeur',
+  // la PLANCHE AVERY : composée dans la page d'impression (sa couche HTML), rendue en vrai PDF par le moteur
+  '_promoPlancheCoeur'];
 const fpp = fermeture(corpsModule(PP, 'window.PromoPrint = (function () {'), PCOEURS, { fichier: 'promoprint.js' });
 const fll = fermeture(corpsModule(LL, LL.match(/(?:const|window\.)\s*LogoLibrary\s*=\s*\(\s*(?:\(\)\s*=>|function\s*\(\))\s*\{/)[0]), ['getAll'], { fichier: 'logolib.js' });
 const PROMO = { COEURS: PCOEURS,

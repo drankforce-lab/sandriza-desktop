@@ -35,8 +35,11 @@ const impression = { executer: async (corps, profil) => {
     setPref: (k, v) => { if (profil) (profil.prefs = profil.prefs || {})[k] = v; fen.__szFile.push(['pref', k, v]); return true; } } };
   const bac = vm.createContext({ window: fen, console: { log: () => {}, warn: () => {}, error: () => {} }, Promise, JSON, Date, Math, Object, Array, String, Number, Intl, setTimeout,
     // un CANEVAS de remplacement (le banc n'a pas de navigateur) : il retient les images posées, rend une donnée PNG
-    document: { getElementById: () => null, createElement: (t) => (t === 'canvas' ? { width: 0, height: 0, toDataURL: () => 'data:image/png;base64,QkFOQw==',
-      getContext: () => new Proxy({ poses: [] }, { get: (o, k) => (k in o ? o[k] : k === 'measureText' ? () => ({ width: 10 }) : k === 'drawImage' ? (im) => { canevasImages.push(im && im.src); } : () => {}), set: (o, k, v) => { o[k] = v; return true; } }) } : {}) },
+    document: { body: { appendChild: (el) => { dom[el.id] = el; el.parentNode = { removeChild: () => { delete dom[el.id]; } }; } },
+      getElementById: (i) => dom[i] || null,
+      querySelector: (q) => { const l = dom['pp-sheet']; if (q !== '#pp-sheet .pp-sheetpage' || !l) return null; const i = String(l.innerHTML).indexOf('<div class="pp-sheetpage"'); return i < 0 ? null : { outerHTML: String(l.innerHTML).slice(i) }; },
+      createElement: (t) => (t === 'canvas' ? { width: 0, height: 0, toDataURL: () => 'data:image/png;base64,QkFOQw==',
+      getContext: () => new Proxy({ poses: [] }, { get: (o, k) => (k in o ? o[k] : k === 'measureText' ? () => ({ width: 10 }) : k === 'drawImage' ? (im) => { canevasImages.push(im && im.src); } : () => {}), set: (o, k, v) => { o[k] = v; return true; } }) } : { style: {}, appendChild() {}, remove() { delete dom[this.id]; } }) },
     Image: class { set src(v) { this._s = v; this.naturalWidth = this.width = 100; this.naturalHeight = this.height = 100; setTimeout(() => (/^data:/.test(v) ? this.onload && this.onload() : this.onerror && this.onerror()), 0); } get src() { return this._s; } },
     Toast: { show: () => {} }, Lang: { isEN: () => false }, localStorage: { getItem: () => null },
     atob: (x) => Buffer.from(x, 'base64').toString('binary'), btoa: (x) => Buffer.from(x, 'binary').toString('base64'), Uint8Array, Blob, URL,
@@ -44,12 +47,13 @@ const impression = { executer: async (corps, profil) => {
       printShippingPdf: async (b64) => { if (!impressionReussit) return false; imprimes.push('PDF:' + b64); return true; }, dernierRefusPdf: () => 'imprimante hors ligne',
       printDoc: async (html) => { if (!impressionReussit) throw new Error('imprimante hors ligne'); imprimes.push(html); return 'Laser'; },
       lastJobId: () => 'j1', jobResult: async () => ({ state: impressionReussit ? 'ok' : 'failed' }) } });
-  bac.globalThis = bac;
+  bac.globalThis = bac; dom = {};
   const r = await vm.runInContext('(async function(){' + corps + '})()', bac);
   return { r, file: fen.__szFile };
 }, pdf: async (h) => { pdfsVus.push(String(h)); return Buffer.from('%PDF-1.7 banc'); } };
 const pdfsVus = [];
 const canevasImages = [];
+let dom = {};
 const repondre = (corps) => {
   switch (corps.op) {
     case 'staff_verify_password': return corps.password === 'bon-mdp-banc' ? { ok: true, staffId: 's1', token: 'jeton-natif' } : { ok: false };
@@ -201,21 +205,27 @@ const transport = async (url, init) => {
       zb.readUInt32LE(0) === 0x04034b50 && zb.toString('latin1').includes('README.txt') && zb.toString('latin1').includes('conciliation-' + an));
     if (!recId) console.log('      création : ' + JSON.stringify(cr));
     // L'ATELIER PROMO QUI PEINT : promoprint.js copié, dans la page d'impression ; l'image du stockage PRÉCHARGÉE par le moteur
-    memoire.set('elg_promo_designs', JSON.stringify([{ id: 'd1', name: 'Carte de banc', w: 2, h: 3.5, shape: 'rect', elements: [{ id: 'e1', type: 'image', src: 'https://photos.exemple/logo-banc.png', xPct: 0, yPct: 0, wPct: 50, hPct: 50 }] }]));
+    memoire.set('elg_promo_designs', JSON.stringify([{ id: 'd1', name: 'Carte de banc', w: 3.5, h: 2, shape: 'rect', elements: [{ id: 'e1', type: 'image', src: 'https://photos.exemple/logo-banc.png', xPct: 0, yPct: 0, wPct: 50, hPct: 50 }] }]));
     const j0 = journal.length;
     const im = await op('promo:imprimante');
     acte('l’atelier promo : l’imprimante lue par le code du site dans la page d’impression', im && im.ok === true && im.prete === true && im.imprimante === 'Laser');
     const ca = await op('promo:calibrer', 'd1', 'scale', 105);
     await new Promise((r) => setTimeout(r, 100));
     const cal = (() => { try { return (JSON.parse(memoire.get('elg_staff_users')).find((u) => u.id === 's1') || {}).adminPrefs.promoCal || {}; } catch (e) { return {}; } })();
-    acte('la calibration : rendue par le site, et posée dans le profil par le moteur', ca && ca.ok === true && ca.echelle === 105 && Object.keys(cal).some((k) => /2x3\.5$/.test(k) && cal[k].scale === 105));
+    acte('la calibration : rendue par le site, et posée dans le profil par le moteur', ca && ca.ok === true && ca.echelle === 105 && Object.keys(cal).some((k) => /3\.5x2$/.test(k) && cal[k].scale === 105));
     acte('l’image du modèle est PRÉCHARGÉE par le moteur (la page ne joint aucun réseau)', journal.slice(j0).some((j) => j.op === 'r2:fetch'));
     // L'IMAGE D'UNE ÉPINGLE : newsletter.js _epingleRenduCoeur copié, peint dans la page d'impression, la photo préchargée
     const j1 = journal.length;
     const ep = await op('nl:epingleRendu', { reseau: 'pinterest', photo: 'https://photos.exemple/robe-banc.jpg', titre: 'Robe Alizé', texte: 'Nouvelle collection' });
     acte('l’épingle : une image rendue par le code du site, la photo du stockage préchargée et posée',
       ep && ep.ok === true && String(ep.image).startsWith('data:image/png') && ep.photoPosee === true && journal.slice(j1).some((j) => j.op === 'r2:fetch') && canevasImages.some((x) => /^data:/.test(String(x))));
-    acte('l’éditeur web et la planche restent hors du mode natif, dits comme tels', (await op('promo:editeur', 'd1')).motif === 'pas_encore_natif');
+    // LA PLANCHE AVERY : composée par le site dans la page d'impression, devenue un VRAI PDF dans les exports
+    const n2 = exportsFaits.length; const p0 = pdfsVus.length;
+    const pl = await op('promo:planche', 'd1', '');
+    const plf = exportsFaits.slice(n2).find((x) => /^planche-.*.pdf$/.test(x[0]));
+    acte('la planche Avery : un PDF dans les exports, les étiquettes du site à leur place (8,5 × 11 po)', pl && pl.ok === true && pl.pdf === true && !!plf
+      && pdfsVus.slice(p0).some((h) => h.includes('pp-sheetpage') && h.includes('data:image/png') && h.includes('size:letter')));
+    acte('l’éditeur web reste hors du mode natif, dit comme tel', (await op('promo:editeur', 'd1')).motif === 'pas_encore_natif');
     // la session SANS les droits de l'atelier (comme le reçu plus haut) : le moteur juge, la page ne reçoit que son verdict
     const sSans = JSON.parse(sAv); sSans.permissions = (sSans.permissions || []).filter((x) => !/^promotions/.test(x));
     memoire.set('elg_staff_session', JSON.stringify(sSans)); memoire.set('elg_staff_users', uAv);

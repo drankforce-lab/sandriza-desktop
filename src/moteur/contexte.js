@@ -520,8 +520,24 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
             + 'var Staff=Object.assign({},window.Staff,{can:function(p){return !!window.__szPromoDroits[p]}});var open=function(){};' + NL
             + IO.PROMO.TEXTE + NL + 'return {' + IO.PROMO.COEURS.join(',') + '};})()}' + NL
             + 'window.__szPromoMem=' + JSON.stringify(snap) + ';window.__szPromoImg=' + JSON.stringify(img) + ';window.__szPromoDroits=' + JSON.stringify(droits) + ';' + NL
-            + 'return await window.__szPromo[' + JSON.stringify(nom) + '].apply(null,' + JSON.stringify(a) + ')';
-          return (await enImp(corps)) || { ok: false, motif: 'echec' };
+            + 'var _r=await window.__szPromo[' + JSON.stringify(nom) + '].apply(null,' + JSON.stringify(a) + ');'
+            /* la planche : sa couche (#pp-sheet) est prise dans la page cachée, puis retirée */
+            + (nom === '_promoPlancheCoeur' ? 'var _pg=document.querySelector("#pp-sheet .pp-sheetpage");var _h=_pg?_pg.outerHTML:"";var _l=document.getElementById("pp-sheet");if(_l)_l.remove();return {r:_r,page:_h}' : 'return _r');
+          const r = await enImp(corps);
+          if (nom !== '_promoPlancheCoeur') return r || { ok: false, motif: 'echec' };
+          /* LA PLANCHE AVERY : le site l'ouvrait par-dessus la page pour « Imprimer / Enregistrer en PDF ». Ici la même page
+             (8,5 × 11 po, les étiquettes à leur place) devient un VRAI PDF dans le dossier des exports. */
+          if (!(r && r.r && r.r.ok && r.page)) return (r && r.r) || { ok: false, motif: 'echec' };
+          if (!(natif.impression && natif.impression.pdf && natif.effets && natif.effets.enregistrerExport)) return { ok: false, motif: 'indisponible' };
+          const htmlDoc = '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:letter;margin:0}html,body{margin:0;padding:0;background:#fff}'
+            + '.pp-sheetpage{width:8.5in;height:11in;position:relative;overflow:hidden;page-break-after:avoid}</style></head><body>' + r.page + '</body></html>';
+          let b = null; try { b = await natif.impression.pdf(htmlDoc, { margins: { top: 0, bottom: 0, left: 0, right: 0 } }); } catch (e) { b = null; }
+          if (!b || !b.length) return { ok: false, motif: 'planche', detail: 'Le PDF de la planche n’a pas pu être produit.' };
+          const d = lis('elg_promo_designs').find((x) => x && x.id === String(a[0] || '')) || {};
+          const nomF = 'planche-' + String(d.name || 'promo').normalize('NFD').replace(/[^a-zA-Z0-9 _-]/g, '').trim().replace(/ +/g, '-').slice(0, 60) + '.pdf';
+          const e = await natif.effets.enregistrerExport(nomF, 'data:application/pdf;base64,' + Buffer.from(b).toString('base64'));
+          if (!(e && e.ok)) return { ok: false, motif: e && e.annule ? 'annule' : 'planche', detail: 'La planche n’a pas été enregistrée.' };
+          return Object.assign({}, r.r, { pdf: true, fichier: nomF });
         },
         appelPage: async (objet, nom, args) => {
           const a = Array.isArray(args) ? args : [];

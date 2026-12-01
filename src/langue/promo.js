@@ -203,6 +203,7 @@ module.exports = {
   'c’est une page à imprimer par le navigateur.': 'it is a page for the browser to print.',
   'Planche «': 'Sheet «',
   '» ouverte dans la fenêtre principale (': '» opened in the main window (',
+  '» enregistrée en PDF dans les exports (': '» saved as a PDF in the exports folder (',
   'par feuille).': 'per sheet).',
   /* ══ LES CLES TELLES QUE LA *SOURCE* LES ECRIT ══════════════════════════════ */
   'Lecture seule — votre rôle permet de consulter, pas de modifier ni d’imprimer.':
