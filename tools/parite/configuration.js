@@ -140,4 +140,20 @@ module.exports = [
       S('config:icones:convertir', 'une image en .ico', [{ nom: 'Mon logo', image: PNG }]),
       S('config:icones:convertir', 'pas une image', [{ nom: 'x', image: 'https://exemple.ca/a.png' }]),
     ]; })(),
+  // la base de données (droit système) : tester, pousser la mémoire, migrer les images en base64 vers le stockage, le
+  // stockage — et RESTAURER en lecture seule seulement (une restauration réussie recharge la page du banc)
+  ...(() => { const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z8Dwn4GBgYmBgYEBAB0JAgD3wHJ8AAAAAElFTkSuQmCC';
+    const RS = { droits: ['config-system'] };
+    const MIG = Object.assign({}, BASE, { elg_products: [{ id: 'p1', name: 'Robe', image: PNG, additionalImages: { a: 'https://photos.sandriza.com/products/x.webp' } }, { id: 'p2', name: 'Jupe', image: 'https://photos.sandriza.com/products/j.webp' }] });
+    return [
+      S('config:bd:tester', 'la connexion répond', [], { serveur: [T('test', { ok: true, tables: 12 }), OK] }),
+      S('config:bd:tester', 'la connexion échoue', [], { serveur: [T('test', { error: 'panne' }, 500), OK] }),
+      S('config:bd:pousser', 'la mémoire poussée', [], { serveur: [T('push_all', { ok: true }), OK] }),
+      S('config:bd:pousser', 'en lecture seule', [], RS),
+      S('config:bd:restaurer', 'en lecture seule', [], RS),
+      S('config:bd:stockage', 'le stockage', [], { serveur: [{ fichier: 'storage-stats.php', json: { ok: true, turso: { octets: 1200000 }, r2: { octets: 54000000, dossiers: { products: 40000000 } } } }, OK] }),
+      S('config:bd:stockage', 'refusé', [], { serveur: [{ fichier: 'storage-stats.php', json: { ok: false } }, OK] }),
+      S('config:bd:migrer', 'une image en base64 vers le stockage', [], { base: MIG, serveur: [{ fichier: 'r2-upload.php', json: { ok: true, url: 'https://photos.sandriza.com/products/2026/p1.png' } }, OK], observer: ['elg_products'], attente: 600 }),
+      S('config:bd:migrer', 'en lecture seule', [], Object.assign({ base: MIG }, RS)),
+    ]; })(),
 ];

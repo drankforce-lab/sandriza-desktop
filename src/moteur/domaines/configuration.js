@@ -45,7 +45,11 @@ const inst = (ctx) => E.instance(ctx, 'configuration', [], (env) => require('../
   })(),
   /* _icoTelecharger : le lien de téléchargement de la PAGE (a.click()). Sans page (mode natif, la coquille répond), le .ico
      part au dossier des exports ; avec une page, rien à cliquer ici. */
-  document: { createElement: (t) => {
+  /* (2026-12-01) la base de données : _migrerR2Coeur montre son avancement sur un bouton de la PAGE (getElementById → null :
+     le site prévoit ce cas) ; _bdRestaurerCoeur recharge la page après avoir tout relu — sans page, fetchAll a déjà relu la mémoire. */
+  // (le seul rechargement de ce domaine suit TursoDB.fetchAll, qui vient de RÉÉCRIRE la mémoire : rien de plus à relire)
+  location: { reload: () => {} },
+  document: { getElementById: () => null, createElement: (t) => {
     if (t !== 'a') throw new Error('document.createElement(' + t + ') : pas de page dans le moteur');
     const a = { href: '', download: '', click: () => { const f = env.C().effets || {}; if (f.appelCoquille && f.enregistrerExport) f.enregistrerExport(a.download, a.href); } };
     return a; } },
@@ -132,6 +136,12 @@ module.exports = {
   'config:icones:ajouter': porte('configIconeAjouter'),
   'config:icones:ico': porte('configIconeIco'),
   'config:icones:convertir': porte('configIcoConvertir'),
+  // la base de données : tester, pousser la mémoire, la relire du serveur, migrer les images au stockage, le stockage
+  'config:bd:tester': porte('configBdTester'),
+  'config:bd:pousser': porte('configBdPousser'),
+  'config:bd:restaurer': porte('configBdRestaurer'),
+  'config:bd:migrer': porte('configBdMigrer'),
+  'config:bd:stockage': porte('configBdStockage'),
   'config:saisons:deposer': porte('configSaisonsDeposer'),
   'config:vip:donnees': porte('configVipDonnees'),
   'config:vip:ecrire': porte('configVipEcrire'),

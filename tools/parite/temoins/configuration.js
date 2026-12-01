@@ -28,4 +28,10 @@ module.exports = [
   { ops: 'config:icones:ajouter', nom: 'icône ajoutée en lecture seule', fichier: K,
     de: "const _iconeAjouterCoeur = async (saisie) => {\n    if (!_hp('config-appearance:edit')) return { ok: false, motif: 'lecture_seule' };",
     a: "const _iconeAjouterCoeur = async (saisie) => {\n    if (false) return { ok: false, motif: 'lecture_seule' };" },
+  { ops: 'config:bd:pousser', nom: "mémoire poussée en lecture seule", fichier: K,
+    de: "const _bdPousserCoeur = async () => {\n    if (!_hp('config-system:edit')) return { ok: false, motif: 'lecture_seule' };",
+    a: "const _bdPousserCoeur = async () => {\n    if (false) return { ok: false, motif: 'lecture_seule' };" },
+  { ops: 'config:bd:migrer', nom: "image en base64 oubliée par la migration", fichier: K,
+    de: "if (typeof p.image === 'string' && p.image.startsWith('data:')) { patch.image = await up(p.image); changed = true; }",
+    a: "if (false) {}" },
 ];

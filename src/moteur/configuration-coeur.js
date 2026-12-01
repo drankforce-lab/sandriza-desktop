@@ -1,7 +1,7 @@
 'use strict';
 /* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/configuration.js) depuis tax.js, conformite.js, payments.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
-const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout, FileReader, _applyThemes, ImageTools, document } = env;
+const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout, FileReader, _applyThemes, ImageTools, document, location } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
@@ -19,6 +19,30 @@ const _seenAdd = (table, id) => {
     const s = _seenGet(table);
     if (!s.has(id)) { s.add(id); _seenSet(table, [...s]); }
   };
+const upsertPatch = (table, id, champs, attendu, extra) => {
+    const p = _upsertPatch0(table, id, champs, attendu, extra);
+    // Au journal des verdicts (voir _reliableCall) : « absente » n'est pas un échec — l'écriture complète
+    // qui suit y entre à son tour.
+    _jvNoter(p.then((r) => !!(r && (r.ok || r.absent || r.conflit)), () => false)); // un conflit n'est pas un refus : chaque appelant le traite et le dit
+    return p;
+  };
+const _upsertPatch0 = async (table, id, champs, attendu, extra) => {
+    try {
+      await call('upsert', Object.assign({}, extra || {}, { table, id, data: JSON.stringify(champs), patch: true, expect: attendu || null }));
+      return { ok: true };
+    } catch (e) {
+      const corps = (e && e.data) || {};
+      if (e && e.status === 409 && corps.error === 'conflict') {
+        return { conflit: true, actuel: corps.current || {}, champs: corps.fields || [] };
+      }
+      // La ligne n'existe pas encore au nuage (produit tout juste créé, jamais
+      // poussé) : l'appelant retombe sur l'écriture complète habituelle.
+      if (e && e.status === 404) return { absent: true };
+      // Le NIP des photos : le motif ET ce qu'il en reste (essais, minutes) — l'écran le dit et redemande.
+      if (corps.error && /^photos_nip_/.test(corps.error)) return { ok: false, erreur: corps.error, nip: corps };
+      return { ok: false, erreur: (e && e.message) || String(e) };
+    }
+  };
 const bt                   = (action, params) => call('bt', Object.assign({}, params || {}, { action: String(action || '') }));
 let _carriersFullLoaded = false;
 let _carriersAttempted  = false;
@@ -32,7 +56,15 @@ const carriersForceReload = async (token) => {
     _carriersAttempted  = true;
     return carriers;
   };
+let _productsAttempted = false;
 const gaSave = (cfg) => call('ga_save', { cfg });
+const _LOGO_RENOMMES = {
+    logo_store:          { 'https://www.sandriza.com/assets/marque/nouveau/logo-fr.png': 'https://www.sandriza.com/assets/marque/nouveau/logo-boutique-fr.png' },
+    logo_store_en:       { 'https://www.sandriza.com/assets/marque/nouveau/logo-en.png': 'https://www.sandriza.com/assets/marque/nouveau/logo-boutique-en.png' },
+    logo_login:          { 'https://www.sandriza.com/assets/marque/nouveau/logo-fr.png': 'https://www.sandriza.com/assets/marque/nouveau/logo-connexion-v2-fr.png', 'https://www.sandriza.com/assets/marque/nouveau/logo-connexion-fr.png': 'https://www.sandriza.com/assets/marque/nouveau/logo-connexion-v2-fr.png' },
+    logo_transparent:    { 'https://www.sandriza.com/assets/marque/nouveau/logo-fr.png': 'https://www.sandriza.com/assets/marque/nouveau/logo-boutique-fr.png' },
+    logo_transparent_en: { 'https://www.sandriza.com/assets/marque/nouveau/logo-en.png': 'https://www.sandriza.com/assets/marque/nouveau/logo-boutique-en.png' },
+  };
 const _CFG_MAP = {
     // Clés API
     fal_key:'elg_fal_key', groq_key:'elg_gemini_key', hf_key:'elg_hf_key',
@@ -331,13 +363,372 @@ const _CFG_MAP = {
     // Aucun renseignement personnel : { productId: quantité }, top 100.
     product_sales:'elg_product_sales',
   };
+const _enFileCaisse = () => {
+    const s = new Set();
+    try { (JSON.parse(localStorage.getItem('elg_caisse_file') || '[]') || []).forEach((v) => { if (v && !v.envoyeeLe) { if (v.commandeId) s.add(v.commandeId); if (v.factureId) s.add(v.factureId); } }); } catch (e) {}
+    return s;
+  };
+const fetchAll = async () => {
+    const lk     = { users:'elg_users', products:'elg_products', orders:'elg_orders', invoices:'elg_invoices', seq:'elg_seq' };
+    const tables = ['users', 'products', 'orders', 'invoices'];
+    // Les 7 premières requêtes du pipeline sont les CREATE TABLE IF NOT EXISTS
+    // (voir turso-proxy.php, case 'fetch_all') — les SELECT commencent à l'index 7.
+    const OFF    = 7;
+    /* LA DEMANDE ANTICIPÉE (index.html, 2026-10-14) : partie dès le début de la page, au même corps. Reprise
+       UNE fois, et seulement si la session n'a pas changé depuis ; un refus ou une panne retombe sur l'appel
+       ordinaire — jamais une donnée douteuse. */
+    let json = null;
+    const pre = window.__szDonnees;
+    window.__szDonnees = null;
+    if (pre && pre.reponse && (pre.jeton || null) === (_currentSessionToken() || null)) {
+      try { const r = await pre.reponse; if (r && r.ok) json = await r.json(); } catch (e) { json = null; }
+    }
+    if (!json) json = await call('fetch_all');
+
+    // ── PORTÉE de la réponse (voir turso-proxy.php, champ elg_scope) ─────────
+    // 'staff' = tout ; 'customer' = seulement ses propres enregistrements ;
+    // 'anonymous' = aucun. Les tables users/orders/invoices/refunds/
+    // store_credits sont CLOISONNÉES : hors portée 'staff', « absent de la
+    // réponse » ne veut PAS dire « supprimé », seulement « pas envoyé ». On ne
+    // remplace donc le miroir local par la réponse — ni n'élague les
+    // enregistrements locaux — QUE si la portée est 'staff'. Sinon on FUSIONNE.
+    // Sans ça, un simple chargement anonyme (page ouverte déconnecté, cache
+    // vidé) écrasait le miroir du personnel par une liste vide et le panneau
+    // admin paraissait vidé de ses clients (incident du 2026-07-27).
+    // Portée inconnue (proxy plus ancien) → on reste sur le comportement PRUDENT.
+    const _isStaffScope = json.elg_scope === 'staff';
+    /* ⚠ PORTÉE 'customer' : la réponse contient TOUTES les commandes et factures
+       DE CE CLIENT. Une des siennes absente de la réponse a donc été DÉTRUITE par
+       la boutique — elle ne doit plus paraître dans son historique (sa demande du
+       2026-10-04 : « si une commande est détruite elle ne devrait plus apparaître
+       dans l'historique des commandes du client »). Avant, le miroir local la
+       gardait pour toujours.
+       ⚠ UNE HEURE DE GRÂCE : une commande qu'il vient de passer peut ne pas avoir
+       encore atteint le nuage — elle reste. Et l'enregistrement d'un AUTRE compte
+       (poste partagé) n'est pas jugé ici : la réponse ne parle pas de lui. */
+    const _clientId = (() => {
+      if (json.elg_scope !== 'customer') return '';
+      try { const s0 = JSON.parse(localStorage.getItem('elg_session') || sessionStorage.getItem('elg_session') || 'null'); return (s0 && (s0.id || s0.userId)) || ''; } catch { return ''; }
+    })();
+    const _GRACE = 2 * 60 * 1000;   // (7.70.14) deux minutes de propagation, pas une heure : le serveur fait foi
+    const _detruiteChezLui = (r) => {
+      if (!_clientId || !r || r.userId !== _clientId) return false;
+      const ts = r.createdAt || r.issuedAt ? new Date(r.createdAt || r.issuedAt).getTime() : NaN;
+      return !isNaN(ts) && (Date.now() - ts) > _GRACE;
+    };
+    // Fusion non destructive d'un miroir de table : la réponse fait foi pour les
+    // enregistrements qu'elle contient, et tout enregistrement local qu'elle ne
+    // contient pas est CONSERVÉ.
+    const _mergeMirror = (lsKey, fromTurso) => {
+      let local = [];
+      try { local = JSON.parse(localStorage.getItem(lsKey)) || []; } catch {}
+      if (!Array.isArray(local) || !local.length) { _lsSetOrig(lsKey, JSON.stringify(fromTurso)); return; }
+      const ids = new Set(fromTurso.map(r => r && r.id).filter(Boolean));
+      const kept = local.filter(r => r && r.id && !ids.has(r.id) && !_detruiteChezLui(r));
+      _lsSetOrig(lsKey, JSON.stringify(fromTurso.concat(kept)));
+    };
+
+    tables.forEach((table, i) => {
+      const result = json.results[OFF + i]?.response?.result;
+      if (!result) return;
+      const fromTurso = result.rows
+        .map(row => { try { return JSON.parse(row[0]?.value ?? row[0]); } catch { return null; } })
+        .filter(Boolean);
+      // For users: merge with local data — keep the richer record (prefer local address/card
+      // if Turso version is missing it, i.e. the upsert hadn't reached Turso yet)
+      if (table === 'users') {
+        const localKey = lk[table];
+        let local = [];
+        try { local = JSON.parse(localStorage.getItem(localKey)) || []; } catch {}
+        const localMap = {};
+        local.forEach(u => { if (u.id) localMap[u.id] = u; });
+        const merged = fromTurso.map(u => {
+          const loc = localMap[u.id];
+          if (!loc) return u;
+          // Prefer whichever has address filled in; if both have it, prefer local (more recent write)
+          const hasAddrLocal = !!(loc.address?.street);
+          const hasAddrTurso = !!(u.address?.street);
+          const base = (hasAddrLocal && !hasAddrTurso) ? { ...u, ...loc } : u;
+          // Always preserve savedCard and billingAddress if local has them and Turso doesn't
+          if (loc.savedCard && !base.savedCard) base.savedCard = loc.savedCard;
+          if (loc.billingAddress?.street && !base.billingAddress?.street) base.billingAddress = loc.billingAddress;
+          return base;
+        });
+        // Add any local users not yet in Turso (very new creations) — mais NE PAS
+        // ressusciter un compte déjà vu dans Turso puis supprimé ailleurs.
+        fromTurso.forEach(u => { delete localMap[u.id]; });
+        // Détection de suppression distante : valable UNIQUEMENT sur une réponse
+        // de portée 'staff' (la seule qui contienne TOUS les comptes). Sur une
+        // réponse cloisonnée, l'absence ne prouve rien → on garde le local.
+        const seenU = _isStaffScope ? _seenGet('users') : new Set();
+        Object.values(localMap).forEach(u => { if (!seenU.has(u.id)) merged.push(u); });
+        localStorage.setItem(localKey, JSON.stringify(merged));
+        // Ne JAMAIS enregistrer une vue cloisonnée comme « vérité du nuage » :
+        // ça marquerait tous les comptes non envoyés comme supprimés au prochain
+        // chargement, et le miroir du personnel se viderait pour de bon.
+        if (_isStaffScope) _seenSet('users', fromTurso.map(u => u.id));
+        return;
+      }
+      // Produits : la réponse publique est DÉPOUILLÉE de ses champs internes
+      // (coût d'acquisition, motif de vente à perte, emplacements d'entrepôt —
+      // voir strip_product_secrets). Si le personnel les a déjà rechargés
+      // (productsEnsureFull), les réinjecter depuis le cache local, sinon chaque
+      // re-fetch les ferait « disparaître » du panneau admin. Rien ne peut être
+      // perdu pour autant : le serveur les préserve aussi à l'écriture.
+      if (table === 'products' && _productsAttempted) {
+        const priv = ['acquisitionCost', 'belowCostReason', 'warehouseLocations'];
+        let localP = [];
+        try { localP = JSON.parse(localStorage.getItem(lk[table])) || []; } catch {}
+        const localPMap = {};
+        localP.forEach(p => { if (p && p.id) localPMap[p.id] = p; });
+        fromTurso.forEach(p => {
+          const loc = localPMap[p.id];
+          if (!loc) return;
+          priv.forEach(k => { if (!(k in p) && (k in loc)) p[k] = loc[k]; });
+        });
+      }
+      // For orders: preserve local-only flags (fullyRefunded) that may not have reached Turso yet
+      if (table === 'orders') {
+        let localOrders = [];
+        try { localOrders = JSON.parse(localStorage.getItem(lk[table])) || []; } catch {}
+        const localOrderMap = {};
+        localOrders.forEach(o => { if (o.id) localOrderMap[o.id] = o; });
+        const mergedOrders = fromTurso.map(o => {
+          const loc = localOrderMap[o.id];
+          if (!loc) return o;
+          if (loc.fullyRefunded && !o.fullyRefunded) return { ...o, fullyRefunded: true };
+          return o;
+        });
+        fromTurso.forEach(o => { delete localOrderMap[o.id]; });
+        // Reste = commandes présentes SEULEMENT en cache local. On ne les
+        // ré-ajoute que si ce ne sont pas des commandes supprimées ailleurs :
+        //   • id déjà vu dans Turso, absent maintenant → supprimé ailleurs → ABANDON ;
+        //   • sinon, gardé uniquement si récent (< 7 j) → vraie vente pas encore
+        //     synchronisée. Un « fantôme » ancien (jadis ressuscité par l'ancien
+        //     bug, ou effacé avant qu'on ait pu le voir dans le nuage) est écarté.
+        // Même règle que pour les comptes : l'élagage (déjà-vu + fenêtre de 7 j)
+        // n'a de sens que sur une réponse de portée 'staff', seule à contenir
+        // TOUTES les commandes. Hors de là on conserve le miroir local tel quel.
+        /* ⚠ LE SERVEUR FAIT FOI (7.70.14, sa règle : « il n'est pas supposé y avoir rien de local, tout doit passer par
+           le serveur » — une commande détruite restait dans « Dernières commandes » du profil client) : la réponse du
+           personnel contient TOUTES les commandes, et une commande naît au serveur avant d'exister ici (_creerEnBase).
+           Une commande absente de cette réponse n'existe donc pas : elle n'est plus gardée « 7 jours au cas où ». */
+        Object.values(localOrderMap).forEach(o => {
+          if (!_isStaffScope) { if (!_detruiteChezLui(o)) mergedOrders.push(o); }
+          // (relecture du 2026-11-22) LA FILE DE LA CAISSE HORS LIGNE : une vente pas encore partie n'existe pas au serveur,
+          // mais elle n'est pas « détruite » — elle reste ici (corrigeable dans Commandes) jusqu'à son envoi.
+          else if (_enFileCaisse().has(o.id)) mergedOrders.push(o);
+        });
+        localStorage.setItem(lk[table], JSON.stringify(mergedOrders));
+        // La vérité courante du nuage devient l'ensemble « déjà-vu » (borne sa
+        // taille et enregistre les suppressions distantes détectées ci-dessus).
+        if (_isStaffScope) _seenSet('orders', fromTurso.map(o => o.id));
+        return;
+      }
+      // Factures : cloisonnées comme les commandes → fusion hors portée 'staff'.
+      // Produits : renvoyés EN ENTIER (seuls des champs internes sont retirés,
+      // déjà réinjectés plus haut) → le remplacement est correct.
+      if (table === 'invoices' && !_isStaffScope) { _mergeMirror(lk[table], fromTurso); return; }
+      if (table === 'invoices' && _enFileCaisse().size) {
+        // Les factures des ventes encore dans la file de la caisse restent sur ce poste (voir les commandes, plus haut).
+        const ids = new Set(fromTurso.map((x) => x && x.id));
+        let loc = []; try { loc = JSON.parse(localStorage.getItem(lk[table]) || '[]'); } catch (e) {}
+        loc.forEach((x) => { if (x && _enFileCaisse().has(x.id) && !ids.has(x.id)) fromTurso.push(x); });
+      }
+      localStorage.setItem(lk[table], JSON.stringify(fromTurso));
+    });
+
+    const seqRes = json.results[OFF + tables.length]?.response?.result;
+    if (seqRes) {
+      const seq = {};
+      seqRes.rows.forEach(row => {
+        const prefix = row[0]?.value ?? row[0];
+        const value  = parseInt(row[1]?.value ?? row[1]) || 0;
+        if (prefix) seq[prefix] = value;
+      });
+      localStorage.setItem(lk.seq, JSON.stringify(seq));
+    }
+
+    // Charger toute la config depuis Turso → localStorage (via _lsSetOrig pour éviter re-push)
+    const cfgRes = json.results[OFF + tables.length + 1]?.response?.result;
+    if (cfgRes) {
+      cfgRes.rows.forEach(row => {
+        const key = row[0]?.value ?? row[0];
+        const val = row[1]?.value ?? row[1];
+        const lsKey = _CFG_MAP[key];
+        if (!lsKey || !val) return;
+        // NE PAS écraser la config transporteurs COMPLÈTE (avec secrets) déjà
+        // rechargée pour le personnel par la version DÉPOUILLÉE du fetch_all public :
+        // sinon, à chaque re-fetch, les clés API transporteur « disparaissent » du
+        // cache, et un enregistrement ultérieur pousserait cette version vide vers
+        // Turso → perte réelle des secrets. Le storefront, lui, n'a jamais
+        // _carriersFullLoaded=true et reçoit donc bien la version publique (acKey).
+        if (key === 'carriers_cfg' && _carriersFullLoaded) return;
+        // les PREMIERS fichiers du nouveau logo (2026-10-18, trop de marge) lus sous leurs nouveaux noms — le jeu
+        // reposé depuis Logos et marque (ou le tableau de bord) réécrit ensuite la base elle-même
+        _lsSetOrig(lsKey, (_LOGO_RENOMMES[key] && _LOGO_RENOMMES[key][val]) || val);
+      });
+    }
+
+    // Remboursements / crédits boutique — ajoutés en fin de pipeline côté serveur
+    // (voir turso-proxy.php, case 'fetch_all', indices 13-16) : index FIXES (15/16),
+    // volontairement PAS ajoutés au tableau `tables` ci-dessus ni relatifs à `OFF`,
+    // pour ne jamais décaler les index [7]/[12] utilisés là-bas pour retirer les
+    // secrets de la réponse publique.
+    // Ces deux tables sont cloisonnées elles aussi (données financières) : hors
+    // portée 'staff', on FUSIONNE au lieu d'écraser — un chargement anonyme ne
+    // doit pas vider le miroir des remboursements et des crédits boutique.
+    const refundsRes = json.results[15]?.response?.result;
+    if (refundsRes) {
+      const fromTurso = refundsRes.rows.map(row => { try { return JSON.parse(row[0]?.value ?? row[0]); } catch { return null; } }).filter(Boolean);
+      if (_isStaffScope) localStorage.setItem('elg_refunds', JSON.stringify(fromTurso));
+      else _mergeMirror('elg_refunds', fromTurso);
+    }
+    const creditsRes = json.results[16]?.response?.result;
+    if (creditsRes) {
+      const fromTurso = creditsRes.rows.map(row => { try { return JSON.parse(row[0]?.value ?? row[0]); } catch { return null; } }).filter(Boolean);
+      if (_isStaffScope) localStorage.setItem('elg_store_credits', JSON.stringify(fromTurso));
+      else _mergeMirror('elg_store_credits', fromTurso);
+    }
+    // Le classement « en feu » est mémorisé pour ne pas se recalculer à chaque
+    // vignette ; il vient d'être remplacé, on le laisse se refaire.
+    try { DB.resetHotCache(); } catch (e) {}
+  };
+const _PRIVATE_KEYS = [
+    'staff_users', 'groq_key', 'sq_token', 'fal_key', 'hf_key', 'photoroom_key', 'photoroom_sandbox_key',
+    'fb_token', 'ig_token', 'pin_token', 'fb_page_id', 'ig_user_id', 'pin_board_id',
+    'fb_enabled', 'ig_enabled', 'pin_enabled', 'x_token', 'x_enabled', 'price_check',
+    'nl_subs', 'nl_enroll', 'nl_logs', 'nl_chains', 'social_patterns', 'social_queue',
+    'contact_submissions', 'support_tickets', 'return_reqs', 'return_reqs_archive',
+    'chat_sessions', 'chat_ratings', 'survey_invites', 'survey_responses', 'survey_notify_email',
+    'voicemails', 'sms_log', 'phone_queue', 'phone_ok', 'sms_consent_log', 'sms_optout', 'sms_optin_rl',
+    'biz_sin_bn', 'audit_logs', 'privacy_incidents', 'expenses', 'acct_contacts', 'sq_hidden_pmts', 'sq_hidden_rfnds', 'ecritures', 'budgets',
+    'vehicules', 'deplacements', 'veh_changements', 'rappels', 'objectifs', 'emp_fiches', 'emp_horaires', 'emp_pointages', 'relances', 'relance_reglages', 'relance_auto_jour', 'fermetures', 'tresorerie_reglages', 'atelier_modeles', 'fibres_analyses', 'fibres_impressions', 'encan_seances', 'import_fiches',
+    'notify_email', 'stats_notify_email', 'taxreview_notify_email', 'phone_cfg',
+    'pw_policy', 'inactivity_cfg', 'geo_restrict_cfg', 'blacklist',
+    'warehouses', 'admin_magic_required', 'dash_tiles_cfg', 'prodtable_cols', 'stock_transferts', 'bons_commande', 'lieux',
+    // Journal des erreurs JS des clientes : piles d'appels et hachés d'IP.
+    'js_errors', 'js_err_rl',
+    'orderstable_cols', 'pf_win_pos', 'pf_show_preview', 'pf_draft', 'inv_simple_view',
+    'adm_ui_theme', 'adm_theme', 'logo_admin',
+    // Objets promotionnels + logothèque : contenu de marque interne (modèles,
+    // formats, journal d'impression, URL R2 des logos). Aucun usage côté
+    // boutique, et c'était plusieurs dizaines de Ko envoyés à chaque visiteur.
+    'promo_designs', 'promo_formats', 'promo_print_log', 'logo_library',
+    // Journal des impressions : qui a imprimé quoi, sur quelle imprimante —
+    // exploitation interne, jamais public.
+    'print_log',
+    /* Studio : portraits des mannequins et RECETTES de mise en scène. Les deux
+       sont retirées du `fetch_all` public (PUBLIC_CONFIG_HIDDEN), donc absentes
+       du cache d'un poste qui n'a pas fait le rechargement personnel — et une
+       poussée en bloc depuis là les effacerait. Les recettes disent en plus
+       comment la marque photographie ses vêtements : rien à servir au public.
+       ⚠ `studio_modeles` MANQUAIT ICI alors qu'elle était déjà masquée : ce
+       n'était sans danger que tant que rien n'écrivait la clé locale par défaut
+       — exactement le filet qui a cédé pour `photo_lib`. */
+    'studio_modeles', 'studio_recettes',
+    // Photothèque : masquée du fetch_all public, donc la boutique n'en détient
+    // qu'un cache VIDE. La pousser en bloc depuis là effacerait toute la
+    // médiathèque — et personne ne s'en apercevrait avant d'aller la rouvrir.
+    'photo_lib',
+    // Annuaire des fournisseurs : il dit chez qui l'entreprise achète.
+    'expense_vendors',
+    // Alertes de réassort : COURRIELS de clients (elles partaient dans la réponse
+    // publique). Ramassages : codes de confirmation transporteur. Les deux sont
+    // désormais masquées côté serveur — sans cette ligne, l'administration ne les
+    // rechargerait plus et les listes paraîtraient VIDES.
+    'stock_notifs', 'pickups',
+    // Cartes-cadeaux : instruments AU PORTEUR. La liste était servie à CHAQUE
+    // visiteur (la caisse validait le code contre sa copie locale) : tous les
+    // codes et tous les soldes étaient donc lisibles dans le stockage local de
+    // n'importe quel navigateur. La caisse passe par TursoDB.gcValidate ;
+    // l'administration recharge la liste par admin_private_config.
+    'giftcards',
+  ];
+const _SERVER_OWNED = [
+    'giftcards', 'promos', 'coupons', 'expenses', 'acct_contacts', 'ecritures', 'budgets',
+    'vehicules', 'deplacements', 'veh_changements', 'rappels', 'objectifs', 'emp_fiches', 'emp_horaires', 'emp_pointages', 'relances', 'fermetures', 'atelier_modeles', 'fibres_analyses', 'fibres_impressions', 'encan_seances', 'import_fiches',
+    'warehouses', 'pickups', 'stock_notifs', 'stock_transferts', 'bons_commande', 'lieux',
+    /* ⚠ ÉCRITES PAR `js-error.php`, JAMAIS par le navigateur. Les pousser en
+       bloc depuis un cache effacerait le journal des erreurs des autres postes
+       — et ce cache est vide chez tout le monde, la clé étant privée. */
+    'js_errors', 'js_err_rl',
+    'rec_rules', 'rec_manual', 'rec_deleted',
+    'tax_rules',
+    'promo_designs', 'promo_formats', 'promo_print_log', 'logo_library', 'print_log',
+    'contact_submissions', 'support_tickets', 'return_reqs', 'return_reqs_archive',
+    'nl_subs', 'nl_enroll', 'nl_logs', 'chat_sessions', 'chat_ratings',
+    'survey_responses', 'survey_invites', 'audit_logs', 'privacy_incidents',
+    // Photothèque : le serveur fusionne entrée par entrée (config_list_upsert).
+    'photo_lib',
+    // Annuaire des fournisseurs de dépenses : même mécanisme, même raison.
+    'expense_vendors',
+  ];
+const _PUSH_EXCLUDE = new Set(['carriers_cfg', 'ga_cfg', 'nl_cfg', 'nl_camps', 'nl_enroll', ..._PRIVATE_KEYS, ..._SERVER_OWNED]);
+const pushAll = async () => {
+    const entries = [];
+    let held = 0;
+    Object.entries(_CFG_MAP).forEach(([tk, lsk]) => {
+      if (_PUSH_EXCLUDE.has(tk)) { if (localStorage.getItem(lsk) != null) held++; return; }
+      const val = localStorage.getItem(lsk);
+      if (val != null) entries.push({ key: tk, value: val });
+    });
+    if (entries.length) await call('push_all', { entries });
+    return { pushed: entries.length, held };
+  };
+const _notifySyncFailure = (label, err) => {
+    try { console.error('[Turso] échec de sauvegarde infonuagique —', label, err); } catch {}
+    const now = new Date().getTime();
+    /* (2026-11-22) La caisse hors ligne a constaté la coupure et garde ses ventes dans sa file : l'alerte dirait
+       « vos changements ne sont PAS à l'abri » d'une vente qui l'est. Elle se tait le temps de la coupure. */
+    // (relecture du 2026-11-22) SEULEMENT les écritures de la caisse — commandes, factures, numéros : une fiche produit
+    // ou une commande modifiée ailleurs pendant la coupure doit toujours dire qu'elle n'a pas été sauvée.
+    try { if ((window.__szCaisseHorsLigne || 0) > now && /order|invoice|commande|facture|seq/i.test(String(label || ''))) return; } catch (x) {}
+    const _dAv = window.__szAvisPanne || 0; // UN SEUL anti-spam pour toute la page (et tout le moteur : relié à son état)
+    if (now >= _dAv && now - _dAv < 15000) return; // une alerte / 15 s max (une heure qui RECULE ne fait pas taire l'alerte)
+    window.__szAvisPanne = now;
+    // ⚠ CE MESSAGE EST ÉCRIT POUR L'ADMINISTRATION, PAS POUR UNE CLIENTE
+    // (2026-08-04). Il est apparu en pleine boutique, sur l'écran de confirmation
+    // de commande : « Sauvegarde dans le nuage échouée (table products) —
+    // reconnectez-vous ». Une cliente n'a rien à reconnecter et ce vocabulaire lui
+    // fait croire que sa commande est perdue alors qu'elle est payée et
+    // enregistrée. La politique des bulles est claire : boutique = panier +
+    // échecs BLOQUANTS seulement.
+    // Un échec qui la concerne vraiment (sa commande) est dit par le FLUX qui l'a
+    // provoqué, dans ses mots — voir placeOrder, qui vérifie désormais que la
+    // commande a bien atteint la base.
+    let _staffIci = false;
+    try { _staffIci = !!(typeof Staff !== 'undefined' && Staff.getCurrentStaff && Staff.getCurrentStaff()); } catch (x) {}
+    if (!_staffIci) return;
+    if (typeof Toast !== 'undefined') {
+      Toast.show('⚠ Sauvegarde dans le nuage échouée (' + label + ') — vos changements récents ne sont PAS à l\'abri. Vérifiez la connexion ou reconnectez-vous.', 'error', 13000);
+    }
+  };
 const isLockedError = (e) => String((e && e.message) || e).indexOf('record_locked') >= 0;
+const isDroitError = (e) => /droit_insuffisant|lecture_seule|forbidden|gc_par_serveur|argent_par_entree/.test(String((e && e.message) || e));
+const _notifyDroit = (label) => {
+    const now = Date.now(); const _dDr = window.__szAvisDroit || 0; if (now >= _dDr && now - _dDr < 8000) return; window.__szAvisDroit = now;
+    try { if (typeof Toast !== 'undefined') Toast.show('⛔ Refusé par le serveur (' + label + ') : votre rôle ne permet pas cette modification. Rien n’a été enregistré.', 'error', 11000); } catch (x) {}
+  };
+const signalerEchec = (label, motif) => {
+    const e = { message: String(motif || '') };
+    if (isDroitError(e)) _notifyDroit(label); else if (!isLockedError(e)) _notifySyncFailure(label, e);
+  };
+  let _jvN = 0; const _jv = [];
+  const _jvOuverts = new Set(); let _jvCourant = null;
+const _jvNoter = (p) => {
+    _jvN++; _jv.push({ n: _jvN, p }); if (_jv.length > 400) _jv.splice(0, 200);
+    if (_jvCourant && _jvOuverts.has(_jvCourant)) _jvCourant.ps.push(p);
+    else _jvOuverts.forEach((j) => j.ps.push(p));
+    return p;
+  };
 const setConfig = (key, value) => _reliableCall('set_config', { key, value }, 'configuration : ' + key);
 const reliableConfigSave = async (tursoKey, value) => {
     const s = (typeof value === 'string') ? value : JSON.stringify(value);
     try { await setConfig(tursoKey, s); return true; }
     catch { return false; }
   };
+const gcValidate = (code) => call('gc_validate', { code });
 const configListRemove = async (key, id, extra) => {
     try { await _reliableCall('config_list_remove', Object.assign({ key, id }, extra || {}), 'liste : ' + key); _lastListError = ''; _lastListErrorData = null; return true; }
     catch (e) { _lastListError = String((e && e.message) || e || 'inconnu').slice(0, 200); _lastListErrorData = (e && e.data) || null; return false; }
@@ -408,9 +799,72 @@ const upsert = (table, id, obj, billet, extra) =>
       billet ? { emailBillet: billet } : {}, extra || {}), 'table ' + table)
       .then(r => { _seenAdd(table, id); return r; })
       .catch(e => { if (isLockedError(e)) _notifyLocked(table, e); throw e; });
-return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, bt, configEntree, carriersForceReload, carriersFullLoaded, cfgVersion, syncPrivateList, upsert, _CFG_MAP, vipCodes, reliableConfigSave, gaSave, configCas });
+const test = async () => {
+    console.log('[Turso] Test de connexion (via proxy)...');
+    try {
+      const json = await call('test');
+      console.log('[Turso] Réponse complète :', JSON.stringify(json, null, 2));
+      console.log('[Turso] ✅ Connexion OK');
+      return json;
+    } catch (e) {
+      console.error('[Turso] ❌ Erreur réseau :', e.message, e);
+      return null;
+    }
+  };
+return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, bt, configEntree, carriersForceReload, carriersFullLoaded, cfgVersion, syncPrivateList, upsert, _CFG_MAP, vipCodes, reliableConfigSave, gaSave, configCas, test, pushAll, fetchAll, gcValidate, upsertPatch, signalerEchec });
 })();
 const DB = (() => {
+const keys = { users:'elg_users', products:'elg_products', orders:'elg_orders', invoices:'elg_invoices', seq:'elg_seq', refunds:'elg_refunds', storeCredits:'elg_store_credits',
+    // Corbeille des commandes supprimées (#113) — voir `deleteOrder`.
+    ordersCorbeille:'elg_orders_corbeille' };
+const get    = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
+const set    = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const _sanitizeStockVal = v => typeof v === 'number' ? v
+    : (v && typeof v === 'object') ? (Number(v.qty ?? v.quantity ?? v.value) || 0)
+    : (parseInt(v, 10) || 0);
+const _sanitizeStock = stock => {
+    if (!stock || typeof stock !== 'object') return {};
+    const clean = {};
+    Object.keys(stock).forEach(k => { clean[k] = _sanitizeStockVal(stock[k]); });
+    return clean;
+  };
+let _prives = [];
+const getProducts    = () => {
+    const base = get(keys.products);
+    const tous = _prives.length ? base.concat(_prives.filter((x) => !base.some((p) => p.id === x.id))) : base;
+    return tous.map(p => p.stock ? { ...p, stock: _sanitizeStock(p.stock) } : p);
+  };
+const saveProducts   = p  => set(keys.products, p);
+const updateProduct = (id, data) => {
+    /* La PREMIÈRE mise en vente se date (2026-10-07) : un produit créé hors vente puis activé
+       commence son accès anticipé au jour de son activation, pas de sa création. */
+    /* ⚠ (2026-10-26, sa Chemise Walla : « retirée de la vente, puis remise : on me dit qu elle est en vente, mais
+       elle ne paraît pas ») UNE REMISE EN VENTE N EST PAS UN LANCEMENT. Un produit d avant l accès anticipé
+       (2026-10-07) n a pas de misEnVenteLe : le remettre en vente le datait d AUJOURD HUI, et l accès anticipé de
+       48 h le cachait aux visiteurs pendant que tous les écrans du personnel le disaient « en vente ». Désormais :
+       ① un produit RETIRÉ garde sa date de mise en vente (misEnVenteLe ← createdAt s il n en a pas) ;
+       ② un produit créé avant le 2026-10-07 n est jamais redaté. Seul un produit créé hors vente, puis activé
+       pour la première fois, commence son accès anticipé à son activation. */
+    try {
+      const _av = getProducts().find((x) => x.id === id);
+      if (_av && data && data.active === false && _av.active !== false && !_av.misEnVenteLe && _av.createdAt) data = { ...data, misEnVenteLe: _av.createdAt };
+      if (_av && data && data.active === true && !_av.active && !_av.misEnVenteLe && !(String(_av.createdAt || '') < '2026-10-07')) data = { ...data, misEnVenteLe: new Date().toISOString() };
+    } catch (e) {}
+    const prods = getProducts(); const i = prods.findIndex(p => p.id === id);
+    if (i < 0) return null;
+    if (data.active === true && prods[i].active === false) data = { ...data, badgeResetAt: new Date().toISOString() };
+    prods[i] = { ...prods[i], ...data }; saveProducts(prods);
+    /* ⚠ (2026-10-15, audit des entrées) SEULS LES CHAMPS TOUCHÉS partent (upsertPatch) : on renvoyait la
+       ligne ENTIÈRE de la copie du poste — un SKU renuméroté, une vente finale cochée ou un prix de marge
+       remettaient le STOCK et le prix de cette copie, effaçant une vente ou un réassort faits ailleurs
+       entre-temps. La ligne entière ne part plus que pour un produit jamais poussé (absent du nuage). */
+    const _ligne = prods[i];
+    TursoDB.upsertPatch('products', id, data, null).then((r) => {
+      if (r && r.absent) return TursoDB.upsert('products', id, _ligne);
+      if (r && !r.ok && !r.conflit) { TursoDB.signalerEchec('produit ' + (_ligne.name || id), r.erreur); throw new Error(r.erreur || 'échec'); }
+    }).catch(_logEchec('upsert products'));
+    return prods[i];
+  };
 const getCollections    = () => { try { return JSON.parse(localStorage.getItem('elg_collections')) || []; } catch { return []; } };
 const _staffSessionActive = () => {
     try { return !!(typeof Staff !== 'undefined' && Staff.getSession && Staff.getSession()); } catch { return false; }
@@ -663,8 +1117,10 @@ const getNavConfig = () => {
     } catch { return _NAV_DEFAULTS(); }
   };
 const saveNavConfigV = cfg => TursoDB.cfgVersion('nav_cfg', 'elg_nav_cfg', cfg);
+let _hotCache = null;
+const resetHotCache = () => { _hotCache = null; };
 const getIcons = () => { try { return JSON.parse(localStorage.getItem('elg_custom_icons')) || []; } catch { return []; } };
-return Object.assign({}, env.db, { getShippingConfig, saveShippingConfig, getIntlShip, COUNTRIES, US_STATES, usStateName, saveIntlExclusions, getReturnPolicyConfig, getCarriersConfig, saveCarriersConfig, getVipCfg, getIcons, getGaConfig, saveGaConfig, getNavConfig, getCollections, saveNavConfigV });
+return Object.assign({}, env.db, { getShippingConfig, saveShippingConfig, getIntlShip, COUNTRIES, US_STATES, usStateName, saveIntlExclusions, getReturnPolicyConfig, getCarriersConfig, saveCarriersConfig, getVipCfg, getIcons, getGaConfig, saveGaConfig, getNavConfig, getCollections, saveNavConfigV, updateProduct, resetHotCache });
 })();
 const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
@@ -2516,6 +2972,92 @@ const _apparenceEcrire = (saisie) => {
       .catch((e) => { _logEchec('setConfig thème')(e);
         return { ok: false, motif: 'nuage', detail: String((e && e.message) || e) }; });
   };
+const _migrerR2Coeur = async () => {
+    if (!_hp('config-system:edit')) return { ok: false, motif: 'lecture_seule' };
+    if (typeof TursoDB === 'undefined' || !TursoDB.uploadObjectIfDataUrl) return { ok: false, motif: 'r2_indispo' };
+    const btn = document.getElementById('r2-migrate-btn');
+    const setBtn = t => { if (btn) btn.textContent = t; };
+    let migrated = 0, errors = 0;
+    const up = v => TursoDB.uploadObjectIfDataUrl(v, 'products');
+    const prods = DB.getProducts();
+    for (let i = 0; i < prods.length; i++) {
+      const p = prods[i]; setBtn(`⏳ Produits ${i + 1}/${prods.length}…`);
+      try {
+        const patch = {}; let changed = false;
+        if (typeof p.image === 'string' && p.image.startsWith('data:')) { patch.image = await up(p.image); changed = true; }
+        if (p.additionalImages && typeof p.additionalImages === 'object') {
+          const ai = { ...p.additionalImages }; let c2 = false;
+          for (const k of Object.keys(ai)) if (typeof ai[k] === 'string' && ai[k].startsWith('data:')) { ai[k] = await up(ai[k]); c2 = true; }
+          if (c2) { patch.additionalImages = ai; changed = true; }
+        }
+        if (p.colorVariants && typeof p.colorVariants === 'object') {
+          const cv = JSON.parse(JSON.stringify(p.colorVariants)); let c3 = false;
+          for (const c of Object.keys(cv)) { const slots = cv[c]; if (slots && typeof slots === 'object') for (const s of Object.keys(slots)) if (typeof slots[s] === 'string' && slots[s].startsWith('data:')) { slots[s] = await up(slots[s]); c3 = true; } }
+          if (c3) { patch.colorVariants = cv; changed = true; }
+        }
+        if (changed) { DB.updateProduct(p.id, patch); const fp = DB.getProductById(p.id); if (fp) await TursoDB.upsert('products', p.id, fp).catch(() => {}); migrated++; }
+      } catch (e) { errors++; console.warn('[R2 migrate] produit', p.id, e); }
+    }
+    try {
+      const arr = JSON.parse(localStorage.getItem('elg_return_requests') || '[]'); let changedAny = false;
+      for (let i = 0; i < arr.length; i++) {
+        const r = arr[i]; setBtn(`⏳ Retours ${i + 1}/${arr.length}…`);
+        if (typeof r.photo === 'string' && r.photo.startsWith('data:')) {
+          try { r.photo = await TursoDB.uploadObjectIfDataUrl(r.photo, 'returns'); changedAny = true; migrated++; }
+          catch (e) { errors++; console.warn('[R2 migrate] retour', r.id, e); }
+        }
+      }
+      if (changedAny) TursoDB.syncPrivateList('elg_return_requests', 'return_reqs', arr);
+    } catch (e) { console.warn('[R2 migrate] returns', e); }
+
+    // ── Images de CONFIGURATION encore en base64 ───────────────────────────
+    // Logos, avatars du clavardage et visuel de l'offre infolettre étaient
+    // stockés en base64 dans la config Turso : ~540 Ko renvoyés à CHAQUE
+    // visiteur dans le fetch_all, alors qu'ils ne changent presque jamais. Les
+    // chemins d'enregistrement téléversent déjà vers R2 — il ne reste qu'à
+    // rattraper l'existant. (Les URL R2 s'affichent exactement pareil dans un
+    // <img>, aucun changement visible côté boutique.)
+    const _isB64 = v => typeof v === 'string' && v.startsWith('data:');
+    const _cfgLogoKeys = ['elg_logo_store', 'elg_logo_store_en', 'elg_logo_transparent',
+      'elg_logo_transparent_en', 'elg_logo_login', 'elg_logo_admin'];
+    for (const k of _cfgLogoKeys) {
+      const v = localStorage.getItem(k);
+      if (!_isB64(v)) continue;
+      setBtn('⏳ Logos…');
+      try { localStorage.setItem(k, await TursoDB.uploadObjectIfDataUrl(v, 'logos')); migrated++; }
+      catch (e) { errors++; console.warn('[R2 migrate] logo', k, e); }
+    }
+    try {
+      const cc = JSON.parse(localStorage.getItem('elg_chat_cfg') || '{}');
+      let ccChanged = false;
+      for (const f of ['agentAvatar', 'agentAvatarMale', 'agentAvatarFemale']) {
+        if (!_isB64(cc[f])) continue;
+        setBtn('⏳ Avatars du clavardage…');
+        try { cc[f] = await TursoDB.uploadObjectIfDataUrl(cc[f], 'divers'); ccChanged = true; migrated++; }
+        catch (e) { errors++; console.warn('[R2 migrate] avatar', f, e); }
+      }
+      if (Array.isArray(cc.agents)) {
+        for (const a of cc.agents) {
+          if (!a || !_isB64(a.photo)) continue;
+          setBtn('⏳ Photos des agents…');
+          try { a.photo = await TursoDB.uploadObjectIfDataUrl(a.photo, 'divers'); ccChanged = true; migrated++; }
+          catch (e) { errors++; console.warn('[R2 migrate] photo agent', e); }
+        }
+      }
+      if (ccChanged) localStorage.setItem('elg_chat_cfg', JSON.stringify(cc));
+    } catch (e) { console.warn('[R2 migrate] chat_cfg', e); }
+    try {
+      const off = JSON.parse(localStorage.getItem('elg_nl_offer') || 'null');
+      if (off && _isB64(off.imageUrl)) {
+        setBtn('⏳ Offre infolettre…');
+        off.imageUrl = await TursoDB.uploadObjectIfDataUrl(off.imageUrl, 'divers');
+        localStorage.setItem('elg_nl_offer', JSON.stringify(off));
+        migrated++;
+      }
+    } catch (e) { errors++; console.warn('[R2 migrate] nl_offer', e); }
+
+    return { ok: true, migrated, errors };
+  };
 const _bdDonnees = () => ({
     ok: true,
     /* ⚠⚠⚠ RESTAURER REMPLACE LES DONNÉES D'AUJOURD'HUI par celles d'un autre
@@ -2525,6 +3067,34 @@ const _bdDonnees = () => ({
     peutModifier: !!_hp('config-system:edit'),
     cles: Object.values((typeof TursoDB !== 'undefined' && TursoDB._CFG_MAP) || {}),
   });
+const _bdTesterCoeur = async () => {
+    if (typeof TursoDB === 'undefined' || !TursoDB.test) return { ok: false, motif: 'indisponible' };
+    try { await TursoDB.test(); return { ok: true }; }
+    catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  };
+const _bdPousserCoeur = async () => {
+    if (!_hp('config-system:edit')) return { ok: false, motif: 'lecture_seule' };
+    try { const r = await TursoDB.pushAll(); return { ok: true, pousse: (r && r.pushed) || 0, retenu: (r && r.held) || 0 }; }
+    catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  };
+const _bdRestaurerCoeur = async () => {
+    if (!_hp('config-system:edit')) return { ok: false, motif: 'lecture_seule' };
+    try {
+      await TursoDB.fetchAll();
+      // Recharge la FENÊTRE PRINCIPALE (où tourne ce cœur) pour tout redessiner.
+      setTimeout(() => { try { location.reload(); } catch (e) {} }, 900);
+      return { ok: true };
+    } catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  };
+const _bdMigrerCoeur = async () => _migrerR2Coeur();
+const _bdStockageCoeur = async () => {
+    try {
+      const r = await fetch('storage-stats.php', { credentials: 'include' });
+      const d = await r.json().catch(() => null);
+      if (!d || !d.ok) return { ok: false, motif: 'echec' };
+      return { ok: true, turso: d.turso || null, r2: d.r2 || null };   // r2.dossiers : le détail par dossier (2026-11-24)
+    } catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  };
 const _vipMotif = (e) => {
     const s = (e && e.status) || 0, m = String((e && e.message) || '');
     if (s === 401) return 'session';
@@ -2880,7 +3450,7 @@ const _getReturnAddress = () => {
     if (windowDays % 2 !== 0) windowDays += 1;
     return { name:r.name||b('name')||'SANDRIZA', street:r.street||b('address'), city:r.city||b('city'), province:r.province||b('province')||'QC', postal:r.postal||b('postal'), country:r.country||'Canada', windowDays, halfDays: windowDays/2, splitRefundEnabled: r.splitRefundEnabled !== false };
   };
-return { _analyticsDonnees, _analyticsEcrireCoeur, _apparenceDonnees, _bdDonnees, _carriersDonnees, _carriersEcrireCoeur, _carriersReessayer, _carriersTester, _clesDonnees, _clesEcrireCoeur, _clesRetirer, _conformiteDonnees, _conformiteEcrireCoeur, _footerDonnees, _footerEcrire, _gabaritCopierCoeur, _gabaritEcrireCoeur, _gabaritSupprimerCoeur, _gabaritsAssignEcrireCoeur, _gabaritsDonnees, _hoursDonnees, _hoursEcrire, _iconeSupprimerCoeur, _iconesDonnees, _livraisonDonnees, _livraisonEcrireCoeur, _logothequeAjouterCoeur, _logothequeDonnees, _logothequeRenommerCoeur, _logothequeRetirerCoeur, _mannequinAjouterCoeur, _mannequinRetirerCoeur, _mannequinsDonnees, _marqueDonnees, _marqueEcrire, _marqueJeu, _marqueReinit, _modelesVueEcrireCoeur, _modelesVueRetirerCoeur, _modelesVuesDonnees, _navDonnees, _navEcrireCoeur, _navReinitCoeur, _paysDonnees, _paysExclureCoeur, _paysRelireCoeur, _retoursConfigDonnees, _retoursConfigEcrireCoeur, _taxesDonnees, _taxesEcrireCoeur, _taxesReferenceCoeur, _taxesReinitCoeur, _taxesRevisionCoeur, _vipDonnees, _vipEcrireCoeur, _vipEnvoyerCoeur, _apparenceEcrire, _applyThemes, _marqueFichier, _iconeAjouterCoeur, _iconeIcoCoeur, _icoConvertirCoeur };
+return { _analyticsDonnees, _analyticsEcrireCoeur, _apparenceDonnees, _bdDonnees, _carriersDonnees, _carriersEcrireCoeur, _carriersReessayer, _carriersTester, _clesDonnees, _clesEcrireCoeur, _clesRetirer, _conformiteDonnees, _conformiteEcrireCoeur, _footerDonnees, _footerEcrire, _gabaritCopierCoeur, _gabaritEcrireCoeur, _gabaritSupprimerCoeur, _gabaritsAssignEcrireCoeur, _gabaritsDonnees, _hoursDonnees, _hoursEcrire, _iconeSupprimerCoeur, _iconesDonnees, _livraisonDonnees, _livraisonEcrireCoeur, _logothequeAjouterCoeur, _logothequeDonnees, _logothequeRenommerCoeur, _logothequeRetirerCoeur, _mannequinAjouterCoeur, _mannequinRetirerCoeur, _mannequinsDonnees, _marqueDonnees, _marqueEcrire, _marqueJeu, _marqueReinit, _modelesVueEcrireCoeur, _modelesVueRetirerCoeur, _modelesVuesDonnees, _navDonnees, _navEcrireCoeur, _navReinitCoeur, _paysDonnees, _paysExclureCoeur, _paysRelireCoeur, _retoursConfigDonnees, _retoursConfigEcrireCoeur, _taxesDonnees, _taxesEcrireCoeur, _taxesReferenceCoeur, _taxesReinitCoeur, _taxesRevisionCoeur, _vipDonnees, _vipEcrireCoeur, _vipEnvoyerCoeur, _apparenceEcrire, _applyThemes, _marqueFichier, _iconeAjouterCoeur, _iconeIcoCoeur, _icoConvertirCoeur, _bdTesterCoeur, _bdPousserCoeur, _bdRestaurerCoeur, _bdMigrerCoeur, _bdStockageCoeur };
 })();
 const Pont = (() => {
 const _session = env._session;
@@ -3179,6 +3749,11 @@ const configBdDonnees = () => {
     try { return Admin._bdDonnees(); }
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
+const configBdTester    = () => _cfgAppel(_cfgSysteme, '_bdTesterCoeur');
+const configBdPousser   = () => _cfgAppel(_cfgSysteme, '_bdPousserCoeur');
+const configBdRestaurer = () => _cfgAppel(_cfgSysteme, '_bdRestaurerCoeur');
+const configBdMigrer    = () => _cfgAppel(_cfgSysteme, '_bdMigrerCoeur');
+const configBdStockage  = () => _cfgAppel(_cfgSysteme, '_bdStockageCoeur');
 const configVipDonnees = () => _cfgAppel(_cfgSysteme, '_vipDonnees');
 const configVipEcrire  = (saisie) => _cfgAppel(_cfgSysteme, '_vipEcrireCoeur', saisie || {});
 const configVipEnvoyer = () => _cfgAppel(_cfgSysteme, '_vipEnvoyerCoeur');
@@ -3249,7 +3824,7 @@ const configSaisonsDeposer = async (dataUrl) => {
       return { ok: true, url: String(u) };
     } catch (e) { return { ok: false, motif: 'stockage', detail: String((e && e.message) || e) }; }
   };
-return { configIconeAjouter, configIconeIco, configIcoConvertir, configBtSync, configGabaritsGifApercu, configApparenceEcrire, configMarqueFichier, configAnalyticsDonnees, configAnalyticsEcrire, configApparenceDonnees, configBdDonnees, configBtAcces, configBtAccesEcrire, configBtCopie, configBtJournal, configBtVerrou, configClesDonnees, configClesEcrire, configClesRetirer, configConformiteDonnees, configConformiteEcrire, configFooterDonnees, configFooterEcrire, configGabaritCopier, configGabaritEcrire, configGabaritSupprimer, configGabaritsAttributions, configGabaritsDonnees, configHeuresDonnees, configHeuresEcrire, configIconeSupprimer, configIconesDonnees, configLivraisonDonnees, configLivraisonEcrire, configLogothequeAjouter, configLogothequeDonnees, configLogothequeRenommer, configLogothequeRetirer, configMannequinAjouter, configMannequinRetirer, configMannequinsDonnees, configMarqueDonnees, configMarqueEcrire, configMarqueJeu, configMarqueReinit, configModelesDonnees, configModelesEcrire, configModelesRetirer, configNavDonnees, configNavEcrire, configNavReinit, configPaiementsDonnees, configPaiementsEcrire, configPaiementsMode, configPaiementsOptions, configPaiementsTester, configPaysDonnees, configPaysExclure, configPaysRelire, configRetoursDonnees, configRetoursEcrire, configSaisonsDeposer, configTaxesDonnees, configTaxesEcrire, configTaxesReference, configTaxesReinit, configTaxesRevision, configTransporteursDonnees, configTransporteursEcrire, configTransporteursReessayer, configTransporteursTester, configVipDonnees, configVipEcrire, configVipEnvoyer };
+return { configBdTester, configBdPousser, configBdRestaurer, configBdMigrer, configBdStockage, configIconeAjouter, configIconeIco, configIcoConvertir, configBtSync, configGabaritsGifApercu, configApparenceEcrire, configMarqueFichier, configAnalyticsDonnees, configAnalyticsEcrire, configApparenceDonnees, configBdDonnees, configBtAcces, configBtAccesEcrire, configBtCopie, configBtJournal, configBtVerrou, configClesDonnees, configClesEcrire, configClesRetirer, configConformiteDonnees, configConformiteEcrire, configFooterDonnees, configFooterEcrire, configGabaritCopier, configGabaritEcrire, configGabaritSupprimer, configGabaritsAttributions, configGabaritsDonnees, configHeuresDonnees, configHeuresEcrire, configIconeSupprimer, configIconesDonnees, configLivraisonDonnees, configLivraisonEcrire, configLogothequeAjouter, configLogothequeDonnees, configLogothequeRenommer, configLogothequeRetirer, configMannequinAjouter, configMannequinRetirer, configMannequinsDonnees, configMarqueDonnees, configMarqueEcrire, configMarqueJeu, configMarqueReinit, configModelesDonnees, configModelesEcrire, configModelesRetirer, configNavDonnees, configNavEcrire, configNavReinit, configPaiementsDonnees, configPaiementsEcrire, configPaiementsMode, configPaiementsOptions, configPaiementsTester, configPaysDonnees, configPaysExclure, configPaysRelire, configRetoursDonnees, configRetoursEcrire, configSaisonsDeposer, configTaxesDonnees, configTaxesEcrire, configTaxesReference, configTaxesReinit, configTaxesRevision, configTransporteursDonnees, configTransporteursEcrire, configTransporteursReessayer, configTransporteursTester, configVipDonnees, configVipEcrire, configVipEnvoyer };
 })();
-return { Tax, Conformite, Payments, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["config-appearance","config-appearance:edit","config-comms","config-comms:edit","config-payments","config-payments:edit","config-shipping","config-shipping:edit","config-system","config-system:edit","newsletter","payments","payments:edit","shipping"] };
+return { Tax, Conformite, Payments, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["blacklist","config-appearance","config-appearance:edit","config-comms","config-comms:edit","config-payments","config-payments:edit","config-shipping","config-shipping:edit","config-system","config-system:edit","expenses","giftcards","newsletter","orders","payments","payments:edit","products","shipping","staff"] };
 };
