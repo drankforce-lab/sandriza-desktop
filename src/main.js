@@ -27,6 +27,11 @@
  */
 
 const { app, BrowserWindow, BaseWindow, WebContentsView, ipcMain, shell, Menu, Notification, nativeImage, nativeTheme, powerSaveBlocker, session, dialog } = require('electron');
+/* LES GESTIONNAIRES DE LA COQUILLE, RETENUS (étape 8.3) : en mode natif, ce que la page demandait par
+   `window.sandrizaDesktop.x()` (un ipcRenderer.invoke) est demandé par le moteur DIRECTEMENT au même gestionnaire,
+   au nom de la fenêtre principale — un seul chemin, pas une seconde copie de chaque geste (appelCoquille, plus bas). */
+const _gestionnairesIpc = new Map();
+{ const _poser = ipcMain.handle.bind(ipcMain); ipcMain.handle = (canal, f) => { _gestionnairesIpc.set(canal, f); return _poser(canal, f); }; }
 /* ⚠ PAS DE DÉCOUVERTE SUR LE RÉSEAU LOCAL (2026-10-17, son signalement : au premier lancement sur un poste neuf,
    Windows demandait l accès au réseau et son message bloquait la vérification de mise à jour). Ce n est pas
    l application qui écoute — elle n ouvre aucun port — mais Chromium : la découverte d écrans Cast (Media Router)
@@ -5345,8 +5350,35 @@ const webauthnNatif = async (genre, o) => {
   try { return await wc.executeJavaScript(_JS_WEBAUTHN + '(' + JSON.stringify(String(genre)) + ',' + JSON.stringify(o) + ')', true); }
   catch (e) { return { erreur: { name: 'NotAllowedError', message: String((e && e.message) || e) } }; }
 };
+const appelCoquille = async (canal, ...args) => {
+  const f = _gestionnairesIpc.get(canal);
+  if (!f) return undefined;
+  const wc = (mainWindow && !mainWindow.isDestroyed()) ? mainWindow.webContents : null;
+  return f({ sender: wc, senderFrame: wc ? wc.mainFrame : null }, ...args);
+};
+const _FENETRES_NATIVES = { commande: 'fenetre:commande', expedition: 'fenetre:expedition', produit: 'fenetre:produit', 'produit-import': 'fenetre:produitImport',
+  remboursement: 'fenetre:remboursement', 'commande-detail': 'fenetre:commandeDetail', facture: 'fenetre:facture', factures: 'fenetre:factures',
+  client: 'fenetre:client', retour: 'fenetre:retour', collection: 'fenetre:collection', fournisseur: 'fenetre:fournisseur', etatcompte: 'fenetre:etatcompte' };
+const _rien = () => {};
 // Ce que la page donnait au moteur, fourni par la coquille.
 const effetsNatifs = () => ({
+  // ── ce que la page demandait à la coquille (window.sandrizaDesktop) : le même gestionnaire, appelé directement ──
+  enregistrerExport: async (nom, donnee) => (await appelCoquille('export:save', nom, donnee)) || { ok: false, error: 'echec' },
+  usbLecteurs: () => appelCoquille('usb:scan'),
+  usbVignette: (chemin, cote) => appelCoquille('usb:vignette', String(chemin || ''), cote || 220),
+  usbLire: async (chemin) => (await appelCoquille('usb:read', String(chemin || ''))) || '',
+  ouvrirFenetre: async (quoi, id) => {
+    const c = _FENETRES_NATIVES[quoi]; if (!c) return { ok: false, motif: 'operation_inconnue' };
+    try { appelCoquille(c, String(id || '')); return { ok: true }; } catch (e) { return { ok: false, motif: 'echec' }; }
+  },
+  posOuvrir: async () => { try { await appelCoquille('menu:action', 'affichage-client'); return 'ok'; } catch (e) { return 'echec'; } },
+  ouvrirExplorateur: async () => { try { const r = await appelCoquille('fenetre:explorateur'); return r === false ? 'echec' : 'ok'; } catch (e) { return 'echec'; } },
+  dockOuvrir: async (vue, mode) => { try { const r = await appelCoquille('dock:ouvrir', String(vue || ''), mode ? String(mode) : undefined); return r === false ? 'echec' : 'ok'; } catch (e) { return 'echec'; } },
+  modele3dPresent: async () => _gestionnairesIpc.has('modele3d:tnb'),
+  modele3d: (etape, jeton, a, b) => appelCoquille('modele3d:tnb', String(etape || ''), String(jeton || ''), a, b),
+  // ── redessiner la PAGE après un geste : sans page, rien à redessiner (les fenêtres natives relisent elles-mêmes) ──
+  rafraichirSections: _rien, offreRafraichir: _rien, bandeauRafraichir: _rien,
+  voeuFal: async () => '', voeuInventaire: async () => '',
   webauthn: webauthnNatif,
   pageLieu: async () => {
     let u = null; try { u = new URL(appUrl()); } catch (e) {}
