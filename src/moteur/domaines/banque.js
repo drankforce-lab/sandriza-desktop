@@ -48,8 +48,21 @@ function instance(ctx) {
     if (!c.effets || !c.effets.banqueDocument) return;
     try { Promise.resolve(c.effets.banqueDocument(quoi, annee, id || null, c.magasin.get('elg_bankrec_' + annee))).catch(() => {}); } catch (e) {}
   };
+  /* LE MODE NATIF (ctx.natif, étape 8.3) : pas de page pour télécharger. Le CSV est le MÊME texte que la fenêtre native
+     obtient déjà (_banqueCSVTexte), écrit dans le dossier des exports ; le rapport PDF et l'archive de l'année ne sont pas
+     encore natifs — un avis le dit (jamais un clic sans effet). */
+  const natifCsv = (y, recId) => {
+    const c = C();
+    try {
+      const d = st.api._banqueCSVTexte(y, recId);
+      if (d && c.effets && c.effets.enregistrerExport) Promise.resolve(c.effets.enregistrerExport(d.nom, d.csv)).catch(() => {});
+    } catch (e) {}
+  };
+  const pasEncore = (quoi) => { const c = C(); try { if (c.avis) c.avis(quoi + ' : pas encore disponible dans l’application autonome.', 'warning', 8000); } catch (e) {} };
   st.api = creerCoeur({ localStorage, TursoDB, Toast, Staff, Date: DateMoteur, Math: MathMoteur,
-    _exportZipYear: (y) => page('annee', y), _exportCSV: (y, recId) => page('csv', y, recId), _openPdfWin: (rec) => page('pdf', rec.year, rec.id) });
+    _exportZipYear: (y) => (C().natif ? pasEncore('L’archive de l’année') : page('annee', y)),
+    _exportCSV: (y, recId) => (C().natif ? natifCsv(y, recId) : page('csv', y, recId)),
+    _openPdfWin: (rec) => (C().natif ? pasEncore('Le rapport PDF') : page('pdf', rec.year, rec.id)) });
   return st.api;
 }
 

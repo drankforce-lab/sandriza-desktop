@@ -311,6 +311,8 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     }
     const nomActeur = lu.staff ? ((((lu.staff.firstName || '') + ' ' + (lu.staff.lastName || '')).trim()) || lu.staff.email || '') : '';
     const ctx = {
+      // vrai en MODE NATIF (aucune page) : un domaine qui confiait un geste à la page choisit alors son chemin natif
+      natif: !!natif,
       session, droit, jeton, magasin, etat, verrous, images,
       // L'heure et le hasard passent TOUJOURS par ici (le banc de parité les fige des deux côtés).
       maintenant: () => Date.now(), aleatoire: Math.random, aleaOctets: (t) => crypto.webcrypto.getRandomValues(t),   // comme crypto.getRandomValues du site : REMPLIT le tableau reçu
@@ -347,7 +349,10 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     let effetsCoeurs = {};
     if (natif) {
       const E = require('./site-env');
-      const inst = () => E.instance(ctx, 'effets', [], (env) => require('./effets-coeur')(env), { renderSection: () => {} });
+      /* ce que ces fonctions demandaient à la PAGE : redessiner (sans objet), charger un module à la demande (tout est déjà là),
+         normaliser une image au canevas (la page d'images locale du moteur — images-page.js NORMALISER, même routine) */
+      const inst = () => E.instance(ctx, 'effets', [], (env) => require('./effets-coeur')(env), {
+        renderSection: () => {}, _modRecuperer: async () => true, normalizeImage: (b64) => ctx.images.normaliser(b64) });
       const A = async () => E.preparer(ctx, inst());
       const tenter = async (f, defaut) => { try { return await f(await A()); } catch (e) { return defaut; } };
       const tache = (f) => { tenter(f, null); };   // les « lancer et oublier » de la page
@@ -477,6 +482,10 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
           const f = natif.effets && natif.effets.appelCoquille; if (!f) return { ok: false, motif: 'indisponible' };
           try { f(canal, String(idF || '')); return { ok: true }; } catch (e) { return { ok: false, motif: 'echec' }; }
         },
+        // LA FIN D'UN IMPORT (pont.js _importFinaliser, copié) : photos rattachées, fiche du fournisseur mise à jour
+        importFinaliser: async (importId, prodId, avant) => (await tenter((a) => a.PontInterne._importFinaliser(importId, prodId, avant), null)) || { ok: false, motif: 'echec' },
+        // le document bancaire : en mode natif, le domaine banque prend son chemin natif (CSV) — cet effet de page n'est plus appelé
+        banqueDocument: () => false,
         bcVoeu: (v) => tenter(() => routine('BC_VOEU', [v === undefined ? null : v]), null),
         ipPoste: async () => { if (etat.__ipPoste) return etat.__ipPoste; const r = await tenter(() => routine('IP_POSTE', []), null); if (r && r.ip && r.ip !== '—') etat.__ipPoste = r; return r; },
         courrielBillet: async (tk) => !!(await tenter(() => routine('COURRIEL_BILLET', [tk === undefined ? null : tk]), false)),

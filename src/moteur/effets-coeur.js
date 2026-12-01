@@ -1,5 +1,5 @@
 'use strict';
-/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/effets.js) depuis newsletter.js, vehicules.js, tax.js, promo.js, payments.js, grandlivre.js, expenses.js, compta.js, cart.js, photos.js, billing.js, currency.js, loyalty.js, social.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
+/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/effets.js) depuis imagetools.js, newsletter.js, vehicules.js, tax.js, promo.js, payments.js, grandlivre.js, expenses.js, compta.js, cart.js, photos.js, billing.js, currency.js, loyalty.js, social.js, importfournisseur.js, pont.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, sessionStorage, Staff, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
@@ -1185,6 +1185,11 @@ return Object.assign({}, env.db, { resetHotCache, getUserById, getOrderById, get
 const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
 };
+const ImageTools = (() => {
+const normalizeImage = env.normalizeImage;
+
+return { normalizeImage };
+})();
 const Newsletter = (() => {
 const KEYS = { cfg:'elg_nl_cfg', subs:'elg_nl_subs', camps:'elg_nl_camps', chains:'elg_nl_chains', logs:'elg_nl_logs', enroll:'elg_nl_enroll', segments:'elg_nl_segments' };
 const RESEND = '/resend-proxy.php?path=';
@@ -2714,12 +2719,31 @@ const _persister = async (it) => {
     return ok;
   };
 const _CHECKER = 'background:conic-gradient(#e2e2e2 25%,#fff 0 50%,#e2e2e2 0 75%,#fff 0) 0 0/14px 14px';
+const _can  = (p) => (typeof Staff === 'undefined' || !Staff.can) ? true : Staff.can(p);
 const _find = (id) => _items.find((it) => it.id === id);
 const _onPhotos = () => !!document.getElementById('ph-root');
 const _esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const _pad = (n) => ('000000' + n).slice(-6);
 const _bytes = (dataUrl) => { const m = /;base64,(.*)$/.exec(dataUrl || ''); if (!m) return 0; const b = m[1]; return Math.floor(b.length * 3 / 4) - (b.slice(-2) === '==' ? 2 : b.slice(-1) === '=' ? 1 : 0); };
 const _fmtSize = (n) => !n ? '—' : (n < 1024 ? n + ' o' : n < 1048576 ? (n / 1024).toFixed(1) + ' Ko' : (n / 1048576).toFixed(2) + ' Mo');
+const _empreinte = async (donnee) => {
+    try {
+      if (!donnee) return '';
+      let octets;
+      if (typeof donnee === 'string') {
+        const i = donnee.indexOf(',');
+        const b64 = (i >= 0) ? donnee.slice(i + 1) : donnee;
+        const bin = atob(b64);
+        octets = new Uint8Array(bin.length);
+        for (let k = 0; k < bin.length; k++) octets[k] = bin.charCodeAt(k);
+      } else {
+        octets = new Uint8Array(donnee);
+      }
+      const h = await crypto.subtle.digest('SHA-256', octets);
+      return Array.from(new Uint8Array(h)).map((x) => x.toString(16).padStart(2, '0')).join('');
+    } catch (e) { return ''; }
+  };
+const _dejaLa = (emp) => (emp ? (_items.find((x) => x.empreinte === emp) || null) : null);
 let _LOT_COURANT = null;
 const _addImage = async (name, dataUrl, octetsOrigine, empreinte) => {
     _seq++;
@@ -2864,6 +2888,15 @@ const retirer = async (id, confirmeAttachee, extra) => {
     _renderTable();
     return true;
   };
+const liste = () => _items.map((x) => ({
+    id: x.id,
+    code: x.code,
+    nom: x.name || x.code,
+    src: x.transparent || x.result || x.src,
+    rattacheA: x.linkedName || '',
+    codeProduit: x.linkedSku || '',
+    poids: x.sizeBytes || 0,
+  }));
 let _idxFiches = null;
 const _indexFiches = () => {
     if (_idxFiches && Date.now() - _idxFiches.t < 1500) return _idxFiches;
@@ -2914,6 +2947,121 @@ const _attacherOriginesCoeur = async (produitId, origines) => {
     if (n) _renderTable();
     return { ok: true, attachees: n };
   };
+const _photoLigne = (x) => {
+    /* ⚠⚠ LE PLUS RÉCENT D'ABORD. `result || transparent || src` affichait la
+       détourée sur une photo dont on venait de retirer le mannequin : le
+       traitement annonçait « réussi », l'image ne bougeait pas, et le mannequin
+       restait à l'écran. Les deux derniers champs ne sont plus alimentés, mais
+       les photos traitées avant ce jour les portent encore. */
+    const img = x.humain || x.fantome || x.result || x.transparent || x.src || '';
+    const adresse = /^https?:\/\//i.test(String(img));
+    const _fiches = _fichesDe(x), _f0 = _fiches[0] || null;
+    return {
+      id: x.id, code: x.code, nom: x.name || x.code,
+      apercu: adresse ? img : '',
+      enAttente: !adresse,
+      isole: !!x.transparent,
+      fond: x.bgKey || '',
+      // ⚠ « attachée » = une fiche l'UTILISE (lien posé ou adresse citée) — voir _fichesDe.
+      lieId: (_f0 && _f0.id) || null,
+      lieNom: (_f0 && _f0.nom) || '',
+      lieSku: (_f0 && _f0.sku) || '',
+      fiches: _fiches.map((f) => f.nom),
+      genre: x.genre || '',
+      // l'ÉTIQUETTE du Studio (2026-10-19) : la fiche à laquelle la photo est destinée, et son rôle (devant, dos, autre)
+      prevuPour: x.produitPrevuNom || '', prevuId: x.produitPrevu || '', role: x.role || '',
+      poids: x.sizeBytes || 0,
+      poidsSrc: x.sizeSrc || 0,
+      statut: x.status || '',
+      lotId: x.lotId || '',
+      lotNom: x.lotNom || '',
+      faits: (x.faits || []).slice(),
+      /* Le retour en arrière (lot 3e). ⚠ On rend le NOM du traitement qu'on
+         défera, pas un simple booléen : « ↩ Annuler » tout seul ne dit pas ce
+         qu'on s'apprête à défaire, et sur une photo passée par trois gestes
+         c'est précisément la question qu'on se pose avant de cliquer. */
+      annulable: !!(x.precedent && x.precedent.etat),
+      annulableQuoi: (x.precedent && x.precedent.quoi) || '',
+      annulableLe: (x.precedent && x.precedent.ts) || 0,
+      // Vrai quand le précédent vient d'un retour : le bouton dit « Rétablir ».
+      annulableRetabli: !!(x.precedent && x.precedent.retabli),
+      /* Le lien vers la fiche produit (lot 3f). `produitEnRetard` est vrai quand
+         la photo a été retraitée APRÈS avoir été poussée : c'est exactement le
+         cas où la boutique montre encore l'image d'avant. */
+      produitPoussee: !!x.produitUrl,
+      produitLe: x.produitLe || 0,
+      /* ⚠ ON COMPARE DES RÉVISIONS, PAS DES HEURES : deux `Date.now()` pris dans
+         la même milliseconde sont égaux, et la fiche paraîtrait à jour alors
+         qu'elle est périmée (pris en défaut par le banc). */
+      produitEnRetard: !!(x.linkedId && (x.rev || 0) !== (x.produitRev || 0)),
+    };
+  };
+const _photoImporterCoeur = async (nom, image, octetsOrigine) => {
+    if (!_can('photos:edit')) return { ok: false, motif: 'droit' };
+    const brut = String(image || '');
+    if (brut.indexOf('data:image/') !== 0) return { ok: false, motif: 'image_absente' };
+
+    /* ⚠⚠ LES ÉTAPES SONT RENDUES, AVEC LEURS CHIFFRES (demande du 2026-08-09 :
+       « je veux voir chacune des étapes »). Un import qui répond seulement
+       « importée » demande de croire sur parole qu'il a compressé et déposé.
+       On dit donc ce qui a été fait, combien de temps, et surtout COMBIEN :
+       « 6,2 Mo → 88 Ko » se vérifie ; « compression réussie » ne se vérifie pas.
+       ⚠ Une compression qui échoue n'est pas une erreur — on garde l'original et
+       on l'ÉCRIT, plutôt que de laisser croire à un gain qui n'a pas eu lieu. */
+    const etapes = [];
+    const t0 = Date.now();
+
+    let img = brut;
+    const avant = _bytes(brut);
+    if (typeof ImageTools !== 'undefined' && ImageTools.normalizeImage) {
+      try {
+        img = await ImageTools.normalizeImage(brut);
+        etapes.push({ nom: 'compression', ok: true, avant, apres: _bytes(img),
+                      ms: Date.now() - t0 });
+      } catch (e) {
+        img = brut;
+        etapes.push({ nom: 'compression', ok: false, avant, apres: avant,
+                      ms: Date.now() - t0, detail: 'image gardée telle quelle' });
+      }
+    } else {
+      etapes.push({ nom: 'compression', ok: false, avant, apres: avant, ms: 0,
+                    detail: 'outil de compression absent' });
+    }
+    /* ⚠ LE DOUBLON SE RECONNAIT AU CONTENU, ET IL SE VOIT AVANT LE TRAVAIL :
+       compresser puis televerser une photo qu'on va jeter coute le temps et la
+       bande passante de tout le monde. On rend le CODE de celle qui existe
+       deja — sans lui, << deja presente >> n'aide personne a la retrouver. */
+    const emp = await _empreinte(brut);
+    const vieille = _dejaLa(emp);
+    if (vieille) {
+      return { ok: true, doublon: true, code: vieille.code, nom: vieille.name,
+               photo: _photoLigne(vieille) };
+    }
+    let it = null;
+    try { it = await _addImage(nom || 'photo', img, octetsOrigine > 0 ? octetsOrigine : _bytes(brut), emp); }
+    catch (e) { return { ok: false, motif: 'import', detail: String((e && e.message) || e) }; }
+    if (!it) return { ok: false, motif: 'echec' };
+    // « rangée » = l'image a bien atteint le stockage. Le dire permet à la
+    // fenêtre de nuancer : importée n'est pas déposée.
+    const rangee = String(it.src || '').indexOf('data:') !== 0;
+    etapes.push({ nom: 'dépôt', ok: rangee, ms: Date.now() - t0,
+                  detail: rangee ? '' : 'gardée en mémoire, le nuage n’a pas répondu' });
+    return { ok: true, photo: _photoLigne(it), rangee, code: it.code, etapes };
+  };
+const _photoLierCoeur = async (id, produitId, produitUrl) => {
+    if (!_can('photos:edit')) return { ok: false, motif: 'droit' };
+    const it = _find(String(id || ''));
+    if (!it) return { ok: false, motif: 'introuvable' };
+    const p = (typeof DB !== 'undefined' && DB.getProductById) ? DB.getProductById(String(produitId || '')) : null;
+    if (!p) return { ok: false, motif: 'produit_introuvable' };
+    const u = String(produitUrl || '');
+    if (!/^https?:\/\//.test(u)) return { ok: false, motif: 'adresse' };
+    it.linkedId = p.id; it.linkedName = p.name || p.id; it.linkedSku = p.sku || ''; it.status = 'liée';
+    it.produitUrl = u; it.produitRev = it.rev || 0; it.produitLe = Date.now();
+    const ok = await _persister(it);
+    try { _renderTable(); } catch (e) {}
+    return ok ? { ok: true, code: it.code } : { ok: false, motif: 'nuage' };
+  };
 const _retirerApresProduitCoeur = async (id) => {
     const it = _find(id);
     if (!it || _fichesDe(it).length) return false;
@@ -2929,7 +3077,7 @@ const _photoGrosPlanRangerCoeur = async (d) => {
       return { ok: true, id: it.id, code: it.code, url: /^https?:/.test(String(it.src)) ? it.src : '' };
     } catch (e) { return { ok: false, motif: 'depot', detail: String((e && e.message) || e) }; }
   };
-return { _attacherOriginesCoeur, lieesAuProduit, _retirerApresProduitCoeur, _photoGrosPlanRangerCoeur };
+return { _attacherOriginesCoeur, _photoGrosPlanRangerCoeur, _photoImporterCoeur, _photoLierCoeur, _retirerApresProduitCoeur, lieesAuProduit, liste };
 })();
 const Billing = (() => {
 const _loc = lang => (lang ? (lang === 'en' ? 'en-CA' : 'fr-CA')
@@ -3407,7 +3555,135 @@ const triggerPattern = (triggerType, ctx) => {
   };
 return { triggerPattern };
 })();
+const ImportFournisseur = (() => {
+const LS = 'elg_import_fiches';
+const CFG_CLE = 'import_fiches';
+const MAX_FICHES = 500;
+const _txt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n);
+const _url = (v) => { const s = String(v || '').trim(); return /^https?:\/\/[^\s"'<>]+$/i.test(s) && s.length <= 1000 ? s : ''; };
+const _lire = () => {
+    try { const v = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  };
+const _ecrireLocal = (arr) => { try { localStorage.setItem(LS, JSON.stringify(arr)); } catch (e) {} };
+const _nuage = async (e) => {
+    if (typeof TursoDB === 'undefined' || !TursoDB.configListUpsert) return true;
+    try { return !!(await TursoDB.configListUpsert(CFG_CLE, e)); } catch (x) { return false; }
+  };
+const getFiche = (id) => _lire().find((x) => x && x.id === String(id || '')) || null;
+const STATUTS = ['a_verifier', 'plusieurs', 'introuvable', 'erreur', 'creee'];
+const _nouvelId = () => 'imp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const borner = (e) => {
+    const x = (e && typeof e === 'object') ? e : {};
+    const f = (x.fiche && typeof x.fiche === 'object') ? x.fiche : null;
+    const images = f ? (Array.isArray(f.images) ? f.images : []).map(_url).filter(Boolean).slice(0, 12) : [];
+    const photos = f ? (Array.isArray(f.photos) ? f.photos : []).map(_url).filter((u) => u && images.indexOf(u) >= 0).slice(0, 5) : [];
+    const nb = (v, max) => (Number(v) > 0 && Number(v) <= max) ? Math.round(Number(v) * 100) / 100 : null;
+    return {
+      id: /^imp_[a-z0-9]{4,24}$/.test(String(x.id || '')) ? String(x.id) : _nouvelId(),
+      fournisseurId: _txt(x.fournisseurId, 60),
+      fournisseurNom: _txt(x.fournisseurNom, 80),
+      recherche: _txt(x.recherche, 120),
+      categorie: _txt(x.categorie, 40),
+      enLigne: !!x.enLigne,
+      statut: STATUTS.indexOf(x.statut) >= 0 ? x.statut : 'a_verifier',
+      motif: _txt(x.motif, 120),
+      candidats: (Array.isArray(x.candidats) ? x.candidats : []).slice(0, 6).map((c) => ({
+        url: _url(c && c.url), titre: _txt(c && c.titre, 160), image: _url(c && c.image),
+        prix: nb(c && c.prix, 100000), score: Math.max(0, Math.min(1, Number(c && c.score) || 0)),
+      })).filter((c) => c.url),
+      choisi: _url(x.choisi),
+      fiche: f ? {
+        url: _url(f.url), plateforme: _txt(f.plateforme, 20), nom: _txt(f.nom, 160), description: _txt(f.description, 4000),
+        marque: _txt(f.marque, 60), ref: _txt(f.ref, 60), prixFournisseur: nb(f.prixFournisseur, 100000), devise: _txt(f.devise, 3),
+        cout: nb(f.cout, 100000), prix: nb(f.prix, 100000),
+        tailles: (Array.isArray(f.tailles) ? f.tailles : []).map((s) => _txt(s, 40)).filter(Boolean).slice(0, 40),
+        taillesInconnues: (Array.isArray(f.taillesInconnues) ? f.taillesInconnues : []).map((s) => _txt(s, 40)).filter(Boolean).slice(0, 20),
+        couleurs: (Array.isArray(f.couleurs) ? f.couleurs : []).map((s) => _txt(s, 40)).filter(Boolean).slice(0, 40),
+        couleursInconnues: (Array.isArray(f.couleursInconnues) ? f.couleursInconnues : []).map((s) => _txt(s, 40)).filter(Boolean).slice(0, 20),
+        composition: _txt(f.composition, 200), compositionSure: !!f.compositionSure, anglais: !!f.anglais,
+        taux: (Number(f.taux) > 0 && Number(f.taux) < 1000) ? Number(f.taux) : null, tauxDate: _txt(f.tauxDate, 10),
+        paliers: (Array.isArray(f.paliers) ? f.paliers : []).slice(0, 8).map((p) => ({
+          min: Math.max(1, Math.min(100000, parseInt(p && p.min, 10) || 1)), max: (parseInt(p && p.max, 10) > 0) ? Math.min(100000, parseInt(p.max, 10)) : null,
+          prix: nb(p && p.prix, 100000), cout: nb(p && p.cout, 100000), economie: Math.max(0, Math.min(100, Number(p && p.economie) || 0)),
+        })).filter((p) => p.prix),
+        qteMin: Math.max(1, Math.min(100000, parseInt(f.qteMin, 10) || 1)),
+        alerte: (f.alerte && nb(f.alerte.prix, 100000)) ? { min: Math.max(1, parseInt(f.alerte.min, 10) || 1), prix: nb(f.alerte.prix, 100000),
+          cout: nb(f.alerte.cout, 100000), economie: Math.max(0, Math.min(100, Number(f.alerte.economie) || 0)) } : null,
+        langue: ['zh', 'ja', 'ko', 'en', 'fr', ''].indexOf(f.langue) >= 0 ? f.langue : '',
+        traduit: _txt(f.traduit, 2),
+        nomOriginal: _txt(f.nomOriginal, 300), descriptionOriginal: _txt(f.descriptionOriginal, 4000),
+        images, photos,
+      } : null,
+      produitId: _txt(x.produitId, 60),
+      produitNom: _txt(x.produitNom, 160),
+      photosCopiees: Math.max(0, Math.min(12, parseInt(x.photosCopiees, 10) || 0)),
+      cree: _txt(x.cree, 30) || new Date().toISOString(),
+      creeLe: _txt(x.creeLe, 30),
+      par: _txt(x.par, 80),
+      maj: new Date().toISOString(),
+    };
+  };
+const ecrireCoeur = async (entree) => {
+    const e = borner(entree);
+    const arr = _lire();
+    const i = arr.findIndex((x) => x && x.id === e.id);
+    if (i < 0 && arr.length >= MAX_FICHES) return { ok: false, motif: 'liste_pleine' };
+    const avant = i >= 0 ? arr[i] : null;
+    if (avant) { e.cree = avant.cree || e.cree; if (!e.par) e.par = avant.par || ''; }
+    if (i >= 0) arr[i] = e; else arr.unshift(e);
+    _ecrireLocal(arr);
+    const ok = await _nuage(e);
+    if (!ok) {
+      // ⚠ UN ÉCHEC D'ÉCRITURE SE DIT, et la copie locale revient à ce que le nuage tient.
+      const a2 = _lire(); const j = a2.findIndex((x) => x && x.id === e.id);
+      if (j >= 0) { if (avant) a2[j] = avant; else a2.splice(j, 1); _ecrireLocal(a2); }
+      return { ok: false, motif: 'nuage' };
+    }
+    return { ok: true, fiche: e };
+  };
+return { getFiche, ecrireCoeur };
+})();
+const PontInterne = (() => {
+const _session = env._session;
+const _droit = env._droit;
+const _non = env._non;
+const _ouvrirFenetre = env._ouvrirFenetre;
+const _importFinaliser = async (importId, pid, avant) => {
+    const e = ImportFournisseur.getFiche(importId);
+    if (!e) return { ok: false, motif: 'introuvable' };
+    let p = null; try { p = DB.getProductById(String(pid)); } catch (x) { p = null; }
+    if (!p) return { ok: false, motif: 'produit_introuvable' };
+    const ai = p.additionalImages;
+    const apres = [p.image].concat(Array.isArray(ai) ? ai : (ai && typeof ai === 'object') ? Object.values(ai) : []);
+    let copiees = 0, voulues = 0;
+    const peut = _droit('photos') && (await _photosPret()) && !!Photos._photoImporterCoeur && !!Photos._photoLierCoeur;
+    for (let i = 0; i < avant.length; i++) {
+      const src = String(avant[i] || ''), dst = String(apres[i] || '');
+      if (src.indexOf('data:image/') !== 0 || !/^https?:\/\//.test(dst)) continue;
+      voulues++;
+      if (!peut) continue;
+      try {
+        const nom = (p.name || 'produit') + (i ? ' — ' + (i + 1) : '');
+        const r = await Photos._photoImporterCoeur(nom, src, 0);
+        const ph = r && r.ok && r.photo;
+        if (ph && ph.id) { const l = await Photos._photoLierCoeur(ph.id, p.id, dst); if (l && l.ok) copiees++; }
+      } catch (x) {}
+    }
+    const n = Object.assign({}, e, { statut: 'creee', produitId: String(p.id), produitNom: String(p.name || ''), photosCopiees: copiees, creeLe: new Date().toISOString() });
+    await ImportFournisseur.ecrireCoeur(n);
+    return { ok: true, photosCopiees: copiees, photosVoulues: voulues, sansDroitPhotos: !peut };
+  };
+const _photosPret = async () => {
+    if (typeof Photos !== 'undefined' && Photos.liste) return true;
+    if (typeof Admin !== 'undefined' && Admin._modRecuperer) {
+      try { await Admin._modRecuperer('photos.js'); } catch (e) {}
+    }
+    return (typeof Photos !== 'undefined' && !!Photos.liste);
+  };
+return { _importFinaliser };
+})();
 const Admin = (() => {
+const _modRecuperer = env._modRecuperer;
 const renderSection = env.renderSection;
 const fmt = n => `${parseFloat(n||0).toFixed(2)} $`;
 const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
@@ -4662,7 +4938,7 @@ const _retourCourriel = async (id, statut, noteRefus, credit) => {
     try { return { envoye: await _sendReturnEmail(r, statut, { rejectionNote: noteRefus || '', credit: credit || null }) }; }
     catch (e) { return { envoye: false, erreur: (e && e.message) || 'erreur Resend' }; }
   };
-return { _livreDocumentCoeur, _posFileEnvoyer, _retourCourriel, _sendBackInStockEmails, _sendShippingEmail, renderSection };
+return { _livreDocumentCoeur, _modRecuperer, _posFileEnvoyer, _retourCourriel, _sendBackInStockEmails, _sendShippingEmail, renderSection };
 })();
 const Pont = (() => {
 const _session = env._session;
@@ -4672,5 +4948,5 @@ const _ouvrirFenetre = env._ouvrirFenetre;
 
 return {  };
 })();
-return { Newsletter, Vehicules, Tax, Promo, Payments, GrandLivre, Expenses, Compta, Cart, Photos, Billing, Currency, Loyalty, Social, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["billing","blacklist","expenses","giftcards","inventory","newsletter","orders","products","shipping","staff"] };
+return { ImageTools, Newsletter, Vehicules, Tax, Promo, Payments, GrandLivre, Expenses, Compta, Cart, Photos, Billing, Currency, Loyalty, Social, ImportFournisseur, PontInterne, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["billing","blacklist","expenses","giftcards","inventory","newsletter","orders","photos","photos:edit","products","shipping","staff"] };
 };

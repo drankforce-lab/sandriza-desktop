@@ -130,8 +130,11 @@ const transport = async (url, init) => {
   const avantL = journal.length;
   const liste = await cx2.effets.relireListe('giftcards');
   acte('relire une liste privée : demandée au serveur avec la session', journal.slice(avantL).some((j) => j.op && j.session === 'jeton-natif') && (liste === null || typeof liste === 'string'));
+  // la fin d'un import (pont.js _importFinaliser, copié) : un import inconnu répond, sans planter
+  const fi = await cx2.effets.importFinaliser('imp_inconnu', 'p1', null);
+  acte('la fin d’un import : le code du site répond sans page (import inconnu)', !!fi && typeof fi === 'object');
   // LE CLIQUET : les effets qui demandent ENCORE la page en mode natif — la liste exacte, ni plus ni moins
-  const RESTENT = ['banqueDocument', 'etiquetteMaison', 'importFinaliser', 'planificationWeb'];
+  const RESTENT = ['etiquetteMaison', 'planificationWeb'];
   // la coquille RÉELLE : les effets que main.js fournit (effetsNatifs), lus dans le fichier — le contexte en reçoit des doublures
   const mainSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'main.js'), 'utf8');
   const blocCoq = mainSrc.slice(mainSrc.indexOf('const effetsNatifs = () => ({'), mainSrc.indexOf('const ctxMoteur = () =>'));
