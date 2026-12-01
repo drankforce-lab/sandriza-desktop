@@ -56,9 +56,10 @@ module.exports = {
           + 'fenetre, donc aucun banc de page ne peut les atteindre.',
     },
     'src/main.js|new Notification': {
-      n: 3,
+      n: 4,
       banc: 'tools/banc-langue-processus-principal.js',
-      quoi: 'Les avis du processus principal (mise a jour prete, sauvegarde faite, bascule vers ou depuis le serveur de secours — textes du dictionnaire de la porte).',
+      quoi: 'Les avis du processus principal (mise a jour prete, sauvegarde faite, bascule vers ou depuis le serveur de secours — textes du dictionnaire de la porte). '
+          + '+ (2026-12-01, etape 8.3) l AVIS DU MODE NATIF (Toast.show du site sans page) : titre = la marque, corps = le texte du site, deja dans la langue de la session.',
     },
     'src/main.js|Menu.buildFromTemplate': {
       n: 1,

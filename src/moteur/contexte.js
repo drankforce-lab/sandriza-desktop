@@ -150,6 +150,23 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
 
   // Les effets d'autres domaines, confiés à la page (chacun rend ce que rendrait la fonction du site).
   const enPage = (corps) => lirePage('(async function(){try{' + corps + '}catch(e){return null}})()');
+  /* L'IMPRESSION sans page (natif.impression : src/moteur/impression-page.js) : le code de l'effet, inchangé, tourne dans
+     la page d'impression native ; ce qu'elle a mis en file (préférence, journal des impressions, avis) est appliqué ici. */
+  const enImp = async (corps) => {
+    if (!(natif && natif.impression)) return enPage(corps);
+    const moi = id().getCurrentStaff();
+    const profil = { prefs: (moi && moi.adminPrefs) || {}, staff: resumeStaff(moi) };
+    let res = null;
+    try { res = await natif.impression.executer(corps, profil); } catch (e) { return null; }
+    for (const f of (res && res.file) || []) {
+      try {
+        if (f[0] === 'pref') id().setPref(f[1], f[2]);
+        else if (f[0] === 'liste') srv().turso('config_list_upsert', { key: f[1], item: f[2], position: f[3] || 'append' }).catch(() => {});
+        else if (f[0] === 'avis' && natif.effets && natif.effets.avis) natif.effets.avis(f[1], f[2], f[3]);
+      } catch (e) {}
+    }
+    return res ? res.r : null;
+  };
   const effetsPage = {
     attacherOrigines: (id, liste) => enPage('if(typeof Photos!=="undefined"&&Photos._attacherOriginesCoeur)return await Photos._attacherOriginesCoeur(' + JSON.stringify(id) + ',' + JSON.stringify(liste) + ');return null'),
     // data.js productsEnsureFull : les champs privés des produits, UNE fois par vie de la page (elle s'en souvient).
@@ -176,7 +193,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     },
     retirerPhotoApresProduit: async (phId) => !!(await enPage('if(typeof Photos!=="undefined"&&Photos._retirerApresProduitCoeur)return await Photos._retirerApresProduitCoeur(' + JSON.stringify(phId) + ');return false')),
     // pont.js stockEtiquettes, la partie agent : prévol puis envoi, par l'agent d'impression de la page.
-    agentEtiquettes: (lignes) => enPage('var L=' + JSON.stringify(lignes) + ';' + 'if(typeof PrintAgent==="undefined")return {absent:true};var pf=null;try{pf=await PrintAgent.preflight("barcode")}catch(e){pf=null}if(!pf||!pf.ok)return {pf:pf};var av=[];try{var n=await PrintAgent.printLabels(L,{printer:pf.printer,avertir:function(a){av.push(a)}});return {pf:pf,n:n,avertissements:av}}catch(e){return {pf:pf,erreur:String((e&&e.message)||e)}}'),
+    agentEtiquettes: (lignes) => enImp('var L=' + JSON.stringify(lignes) + ';' + 'if(typeof PrintAgent==="undefined")return {absent:true};var pf=null;try{pf=await PrintAgent.preflight("barcode")}catch(e){pf=null}if(!pf||!pf.ok)return {pf:pf};var av=[];try{var n=await PrintAgent.printLabels(L,{printer:pf.printer,avertir:function(a){av.push(a)}});return {pf:pf,n:n,avertissements:av}}catch(e){return {pf:pf,erreur:String((e&&e.message)||e)}}'),
     // le vœu du tableau de bord pour le suivi des dépenses d'images (ouvrir sur un onglet), rendu une fois
     // posclient.js diffuser : l'afficheur client (la page le relaie à la fenêtre d'affichage et aux autres canaux)
     posDiffuser: (etat) => enPage('if(typeof PosClient!=="undefined"&&PosClient.diffuser)PosClient.diffuser(' + JSON.stringify(etat) + ');return true'),
@@ -195,7 +212,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     planificationWeb: () => { enPage('if(typeof Admin!=="undefined"&&Admin.schedulePickup)Admin.schedulePickup("");return true'); },
     // L'IMPRESSION D'EXPÉDITION, par la page (agent d'impression, gabarits) : printagent.js pdfEnImages / est4x6,
     // admin.js _openLabelPrint, printPackingSlip, printPickingSlip (avec _dernierEchecImpression), printLabel.
-    pdfEnImages: async (b64, ppp) => (await enPage('if(typeof PrintAgent==="undefined"||!PrintAgent.pdfEnImages)return {absent:true};var p=await PrintAgent.pdfEnImages(' + JSON.stringify(b64) + ',' + JSON.stringify(ppp) + ');return (p||[]).map(function(x){return {b64:x.b64,widthIn:x.widthIn,heightIn:x.heightIn,est4x6:PrintAgent.est4x6?!!PrintAgent.est4x6(x):true}})')),
+    pdfEnImages: async (b64, ppp) => (await enImp('if(typeof PrintAgent==="undefined"||!PrintAgent.pdfEnImages)return {absent:true};var p=await PrintAgent.pdfEnImages(' + JSON.stringify(b64) + ',' + JSON.stringify(ppp) + ');return (p||[]).map(function(x){return {b64:x.b64,widthIn:x.widthIn,heightIn:x.heightIn,est4x6:PrintAgent.est4x6?!!PrintAgent.est4x6(x):true}})')),
     imprimerEtiquette: async (id, b64) => (await enPage('if(typeof Admin==="undefined"||!Admin._openLabelPrint)return {ok:false,detail:"indisponible"};return await Admin._openLabelPrint(' + JSON.stringify(id) + ',' + JSON.stringify(b64 || null) + ')')),
     imprimerDoc: async (genre, id) => (await enPage('if(typeof Admin==="undefined")return {ok:false};var m=function(){try{return (Admin._dernierEchecImpression&&Admin._dernierEchecImpression())||""}catch(e){return ""}};var ok=' + (genre === 'prelevement'
       ? 'await Admin.printPickingSlip(' + JSON.stringify(id) + ',true,true)' : 'await Admin.printPackingSlip(' + JSON.stringify(id) + ')') + ';return ok===false?{ok:false,motif:m()}:{ok:true}')),
@@ -260,8 +277,8 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     voeuInventaire: async () => (await enPage('var v=String(window._invVoeu||"");window._invVoeu="";return v')) || '',
     prefEcrire: (key, val) => { enPage('if(typeof Staff!=="undefined"&&Staff.setPref)return Staff.setPref(' + JSON.stringify(key) + ',' + JSON.stringify(val === undefined ? null : val) + ');return false'); },
     journalPersonnel: (type, action, extra) => { enPage('if(typeof Staff!=="undefined"&&Staff.addLog)return Staff.addLog(' + [type, action, extra || {}].map((v) => JSON.stringify(v)).join(',') + ');return null'); },
-    agentPrevol: (k) => enPage('var K=' + JSON.stringify(k) + ';' + 'if(typeof PrintAgent==="undefined"||!PrintAgent.printLabels)return {absent:true};try{return await PrintAgent.preflight(K)}catch(e){return null}'),
-    agentImprimer: (L, o) => enPage('var L=' + JSON.stringify(L) + ';var O=' + JSON.stringify(o || {}) + ';' + 'if(typeof PrintAgent==="undefined")return {erreur:"agent absent"};var av=[];try{var n=await PrintAgent.printLabels(L,{printer:O.printer,avertir:function(a){av.push(a)}});return {n:n,avertissements:av}}catch(e){return {erreur:String((e&&e.message)||e)}}'),
+    agentPrevol: (k) => enImp('var K=' + JSON.stringify(k) + ';' + 'if(typeof PrintAgent==="undefined"||!PrintAgent.printLabels)return {absent:true};try{return await PrintAgent.preflight(K)}catch(e){return null}'),
+    agentImprimer: (L, o) => enImp('var L=' + JSON.stringify(L) + ';var O=' + JSON.stringify(o || {}) + ';' + 'if(typeof PrintAgent==="undefined")return {erreur:"agent absent"};var av=[];try{var n=await PrintAgent.printLabels(L,{printer:O.printer,avertir:function(a){av.push(a)}});return {n:n,avertissements:av}}catch(e){return {erreur:String((e&&e.message)||e)}}'),
     imprimer: async (html, o) => { const r = await enPage('if(typeof Admin!=="undefined"&&Admin._printOrderDoc){await Admin._printOrderDoc(' + JSON.stringify(html) + ',' + JSON.stringify(o || {}) + ');return true}return false'); if (r !== true) throw new Error('impression indisponible'); },
     courrielsRetourStock: (notifs, id) => enPage('if(typeof Admin!=="undefined"&&Admin._sendBackInStockEmails)return await Admin._sendBackInStockEmails(' + JSON.stringify(notifs) + ',' + JSON.stringify(id) + ',{stay:true});return {sent:0,failed:' + ((notifs && notifs.length) || 0) + '}'),
     // preload dockOuvrir : la coquille ancre (ou détache) une vue ; « absent » sans la coquille (version trop ancienne).
@@ -306,7 +323,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         const type = (r.headers && r.headers.get && r.headers.get('content-type')) || 'application/octet-stream';
         return 'data:' + type.split(';')[0].trim() + ';base64,' + Buffer.from(await r.arrayBuffer()).toString('base64');
       },
-      avis: (message, genre, duree) => { enPage('if(typeof Toast!=="undefined"&&Toast.show)Toast.show(' + [message, genre, duree].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ');return null'); },
+      avis: (message, genre, duree) => { if (natif) { if (natif.effets && natif.effets.avis) natif.effets.avis(message, genre, duree); return; } enPage('if(typeof Toast!=="undefined"&&Toast.show)Toast.show(' + [message, genre, duree].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ');return null'); },
       // La file des générations 3D vit encore dans la page (étape 3) : son stockage fait foi (_genSauver écrit à chaque changement).
       generations: async () => { try { return JSON.parse(magasin.get('sz_generations') || '[]'); } catch (e) { return []; } },
       // Une tâche de fond (la sonde des vidéos) reprend un contexte FRAIS à chaque ronde.

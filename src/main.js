@@ -5378,6 +5378,13 @@ const effetsNatifs = () => ({
   modele3d: (etape, jeton, a, b) => appelCoquille('modele3d:tnb', String(etape || ''), String(jeton || ''), a, b),
   // ── redessiner la PAGE après un geste : sans page, rien à redessiner (les fenêtres natives relisent elles-mêmes) ──
   rafraichirSections: _rien, offreRafraichir: _rien, bandeauRafraichir: _rien,
+  /* l'avis (Toast.show du site) : en attendant une bulle dans les fenêtres natives, une notification du système — un avis
+     perdu en silence serait pire (une impression échouée, une sauvegarde refusée). */
+  avis: (message, genre) => {
+    try { const t = String(message || '').trim(); if (!t) return;
+      // le titre est la MARQUE (rien à traduire) ; le corps est le texte du site, déjà dans la langue de la session
+      new Notification({ title: 'Sandriza', body: t.slice(0, 240), silent: genre !== 'error', urgency: genre === 'error' ? 'critical' : 'normal' }).show(); } catch (e) {}
+  },
   voeuFal: async () => '', voeuInventaire: async () => '',
   webauthn: webauthnNatif,
   pageLieu: async () => {
@@ -5396,7 +5403,11 @@ const effetsNatifs = () => ({
   fermerConnexion: () => { try { connexionRetirer(); } catch (e) {} },
 });
 const ctxMoteur = () => (_ctxMoteur || (_ctxMoteur = require('./moteur/contexte').creer({ siteWC: () => (natifAllume() ? null : siteWC()), appUrl, BrowserWindow,
-  natif: natifAllume() ? { memoire: memoireNative(), transport: (u, i) => session.defaultSession.fetch(u, i), effets: effetsNatifs() } : null })));
+  natif: natifAllume() ? { memoire: memoireNative(), transport: (u, i) => session.defaultSession.fetch(u, i), effets: effetsNatifs(), impression: impressionNative() } : null })));
+// la page d'impression native (src/moteur/impression-page.js) : créée au premier geste d'impression
+let _impressionNative = null;
+const impressionNative = () => (_impressionNative || (_impressionNative = require('./moteur/impression-page').creer({ BrowserWindow, session,
+  origine: () => { try { return new URL(appUrl()).origin; } catch (e) { return 'https://admtest.sandriza.com'; } }, preload: path.join(__dirname, 'preload.js') })));
 /* Les deux réglages du poste : « moteurRetour » (renvoyer des opérations à l'ancien moteur) et « moteurEssai » (en activer
    d'autres, sur la boutique de TEST seulement — jamais en production). Le mot « produit » vaut tout le domaine. */
 function moteurReglages() {
