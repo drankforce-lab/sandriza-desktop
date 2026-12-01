@@ -711,4 +711,20 @@ const PNG_ICO = `(base64Png, sizes) => new Promise((resolve) => {
   if (img.complete && img.naturalWidth > 0) build();
 })`;
 
-module.exports = { ICONE, PNG_ICO, PIVOTER, VIGNETTE, COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU, GP_RECADRER, GP_FINIR, TEINTER, NORMALISER };
+
+/* (2026-12-01) LES RÈGLES DE STYLE DU SITE, LUES PAR UN MOTEUR DE RENDU (pont.js produitApercu lit document.styleSheets) : les
+   feuilles du site, dans l'ordre de la page, posées dans des <style> le temps de les lire — chaque règle de premier niveau
+   { sel, txt } telle que le navigateur la sérialise (comme dans la page) — et l'accent calculé (--c-accent). Retirées ensuite. */
+const REGLES_CSS = `(feuilles) => new Promise((resolve) => {
+  const poses = [];
+  try {
+    const regles = [];
+    for (const t of (feuilles || [])) { const el = document.createElement('style'); el.textContent = String(t || ''); document.head.appendChild(el); poses.push(el); }
+    for (const el of poses) { const l = (el.sheet && el.sheet.cssRules) || []; for (const r of l) regles.push({ sel: r.selectorText || '', txt: r.cssText }); }
+    const accent = (getComputedStyle(document.documentElement).getPropertyValue('--c-accent') || '').trim();
+    resolve({ regles, accent });
+  } catch (e) { resolve({ err: String((e && e.message) || e) }); }
+  finally { poses.forEach((el) => { try { el.remove(); } catch (e) {} }); }
+})`;
+
+module.exports = { REGLES_CSS, ICONE, PNG_ICO, PIVOTER, VIGNETTE, COMPRESSER, VERS_JPEG, RETIRER_FOND, PART_TRANSPARENTE, POSER_FOND, ZONE_TISSU, GP_RECADRER, GP_FINIR, TEINTER, NORMALISER };

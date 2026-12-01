@@ -74,6 +74,7 @@ async function executer(nom, args, ctx) {
 enregistrer(require('./domaines/config'));
 enregistrer(require('./domaines/produit'));
 enregistrer(require('./domaines/produit-enregistrer'));
+enregistrer(require('./domaines/apercu'));   // (2026-12-01) l'aperçu d'une fiche produit (carte et page, styles du site)
 enregistrer(require('./domaines/produit-decrire'));
 enregistrer(require('./domaines/produit-photos'));
 enregistrer(require('./domaines/stock'));
