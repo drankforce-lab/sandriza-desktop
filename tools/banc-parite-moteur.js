@@ -75,6 +75,9 @@ const etatDuDomaine = (s) => { if (_etatDomaine.d !== s.domaine) _etatDomaine = 
 // ── le NOUVEAU moteur ──
 async function cotéNatif(s) {
   const journal = []; let pannes = 0; const effets = [];
+  // comme la page du banc entre deux scénarios (sessionStorage.removeItem('elg_staff_pending_token')) : la « session d'onglet »
+  // de la connexion native (domaines/connexion.js) perd son jeton en attente, et garde le reste.
+  { const o = etatDuDomaine(s).__connexionOnglet; if (o) o.delete('elg_staff_pending_token'); }
   const regles = JSON.parse(JSON.stringify(s.serveur || []));
   const transport = async (url, init) => {
     const ad = lireAdresse(url); let corps = {}; try { corps = JSON.parse(init.body || '{}'); } catch (e) { corps = { brut: String(init.body).length }; }

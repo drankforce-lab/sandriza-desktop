@@ -8,7 +8,8 @@
 const E = require('./site-env');
 const { non } = require('./outils');
 
-function domaine(cle, fabrique, ops, plus) {
+// options.sansSession (étape 8.2) : la CONNEXION — aucune session n'existe encore, la porte n'en exige pas (pont.js connexion*).
+function domaine(cle, fabrique, ops, plus, options) {
   const inst = (ctx) => E.instance(ctx, cle, [], fabrique, (env) => {
     const C = env.C;
     const lieu = () => C().etat.__lieuPage || {};
@@ -38,7 +39,7 @@ function domaine(cle, fabrique, ops, plus) {
     return Object.assign(base, typeof plus === 'function' ? plus(env) : (plus || {}));
   });
   const porte = (nom) => async (ctx, ...a) => {
-    if (!(await ctx.session())) return non('session');
+    if (!(options && options.sansSession) && !(await ctx.session())) return non('session');
     try { ctx.etat.__lieuPage = (ctx.effets && ctx.effets.pageLieu ? await ctx.effets.pageLieu() : null) || {}; } catch (e) { ctx.etat.__lieuPage = {}; }
     return (await E.preparer(ctx, inst(ctx))).Pont[nom](...a);
   };

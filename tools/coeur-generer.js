@@ -74,9 +74,12 @@ function generer(nom, site) {
   if (desc.staff) {
     // Des DONNÉES de staff.js (ex. ROLES : le libellé d'un rôle), copiées par fermeture et jointes au Staff de l'env
     // (qui garde les droits, la session et les préférences).
-    const st = fermeture(corpsModule(lire('staff.js'), 'const Staff = (() => {'), desc.staff, { fichier: 'staff.js' });
+    // desc.staffNatif : des fonctions de staff.js REMPLACÉES par le domaine (env.staffNatif) — ce qui tient à la PAGE
+    // (minuteries d'inactivité, modules d'administration) et que la coquille reprend autrement.
+    const natifs = desc.staffNatif || [];
+    const st = fermeture(corpsModule(lire('staff.js'), 'const Staff = (() => {'), desc.staff, { fichier: 'staff.js', exclure: natifs });
     n += st.noms.length;
-    src += 'const Staff = (() => {\n' + st.texte + '\nreturn Object.assign({}, env.Staff, { ' + desc.staff.join(', ') + ' });\n})();\n';
+    src += 'const Staff = (() => {\n' + (natifs.length ? 'const { ' + natifs.join(', ') + ' } = env.staffNatif;\n' : '') + st.texte + '\nreturn Object.assign({}, env.Staff, { ' + desc.staff.join(', ') + ' });\n})();\n';
   }
   if (desc.turso) {
     const t = fermeture(corpsModule(lire('data.js'), 'const TursoDB = (() => {'), desc.turso, { fichier: 'data.js',
