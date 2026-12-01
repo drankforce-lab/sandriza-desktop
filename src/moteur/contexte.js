@@ -436,6 +436,37 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
           return enImp(IP.corpsAvecStockage(IP.instantaneSansSecret(natif.memoire), 'return await (' + require('./admin-routines').RETOUR_PDF + ')('
             + [r, o, t, langue].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'));
         },
+        /* L'APPEL GÉNÉRIQUE d'un module de la page (appelPage) : sans page, ce qui a son équivalent natif y va ; le RESTE répond
+           explicitement « pas_encore_natif » — jamais un échec muet (liste : la mémoire du projet, étape 8.3). */
+        appelPage: async (objet, nom, args) => {
+          const a = Array.isArray(args) ? args : [];
+          if (objet === 'Admin' && nom === '_printOrderDoc') { await effetsCoeurs.imprimer(a[0], a[1]); return true; }
+          if (objet === 'Admin' && nom === '_lockRenewStop') { try { ctx.verrous.arreterRenouvellement && ctx.verrous.arreterRenouvellement(a[0], a[1]); } catch (e) {} return true; }
+          return { ok: false, motif: 'pas_encore_natif', detail: String(objet) + '.' + String(nom) };
+        },
+        /* RELIRE UNE LISTE PRIVÉE (data.js syncAndReconcileList, copié) : comme la page, une fois par écran — ici au plus une
+           fois par 30 s et par liste ; rend la copie fraîche (la chaîne de la clé), comme la version page. */
+        relireListe: async (cle) => {
+          const LS = { support_tickets: 'elg_support_tickets', return_reqs: 'elg_return_requests', giftcards: 'elg_giftcards', survey_responses: 'elg_survey_responses', nl_subs: 'elg_nl_subs', nl_enroll: 'elg_nl_enroll' }[cle];
+          if (!LS) return null;
+          const t = (etat.__relu || (etat.__relu = {}));
+          if (!(t[cle] && Date.now() - t[cle] < 30000)) {
+            t[cle] = Date.now();
+            try { await (await A()).TursoDB.syncAndReconcileList(LS, cle); } catch (e) {}
+          }
+          return natif.memoire.get(LS);
+        },
+        /* LA FILE DE LA CAISSE (ventes hors ligne) : renvoyée toutes les 30 s tant qu'il en reste une non refusée — comme la page */
+        fileArmer: () => {
+          if (etat.__fileMinut) return false;
+          etat.__fileMinut = setInterval(async () => {
+            let file = []; try { file = JSON.parse(natif.memoire.get('elg_caisse_file') || '[]'); } catch (e) { file = []; }
+            if (!file.some((v) => v && !v.refus)) { clearInterval(etat.__fileMinut); etat.__fileMinut = null; return; }
+            try { await (await A()).Admin._posFileEnvoyer(); } catch (e) {}
+          }, 30000);
+          if (etat.__fileMinut.unref) etat.__fileMinut.unref();
+          return true;
+        },
         bcVoeu: (v) => tenter(() => routine('BC_VOEU', [v === undefined ? null : v]), null),
         ipPoste: async () => { if (etat.__ipPoste) return etat.__ipPoste; const r = await tenter(() => routine('IP_POSTE', []), null); if (r && r.ip && r.ip !== '—') etat.__ipPoste = r; return r; },
         courrielBillet: async (tk) => !!(await tenter(() => routine('COURRIEL_BILLET', [tk === undefined ? null : tk]), false)),

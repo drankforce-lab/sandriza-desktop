@@ -126,6 +126,22 @@ const transport = async (url, init) => {
   const re2 = await cx2.effets.imprimerEtiquette('o7', 'JVBERi0xLjQK');
   acte('étiquette refusée par l’imprimante : le verdict le dit (motif du site)', re2 && re2.ok === false && /hors ligne/.test(re2.detail || ''));
   impressionReussit = true;
+  // relire une liste privée : par le serveur, avec la session ; la copie fraîche rendue
+  const avantL = journal.length;
+  const liste = await cx2.effets.relireListe('giftcards');
+  acte('relire une liste privée : demandée au serveur avec la session', journal.slice(avantL).some((j) => j.op && j.session === 'jeton-natif') && (liste === null || typeof liste === 'string'));
+  // LE CLIQUET : les effets qui demandent ENCORE la page en mode natif — la liste exacte, ni plus ni moins
+  const RESTENT = ['banqueDocument', 'etiquetteMaison', 'importFinaliser', 'planificationWeb'];
+  // la coquille RÉELLE : les effets que main.js fournit (effetsNatifs), lus dans le fichier — le contexte en reçoit des doublures
+  const mainSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'main.js'), 'utf8');
+  const blocCoq = mainSrc.slice(mainSrc.indexOf('const effetsNatifs = () => ({'), mainSrc.indexOf('const ctxMoteur = () =>'));
+  const fxCoq = {}; for (const m of blocCoq.matchAll(/(?:^  |, )([a-zA-Z0-9]+):/gm)) fxCoq[m[1]] = function coquille() {};
+  const C3 = require('../src/moteur/contexte').creer({ siteWC: () => null, appUrl: () => 'https://admtest.sandriza.com/', BrowserWindow: null, natif: { memoire, transport, impression, effets: fxCoq } });
+  const cx3 = await C3.ouvrir();
+  const liees = Object.keys(cx3.effets).filter((k) => String(cx3.effets[k]).indexOf('enPage(') >= 0).sort();
+  await cx3.fermer();
+  acte('les effets encore liés à la page sont EXACTEMENT ceux qu’on sait (' + RESTENT.join(', ') + ')', JSON.stringify(liees) === JSON.stringify(RESTENT));
+  if (JSON.stringify(liees) !== JSON.stringify(RESTENT)) console.log('      vus : ' + liees.join(', '));
   await cx2.fermer();
   const f = await op('session:fermer');
   await new Promise((r) => setTimeout(r, 200));

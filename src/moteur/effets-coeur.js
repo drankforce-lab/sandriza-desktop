@@ -70,6 +70,58 @@ const productsEnsureFull = async (token) => {
     } catch (e) { try { console.error('[Products] rechargement complet échoué :', e.message); } catch {} }
     _productsAttempted = true;
   };
+let _privAttempted = false;
+let _privLoaded    = false;
+const privateConfigEnsure = async (token) => {
+    if (_privAttempted) return;
+    try {
+      const json = await call('admin_private_config', token ? { session: token } : {});
+      const cfg = (json && json.config && typeof json.config === 'object') ? json.config : {};
+      // Ce qui n'était QUE local (écritures manuelles, budget — jamais poussés avant le 2026-10-11).
+      const _lu = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+      const _ecrAvant = _lu('elg_ecritures', []), _budAvant = _lu('elg_budgets', {});
+      /* ⚠ CE QUE LE RÔLE NE PERMET PAS DE VOIR (2026-10-11, phase C) : le serveur ne l'envoie plus — et la
+         copie qu'un ancien chargement aurait laissée sur ce poste (NAS, dépenses, conciliations) s'efface. */
+      (Array.isArray(json && json.retenues) ? json.retenues : []).forEach(k => {
+        try { localStorage.removeItem(_CFG_MAP[k] || (k.indexOf('bank_rec_') === 0 ? ('elg_bankrec_' + k.slice(9)) : ('elg_' + k))); } catch (e) {}
+      });
+      Object.keys(cfg).forEach(k => {
+        // Nom local : celui de _CFG_MAP quand la clé y figure (c'est la source de
+        // vérité — ex. adm_ui_theme → elg_admin_ui_theme, groq_key →
+        // elg_gemini_key, deux noms qu'un simple préfixage raterait) ;
+        // bank_rec_{année} → elg_bankrec_{année} ; sinon elg_<clé>.
+        const lsKey = _CFG_MAP[k]
+          || (k.indexOf('bank_rec_') === 0 ? ('elg_bankrec_' + k.slice(9)) : ('elg_' + k));
+        _lsSetOrig(lsKey, cfg[k]); // _lsSetOrig → pas de re-push vers Turso
+      });
+      /* MIGRATION UNIQUE (2026-10-11) : les écritures et le budget saisis sur CE poste avant que le serveur
+         les garde montent maintenant — une à une, chacune validée par le serveur. Ce qu'il refuse (droit,
+         déséquilibre) reste local et se dit dans la console. */
+      try {
+        const retenues = Array.isArray(json && json.retenues) ? json.retenues : [];
+        if (retenues.indexOf('ecritures') < 0 && Array.isArray(_ecrAvant) && _ecrAvant.length) {
+          let srv = []; try { srv = JSON.parse(cfg.ecritures || '[]') || []; } catch (e) {}
+          const ids = new Set((Array.isArray(srv) ? srv : []).map(x => x && x.id));
+          const manquantes = _ecrAvant.filter(x => x && x.id && !ids.has(x.id));
+          for (const x of manquantes) {
+            const ok = await configListUpsert('ecritures', x);
+            if (!ok) console.warn('[Écritures] restée locale (' + x.id + ') : ' + _lastListError);
+          }
+          if (manquantes.length) _lsSetOrig('elg_ecritures', JSON.stringify((Array.isArray(srv) ? srv : []).concat(manquantes)));
+        }
+        if (retenues.indexOf('budgets') < 0 && !('budgets' in cfg) && _budAvant && typeof _budAvant === 'object' && Object.keys(_budAvant).length) {
+          TursoDB.setConfig('budgets', JSON.stringify(_budAvant)).catch(e => console.warn('[Budget] resté local : ' + ((e && e.message) || e)));
+        }
+      } catch (e) {}
+      _privLoaded = true;   // le cache détient l'état autoritatif → poussées en bloc sûres
+      // (2026-10-21) quelques identifiants de produit réservés au serveur, pour la première création de la séance
+      setTimeout(() => { try { if (typeof DB !== 'undefined' && DB.reserverIdsProduits) DB.reserverIdsProduits(); } catch (e) {} }, 0);
+      // Jetons des tâches planifiées (écran Automatisations) : EN MÉMOIRE seulement,
+      // jamais dans le stockage local ni dans un fichier servi (2026-10-05).
+      try { const cj = await call('cron_jetons', token ? { session: token } : {}); if (cj && cj.jetons) window._elgCronJetons = cj.jetons; } catch (e) {}
+    } catch (e) { try { console.error('[PrivateConfig] chargement échoué :', e.message); } catch {} }
+    _privAttempted = true;
+  };
 const _LOGO_RENOMMES = {
     logo_store:          { 'https://www.sandriza.com/assets/marque/nouveau/logo-fr.png': 'https://www.sandriza.com/assets/marque/nouveau/logo-boutique-fr.png' },
     logo_store_en:       { 'https://www.sandriza.com/assets/marque/nouveau/logo-en.png': 'https://www.sandriza.com/assets/marque/nouveau/logo-boutique-en.png' },
@@ -606,6 +658,57 @@ const fetchAll = async () => {
     // vignette ; il vient d'être remplacé, on le laisse se refaire.
     try { DB.resetHotCache(); } catch (e) {}
   };
+const _PRIVATE_KEYS = [
+    'staff_users', 'groq_key', 'sq_token', 'fal_key', 'hf_key', 'photoroom_key', 'photoroom_sandbox_key',
+    'fb_token', 'ig_token', 'pin_token', 'fb_page_id', 'ig_user_id', 'pin_board_id',
+    'fb_enabled', 'ig_enabled', 'pin_enabled', 'x_token', 'x_enabled', 'price_check',
+    'nl_subs', 'nl_enroll', 'nl_logs', 'nl_chains', 'social_patterns', 'social_queue',
+    'contact_submissions', 'support_tickets', 'return_reqs', 'return_reqs_archive',
+    'chat_sessions', 'chat_ratings', 'survey_invites', 'survey_responses', 'survey_notify_email',
+    'voicemails', 'sms_log', 'phone_queue', 'phone_ok', 'sms_consent_log', 'sms_optout', 'sms_optin_rl',
+    'biz_sin_bn', 'audit_logs', 'privacy_incidents', 'expenses', 'acct_contacts', 'sq_hidden_pmts', 'sq_hidden_rfnds', 'ecritures', 'budgets',
+    'vehicules', 'deplacements', 'veh_changements', 'rappels', 'objectifs', 'emp_fiches', 'emp_horaires', 'emp_pointages', 'relances', 'relance_reglages', 'relance_auto_jour', 'fermetures', 'tresorerie_reglages', 'atelier_modeles', 'fibres_analyses', 'fibres_impressions', 'encan_seances', 'import_fiches',
+    'notify_email', 'stats_notify_email', 'taxreview_notify_email', 'phone_cfg',
+    'pw_policy', 'inactivity_cfg', 'geo_restrict_cfg', 'blacklist',
+    'warehouses', 'admin_magic_required', 'dash_tiles_cfg', 'prodtable_cols', 'stock_transferts', 'bons_commande', 'lieux',
+    // Journal des erreurs JS des clientes : piles d'appels et hachés d'IP.
+    'js_errors', 'js_err_rl',
+    'orderstable_cols', 'pf_win_pos', 'pf_show_preview', 'pf_draft', 'inv_simple_view',
+    'adm_ui_theme', 'adm_theme', 'logo_admin',
+    // Objets promotionnels + logothèque : contenu de marque interne (modèles,
+    // formats, journal d'impression, URL R2 des logos). Aucun usage côté
+    // boutique, et c'était plusieurs dizaines de Ko envoyés à chaque visiteur.
+    'promo_designs', 'promo_formats', 'promo_print_log', 'logo_library',
+    // Journal des impressions : qui a imprimé quoi, sur quelle imprimante —
+    // exploitation interne, jamais public.
+    'print_log',
+    /* Studio : portraits des mannequins et RECETTES de mise en scène. Les deux
+       sont retirées du `fetch_all` public (PUBLIC_CONFIG_HIDDEN), donc absentes
+       du cache d'un poste qui n'a pas fait le rechargement personnel — et une
+       poussée en bloc depuis là les effacerait. Les recettes disent en plus
+       comment la marque photographie ses vêtements : rien à servir au public.
+       ⚠ `studio_modeles` MANQUAIT ICI alors qu'elle était déjà masquée : ce
+       n'était sans danger que tant que rien n'écrivait la clé locale par défaut
+       — exactement le filet qui a cédé pour `photo_lib`. */
+    'studio_modeles', 'studio_recettes',
+    // Photothèque : masquée du fetch_all public, donc la boutique n'en détient
+    // qu'un cache VIDE. La pousser en bloc depuis là effacerait toute la
+    // médiathèque — et personne ne s'en apercevrait avant d'aller la rouvrir.
+    'photo_lib',
+    // Annuaire des fournisseurs : il dit chez qui l'entreprise achète.
+    'expense_vendors',
+    // Alertes de réassort : COURRIELS de clients (elles partaient dans la réponse
+    // publique). Ramassages : codes de confirmation transporteur. Les deux sont
+    // désormais masquées côté serveur — sans cette ligne, l'administration ne les
+    // rechargerait plus et les listes paraîtraient VIDES.
+    'stock_notifs', 'pickups',
+    // Cartes-cadeaux : instruments AU PORTEUR. La liste était servie à CHAQUE
+    // visiteur (la caisse validait le code contre sa copie locale) : tous les
+    // codes et tous les soldes étaient donc lisibles dans le stockage local de
+    // n'importe quel navigateur. La caisse passe par TursoDB.gcValidate ;
+    // l'administration recharge la liste par admin_private_config.
+    'giftcards',
+  ];
 let _lastSyncWarn = 0;
 const _notifySyncFailure = (label, err) => {
     try { console.error('[Turso] échec de sauvegarde infonuagique —', label, err); } catch {}
@@ -775,6 +878,7 @@ const lockList = async (scopes) => {
     }
   };
 const setConfig = (key, value) => _reliableCall('set_config', { key, value }, 'configuration : ' + key);
+const gcValidate = (code) => call('gc_validate', { code });
 const configListRemove = async (key, id, extra) => {
     try { await _reliableCall('config_list_remove', Object.assign({ key, id }, extra || {}), 'liste : ' + key); _lastListError = ''; _lastListErrorData = null; return true; }
     catch (e) { _lastListError = String((e && e.message) || e || 'inconnu').slice(0, 200); _lastListErrorData = (e && e.data) || null; return false; }
@@ -818,6 +922,25 @@ const syncPrivateList = (lsKey, tursoKey, list, position) => {
     Object.keys(prevMap).forEach(id => { if (!gardes.has(id)) ecritures.push(configListRemove(tursoKey, id)); });
     return Promise.all(ecritures).then(rs => rs.every(r => r !== false)).catch(() => false);
   };
+const syncAndReconcileList = async (lsKey, tursoKey, idField = 'id') => {
+    const _parse = () => { try { return JSON.parse(localStorage.getItem(lsKey)) || []; } catch { return []; } };
+    const before = _parse();
+    // Les clés PRIVÉES ne reviennent plus par fetch_all (retirées du public) :
+    // leur rechargement passe par admin_private_config, qu'on force ici pour que
+    // les boutons « resynchroniser » du panneau admin continuent de fonctionner.
+    const _isPriv = _PRIVATE_KEYS.indexOf(tursoKey) >= 0;
+    try { if (_isPriv) { _privAttempted = false; _privLoaded = false; await privateConfigEnsure(); } else await fetchAll(); } catch {}
+    const after = _parse();
+    if (!Array.isArray(before) || !Array.isArray(after)) return;
+    const seen = new Set(after.map(r => r && r[idField]));
+    const missing = before.filter(r => r && r[idField] != null && !seen.has(r[idField]));
+    /* ⚠ (2026-10-15, audit des entrées) LE SERVEUR TRANCHE. On réinjectait ici ce que le poste avait et
+       que le nuage n'avait plus, puis on REPOUSSAIT la liste entière : une carte-cadeau, une commande ou un
+       abonné supprimés ailleurs revenaient d'entre les morts (les commandes, chaque minute — et vers une clé
+       de configuration « orders » qui n'est même pas leur table). Ce qui manque au nuage n'existe pas : on
+       le dit dans la console, on ne le recrée pas. Une écriture qui échoue se signale là où elle échoue. */
+    if (missing.length) console.warn('[sync] ' + tursoKey + ' : ' + missing.length + ' entrée(s) absente(s) du nuage retirée(s) du poste (le serveur tranche).');
+  };
 const _notifyLocked = (table, e) => {
     let who = '';
     try { who = (JSON.parse(String(e.detail || '{}')).staffName) || ''; } catch {}
@@ -838,6 +961,10 @@ const courrielBoutique = async (params) => {
     const d = await r.json().catch(() => ({}));
     if (!r.ok || d.ok === false) { const er = new Error(d.error || ('HTTP ' + r.status)); er.status = r.status; throw er; }   // (2026-11-22) le statut voyage
     return d;
+  };
+const prodIdsReserver = async (n) => {
+    try { const r = await call('prod_id_reserver', { n: n || 1 }); return (r && Array.isArray(r.ids)) ? r.ids : []; }
+    catch (e) { return []; }
   };
 const stockCommit = async (orderId) => {
     try {
@@ -874,7 +1001,7 @@ const fetchObjectDataUrl = async (url) => {
     _objCache.set(url, j.dataUrl);
     return j.dataUrl;
   };
-return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, lockList, productsEnsureFull, configListUpsertR, syncPrivateList, courrielBoutique, desaboUrl, avisStockMaintenant, upsert, stockCommit, pointsAttribuer, fetchAll, upsertPatch, signalerEchec, syncSeq, isLockedError, fetchObjectDataUrl });
+return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, lockList, productsEnsureFull, configListUpsertR, syncPrivateList, courrielBoutique, desaboUrl, avisStockMaintenant, upsert, stockCommit, pointsAttribuer, fetchAll, upsertPatch, signalerEchec, syncSeq, isLockedError, fetchObjectDataUrl, syncAndReconcileList, gcValidate, prodIdsReserver });
 })();
 const DB = (() => {
 const keys = { users:'elg_users', products:'elg_products', orders:'elg_orders', invoices:'elg_invoices', seq:'elg_seq', refunds:'elg_refunds', storeCredits:'elg_store_credits',
@@ -931,6 +1058,24 @@ const getProducts    = () => {
 const getProductById = (id) => getProducts().find(p => p.id === id);
 const productRef = (p) => (p && (p.ref || p.id)) || '';
 const productRefById = (id) => { const p = getProductById(id); return p ? productRef(p) : String(id || ''); };
+const _PROD_RESERVE = 'elg_prod_ids_reserves';
+let _prodReserveEnCours = null;
+const _prodReserveLire = () => { try { const a = JSON.parse(localStorage.getItem(_PROD_RESERVE) || '[]'); return Array.isArray(a) ? a.filter((x) => /^prod_\d{4,}$/.test(String(x))) : []; } catch (e) { return []; } };
+const reserverIdsProduits = () => {
+    if (_prodReserveEnCours) return _prodReserveEnCours;
+    let perso = false;
+    try { perso = !!(typeof Staff !== 'undefined' && Staff.getCurrentStaff && Staff.getCurrentStaff()); } catch (e) {}
+    if (!perso || typeof TursoDB === 'undefined' || !TursoDB.prodIdsReserver) return Promise.resolve(0);
+    const manque = 3 - _prodReserveLire().length;
+    if (manque <= 0) return Promise.resolve(0);
+    _prodReserveEnCours = TursoDB.prodIdsReserver(manque).then((ids) => {
+      const a = _prodReserveLire();
+      ids.forEach((x) => { if (/^prod_\d{4,}$/.test(String(x)) && a.indexOf(x) < 0) a.push(String(x)); });
+      try { localStorage.setItem(_PROD_RESERVE, JSON.stringify(a)); } catch (e) {}
+      return ids.length;
+    }).catch(() => 0).finally(() => { _prodReserveEnCours = null; });
+    return _prodReserveEnCours;
+  };
 const getOrders      = () => get(keys.orders);
 const saveOrders     = o  => set(keys.orders, o);
 const getOrderById   = (id)  => getOrders().find(o => o.id === id);
@@ -1035,7 +1180,7 @@ const getReturnRefDate = (order) => {
 const getReturnArchive = () => { try { return JSON.parse(localStorage.getItem('elg_return_requests_archive')||'[]'); } catch { return []; } };
 let _hotCache = null;
 const resetHotCache = () => { _hotCache = null; };
-return Object.assign({}, env.db, { resetHotCache, getUserById, getOrderById, getRefundsByOrder, getReturnPolicyDays, getInvoiceById, productRefById, saveOrders, saveInvoices, getInvoices, reserveOrderNumber, reserveInvoiceNumber, updateOrder, getReturnRefDate, getReturnPolicyConfig, getReturnArchive, getCarriersConfig });
+return Object.assign({}, env.db, { resetHotCache, getUserById, getOrderById, getRefundsByOrder, getReturnPolicyDays, getInvoiceById, productRefById, saveOrders, saveInvoices, getInvoices, reserveOrderNumber, reserveInvoiceNumber, updateOrder, getReturnRefDate, getReturnPolicyConfig, getReturnArchive, getCarriersConfig, reserverIdsProduits });
 })();
 const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
@@ -4527,5 +4672,5 @@ const _ouvrirFenetre = env._ouvrirFenetre;
 
 return {  };
 })();
-return { Newsletter, Vehicules, Tax, Promo, Payments, GrandLivre, Expenses, Compta, Cart, Photos, Billing, Currency, Loyalty, Social, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["billing","inventory","newsletter","orders","products","shipping","staff"] };
+return { Newsletter, Vehicules, Tax, Promo, Payments, GrandLivre, Expenses, Compta, Cart, Photos, Billing, Currency, Loyalty, Social, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["billing","blacklist","expenses","giftcards","inventory","newsletter","orders","products","shipping","staff"] };
 };

@@ -5360,6 +5360,7 @@ const _FENETRES_NATIVES = { commande: 'fenetre:commande', expedition: 'fenetre:e
   remboursement: 'fenetre:remboursement', 'commande-detail': 'fenetre:commandeDetail', facture: 'fenetre:facture', factures: 'fenetre:factures',
   client: 'fenetre:client', retour: 'fenetre:retour', collection: 'fenetre:collection', fournisseur: 'fenetre:fournisseur', etatcompte: 'fenetre:etatcompte' };
 const _rien = () => {};
+let _posDernierNatif = null;
 // Ce que la page donnait au moteur, fourni par la coquille.
 const effetsNatifs = () => ({
   // ── ce que la page demandait à la coquille (window.sandrizaDesktop) : le même gestionnaire, appelé directement ──
@@ -5371,11 +5372,30 @@ const effetsNatifs = () => ({
     const c = _FENETRES_NATIVES[quoi]; if (!c) return { ok: false, motif: 'operation_inconnue' };
     try { appelCoquille(c, String(id || '')); return { ok: true }; } catch (e) { return { ok: false, motif: 'echec' }; }
   },
-  posOuvrir: async () => { try { await appelCoquille('menu:action', 'affichage-client'); return 'ok'; } catch (e) { return 'echec'; } },
+  posOuvrir: async () => {
+    try { await appelCoquille('menu:action', 'affichage-client'); } catch (e) { return 'echec'; }
+    if (_posDernierNatif) setTimeout(() => { try { const w = fenetresNatives.get('pos-client'); if (w && !w.isDestroyed()) w.webContents.send('pos:etat', _posDernierNatif); } catch (e) {} }, 800);
+    return 'ok';
+  },
   ouvrirExplorateur: async () => { try { const r = await appelCoquille('fenetre:explorateur'); return r === false ? 'echec' : 'ok'; } catch (e) { return 'echec'; } },
   dockOuvrir: async (vue, mode) => { try { const r = await appelCoquille('dock:ouvrir', String(vue || ''), mode ? String(mode) : undefined); return r === false ? 'echec' : 'ok'; } catch (e) { return 'echec'; } },
   modele3dPresent: async () => _gestionnairesIpc.has('modele3d:tnb'),
   modele3d: (etape, jeton, a, b) => appelCoquille('modele3d:tnb', String(etape || ''), String(jeton || ''), a, b),
+  // l'AFFICHEUR CLIENT : la caisse pousse son état, la coquille le relaie à la fenêtre d'affichage (comme pos:diffuser) ;
+  // le dernier état est gardé pour un afficheur ouvert au milieu d'une vente
+  posDiffuser: (etat) => {
+    _posDernierNatif = Object.assign({ t: Date.now() }, etat || {});
+    try { const w = fenetresNatives.get('pos-client'); if (w && !w.isDestroyed()) w.webContents.send('pos:etat', _posDernierNatif); } catch (e) {}
+    return true;
+  },
+  // une adresse EXTERNE (taux de la Banque du Canada…) : par le réseau de l'application, comme la page
+  fetchExterne: async (url, init) => {
+    try {
+      const o = init && typeof init === 'object' ? { method: init.method, headers: init.headers, body: typeof init.body === 'string' ? init.body : undefined } : {};
+      const r = await session.defaultSession.fetch(String(url || ''), o);
+      return { ok: r.ok, status: r.status, texte: await r.text() };
+    } catch (e) { return { ok: false, status: 0, texte: '' }; }
+  },
   // ── redessiner la PAGE après un geste : sans page, rien à redessiner (les fenêtres natives relisent elles-mêmes) ──
   rafraichirSections: _rien, offreRafraichir: _rien, bandeauRafraichir: _rien,
   /* l'avis (Toast.show du site) : en attendant une bulle dans les fenêtres natives, une notification du système — un avis
