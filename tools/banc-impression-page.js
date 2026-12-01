@@ -73,6 +73,33 @@ acte('les copies du site et pdf.js sont à jour (site-local-generer --verifier)'
   acte('une commande absente de l’instantané : rien n’est imprimé', !e2.vus.some((v) => v[0] === 'doc'));
   const e3 = await essai(null, 'await _printOrderDoc("<p>Bon</p>",{jobName:"Bon"});return true');
   acte('un document déjà composé par le moteur part tel quel', e3.r === true && (e3.vus.find((v) => v[0] === 'doc') || [])[1] === '<p>Bon</p>');
+  // les FACTURES (billing.js copié, DB et Tax copiés) sur un instantané, avec un faux PrintAgent
+  const F = require('../src/moteur/impression-ops').FACTURES;
+  const SNAP = {
+    elg_invoices: JSON.stringify([{ id: 'f1', invoiceNumber: 'F-2026-0042', orderId: 'o1', userId: 'u1', customerName: 'Léa Tremblay', customerEmail: 'lea@exemple.ca',
+      issuedAt: '2026-11-10T15:00:00.000Z', items: [{ name: 'Robe Alizé', quantity: 1, price: 120 }], subtotal: 120, total: 137.97, tps: 6, tvq: 11.97 }]),
+    elg_orders: JSON.stringify([{ id: 'o1', orderNumber: 'SZ-1001', userId: 'u1', total: 137.97, items: [{ name: 'Robe Alizé', quantity: 1, price: 120 }], shipping: { province: 'QC', country: 'CA' } }]),
+    elg_users: JSON.stringify([{ id: 'u1', firstName: 'Léa', lastName: 'Tremblay', email: 'lea@exemple.ca' }]),
+    elg_brand_name: 'SANDRIZA' };
+  const facture = async (imprimante, appel) => {
+    const vus = [];
+    const bac = vm.createContext({ console: { log: () => {}, warn: () => {}, error: () => {} }, Promise, JSON, Date, Math, Object, Array, String, Number, Intl, setTimeout,
+      document: { getElementById: () => null }, window: { open: () => null, location: { origin: 'https://admtest.sandriza.com', pathname: '/' } },
+      PrintAgent: { printerFor: (k) => (k === 'invoice' ? imprimante : ''), printDoc: async (html, o) => { vus.push(['doc', html, o]); return 'Laser'; }, logPrint: () => {} },
+      Toast: { show: (m) => vus.push(['avis', m]) } });
+    const r = await vm.runInContext('(async function(){' + IP.corpsFacture(F, SNAP, appel) + '})()', bac);
+    return { r, vus };
+  };
+  const APPF = 'try{await Billing.printInvoice("f1");return {ok:true}}catch(e){return {ok:false,motif:"impression",detail:String((e&&e.message)||e)}}';
+  const f1 = await facture('Laser', APPF);
+  const fdoc = (f1.vus.find((v) => v[0] === 'doc') || [])[1] || '';
+  acte('la facture (code du site) est composée et envoyée à l’imprimante des factures', f1.r && f1.r.ok === true && /F-2026-0042/.test(fdoc) && /Robe Alizé/.test(fdoc));
+  const f2 = await facture('', APPF);
+  acte('sans imprimante de factures : refusée avec le message du site, aucune fenêtre', f2.r && f2.r.ok === false && /imprimante/i.test(f2.r.detail || '') && !f2.vus.some((v) => v[0] === 'doc'));
+  const { Magasin } = require('../src/moteur/magasin');
+  const m = new Magasin(); m.set('elg_staff_session', '{"token":"x"}'); m.set('elg_orders', '[]'); m.set('elg_twilio_auth_token', 'x'); m.set('autre', '1');
+  const inst = IP.instantaneSansSecret(m);
+  acte('l’instantané passé à la page : ni session ni jeton, seulement les clés du site', Object.keys(inst).join(',') === 'elg_orders');
   console.log(fautes ? '✗ PAGE D’IMPRESSION : ' + fautes + ' faute(s)' : '✓ PAGE D’IMPRESSION : tous les actes tiennent');
 process.exit(fautes ? 1 : 0);
 })();

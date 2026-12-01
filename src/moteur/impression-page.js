@@ -67,6 +67,9 @@ function creer({ BrowserWindow, session, origine, preload }) {
     }
     win = new BrowserWindow({ show: false, width: 800, height: 600,
       webPreferences: { partition: PARTITION, preload, contextIsolation: true, sandbox: true, backgroundThrottling: false } });
+    // ⚠ AUCUNE FENÊTRE ne s'ouvre depuis cette page cachée (la facture sans imprimante choisie ouvrirait sa fenêtre
+    // d'impression, sans styles) : refusée, la facture échoue avec le message du site (« choisissez une imprimante… »).
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     prete = win.loadURL(origine() + '/__sz-impression');
     return prete;
   };
@@ -93,3 +96,25 @@ function corpsDocument(D, cmd, produits, appel) {
     + D.TEXTE + NL + appel + ';';
 }
 module.exports.corpsDocument = corpsDocument;
+
+/** Le code des FACTURES (billing.js copié, avec DB de data.js et Tax de tax.js : impression-ops.js FACTURES), exécuté avec
+    un localStorage de REMPLACEMENT bâti sur un instantané des clés du site — déclaré dans la portée de la fonction, il
+    masque celui de la page : rien n'est écrit dans le stockage de la page d'impression. ⚠ Les clés de SESSION et les
+    jetons ne sont jamais passés (instantaneSansSecret). Lang : l'administration est en français. */
+function corpsFacture(F, snap, appel) {
+  const NL = String.fromCharCode(10);
+  return 'var _lsv=' + JSON.stringify(snap || {}) + ';' + NL
+    + 'var localStorage={getItem:function(k){return Object.prototype.hasOwnProperty.call(_lsv,k)?_lsv[k]:null},'
+    + 'setItem:function(k,v){_lsv[k]=String(v)},removeItem:function(k){delete _lsv[k]},key:function(i){return Object.keys(_lsv)[i]||null},'
+    + 'get length(){return Object.keys(_lsv).length}};' + NL
+    + 'var Lang={isEN:function(){return false}};' + NL + F.TEXTE + NL + appel + ';';
+}
+/** L'instantané des clés du site (elg_*), SANS les sessions ni les jetons. */
+const SECRETS = /^(elg_staff_session|elg_session|elg_staff_pending_token)$|token|jeton|secret|password|motdepasse/i;
+function instantaneSansSecret(memoire) {
+  const o = {};
+  for (const k of memoire.cles()) { if (/^elg_/.test(k) && !SECRETS.test(k)) o[k] = memoire.get(k); }
+  return o;
+}
+module.exports.corpsFacture = corpsFacture;
+module.exports.instantaneSansSecret = instantaneSansSecret;

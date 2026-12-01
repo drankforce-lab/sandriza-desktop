@@ -357,6 +357,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         const produits = {}; natif.memoire.json('elg_products', []).forEach((p) => { if (p && ids.has(p.id)) produits[p.id] = p; });
         return require('./impression-page').corpsDocument(D, cmd, produits, appel);
       };
+      const factCorps = (appel) => { const IP = require('./impression-page'); return IP.corpsFacture(require('./impression-ops').FACTURES, IP.instantaneSansSecret(natif.memoire), appel); };
       const routine = async (nom, args) => {
         const a = await A(); const st = inst(); const env = st.env;
         const fen = etat.__fenetreRoutines || (etat.__fenetreRoutines = {});
@@ -395,6 +396,12 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
           if (genre === 'prelevement') return { ok: false, motif: 'pas_encore_natif' };
           return (await enImp(docCorps(id, 'var ok=await printPackingSlip(' + JSON.stringify(String(id || '')) + ');return ok===false?{ok:false,motif:_dernierEchecImpression()||""}:{ok:true}'))) || { ok: false, motif: 'indisponible' };
         },
+        // LES FACTURES (billing.js copié) : dans la page d'impression, sur un instantané des clés du site SANS session ni jeton
+        factureImprimer: (id) => { enImp(factCorps('await Billing.printInvoice(' + JSON.stringify(id) + ');return true')); },
+        factureImprimerAttendre: async (id) => (await enImp(factCorps('try{await Billing.printInvoice(' + JSON.stringify(id) + ');return {ok:true}}catch(e){return {ok:false,motif:"impression",detail:String((e&&e.message)||e)}}'))) || { ok: false, motif: 'impression' },
+        etatCompteImprimer: async (id) => (await enImp(factCorps('try{await Billing.printStatement(' + JSON.stringify(id) + ');return {ok:true}}catch(e){return {ok:false,motif:"impression",detail:String((e&&e.message)||e)}}'))) || { ok: false, motif: 'impression' },
+        // le HTML d'une facture et sa vue lisent les feuilles de style de la PAGE du site : pas encore sans page
+        factureHtml: async () => null, factureVoir: async () => false,
         bcVoeu: (v) => tenter(() => routine('BC_VOEU', [v === undefined ? null : v]), null),
         ipPoste: async () => { if (etat.__ipPoste) return etat.__ipPoste; const r = await tenter(() => routine('IP_POSTE', []), null); if (r && r.ip && r.ip !== '—') etat.__ipPoste = r; return r; },
         courrielBillet: async (tk) => !!(await tenter(() => routine('COURRIEL_BILLET', [tk === undefined ? null : tk]), false)),

@@ -28,9 +28,27 @@ const fd = fermeture(corpsModule(D, 'const DB = (() => {'), ['variantSku'], { fi
 const DOCS = { ADMIN, TEXTE: fa.texte, VARIANT_SKU: fd.texte,
   DB: [...new Set((fa.texte.match(/\bDB\.([A-Za-z_$][\w$]*)/g) || []).map((x) => x.slice(3)))].sort(),
   AUTRES: [...new Set(fa.texte.match(/\b(TursoDB|Staff|Admin|Tax|Lang|Newsletter|Billing)\.[A-Za-z_$][\w$]*/g) || [])].sort() };
-const src = "'use strict';\n/* GÉNÉRÉ par tools/impression-ops-generer.js depuis pont.js, admin.js et data.js — NE PAS MODIFIER À LA MAIN. */\n"
+/* LES FACTURES (billing.js printInvoice, printStatement, renderInvoiceHTML) et ce qu'elles lisent : les fonctions de data.js
+   (DB) et de tax.js (Tax) copiées par fermeture. Exécutées avec un localStorage de REMPLACEMENT bâti sur un instantané de
+   la mémoire (corpsFacture) : la page d'impression ne voit jamais son propre stockage pour ces données. */
+const B = fs.readFileSync(path.join(SITE, 'assets', 'js', 'billing.js'), 'utf8').replace(/\r\n/g, '\n');
+const T = fs.readFileSync(path.join(SITE, 'assets', 'js', 'tax.js'), 'utf8').replace(/\r\n/g, '\n');
+const BILL = ['printInvoice', 'printStatement', 'renderInvoiceHTML'];
+const fb = fermeture(corpsModule(B, 'const Billing = (() => {'), BILL, { fichier: 'billing.js' });
+const dbNoms = [...new Set((fb.texte.match(/\bDB\.([A-Za-z_$][\w$]*)/g) || []).map((x) => x.slice(3)))].sort();
+const taxNoms = [...new Set((fb.texte.match(/\bTax\.([A-Za-z_$][\w$]*)/g) || []).map((x) => x.slice(4)))].sort();
+const fdb = fermeture(corpsModule(D, 'const DB = (() => {'), dbNoms, { fichier: 'data.js' });
+const ftx = fermeture(corpsModule(T, 'const Tax = (() => {'), taxNoms, { fichier: 'tax.js' });
+const FACTURES = {
+  TEXTE: 'var DB=(function(){' + fdb.texte + '\nreturn {' + dbNoms.join(',') + '};})();\n'
+    + 'var Tax=(function(){' + ftx.texte + '\nreturn {' + taxNoms.join(',') + '};})();\n'
+    + 'var Billing=(function(){' + fb.texte + '\nreturn {' + BILL.join(',') + '};})();\n',
+  DB: dbNoms, TAX: taxNoms,
+  AUTRES: [...new Set((fb.texte + fdb.texte + ftx.texte).match(/\b(TursoDB|Staff|Admin|Lang|Newsletter|PrintAgent|Toast)\.[A-Za-z_$][\w$]*/g) || [])].sort() };
+try { new Function(FACTURES.TEXTE); } catch (e) { throw new Error('les factures ne se compilent pas : ' + e.message); }
+const src = "'use strict';\n/* GÉNÉRÉ par tools/impression-ops-generer.js depuis pont.js, admin.js, billing.js, data.js et tax.js — NE PAS MODIFIER À LA MAIN. */\n"
   + 'module.exports = {\n  OPS: ' + JSON.stringify(PORTES) + ',\n  DROITS: ' + JSON.stringify(droits) + ',\n  TEXTE: ' + JSON.stringify(f.texte)
-  + ',\n  DOCS: ' + JSON.stringify(DOCS) + ',\n};\n';
+  + ',\n  DOCS: ' + JSON.stringify(DOCS) + ',\n  FACTURES: ' + JSON.stringify(FACTURES) + ',\n};\n';
 try { new Function(f.texte); } catch (e) { throw new Error('les portes d’impression ne se compilent pas : ' + e.message); }
 try { new Function(fa.texte); new Function(fd.texte); } catch (e) { throw new Error('les documents d’admin.js ne se compilent pas : ' + e.message); }
 fs.writeFileSync(path.join(__dirname, '..', 'src', 'moteur', 'impression-ops.js'), src);
