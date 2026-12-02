@@ -11,7 +11,7 @@ const CONFIRMER_APRES = 60 * 1000;          // un démarrage tenu une minute est
    publié pendant qu'elle tourne n'arrivait qu'au redémarrage suivant. Essai : toutes les 5 min ; production : toutes les heures. */
 const CHERCHER_APRES = 30 * 1000, TOUTES_LES_ESSAI = 5 * 60 * 1000, TOUTES_LES_PROD = 3600 * 1000;
 
-module.exports = function lancer({ app, dialog, fenetre, journal, relancer }) {
+module.exports = function lancer({ app, dialog, fenetre, journal, relancer, demander }) {
   const C = require('./correctifs');
   /* la clé DU CANAL ; absente → aucun correctif. ⚠ Les premières versions d'essai (4933f145) portent l'ANCIEN format — une seule
      clé, une chaîne : celle de l'essai. Ce fichier se corrige par correctif, pas correctifs-cle.js : il doit lire les deux. */
@@ -49,17 +49,28 @@ module.exports = function lancer({ app, dialog, fenetre, journal, relancer }) {
       const w = fenetre ? fenetre() : null;
       // (2026-12-02, sa remarque : « il vient d'arriver » — longtemps après l'installation) la boîte DEVANT, pas derrière la fenêtre
       try { if (w && !w.isDestroyed()) { if (w.isMinimized && w.isMinimized()) w.restore(); w.show(); w.focus(); } } catch (e) {}
-      const res = await dialog.showMessageBox(w && !w.isDestroyed() ? w : undefined, { type: 'info', title: 'Correctif',
-        /* (2026-12-02, sa demande : « que les corrections soient PROPOSÉES et non installées si l'application roule, surtout en
-           production — qu'elles s'installent au redémarrage seulement ») C'était déjà le cas — le correctif est MIS DE CÔTÉ et
-           l'amorce l'applique au démarrage suivant — mais la boîte le disait mal. Elle le dit, et le choix par défaut est d'ATTENDRE. */
-        message: 'Un correctif est disponible (n° ' + n + ')',
-        detail: (v.paquet.note ? v.paquet.note + '\n\n' : '') + 'Rien ne change pendant que vous travaillez : il sera appliqué au prochain démarrage de l’application.'
-          + '\n\nVous pouvez aussi redémarrer maintenant pour l’appliquer tout de suite.',
-        buttons: ['Au prochain démarrage', 'Redémarrer maintenant'], defaultId: 0, cancelId: 0, noLink: true });
+      /* (2026-12-02, sa demande : « que les corrections soient PROPOSÉES et non installées si l'application roule, surtout en
+         production — qu'elles s'installent au redémarrage seulement ») C'était déjà le cas — le correctif est MIS DE CÔTÉ et
+         l'amorce l'applique au démarrage suivant — mais la boîte le disait mal. Elle le dit, et le choix par défaut est d'ATTENDRE. */
+      const TITRE = 'Un correctif est disponible (n° ' + n + ')';
+      const RIEN = 'Rien ne change pendant que vous travaillez : il sera appliqué au prochain démarrage de l’application. '
+        + 'Vous pouvez aussi redémarrer maintenant pour l’appliquer tout de suite.';
+      let maintenant = false;
+      if (typeof demander === 'function') {
+        /* (2026-12-02, sa capture : « c'est pas beau ça » — la boîte grise de Windows) LA BOÎTE DE L'APPLICATION, au thème
+           (main.js dialogueApp, fenetres/dialogue.js). Fermée (croix, Échap) : « au prochain démarrage ». */
+        const r = await demander({ genre: 'choix', titre: TITRE, texte: String(v.paquet.note || 'Une correction de l’application.'), note: RIEN,
+          boutons: [{ id: 'plus-tard', lib: 'Au prochain démarrage', prim: true }, { id: 'maintenant', lib: 'Redémarrer maintenant' }] });
+        maintenant = r === 'maintenant';
+      } else {
+        const res = await dialog.showMessageBox(w && !w.isDestroyed() ? w : undefined, { type: 'info', title: 'Correctif', message: TITRE,
+          detail: (v.paquet.note ? v.paquet.note + '\n\n' : '') + RIEN,
+          buttons: ['Au prochain démarrage', 'Redémarrer maintenant'], defaultId: 0, cancelId: 0, noLink: true });
+        maintenant = !!(res && res.response === 1);
+      }
       /* ⚠ (2026-12-02, il a dû forcer l'arrêt) app.quit() seul ne quitte PAS : le X de l'application CACHE (icône de veille),
          et la relance ne partait jamais. main.js passe `relancer` — la vraie sortie (quitterVraiment), comme la bascule de boutique. */
-      if (res && res.response === 1) { if (typeof relancer === 'function') relancer(); else { app.relaunch(); app.quit(); } }
+      if (maintenant) { if (typeof relancer === 'function') relancer(); else { app.relaunch(); app.quit(); } }
     } catch (e) { dire('recherche : ' + ((e && e.message) || e)); }
     finally { enCours = false; }
   };

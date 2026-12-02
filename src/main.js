@@ -1497,11 +1497,18 @@ ipcMain.on('session:fermee', (e) => {
    ⚠ La hauteur suit le contenu : la page la mesure (dialogue:taille) avant de se montrer. */
 const { pageDialogue } = require('./fenetres/dialogue');
 const _dialogues = new Map();
-ipcMain.handle('dialogue:demander', (e, o) => new Promise((resolve) => {
+const _dialogueParent = (e) => {
   let parent = null;
   try { parent = BrowserWindow.fromWebContents(e.sender); } catch (er) { parent = null; }
   if (!parent || parent.isDestroyed()) { try { parent = BrowserWindow.getFocusedWindow(); } catch (er) { parent = null; } }
   if (!parent || parent.isDestroyed() || (panneauWin && parent === panneauWin)) parent = (mainWindow && !mainWindow.isDestroyed()) ? mainWindow : null;
+  return parent;
+};
+ipcMain.handle('dialogue:demander', (e, o) => dialogueApp(_dialogueParent(e), o));
+/* (2026-12-02, sa capture de la boîte grise de Windows pour un correctif : « c'est pas beau ça ») LA MÊME BOÎTE, APPELABLE
+   D'ICI : le processus principal (le canal des correctifs) pose ses questions dans la boîte de l'application, au thème. */
+const dialogueApp = (parent0, o) => new Promise((resolve) => {
+  const parent = parent0 || ((mainWindow && !mainWindow.isDestroyed()) ? mainWindow : null);
   if (!parent) { resolve(undefined); return; }
   const opt = (o && typeof o === 'object') ? o : {};
   const L = (Array.isArray(opt.liste) && opt.liste.length) || (Array.isArray(opt.details) && opt.details.length > 3) ? 600 : 540;
@@ -1550,7 +1557,7 @@ ipcMain.handle('dialogue:demander', (e, o) => new Promise((resolve) => {
   win.once('ready-to-show', () => { setTimeout(etat.montrer, 400); });
   try { appliquerTheme(win.webContents); } catch (er) {}
   win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(pageDialogue(opt)));
-}));
+});
 ipcMain.on('dialogue:taille', (e, h) => { const d = _dialogues.get(e.sender.id); if (d) d.taille(parseInt(h, 10) || 0); });
 ipcMain.on('dialogue:reponse', (e, r) => { const d = _dialogues.get(e.sender.id); if (d) d.finir(r == null ? null : r); });
 
@@ -9502,7 +9509,10 @@ const poserReglage = (cle, valeur) => {
   appliquerModeMenu();
 };
 
-ipcMain.handle('menu:action', (e, nom) => { actionApp(String(nom || '')); return true; });
+ipcMain.handle('menu:action', (e, nom) => { _traceMenu('menu:action ' + String(nom || '') + (_estCadre(e) ? ' (barre du cadre)' : '')); actionApp(String(nom || '')); return true; });
+/* (2026-12-02, « tous les clics dans le menu ne font rien ») LA TRACE DES MENUS en mode natif : chaque demande, au journal. */
+const _estCadre = (e) => { try { return !!(_vivant(vueCadre) && e.sender === vueCadre.webContents); } catch (er) { return false; } };
+const _traceMenu = (m) => { try { if (natifAllume()) cnxDire('menu : ' + m); } catch (e) {} };
 
 // ── LIEN DE RETOUR VERS LES JOURNAUX (#7 7b-2c) ──────────────────────────────
 // Une fenêtre (Recherches, Téléphonie, Liens) demande d'ouvrir le module Journaux
@@ -9795,6 +9805,7 @@ ipcMain.on('menu:panneau', (e, label, x, y, ancrage) => {
     const orig = origineMenu(_brut);
     if (orig !== _brut) m = _cherche(orig);
   }
+  _traceMenu('panneau « ' + _brut + ' » ' + (m ? (m.items || []).length + ' entrée(s)' : 'INTROUVABLE parmi ' + _menus.map((x) => x && x.label).join(', ')) + ' @' + x + ',' + y + ' ' + ancrage);
   if (!m || !(m.items || []).length) return;
   clearTimeout(panneauFermeT); panneauFermeT = null; panneauSurvole = false;
   if (!panneauWin || panneauWin.isDestroyed()) {
@@ -10124,6 +10135,7 @@ ipcMain.on('fenetre:hauteur', (e, h, garder) => {
 
 ipcMain.on('palette:action', (e, it) => {
   if (!it || typeof it !== 'object') return;
+  _traceMenu('entrée choisie ' + JSON.stringify({ app: it.app, section: it.section, tab: it.tab, run: it.run ? 'oui' : undefined }));
   // Un clic dans le PANNEAU FLOTTANT du menu : il a fait son travail, il se
   // range — et la barre du site deballe son bouton (AppBar.fermer, expose
   // pour ca ; jamais un Echap simule, qui fermerait aussi une modale du site).
@@ -10686,7 +10698,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     /* (2026-12-02) LES CORRECTIFS SIGNÉS : confirmer le correctif en essai après un démarrage tenu, chercher les nouveaux
        (src/correctifs-canal.js ; l'amorce les a appliqués avant main.js). Jamais bloquant. */
-    try { require('./correctifs-canal')({ app, dialog, fenetre: () => mainWindow, relancer: () => { app.relaunch(); quitterVraiment(); }, journal: (m) => { try { cnxDire(m); } catch (e) { console.log(m); } } }); } catch (e) {}
+    try { require('./correctifs-canal')({ app, dialog, fenetre: () => mainWindow, relancer: () => { app.relaunch(); quitterVraiment(); }, demander: (o) => dialogueApp(null, o), journal: (m) => { try { cnxDire(m); } catch (e) { console.log(m); } } }); } catch (e) {}
     // L'application répond aux liens sandriza:// (avis internes). Sans effet si déjà inscrite.
     try { if (!app.isDefaultProtocolClient('sandriza')) app.setAsDefaultProtocolClient('sandriza'); } catch (e) {}
     // Lancée PAR un lien (Windows, premier démarrage) : le lien est sur la ligne de commande.

@@ -83,7 +83,12 @@ function canalEssai(signatureFausse, redemarrer) {
     const sortie = { journal: [], boite: null };
     const lancer = require(${JSON.stringify(path.resolve(__dirname, '..', 'src', 'correctifs-canal.js'))});
     const r = lancer({ app: { getPath: () => ${JSON.stringify(udC)}, relaunch() {}, quit() {} },
-      dialog: { showMessageBox: async (w, o) => { sortie.boite = o.message; sortie.detail = o.detail; sortie.boutons = o.buttons; sortie.parDefaut = o.buttons[o.defaultId]; return { response: ${redemarrer ? "o.buttons.indexOf('Redémarrer maintenant')" : 'o.defaultId'} }; } }, fenetre: () => null, journal: (m) => sortie.journal.push(m),
+      // la boîte GRISE de Windows ne doit plus servir quand l'application fournit la sienne (2026-12-02, « c'est pas beau ça »)
+      dialog: { showMessageBox: async () => { sortie.boiteWindows = true; return { response: 0 }; } }, fenetre: () => null, journal: (m) => sortie.journal.push(m),
+      // la boîte de l'application (main.js dialogueApp) : le faux utilisateur clique par NOM ; fermée (croix, Échap) = null
+      demander: async (o) => { sortie.boite = o.titre; sortie.detail = o.note; sortie.boutons = (o.boutons || []).map((b) => b.lib);
+        const p = (o.boutons || []).find((b) => b.prim); sortie.parDefaut = p ? p.lib : '';
+        return ${redemarrer ? "((o.boutons || []).find((b) => b.lib === 'Redémarrer maintenant') || {}).id" : 'null'}; },
       relancer: () => { sortie.relance = true; } });
     r.chercher().then(() => { const C = require(${JSON.stringify(path.resolve(__dirname, '..', 'src', 'correctifs.js'))}); sortie.etat = C.lireEtat(${JSON.stringify(udC)}, '9.9.9'); console.log(JSON.stringify(sortie)); process.exit(0); });`;
   try { return JSON.parse(execFileSync(process.execPath, ['-e', code], { encoding: 'utf8' }).trim().split('\n').pop()); }
@@ -94,6 +99,8 @@ function canalEssai(signatureFausse, redemarrer) {
   const r = canalEssai(false);
   acte('le canal EXÉCUTÉ : il démarre, télécharge, vérifie, installe, puis propose le redémarrage', !r.erreur && r.etat && r.etat.enAttente === 3 && /Un correctif est disponible/.test(String(r.boite)), JSON.stringify(r).slice(0, 300));
   acte('le canal PROPOSE : par défaut « Au prochain démarrage », et rien ne redémarre sans choix explicite', r.parDefaut === 'Au prochain démarrage' && r.relance !== true, JSON.stringify(r).slice(0, 300));
+  acte('la boîte est celle de l’APPLICATION (au thème), plus la boîte grise de Windows', r.boite && !r.boiteWindows, JSON.stringify(r).slice(0, 200));
+  acte('fermée (croix, Échap) : rien ne redémarre', r.relance !== true);
   acte('la boîte dit que rien ne change pendant le travail', /Rien ne change pendant que vous travaillez/.test(String(r.detail)), String(r.detail).slice(0, 200));
   const g = canalEssai(false, true);
   acte('le canal EXÉCUTÉ : « Redémarrer maintenant » passe par la VRAIE sortie fournie par main.js (le X ne fait que cacher)', !g.erreur && g.relance === true, JSON.stringify(g).slice(0, 300));

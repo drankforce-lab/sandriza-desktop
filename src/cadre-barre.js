@@ -121,6 +121,13 @@ function amorceCadre(APPBAR) {
       } else if (essais > 100) { clearInterval(t); renoncer('#sz-menubar jamais posé'); }
     }, 100);
   };
+  /* (2026-12-02, « tous les clics dans le menu ne font rien ») chaque clic dans la barre, au journal (console → connexion.log) */
+  document.addEventListener('click', function (ev) {
+    try {
+      var t = ev.target && ev.target.closest ? ev.target.closest('button,a,[role],[data-ep-menu],li,div') : null;
+      dire('clic : ' + (t ? (t.tagName + (t.id ? '#' + t.id : '') + ' « ' + String(t.textContent || '').trim().slice(0, 40) + ' »') : '?'));
+    } catch (e) {}
+  }, true);
   try { D.onCadreEtat(appliquer); } catch (e) {}
   Promise.resolve(D.cadreEtat()).then(function (x) {
     if (!x) { dire('aucun état reçu — la barre du cadre reste'); return; }
