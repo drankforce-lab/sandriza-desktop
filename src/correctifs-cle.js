@@ -4,5 +4,5 @@
    est alors REFUSÉ — une fuite de la clé d'essai ne peut jamais toucher la vraie caisse. */
 module.exports = {
   essai: "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAe/IGHaKBccmVCWuODF6dBZEDMVBYfDh1qSpXn0/cPek=\n-----END PUBLIC KEY-----\n",
-  production: null,
+  production: "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA26Cpw/L/gbj2RrLXayYARP7rHVb+MDsrmVpSS9L3DLE=\n-----END PUBLIC KEY-----\n",
 };

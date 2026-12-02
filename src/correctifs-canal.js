@@ -9,7 +9,7 @@ const ORIGINE = 'https://www.sandriza.com';
 const CONFIRMER_APRES = 60 * 1000;          // un démarrage tenu une minute est « réussi » (le correctif en essai est gardé)
 /* (2026-12-02, sa question : « pourquoi tu ne pousses pas les mises à jour dans l'application ? ») toutes les 6 h, un correctif
    publié pendant qu'elle tourne n'arrivait qu'au redémarrage suivant. Essai : toutes les 5 min ; production : toutes les heures. */
-const CHERCHER_APRES = 30 * 1000, TOUTES_LES_ESSAI = 5 * 60 * 1000, TOUTES_LES_PROD = 3600 * 1000;
+const CHERCHER_APRES = 30 * 1000, TOUTES_LES_ESSAI = 5 * 60 * 1000, TOUTES_LES_PROD = 5 * 60 * 1000;   // (9.3.0, natif en production : « on corrige directement sur la production ») comme l’essai
 
 module.exports = function lancer({ app, dialog, fenetre, journal, relancer, demander }) {
   const C = require('./correctifs');

@@ -32,7 +32,7 @@ for (const c of ['src/amorce.js', 'src/correctifs.js', 'src/pont-preload.js', 'p
 }
 
 { const { t, s } = signer(paquet()); acte('un canal SANS clé publique : tout est refusé', C.verifier(t, s, ATT, null).motif === 'pas_de_cle'); }
-{ const K = require('../src/correctifs-cle'); acte('les clés livrées : essai présente, PRODUCTION absente tant que la bascule n’est pas faite', !!K.essai && K.production === null); }
+{ const K = require('../src/correctifs-cle'); acte('les clés livrées : essai ET production (bascule 9.3.0 faite), deux clés DIFFÉRENTES', !!K.essai && !!K.production && K.essai !== K.production && /BEGIN PUBLIC KEY/.test(K.production)); }
 
 // ── l'état et le retour arrière ──
 const ud = fs.mkdtempSync(path.join(os.tmpdir(), 'sz-corr-'));

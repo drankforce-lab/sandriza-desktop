@@ -208,7 +208,15 @@ let mainWindow = null;
    n a pas donne. La question aurait du etre posee : « je le mets par defaut ? »
    ⚠ Le cadre NE DOIT PAS redevenir le defaut tant qu il ne porte pas vraiment
    les ecrans ancres — c est-a-dire tant que `dock:zone` vient encore du site. */
-const cadreNatifAllume = () => reglages.get('cadreNatif') === true;
+/* ══ LE MODE NATIF EN PRODUCTION, POUR TOUT LE MONDE (9.3.0, 2026-12-02, sa décision : « bascule l'application native en
+   production maintenant, on va corriger le reste des bugs directement sur la production » — « natif pour tout le monde ») ══
+   Sur la boutique de TEST, rien ne change (réglages natif + cadreNatif, comme l'essai). En PRODUCTION, le natif est
+   IMPOSÉ — sauf la SORTIE DE SECOURS (natifSecours, posée par « éteindre le cadre ») : un poste où le natif ne démarre
+   pas doit pouvoir revenir au mode classique sans réinstaller. ⚠ Un réglage imposé ne s'éteint pas par cadreNatif=false :
+   les deux chemins qui l'éteignaient (#142, cadre:eteindre) relanceraient l'application EN BOUCLE — ils posent natifSecours. */
+const NATIF_PRODUCTION = true;
+const natifImpose = () => { try { return NATIF_PRODUCTION && reglages.get('environnement') !== 'test' && reglages.get('natifSecours') !== true; } catch (e) { return false; } };
+const cadreNatifAllume = () => natifImpose() || reglages.get('cadreNatif') === true;
 let vueSite = null;    // le SITE, derriere — il garde le pont
 let vueCadre = null;   // le CADRE, devant — la zone d ancrage
 
@@ -5407,7 +5415,7 @@ let _ctxMoteur = null;
    Une opération pas encore migrée rend « pas_encore_natif » au lieu de chercher une page qui n'existe pas. */
 let _natif = null;
 const natifAllume = () => {
-  if (_natif === null) { try { _natif = enTest() && reglages.get('natif') === true && cadreNatifAllume(); } catch (e) { _natif = false; } }
+  if (_natif === null) { try { _natif = natifImpose() || (enTest() && reglages.get('natif') === true && cadreNatifAllume()); } catch (e) { _natif = false; } }
   return _natif;
 };
 let _memoireNative = null;
@@ -5417,7 +5425,7 @@ const memoireNative = () => {
   if (_memoireNative) return _memoireNative;
   const { MemoireNative, coffreElectron } = require('./moteur/memoire');
   const { safeStorage } = require('electron');
-  _memoireNative = new MemoireNative({ fichier: path.join(app.getPath('userData'), 'memoire', 'boutique-test.bin'), coffre: coffreElectron(safeStorage) });
+  _memoireNative = new MemoireNative({ fichier: path.join(app.getPath('userData'), 'memoire', enTest() ? 'boutique-test.bin' : 'production.bin'), coffre: coffreElectron(safeStorage) });
   try { _memoireNative.charger(); } catch (e) {}
   return _memoireNative;
 };
@@ -9529,6 +9537,8 @@ const actionApp = (nom, arg) => {
     case 'cadre-bascule': {
       const _cn = !cadreNatifAllume();
       reglages.set('cadreNatif', _cn);
+      // natif imposé (9.3.0) : éteindre = sortie de secours ; rallumer = la retirer
+      try { if (!enTest()) reglages.set('natifSecours', !_cn); } catch (e) {}
       try {
         app.relaunch();
         app.exit(0);
@@ -10205,7 +10215,7 @@ ipcMain.handle('menu:modele', (e, m) => {
        décide rien.
        ⚠ ON POSE LE RÉGLAGE AVANT DE RELANCER, comme `cadre:eteindre` : si la
        relance échoue, le prochain lancement est déjà le bon. */
-    if (_modele.connecte && _vivant(vueCadre) && cadreNatifAllume() && !_estSuperAdmin()) {
+    if (_modele.connecte && _vivant(vueCadre) && cadreNatifAllume() && !natifImpose() && !_estSuperAdmin()) {
       try { reglages.set('cadreNatif', false); } catch (er) {}
       cnxDire('cadre natif ETEINT : session ouverte par un compte non super-administrateur — retour au mode classique');
       try { app.relaunch(); app.exit(0); } catch (er) {}
@@ -10548,7 +10558,7 @@ ipcMain.handle('cadre:eteindre', (e) => {
   try {
     if (!_vivant(vueCadre) || e.sender !== vueCadre.webContents) return false;
   } catch (er) { return false; }
-  try { reglages.set('cadreNatif', false); } catch (er) {}
+  try { reglages.set('cadreNatif', false); if (natifImpose()) reglages.set('natifSecours', true); } catch (er) {}
   cnxDire('cadre natif ETEINT depuis le cadre lui-meme — relance');
   try { app.relaunch(); app.exit(0); } catch (er) {}
   return true;
