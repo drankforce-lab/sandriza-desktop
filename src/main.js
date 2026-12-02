@@ -5431,6 +5431,41 @@ const memoireNative = () => {
   try { _memoireNative.charger(); } catch (e) {}
   return _memoireNative;
 };
+/* (2026-12-02, sa capture de la 9.3.0 : « encore pas mon logo et ma clé est rendu où ») CE QUE LE POSTE SAVAIT EN MODE
+   CLASSIQUE. La mémoire native est un fichier NEUF : le nom retenu, le logo, le thème de la connexion et la liste des clés
+   de CE poste vivaient dans le stockage de la page (adm.sandriza.com). Sans eux : champ vide, lettre « É », et l'écran ne
+   propose plus la clé (clePosteConnue lit elg_staff_cle_poste). Ce sont aussi les clés que la fermeture de session GARDE. */
+const CLES_DU_POSTE = ['elg_staff_remember_user', 'elg_cnx_fermeture', 'elg_login_theme', 'elg_brand_name', 'elg_logo_letter',
+  'elg_logo_login', 'elg_logo_admin', 'elg_staff_cle_poste', 'elg_staff_cle_poste_ids', 'elg_staff_cle_refus', 'elg_staff_prenoms'];
+/* LA REPRISE, une fois par poste : une vue CACHÉE de la session par défaut (celle du mode classique) ouvre robots.txt de
+   l'adresse de la boutique — un texte, aucun script du site ne s'exécute — et lit ces clés-là, rien d'autre. Une clé
+   déjà présente dans la mémoire native n'est jamais écrasée. Hors ligne : on réessaiera au lancement suivant. 6 s au plus. */
+const reprendreMemoireClassique = async () => {
+  const M = memoireNative();
+  if (M.get('sz_reprise_classique') === '1') return;
+  const origine = new URL(enTest() ? APP_URL_TEST : APP_URL).origin;
+  let vue = null;
+  try {
+    vue = new WebContentsView({ webPreferences: { session: session.defaultSession, javascript: true, sandbox: true, contextIsolation: true, nodeIntegration: false } });
+    const charge = vue.webContents.loadURL(origine + '/robots.txt');
+    await Promise.race([charge, new Promise((_, n) => setTimeout(() => n(new Error('délai')), 6000))]);
+    const u = vue.webContents.getURL();
+    if (new URL(u).origin !== origine) throw new Error('origine ' + u);
+    const lu = await vue.webContents.executeJavaScript('(function(k){var r={};k.forEach(function(c){try{var v=localStorage.getItem(c);if(v!=null)r[c]=v;}catch(e){}});return r;})(' + JSON.stringify(CLES_DU_POSTE) + ')', true);
+    let n = 0;
+    for (const k of CLES_DU_POSTE) {
+      if (lu && typeof lu[k] === 'string' && M.get(k) == null) { M.set(k, lu[k]); n++; }
+    }
+    // le logo relevé par l'écran de lancement (capturerMarque) quand la page ne l'avait plus en mémoire
+    try { const mq = reglages.get('marque') || {}; if (mq.logo && M.get('elg_logo_login') == null && M.get('elg_logo_admin') == null) { M.set('elg_logo_login', String(mq.logo)); n++; } } catch (e) {}
+    M.set('sz_reprise_classique', '1');
+    cnxDire('mode natif : reprise de la mémoire du mode classique — ' + n + ' clé(s)');
+  } catch (e) {
+    cnxDire('mode natif : reprise du mode classique NON faite — ' + ((e && e.message) || e));
+  } finally {
+    try { if (vue) vue.webContents.close(); } catch (e) {}
+  }
+};
 /* LA CLÉ D'IDENTIFICATION (WebAuthn) EN MODE NATIF. Le navigateur n'accorde une clé qu'à une page de la BONNE ORIGINE
    (celle du site, où la clé a été enregistrée) — une page « data: » n'en a aucune. La fenêtre de connexion est donc
    servie LOCALEMENT sous l'adresse du site, dans une partition qui lui est propre : son protocole https ne répond QUE
@@ -5589,7 +5624,8 @@ const effetsNatifs = () => ({
      connexion affiche — revue de sécurité du 2026-12-01), la connexion revient, le menu suit */
   sessionFermee: () => {
     try { _fermerFenetresDeSession(); } catch (e) {}
-    try { memoireNative().oublierSauf(['elg_staff_remember_user', 'elg_cnx_fermeture', 'elg_login_theme', 'elg_brand_name', 'elg_logo_letter', 'elg_logo_login', 'elg_logo_admin']); } catch (e) {}
+    // (2026-12-02) la liste des clés de ce poste et les prénoms restent aussi : sans elles, l'écran ne proposait plus la clé
+    try { memoireNative().oublierSauf(CLES_DU_POSTE.concat(['sz_reprise_classique'])); } catch (e) {}
     try { connexionMontrer(); } catch (e) {}
     menuNatifEnvoyer();
   },
@@ -7887,7 +7923,10 @@ const poserCadreSeul = () => {
     _ajusterVuesCadre();
     mainWindow.on('resize', _ajusterVuesCadre);
     vueCadre.webContents.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(pageCadre())).catch(() => {});
-    (async () => { let s = null; try { s = await ctxMoteur().session(); } catch (e) {} menuNatifEnvoyer(); if (!s) { try { connexionMontrer(); } catch (e) {} } })();
+    (async () => {
+      if (natifAllume()) { try { await reprendreMemoireClassique(); } catch (e) {} }
+      let s = null; try { s = await ctxMoteur().session(); } catch (e) {} menuNatifEnvoyer(); if (!s) { try { connexionMontrer(); } catch (e) {} }
+    })();
     return true;
   } catch (e) { vueCadre = null; return false; }
 };
