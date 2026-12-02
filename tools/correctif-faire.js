@@ -17,7 +17,11 @@ if (!/^\d+\.\d+\.\d+(-essai\.\d+)?$/.test(base)) non('--base <version installée
 if (!depuis) non('--depuis <commit de la version installée>');
 const R = path.resolve(__dirname, '..');
 const cleP = path.join(os.homedir(), '.sandriza', canal === 'essai' ? 'correctifs-cle-privee.pem' : 'correctifs-cle-privee-production.pem');
-if (!fs.existsSync(cleP)) non('clé privée absente : ' + cleP + ' (tools/correctif-cle.js)');
+/* (2026-12-02, sa décision « A ») la clé peut venir du coffre GitHub (secret CORRECTIFS_CLE_PRODUCTION / _ESSAI) passé en
+   variable d'environnement SZ_CLE_PRIVEE par .github/workflows/correctif.yml — jamais écrite sur disque, jamais affichée. */
+const cleEnv = String(process.env.SZ_CLE_PRIVEE || '').trim();
+const lireCle = () => (cleEnv || fs.readFileSync(cleP, 'utf8'));
+if (!cleEnv && !fs.existsSync(cleP)) non('clé privée absente : ' + cleP + ' (tools/correctif-cle.js)');
 const changes = execFileSync('git', ['diff', '--name-only', depuis, 'HEAD', '--', 'src'], { cwd: R, encoding: 'utf8' })
   .split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
 /* (2026-12-02) --exclure a,b : fichiers changés depuis la base qui ne concernent PAS cette version installée (ex. la clé de
@@ -40,7 +44,7 @@ let dernier = 0; try { dernier = Number(JSON.parse(fs.readFileSync(path.join(dSi
 const numero = dernier + 1;
 const paquet = { format: C.FORMAT, canal, base, numero, cree: new Date().toISOString(), note, depuis, fichiers };
 const texte = JSON.stringify(paquet);
-const sig = crypto.sign(null, Buffer.from(texte, 'utf8'), fs.readFileSync(cleP, 'utf8')).toString('base64');
+const sig = crypto.sign(null, Buffer.from(texte, 'utf8'), lireCle()).toString('base64');
 const v = C.verifier(texte, sig, { base, canal }, (require('../src/correctifs-cle') || {})[canal]);
 if (!v.ok) non('la signature ne se vérifie PAS avec la clé publique livrée (' + v.motif + ') — rien n’est écrit');
 fs.mkdirSync(dSite, { recursive: true });

@@ -1,0 +1,43 @@
+# CORRECTIF SIGNÉ DEPUIS LE COFFRE GITHUB (2026-12-02, sa décision « A » pour la clé de production)
+# Sert de SECOURS si le poste (et sa clé %USERPROFILE%\.sandriza\…pem) est perdu : la clé privée vit dans le secret
+# CORRECTIFS_CLE_PRODUCTION (ou CORRECTIFS_CLE_ESSAI), n'est jamais écrite sur disque ni affichée, et l'outil VÉRIFIE la
+# signature avec la clé publique livrée avant d'écrire quoi que ce soit.
+# Résultat : l'artefact « correctif » (paquet-N.json, .sig, dernier.json) à déposer dans Sandriza/correctifs/<canal>/<base>/
+# puis pousser le site. (SITE_LECTURE est en lecture seule : ce travail ne publie RIEN lui-même.)
+name: Correctif signe
+on:
+  workflow_dispatch:
+    inputs:
+      canal: { description: 'essai | production', required: true, default: production }
+      base: { description: 'version installee (ex. 9.3.0)', required: true }
+      depuis: { description: 'commit de la version installee', required: true }
+      note: { description: 'ce qui est corrige', required: true }
+      exclure: { description: 'fichiers a laisser (a,b) — facultatif', required: false, default: '' }
+jobs:
+  signer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: sandriza-desktop, fetch-depth: 0 }
+      - uses: actions/checkout@v4
+        with: { repository: drankforce-lab/Sandriza, token: '${{ secrets.SITE_LECTURE }}', path: Sandriza, sparse-checkout: correctifs }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Signer
+        working-directory: sandriza-desktop
+        env:
+          SZ_CLE_PRIVEE: ${{ inputs.canal == 'production' && secrets.CORRECTIFS_CLE_PRODUCTION || secrets.CORRECTIFS_CLE_ESSAI }}
+          CANAL: ${{ inputs.canal }}
+          BASE: ${{ inputs.base }}
+          DEPUIS: ${{ inputs.depuis }}
+          NOTE: ${{ inputs.note }}
+          EXCLURE: ${{ inputs.exclure }}
+        run: |
+          test -n "$SZ_CLE_PRIVEE" || { echo "::error::secret de la cle absent pour le canal $CANAL"; exit 1; }
+          set -- --canal "$CANAL" --base "$BASE" --depuis "$DEPUIS" --note "$NOTE"
+          [ -n "$EXCLURE" ] && set -- "$@" --exclure "$EXCLURE"
+          node tools/correctif-faire.js "$@"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: correctif
+          path: Sandriza/correctifs/${{ inputs.canal }}/${{ inputs.base }}/
