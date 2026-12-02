@@ -66,6 +66,10 @@ const CSS = `
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+/* (2026-12-02, sa capture : la barre de menus disparue, « plus aucun module ne répond ») LA PAGE DU CADRE NE DÉFILE JAMAIS.
+   overflow:hidden sur body seul laissait le DOCUMENT défiler par programme (focus, scrollIntoView) : la barre sortait de la
+   fenêtre, la zone se remesurait décalée, et l'écran ancré venait recouvrir ce qui restait des menus. */
+html{overflow:hidden}
 body{background:var(--f-page);color:var(--tx);
   font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   display:flex;flex-direction:column;overflow:hidden}
@@ -317,6 +321,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* ⚠ LA ZONE SE REMESURE AU REDIMENSIONNEMENT : ses pixels dependent de la
      fenetre, et un nombre fige serait faux des le premier coin tire. */
   window.addEventListener('resize', function(){ mesurerZone(); });
+  // et si quelque chose la fait quand même défiler : on la remet en place, puis on remesure
+  window.addEventListener('scroll', function(){ if (window.scrollY || window.scrollX) { window.scrollTo(0, 0); } mesurerZone(); }, true);
   /* ⚠ (2026-12-02, sa capture de l'essai natif : une bande en damier sous le tableau de bord) LA ZONE CHANGE AUSSI SANS QUE
      LA FENÊTRE BOUGE : la barre de menus arrive après coup, un message passe à la ligne dans le pied — la zone grandit ou
      rétrécit, et l'écran ancré gardait l'ancienne taille. On observe donc la ZONE elle-même, pas seulement la fenêtre. */
