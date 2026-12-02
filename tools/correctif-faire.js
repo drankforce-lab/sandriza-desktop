@@ -16,7 +16,7 @@ if (!/^(essai|production)$/.test(canal)) non('--canal essai | production');
 if (!/^\d+\.\d+\.\d+$/.test(base)) non('--base <version installée>, ex. 9.2.65');
 if (!depuis) non('--depuis <commit de la version installée>');
 const R = path.resolve(__dirname, '..');
-const cleP = path.join(os.homedir(), '.sandriza', 'correctifs-cle-privee.pem');
+const cleP = path.join(os.homedir(), '.sandriza', canal === 'essai' ? 'correctifs-cle-privee.pem' : 'correctifs-cle-privee-production.pem');
 if (!fs.existsSync(cleP)) non('clé privée absente : ' + cleP + ' (tools/correctif-cle.js)');
 const changes = execFileSync('git', ['diff', '--name-only', depuis, 'HEAD', '--', 'src'], { cwd: R, encoding: 'utf8' })
   .split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
@@ -36,7 +36,7 @@ const numero = dernier + 1;
 const paquet = { format: C.FORMAT, canal, base, numero, cree: new Date().toISOString(), note, depuis, fichiers };
 const texte = JSON.stringify(paquet);
 const sig = crypto.sign(null, Buffer.from(texte, 'utf8'), fs.readFileSync(cleP, 'utf8')).toString('base64');
-const v = C.verifier(texte, sig, { base, canal }, require('../src/correctifs-cle'));
+const v = C.verifier(texte, sig, { base, canal }, (require('../src/correctifs-cle') || {})[canal]);
 if (!v.ok) non('la signature ne se vérifie PAS avec la clé publique livrée (' + v.motif + ') — rien n’est écrit');
 fs.mkdirSync(dSite, { recursive: true });
 fs.writeFileSync(path.join(dSite, 'paquet-' + numero + '.json'), texte);

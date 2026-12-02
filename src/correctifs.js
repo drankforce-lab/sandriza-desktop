@@ -45,6 +45,7 @@ function verifier(texte, signatureB64, attendu, clePublique) {
   let sig = null;
   try { sig = Buffer.from(String(signatureB64 || '').trim(), 'base64'); } catch (e) { sig = null; }
   if (!sig || sig.length !== 64) return { ok: false, motif: 'signature_absente' };
+  if (!clePublique) return { ok: false, motif: 'pas_de_cle' };
   let bon = false;
   try { bon = crypto.verify(null, Buffer.from(t, 'utf8'), clePublique, sig); } catch (e) { bon = false; }
   if (!bon) return { ok: false, motif: 'signature_fausse' };

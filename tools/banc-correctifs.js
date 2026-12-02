@@ -31,6 +31,9 @@ for (const c of ['src/amorce.js', 'src/correctifs.js', 'src/pont-preload.js', 'p
   acte('chemin interdit refusé : ' + c, C.verifier(t, s, ATT, pub).motif === 'chemin_refuse');
 }
 
+{ const { t, s } = signer(paquet()); acte('un canal SANS clé publique : tout est refusé', C.verifier(t, s, ATT, null).motif === 'pas_de_cle'); }
+{ const K = require('../src/correctifs-cle'); acte('les clés livrées : essai présente, PRODUCTION absente tant que la bascule n’est pas faite', !!K.essai && K.production === null); }
+
 // ── l'état et le retour arrière ──
 const ud = fs.mkdtempSync(path.join(os.tmpdir(), 'sz-corr-'));
 try {

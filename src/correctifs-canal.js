@@ -11,11 +11,15 @@ const CHERCHER_APRES = 30 * 1000, TOUTES_LES = 6 * 3600 * 1000;
 
 module.exports = function lancer({ app, dialog, fenetre, journal }) {
   const C = require('./correctifs');
-  const cle = require('./correctifs-cle');
+  /* la clé DU CANAL ; absente → aucun correctif. ⚠ Les premières versions d'essai (4933f145) portent l'ANCIEN format — une seule
+     clé, une chaîne : celle de l'essai. Ce fichier se corrige par correctif, pas correctifs-cle.js : il doit lire les deux. */
+  const _K = require('./correctifs-cle');
+  const cle = (typeof _K === 'string' ? (info.canal === 'essai' ? _K : null) : ((_K || {})[info.canal] || null));
   const info = global.__szCorrectif || {};
   const dire = (m) => { try { (journal || console.log)('[correctifs] ' + m); } catch (e) {} };
   if (info.erreur) dire('amorce : ' + info.erreur);
   if (!info.base) return;
+  if (!cle) { dire('canal « ' + info.canal + ' » : aucune clé publique — aucun correctif accepté'); return; }
   const userData = app.getPath('userData');
   if (info.numero) {
     dire('correctif ' + info.numero + ' appliqué (' + (info.fichiers || []).length + ' fichier(s))');
