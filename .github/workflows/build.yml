@@ -269,6 +269,45 @@ jobs:
           SZ_COQUILLE: ${{ github.workspace }}\sandriza-desktop
         run: pwsh -NoProfile -File tools/check/verifier.ps1
 
+  # ══ LE BANC DE PARITÉ DU MOTEUR, SUR GITHUB (2026-12-02, sa demande) ═══════════════════════════════════════════════
+  # L'ancien moteur (la page du site, dans un Chrome sans tête) et le moteur natif, côte à côte, pour chaque opération.
+  # Il tournait SUR LE POSTE dans livrer.ps1 : plus de 25 min et un Chrome. Il tourne ici, en parallèle des installateurs.
+  # ⚠ Il lit le dépôt du site (privé) : SANS le secret SITE_LECTURE, il ÉCHOUE — ce n'est plus fait ailleurs.
+  parite:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      SITE_LECTURE: ${{ secrets.SITE_LECTURE }}
+    steps:
+      - name: Jeton du depot du site present ?
+        if: env.SITE_LECTURE == ''
+        run: |
+          echo "::error title=Parite du moteur NON faite::Le secret SITE_LECTURE manque : le banc de parite ne tourne plus ailleurs."
+          exit 1
+      - name: Fins de ligne telles quelles
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          path: sandriza-desktop
+      - uses: actions/checkout@v4
+        with:
+          repository: drankforce-lab/Sandriza
+          ref: main
+          token: ${{ secrets.SITE_LECTURE }}
+          path: Sandriza
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Dependances (sans telecharger Electron)
+        working-directory: sandriza-desktop
+        shell: bash
+        run: npm ci --ignore-scripts || npm install --ignore-scripts
+      - name: Banc de parite du moteur
+        working-directory: sandriza-desktop
+        env:
+          SZ_COQUILLE: ${{ github.workspace }}\sandriza-desktop
+        run: node tools/banc-parite-moteur.js
+
   windows:
     needs: menage
     runs-on: windows-latest

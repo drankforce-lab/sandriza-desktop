@@ -200,10 +200,10 @@ if ($SansControles) {
     # (2026-11-28) TOUS les bancs sans navigateur, plus seulement ceux qui lisent le site : un rouge ici coûte 2 min, sur GitHub 10.
     & node (Join-Path $racine 'tools\bancs.js') --sans-navigateur
     if ($LASTEXITCODE -ne 0) { Mauvais "un banc refuse — rien n'est livre" }
-    # (2026-11-29) LE MOTEUR NATIF : chaque operation migree, ancien et nouveau moteur cote a cote (un Chrome, le site
-    # local). Il lit le depot du site et ouvre un navigateur : ni bancs.js --sans-navigateur ni GitHub ne le lancent.
-    & node (Join-Path $racine 'tools\banc-parite-moteur.js')
-    if ($LASTEXITCODE -ne 0) { Mauvais "le banc de parite du moteur refuse — rien n'est livre" }
+    # (2026-12-02, sa demande : « mets le banc de parite sur GitHub ») LE MOTEUR NATIF se compare maintenant dans la
+    # construction GitHub (travail « parite », build.yml) : plus de 25 min et un Chrome de moins sur ce poste. Son rouge
+    # bloque la publication comme les autres travaux (etape 5, lecture de CHAQUE travail).
+    Note "banc de parite du moteur : sur GitHub (travail « parite »), plus sur ce poste"
   } finally { Pop-Location }
   Bon "les bancs passent"
 

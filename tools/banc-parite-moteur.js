@@ -52,7 +52,14 @@ const couvertes = new Set(SCEN.map((s) => s.op));
 const observes = (s) => [...new Set(Object.keys(s.base || {}).concat(s.observer || []))].sort();
 // Ce que la page écrit pour SA synchronisation (pas des données) : le magasin du moteur n'en a pas besoin.
 const IGNORE_MIROIR = ['elg_users_seen', 'elg_orders_seen', 'elg_sync_log', 'elg_last_sync', 'elg_bg_sync'];
-const sansPreuve = choisis.length ? [] : MOTEUR.liste().filter((op) => !couvertes.has(op));
+const sansPreuveTout = choisis.length ? [] : MOTEUR.liste().filter((op) => !couvertes.has(op));
+/* (2026-12-02, sa décision « B ») LA DETTE FIGÉE (tools/parite-sans-scenario.js) : une opération déjà inscrite n'est
+   qu'un AVERTISSEMENT ; une NOUVELLE sans scénario reste une faute ; une inscrite qui a gagné son scénario, ou qui n'existe
+   plus au moteur, est une faute tant qu'on ne la retire pas de la liste (le cliquet). */
+const DETTE = choisis.length ? [] : require('./parite-sans-scenario');
+const sansPreuve = sansPreuveTout.filter((op) => !DETTE.includes(op));
+const detteTenue = sansPreuveTout.filter((op) => DETTE.includes(op));
+const detteARetirer = DETTE.filter((op) => !sansPreuveTout.includes(op));
 
 // ── le faux serveur (une règle : fichier, et op / action du corps) ──
 // Les en-têtes X-… d'une requête (les GARDES d'une étiquette : commande, prix affiché, cotation, remplacement) — comparés aussi.
@@ -301,7 +308,9 @@ const STUB = `(function(){
 })();`;
 
 async function main() {
-  if (sansPreuve.length) { console.error('✗ opération(s) du moteur SANS scénario de parité : ' + sansPreuve.join(', ')); }
+  if (sansPreuve.length) { console.error('✗ opération(s) du moteur SANS scénario de parité (NOUVELLES — hors de la dette figée) : ' + sansPreuve.join(', ')); }
+  if (detteARetirer.length) { console.error('✗ à RETIRER de tools/parite-sans-scenario.js (scénario écrit, ou opération disparue) : ' + detteARetirer.join(', ')); }
+  if (detteTenue.length) { console.error('⚠ dette de parité : ' + detteTenue.length + ' opération(s) encore sans scénario (tools/parite-sans-scenario.js)'); }
   if (!SCEN.length) { console.error('✗ aucun scénario'); process.exit(1); }
   /* (2026-11-30) CHAQUE ROUTINE D'IMAGE DOIT SE COMPILER : une chaîne abîmée (un « \/ » devenu « / » dans un gabarit) ne
      lève rien côté moteur — la page rend undefined et le repli « image telle quelle » passe inaperçu. */
@@ -338,7 +347,7 @@ async function main() {
   spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
     '--disable-backgrounding-occluded-windows', '--disable-features=IntensiveWakeUpThrottling', '--remote-debugging-port=' + port, '--user-data-dir=' + profil, 'about:blank'], { stdio: 'ignore' });
   const fermer = () => { try { if (process.platform === 'win32') execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | ? { $_.CommandLine -like '*" + path.basename(profil) + "*' } | % { Stop-Process -Id $_.ProcessId -Force -EA SilentlyContinue }"], { stdio: 'ignore' }); } catch (e) {} };
-  let fautes = sansPreuve.length, justes = 0;
+  let fautes = sansPreuve.length + detteARetirer.length, justes = 0;
   // Les tables de correspondance du magasin doivent rester celles du site (data.js peut changer sans nous).
   try { require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'moteur-cles.js'), '--verifier'], { stdio: 'inherit' }); }
   catch (e) { fautes++; }
