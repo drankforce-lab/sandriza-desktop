@@ -1,0 +1,77 @@
+'use strict';
+/* BANC DES CORRECTIFS SIGNÉS (2026-12-02) — sans Electron, sans réseau, une clé JETABLE (jamais la vraie).
+   · la vérification : bon paquet accepté ; un octet changé, une autre signature, une autre version, un autre canal, une empreinte
+     fausse, un chemin interdit (amorce, script de fenêtre, hors src/) → REFUSÉS ;
+   · l'état : installé → en attente → appliqué (en essai) → confirmé ; sans confirmation, RETOUR ARRIÈRE au 3e lancement et le
+     correctif est refusé pour toujours ; un correctif déjà appliqué ou refusé ne se réinstalle pas ;
+   · la substitution : le fichier corrigé est compilé SOUS SON NOM D'ORIGINE (require relatif et __dirname exacts), dans un
+     processus à part.
+   node tools/banc-correctifs.js */
+const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto'), { execFileSync } = require('child_process');
+const C = require('../src/correctifs');
+let fautes = 0;
+const acte = (nom, ok, d) => { console.log((ok ? '  ✓ ' : '  ✗ ') + nom + (ok ? '' : '  — ' + (d || ''))); if (!ok) fautes++; };
+const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+const pub = publicKey.export({ type: 'spki', format: 'pem' });
+const fichier = (chemin, txt) => { const b = Buffer.from(txt, 'utf8'); return { chemin, sha256: C.sha256(b), contenu: b.toString('base64') }; };
+const paquet = (o) => Object.assign({ format: C.FORMAT, canal: 'essai', base: '9.9.9', numero: 1, note: 'essai', fichiers: [fichier('src/a.js', "module.exports = 'corrige';")] }, o || {});
+const signer = (p, cle) => { const t = JSON.stringify(p); return { t, s: crypto.sign(null, Buffer.from(t), cle || privateKey).toString('base64') }; };
+const ATT = { base: '9.9.9', canal: 'essai' };
+
+console.log('== LES CORRECTIFS SIGNÉS ==');
+{ const { t, s } = signer(paquet()); acte('un bon paquet est accepté', C.verifier(t, s, ATT, pub).ok === true); }
+{ const { t, s } = signer(paquet()); const t2 = t.replace('"numero":1', '"numero":3'); acte('un octet changé : refusé', t2 !== t && C.verifier(t2, s, ATT, pub).motif === 'signature_fausse'); }
+{ const autre = crypto.generateKeyPairSync('ed25519').privateKey; const { t, s } = signer(paquet(), autre); acte('signé par une AUTRE clé : refusé', C.verifier(t, s, ATT, pub).motif === 'signature_fausse'); }
+{ const { t } = signer(paquet()); acte('sans signature : refusé', C.verifier(t, '', ATT, pub).motif === 'signature_absente'); }
+{ const { t, s } = signer(paquet({ base: '9.9.8' })); acte('une autre version de base : refusé', C.verifier(t, s, ATT, pub).motif === 'autre_version'); }
+{ const { t, s } = signer(paquet({ canal: 'production' })); acte('un autre canal : refusé', C.verifier(t, s, ATT, pub).motif === 'autre_canal'); }
+{ const f = fichier('src/a.js', 'x'); f.sha256 = '0'.repeat(64); const { t, s } = signer(paquet({ fichiers: [f] })); acte('une empreinte fausse : refusé', C.verifier(t, s, ATT, pub).motif === 'empreinte'); }
+for (const c of ['src/amorce.js', 'src/correctifs.js', 'src/pont-preload.js', 'package.json', 'src/../x.js', 'src/essai-natif.json', 'src/image.png']) {
+  const { t, s } = signer(paquet({ fichiers: [fichier(c, 'x')] }));
+  acte('chemin interdit refusé : ' + c, C.verifier(t, s, ATT, pub).motif === 'chemin_refuse');
+}
+
+// ── l'état et le retour arrière ──
+const ud = fs.mkdtempSync(path.join(os.tmpdir(), 'sz-corr-'));
+try {
+  acte('installé : en attente', C.installer(ud, paquet()).ok === true && C.lireEtat(ud, '9.9.9').enAttente === 1);
+  acte('au lancement : appliqué, en essai', C.demarrage(ud, '9.9.9') === 1 && C.lireEtat(ud, '9.9.9').enEssai === 1);
+  acte('démarrage confirmé : gardé', C.confirmer(ud, '9.9.9') === true && C.lireEtat(ud, '9.9.9').enEssai === null && C.demarrage(ud, '9.9.9') === 1);
+  acte('un correctif déjà appliqué ne se réinstalle pas', C.installer(ud, paquet()).motif === 'deja_applique');
+  C.installer(ud, paquet({ numero: 2 }));
+  const n1 = C.demarrage(ud, '9.9.9');           // 2 appliqué (lancement 1)
+  const n2 = C.demarrage(ud, '9.9.9');           // lancement 2, toujours sans confirmation
+  const n3 = C.demarrage(ud, '9.9.9');           // lancement 3 : retour arrière
+  const e = C.lireEtat(ud, '9.9.9');
+  acte('sans confirmation : RETOUR ARRIÈRE au correctif précédent', n1 === 2 && n2 === 2 && n3 === 1 && e.refuses.includes(2), JSON.stringify([n1, n2, n3, e.refuses]));
+  acte('le correctif refusé ne se réinstalle pas', C.installer(ud, paquet({ numero: 2 })).motif === 'deja_refuse');
+  acte('le journal dit ce qui s’est passé', (e.journal || []).some((j) => /RETOUR ARRIÈRE/.test(j.quoi)));
+} finally { fs.rmSync(ud, { recursive: true, force: true }); }
+
+// ── la substitution à la lecture, dans un processus à part ──
+const racine = fs.mkdtempSync(path.join(os.tmpdir(), 'sz-app-'));
+const ud2 = fs.mkdtempSync(path.join(os.tmpdir(), 'sz-ud-'));
+try {
+  fs.mkdirSync(path.join(racine, 'src', 'sous'), { recursive: true });
+  fs.writeFileSync(path.join(racine, 'src', 'b.js'), "module.exports = 'B';");
+  fs.writeFileSync(path.join(racine, 'src', 'sous', 'a.js'), "module.exports = 'original:' + require('../b');");
+  fs.writeFileSync(path.join(racine, 'src', 'c.json'), '{"v":1}');
+  C.installer(ud2, paquet({ fichiers: [fichier('src/sous/a.js', "module.exports = 'corrige:' + require('../b') + ':' + require('path').basename(__dirname);"), fichier('src/c.json', '{"v":2}')] }));
+  const code = 'const C=require(' + JSON.stringify(path.resolve(__dirname, '..', 'src', 'correctifs.js')) + ');'
+    + 'const n=C.demarrage(' + JSON.stringify(ud2) + ',"9.9.9");C.appliquer(' + JSON.stringify(ud2) + ',"9.9.9",n,' + JSON.stringify(racine) + ');'
+    + 'console.log(JSON.stringify([require(' + JSON.stringify(path.join(racine, 'src', 'sous', 'a.js')) + '),require(' + JSON.stringify(path.join(racine, 'src', 'c.json')) + ').v]));';
+  const out = JSON.parse(execFileSync(process.execPath, ['-e', code], { encoding: 'utf8' }).trim());
+  acte('le fichier corrigé tourne SOUS SON NOM (require relatif et __dirname exacts)', out[0] === 'corrige:B:sous', JSON.stringify(out));
+  acte('un JSON corrigé est lu corrigé', out[1] === 2, JSON.stringify(out));
+} finally { fs.rmSync(racine, { recursive: true, force: true }); fs.rmSync(ud2, { recursive: true, force: true }); }
+
+// ── le canal (src/correctifs-canal.js) : la proposition de redémarrer ne vient qu'APRÈS la vérification et l'installation ──
+{
+  const canalSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'correctifs-canal.js'), 'utf8');
+  const iV = canalSrc.indexOf('C.verifier('), iRefus = canalSrc.indexOf('if (!v.ok'), iI = canalSrc.indexOf('C.installer('), iD = canalSrc.indexOf('dialog.showMessageBox(');
+  acte('le canal : vérifier → refuser si faux → installer → seulement ALORS proposer le redémarrage', iV > 0 && iRefus > iV && iI > iRefus && iD > iI, JSON.stringify([iV, iRefus, iI, iD]));
+  acte('le canal : un texte de la boîte en français (« Un correctif est prêt », « Redémarrer maintenant »)', /Un correctif est prêt/.test(canalSrc) && /Redémarrer maintenant/.test(canalSrc));
+}
+
+console.log(fautes ? '✗ CORRECTIFS : ' + fautes + ' faute(s)' : '✓ CORRECTIFS : tout est juste');
+process.exit(fautes ? 1 : 0);

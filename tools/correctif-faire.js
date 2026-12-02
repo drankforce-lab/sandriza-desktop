@@ -1,0 +1,46 @@
+'use strict';
+/* FAIRE UN CORRECTIF SIGNÉ (2026-12-02) — sur le poste du propriétaire (la clé privée y est).
+   node tools/correctif-faire.js --canal essai --base 9.2.65 --depuis <commit de la version installée> --note "ce qui est corrigé"
+   · prend les fichiers de src/ CHANGÉS depuis <commit> (git diff) ; REFUSE s'il y en a un qui ne se corrige pas par correctif
+     (amorce, correctifs, scripts de fenêtre, autre chose que JS/JSON) : il faut alors une version complète ;
+   · numéro = le dernier publié + 1 ; signe (ed25519, %USERPROFILE%\.sandriza\correctifs-cle-privee.pem) ; VÉRIFIE la signature
+     avec la clé publique livrée (src/correctifs-cle.js) avant d'écrire quoi que ce soit ;
+   · dépose dans ../Sandriza/correctifs/<canal>/<base>/ : paquet-<n>.json, paquet-<n>.sig, dernier.json.
+   Publier = pousser le dépôt du site (www.sandriza.com/correctifs/…). */
+const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto'), { execFileSync } = require('child_process');
+const C = require('../src/correctifs');
+const arg = (n) => { const i = process.argv.indexOf('--' + n); return i > 0 ? String(process.argv[i + 1] || '') : ''; };
+const canal = arg('canal'), base = arg('base'), depuis = arg('depuis'), note = arg('note');
+const non = (m) => { console.error('✗ ' + m); process.exit(1); };
+if (!/^(essai|production)$/.test(canal)) non('--canal essai | production');
+if (!/^\d+\.\d+\.\d+$/.test(base)) non('--base <version installée>, ex. 9.2.65');
+if (!depuis) non('--depuis <commit de la version installée>');
+const R = path.resolve(__dirname, '..');
+const cleP = path.join(os.homedir(), '.sandriza', 'correctifs-cle-privee.pem');
+if (!fs.existsSync(cleP)) non('clé privée absente : ' + cleP + ' (tools/correctif-cle.js)');
+const changes = execFileSync('git', ['diff', '--name-only', depuis, 'HEAD', '--', 'src'], { cwd: R, encoding: 'utf8' })
+  .split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+if (!changes.length) non('aucun fichier de src/ changé depuis ' + depuis);
+const refuses = changes.filter((c) => !C.cheminPermis(c));
+if (refuses.length) non('ne se corrigent PAS par correctif (version complète nécessaire) : ' + refuses.join(', '));
+const fichiers = changes.filter((c) => fs.existsSync(path.join(R, c))).map((c) => {
+  const b = fs.readFileSync(path.join(R, c));
+  return { chemin: c, sha256: C.sha256(b), contenu: b.toString('base64') };
+});
+const retires = changes.filter((c) => !fs.existsSync(path.join(R, c)));
+if (retires.length) non('fichier(s) RETIRÉ(S) : un correctif ne retire rien — version complète : ' + retires.join(', '));
+for (const f of fichiers) { if (/\.js$/.test(f.chemin)) { try { new (require('vm').Script)(Buffer.from(f.contenu, 'base64').toString('utf8'), { filename: f.chemin }); } catch (e) { non('syntaxe : ' + f.chemin + ' — ' + e.message); } } }
+const dSite = path.resolve(R, '..', 'Sandriza', 'correctifs', canal, base);
+let dernier = 0; try { dernier = Number(JSON.parse(fs.readFileSync(path.join(dSite, 'dernier.json'), 'utf8')).numero) || 0; } catch (e) {}
+const numero = dernier + 1;
+const paquet = { format: C.FORMAT, canal, base, numero, cree: new Date().toISOString(), note, depuis, fichiers };
+const texte = JSON.stringify(paquet);
+const sig = crypto.sign(null, Buffer.from(texte, 'utf8'), fs.readFileSync(cleP, 'utf8')).toString('base64');
+const v = C.verifier(texte, sig, { base, canal }, require('../src/correctifs-cle'));
+if (!v.ok) non('la signature ne se vérifie PAS avec la clé publique livrée (' + v.motif + ') — rien n’est écrit');
+fs.mkdirSync(dSite, { recursive: true });
+fs.writeFileSync(path.join(dSite, 'paquet-' + numero + '.json'), texte);
+fs.writeFileSync(path.join(dSite, 'paquet-' + numero + '.sig'), sig);
+fs.writeFileSync(path.join(dSite, 'dernier.json'), JSON.stringify({ numero, cree: paquet.cree, note }) + '\n');
+console.log('✓ correctif ' + canal + ' ' + base + ' n° ' + numero + ' : ' + fichiers.length + ' fichier(s) — ' + fichiers.map((f) => f.chemin).join(', '));
+console.log('  → publier : pousser le dépôt du site (Sandriza/correctifs/' + canal + '/' + base + '/)');

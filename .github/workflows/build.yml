@@ -899,6 +899,9 @@ jobs:
           # (2026-12-01) OUVRIR UNE TUILE DU TABLEAU DE BORD en mode natif (natif seulement : le banc de parité ne peut pas la
           # comparer) : chaque cible a sa vue native, le vœu du réassort arrive, l'état détaché retenu est rendu.
           node tools/essai-tableau-ouvrir.js
+          # (2026-12-02) LES CORRECTIFS SIGNÉS : signature, version, canal, empreintes, chemins interdits, retour arrière,
+          # substitution sous le nom d'origine (clé jetable).
+          node tools/banc-correctifs.js
           # (2026-11-30, décision « A ») LE SECOURS : si Render ne répond plus, bascule sur Cloud Run — sonde (un 200 ou un
           # 400 étranger n'est pas une preuve de vie), choix, adresses bornées (la clé d'application n'y part qu'ainsi),
           # pas de bascule sur un hoquet ; 9 témoins.

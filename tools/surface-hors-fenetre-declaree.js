@@ -57,6 +57,13 @@ module.exports = {
           + 'remplacer un fichier, confirmer une purge). Elles sortent AVANT toute '
           + 'fenetre, donc aucun banc de page ne peut les atteindre.',
     },
+    'src/correctifs-canal.js|dialog.showMessageBox': {
+      // 1 (2026-12-02) : « Un correctif est prêt (n° N) — Redémarrer maintenant / Plus tard » (src/correctifs-canal.js)
+      n: 1,
+      banc: 'tools/banc-correctifs.js',
+      quoi: 'La proposition de redémarrer pour appliquer un correctif signé (son contenu : la note du correctif, '
+          + 'écrite par celui qui le signe). Le banc éprouve la vérification qui la précède.',
+    },
     'src/main.js|new Notification': {
       n: 4,
       banc: 'tools/banc-langue-processus-principal.js',
