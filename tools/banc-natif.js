@@ -181,7 +181,11 @@ const transport = async (url, init) => {
   memoire.set('elg_staff_session', sessAvant);
   acte('le reçu d’une dépense : joint sans page, compressé par le dessin du site (page d’images)', rr && rr.ok === true && rr.joint === true && dessins.some((d) => d.includes('MAX = 1000') && d.includes('0.72')));
   // ⚠ la copie du dessin ne doit pas DÉRIVER : le site garde-t-il 1 000 px et WebP 0,72 ?
-  const exp = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'expenses.js'), 'utf8');
+  // (2026-12-02) le job windows de Construire n'a PAS le dépôt du site à côté : sans lui, la comparaison se tait (elle est faite
+  // sur le poste, où le site est voisin) — elle levait ENOENT et faisait échouer toute construction.
+  const _expChemin = require('path').join(__dirname, '..', '..', 'Sandriza', 'assets', 'js', 'expenses.js');
+  const exp = require('fs').existsSync(_expChemin) ? require('fs').readFileSync(_expChemin, 'utf8') : '';
+  if (!exp) console.log('  · le site n’est pas à côté : la copie de la compression du reçu n’est pas comparée ici');
   const blocExp = exp.slice(exp.indexOf('const _compressImage'), exp.indexOf('const _compressImage') + 900);
   acte('la compression du reçu copiée est encore celle du site (1 000 px, WebP 0,72)', !exp.includes('const _compressImage') || (blocExp.includes('const MAX = 1000;') && blocExp.includes("toDataURL('image/webp', 0.72)")));
   // LA CONCILIATION BANCAIRE : le rapport (un vrai PDF, page d'impression sans JavaScript) et l'archive de l'année (le ZIP du site)
