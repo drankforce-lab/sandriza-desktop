@@ -14,7 +14,15 @@ module.exports = {
   'memoire:charger': async (ctx) => {
     if (!(await ctx.session())) return non('session');
     const A = await E.preparer(ctx, inst(ctx));
-    try { const r = await A.TursoDB.fetchAll(); return r === undefined ? { ok: true } : r; }
+    try {
+      const r = await A.TursoDB.fetchAll();
+      /* (2026-12-02, sa capture : Photos bloquée sur « Lecture de la photothèque… ») LA PARTIE PRIVÉE : photothèque,
+         cartes-cadeaux, ramassages, dépenses… ne viennent PAS par fetch_all (retirées du public) mais par
+         admin_private_config — ce que la page fait après la connexion (data.js privateConfigEnsure) et que le chargement
+         natif ne faisait jamais. Même application que Magasin.charger. Un échec ne casse pas le chargement public. */
+      try { if (ctx.magasin && ctx.magasin.appliquerConfigPrivee) ctx.magasin.appliquerConfigPrivee(await ctx.turso('admin_private_config', {})); } catch (e2) {}
+      return r === undefined ? { ok: true } : r;
+    }
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   },
 };
