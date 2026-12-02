@@ -119,7 +119,7 @@ body{background:var(--f-page);color:var(--tx);
 .attente{display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center;animation:attApparait .5s ease-out both}
 .att-s{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;
   background:linear-gradient(145deg,#c9a27a,#8a5a2b);color:#fff;font:700 2rem/1 Georgia,"Times New Roman",serif;
-  box-shadow:0 10px 30px rgba(138,90,43,.35),inset 0 1px 0 rgba(255,255,255,.25);animation:attRespire 2.4s ease-in-out infinite}
+  box-shadow:0 10px 30px rgba(138,90,43,.35);animation:attRespire 2.4s ease-in-out infinite}
 .att-nom{font-size:.78rem;font-weight:700;letter-spacing:.34em;text-transform:uppercase;color:var(--tx);margin-top:.2rem}
 .att-texte{font-size:.9rem;color:var(--tx2)}
 .att-barre{position:relative;width:220px;height:3px;border-radius:3px;background:var(--v12);overflow:hidden;margin-top:.2rem}
