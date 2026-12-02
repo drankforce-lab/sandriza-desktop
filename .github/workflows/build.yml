@@ -37,6 +37,11 @@ on:
       version:
         description: "Version à construire (doit correspondre à package.json)"
         required: true
+      essai_natif:
+        description: "Construire l’APPLICATION D’ESSAI du mode natif (autre nom, installée à côté, boutique de test + mode natif d’office, sans mise à jour automatique) au lieu de l’application normale ? Ses artéfacts « essai-natif-… » ne sont JAMAIS publiés."
+        type: boolean
+        required: false
+        default: false
       avec_mac:
         description: "Construire aussi les paquets macOS ? (inutile tant qu'aucun Mac n'est en service — et la mise à jour automatique y est impossible sans signature Apple)"
         type: boolean
@@ -899,6 +904,11 @@ jobs:
           # pas de bascule sur un hoquet ; 9 témoins.
           node tools/banc-secours.js
 
+      # (2026-12-02) L'APPLICATION D'ESSAI DU MODE NATIF : autre nom, autre identifiant, réglages imposés (tools/essai-preparer.js)
+      - name: Préparer l'essai natif
+        if: inputs.essai_natif
+        run: node tools/essai-preparer.js
+
       - name: Construire (${{ matrix.arch }})
         shell: bash
         # Même parade que « Dépendances » : electron-builder retélécharge le zip
@@ -913,14 +923,15 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: win-${{ matrix.arch }}
+          # l'essai natif : un AUTRE nom d'artéfact (« essai-natif-… ») — et la publication (dépôt privé) REFUSE une construction qui en contient
+          name: ${{ inputs.essai_natif && 'essai-natif-win-' || 'win-' }}${{ matrix.arch }}
           # ⚠ 1 JOUR, PAS 90 (le défaut). Ces artéfacts ne sont qu'un RELAIS :
           # le workflow « Publier » du dépôt privé les récupère dans la foulée
           # et dépose tout dans R2. Or le stockage d'artéfacts GitHub n'est PAS
           # gratuit — 0,5 Go inclus, à l'échelle du COMPTE, dépôt public ou non —
           # et un seul build (~1,6 Go) le dépasse déjà. Sans rétention courte,
           # 90 jours de builds s'accumulent et la facture de stockage tombe.
-          retention-days: 1
+          retention-days: ${{ inputs.essai_natif && 7 || 1 }}   # l'essai : le temps de le télécharger
           path: |
             dist/*.exe
             dist/*.blockmap

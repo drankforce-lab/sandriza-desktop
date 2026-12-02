@@ -8501,6 +8501,13 @@ const demarrerVeilleMaj = () => {
 };
 
 const checkForUpdates = async (manual) => {
+  /* L'application d'ESSAI du mode natif (src/essai.js) ne se met jamais à jour : le flux est celui de l'application normale,
+     qui s'installerait par-dessus. Une nouvelle version d'essai se reconstruit (Construire, case essai_natif). */
+  if (require('./essai').actif) {
+    if (manual && mainWindow && !mainWindow.isDestroyed()) dialog.showMessageBox(mainWindow, { type: 'info', title: 'Mise à jour',
+      message: 'Application d’essai du mode natif', detail: 'Elle ne se met pas à jour toute seule : une nouvelle version d’essai sera construite au besoin.' });
+    return;
+  }
   if (!app.isPackaged) {
     if (manual) {
       dialog.showMessageBox(mainWindow, {

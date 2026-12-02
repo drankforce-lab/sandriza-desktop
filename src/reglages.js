@@ -146,7 +146,9 @@ function ecrire(patch) {
   return suivant;
 }
 
-const get = (cle) => lire()[cle];
+// L'application d'ESSAI du mode natif (src/essai.js) : ses réglages imposés passent avant ceux du fichier
+const ESSAI = require('./essai');
+const get = (cle) => (Object.prototype.hasOwnProperty.call(ESSAI.reglages, cle) ? ESSAI.reglages[cle] : lire()[cle]);
 const set = (cle, valeur) => ecrire({ [cle]: valeur });
 
 module.exports = { lire, ecrire, get, set, DEFAUTS };
