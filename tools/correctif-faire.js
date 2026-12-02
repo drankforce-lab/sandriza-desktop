@@ -13,7 +13,7 @@ const arg = (n) => { const i = process.argv.indexOf('--' + n); return i > 0 ? St
 const canal = arg('canal'), base = arg('base'), depuis = arg('depuis'), note = arg('note');
 const non = (m) => { console.error('✗ ' + m); process.exit(1); };
 if (!/^(essai|production)$/.test(canal)) non('--canal essai | production');
-if (!/^\d+\.\d+\.\d+$/.test(base)) non('--base <version installée>, ex. 9.2.65');
+if (!/^\d+\.\d+\.\d+(-essai\.\d+)?$/.test(base)) non('--base <version installée, telle qu’affichée>, ex. 9.2.65 ou 9.2.65-essai.412');
 if (!depuis) non('--depuis <commit de la version installée>');
 const R = path.resolve(__dirname, '..');
 const cleP = path.join(os.homedir(), '.sandriza', canal === 'essai' ? 'correctifs-cle-privee.pem' : 'correctifs-cle-privee-production.pem');

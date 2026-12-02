@@ -14,8 +14,9 @@ module.exports = function lancer({ app, dialog, fenetre, journal }) {
   /* la clé DU CANAL ; absente → aucun correctif. ⚠ Les premières versions d'essai (4933f145) portent l'ANCIEN format — une seule
      clé, une chaîne : celle de l'essai. Ce fichier se corrige par correctif, pas correctifs-cle.js : il doit lire les deux. */
   const _K = require('./correctifs-cle');
-  const cle = (typeof _K === 'string' ? (info.canal === 'essai' ? _K : null) : ((_K || {})[info.canal] || null));
+  // ⚠ info AVANT la clé : la clé dépend du canal (2026-12-02 : l'ordre inverse plantait le canal au démarrage, en silence)
   const info = global.__szCorrectif || {};
+  const cle = (typeof _K === 'string' ? (info.canal === 'essai' ? _K : null) : ((_K || {})[info.canal] || null));
   const dire = (m) => { try { (journal || console.log)('[correctifs] ' + m); } catch (e) {} };
   if (info.erreur) dire('amorce : ' + info.erreur);
   if (!info.base) return;

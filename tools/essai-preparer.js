@@ -18,9 +18,13 @@ if (yml === avant || !/essai-natif/.test(yml)) { console.error('✗ electron-bui
 fs.writeFileSync(path.join(R, 'electron-builder.yml'), yml);
 const pj = JSON.parse(fs.readFileSync(path.join(R, 'package.json'), 'utf8'));
 pj.productName = NOM;
+// (2026-12-02) SA PROPRE VERSION : un correctif vaut pour UNE base — sans ce suffixe, les correctifs faits pour une
+// construction d'essai précédente (même 9.2.65) s'appliqueraient à celle-ci et y remettraient d'anciens fichiers.
+const n = process.env.GITHUB_RUN_NUMBER || String(Date.now()).slice(-6);
+pj.version = String(pj.version).replace(/-.*$/, '') + '-essai.' + n;
 fs.writeFileSync(path.join(R, 'package.json'), JSON.stringify(pj, null, 2) + '\n');
 fs.writeFileSync(path.join(R, 'src', 'essai-natif.json'), JSON.stringify({
   construit: new Date().toISOString(),
   reglages: { environnement: 'test', natif: true, cadreNatif: true },
 }, null, 2) + '\n');
-console.log('✓ construction « essai natif » préparée : ' + NOM);
+console.log('✓ construction « essai natif » préparée : ' + NOM + ' — version ' + pj.version);
