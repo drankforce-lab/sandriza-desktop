@@ -310,6 +310,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* ⚠ LA ZONE SE REMESURE AU REDIMENSIONNEMENT : ses pixels dependent de la
      fenetre, et un nombre fige serait faux des le premier coin tire. */
   window.addEventListener('resize', mesurerZone);
+  /* ⚠ (2026-12-02, sa capture de l'essai natif : une bande en damier sous le tableau de bord) LA ZONE CHANGE AUSSI SANS QUE
+     LA FENÊTRE BOUGE : la barre de menus arrive après coup, un message passe à la ligne dans le pied — la zone grandit ou
+     rétrécit, et l'écran ancré gardait l'ancienne taille. On observe donc la ZONE elle-même, pas seulement la fenêtre. */
+  try {
+    if (window.ResizeObserver) {
+      var _zObs = document.getElementById('ancrage');
+      if (_zObs) new ResizeObserver(function(){ try { mesurerZone(); } catch (e) {} }).observe(_zObs);
+    }
+  } catch (e) {}
 
   document.addEventListener('keydown', function(ev){
     if (ev.key === 'Escape') { ev.preventDefault(); P.fermer(); }
