@@ -393,6 +393,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   /* (2026-11-28, sa demande : chaque message dit CE QUI S EST PASSE et QUOI FAIRE) Chaque code que le serveur ou le
      pont peut rendre a sa phrase ; un code inconnu reste lisible et se signale. */
   var MOTIFS = {
+    depuis_la_production: '${T("La publication se fait depuis l’application de PRODUCTION : vous êtes sur la boutique de test. Ouvrez l’application normale pour publier.")}',
     session: '${T("Aucune session ouverte : connectez-vous dans la fenêtre principale, puis relancez l’analyse.")}',
     droit: '${T("La publication est réservée aux super-administrateurs : demandez à l’un d’eux de publier ces changements.")}',
     jamais_copie: '${T("La boutique préparée n’a jamais été copiée depuis la boutique en ligne : faites d’abord la copie (Configuration › Base de données), puis revenez ici.")}',

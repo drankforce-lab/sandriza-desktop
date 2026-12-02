@@ -5350,6 +5350,11 @@ async function executerOpSite(nom, args, emetteur) {
      changement : la barre n'affiche que « illisible », et la cause (session, clé, service) ne se devine pas. */
   /* (2026-12-02) « Rester connecté » du décompte, en natif : l'identité native n'a pas de minuterie à relancer — c'est
      la coquille qui compte (inactiviteNatifSurveiller) ; rester = refermer le décompte et son échéance. */
+  /* (2026-12-02, sa capture : Publication « L'analyse n'a pas abouti » dans l'essai, et elle marche dans l'application normale)
+     La publication (test → en ligne) n'est permise QUE par le serveur de production (lib-boutique-test.php bt_action :
+     403 « depuis_la_production ») ; l'essai natif parle au serveur de TEST. Le refus arrivait comme une « connexion
+     interrompue ». On le dit tel quel, sans appel voué à l'échec. */
+  if (natifAllume() && /^config:bt:(sync|verrou)$/.test(nom)) return { ok: false, motif: 'depuis_la_production' };
   if (nom === 'session:rester' && natifAllume()) { cnxDire('inactivité : « Rester connecté »'); fermerDecompte(); return { ok: true }; }
   if (nom === 'tableau:soldes' && natifAllume()) {
     /* (2026-12-02, journal de l'essai) les SOLDES partaient AVANT que la session native soit chargée (12:53:02 contre
