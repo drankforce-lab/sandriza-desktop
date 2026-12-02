@@ -10616,7 +10616,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     /* (2026-12-02) LES CORRECTIFS SIGNÉS : confirmer le correctif en essai après un démarrage tenu, chercher les nouveaux
        (src/correctifs-canal.js ; l'amorce les a appliqués avant main.js). Jamais bloquant. */
-    try { require('./correctifs-canal')({ app, dialog, fenetre: () => mainWindow, journal: (m) => { try { cnxDire(m); } catch (e) { console.log(m); } } }); } catch (e) {}
+    try { require('./correctifs-canal')({ app, dialog, fenetre: () => mainWindow, relancer: () => { app.relaunch(); quitterVraiment(); }, journal: (m) => { try { cnxDire(m); } catch (e) { console.log(m); } } }); } catch (e) {}
     // L'application répond aux liens sandriza:// (avis internes). Sans effet si déjà inscrite.
     try { if (!app.isDefaultProtocolClient('sandriza')) app.setAsDefaultProtocolClient('sandriza'); } catch (e) {}
     // Lancée PAR un lien (Windows, premier démarrage) : le lien est sur la ligne de commande.

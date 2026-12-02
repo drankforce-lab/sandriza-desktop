@@ -109,6 +109,10 @@ body{background:var(--f-page);color:var(--tx);
 .carte h2{margin:0 0 .55rem;font-size:.95rem}
 .carte p{margin:0 0 .6rem;font-size:.84rem;color:var(--tx2);line-height:1.48}
 .carte p:last-child{margin-bottom:0}
+.carte[hidden]{display:none}
+.attente{display:flex;align-items:center;gap:.6rem;font-size:.9rem;color:var(--tx2)}
+.roue{width:16px;height:16px;border-radius:50%;border:2px solid var(--v12);border-top-color:var(--tx2);animation:szRoue .9s linear infinite}
+@keyframes szRoue{to{transform:rotate(360deg)}}
 .carte strong{color:var(--tx)}
 /* Les mesures se lisent en colonne : ce sont des NOMBRES qu on compare a ceux
    que le site envoie, pas de la prose. */
@@ -149,7 +153,10 @@ function pageCadre() {
            EST PAS UNE. Ce bouton ne dépend de rien d'autre que de lui-même. -->
     <button class="btn" id="b-classique" type="button">${T("← Revenir au mode classique")}</button></span></div>
 <div id="ancrage" class="zone">
-  <div class="carte" id="corps">
+  <!-- (2026-12-02, sa capture : cette fiche de chantier s'affichait 3-4 s à chaque ouverture, le temps que le tableau de bord
+       se pose) ce qu'on voit en attendant : une ligne simple. La fiche reste, cachée — ses mesures servent au bouton Remesurer. -->
+  <div class="attente" id="attente"><span class="roue"></span>${T("Chargement du tableau de bord…")}</div>
+  <div class="carte" id="corps" hidden>
     <h2>${T("Cette zone est la place d’un écran")}</h2>
     <p>${T("Elle est dessinée par l’application, plus par la page web. C’est la pièce qui manquait pour que le panneau d’administration web puisse être retiré : <strong>trente-six écrans natifs s’y ancrent</strong> aujourd’hui, et c’est le site qui dit où elle se trouve.")}</p>
     <p>${T("<strong>Le menu du haut est le vrai :</strong> les intitulés viennent de l’application, et cliquer ouvre <em>son menu</em> — pas une copie. Il n’y a donc qu’une navigation, et elle ne peut pas se désynchroniser. Pas de barre latérale : ce serait le doublon retiré en août.")}</p>
@@ -189,7 +196,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     } catch (e) {}
   }
 
-  function mesurerZone(){
+  function mesurerZone(direAussi){
     var z = document.getElementById('ancrage');
     var m = document.getElementById('mesures');
     if (!z || !m) return;
@@ -199,7 +206,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     m.innerHTML = '<span><b>${T("Position")}</b> ' + Math.round(r.left) + ', ' + Math.round(r.top) + ' px</span>'
       + '<span><b>${T("Taille")}</b> ' + Math.round(r.width) + ' × ' + Math.round(r.height) + ' px</span>'
       + '<span><b>${T("Densité")}</b> ×' + (Math.round(d * 100) / 100) + '</span>';
-    szDire('${T("Zone mesurée : ")}' + Math.round(r.width) + ' × ' + Math.round(r.height)
+    if (direAussi === true) szDire('${T("Zone mesurée : ")}' + Math.round(r.width) + ' × ' + Math.round(r.height)
       + '${T(" px à ")}' + Math.round(r.left) + ', ' + Math.round(r.top) + '.', 'bon');
   }
 
@@ -289,7 +296,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     barrePoser();
   }, 5000);
 
-  document.getElementById('b-mesurer').addEventListener('click', mesurerZone);
+  document.getElementById('b-mesurer').addEventListener('click', function(){ var c = document.getElementById('corps'), a = document.getElementById('attente'); if (c) c.hidden = false; if (a) a.hidden = true; mesurerZone(true); });
   // La recherche partout (2026-10-27) : le bouton pour qui ne connaît pas encore Ctrl+K.
   document.getElementById('b-chercher').addEventListener('click', function(){ try { window.szPont.recherchePartout(); } catch (e) {} });
   /* ⚠ ON ARME EN DEUX TEMPS, comme toute action qui redemarre l application :
@@ -309,7 +316,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   });
   /* ⚠ LA ZONE SE REMESURE AU REDIMENSIONNEMENT : ses pixels dependent de la
      fenetre, et un nombre fige serait faux des le premier coin tire. */
-  window.addEventListener('resize', mesurerZone);
+  window.addEventListener('resize', function(){ mesurerZone(); });
   /* ⚠ (2026-12-02, sa capture de l'essai natif : une bande en damier sous le tableau de bord) LA ZONE CHANGE AUSSI SANS QUE
      LA FENÊTRE BOUGE : la barre de menus arrive après coup, un message passe à la ligne dans le pied — la zone grandit ou
      rétrécit, et l'écran ancré gardait l'ancienne taille. On observe donc la ZONE elle-même, pas seulement la fenêtre. */

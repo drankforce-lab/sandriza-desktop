@@ -70,7 +70,7 @@ try {
 
 // ── LE CANAL EXÉCUTÉ POUR DE BON (2026-12-02 : une ligne mal placée le faisait planter au démarrage — le banc ne faisait que
 //    LIRE son texte). Processus à part : la clé publique remplacée par la jetable, un faux serveur (fetch), app et dialog factices.
-function canalEssai(signatureFausse) {
+function canalEssai(signatureFausse, redemarrer) {
   const udC = fs.mkdtempSync(path.join(os.tmpdir(), 'sz-canal-'));
   const { t, s } = signer(paquet({ numero: 3 }));
   const sig = signatureFausse ? crypto.sign(null, Buffer.from(t), crypto.generateKeyPairSync('ed25519').privateKey).toString('base64') : s;
@@ -83,7 +83,8 @@ function canalEssai(signatureFausse) {
     const sortie = { journal: [], boite: null };
     const lancer = require(${JSON.stringify(path.resolve(__dirname, '..', 'src', 'correctifs-canal.js'))});
     const r = lancer({ app: { getPath: () => ${JSON.stringify(udC)}, relaunch() {}, quit() {} },
-      dialog: { showMessageBox: async (w, o) => { sortie.boite = o.message; return { response: 1 }; } }, fenetre: () => null, journal: (m) => sortie.journal.push(m) });
+      dialog: { showMessageBox: async (w, o) => { sortie.boite = o.message; return { response: ${redemarrer ? 0 : 1} }; } }, fenetre: () => null, journal: (m) => sortie.journal.push(m),
+      relancer: () => { sortie.relance = true; } });
     r.chercher().then(() => { const C = require(${JSON.stringify(path.resolve(__dirname, '..', 'src', 'correctifs.js'))}); sortie.etat = C.lireEtat(${JSON.stringify(udC)}, '9.9.9'); console.log(JSON.stringify(sortie)); process.exit(0); });`;
   try { return JSON.parse(execFileSync(process.execPath, ['-e', code], { encoding: 'utf8' }).trim().split('\n').pop()); }
   catch (e) { return { erreur: String((e && (e.stderr || e.message)) || e).slice(0, 300) }; }
@@ -92,6 +93,9 @@ function canalEssai(signatureFausse) {
 {
   const r = canalEssai(false);
   acte('le canal EXÉCUTÉ : il démarre, télécharge, vérifie, installe, puis propose le redémarrage', !r.erreur && r.etat && r.etat.enAttente === 3 && /Un correctif est prêt/.test(String(r.boite)), JSON.stringify(r).slice(0, 300));
+  const g = canalEssai(false, true);
+  acte('le canal EXÉCUTÉ : « Redémarrer maintenant » passe par la VRAIE sortie fournie par main.js (le X ne fait que cacher)', !g.erreur && g.relance === true, JSON.stringify(g).slice(0, 300));
+  acte('main.js fournit au canal une relance par quitterVraiment', /correctifs-canal'\)\(\{[^}]*relancer: \(\) => \{ app\.relaunch\(\); quitterVraiment\(\); \}/.test(fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8')));
   const f = canalEssai(true);
   acte('le canal EXÉCUTÉ : une signature fausse est refusée — rien d’installé, aucune boîte', !f.erreur && f.etat && f.etat.enAttente === null && !f.boite && (f.journal || []).some((j) => /REFUSÉ/.test(j)), JSON.stringify(f).slice(0, 300));
 }

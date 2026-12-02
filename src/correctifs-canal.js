@@ -9,7 +9,7 @@ const ORIGINE = 'https://www.sandriza.com';
 const CONFIRMER_APRES = 60 * 1000;          // un démarrage tenu une minute est « réussi » (le correctif en essai est gardé)
 const CHERCHER_APRES = 30 * 1000, TOUTES_LES = 6 * 3600 * 1000;
 
-module.exports = function lancer({ app, dialog, fenetre, journal }) {
+module.exports = function lancer({ app, dialog, fenetre, journal, relancer }) {
   const C = require('./correctifs');
   /* la clé DU CANAL ; absente → aucun correctif. ⚠ Les premières versions d'essai (4933f145) portent l'ANCIEN format — une seule
      clé, une chaîne : celle de l'essai. Ce fichier se corrige par correctif, pas correctifs-cle.js : il doit lire les deux. */
@@ -45,11 +45,15 @@ module.exports = function lancer({ app, dialog, fenetre, journal }) {
       if (!i.ok) { dire('correctif ' + n + ' non installé : ' + i.motif); return; }
       dire('correctif ' + n + ' vérifié et installé — au prochain redémarrage');
       const w = fenetre ? fenetre() : null;
+      // (2026-12-02, sa remarque : « il vient d'arriver » — longtemps après l'installation) la boîte DEVANT, pas derrière la fenêtre
+      try { if (w && !w.isDestroyed()) { if (w.isMinimized && w.isMinimized()) w.restore(); w.show(); w.focus(); } } catch (e) {}
       const res = await dialog.showMessageBox(w && !w.isDestroyed() ? w : undefined, { type: 'info', title: 'Correctif',
         message: 'Un correctif est prêt (n° ' + n + ')',
         detail: (v.paquet.note ? v.paquet.note + '\n\n' : '') + 'Il s’appliquera au prochain redémarrage de l’application.',
         buttons: ['Redémarrer maintenant', 'Plus tard'], defaultId: 0, cancelId: 1, noLink: true });
-      if (res && res.response === 0) { app.relaunch(); app.quit(); }
+      /* ⚠ (2026-12-02, il a dû forcer l'arrêt) app.quit() seul ne quitte PAS : le X de l'application CACHE (icône de veille),
+         et la relance ne partait jamais. main.js passe `relancer` — la vraie sortie (quitterVraiment), comme la bascule de boutique. */
+      if (res && res.response === 0) { if (typeof relancer === 'function') relancer(); else { app.relaunch(); app.quit(); } }
     } catch (e) { dire('recherche : ' + ((e && e.message) || e)); }
     finally { enCours = false; }
   };
