@@ -552,6 +552,10 @@ async function main() {
       /* ⚠ SEULEMENT celles qui portent la session : la SONDE de la caisse hors ligne (admin.js _posSonde) demande aussi
          session_validate, mais SANS session (« le serveur répond-il ? ») — elle vient de l'opération, et se compare. */
       ancien.journal = (ancien.journal || []).filter((j) => !(j.corps && j.corps.op === 'session_validate' && j.corps.session));
+      /* (2026-12-02, le banc sur GitHub) LE RAPPORT D'UNE RESSOURCE QUI NE SE CHARGE PAS (js-error.php, genre « ressource » :
+         une vidéo de la bannière que le Chrome sans tête de GitHub ne lit pas) vient de la PAGE, au hasard du moment — pas de
+         l'opération, et le moteur n'a pas de page. Les vraies erreurs de script (autre genre) restent comparées. */
+      ancien.journal = ancien.journal.filter((j) => !(j.fichier === 'js-error.php' && j.corps && j.corps.genre === 'ressource'));
       /* Les requêtes de FOND (lancées sans être attendues : la réserve de numéros) partent dans un ordre qui dépend du
          réseau, pas du code : elles sont comparées à part, en ensemble, et non à leur place dans le journal. */
       const FOND = ['prod_id_reserver'];
