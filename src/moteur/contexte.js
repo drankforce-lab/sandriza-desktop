@@ -339,7 +339,12 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
       personnel: () => !!lu.staff, acteurNom: () => nomActeur,
       // la personne connectée (Staff.getCurrentStaff : identifiant, nom, courriel, rôle)
       staff: () => lu.staff,
-      turso: (op, params) => srv().turso(op, params),
+      /* (2026-12-02, sa capture : « Suppression non confirmée par le serveur (unauthorized) » avec une session pourtant valide)
+         chaque REFUS du serveur au journal (connexion.log) : l'opération, le code HTTP, le motif — jamais les paramètres. */
+      turso: (op, params) => srv().turso(op, params).catch((e) => {
+        try { if (natif && natif.journal) natif.journal('serveur : ' + String(op) + (params && params.table ? ' (' + String(params.table) + ')' : '') + ' REFUSÉ — HTTP ' + ((e && e.status) || '?') + ' ' + String((e && e.message) || e).slice(0, 160)); } catch (e2) {}
+        throw e;
+      }),
       post: (fichier, corps) => srv().post(fichier, corps),
       get: (fichier) => srv().get(fichier),
       brut: (chemin, init, delai) => srv().brut(chemin, init, delai),

@@ -5606,7 +5606,7 @@ const effetsNatifs = () => ({
   fermerConnexion: () => { try { connexionRetirer(); } catch (e) {} menuNatifEnvoyer(); },
 });
 const ctxMoteur = () => (_ctxMoteur || (_ctxMoteur = require('./moteur/contexte').creer({ siteWC: () => (natifAllume() ? null : siteWC()), appUrl, BrowserWindow,
-  natif: natifAllume() ? { memoire: memoireNative(), transport: (u, i) => session.defaultSession.fetch(u, i), effets: effetsNatifs(), impression: impressionNative(),
+  natif: natifAllume() ? { memoire: memoireNative(), transport: (u, i) => session.defaultSession.fetch(u, i), effets: effetsNatifs(), impression: impressionNative(), journal: (x) => cnxDire(x),
     ua: (() => { try { return session.defaultSession.getUserAgent(); } catch (e) { return ''; } })() } : null })));
 // la page d'impression native (src/moteur/impression-page.js) : créée au premier geste d'impression
 function temoinNatif(texte) {
