@@ -88,7 +88,7 @@ function canalEssai(signatureFausse, redemarrer) {
       // la boîte de l'application (main.js dialogueApp) : le faux utilisateur clique par NOM ; fermée (croix, Échap) = null
       demander: async (o) => { sortie.boite = o.titre; sortie.detail = o.note; sortie.boutons = (o.boutons || []).map((b) => b.lib);
         const p = (o.boutons || []).find((b) => b.prim); sortie.parDefaut = p ? p.lib : '';
-        return ${redemarrer ? "((o.boutons || []).find((b) => b.lib === 'Redémarrer maintenant') || {}).id" : 'null'}; },
+        return ${redemarrer ? "((o.boutons || []).find((b) => b.lib === 'Redémarrer') || {}).id" : 'null'}; },
       relancer: () => { sortie.relance = true; } });
     r.chercher().then(() => { const C = require(${JSON.stringify(path.resolve(__dirname, '..', 'src', 'correctifs.js'))}); sortie.etat = C.lireEtat(${JSON.stringify(udC)}, '9.9.9'); console.log(JSON.stringify(sortie)); process.exit(0); });`;
   try { return JSON.parse(execFileSync(process.execPath, ['-e', code], { encoding: 'utf8' }).trim().split('\n').pop()); }
@@ -97,13 +97,13 @@ function canalEssai(signatureFausse, redemarrer) {
 }
 {
   const r = canalEssai(false);
-  acte('le canal EXÉCUTÉ : il démarre, télécharge, vérifie, installe, puis propose le redémarrage', !r.erreur && r.etat && r.etat.enAttente === 3 && /Un correctif est disponible/.test(String(r.boite)), JSON.stringify(r).slice(0, 300));
-  acte('le canal PROPOSE : par défaut « Au prochain démarrage », et rien ne redémarre sans choix explicite', r.parDefaut === 'Au prochain démarrage' && r.relance !== true, JSON.stringify(r).slice(0, 300));
+  acte('le canal EXÉCUTÉ : il démarre, télécharge, vérifie, installe, puis propose le redémarrage', !r.erreur && r.etat && r.etat.enAttente === 3 && /Mise à jour prête/.test(String(r.boite)), JSON.stringify(r).slice(0, 300));
+  acte('le canal PROPOSE : par défaut « Plus tard », et rien ne redémarre sans choix explicite', r.parDefaut === 'Plus tard' && r.relance !== true, JSON.stringify(r).slice(0, 300));
   acte('la boîte est celle de l’APPLICATION (au thème), plus la boîte grise de Windows', r.boite && !r.boiteWindows, JSON.stringify(r).slice(0, 200));
   acte('fermée (croix, Échap) : rien ne redémarre', r.relance !== true);
-  acte('la boîte dit que rien ne change pendant le travail', /Rien ne change pendant que vous travaillez/.test(String(r.detail)), String(r.detail).slice(0, 200));
+  acte('la boîte dit que la mise à jour attend le prochain démarrage', /prochain démarrage/.test(String(r.detail)), String(r.detail).slice(0, 200));
   const g = canalEssai(false, true);
-  acte('le canal EXÉCUTÉ : « Redémarrer maintenant » passe par la VRAIE sortie fournie par main.js (le X ne fait que cacher)', !g.erreur && g.relance === true, JSON.stringify(g).slice(0, 300));
+  acte('le canal EXÉCUTÉ : « Redémarrer » passe par la VRAIE sortie fournie par main.js (le X ne fait que cacher)', !g.erreur && g.relance === true, JSON.stringify(g).slice(0, 300));
   acte('main.js fournit au canal une relance par quitterVraiment', /correctifs-canal'\)\(\{[^}]*relancer: \(\) => \{ app\.relaunch\(\); quitterVraiment\(\); \}/.test(fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8')));
   const f = canalEssai(true);
   acte('le canal EXÉCUTÉ : une signature fausse est refusée — rien d’installé, aucune boîte', !f.erreur && f.etat && f.etat.enAttente === null && !f.boite && (f.journal || []).some((j) => /REFUSÉ/.test(j)), JSON.stringify(f).slice(0, 300));
@@ -114,7 +114,7 @@ function canalEssai(signatureFausse, redemarrer) {
   const canalSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'correctifs-canal.js'), 'utf8');
   const iV = canalSrc.indexOf('C.verifier('), iRefus = canalSrc.indexOf('if (!v.ok'), iI = canalSrc.indexOf('C.installer('), iD = canalSrc.indexOf('dialog.showMessageBox(');
   acte('le canal : vérifier → refuser si faux → installer → seulement ALORS proposer le redémarrage', iV > 0 && iRefus > iV && iI > iRefus && iD > iI, JSON.stringify([iV, iRefus, iI, iD]));
-  acte('le canal : un texte de la boîte en français (« Un correctif est disponible », « Au prochain démarrage », « Redémarrer maintenant »)', /Un correctif est disponible/.test(canalSrc) && /Au prochain démarrage/.test(canalSrc) && /Redémarrer maintenant/.test(canalSrc));
+  acte('le canal : un texte de la boîte en français, court (« Mise à jour prête », « Plus tard », « Redémarrer »)', /Mise à jour prête/.test(canalSrc) && /'Plus tard'/.test(canalSrc) && /'Redémarrer'/.test(canalSrc));
 }
 
 // ── L'ESSAI NE TOUCHE JAMAIS À L'APPLICATION NORMALE (2026-12-02 : la porte de mise à jour de l'essai installait l'application

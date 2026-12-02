@@ -5319,11 +5319,18 @@ async function executerOpSite(nom, args, emetteur) {
      la coquille qui compte (inactiviteNatifSurveiller) ; rester = refermer le décompte et son échéance. */
   if (nom === 'session:rester' && natifAllume()) { cnxDire('inactivité : « Rester connecté »'); fermerDecompte(); return { ok: true }; }
   if (nom === 'tableau:soldes' && natifAllume()) {
-    const r = await executerOpSite0(nom, args, emetteur);
-    try {
-      const m = ['twilio', 'tnb', 'fal', 'claude'].map((k) => k + '=' + ((r && r[k] && r[k].erreur) ? 'ERREUR ' + r[k].erreur + (r[k].motif ? ' (' + r[k].motif + ')' : '') : (r && r[k] ? 'ok' : '?'))).join(' · ');
-      if (m !== executerOpSite._soldesVu) { executerOpSite._soldesVu = m; cnxDire('soldes : ' + (r && r.ok === false ? 'REFUS ' + (r.motif || r.error || '') : m)); }
-    } catch (e) {}
+    /* (2026-12-02, journal de l'essai) les SOLDES partaient AVANT que la session native soit chargée (12:53:02 contre
+       12:53:05) : les quatre services répondaient « session requise » et la barre restait sur « illisible ». Un refus de
+       SESSION est donc redemandé (3 fois, 4 s d'écart) au lieu d'être affiché. Chaque appel est écrit au journal. */
+    const resume = (r) => ['twilio', 'tnb', 'fal', 'claude'].map((k) => k + '=' + ((r && r[k] && r[k].erreur) ? 'ERREUR ' + r[k].erreur + (r[k].motif ? ' (' + r[k].motif + ')' : '') : (r && r[k] ? 'ok' : '?'))).join(' · ');
+    const refusSession = (r) => !r || r.ok === false || ['twilio', 'tnb', 'fal'].some((k) => r[k] && /session|unauthorized/i.test(String(r[k].erreur || '')));
+    let r = null;
+    for (let essai = 1; essai <= 4; essai++) {
+      r = await executerOpSite0(nom, args, emetteur);
+      try { cnxDire('soldes (essai ' + essai + ') : ' + (r && r.ok === false ? 'REFUS ' + (r.motif || r.error || '') : resume(r))); } catch (e) {}
+      if (!refusSession(r) || essai === 4) break;
+      await new Promise((ok) => setTimeout(ok, 4000));
+    }
     return r;
   }
   const payant = !!(emetteur && !emetteur.isDestroyed() && PAYANTS.has(nom));

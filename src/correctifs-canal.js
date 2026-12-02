@@ -52,20 +52,20 @@ module.exports = function lancer({ app, dialog, fenetre, journal, relancer, dema
       /* (2026-12-02, sa demande : « que les corrections soient PROPOSÉES et non installées si l'application roule, surtout en
          production — qu'elles s'installent au redémarrage seulement ») C'était déjà le cas — le correctif est MIS DE CÔTÉ et
          l'amorce l'applique au démarrage suivant — mais la boîte le disait mal. Elle le dit, et le choix par défaut est d'ATTENDRE. */
-      const TITRE = 'Un correctif est disponible (n° ' + n + ')';
-      const RIEN = 'Rien ne change pendant que vous travaillez : il sera appliqué au prochain démarrage de l’application. '
-        + 'Vous pouvez aussi redémarrer maintenant pour l’appliquer tout de suite.';
+      /* (2026-12-02, sa capture : « rendre cela plus professionnel et visuellement plus épuré ») un titre court, la note, une ligne. */
+      const TITRE = 'Mise à jour prête';
+      const RIEN = 'Elle s’installera au prochain démarrage.';
       let maintenant = false;
       if (typeof demander === 'function') {
         /* (2026-12-02, sa capture : « c'est pas beau ça » — la boîte grise de Windows) LA BOÎTE DE L'APPLICATION, au thème
            (main.js dialogueApp, fenetres/dialogue.js). Fermée (croix, Échap) : « au prochain démarrage ». */
         const r = await demander({ genre: 'choix', titre: TITRE, texte: String(v.paquet.note || 'Une correction de l’application.'), note: RIEN,
-          boutons: [{ id: 'plus-tard', lib: 'Au prochain démarrage', prim: true }, { id: 'maintenant', lib: 'Redémarrer maintenant' }] });
+          boutons: [{ id: 'plus-tard', lib: 'Plus tard', prim: true }, { id: 'maintenant', lib: 'Redémarrer' }] });
         maintenant = r === 'maintenant';
       } else {
         const res = await dialog.showMessageBox(w && !w.isDestroyed() ? w : undefined, { type: 'info', title: 'Correctif', message: TITRE,
           detail: (v.paquet.note ? v.paquet.note + '\n\n' : '') + RIEN,
-          buttons: ['Au prochain démarrage', 'Redémarrer maintenant'], defaultId: 0, cancelId: 0, noLink: true });
+          buttons: ['Plus tard', 'Redémarrer'], defaultId: 0, cancelId: 0, noLink: true });
         maintenant = !!(res && res.response === 1);
       }
       /* ⚠ (2026-12-02, il a dû forcer l'arrêt) app.quit() seul ne quitte PAS : le X de l'application CACHE (icône de veille),
