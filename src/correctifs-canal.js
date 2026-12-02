@@ -7,7 +7,9 @@
    Ce module SE CORRIGE par correctif (l'amorce et correctifs.js, non). */
 const ORIGINE = 'https://www.sandriza.com';
 const CONFIRMER_APRES = 60 * 1000;          // un démarrage tenu une minute est « réussi » (le correctif en essai est gardé)
-const CHERCHER_APRES = 30 * 1000, TOUTES_LES = 6 * 3600 * 1000;
+/* (2026-12-02, sa question : « pourquoi tu ne pousses pas les mises à jour dans l'application ? ») toutes les 6 h, un correctif
+   publié pendant qu'elle tourne n'arrivait qu'au redémarrage suivant. Essai : toutes les 5 min ; production : toutes les heures. */
+const CHERCHER_APRES = 30 * 1000, TOUTES_LES_ESSAI = 5 * 60 * 1000, TOUTES_LES_PROD = 3600 * 1000;
 
 module.exports = function lancer({ app, dialog, fenetre, journal, relancer }) {
   const C = require('./correctifs');
@@ -58,6 +60,6 @@ module.exports = function lancer({ app, dialog, fenetre, journal, relancer }) {
     finally { enCours = false; }
   };
   const t1 = setTimeout(chercher, CHERCHER_APRES); if (t1.unref) t1.unref();
-  const t2 = setInterval(chercher, TOUTES_LES); if (t2.unref) t2.unref();
+  const t2 = setInterval(chercher, info.canal === 'essai' ? TOUTES_LES_ESSAI : TOUTES_LES_PROD); if (t2.unref) t2.unref();
   return { chercher };
 };
