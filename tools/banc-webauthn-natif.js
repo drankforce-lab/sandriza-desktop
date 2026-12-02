@@ -12,7 +12,8 @@ let fautes = 0;
 const acte = (nom, ok) => { console.log((ok ? '  ✓ ' : '  ✗ ') + nom); if (!ok) fautes++; };
 
 const main = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8');
-const m = main.match(/const _JS_WEBAUTHN = ([\s\S]*?);\nconst webauthnNatif/);
+// \r? : le job windows de Construire récupère les fichiers en fins de ligne Windows (le poste : Unix)
+const m = main.match(/const _JS_WEBAUTHN = ([\s\S]*?);\r?\nconst webauthnNatif/);
 if (!m) { console.log('✗ _JS_WEBAUTHN introuvable dans main.js'); process.exit(1); }
 const SRC = eval(m[1]);   // la chaîne telle que main.js la construit
 

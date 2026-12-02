@@ -11,3 +11,7 @@
 *.woff2 binary
 *.png binary
 *.ico binary
+
+# (2026-12-02) LES BIBLIOTHÈQUES COPIÉES (pdf.js, jsPDF) SONT VÉRIFIÉES PAR LEUR EMPREINTE (site-local-generer, banc-impression-page) :
+# une conversion de fins de ligne (job windows de Construire, core.autocrlf=true) les rend « différentes de l'empreinte publiée ».
+src/site-local/vendor/** -text
