@@ -633,7 +633,8 @@ ipcMain.handle('print:current', async (e, opts = {}) => {
   });
 });
 
-ipcMain.on('win:minimize', (e) => BrowserWindow.fromWebContents(e.sender)?.minimize());
+// (2026-12-02) _fenDeExpediteur : la barre du cadre natif est une VUE (WebContentsView) — fromWebContents ne la voit pas
+ipcMain.on('win:minimize', (e) => { try { const w = _fenDeExpediteur(e.sender); if (w && !w.isDestroyed()) w.minimize(); } catch (er) {} });
 
 // ── DÉPLACEMENT DE LA FENÊTRE PAR LE POINTEUR (repli fiable, sûr en DPI) ──────
 // ⚠ POURQUOI ON DÉPLACE NOUS-MÊMES ET PAS PAR `-webkit-app-region:drag`.
@@ -5542,6 +5543,45 @@ async function moteurApresChargementSite() {
    personnel (le menu filtre par les DROITS : il ne restait que les menus sans droit), ni produits, ni commandes, ni logo.
    À CHAQUE ouverture de session (une personne, une séance) : tout charger, reconstruire le menu, ouvrir le tableau de bord. */
 let _natifSessionChargee = '';
+/* (2026-12-02) CE QUE LA BARRE DU CADRE LIT DE LA « PAGE » : la session, les droits (précalculés — la fonction ne traverse
+   pas la frontière), les clés de la mémoire qu'elle utilise, le thème. Rendu à cadre:etat et poussé à chaque session. */
+const cadreEtatInstantane = () => {
+  const etat = { session: null, staff: null, ROLES: {}, PERMISSIONS: {}, droits: {}, memo: {},
+    sombre: !!reglages.get('sombre'), teinte: String(reglages.get('teinte') || '') };
+  try {
+    const M = memoireNative();
+    for (const k of require('./cadre-barre').CLES_BARRE) { const v = M.get(k); if (v != null) etat.memo[k] = String(v); }
+  } catch (e) {}
+  if (!natifAllume()) return etat;
+  try {
+    const S = ctxMoteur().identite();
+    if (S) {
+      const pur = (x) => { try { return JSON.parse(JSON.stringify(x == null ? null : x)); } catch (e) { return null; } };
+      etat.session = pur(S.getSession && S.getSession());
+      etat.staff = pur(S.getCurrentStaff && S.getCurrentStaff());
+      etat.ROLES = pur(S.ROLES) || {};
+      etat.PERMISSIONS = pur(S.PERMISSIONS) || {};
+      const cles = new Set();
+      Object.keys(etat.PERMISSIONS).forEach((k) => { cles.add(k); if (k.includes(':')) cles.add(k.split(':')[0]); });
+      cles.forEach((k) => { try { etat.droits[k] = !!S.can(k); } catch (e) {} });
+    }
+  } catch (e) { cnxDire('cadre : état — ' + ((e && e.message) || e)); }
+  return etat;
+};
+ipcMain.handle('cadre:etat', (e) => {
+  try { if (!_vivant(vueCadre) || e.sender !== vueCadre.webContents) return null; } catch (er) { return null; }
+  return cadreEtatInstantane();
+});
+ipcMain.handle('cadre:memo', (e, cle, valeur) => {
+  try { if (!_vivant(vueCadre) || e.sender !== vueCadre.webContents) return false; } catch (er) { return false; }
+  const k = String(cle || '');
+  if (!require('./cadre-barre').CLES_BARRE.includes(k)) return false;
+  try { const M = memoireNative(); if (valeur == null) M.del(k); else M.set(k, String(valeur)); return true; } catch (er) { return false; }
+});
+const cadreEtatPousser = () => { try { const wc = _vivant(vueCadre); if (wc) wc.send('cadre:etat', cadreEtatInstantane()); } catch (e) {} };
+// les avis que la barre du site reçoit dans le mode classique (réglages, langue, mise à jour) : au cadre aussi
+const versCadre = (canal, valeur) => { try { const wc = _vivant(vueCadre); if (wc) wc.send(canal, valeur); } catch (e) {} };
+
 async function moteurSessionNative() {
   if (!natifAllume()) return;
   let qui = ''; try { const s = ctxMoteur().identite().getSession && ctxMoteur().identite().getSession(); qui = String((s && (s.token || s.id)) || ''); } catch (e) { qui = ''; }
@@ -5553,6 +5593,7 @@ async function moteurSessionNative() {
     cnxDire('mode natif : mémoire chargée — ' + JSON.stringify(r && r.ok === false ? r : { ok: true }).slice(0, 160));
   } catch (e) { cnxDire('mode natif : mémoire NON chargée — ' + ((e && e.message) || e)); }
   try { menuNatifEnvoyer(); } catch (e) {}
+  cadreEtatPousser();
   try { const ok = await _dockOuvrir('tableau', 'ancre'); cnxDire('mode natif : tableau de bord ' + (ok === false ? 'NON ouvert' : 'ouvert')); } catch (e) { cnxDire('mode natif : tableau de bord — ' + ((e && e.message) || e)); }
 }
 let _natifRepris = false;
@@ -7694,7 +7735,21 @@ const poserCadreSeul = () => {
     vueCadre = new WebContentsView({ webPreferences: {
       preload: path.join(__dirname, 'pont-preload.js'), minimumFontSize: 11,
       contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true,
+      // (2026-12-02) --sz-cadre : pont-preload.js expose alors sandrizaDesktop — la barre du site (appbar.js) y tourne
+      additionalArguments: ['--sz-cadre', '--sz-version=' + app.getVersion()],
     } });
+    /* LA BARRE DU SITE DANS LE CADRE (src/cadre-barre.js) : injectée à chaque chargement de la page du cadre.
+       Une panne laisse la barre de fortune du cadre — elle se dit dans connexion.log. */
+    vueCadre.webContents.on('did-finish-load', () => {
+      try {
+        vueCadre.webContents.executeJavaScript(require('./cadre-barre').script(), true)
+          .then(() => cnxDire('cadre natif : barre du site injectée'))
+          .catch((er) => cnxDire('cadre natif : barre du site — ' + ((er && er.message) || er)));
+      } catch (er) { cnxDire('cadre natif : barre du site — ' + ((er && er.message) || er)); }
+    });
+    vueCadre.webContents.on('console-message', (ev, niveau, message) => {
+      try { if (/^\[barre/.test(String(message || '')) || niveau >= 3) cnxDire('cadre (console) : ' + String(message || '').slice(0, 300)); } catch (er) {}
+    });
     try { vueCadre.setBackgroundColor(_fondTheme()); } catch (e) {}
     mainWindow.contentView.addChildView(vueCadre);
     _ajusterVuesCadre();
@@ -8109,6 +8164,7 @@ let _majEtape = null;
 const majEtat = (etat) => {
   _majEtape = etat ? etat.etape : null;
   try { const wc = siteWC(); if (wc) wc.send('maj:progression', etat); } catch {}
+  versCadre('maj:progression', etat);
 };
 
 /* ══ PENDANT L'ATTENTE DE L'INSTALLATION, LES FONCTIONS CRITIQUES SONT SUSPENDUES (2026-11-18, sa demande : « quand tu
@@ -9433,6 +9489,7 @@ const poserReglage = (cle, valeur) => {
   reglages.set(cle, valeur);
   const wc = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
   if (wc) wc.send('menu:reglages', reglages.lire());
+  versCadre('menu:reglages', reglages.lire());
   appliquerModeMenu();
 };
 
@@ -9567,6 +9624,7 @@ ipcMain.handle('menu:set', (e, cle, valeur) => {
     appliquerThemePartout();
     const wcD = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
     if (wcD) { appliquerTheme(wcD); wcD.send('menu:reglages', reglages.lire()); }
+    versCadre('menu:reglages', reglages.lire());
   }
   /* (2026-11-18) LE THÈME du look Épuré : même chemin que la densité — enregistré pour le poste, appliqué tout de suite. */
   if (cle === 'teinte') {
@@ -9575,6 +9633,7 @@ ipcMain.handle('menu:set', (e, cle, valeur) => {
     appliquerThemePartout();
     const wcT = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
     if (wcT) { appliquerTheme(wcT); wcT.send('menu:reglages', reglages.lire()); }
+    versCadre('menu:reglages', reglages.lire());
   }
   if (cle === 'themeCouleur') {
     const t = 'epure';   // (2026-11-18) le look est toujours Épuré : un ancien menu qui demanderait Lin n'y change rien
@@ -9582,6 +9641,7 @@ ipcMain.handle('menu:set', (e, cle, valeur) => {
     appliquerThemePartout();
     const wc0 = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
     if (wc0) { appliquerTheme(wc0); wc0.send('menu:reglages', reglages.lire()); }
+    versCadre('menu:reglages', reglages.lire());
   }
   return reglages.lire();
 });
@@ -10283,6 +10343,7 @@ const appliquerLangue = (l) => {
   try {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('menu:langue:changee', v);
+      versCadre('menu:langue:changee', v);
     }
   } catch (er) {}
   cnxDire('langue reglee : ' + v);

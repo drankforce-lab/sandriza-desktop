@@ -41,6 +41,23 @@ for (const f of (siteAbsent && verifier) ? [] : FICHIERS) {
     else console.log('✓ ' + f + ' identique au site');
   } else { fs.mkdirSync(DEST, { recursive: true }); fs.writeFileSync(cible, attendu); console.log('✓ ' + f + ' copié'); }
 }
+/* (2026-12-02, sa décision « barres + barre latérale ») APPBAR.JS POUR LE CADRE NATIF : la barre de menus, la barre latérale
+   (Épuré) et la barre d'état du site, exécutées TELLES QUELLES dans le cadre (src/cadre-barre.js). Copiée en MODULE
+   (module.exports = "<texte>") et non en fichier brut : chargée par require, elle se remplace par CORRECTIF. */
+if (!(siteAbsent && verifier)) {
+  let src = null;
+  try { src = fs.readFileSync(path.join(SITE, 'assets', 'js', 'appbar.js'), 'utf8'); } catch (e) { console.log('✗ introuvable sur le site : appbar.js'); fautes++; }
+  if (src != null) {
+    const attendu = '/* COPIÉ TEL QUEL de assets/js/appbar.js (en texte) par tools/site-local-generer.js — NE PAS MODIFIER À LA MAIN. */\n'
+      + 'module.exports = ' + JSON.stringify(src) + ';\n';
+    const cible = path.join(DEST, 'appbar-texte.js');
+    if (verifier) {
+      let actuel = null; try { actuel = fs.readFileSync(cible, 'utf8'); } catch (e) {}
+      if (actuel !== attendu) { console.log('✗ appbar-texte.js : la copie de l’application n’est plus celle du site — node tools/site-local-generer.js'); fautes++; }
+      else console.log('✓ appbar.js identique au site (appbar-texte.js)');
+    } else { fs.writeFileSync(cible, attendu); console.log('✓ appbar.js copié (appbar-texte.js)'); }
+  }
+}
 for (const [f, sri] of Object.entries(PDFJS)) {
   let b = null; try { b = fs.readFileSync(path.join(DEST, 'vendor', f)); } catch (e) {}
   const algo = sri.split('-')[0];

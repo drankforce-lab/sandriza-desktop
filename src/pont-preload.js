@@ -472,3 +472,54 @@ try {
     }, true);
   });
 } catch (e) {}
+
+/* ══ LE CADRE NATIF PORTE LA BARRE DU SITE (2026-12-02, sa décision « barres + barre latérale ») ══════════════════════
+   Le mode natif n'a pas de page du site : la barre de menus, la barre latérale (Épuré) et la barre d'état — appbar.js,
+   exécuté TEL QUEL dans le cadre (src/cadre-barre.js) — ont besoin de `window.sandrizaDesktop`, comme dans la
+   page. ⚠ SEULEMENT pour la vue du cadre (`--sz-cadre`, posé par main.js) : les autres fenêtres natives n'en ont rien à
+   faire. Mêmes canaux que src/preload.js ; main.js les accepte de la vue du cadre (_deLaPrincipale).
+   ⚠ menuModele ne fait RIEN ici : en mode natif, le modèle du menu est construit par la coquille (menu-natif.js, entrées
+   TRADUITES) — celui d'appbar.js, non traduit, l'écraserait. */
+try {
+  const _argv = (process && process.argv) || [];
+  if (_argv.indexOf('--sz-cadre') >= 0) {
+    const _v = _argv.find((a) => String(a).indexOf('--sz-version=') === 0);
+    const _ecoute = (canal) => (cb) => {
+      if (typeof cb !== 'function') return () => {};
+      const h = (e, x) => { try { cb(x); } catch (er) {} };
+      ipcRenderer.on(canal, h);
+      return () => ipcRenderer.removeListener(canal, h);
+    };
+    contextBridge.exposeInMainWorld('sandrizaDesktop', {
+      isDesktop: true,
+      menuBarreSite: true,
+      cadreNatif: true,
+      version: _v ? String(_v).slice('--sz-version='.length) : '',
+      menuAction: (nom) => ipcRenderer.invoke('menu:action', String(nom || '')).catch(() => false),
+      menuReglages: () => ipcRenderer.invoke('menu:reglages').catch(() => ({})),
+      menuSetReglage: (cle, valeur) => ipcRenderer.invoke('menu:set', String(cle || ''), valeur).catch(() => ({})),
+      menuModele: () => Promise.resolve(true),
+      onMenuReglages: _ecoute('menu:reglages'),
+      menuLangue: () => ipcRenderer.invoke('menu:langue').catch(() => null),
+      surMenuLangue: (cb) => { _ecoute('menu:langue:changee')((l) => cb(String(l || 'fr'))); },
+      onMajProgression: _ecoute('maj:progression'),
+      themeChange: (sombre) => ipcRenderer.send('theme:changer', !!sombre),
+      bandeauTitre: (color, symbol) => ipcRenderer.send('chrome:titlebar', String(color || ''), String(symbol || '')),
+      recherchePartout: () => ipcRenderer.send('recherche:partout:ouvrir'),
+      menuPanneau: (label, x, y, ancrage) => ipcRenderer.send('menu:panneau', String(label || ''), Number(x) || 0, Number(y) || 0, String(ancrage || 'bas')),
+      menuPanneauFermer: () => ipcRenderer.send('menu:panneau:fermer'),
+      dockCacher: () => ipcRenderer.send('dock:cacher'),
+      dockVoiler: (visible) => ipcRenderer.send('dock:voiler', !!visible),
+      minimize: () => ipcRenderer.send('win:minimize'),
+      fenetreGlisserDebut: () => ipcRenderer.send('win:glisse:debut'),
+      fenetreGlisserBouge: () => ipcRenderer.send('win:glisse:bouge'),
+      fenetreGlisserFin: () => ipcRenderer.send('win:glisse:fin'),
+      fenetreBasculerMax: () => ipcRenderer.send('win:togglemax'),
+      getAutoLaunch: () => ipcRenderer.invoke('autolaunch:get').catch(() => false),
+      // ce que la barre lit de la PAGE dans le mode classique (session, droits, mémoire) — tiré de l'application
+      cadreEtat: () => ipcRenderer.invoke('cadre:etat').catch(() => null),
+      cadreMemo: (cle, valeur) => ipcRenderer.invoke('cadre:memo', String(cle || ''), valeur == null ? null : String(valeur)).catch(() => false),
+      onCadreEtat: _ecoute('cadre:etat'),
+    });
+  }
+} catch (e) {}

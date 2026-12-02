@@ -137,6 +137,12 @@ body{background:var(--f-page);color:var(--tx);
    ⚠ En mode jour la fenetre passe en clair : une piece laissee sombre y reste
    sombre. Seule la barre du haut porte un degrade en dur, elle a sa reprise. */
 html.jour .tete{background:linear-gradient(180deg,#f3f1ec,#e9e6df)}
+/* ── LA BARRE DU SITE (2026-12-02, src/cadre-barre.js) ─────────────────────────────────────────────────
+   appbar.js s'ancre sur .admin-layout (comme dans la page) : il y pose sa marge (rail Épuré à gauche) et sa hauteur
+   (barre d'état en bas) — #ancrage rétrécit d'autant, et l'observateur de taille renvoie la zone. La barre de fortune
+   (.tete) et le pied ne partent qu'une fois la vraie barre posée (html.sz-barre). */
+.admin-layout{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+html.sz-barre .tete,html.sz-barre .pied{display:none}
 `;
 
 function pageCadre() {
@@ -156,7 +162,7 @@ function pageCadre() {
          ➡ UNE PORTE DE SORTIE QUI PASSE PAR LA PIÈCE QU'ON VEUT QUITTER N'EN
            EST PAS UNE. Ce bouton ne dépend de rien d'autre que de lui-même. -->
     <button class="btn" id="b-classique" type="button">${T("← Revenir au mode classique")}</button></span></div>
-<div id="ancrage" class="zone">
+<div class="admin-layout" id="sz-layout"><div id="ancrage" class="zone">
   <!-- (2026-12-02, sa capture : cette fiche de chantier s'affichait 3-4 s à chaque ouverture, le temps que le tableau de bord
        se pose) ce qu'on voit en attendant : une ligne simple. La fiche reste, cachée — ses mesures servent au bouton Remesurer. -->
   <div class="attente" id="attente"><span class="roue"></span>${T("Chargement du tableau de bord…")}</div>
@@ -168,7 +174,7 @@ function pageCadre() {
     <p>${T("<strong>Ce qui reste à faire :</strong> cette fenêtre n’a pas encore remplacé la fenêtre principale, et l’interrupteur garde sa position « éteint ». Il ne se retirera qu’une fois ce cadre éprouvé sur un vrai poste.")}</p>
     <div class="mes" id="mesures"></div>
   </div>
-</div>
+</div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
 <script>
 (function(){
@@ -200,6 +206,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     } catch (e) {}
   }
 
+  window.__szMesurerZone = function(){ try { mesurerZone(); } catch (e) {} };   // appelé par la barre du site (Admin._dockZonePousser)
   function mesurerZone(direAussi){
     var z = document.getElementById('ancrage');
     var m = document.getElementById('mesures');

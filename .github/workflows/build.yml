@@ -902,6 +902,8 @@ jobs:
           # (2026-12-02) LES CORRECTIFS SIGNÉS : signature, version, canal, empreintes, chemins interdits, retour arrière,
           # substitution sous le nom d'origine (clé jetable).
           node tools/banc-correctifs.js
+          # (2026-12-02) LA BARRE DU SITE DANS LE CADRE NATIF : appbar.js tel quel, clés de mémoire, drapeau --sz-cadre, avis relayés
+          node tools/banc-cadre-barre.js
           # (2026-11-30, décision « A ») LE SECOURS : si Render ne répond plus, bascule sur Cloud Run — sonde (un 200 ou un
           # 400 étranger n'est pas une preuve de vie), choix, adresses bornées (la clé d'application n'y part qu'ainsi),
           # pas de bascule sur un hoquet ; 9 témoins.
