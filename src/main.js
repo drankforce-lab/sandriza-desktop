@@ -1667,6 +1667,41 @@ ipcMain.on('deconnexion:reponse', (e, oui) => {
   deconnexionFermer(!!oui);
 });
 
+/* ══ L'INACTIVITÉ EN MODE NATIF (2026-12-02, sa remarque : « ma session ne s'était pas déconnectée du tout depuis ma
+   dernière connexion hier à 17 h ») ══
+   La minuterie vit dans staff.js, DANS LA PAGE DU SITE — et en natif il n'y a plus de page : plus rien ne comptait.
+   Ici, la coquille compte à sa place, avec LES MÊMES RÉGLAGES (inactivity_cfg : idleWarnMin, défaut 120 min ;
+   idleLogoutSec, défaut 60 s) et LA MÊME FENÊTRE DE DÉCOMPTE ; son échéance ferme la session (armerEcheance → session:fermer).
+   ⚠ L'activité mesurée est celle du POSTE (powerMonitor.getSystemIdleTime : souris et clavier, toutes applications) :
+   c'est la seule qui couvre à la fois le cadre, les vues ancrées et les fenêtres natives. Bouger la souris pendant le
+   décompte l'annule. */
+let _inactNatifT = null;
+const _inactNatifCfg = () => {
+  let c = {}; try { c = JSON.parse(memoireNative().get('elg_inactivity_cfg') || '{}') || {}; } catch (e) { c = {}; }
+  const deux = c.idleDeuxHeures === true;
+  const w = parseFloat(c.idleWarnMin), s = parseFloat(c.idleLogoutSec);
+  return { warnMin: (deux && w > 0) ? w : 120, logoutSec: s > 0 ? s : 60 };
+};
+const inactiviteNatifSurveiller = () => {
+  if (_inactNatifT) return;
+  _inactNatifT = setInterval(() => {
+    try {
+      if (!natifAllume() || !_modele || !_modele.connecte) { if (decompteWin) fermerDecompte(); return; }
+      const { powerMonitor } = require('electron');
+      const inactif = powerMonitor.getSystemIdleTime();   // secondes
+      const cfg = _inactNatifCfg();
+      const ouvert = !!(decompteWin && !decompteWin.isDestroyed());
+      if (!ouvert && inactif >= cfg.warnMin * 60) {
+        cnxDire('inactivité : ' + Math.round(inactif / 60) + ' min sans activité — décompte de ' + cfg.logoutSec + ' s');
+        ouvrirDecompte(cfg.logoutSec);
+      } else if (ouvert && inactif < 15) {
+        cnxDire('inactivité : activité reprise — décompte annulé');
+        fermerDecompte();
+      }
+    } catch (e) {}
+  }, 10000);
+};
+app.whenReady().then(() => inactiviteNatifSurveiller()).catch(() => {});
 ipcMain.on('session:decompte', (_e, secondes) => {
   const n = parseInt(secondes, 10);
   if (Number.isFinite(n) && n > 0) ouvrirDecompte(n); else fermerDecompte();
@@ -1766,7 +1801,7 @@ const notifier = (titre, corps, options = {}) => {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.show();
       mainWindow.focus();
-      if (options.aller) { try { cadreWC().send('dock:naviguer', options.aller); } catch {} }
+      if (options.aller) _naviguerModule(options.aller);
     });
     _notifsVivantes.add(n);
     const lacher = () => _notifsVivantes.delete(n);
@@ -5278,6 +5313,19 @@ const retenirFermeture = (wc, fermer) => {
   return true;
 };
 async function executerOpSite(nom, args, emetteur) {
+  /* (2026-12-02, sa capture de l'essai : « Twilio et TNB illisible ») LES MOTIFS DES SOLDES AU JOURNAL, une fois par
+     changement : la barre n'affiche que « illisible », et la cause (session, clé, service) ne se devine pas. */
+  /* (2026-12-02) « Rester connecté » du décompte, en natif : l'identité native n'a pas de minuterie à relancer — c'est
+     la coquille qui compte (inactiviteNatifSurveiller) ; rester = refermer le décompte et son échéance. */
+  if (nom === 'session:rester' && natifAllume()) { cnxDire('inactivité : « Rester connecté »'); fermerDecompte(); return { ok: true }; }
+  if (nom === 'tableau:soldes' && natifAllume()) {
+    const r = await executerOpSite0(nom, args, emetteur);
+    try {
+      const m = ['twilio', 'tnb', 'fal', 'claude'].map((k) => k + '=' + ((r && r[k] && r[k].erreur) ? 'ERREUR ' + r[k].erreur + (r[k].motif ? ' (' + r[k].motif + ')' : '') : (r && r[k] ? 'ok' : '?'))).join(' · ');
+      if (m !== executerOpSite._soldesVu) { executerOpSite._soldesVu = m; cnxDire('soldes : ' + (r && r.ok === false ? 'REFUS ' + (r.motif || r.error || '') : m)); }
+    } catch (e) {}
+    return r;
+  }
   const payant = !!(emetteur && !emetteur.isDestroyed() && PAYANTS.has(nom));
   if (!payant) return executerOpSite0(nom, args, emetteur);
   const id = emetteur.id;
@@ -9275,7 +9323,7 @@ const actionApp = (nom, arg) => {
       if (_avA && !_avA.isDestroyed()) { _avA.show(); _avA.focus(); break; }
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.show(); mainWindow.focus();
-        try { cadreWC().send('dock:naviguer', nom); } catch {}
+        _naviguerModule(nom);
         break;
       }
       break;
@@ -9558,6 +9606,20 @@ ipcMain.handle('journaux:ouvrir', (e, onglet) => {
 /* ⚠ Les modules qu un RAPPEL peut ouvrir (bouton « Ouvrir » de la fenetre
    Rappels, 2026-10-02) : les cles de `Rappels.MODULES` du site. */
 /* Ouvre un module ANCRÉ sans section hôte côté site (le chemin de « Générations ») : la fenêtre principale d'abord. */
+/* ══ OUVRIR UN MODULE ANCRABLE, EN MODE NATIF COMME EN CLASSIQUE (2026-12-02, sa capture de l'essai : « les menus du volet
+   latéral, quand on clique on reste toujours sur le tableau de bord ») ══
+   En classique, la coquille envoie `dock:naviguer` à la PAGE DU SITE, qui va à la section hôte, laquelle redemande sa vue
+   (dock:ouvrir). En NATIF IL N'Y A PLUS DE PAGE DU SITE : le message partait vers la vue du cadre, que personne n'écoute —
+   chaque entrée de menu était MUETTE. Les clics DANS le tableau de bord marchaient parce qu'ils ouvrent la vue directement.
+   ➡ En natif, on ouvre la vue ancrée soi-même (_dockOuvrir) ; toutes les clés de cette branche ont leur page dans
+   PAGES_ANCRABLES (relevé : 111 sur 111). */
+const _naviguerModule = (nom) => {
+  const c = String(nom || '');
+  try {
+    if (natifAllume() && PAGES_ANCRABLES()[c]) { _traceMenu('ouverture native de « ' + c + ' »'); _ouvrirAncre(c); return; }
+  } catch (e) {}
+  try { cadreWC().send('dock:naviguer', c); } catch (e) {}
+};
 const _ouvrirAncre = (cle) => {
   if (mainWindow && !mainWindow.isDestroyed()) { try { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.show(); mainWindow.focus(); } catch (e) {} }
   _dockOuvrir(cle).catch(() => {});
@@ -10618,7 +10680,7 @@ const lienRappel = (url) => {
   const TX = require('./rappels-notif').textes();
   if (geste === 'ouvrir') {
     montrerAdministration();
-    if (MODULES_RAPPEL.has(val)) setTimeout(() => { try { cadreWC().send('dock:naviguer', val); } catch {} }, 900);
+    if (MODULES_RAPPEL.has(val)) setTimeout(() => _naviguerModule(val), 900);
     return true;
   }
   const op = geste === 'fait' ? executerOpSite('rappels:fait', [val], null) : executerOpSite('rappels:reporter', [val, 1], null);
