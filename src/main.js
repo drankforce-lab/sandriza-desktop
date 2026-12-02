@@ -5537,8 +5537,27 @@ async function moteurApresChargementSite() {
    la première opération du domaine — des ventes hors ligne d'une séance précédente attendaient la vente suivante. Une fois
    par séance de l'application, à l'ouverture de session ; l'état du moteur est partagé (contexte.js), ses gardes empêchent
    une seconde reprise quand le domaine est appelé ensuite. Un seul envoyeur de la file : il n'y a pas de page. */
+/* (2026-12-02, son essai : après la connexion, « 4 menus » et une zone vide) LA SESSION NATIVE S'OUVRE : la mémoire de
+   l'application n'était JAMAIS chargée (memoire:charger n'était appelé qu'après une restauration) — sans elle, ni la liste du
+   personnel (le menu filtre par les DROITS : il ne restait que les menus sans droit), ni produits, ni commandes, ni logo.
+   À CHAQUE ouverture de session (une personne, une séance) : tout charger, reconstruire le menu, ouvrir le tableau de bord. */
+let _natifSessionChargee = '';
+async function moteurSessionNative() {
+  if (!natifAllume()) return;
+  let qui = ''; try { const s = ctxMoteur().identite().getSession && ctxMoteur().identite().getSession(); qui = String((s && (s.token || s.id)) || ''); } catch (e) { qui = ''; }
+  if (!qui) { try { qui = String(JSON.parse(memoireNative().get('elg_staff_session') || 'null').token || ''); } catch (e) { qui = ''; } }
+  if (!qui || qui === _natifSessionChargee) return;
+  _natifSessionChargee = qui;
+  try {
+    const r = await executerOpSite0('memoire:charger', [], null);
+    cnxDire('mode natif : mémoire chargée — ' + JSON.stringify(r && r.ok === false ? r : { ok: true }).slice(0, 160));
+  } catch (e) { cnxDire('mode natif : mémoire NON chargée — ' + ((e && e.message) || e)); }
+  try { menuNatifEnvoyer(); } catch (e) {}
+  try { const ok = await _dockOuvrir('tableau', 'ancre'); cnxDire('mode natif : tableau de bord ' + (ok === false ? 'NON ouvert' : 'ouvert')); } catch (e) { cnxDire('mode natif : tableau de bord — ' + ((e && e.message) || e)); }
+}
 let _natifRepris = false;
 async function moteurDemarrageNatif() {
+  if (natifAllume()) moteurSessionNative().catch(() => {});
   if (_natifRepris || !natifAllume()) return;
   _natifRepris = true;
   try {
