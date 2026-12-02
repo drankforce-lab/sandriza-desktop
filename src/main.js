@@ -1701,6 +1701,39 @@ const inactiviteNatifSurveiller = () => {
     } catch (e) {}
   }, 10000);
 };
+/* ══ LA SESSION VÉRIFIÉE AUPRÈS DU SERVEUR, EN NATIF (2026-12-02) ══
+   Son constat : « ma session ne s'était pas déconnectée depuis hier 17 h » — et au même moment les SOLDES refusés
+   (« session requise », 4 essais sur 15 s). La session avait EXPIRÉ au serveur ; l'application native, elle, ne le
+   demandait jamais : le site le fait (app.js _checkSessionAlive → session_validate) et renvoie à la connexion. Ici :
+   le même appel, au démarrage puis toutes les 2 minutes. ⚠ Une erreur RÉSEAU ne déconnecte jamais (hors ligne) : seul
+   un « valid: false » explicite du serveur ferme la session. */
+let _sessionNatifT = null, _sessionNatifEnCours = false;
+const sessionNatifVerifier = async () => {
+  if (_sessionNatifEnCours || !natifAllume() || !_modele || !_modele.connecte) return;
+  _sessionNatifEnCours = true;
+  try {
+    let tok = '';
+    try { const s = await ctxMoteur().session(); tok = (s && s.token) || ''; } catch (e) {}
+    if (!tok) return;
+    const rep = await session.defaultSession.fetch(new URL('turso-proxy.php', appUrl()).href, { method: 'POST', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-Sandriza-App': APP_KEY }, body: JSON.stringify({ op: 'session_validate', session: tok }) });
+    let r = null; try { r = await rep.json(); } catch (e) { r = null; }
+    if (r && r.ok && r.valid === false) {
+      const f = r.fermeture;
+      cnxDire('session : REFUSÉE par le serveur' + (f && f.raison ? ' (' + f.raison + ')' : ' (expirée ou révoquée)') + ' — retour à la connexion');
+      try { await executerOpSite0('session:fermer', [], null); } catch (e) {}
+    } else if (r && r.ok && r.valid === true) {
+      /* le TÉMOIN elg_adm (posé à la connexion, 12 h au plus) est exigé par les relais fal / tnb / ia-texte : une session
+         encore valide au serveur le retrouve, sinon ces relais répondent « session requise » à une personne connectée */
+      const pose = await temoinNatif('elg_adm=' + tok + '; Max-Age=43200');
+      if (!sessionNatifVerifier._vu) { sessionNatifVerifier._vu = true; cnxDire('session : valide au serveur — témoin ' + (pose ? 'reposé' : 'NON reposé')); }
+    } else if (!sessionNatifVerifier._vuAutre) { sessionNatifVerifier._vuAutre = true; cnxDire('session : réponse inattendue du serveur (HTTP ' + rep.status + ')'); }
+  } catch (e) { /* réseau : on ne déconnecte pas */ } finally { _sessionNatifEnCours = false; }
+};
+app.whenReady().then(() => {
+  setTimeout(() => sessionNatifVerifier(), 20000);
+  if (!_sessionNatifT) _sessionNatifT = setInterval(() => sessionNatifVerifier(), 120000);
+}).catch(() => {});
 app.whenReady().then(() => inactiviteNatifSurveiller()).catch(() => {});
 ipcMain.on('session:decompte', (_e, secondes) => {
   const n = parseInt(secondes, 10);
