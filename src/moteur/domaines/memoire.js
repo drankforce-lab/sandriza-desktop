@@ -11,7 +11,7 @@ const { non } = require('../outils');
 const inst = (ctx) => E.instance(ctx, 'memoire', [], (env) => require('../memoire-coeur')(env));
 
 module.exports = {
-  'memoire:charger': async (ctx) => {
+  'memoire:charger': async (ctx, opts) => {
     if (!(await ctx.session())) return non('session');
     const A = await E.preparer(ctx, inst(ctx));
     try {
@@ -20,7 +20,9 @@ module.exports = {
          cartes-cadeaux, ramassages, dépenses… ne viennent PAS par fetch_all (retirées du public) mais par
          admin_private_config — ce que la page fait après la connexion (data.js privateConfigEnsure) et que le chargement
          natif ne faisait jamais. Même application que Magasin.charger. Un échec ne casse pas le chargement public. */
-      try { if (ctx.magasin && ctx.magasin.appliquerConfigPrivee) ctx.magasin.appliquerConfigPrivee(await ctx.turso('admin_private_config', {})); } catch (e2) {}
+      /* ⚠ SEULEMENT AU DÉMARRAGE NATIF ({ prive: true }, main.js) : la page fait cette lecture ailleurs (privateConfigEnsure) ;
+         ici, sans l'option, memoire:charger reste celui de la page (banc de parité). */
+      if (opts && opts.prive) try { if (ctx.magasin && ctx.magasin.appliquerConfigPrivee) ctx.magasin.appliquerConfigPrivee(await ctx.turso('admin_private_config', {})); } catch (e2) {}
       return r === undefined ? { ok: true } : r;
     }
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }

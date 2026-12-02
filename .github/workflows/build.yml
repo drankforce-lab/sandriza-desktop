@@ -273,9 +273,15 @@ jobs:
   # L'ancien moteur (la page du site, dans un Chrome sans tête) et le moteur natif, côte à côte, pour chaque opération.
   # Il tournait SUR LE POSTE dans livrer.ps1 : plus de 25 min et un Chrome. Il tourne ici, en parallèle des installateurs.
   # ⚠ Il lit le dépôt du site (privé) : SANS le secret SITE_LECTURE, il ÉCHOUE — ce n'est plus fait ailleurs.
+  # (2026-12-02, sa capture : « 53 min pour une seule version, ça n'a pas d'allure ») DÉCOUPÉ EN 6 MORCEAUX PARALLÈLES
+  # (PARITE_PART=i/6, ~466 scénarios chacun) : la couverture (dette, opérations sans scénario) n'est lue qu'au morceau 1.
   parite:
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
     env:
       SITE_LECTURE: ${{ secrets.SITE_LECTURE }}
     steps:
@@ -302,9 +308,10 @@ jobs:
         working-directory: sandriza-desktop
         shell: bash
         run: npm ci --ignore-scripts || npm install --ignore-scripts
-      - name: Banc de parite du moteur
+      - name: Banc de parite du moteur (morceau ${{ matrix.part }}/6)
         working-directory: sandriza-desktop
         env:
+          PARITE_PART: ${{ matrix.part }}/6
           SZ_COQUILLE: ${{ github.workspace }}\sandriza-desktop
         run: node tools/banc-parite-moteur.js
 

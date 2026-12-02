@@ -5712,7 +5712,7 @@ async function moteurSessionNative() {
   if (!qui || qui === _natifSessionChargee) return;
   _natifSessionChargee = qui;
   try {
-    const r = await executerOpSite0('memoire:charger', [], null);
+    const r = await executerOpSite0('memoire:charger', [{ prive: true }], null);
     cnxDire('mode natif : mémoire chargée — ' + JSON.stringify(r && r.ok === false ? r : { ok: true }).slice(0, 160));
   } catch (e) { cnxDire('mode natif : mémoire NON chargée — ' + ((e && e.message) || e)); }
   try { menuNatifEnvoyer(); } catch (e) {}

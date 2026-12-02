@@ -48,15 +48,33 @@ for (const f of fs.readdirSync(DOS).filter((x) => x.endsWith('.js')).sort()) {
   for (const s of require(path.join(DOS, f))) if (!seules.length || seules.includes(s.op)) SCEN.push(Object.assign({ domaine: f.replace(/\.js$/, '') }, s));
 }
 const couvertes = new Set(SCEN.map((s) => s.op));
+/* (2026-12-02, sa capture : « 53 min, ça n'a pas d'allure ») PARITE_PART=i/N — le banc DÉCOUPÉ en N morceaux, lancés EN
+   PARALLÈLE sur GitHub (travail « parite », matrice). Les domaines sont répartis par nombre de scénarios (le plus gros
+   d'abord, au morceau le moins chargé) ; la couverture (dette, opérations sans scénario) et les tables du magasin ne se
+   vérifient qu'au morceau 1 — une fois, sur la liste complète. Sans PARITE_PART : tout, comme avant. */
+const PART = /^(\d+)\/(\d+)$/.exec(String(process.env.PARITE_PART || ''));
+const PART_I = PART ? Number(PART[1]) : 1, PART_N = PART ? Number(PART[2]) : 1;
+if (PART && (PART_I < 1 || PART_I > PART_N)) { console.error('✗ PARITE_PART invalide : ' + process.env.PARITE_PART); process.exit(1); }
+if (PART_N > 1) {
+  const parDom = {}; SCEN.forEach((s) => { parDom[s.domaine] = (parDom[s.domaine] || 0) + 1; });
+  const charge = new Array(PART_N).fill(0), place = {};
+  Object.keys(parDom).sort((a, b) => parDom[b] - parDom[a] || (a < b ? -1 : 1)).forEach((d) => {
+    let k = 0; for (let j = 1; j < PART_N; j++) if (charge[j] < charge[k]) k = j;
+    place[d] = k; charge[k] += parDom[d];
+  });
+  const garder = SCEN.filter((s) => place[s.domaine] === PART_I - 1);
+  SCEN.splice(0, SCEN.length, ...garder);
+  console.error('  · morceau ' + PART_I + '/' + PART_N + ' : ' + SCEN.length + ' scénario(s) — ' + [...new Set(SCEN.map((s) => s.domaine))].join(', '));
+}
 // Les clés du magasin observées après une opération : celles de la base du scénario, plus celles qu'il désigne.
 const observes = (s) => [...new Set(Object.keys(s.base || {}).concat(s.observer || []))].sort();
 // Ce que la page écrit pour SA synchronisation (pas des données) : le magasin du moteur n'en a pas besoin.
 const IGNORE_MIROIR = ['elg_users_seen', 'elg_orders_seen', 'elg_sync_log', 'elg_last_sync', 'elg_bg_sync'];
-const sansPreuveTout = choisis.length ? [] : MOTEUR.liste().filter((op) => !couvertes.has(op));
+const sansPreuveTout = (choisis.length || PART_I !== 1) ? [] : MOTEUR.liste().filter((op) => !couvertes.has(op));
 /* (2026-12-02, sa décision « B ») LA DETTE FIGÉE (tools/parite-sans-scenario.js) : une opération déjà inscrite n'est
    qu'un AVERTISSEMENT ; une NOUVELLE sans scénario reste une faute ; une inscrite qui a gagné son scénario, ou qui n'existe
    plus au moteur, est une faute tant qu'on ne la retire pas de la liste (le cliquet). */
-const DETTE = choisis.length ? [] : require('./parite-sans-scenario');
+const DETTE = (choisis.length || PART_I !== 1) ? [] : require('./parite-sans-scenario');
 const sansPreuve = sansPreuveTout.filter((op) => !DETTE.includes(op));
 const detteTenue = sansPreuveTout.filter((op) => DETTE.includes(op));
 const detteARetirer = DETTE.filter((op) => !sansPreuveTout.includes(op));
@@ -344,12 +362,12 @@ async function main() {
   try { spawn(process.execPath, [path.join(__dirname, 'garde-chrome.js'), path.basename(profil), String(process.pid)], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); } catch (e) {}
   // (2026-11-30) SANS RALENTISSEMENT DES MINUTERIES : un onglet en arrière-plan voit ses setTimeout regroupés (jusqu'à un par
   // minute après quelques minutes) — les attentes de 9 s des scénarios vidéo s'étiraient au-delà de 2 minutes.
-  spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+  spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--lang=fr-CA', '--accept-lang=fr-CA,fr', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
     '--disable-backgrounding-occluded-windows', '--disable-features=IntensiveWakeUpThrottling', '--remote-debugging-port=' + port, '--user-data-dir=' + profil, 'about:blank'], { stdio: 'ignore' });
   const fermer = () => { try { if (process.platform === 'win32') execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | ? { $_.CommandLine -like '*" + path.basename(profil) + "*' } | % { Stop-Process -Id $_.ProcessId -Force -EA SilentlyContinue }"], { stdio: 'ignore' }); } catch (e) {} };
   let fautes = sansPreuve.length + detteARetirer.length, justes = 0;
   // Les tables de correspondance du magasin doivent rester celles du site (data.js peut changer sans nous).
-  try { require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'moteur-cles.js'), '--verifier'], { stdio: 'inherit' }); }
+  if (PART_I === 1) try { require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'moteur-cles.js'), '--verifier'], { stdio: 'inherit' }); }
   catch (e) { fautes++; }
   try {
     let c; for (let i = 0; i < 60; i++) { try { c = await (await fetch('http://127.0.0.1:' + port + '/json')).json(); break; } catch (e) { await att(200); } }
@@ -367,7 +385,13 @@ async function main() {
     const cdp = (method, params = {}) => new Promise((r) => { const i = ++n;
       const t = setTimeout(() => { if (A[i]) { delete A[i]; console.error('  ⚠ délai dépassé (120 s) : ' + method); r({ error: { message: 'délai dépassé (120 s) : ' + method } }); } }, 120000);
       A[i] = (d) => { clearTimeout(t); r(d); }; ws.send(JSON.stringify({ id: i, method, params })); });
-    await cdp('Page.enable'); await cdp('Page.addScriptToEvaluateOnNewDocument', { source: STUB });
+    /* (2026-12-02, le banc sur GitHub) LA PAGE EN FRANÇAIS CANADIEN, quel que soit le poste : le Chrome de GitHub est en
+       anglais — la page traduisait (« Add a photo », « $25.00 ») et 13 scénarios tombaient pour une langue, pas un défaut. */
+    await cdp('Emulation.setLocaleOverride', { locale: 'fr-CA' });
+    await cdp('Network.setExtraHTTPHeaders', { headers: { 'Accept-Language': 'fr-CA,fr;q=0.9' } }).catch(() => {});
+    await cdp('Page.enable');
+    await cdp('Page.addScriptToEvaluateOnNewDocument', { source: "try{Object.defineProperty(navigator,'language',{get:function(){return 'fr-CA';}});Object.defineProperty(navigator,'languages',{get:function(){return ['fr-CA','fr'];}});}catch(e){}" });
+    await cdp('Page.addScriptToEvaluateOnNewDocument', { source: STUB });
     // Le banc n'a besoin que des SCRIPTS : images, vidéos, polices et feuilles externes bloquées (chaque page neuve en est allégée).
     await cdp('Network.enable');
     const BLOQUES = ['*.webp', '*.jpg', '*.jpeg', '*.png', '*.gif', '*.svg', '*.mp4', '*.webm', '*.woff', '*.woff2', '*.ttf', '*fonts.googleapis.com*', '*fonts.gstatic.com*', '*.ico', '*images.unsplash.com*'];
