@@ -125,6 +125,19 @@ function lire() {
   } catch {
     brut = repriseAncien() || {};   // absent : on regarde l'ancien dossier
   }
+  /* (2026-12-02, sa remarque : « j'ai pas mon fond nuit ») L'APPLICATION D'ESSAI a son propre dossier : elle démarrait sur les
+     réglages par défaut (thème clair, menu…). UNE FOIS, elle reprend ceux du POSTE de l'application normale (« Administration
+     Sandriza ») — sauf ses réglages imposés (src/essai.js : boutique de test, mode natif, cadre), qui restent les siens. */
+  try {
+    const E = require('./essai');
+    if (E.actif && !brut.__repriseEssai) {
+      const vrai = path.join(path.dirname(app.getPath('userData')), 'Administration Sandriza', 'reglages.json');
+      let r = {}; try { r = JSON.parse(fs.readFileSync(vrai, 'utf8')) || {}; } catch (e) { r = {}; }
+      Object.keys(E.reglages).forEach((k) => { delete r[k]; });
+      brut = { ...brut, ...r, __repriseEssai: true };
+      try { fs.mkdirSync(path.dirname(chemin()), { recursive: true }); fs.writeFileSync(chemin(), JSON.stringify(brut, null, 2), 'utf8'); } catch (e) {}
+    }
+  } catch (e) {}
   _cache = { ...DEFAUTS, ...brut, menuFenetre: { ...DEFAUTS.menuFenetre, ...(brut.menuFenetre || {}) } };
   // Bornes : un fichier édité à la main ne doit pas pouvoir produire un menu
   // invisible (échelle 0) ou plus large que l'écran.
