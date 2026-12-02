@@ -5364,6 +5364,10 @@ async function executerOpSite(nom, args, emetteur) {
       if (!refusSession(r) || essai === 4) break;
       await new Promise((ok) => setTimeout(ok, 4000));
     }
+    /* (2026-12-02) TOUT en échec : la barre GARDE 10 MINUTES une réponse « ok » (appbar.js _soldesCache) — une réponse
+       ratée d'avant la reconnexion restait donc affichée après. Sans aucun service lisible, on rend un refus : rien
+       n'est gardé, la prochaine lecture redemande. */
+    try { if (r && r.ok && ['twilio', 'tnb', 'fal', 'claude'].every((k) => !r[k] || r[k].erreur)) return { ok: false, motif: 'aucun_service' }; } catch (e) {}
     return r;
   }
   const payant = !!(emetteur && !emetteur.isDestroyed() && PAYANTS.has(nom));
@@ -5426,6 +5430,15 @@ const poserProtocoleConnexion = () => {
   ses.protocol.handle('https', (req) => {
     // ⚠ SÉCURITÉ : seulement à l'ORIGINE de l'application (pas « n'importe quel hôte /__sz-connexion »)
     try { const u = new URL(req.url); if (u.pathname === '/__sz-connexion' && u.origin === new URL(urlConnexionNative()).origin) return new Response(pageConnexion(), { headers: { 'content-type': 'text/html; charset=utf-8' } }); } catch (e) {}
+    /* (2026-12-02, sa capture : « mes logos ne sont toujours pas là ») LE LOGO DE LA MARQUE : cette enceinte répondait 404
+       à TOUT le reste, l'image de www.sandriza.com comprise (icône d'image cassée). On ne laisse passer que les IMAGES
+       de la marque, sur les domaines de la boutique, en GET, relues par la session de l'application. */
+    try {
+      const u = new URL(req.url);
+      if (req.method === 'GET' && /(^|\.)sandriza\.com$/i.test(u.hostname) && /^\/assets\/marque\/[\w\/.-]+\.(png|svg|webp|gif|jpe?g)$/i.test(u.pathname)) {
+        return session.defaultSession.fetch(u.href, { method: 'GET' }).catch(() => new Response('', { status: 502 }));
+      }
+    } catch (e) {}
     return new Response('', { status: 404 });
   });
   // ⚠ SÉCURITÉ : https est servi ci-dessus ; tout le reste (http, ws…) est annulé — la vue de connexion ne parle qu'au moteur
