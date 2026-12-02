@@ -1247,7 +1247,9 @@ const ouvrirRecherchePartout = async () => {
   try {
     if (mainWindow && !mainWindow.isDestroyed() && (!BrowserWindow.getFocusedWindow() || BrowserWindow.getFocusedWindow() === mainWindow)) {
       _rechOuverture = true;
-      const wcS = siteWC();
+      /* (2026-12-02, sa capture en natif : la palette tombait au centre) en natif le champ vit dans le CADRE (posé à 0,0 de
+         la fenêtre), pas dans la page du site — on le cherche là d'abord. */
+      const wcS = _vivant(vueCadre) || siteWC();
       const r = !wcS ? null : await Promise.race([
         wcS.executeJavaScript('(function(){var e=document.querySelector(".sz-ep-rech");if(!e||!e.offsetParent)return null;var r=e.getBoundingClientRect();return {x:r.left,y:r.top,l:r.width};})()', true),
         new Promise((res) => setTimeout(() => res(null), 250)),

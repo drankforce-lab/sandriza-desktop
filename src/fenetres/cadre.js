@@ -118,8 +118,10 @@ body{background:var(--f-page);color:var(--tx);
    (Épuré), mêmes dans les deux modes ; le texte suit le thème. Sans animation si le poste le demande. */
 .attente{display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center;animation:attApparait .5s ease-out both}
 .att-s{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;
-  background:linear-gradient(145deg,#c9a27a,#8a5a2b);color:#fff;font:700 2rem/1 Georgia,"Times New Roman",serif;
-  box-shadow:0 10px 30px rgba(138,90,43,.35);animation:attRespire 2.4s ease-in-out infinite}
+  background:#111111;color:#F8F6F3;font:500 2rem/1 'Playfair Display',Georgia,"Times New Roman",serif;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);animation:attRespire 2.4s ease-in-out infinite}
+/* (2026-12-02, sa capture : « mon logo manque ») le MONOGRAMME Sz de la marque — le même que la pastille du menu. */
+.att-s i{display:inline-block;font-style:italic;font-weight:400;color:#C49A6C;font-size:.8em;margin-left:-.1em;transform:translateY(.3em)}
 .att-nom{font-size:.78rem;font-weight:700;letter-spacing:.34em;text-transform:uppercase;color:var(--tx);margin-top:.2rem}
 .att-texte{font-size:.9rem;color:var(--tx2)}
 .att-barre{position:relative;width:220px;height:3px;border-radius:3px;background:var(--v12);overflow:hidden;margin-top:.2rem}
@@ -182,7 +184,7 @@ function pageCadre() {
   <!-- (2026-12-02, sa capture : cette fiche de chantier s'affichait 3-4 s à chaque ouverture, le temps que le tableau de bord
        se pose) ce qu'on voit en attendant : une ligne simple. La fiche reste, cachée — ses mesures servent au bouton Remesurer. -->
   <div class="attente" id="attente" role="status" aria-live="polite">
-    <div class="att-s" aria-hidden="true">S</div>
+    <div class="att-s" aria-hidden="true">S<i>z</i></div>
     <div class="att-nom">Sandriza</div>
     <div class="att-texte">${T("Préparation de votre tableau de bord…")}</div>
     <div class="att-barre" aria-hidden="true"><span></span></div>
