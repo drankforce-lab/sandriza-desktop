@@ -8282,6 +8282,11 @@ const installerEtRelancer = async (autoUpdater, opts) => {
    tout gestionnaire d'événement : elle n'a personne pour le lui passer. */
 let autoUpdaterCourant = null;
 const getUpdater = () => {
+  /* ⛔ (2026-12-02, sa capture : « ça tourne en boucle ») L'ESSAI N'A PAS DE MOTEUR DE MISE À JOUR, DU TOUT. Sa version
+     (9.2.65-essai.N) diffère de celle du flux normal : la porte du lancement a cru à une mise à jour, a lancé l'installateur de
+     l'APPLICATION NORMALE (déjà en cache sur le poste), et l'essai a redémarré — en boucle. Couper checkForUpdates ne suffisait
+     pas : trois chemins appelaient getUpdater. Tous l'entourent d'un try → ici, ils ouvrent l'administration sans rien faire. */
+  if (require('./essai').actif) throw new Error('essai : aucune mise à jour automatique');
   const { autoUpdater } = require('electron-updater');
   autoUpdaterCourant = autoUpdater;
   if (!getUpdater._wired) {
@@ -8687,6 +8692,7 @@ const PORTE_DELAI_MS = 20000; // au-delà, on considère la vérification imposs
 let _porteReessaye = false;     // un échec à la porte se réessaie UNE fois, sans rien demander (voir `error`)
 
 const verifierAuLancement = async () => {
+  if (require('./essai').actif) { ouvrirAdmin(); return; }   // l'essai : pas de porte de mise à jour (voir getUpdater)
   _porteActive = true;
   _majDispo = false;
   montrerPorte(TP('Vérification des mises à jour'), TP('Quelques secondes, le temps d’interroger le serveur.'), 35, false, true);

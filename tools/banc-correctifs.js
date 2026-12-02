@@ -104,5 +104,26 @@ function canalEssai(signatureFausse) {
   acte('le canal : un texte de la boîte en français (« Un correctif est prêt », « Redémarrer maintenant »)', /Un correctif est prêt/.test(canalSrc) && /Redémarrer maintenant/.test(canalSrc));
 }
 
+// ── L'ESSAI NE TOUCHE JAMAIS À L'APPLICATION NORMALE (2026-12-02 : la porte de mise à jour de l'essai installait l'application
+//    normale en boucle, et ses raccourcis remplaçaient ceux de l'application normale) ──
+{
+  const M = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8');
+  acte('essai : getUpdater refuse d’emblée (aucun chemin de mise à jour ne passe)', /const getUpdater = \(\) => \{[^]{0,900}?if \(require\('\.\/essai'\)\.actif\) throw/.test(M));
+  acte('essai : la porte du lancement ouvre l’administration sans vérifier', /const verifierAuLancement = async \(\) => \{\s*if \(require\('\.\/essai'\)\.actif\) \{ ouvrirAdmin\(\); return; \}/.test(M));
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'sz-essai-prep-'));
+  try {
+    fs.mkdirSync(path.join(T, 'tools')); fs.mkdirSync(path.join(T, 'src'));
+    fs.copyFileSync(path.join(__dirname, 'essai-preparer.js'), path.join(T, 'tools', 'essai-preparer.js'));
+    for (const f of ['electron-builder.yml', 'package.json']) fs.copyFileSync(path.join(__dirname, '..', f), path.join(T, f));
+    execFileSync(process.execPath, [path.join(T, 'tools', 'essai-preparer.js')], { encoding: 'utf8', env: Object.assign({}, process.env, { GITHUB_RUN_NUMBER: '77' }) });
+    const y = fs.readFileSync(path.join(T, 'electron-builder.yml'), 'utf8'), pj = JSON.parse(fs.readFileSync(path.join(T, 'package.json'), 'utf8'));
+    const pj0 = require('../package.json');
+    acte('essai préparé : ses PROPRES raccourcis (jamais ceux de l’application normale)', /shortcutName: Administration Sandriza - essai natif/.test(y) && !/shortcutName: Administration Sandriza\s*$/m.test(y));
+    acte('essai préparé : aucun flux de mise à jour de l’application normale', !/url: https:\/\/adm\.sandriza\.com\/update\//.test(y));
+    acte('essai préparé : son propre cache de mise à jour et sa propre version', pj.name !== pj0.name && pj.version === pj0.version.replace(/-.*$/, '') + '-essai.77' && /appId: com\.sandriza\.admin\.essai-natif/.test(y));
+  } catch (e) { acte('essai préparé : le préparateur tourne', false, String(e.message).slice(0, 200)); }
+  finally { fs.rmSync(T, { recursive: true, force: true }); }
+}
+
 console.log(fautes ? '✗ CORRECTIFS : ' + fautes + ' faute(s)' : '✓ CORRECTIFS : tout est juste');
 process.exit(fautes ? 1 : 0);
