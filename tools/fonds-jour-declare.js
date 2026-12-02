@@ -35,6 +35,8 @@ module.exports = {
     /* Gabarits courriel (2026-11-24) : l'APERÇU du courriel que reçoit la cliente — le bandeau du logo Sz EST noir
        dans le courriel, quel que soit le thème du poste ; la pastille de la liste en est le rappel. */
     'gabarits.js': { '.apercu .head.logo': '#111', '.swatch .b1.logo': '#111' },
+    // (2026-12-02) la pastille du LOGO (adm-mono.png) de l'écran de chargement du cadre : le bleu nuit de l'administration, en jour comme en nuit.
+    'cadre.js': { '.att-s': '#1a2035' },
     'chat-config.js': { '.b.prim': '#8f6f42' },
     'commandes.js': { '.badge2.vertf': '#166534', '.banniere': '#7f1d1d', '.ctx .warn': '#7f1d1d' },
     'config-navigation.js': { 'button.danger.arme': '#7f1d1d' },

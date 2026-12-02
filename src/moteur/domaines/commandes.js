@@ -222,6 +222,19 @@ async function supprimerCommande(ctx, id, contexte) {
     if (!(await configEntree(ctx, 'orders_corbeille', dossier.id, dossier))) return { ok: false, error: 'corbeille', detail: derniereListe || 'le serveur n’a pas reçu le dossier' };
     corbeillePoser(ctx, corbeille(ctx).concat([dossier]));
   } catch (e) { return { ok: false, error: 'corbeille', detail: String((e && e.message) || e) }; }
+  /* (2026-12-02, sa demande) LE OUI DU SERVEUR AVANT TOUT GESTE : session, droit, verrou, gardien. Sans lui, rien
+     n'est défait (points, stock, Square, facture, crédits) — avant, un refus n'arrivait qu'à la toute fin. */
+  try { await ctx.turso('commande_suppression_reserver', { orderId: id }); }
+  catch (e) {
+    try { await configEntree(ctx, 'orders_corbeille', dossier.id, null); } catch (e2) {}
+    corbeillePoser(ctx, corbeille(ctx).filter((x) => x.id !== dossier.id));
+    const m = String((e && e.message) || e);
+    const detail = /gardien|423|verrou/i.test(m)
+      ? 'le gardien de sécurité a verrouillé le compte (trop de suppressions en peu de temps) — rien n’a été supprimé'
+      : /unauthorized|401/i.test(m) ? 'votre session a été fermée par le serveur — reconnectez-vous ; rien n’a été supprimé'
+      : 'le serveur a refusé la suppression (' + m + ') — rien n’a été supprimé';
+    return { ok: false, error: 'cascade', detail };
+  }
   let incomplet = '';
   if (typeof cx.cascade === 'function') {
     let ext = null;

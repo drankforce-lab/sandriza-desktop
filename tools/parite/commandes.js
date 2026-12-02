@@ -87,7 +87,7 @@ const DOSSIER2 = { id: 'corb_x2', orderId: 'o1', orderNumber: 'ELG-1001', suppri
 const BASE_SUP = Object.assign({}, BASE, { elg_store_credits: CREDITS, elg_support_tickets: BILLETS, elg_return_requests: RETOURS,
   elg_return_requests_archive: RETOURS_ARCH, elg_orders_corbeille: [DOSSIER, DOSSIER2], elg_sq_token: 'tok', elg_sq_app_id: 'app' });
 const H3 = Date.UTC(2026, 10, 30, 17, 0, 0);
-const SUP_OK = [T('config_entree', { ok: true }), T('points_supprimer', { ok: true }), T('stock_ajuster', { ok: true }), T('remove', { ok: true }), T('upsert', { ok: true }),
+const SUP_OK = [T('config_entree', { ok: true }), T('commande_suppression_reserver', { ok: true }), T('points_supprimer', { ok: true }), T('stock_ajuster', { ok: true }), T('remove', { ok: true }), T('upsert', { ok: true }),
   T('config_list_upsert', { ok: true }), T('config_list_remove', { ok: true })];
 const RB_OK = T('rb_ecrire', { ok: true, refund: { id: 'r9', refundNumber: 'RMB-09', orderId: 'o3', total: 108.01, type: 'original' }, order: { id: 'o3', refunds: ['r3', 'r9'] } });
 
@@ -262,7 +262,10 @@ module.exports = [
   S('commandes:supprimerEcrire', 'le dossier refusé : rien n’est supprimé', ['o3'],
     { base: BASE_SUP, configPrivee: true, horloge: H3 + 3000, graine: 10, effets: true, serveur: [T('config_entree', { error: 'trop_gros' }, 413)] }),
   S('commandes:supprimerEcrire', 'les points refusés : le dossier retiré, rien n’est supprimé', ['o1'],
-    { base: BASE_SUP, configPrivee: true, horloge: H3 + 4000, graine: 11, effets: true, serveur: [T('config_entree', { ok: true }), T('points_supprimer', { error: 'panne' }, 500)] }),
+    { base: BASE_SUP, configPrivee: true, horloge: H3 + 4000, graine: 11, effets: true, serveur: [T('config_entree', { ok: true }), T('commande_suppression_reserver', { ok: true }), T('points_supprimer', { error: 'panne' }, 500)] }),
+  // (2026-12-02) le gardien refuse AVANT la cascade : ni points, ni stock, ni Square, ni pièces — le dossier est retiré.
+  S('commandes:supprimerEcrire', 'le gardien refuse d’abord : rien n’est touché', ['o1'],
+    { base: BASE_SUP, configPrivee: true, horloge: H3 + 4500, graine: 15, effets: true, serveur: [T('config_entree', { ok: true }), T('commande_suppression_reserver', { error: 'gardien_verrou' }, 423)] }),
   S('commandes:supprimerEcrire', 'stock refusé : dit, et hors du dossier', ['o6'],
     { base: BASE_SUP, configPrivee: true, horloge: H3 + 5000, graine: 12, effets: true, serveur: [T('config_entree', { ok: true }), T('stock_ajuster', { error: 'panne' }, 500), T('remove', { ok: true })] }),
   S('commandes:supprimerEcrire', 'la commande non retirée au serveur', ['o6'],
