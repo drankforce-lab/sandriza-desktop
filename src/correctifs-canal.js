@@ -45,17 +45,21 @@ module.exports = function lancer({ app, dialog, fenetre, journal, relancer }) {
       if (!v.ok || v.paquet.numero !== n) { dire('correctif ' + n + ' REFUSÉ : ' + (v.motif || 'numéro') + (v.detail ? ' (' + v.detail + ')' : '')); return; }
       const i = C.installer(userData, v.paquet);
       if (!i.ok) { dire('correctif ' + n + ' non installé : ' + i.motif); return; }
-      dire('correctif ' + n + ' vérifié et installé — au prochain redémarrage');
+      dire('correctif ' + n + ' vérifié et mis de côté — appliqué au prochain démarrage (rien ne change pendant que l’application tourne)');
       const w = fenetre ? fenetre() : null;
       // (2026-12-02, sa remarque : « il vient d'arriver » — longtemps après l'installation) la boîte DEVANT, pas derrière la fenêtre
       try { if (w && !w.isDestroyed()) { if (w.isMinimized && w.isMinimized()) w.restore(); w.show(); w.focus(); } } catch (e) {}
       const res = await dialog.showMessageBox(w && !w.isDestroyed() ? w : undefined, { type: 'info', title: 'Correctif',
-        message: 'Un correctif est prêt (n° ' + n + ')',
-        detail: (v.paquet.note ? v.paquet.note + '\n\n' : '') + 'Il s’appliquera au prochain redémarrage de l’application.',
-        buttons: ['Redémarrer maintenant', 'Plus tard'], defaultId: 0, cancelId: 1, noLink: true });
+        /* (2026-12-02, sa demande : « que les corrections soient PROPOSÉES et non installées si l'application roule, surtout en
+           production — qu'elles s'installent au redémarrage seulement ») C'était déjà le cas — le correctif est MIS DE CÔTÉ et
+           l'amorce l'applique au démarrage suivant — mais la boîte le disait mal. Elle le dit, et le choix par défaut est d'ATTENDRE. */
+        message: 'Un correctif est disponible (n° ' + n + ')',
+        detail: (v.paquet.note ? v.paquet.note + '\n\n' : '') + 'Rien ne change pendant que vous travaillez : il sera appliqué au prochain démarrage de l’application.'
+          + '\n\nVous pouvez aussi redémarrer maintenant pour l’appliquer tout de suite.',
+        buttons: ['Au prochain démarrage', 'Redémarrer maintenant'], defaultId: 0, cancelId: 0, noLink: true });
       /* ⚠ (2026-12-02, il a dû forcer l'arrêt) app.quit() seul ne quitte PAS : le X de l'application CACHE (icône de veille),
          et la relance ne partait jamais. main.js passe `relancer` — la vraie sortie (quitterVraiment), comme la bascule de boutique. */
-      if (res && res.response === 0) { if (typeof relancer === 'function') relancer(); else { app.relaunch(); app.quit(); } }
+      if (res && res.response === 1) { if (typeof relancer === 'function') relancer(); else { app.relaunch(); app.quit(); } }
     } catch (e) { dire('recherche : ' + ((e && e.message) || e)); }
     finally { enCours = false; }
   };

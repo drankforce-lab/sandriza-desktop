@@ -83,7 +83,7 @@ function canalEssai(signatureFausse, redemarrer) {
     const sortie = { journal: [], boite: null };
     const lancer = require(${JSON.stringify(path.resolve(__dirname, '..', 'src', 'correctifs-canal.js'))});
     const r = lancer({ app: { getPath: () => ${JSON.stringify(udC)}, relaunch() {}, quit() {} },
-      dialog: { showMessageBox: async (w, o) => { sortie.boite = o.message; return { response: ${redemarrer ? 0 : 1} }; } }, fenetre: () => null, journal: (m) => sortie.journal.push(m),
+      dialog: { showMessageBox: async (w, o) => { sortie.boite = o.message; sortie.detail = o.detail; sortie.boutons = o.buttons; sortie.parDefaut = o.buttons[o.defaultId]; return { response: ${redemarrer ? "o.buttons.indexOf('Redémarrer maintenant')" : 'o.defaultId'} }; } }, fenetre: () => null, journal: (m) => sortie.journal.push(m),
       relancer: () => { sortie.relance = true; } });
     r.chercher().then(() => { const C = require(${JSON.stringify(path.resolve(__dirname, '..', 'src', 'correctifs.js'))}); sortie.etat = C.lireEtat(${JSON.stringify(udC)}, '9.9.9'); console.log(JSON.stringify(sortie)); process.exit(0); });`;
   try { return JSON.parse(execFileSync(process.execPath, ['-e', code], { encoding: 'utf8' }).trim().split('\n').pop()); }
@@ -92,7 +92,9 @@ function canalEssai(signatureFausse, redemarrer) {
 }
 {
   const r = canalEssai(false);
-  acte('le canal EXÉCUTÉ : il démarre, télécharge, vérifie, installe, puis propose le redémarrage', !r.erreur && r.etat && r.etat.enAttente === 3 && /Un correctif est prêt/.test(String(r.boite)), JSON.stringify(r).slice(0, 300));
+  acte('le canal EXÉCUTÉ : il démarre, télécharge, vérifie, installe, puis propose le redémarrage', !r.erreur && r.etat && r.etat.enAttente === 3 && /Un correctif est disponible/.test(String(r.boite)), JSON.stringify(r).slice(0, 300));
+  acte('le canal PROPOSE : par défaut « Au prochain démarrage », et rien ne redémarre sans choix explicite', r.parDefaut === 'Au prochain démarrage' && r.relance !== true, JSON.stringify(r).slice(0, 300));
+  acte('la boîte dit que rien ne change pendant le travail', /Rien ne change pendant que vous travaillez/.test(String(r.detail)), String(r.detail).slice(0, 200));
   const g = canalEssai(false, true);
   acte('le canal EXÉCUTÉ : « Redémarrer maintenant » passe par la VRAIE sortie fournie par main.js (le X ne fait que cacher)', !g.erreur && g.relance === true, JSON.stringify(g).slice(0, 300));
   acte('main.js fournit au canal une relance par quitterVraiment', /correctifs-canal'\)\(\{[^}]*relancer: \(\) => \{ app\.relaunch\(\); quitterVraiment\(\); \}/.test(fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8')));
@@ -105,7 +107,7 @@ function canalEssai(signatureFausse, redemarrer) {
   const canalSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'correctifs-canal.js'), 'utf8');
   const iV = canalSrc.indexOf('C.verifier('), iRefus = canalSrc.indexOf('if (!v.ok'), iI = canalSrc.indexOf('C.installer('), iD = canalSrc.indexOf('dialog.showMessageBox(');
   acte('le canal : vérifier → refuser si faux → installer → seulement ALORS proposer le redémarrage', iV > 0 && iRefus > iV && iI > iRefus && iD > iI, JSON.stringify([iV, iRefus, iI, iD]));
-  acte('le canal : un texte de la boîte en français (« Un correctif est prêt », « Redémarrer maintenant »)', /Un correctif est prêt/.test(canalSrc) && /Redémarrer maintenant/.test(canalSrc));
+  acte('le canal : un texte de la boîte en français (« Un correctif est disponible », « Au prochain démarrage », « Redémarrer maintenant »)', /Un correctif est disponible/.test(canalSrc) && /Au prochain démarrage/.test(canalSrc) && /Redémarrer maintenant/.test(canalSrc));
 }
 
 // ── L'ESSAI NE TOUCHE JAMAIS À L'APPLICATION NORMALE (2026-12-02 : la porte de mise à jour de l'essai installait l'application
