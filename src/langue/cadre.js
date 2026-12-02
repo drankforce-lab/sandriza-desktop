@@ -37,6 +37,7 @@ module.exports = {
 
   /* ══ CE QUE LA ZONE EST ════════════════════════════════════════════════════ */
   'Chargement du tableau de bord…': 'Loading the dashboard…',
+  'Préparation de votre tableau de bord…': 'Preparing your dashboard…',
   'Cette zone est la place d’un écran': 'This area is the place of a screen',
   'Elle est dessinée par l’application, plus par la page web. C’est la pièce qui manquait pour que le panneau d’administration web puisse être retiré : <strong>trente-six écrans natifs s’y ancrent</strong> aujourd’hui, et c’est le site qui dit où elle se trouve.':
     'It is drawn by the application, no longer by the web page. It is the piece that was missing so the web administration panel could be taken away: <strong>thirty-six native screens dock into it</strong> today, and it is the site that says where it sits.',

@@ -104,19 +104,35 @@ body{background:var(--f-page);color:var(--tx);
    comme un ecran casse ; le damier dit qu elle attend. */
 #ancrage{flex:1 1 auto;min-height:0;display:flex;align-items:center;
   justify-content:center;padding:1.6rem;overflow:auto;
-  background:
-    linear-gradient(45deg,var(--v04) 25%,transparent 25%,transparent 75%,var(--v04) 75%),
-    linear-gradient(45deg,var(--v04) 25%,transparent 25%,transparent 75%,var(--v04) 75%);
-  background-size:20px 20px;background-position:0 0,10px 10px}
+  /* (2026-12-02, sa demande : « fais-moi un beau chargement ») plus de damier : un fond uni, celui de la page — ce qui
+     s'y montre en attendant, c'est l'écran de chargement ci-dessous */
+  background:var(--f-page)}
 .carte{max-width:38rem;background:var(--f-carte);border:1px solid var(--v12);
   border-radius:12px;padding:1.15rem 1.25rem}
 .carte h2{margin:0 0 .55rem;font-size:.95rem}
 .carte p{margin:0 0 .6rem;font-size:.84rem;color:var(--tx2);line-height:1.48}
 .carte p:last-child{margin-bottom:0}
 .carte[hidden]{display:none}
-.attente{display:flex;align-items:center;gap:.6rem;font-size:.9rem;color:var(--tx2)}
-.roue{width:16px;height:16px;border-radius:50%;border:2px solid var(--v12);border-top-color:var(--tx2);animation:szRoue .9s linear infinite}
-@keyframes szRoue{to{transform:rotate(360deg)}}
+/* ── L ÉCRAN DE CHARGEMENT (2026-12-02, sa demande : « fais-moi un beau chargement ») ──────────────────────────
+   La marque (le carré « S » de la bande de titre), le nom, une phrase, une barre qui file. Couleurs de la marque
+   (Épuré), mêmes dans les deux modes ; le texte suit le thème. Sans animation si le poste le demande. */
+.attente{display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center;animation:attApparait .5s ease-out both}
+.att-s{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#c9a27a,#8a5a2b);color:#fff;font:700 2rem/1 Georgia,"Times New Roman",serif;
+  box-shadow:0 10px 30px rgba(138,90,43,.35),inset 0 1px 0 rgba(255,255,255,.25);animation:attRespire 2.4s ease-in-out infinite}
+.att-nom{font-size:.78rem;font-weight:700;letter-spacing:.34em;text-transform:uppercase;color:var(--tx);margin-top:.2rem}
+.att-texte{font-size:.9rem;color:var(--tx2)}
+.att-barre{position:relative;width:220px;height:3px;border-radius:3px;background:var(--v12);overflow:hidden;margin-top:.2rem}
+.att-barre span{position:absolute;top:0;bottom:0;width:40%;border-radius:3px;
+  background:linear-gradient(90deg,transparent,#c9a27a,transparent);animation:attFile 1.3s ease-in-out infinite}
+@keyframes attFile{0%{left:-40%}100%{left:100%}}
+@keyframes attRespire{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes attApparait{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.attente,.att-s,.att-barre span{animation:none}.att-barre span{left:30%}}
+/* ⚠ (2026-12-02, sa capture : le tableau de bord recouvrait la barre d état, on n en voyait que le bout sous le rail)
+   LA BANDE DE LA BARRE D ÉTAT EST RÉSERVÉE ICI, par le cadre lui-même, dès qu elle est posée (html.sz-avec-statut,
+   mis par appbar.js) — sans dépendre du moment où appbar.js a calculé sa hauteur. 26 px = STATUT_H d appbar.js. */
+html.sz-barre.sz-avec-statut .admin-layout{height:calc(100vh - 26px)!important;max-height:calc(100vh - 26px)!important}
 .carte strong{color:var(--tx)}
 /* Les mesures se lisent en colonne : ce sont des NOMBRES qu on compare a ceux
    que le site envoie, pas de la prose. */
@@ -165,7 +181,12 @@ function pageCadre() {
 <div class="admin-layout" id="sz-layout"><div id="ancrage" class="zone">
   <!-- (2026-12-02, sa capture : cette fiche de chantier s'affichait 3-4 s à chaque ouverture, le temps que le tableau de bord
        se pose) ce qu'on voit en attendant : une ligne simple. La fiche reste, cachée — ses mesures servent au bouton Remesurer. -->
-  <div class="attente" id="attente"><span class="roue"></span>${T("Chargement du tableau de bord…")}</div>
+  <div class="attente" id="attente" role="status" aria-live="polite">
+    <div class="att-s" aria-hidden="true">S</div>
+    <div class="att-nom">Sandriza</div>
+    <div class="att-texte">${T("Préparation de votre tableau de bord…")}</div>
+    <div class="att-barre" aria-hidden="true"><span></span></div>
+  </div>
   <div class="carte" id="corps" hidden>
     <h2>${T("Cette zone est la place d’un écran")}</h2>
     <p>${T("Elle est dessinée par l’application, plus par la page web. C’est la pièce qui manquait pour que le panneau d’administration web puisse être retiré : <strong>trente-six écrans natifs s’y ancrent</strong> aujourd’hui, et c’est le site qui dit où elle se trouve.")}</p>

@@ -5874,7 +5874,8 @@ const ancrees = new Map();   // cle -> { view, fenetre: BaseWindow|null }
 // (#7 7b-2c). Lu par la carte PAGES_ANCRABLES quand la fenêtre naît ; remis à
 // vide juste après, pour qu'une ouverture par le menu reparte sur l'onglet par défaut.
 let _journauxOnglet = '';
-let zoneAncrage = null;      // { x, y, largeur, hauteur } en px CSS de la page
+let zoneAncrage = null;
+let _zonesDites = 0;      // { x, y, largeur, hauteur } en px CSS de la page
 const PAGES_ANCRABLES = () => ({
   tableau: ['Tableau de bord', () => pageTableau()],
   inventaire: ['Inventaire', () => pageInventaire('')],
@@ -6213,6 +6214,14 @@ ipcMain.on('dock:zone', (e, rect) => {
   zoneAncrage = { x: Number(rect.x) || 0, y: Number(rect.y) || 0,
     largeur: Number(rect.largeur) || 0, hauteur: Number(rect.hauteur) || 0 };
   reposerAncrees();
+  /* (2026-12-02, sa capture : le tableau de bord sur la barre d'état) les premières zones reçues, au journal — avec les bornes
+     posées et la taille de la fenêtre, pour COMPARER sur son poste au lieu de deviner */
+  try {
+    if ((_zonesDites = (_zonesDites || 0) + 1) <= 6) {
+      const b = boundsAncrage(); const c = mainWindow && !mainWindow.isDestroyed() ? mainWindow.getContentBounds() : null;
+      cnxDire('zone d’ancrage ' + _zonesDites + ' : ' + JSON.stringify(zoneAncrage) + ' → vue ' + JSON.stringify(b) + ' · fenêtre ' + (c ? c.width + '×' + c.height : '?'));
+    }
+  } catch (er) {}
   /* ⚠ LA VUE DE CONNEXION SUIT LA MÊME ZONE. Elle n est pas dans `ancrees` (elle
      ne se détache jamais), donc `reposerAncrees` ne la voit pas — il faut la
      reposer explicitement, sinon elle garde la zone d avant le redimensionnement

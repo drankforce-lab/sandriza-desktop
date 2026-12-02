@@ -65,7 +65,11 @@ function amorceCadre(APPBAR) {
     ouvrirModule: function (n) { return P.ouvrirModule ? P.ouvrirModule(n) : false; },
   };
   window.Toast = { show: function (m) { try { console.log('[barre] ' + m); } catch (e) {} } };
-  window.Currency = { getRate: function () { return null; } };   // appbar.js retombe sur son taux par défaut
+  /* le taux USD → CAD des SOLDES : celui que currency.js garde (elg_currency_rate, relevé du jour) — sans lui, appbar.js
+     retombe sur 1,36 et les montants en $ CA ne sont pas ceux du mode classique (2026-12-02, sa capture) */
+  window.Currency = { getRate: function () {
+    try { var c = JSON.parse(memo.elg_currency_rate || '{}'); var t = parseFloat(c.rate); return t > 0 ? t : null; } catch (e) { return null; }
+  } };
   /* la pastille « À jour / Publier (n) » : appbar.js compte par TursoDB.bt('sync', { etape: 'compter' }) — en natif,
      l'opération config:bt:sync (même appel, moteur/configuration-coeur.js configBtSync) */
   window.TursoDB = { bt: function (quoi, p) {
@@ -136,6 +140,6 @@ function script() {
 
 /* Les CLÉS de la mémoire que la barre lit et écrit (assets/js/appbar.js) — les seules que cadre:memo accepte. */
 const CLES_BARRE = ['elg_menubar_reglages', 'elg_biz_name', 'elg_admin_ui_theme', 'elg_login_theme', 'sz_soldes_ref',
-  'sz_epingles', 'sz_menu_mode_avant_epure'];
+  'sz_epingles', 'sz_menu_mode_avant_epure', 'elg_currency_rate'];
 
 module.exports = { script, CLES_BARRE, amorceCadre };
