@@ -20,6 +20,11 @@ const cleP = path.join(os.homedir(), '.sandriza', canal === 'essai' ? 'correctif
 if (!fs.existsSync(cleP)) non('clé privée absente : ' + cleP + ' (tools/correctif-cle.js)');
 const changes = execFileSync('git', ['diff', '--name-only', depuis, 'HEAD', '--', 'src'], { cwd: R, encoding: 'utf8' })
   .split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+/* (2026-12-02) --exclure a,b : fichiers changés depuis la base qui ne concernent PAS cette version installée (ex. la clé de
+   production ajoutée pour la 9.3.0, inutile à l'essai) — ils restent à leur version installée. Nommés un par un, jamais un motif. */
+const exclus = arg('exclure').split(',').map((x) => x.trim()).filter(Boolean);
+exclus.forEach((x) => { if (changes.indexOf(x) < 0) non('--exclure : « ' + x + ' » n’a pas changé depuis ' + depuis); });
+if (exclus.length) { console.log('⚠ exclus (restent à la version installée) : ' + exclus.join(', ')); changes.splice(0, changes.length, ...changes.filter((c) => exclus.indexOf(c) < 0)); }
 if (!changes.length) non('aucun fichier de src/ changé depuis ' + depuis);
 const refuses = changes.filter((c) => !C.cheminPermis(c));
 if (refuses.length) non('ne se corrigent PAS par correctif (version complète nécessaire) : ' + refuses.join(', '));
