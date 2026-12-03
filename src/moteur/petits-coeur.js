@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.8': { d: '2026-12-02', t: 'Menu latéral',
+      r: '🧭 <strong>MENU</strong> : plus de barre verticale au survol ni de double trait doré sur la section ouverte ; les chevrons « › » disparaissent ; dans les menus déroulants, le survol devient une pastille arrondie teintée, sans filets entre les entrées.' },
     '9.3.7': { d: '2026-12-02', t: 'Sauvegardes',
       r: '💾 <strong>SAUVEGARDE</strong> : la boîte « Nouvelle sauvegarde » prend le gabarit des dialogues de l’application ; l’installateur arm64, plus lourd, a maintenant le temps d’être conservé (délai allongé, second essai) ; l’avis d’un installateur non conservé ne déborde plus sur les colonnes.' },
     '9.3.6': { d: '2026-12-02', t: 'Menu latéral et écrans vides',
