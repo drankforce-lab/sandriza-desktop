@@ -2418,6 +2418,44 @@ function szARegler(liste, cle){
     + '<summary><span class="ic">⚠</span> ${T("À régler")} <b>(' + liste.length + ')</b></summary>'
     + '<div class="sz-aregler-corps">' + liste.join('') + '</div></details>';
 }
+/* == APERÇU AU SURVOL DES VIGNETTES (2026-12-03, piste V8) ====================
+   Une vignette de liste (.vign, .vg : Photos, Produits — 28 px en compact, 44 en
+   détaillé) ne suffit pas à reconnaître la pièce. Au survol, après un court
+   délai, la même image s affiche à 220 px à côté du pointeur ; elle part dès
+   qu on quitte la vignette, qu on fait défiler ou qu on clique. */
+if (typeof document !== 'undefined') (function(){
+  var bulle = null, minut = 0, cible = null;
+  function cacher(){ clearTimeout(minut); minut = 0; cible = null; if (bulle) bulle.style.display = 'none'; }
+  function placer(ev){
+    if (!bulle || bulle.style.display === 'none') return;
+    var w = 236, x = ev.clientX + 18, y = ev.clientY - w / 2;
+    if (x + w > innerWidth - 8) x = ev.clientX - w - 18;
+    y = Math.max(8, Math.min(innerHeight - w - 8, y));
+    bulle.style.left = x + 'px'; bulle.style.top = y + 'px';
+  }
+  document.addEventListener('mouseover', function(ev){
+    var t = ev.target;
+    var img = t && t.closest ? t.closest(':is(.vign,.vg) img') : null;
+    if (!img || img === cible || !img.src) return;
+    cacher(); cible = img;
+    minut = setTimeout(function(){
+      if (cible !== img || !img.isConnected) return;
+      if (!bulle) { bulle = document.createElement('div'); bulle.className = 'sz-apercu-vign'; bulle.setAttribute('aria-hidden', 'true'); bulle.appendChild(document.createElement('img')); document.body.appendChild(bulle); }
+      bulle.firstChild.src = img.currentSrc || img.src;
+      bulle.style.display = 'flex'; placer(ev);
+    }, 280);
+  }, true);
+  document.addEventListener('mousemove', function(ev){ if (cible) placer(ev); }, { passive: true });
+  document.addEventListener('mouseout', function(ev){
+    if (!cible) return;
+    var r = ev.relatedTarget;
+    if (r && (r === cible || (cible.parentNode && cible.parentNode.contains && cible.parentNode.contains(r)))) return;
+    cacher();
+  }, true);
+  document.addEventListener('scroll', cacher, true);
+  document.addEventListener('mousedown', cacher, true);
+  window.addEventListener('blur', cacher);
+})();
 if (typeof document !== 'undefined') document.addEventListener('toggle', function(ev){
   var d = ev.target;
   if (!d || !d.classList || !d.classList.contains('sz-aregler')) return;
@@ -2444,6 +2482,9 @@ html.jour .sz-ctxg button.dgr{color:#b91c1c}
 html button.sz-plus-btn,html[data-sz-theme] button.sz-plus-btn.mini{box-shadow:none!important;border-color:transparent!important;background:transparent!important}
 button.sz-plus-btn{min-width:30px;padding-left:.45rem!important;padding-right:.45rem!important;font-size:1.05rem!important;line-height:1!important;
   letter-spacing:0;color:var(--tx2)!important;background:transparent!important;border-color:transparent!important}
+.sz-apercu-vign{position:fixed;z-index:9100;width:236px;height:236px;display:none;align-items:center;justify-content:center;pointer-events:none;
+  padding:8px;border-radius:12px;background:var(--sz-surface,var(--f-carte));border:1px solid var(--sz-bord,var(--v16));box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.sz-apercu-vign img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
 .sz-aregler{border-radius:9px;background:rgba(245,158,11,.11);border:1px solid rgba(245,158,11,.42);color:var(--tx-or2,var(--tx))}
 .sz-aregler>summary{cursor:pointer;list-style:none;font-size:.8rem;padding:.42rem .7rem;display:flex;align-items:center;gap:.4rem;user-select:none}
 .sz-aregler>summary::-webkit-details-marker{display:none}

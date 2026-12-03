@@ -23,6 +23,7 @@ const PICTO = {
   'livraison': 'M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1',
   'communications': 'M4 5h16v11H8l-4 4z',
   'securite': 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z',
+  'preferences': 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
   'systeme': 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v3M12 19v3M2 12h3M19 12h3',
 };
 
@@ -79,6 +80,8 @@ html.jour .rg-ic{background:#3d4456}
 /* (2026-11-19) Le LIBELLÉ garde la priorité (entier, à la ligne s'il le faut) ; la liste prend ce qui reste, sans se
    dimensionner sur sa plus longue option. */
 .rg-ch span{flex:0 1 auto;min-width:0;white-space:normal;line-height:1.25}
+/* (2026-12-03) Les listes de la carte Préférences partent toutes du même bord : le libellé prend une largeur commune. */
+.rg-ch span{flex-basis:7.4rem;flex-shrink:0}
 .rg-ch select{flex:1 1 0;width:0;min-width:6.5rem;height:30px;font:inherit;font-size:12.5px}
 .rg-vide{font-size:13px;color:var(--tx2)}
 /* (2026-11-22, sa capture : « ça se déforme encore » — Livraison coupée en bas, une colonne pleine, une autre à moitié vide)

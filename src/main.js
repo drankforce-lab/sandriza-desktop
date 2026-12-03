@@ -1368,7 +1368,13 @@ const reglagesPage = () => {
       aide.push({ t: tr(lab), c: iM + '.' + i + '|' + lab, coche: null });
     });
   });
-  if (systeme.length) groupes.push({ cle: 'Système', nom: tr('Système'), entrees: systeme });
+  /* (2026-12-03, piste V7 de la revue) La carte Système mêlait des liens, des coches et des listes
+     déroulantes. Les PRÉFÉRENCES (thème, densité, position du menu : toute entrée qui porte une coche ou
+     un choix) forment leur propre carte, en tête ; Système ne garde que des liens. */
+  const pref = systeme.filter((e) => e.choix || (e.coche !== null && e.coche !== undefined));
+  const liens = systeme.filter((e) => pref.indexOf(e) < 0);
+  if (pref.length) groupes.unshift({ cle: 'Préférences', nom: _langueCourante() === 'en' ? 'Preferences' : 'Préférences', entrees: pref });
+  if (liens.length) groupes.push({ cle: 'Système', nom: tr('Système'), entrees: liens });
   return { ok: true, groupes };
 };
 ipcMain.handle('reglages:page', () => { try { return reglagesPage(); } catch (e) { return { ok: false, motif: 'echec' }; } });
