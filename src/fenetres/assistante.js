@@ -49,7 +49,7 @@ html.jour .bulle.err{color:#a3302b}
 .idees button{font-size:.8rem;border-radius:99px;padding:.35rem .8rem}
 .saisie{flex:0 0 auto;display:flex;gap:.5rem;align-items:flex-end;background:var(--f-carte);border:1px solid var(--v12);border-radius:14px;padding:.5rem .55rem .5rem .8rem}
 .saisie textarea{flex:1 1 auto;min-width:0;background:transparent;border:0;resize:none;outline:none;font-size:.9rem;line-height:1.45;max-height:6.5rem;min-height:2rem}
-.saisie:focus-within{border-color:var(--or)}
+.saisie{transition:border-color .15s ease,box-shadow .15s ease}.saisie:focus-within{border-color:var(--or);box-shadow:0 0 0 3px rgba(var(--or-rgb),.16)}
 /* Le champ n a pas son propre cadre : c est la bande de saisie qui le porte (le look Épuré en posait un second). */
 .saisie textarea,.saisie textarea:focus,.saisie textarea:hover{border:0!important;box-shadow:none!important;background:transparent!important;padding:.3rem 0!important;min-height:2rem!important}
 .pied{flex:0 0 auto;padding:.35rem 1.1rem;border-top:1px solid var(--v08);min-height:1.9rem;font-size:.75rem;color:var(--tx2)}

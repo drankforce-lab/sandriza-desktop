@@ -4577,6 +4577,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,
 textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{
   outline:2px solid var(--sz-accent);outline-offset:2px;border-radius:6px}
 button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
+/* (2026-12-02, sa demande : « des champs à double survol, pas beau ») Un champ de SAISIE s'allume déjà par sa bordure
+   d'accent et sa lueur ; l'anneau de focus clavier s'y ajoutait, deux pixels plus loin — deux cadres l'un dans l'autre.
+   Les champs texte gardent la seule bordure ; cases, boutons et liens gardent leur anneau. Et quand c'est une BANDE qui
+   porte le champ (.saisie, recherche…), c'est elle seule qui s'allume. */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):focus-visible,
+select:focus-visible,textarea:focus-visible{outline:none}
+:is(.saisie,.rf-rch,.rch,.mv-cm,.scan) :is(input,textarea,select):is(:focus,:focus-visible){outline:none!important;box-shadow:none!important}
 
 /* ── 2. LES CHIFFRES D ARGENT S ALIGNENT ───────────────────────────────────
    Sans tabular-nums, le 1 est plus etroit que le 8 : une colonne de montants

@@ -78,13 +78,15 @@ body{background:var(--f-page);color:var(--tx);
    la place qui restait ; personne n avait jamais redessine l ensemble.
    MAINTENANT : a gauche les etapes, qui defilent seules ; a droite ce qu on va
    obtenir, qui ne bouge plus. */
-.corps{flex:1 1 auto;min-height:0;padding:.9rem 1.05rem;display:flex;gap:1rem;overflow:hidden}
+.corps{flex:1 1 auto;min-height:0;padding:1.1rem 1.3rem;display:flex;gap:1.3rem;overflow:hidden}
 /* ⚠ LE SELECTEUR DE PHOTOS ET LE SUIVI DES LOTS PRENNENT TOUT L ECRAN. Ce sont
    des ecrans a part entiere — une grille de centaines de vignettes, une file de
    lots avec ses boutons. Les serrer dans le volet de gauche redonnerait
    exactement la compression qu on vient de retirer. */
 .corps.plein{display:block;overflow-y:auto}
-.rail{flex:0 0 clamp(24rem,42%,36rem);min-width:0;min-height:0;
+/* (2026-12-02, sa demande : « trop pogné ») Le volet des étapes prend plus de la moitié : c est LÀ qu on travaille ;
+   l aperçu de droite gardait un grand vide pendant que les réglages se tassaient. */
+.rail{flex:0 0 clamp(30rem,55%,54rem);min-width:0;min-height:0;
   display:flex;flex-direction:column;gap:.7rem}
 .scene{flex:1 1 auto;min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:.7rem}
 .corps::-webkit-scrollbar,.scene::-webkit-scrollbar{width:8px}
@@ -171,12 +173,12 @@ body{background:var(--f-page);color:var(--tx);
 /* ⚠ REFONTE 2026-09-29 : les onglets et leur panneau forment UNE carte. Les
    onglets RESTENT À GAUCHE — c'était sa demande du lot 3g, et « plus simple »
    ne la défait pas : on retire le cadre en trop, pas l'orientation. */
-.railc{flex:1 1 auto;min-height:0;display:flex;gap:0;
+.railc{flex:1 1 auto;min-height:0;display:flex;gap:0;box-shadow:0 1px 0 var(--v04);
   background:var(--f-carte);border:1px solid var(--v07);border-radius:14px;overflow:hidden}
-.onglets{flex:0 0 11rem;min-width:0;display:flex;flex-direction:column;gap:.2rem;
-  overflow-y:auto;padding:.55rem .45rem;background:var(--v03);border-right:1px solid var(--v07)}
+.onglets{flex:0 0 13rem;min-width:0;display:flex;flex-direction:column;gap:.3rem;
+  overflow-y:auto;padding:.8rem .6rem;background:var(--v03);border-right:1px solid var(--v07)}
 .ong{display:flex;align-items:center;gap:.5rem;width:100%;text-align:left;
-  padding:.5rem .6rem;border-radius:9px;border:1px solid transparent;
+  padding:.62rem .75rem;border-radius:10px;border:1px solid transparent;
   background:transparent;color:var(--tx-bleute);cursor:pointer;position:relative}
 /* ⚠⚠ LE RAIL N EST PLUS CLIQUABLE (2026-10-01, sa demande : « comme tu mets un
    suivant et precedent, desactive les clics sur cette section »). Il dit ou l on
@@ -199,16 +201,15 @@ body{background:var(--f-page);color:var(--tx);
 /* L'onglet ouvert : une teinte et un filet d'or à gauche — plus la pastille
    pleine du socle (button.on), qui criait plus fort que le bouton « Générer ». */
 .onglets .ong.on{background:rgba(var(--or-rgb),.12);border-color:transparent;color:var(--tx-creme)}
-.onglets .ong.on::before{content:'';position:absolute;left:-.45rem;top:.45rem;bottom:.45rem;
-  width:3px;border-radius:0 3px 3px 0;background:var(--or)}
+.onglets .ong.on{box-shadow:inset 0 0 0 1px rgba(var(--or-rgb),.35)}
 .onglets .ong.on .ot b{color:var(--tx-creme)}
 html.jour .onglets .ong.on,html.jour .onglets .ong.on .ot b{color:#3d3526}
 /* ⚠ L ONGLET OUVERT SE MARQUE PAR SON FOND ET SON LISERE DORES, jamais par un
    pictogramme. Il en portait un, grise ; les pictogrammes ont ete retires le
    2026-09-05 et les regles .oi / .pi sont parties avec eux. */
 .ong .ot{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.2}
-.ong .ot b{font:600 .79rem/1.25 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ong .oe{font-size:.68rem;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ong .ot b{font:600 .86rem/1.3 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ong .oe{font-size:.73rem;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ong.on .oe{color:var(--tx2)}
 .ong .oe.ign{font-style:italic}
 .ongsep{margin:.7rem .6rem .25rem;font:700 .64rem/1 system-ui;letter-spacing:.09em;text-transform:uppercase;color:var(--tx3)}
@@ -228,7 +229,7 @@ html.jour .onglets .ong.on,html.jour .onglets .ong.on .ot b{color:#3d3526}
    d oeil. */
 .ong .oc{flex:0 0 auto;color:var(--tx-ok2);font-size:.95rem;font-weight:700;line-height:1}
 .panneau{flex:1 1 auto;min-width:0;min-height:0;overflow-y:auto;
-  background:transparent;border:0;padding:.9rem 1.1rem}
+  background:transparent;border:0;padding:1.2rem 1.5rem}
 .pnt{display:flex;align-items:center;gap:.55rem}
 /* Le pied Précédent / Suivant (2026-10-01) : toujours au bas du panneau, quelle
    que soit la hauteur de l étape — on le cherche au même endroit à chaque fois. */
@@ -240,14 +241,14 @@ html.jour .onglets .ong.on,html.jour .onglets .ong.on .ot b{color:#3d3526}
 .panneau .pnc{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
 .pnav{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:.6rem;
   margin-top:.9rem;padding-top:.7rem;border-top:1px solid var(--v07)}
-.pnav button{padding:.42rem .85rem;font-size:.8rem;white-space:nowrap;flex:0 0 auto}
+.pnav button{padding:.5rem 1rem;font-size:.84rem;white-space:nowrap;flex:0 0 auto}
 .pnav .pnact{display:flex;gap:.4rem;margin-left:auto}
 .pnav .pnp{background:transparent;border-color:transparent;color:var(--tx2)}
 .pnav .pnp:hover{color:var(--tx);background:var(--v05)}
 .pnav .pnn{font-weight:400;opacity:.8}
 .pnav .pnf{font-size:.72rem;color:var(--tx3);text-align:right}
-.pnt h2{margin:0;font:700 1.05rem/1.2 Georgia,serif}
-.panneau .sous{margin:.28rem 0 .5rem;font-size:.74rem;color:var(--tx3);line-height:1.4}
+.pnt h2{margin:0;font:700 1.25rem/1.25 Georgia,serif}
+.panneau .sous{margin:.35rem 0 .9rem;font-size:.8rem;color:var(--tx3);line-height:1.4}
 .onglets::-webkit-scrollbar,.panneau::-webkit-scrollbar{width:8px}
 .onglets::-webkit-scrollbar-thumb,.panneau::-webkit-scrollbar-thumb{
   background:var(--v12);border-radius:8px}
@@ -261,7 +262,7 @@ html.jour .onglets .ong.on,html.jour .onglets .ong.on .ot b{color:#3d3526}
 .pt2{font-size:.7rem;color:var(--tx3)}
 /* Deux menus courts cote a cote quand la place le permet, l un sous l autre
    sinon. auto-fit, donc jamais deux colonnes serrees dans un volet etroit. */
-.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.6rem;margin-top:.7rem}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.8rem;margin-top:.9rem}
 .duo .ch{margin:0}
 /* ── LE VOLET DE DROITE ────────────────────────────────────────────────────
    Ce qu on va obtenir, toujours visible : le recapitulatif de la commande, puis
@@ -380,8 +381,8 @@ html.jour .choixph .ico{color:#6a5840}
 .panier .pt .dt{color:var(--tx2);font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .panier .pt button{margin-left:auto;flex:0 0 auto}
 .panier .pv{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;margin-bottom:.7rem}
-.panier .pv img{width:3.6rem;height:3.6rem;object-fit:cover;border-radius:7px;background:var(--f-pied);display:block}
-.panier .pv .tr{display:block;width:3.6rem;height:3.6rem;border-radius:7px;background:var(--v06)}
+.panier .pv img{width:5rem;height:5rem;object-fit:cover;border-radius:7px;background:var(--f-pied);display:block}
+.panier .pv .tr{display:block;width:5rem;height:5rem;border-radius:7px;background:var(--v06)}
 .panier .pnl{display:flex;gap:.4rem;flex-wrap:wrap}
 .panier .pnl button{flex:1 1 auto;font-size:.78rem;padding:.4rem .7rem}
 .panier .pv .pl{font-size:.72rem;color:var(--tx2)}
