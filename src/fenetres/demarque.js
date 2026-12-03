@@ -57,6 +57,31 @@ tr.deja td.nom .dm-n{color:var(--tx2)}
 .dm-r select{width:100%}
 .dm-act{display:flex;gap:.6rem;justify-content:flex-end;align-items:center}
 input[type=checkbox]{width:16px;height:16px;accent-color:var(--or)}
+/* ══ REFONTE (2026-12-02, sa capture : un tableau de tirets quand rien ne dort) ══════════════════════════════════
+   Des TUILES de chiffres en tête ; un ÉTAT VIDE franc quand rien ne dort ; les pièces DÉJÀ EN PROMOTION à part, en
+   liste compacte (elles n ont ni rabais ni marge à proposer : leurs colonnes n étaient que des tirets). */
+.dm-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;flex:0 0 auto}
+.dm-k{background:var(--f-carte);border:1px solid var(--v07);border-radius:14px;padding:.75rem .95rem;display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.dm-k span{font-size:.72rem;color:var(--tx2);font-weight:600}
+.dm-k b{font:800 1.35rem/1.15 system-ui;font-variant-numeric:tabular-nums;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-k.or b{color:var(--tx-or)}
+.dm-regle{display:flex;align-items:center;gap:.45rem;font-size:.76rem;color:var(--tx2);margin:0;flex:0 0 auto}
+.dm-regle i{font-style:normal;display:inline-flex;width:1.2rem;height:1.2rem;border-radius:50%;align-items:center;justify-content:center;background:var(--v06);font-size:.7rem;font-weight:800;color:var(--tx2);flex:0 0 auto}
+.dm-calme{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.4rem;padding:2rem 1rem}
+.dm-calme .dm-ic{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(var(--or-rgb),.12);color:var(--tx-or);margin-bottom:.4rem}
+.dm-calme .dm-ic svg{width:30px;height:30px}
+.dm-calme h2{margin:0;font:700 1.15rem/1.3 system-ui}
+.dm-calme p{margin:0;font-size:.85rem;color:var(--tx2);max-width:30rem}
+.dm-deja{flex:0 0 auto;background:var(--f-carte);border:1px solid var(--v07);border-radius:14px;padding:.7rem .95rem}
+.dm-deja h3{margin:0 0 .45rem;font:700 .74rem/1.2 system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2);display:flex;align-items:center;gap:.45rem}
+.dm-deja h3 em{font-style:normal;font-size:.7rem;padding:.05rem .45rem;border-radius:99px;background:var(--v08);color:var(--tx);letter-spacing:0}
+.dm-dl{display:flex;flex-wrap:wrap;gap:.45rem}
+.dm-dc{display:flex;align-items:center;gap:.6rem;padding:.4rem .7rem;border-radius:10px;background:var(--v03);border:1px solid var(--v07);font-size:.8rem;min-width:0;max-width:24rem}
+.dm-dc b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dm-dc span{color:var(--tx2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dm-dc .dm-tag{font-size:.66rem;font-weight:700;padding:.08rem .45rem;border-radius:99px;background:rgba(var(--or-rgb),.16);color:var(--tx-or)}
+html.jour .dm-k,html.jour .dm-deja{background:#ffffff}
+@media (max-width:760px){.dm-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
 
 function pageDemarque() {
@@ -105,33 +130,49 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function nbSel(){ var n = 0; for (var k in SEL) if (SEL[k]) n++; return n; }
   function prixApres(l){ var r = RAB[l.productId] || l.rabais; return Math.round(l.prix * (1 - r / 100) * 100) / 100; }
 
+  var ICO_CALME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
   function dessiner(){
     if (!D) return;
     var r = D.resume;
-    var h = '<p class="resume">' + (r.pieces
-      ? '${T("{0} pièces dorment : {1} unités, {2} immobilisés au coût d’achat. Démarquées, elles rapporteraient environ {3}.")}'
-          .split('{0}').join('<b>' + r.pieces + '</b>').split('{1}').join(String(r.unites)).split('{2}').join('<b>' + esc(szArgent(r.immobilise)) + '</b>').split('{3}').join('<b>' + esc(szArgent(r.revenu)) + '</b>')
-      : '${T("Aucune pièce ne dort : rien à démarquer pour le moment.")}') + '</p>';
+    var tout = D.lignes || [];
+    var L = tout.filter(function(l){ return !l.dejaPromo; });
+    var DJ = tout.filter(function(l){ return l.dejaPromo; });
+    var h = '';
+    if (r.pieces) {
+      h += '<div class="dm-kpi">'
+        + '<div class="dm-k"><span>${T("Pièces qui dorment")}</span><b>' + r.pieces + '</b></div>'
+        + '<div class="dm-k"><span>${T("Unités en stock")}</span><b>' + r.unites + '</b></div>'
+        + '<div class="dm-k"><span>${T("Immobilisé au coût")}</span><b>' + esc(szArgent(r.immobilise)) + '</b></div>'
+        + '<div class="dm-k or"><span>${T("Revenu si démarquées")}</span><b>' + esc(szArgent(r.revenu)) + '</b></div></div>';
+    }
     var notes = [];
-    if (r.dejaPromo) notes.push('${T("{0} déjà en promotion (non proposées).")}'.split('{0}').join(String(r.dejaPromo)));
     if (r.minces) notes.push('${T("{0} à marge trop mince (sous le coût + 10 %) : non proposées.")}'.split('{0}').join(String(r.minces)));
     notes.push('${T("Le rabais ne descend jamais sous le coût d’achat + 10 %.")}');
-    h += '<p class="avis">' + notes.join(' ') + '</p>';
-    var L = D.lignes || [];
-    h += '<section class="fc"><div class="tab-z"><table><colgroup><col class="c-x"><col class="c-nom"><col class="c-n"><col class="c-px"><col class="c-r"><col class="c-m"></colgroup>'
-      + '<thead><tr><th><input type="checkbox" id="dm-tout" aria-label="${T("Tout cocher")}"></th><th>${T("Pièce")}</th><th class="n">${T("Stock")}</th><th class="n">${T("Prix")}</th><th>${T("Rabais")}</th><th class="n">${T("Marge / pièce")}</th></tr></thead>'
-      + '<tbody data-pages="demarque">' + L.map(function(l){
-        var deja = l.dejaPromo, r2 = RAB[l.productId] || l.rabais, np = prixApres(l);
-        var opts = ''; for (var v = 10; v <= l.rabais; v += 5) opts += '<option value="' + v + '"' + (v === r2 ? ' selected' : '') + '>' + v + ' %</option>';
-        var m = deja ? '—' : (l.sansCout ? '<span class="dm-s">${T("coût inconnu")}</span>' : esc(szArgent(Math.round((np - l.cout) * 100) / 100)));
-        return '<tr class="' + (deja ? 'deja' : '') + '"><td>' + (deja ? '' : '<input type="checkbox" data-dm="' + esc(l.productId) + '"' + (SEL[l.productId] ? ' checked' : '') + ' aria-label="' + esc(l.nom) + '">') + '</td>'
-          + '<td class="nom"><div class="dm-n" title="' + esc(l.nom) + '">' + esc(l.nom) + '</div><div class="dm-s">' + esc(deja ? '${T("Déjà en promotion")}' : raison(l)) + '</div></td>'
-          + '<td class="n">' + l.stock + '</td><td class="n">' + (deja ? esc(szArgent(l.prix)) : '<span class="barre">' + esc(szArgent(l.prix)) + '</span>' + esc(szArgent(np))) + '</td>'
-          + '<td class="dm-r">' + (deja ? '—' : '<select data-dmr="' + esc(l.productId) + '" aria-label="${T("Rabais")}">' + opts + '</select>') + '</td>'
-          + '<td class="n">' + m + '</td></tr>';
-      }).join('') + '</tbody></table></div>'
-      + (D.peutAppliquer && r.pieces ? '<div class="dm-act"><button type="button" class="prim" id="dm-ok"' + (nbSel() ? '' : ' disabled') + '>' + '${T("Créer les promotions ({0})")}'.split('{0}').join(String(nbSel())) + '</button></div>' : '')
-      + '</section>';
+    h += '<p class="dm-regle"><i>i</i><span>' + notes.join(' ') + '</span></p>';
+    if (!L.length) {
+      h += '<section class="dm-calme"><div class="dm-ic">' + ICO_CALME + '</div><h2>${T("Tout s’écoule bien")}</h2>'
+        + '<p>${T("Aucune pièce ne dort : rien à démarquer pour le moment.")}</p></section>';
+    } else {
+      h += '<section class="fc"><div class="tab-z"><table><colgroup><col class="c-x"><col class="c-nom"><col class="c-n"><col class="c-px"><col class="c-r"><col class="c-m"></colgroup>'
+        + '<thead><tr><th><input type="checkbox" id="dm-tout" aria-label="${T("Tout cocher")}"></th><th>${T("Pièce")}</th><th class="n">${T("Stock")}</th><th class="n">${T("Prix")}</th><th>${T("Rabais")}</th><th class="n">${T("Marge / pièce")}</th></tr></thead>'
+        + '<tbody data-pages="demarque">' + L.map(function(l){
+          var r2 = RAB[l.productId] || l.rabais, np = prixApres(l);
+          var opts = ''; for (var v = 10; v <= l.rabais; v += 5) opts += '<option value="' + v + '"' + (v === r2 ? ' selected' : '') + '>' + v + ' %</option>';
+          var m = l.sansCout ? '<span class="dm-s">${T("coût inconnu")}</span>' : esc(szArgent(Math.round((np - l.cout) * 100) / 100));
+          return '<tr><td><input type="checkbox" data-dm="' + esc(l.productId) + '"' + (SEL[l.productId] ? ' checked' : '') + ' aria-label="' + esc(l.nom) + '"></td>'
+            + '<td class="nom"><div class="dm-n" title="' + esc(l.nom) + '">' + esc(l.nom) + '</div><div class="dm-s">' + esc(raison(l)) + '</div></td>'
+            + '<td class="n">' + l.stock + '</td><td class="n"><span class="barre">' + esc(szArgent(l.prix)) + '</span>' + esc(szArgent(np)) + '</td>'
+            + '<td class="dm-r"><select data-dmr="' + esc(l.productId) + '" aria-label="${T("Rabais")}">' + opts + '</select></td>'
+            + '<td class="n">' + m + '</td></tr>';
+        }).join('') + '</tbody></table></div>'
+        + (D.peutAppliquer ? '<div class="dm-act"><button type="button" class="prim" id="dm-ok"' + (nbSel() ? '' : ' disabled') + '>' + '${T("Créer les promotions ({0})")}'.split('{0}').join(String(nbSel())) + '</button></div>' : '')
+        + '</section>';
+    }
+    if (DJ.length) {
+      h += '<section class="dm-deja"><h3>${T("Déjà en promotion")} <em>' + DJ.length + '</em></h3><div class="dm-dl">'
+        + DJ.map(function(l){ return '<div class="dm-dc" title="' + esc(l.nom) + '"><b>' + esc(l.nom) + '</b><span>' + l.stock + ' ${T("en stock")}</span><span>' + esc(szArgent(l.prix)) + '</span><span class="dm-tag">${T("Promo")}</span></div>'; }).join('')
+        + '</div></section>';
+    }
     corps.innerHTML = h;
   }
   function charger(){

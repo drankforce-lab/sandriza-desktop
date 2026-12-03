@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.12': { d: '2026-12-02', t: 'Démarque intelligente',
+      r: '🏷️ <strong>DÉMARQUE INTELLIGENTE</strong> refaite : quatre tuiles en tête (pièces qui dorment, unités, immobilisé au coût, revenu si démarquées) ; quand rien ne dort, un écran « Tout s’écoule bien » au lieu d’un tableau de tirets ; les pièces déjà en promotion passent dans une section compacte à part.' },
     '9.3.11': { d: '2026-12-02', t: 'Studio virtuel épuré',
       r: '🎨 <strong>STUDIO VIRTUEL</strong> refait en épuré : les étapes deviennent une ligne numérotée reliée par un fil (✓ quand elles sont faites), le panneau et les barres Produit / Profil perdent leurs cadres, l’aperçu repose sur un fond doux. 🖤 <strong>PIEDS DE FENÊTRE</strong> : la bande plus sombre au bas de chaque fenêtre disparaît partout ; un simple filet la sépare.' },
     '9.3.10': { d: '2026-12-02', t: 'Survol des menus',

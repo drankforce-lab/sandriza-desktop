@@ -50,4 +50,11 @@ module.exports = {
   'Écoulement lent ({1} % en 90 jours)': 'Slow sell-through ({1}% in 90 days)',
   '⚓ Ancrer': '⚓ Dock',
   '⧉ Détacher': '⧉ Detach',
+  'Pièces qui dorment': 'Dormant items',
+  'Unités en stock': 'Units in stock',
+  'Immobilisé au coût': 'Tied up at cost',
+  'Revenu si démarquées': 'Revenue if marked down',
+  'Tout s’écoule bien': 'Everything is selling',
+  'en stock': 'in stock',
+  'Promo': 'Sale',
 };
