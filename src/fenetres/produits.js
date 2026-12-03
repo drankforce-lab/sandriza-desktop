@@ -174,6 +174,14 @@ html.jour .voile{background:rgba(20,24,30,.35)}
 /* ══ « ÉPURÉ » (8.44.0, fidèle à Produits.dc.html) : tête à titre et résumé, puces de filtre, tableau à
    colonnes (produit et référence, catégorie, prix, stock et sa jauge, paniers, fournisseur). Trois tons. ══ */
 .pm-tete{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:14px}
+.pm-tete .rf-rch{flex:1 1 260px;margin-right:auto}
+.pm-tete .rf-rch input{width:100%}
+.pm-stats{display:inline-flex;gap:6px;margin-right:6px}
+.pm-stat{display:inline-flex;align-items:baseline;gap:6px;height:34px;box-sizing:border-box;padding:7px 12px;border-radius:10px;
+  border:1px solid var(--v10);background:var(--v04);font-size:13px;color:var(--tx2);white-space:nowrap}
+.pm-stat b{font-size:15px;font-weight:800;color:var(--tx);font-variant-numeric:tabular-nums}
+.pm-stat.att{border-color:rgba(251,191,36,.35)}.pm-stat.att b{color:var(--tx-att)}
+.pm-stat.err{border-color:rgba(248,113,113,.4)}.pm-stat.err b{color:var(--tx-err)}
 .pm-tete .g{display:flex;flex-direction:column;gap:4px;margin-right:auto;min-width:0}
 .pm-tete h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em;color:var(--tx)}
 .pm-tete p{margin:0;font-size:14px;color:var(--tx2);white-space:nowrap}
@@ -421,11 +429,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
      #p-suiv, #p-exporter, tr[data-id]) ; les listes déroulantes deviennent des puces. */
   function dessinerEp(ST){
     var rows = D.lignes || [];
-    var resume = [(ST.actifs || 0) + ' ' + szPl(ST.actifs || 0, '${T("produit")}', '${T("produits")}')];
-    if (ST.aCommander != null) resume.push('${T("{0} sous le seuil de réassort")}'.split('{0}').join(ST.aCommander));
-    resume.push('${T("{0} en rupture")}'.split('{0}').join(ST.ruptures || 0));
+    /* (2026-12-02, sa capture : « refaire avec un meilleur visuel et retirer les doublons — tu donnes deux fois le titre »)
+       Plus de « Produits et stock » sous « Produits en vente » : la fenêtre a déjà son titre. Le résumé devient trois
+       PASTILLES chiffrées (la rupture et le réassort prennent leur couleur quand ils ne sont pas à zéro), la recherche
+       et les actions tiennent sur UNE ligne, « + Nouveau produit » au bout. */
+    var stat = function(n, lib, ton){ return '<span class="pm-stat' + (n > 0 && ton ? ' ' + ton : '') + '"><b>' + esc(n) + '</b>' + esc(lib) + '</span>'; };
+    var resume = stat(ST.actifs || 0, szPl(ST.actifs || 0, '${T("produit")}', '${T("produits")}'), '')
+      + (ST.aCommander != null ? stat(ST.aCommander, '${T("à réassortir")}', 'att') : '')
+      + stat(ST.ruptures || 0, '${T("en rupture")}', 'err');
     var h = '<div class="pm" style="display:flex;flex-direction:column;flex:1 1 auto;min-height:0">'
-      + '<header class="pm-tete"><div class="g"><h1>${T("Produits et stock")}</h1><p>' + esc(resume.join(' · ')) + '</p></div>'
+      + '<header class="pm-tete">'
       + '<label class="rf-rch">${ICO.loupe}<input aria-label="${T("Rechercher un produit")}" type="search" id="p-q" placeholder="${T("Rechercher…")}" value="' + esc(Q) + '"></label>'
       + (P && P.ouvrirModule ? '<button type="button" id="p-import">${T("Importer d’un fournisseur")}</button>' : '')
       + '<button type="button" id="p-marges">${T("Vérifier mes marges")}</button>'
@@ -437,6 +450,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
        spéciales), la bascule Détaillé / Compact, le tri par panier. */
     var opt = function(v, lib, on){ return '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(lib) + '</option>'; };
     h += '<div class="pm-puces" role="group" aria-label="${T("Filtrer les produits")}">'
+      + '<span class="pm-stats">' + resume + '</span>'
       + '<label class="pm-filtre">${T("Afficher")} <select id="pm-filtre" aria-label="${T("Filtrer les produits")}">'
       + opt('', '${T("Tous les produits")}', !CAT && !STOCK && !TAG)
       + '<optgroup label="${T("Catégories")}">' + (D.cats || []).map(function(c){ return opt('cat:' + c.cle, szTd(c.nom), CAT === c.cle); }).join('') + '</optgroup>'
@@ -492,7 +506,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     h += '</div></div>';
     if (rows.length) {
       var multiP = (D.pages || 1) > 1;
-      h += szPied(multiP ? (rows.length + '${T(" sur ")}' + (D.total || 0)) : (rows.length + ' ' + (rows.length > 1 ? '${T("produits")}' : '${T("produit")}')),
+      // le nombre de produits est déjà dans les pastilles : le pied ne le répète que s'il y a plusieurs pages
+      h += szPied(multiP ? (rows.length + '${T(" sur ")}' + (D.total || 0)) : '',
         '<button class="mini" id="p-exporter"><span class="ic">⬇</span>${T(" Exporter")}</button>');
     }
     corps.innerHTML = h;

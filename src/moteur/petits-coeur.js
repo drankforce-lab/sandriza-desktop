@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.5': { d: '2026-12-02', t: 'Emplacements, produits et bilan',
+      r: '📦 <strong>EMPLACEMENTS</strong> : « Variantes assignées » affichait 0 partout — le compte lit maintenant les emplacements réels. 🏷️ <strong>PRODUITS EN VENTE</strong> : plus de titre en double ; le résumé devient des pastilles chiffrées et les actions tiennent sur une ligne. 📊 <strong>BILAN DE LA JOURNÉE</strong> : les ventes en grand, des tuiles chiffrées et l’objectif du mois en barre de progression.' },
     '9.3.4': { d: '2026-12-02', t: 'Des écrans plus nets',
       r: '🧾 <strong>DÉPENSES</strong> : l’aperçu d’une dépense devient une pièce comptable, à la manière d’Acomba — champs encadrés, ventilation débit / crédit, totaux. 🖼️ <strong>PHOTOS</strong> : les vignettes remplissent toute la hauteur ; la barre des photos cochées flotte au lieu de réserver sa place. ✨ Les boutons du bas des fenêtres ne sont plus posés sur une bande noire. ⏳ <strong>PUBLICATION</strong> : l’analyse en cours s’affiche sobrement, sans texte jaune.' },
     '9.3.3': { d: '2026-12-02', t: 'Les correctifs s’annoncent dans la barre',

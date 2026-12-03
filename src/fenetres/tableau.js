@@ -112,7 +112,27 @@ html.jour .afaire.urgent b{color:inherit}
 .obj-barre{position:relative;height:6px;border-radius:99px;background:var(--v08);margin:.2rem 0 .15rem}
 .obj-barre i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--tx-or)}
 .obj-barre b{position:absolute;top:-3px;width:2px;height:12px;background:var(--tx2);transform:translateX(-1px)}
-.szc-boite.bilan{max-width:34rem}
+.szc-boite.bilan{max-width:30rem;width:100%}
+.bl-tete{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem}
+.bl-tete h3{margin:0}.bl-tete p{margin:.1rem 0 0;font-size:.8rem;color:var(--tx2);text-transform:capitalize}
+.bl-ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  background:rgba(var(--or-rgb),.14);color:var(--or)}
+.bilan .bl-hero{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;padding:.85rem 1rem;border-radius:12px;
+  border:1px solid rgba(var(--or-rgb),.3);background:linear-gradient(135deg,rgba(var(--or-rgb),.12),rgba(var(--or-rgb),.03));margin-bottom:.9rem}
+.bilan .bl-hero span{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}
+.bilan .bl-hero b{font-size:1.7rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.bilan h4{margin:.2rem 0 .45rem;font-size:.66rem;text-transform:uppercase;letter-spacing:.08em;color:var(--tx2)}
+.bl-tuiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-bottom:.8rem}
+.bl-tuiles.deux{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bl-t{display:flex;flex-direction:column;gap:.15rem;padding:.65rem .75rem;border-radius:10px;border:1px solid var(--v08);background:var(--v03)}
+.bl-t b{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.bl-t span{font-size:.74rem;color:var(--tx2);line-height:1.25}
+.bl-t.fort{border-color:rgba(var(--or-rgb),.45)}.bl-t.fort b{color:var(--or)}
+.bl-obj{padding:.65rem .75rem;border-radius:10px;border:1px solid var(--v08);background:var(--v03);margin-bottom:.2rem}
+.bl-obj-l{display:flex;justify-content:space-between;font-size:.8rem;color:var(--tx2);margin-bottom:.4rem}
+.bl-obj-l b{color:var(--tx);font-variant-numeric:tabular-nums}
+.bl-barre{height:6px;border-radius:99px;background:var(--v08);overflow:hidden}
+.bl-barre i{display:block;height:100%;border-radius:99px;background:var(--or)}
 .bl-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2rem;margin:.4rem 0 .2rem}
 .bl-g h4{margin:0 0 .35rem;font-size:.66rem;text-transform:uppercase;letter-spacing:.08em;color:var(--tx2)}
 .bl-l{display:flex;justify-content:space-between;gap:1rem;padding:.22rem 0;border-bottom:1px solid var(--v07);font-size:.86rem}
@@ -725,19 +745,25 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var b = D && D.bilan;
     if (!b || BILAN_OUVERT) return;
     BILAN_OUVERT = true;
-    var ligne = function(lib, val){ return '<div class="bl-l"><span>' + lib + '</span><b>' + val + '</b></div>'; };
+    /* (2026-12-02, sa capture : « à refaire plus professionnel ») LES VENTES EN GRAND, le reste en TUILES chiffrées
+       (une valeur non nulle « à préparer / à expédier » prend l'accent), l'objectif du mois en barre de progression. */
+    var tuile = function(lib, val, fort){ return '<div class="bl-t' + (fort ? ' fort' : '') + '"><b>' + esc(val) + '</b><span>' + lib + '</span></div>'; };
+    var obj = D.objectif && D.objectif.cible > 0 ? Math.max(0, Math.min(100, Math.round(100 * D.objectif.fait / D.objectif.cible))) : null;
     var v = document.createElement('div');
     v.className = 'szc-voile';
     v.innerHTML = '<div class="szc-boite bilan" role="dialog" aria-modal="true" aria-labelledby="bl-t">'
-      + '<h3 id="bl-t">${T("Bilan de la journée")}</h3>'
-      + '<p>' + esc(new Date().toLocaleDateString('${LIEU()}', { weekday: 'long', day: 'numeric', month: 'long' })) + '</p>'
-      + '<div class="bl-g"><div><h4>${T("Aujourd’hui")}</h4>'
-      + ligne('${T("Commandes reçues")}', b.recues) + ligne('${T("Ventes")}', fmt(b.ventes))
-      + ligne('${T("Commandes expédiées")}', b.expediees) + ligne('${T("Commandes livrées")}', b.livrees) + '</div>'
-      + '<div><h4>${T("Pour demain")}</h4>'
-      + ligne('${T("À préparer")}', b.aPreparer) + ligne('${T("À expédier")}', b.aExpedier)
-      + (D.objectif && D.objectif.cible > 0 ? ligne('${T("Objectif du mois")}', Math.round(100 * D.objectif.fait / D.objectif.cible) + ' %') : '')
-      + '</div></div>'
+      + '<div class="bl-tete"><span class="bl-ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span>'
+      + '<div><h3 id="bl-t">${T("Bilan de la journée")}</h3>'
+      + '<p>' + esc(new Date().toLocaleDateString('${LIEU()}', { weekday: 'long', day: 'numeric', month: 'long' })) + '</p></div></div>'
+      + '<div class="bl-hero"><span>${T("Ventes")}</span><b>' + esc(fmt(b.ventes)) + '</b></div>'
+      + '<h4>${T("Aujourd’hui")}</h4><div class="bl-tuiles">'
+      + tuile('${T("Commandes reçues")}', b.recues) + tuile('${T("Commandes expédiées")}', b.expediees) + tuile('${T("Commandes livrées")}', b.livrees)
+      + '</div>'
+      + '<h4>${T("Pour demain")}</h4><div class="bl-tuiles deux">'
+      + tuile('${T("À préparer")}', b.aPreparer, b.aPreparer > 0) + tuile('${T("À expédier")}', b.aExpedier, b.aExpedier > 0)
+      + '</div>'
+      + (obj != null ? '<div class="bl-obj"><div class="bl-obj-l"><span>${T("Objectif du mois")}</span><b>' + obj + ' %</b></div>'
+          + '<div class="bl-barre"><i style="width:' + obj + '%"></i></div></div>' : '')
       + '<div class="szc-pied"><button type="button" class="szc-oui" id="bl-ok">${T("Fermer")}</button></div></div>';
     document.body.appendChild(v);
     var fin = function(){ if (v.parentNode) v.parentNode.removeChild(v); document.removeEventListener('keydown', cl, true); BILAN_OUVERT = false; };

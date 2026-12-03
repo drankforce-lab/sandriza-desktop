@@ -238,6 +238,10 @@ module.exports = {
   'stock:entrepots': async (ctx) => {
     if (!(await ctx.session())) return non('session');
     if (!(await invLire(ctx))) return non('droit');
+    /* (2026-12-02, sa capture : « Variantes assignées » à 0 partout) LE COMPTE LIT warehouseLocations, UN CHAMP PRIVÉ des
+       produits : la liste de fetch_all ne le porte pas. La page l'avait déjà chargé (productsEnsureFull, une fois par vie) ;
+       en mode natif personne ne le faisait avant cet écran. On le charge ici, comme Photos. */
+    if (ctx.effets && ctx.effets.produitsComplets) { try { await ctx.effets.produitsComplets(); } catch (e) {} }
     let migre = { crees: [], repartis: 0 };
     try { migre = LE.migrer(ctx) || migre; } catch (e) {}
     const lieux = LE.lieux(ctx.magasin).map(l => ({ id: l.id, nom: l.nom || '', adresse: l.adresse || '' }));

@@ -212,4 +212,7 @@ module.exports = {
   'Afficher': 'Show',
   'Tous les produits': 'All products',
   'Ventes spéciales': 'Special sales',
+  // (2026-12-02) les pastilles du résumé
+  'à réassortir': 'to restock',
+  'en rupture': 'out of stock',
 };
