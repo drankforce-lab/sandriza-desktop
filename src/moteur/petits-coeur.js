@@ -120,6 +120,12 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.3': { d: '2026-12-02', t: 'Les correctifs s’annoncent dans la barre',
+      r: '🔔 <strong>CORRECTIFS</strong> : une correction prête s’affiche dans la barre d’état, à gauche de votre nom (« Nouvelle version … disponible »), avec une notification — un clic l’installe. Chaque correctif fait avancer le numéro de version. 🖼️ <strong>PHOTOS</strong> : les vignettes s’ajustent pour que trois rangées tiennent dans la page.' },
+    '9.3.2': { d: '2026-12-02', t: 'La publication refonctionne',
+      r: '📤 <strong>PUBLICATION</strong> : l’analyse de la boutique préparée affichait « vous êtes sur la boutique de test » dans l’application de production — corrigé.' },
+    '9.3.1': { d: '2026-12-02', t: 'Votre poste vous reconnaît',
+      r: '🔑 <strong>CONNEXION</strong> : au passage au mode natif, le nom d’utilisateur retenu, le logo et la clé d’identification de ce poste sont repris du mode classique.' },
     '9.3.0': { d: '2026-12-02', t: 'L’application devient native',
       r: '🖥️ <strong>APPLICATION NATIVE</strong> : l’administration tourne maintenant dans l’application elle-même, sans la page web cachée — plus rapide et plus légère. Les corrections arrivent désormais par petites mises à jour, proposées au redémarrage. 🔐 <strong>SESSION</strong> : une session expirée ramène à l’écran de connexion, et l’inactivité déconnecte après le délai réglé.' },
     '9.2.65': { d: '2026-11-30', t: 'Correctif de l’essai sur la boutique de test',

@@ -11,7 +11,21 @@ const CONFIRMER_APRES = 60 * 1000;          // un démarrage tenu une minute est
    publié pendant qu'elle tourne n'arrivait qu'au redémarrage suivant. Essai : toutes les 5 min ; production : toutes les heures. */
 const CHERCHER_APRES = 30 * 1000, TOUTES_LES_ESSAI = 5 * 60 * 1000, TOUTES_LES_PROD = 5 * 60 * 1000;   // (9.3.0, natif en production : « on corrige directement sur la production ») comme l’essai
 
-module.exports = function lancer({ app, dialog, fenetre, journal, relancer, demander }) {
+/* (2026-12-02, sa demande : « change de version sur le même pattern qu'avant ») LA VERSION AFFICHÉE d'une installation
+   corrigée : le correctif n° N de la base 9.3.0 se lit « 9.3.N » (le dernier chiffre avance de N). ⚠ Affichage seulement :
+   les comparaisons de mises à jour complètes gardent la vraie version — la PROCHAINE version complète doit donc dépasser
+   la dernière version affichée (ex. 9.3.0 + 2 correctifs → livrer 9.3.3 ou plus). */
+const versionDe = (base, numero) => {
+  const m = /^(\d+)\.(\d+)\.(\d+)(.*)$/.exec(String(base || ''));
+  const n = Number(numero) || 0;
+  return (m && n > 0) ? m[1] + '.' + m[2] + '.' + (Number(m[3]) + n) + m[4] : String(base || '');
+};
+const versionAffichee = (vraie) => {
+  const c = global.__szCorrectif || {};
+  return (c.base && c.numero && String(c.base) === String(vraie)) ? versionDe(c.base, c.numero) : String(vraie || '');
+};
+
+function lancer({ app, dialog, fenetre, journal, relancer, demander, annoncer }) {
   const C = require('./correctifs');
   /* la clé DU CANAL ; absente → aucun correctif. ⚠ Les premières versions d'essai (4933f145) portent l'ANCIEN format — une seule
      clé, une chaîne : celle de l'essai. Ce fichier se corrige par correctif, pas correctifs-cle.js : il doit lire les deux. */
@@ -46,6 +60,10 @@ module.exports = function lancer({ app, dialog, fenetre, journal, relancer, dema
       const i = C.installer(userData, v.paquet);
       if (!i.ok) { dire('correctif ' + n + ' non installé : ' + i.motif); return; }
       dire('correctif ' + n + ' vérifié et mis de côté — appliqué au prochain démarrage (rien ne change pendant que l’application tourne)');
+      /* (2026-12-02, sa demande : « affiché dans l'espace à gauche de broubob dans la barre comme les mises à jour, une
+         notification, et si on clique on peut l'installer ») plus de boîte qui s'impose : main.js l'annonce dans la barre
+         d'état et par une notification ; le clic propose le redémarrage. */
+      if (typeof annoncer === 'function') { annoncer({ numero: n, version: versionDe(info.base, n), note: String(v.paquet.note || '') }); return; }
       const w = fenetre ? fenetre() : null;
       // (2026-12-02, sa remarque : « il vient d'arriver » — longtemps après l'installation) la boîte DEVANT, pas derrière la fenêtre
       try { if (w && !w.isDestroyed()) { if (w.isMinimized && w.isMinimized()) w.restore(); w.show(); w.focus(); } } catch (e) {}
@@ -74,7 +92,12 @@ module.exports = function lancer({ app, dialog, fenetre, journal, relancer, dema
     } catch (e) { dire('recherche : ' + ((e && e.message) || e)); }
     finally { enCours = false; }
   };
+  // un correctif déjà mis de côté (« Plus tard », ou arrivé juste avant de fermer) : annoncé de nouveau à ce démarrage
+  try { const e0 = C.lireEtat(userData, info.base); if (e0.enAttente && (!e0.actif || e0.enAttente > e0.actif) && typeof annoncer === 'function') annoncer({ numero: e0.enAttente, version: versionDe(info.base, e0.enAttente), note: '' }); } catch (e) {}
   const t1 = setTimeout(chercher, CHERCHER_APRES); if (t1.unref) t1.unref();
   const t2 = setInterval(chercher, info.canal === 'essai' ? TOUTES_LES_ESSAI : TOUTES_LES_PROD); if (t2.unref) t2.unref();
   return { chercher };
-};
+}
+lancer.versionDe = versionDe;
+lancer.versionAffichee = versionAffichee;
+module.exports = lancer;

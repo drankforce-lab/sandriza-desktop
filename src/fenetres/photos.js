@@ -124,7 +124,7 @@ table.grille.compacte .vign{width:28px;height:28px}
   display:flex;flex-direction:column}
 .vcarte:hover{border-color:rgba(var(--or-rgb),.45)}
 .vcarte.on{border-color:var(--or);box-shadow:0 0 0 1px var(--or) inset}
-.vcarte .vimg{height:130px;display:flex;align-items:center;justify-content:center;
+.vcarte .vimg{height:var(--vimg-h,130px);display:flex;align-items:center;justify-content:center;
   background:repeating-conic-gradient(var(--v06) 0% 25%,transparent 0% 50%) 50%/16px 16px}
 .vcarte .vimg img{max-width:100%;max-height:100%;object-fit:contain}
 .vcarte .vimg .att{font-size:.72rem;color:var(--tx-att)}
@@ -534,7 +534,18 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       var cols = 0;
       try { cols = gr ? String(getComputedStyle(gr).gridTemplateColumns || '').split(' ').filter(function(x){ return x && x !== 'none'; }).length : 0; } catch (e) { cols = 0; }
       if (!cols) cols = Math.max(1, Math.floor((z.clientWidth + gap) / 180));
-      var rangs = Math.max(1, Math.floor((z.clientHeight - (te ? te.offsetHeight : 0) + gap) / hC));
+      var dispo = z.clientHeight - (te ? te.offsetHeight : 0) + gap;
+      var rangs = Math.max(1, Math.floor(dispo / hC));
+      /* (2026-12-02, sa demande : « ajuste photo pour que 3 rangées tiennent dans une page ») Moins de 3 rangées : l'image
+         de la vignette RAPETISSE (130 px au plus, 70 au moins) jusqu'à ce que 3 rangées tiennent. Au-delà, rien ne change. */
+      if (gr && c) {
+        var im = c.querySelector('.vimg'), hIm = im ? im.offsetHeight : 130, reste = hC - hIm;
+        var voulu = Math.floor(dispo / 3) - reste, h = Math.max(70, Math.min(130, voulu));
+        if (rangs < 3 || hIm < 130) {
+          if (h !== hIm) { document.documentElement.style.setProperty('--vimg-h', h + 'px'); hC = reste + h; }
+          rangs = Math.max(1, Math.floor(dispo / hC));
+        }
+      }
       n = cols * rangs;
     } else {
       var tr = z.querySelector('tbody tr'), th = z.querySelector('thead');

@@ -51,6 +51,8 @@ const LOGO_ANIME = require('../logo-anime.js');   // (2026-11-26) le reflet, le 
 let SZ_VERSION = '';
 try { SZ_VERSION = String(require('../../package.json').version || ''); }
 catch (e) { SZ_VERSION = ''; }
+// (2026-12-02) la version AFFICHÉE : l'installation plus ses correctifs (9.3.0 + correctif n° 2 → 9.3.2)
+try { SZ_VERSION = require('../correctifs-canal').versionAffichee(SZ_VERSION); } catch (e) {}
 
 /* Extrait de _loginCSS (assets/js/staff.js) — ne pas modifier à la main : si
    l'écran web change, réextraire. */

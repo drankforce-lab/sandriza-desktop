@@ -2435,7 +2435,7 @@ const createWindow = () => {
       // sa ligne de journal de façon synchrone, au moment de l'impression. Un appel
       // au principal l'obligerait à attendre — et un journal ne doit jamais faire
       // attendre une impression.
-      additionalArguments: ['--sz-version=' + app.getVersion(),
+      additionalArguments: ['--sz-version=' + versionVue(),
                             '--sz-poste=' + String(os.hostname() || '').slice(0, 40)],
     },
   });
@@ -3144,7 +3144,7 @@ const portePage = (titre, message, progression) => {
     +   '<div class="h1">' + titre + '</div>'
     +   '<div class="sub">' + message + '</div>'
     +   jauge
-    +   '<div class="ver">' + TP('Administration {0} · version {1}', b.nom, app.getVersion()) + '</div>'
+    +   '<div class="ver">' + TP('Administration {0} · version {1}', b.nom, versionVue()) + '</div>'
     + '</div></main></div></body></html>';
 
   return 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
@@ -3174,6 +3174,31 @@ const capturerMarque = () => {
     const avant = JSON.stringify(reglages.get('marque') || {});
     if (JSON.stringify(m) !== avant) reglages.set('marque', m);
   }).catch(() => {});
+};
+
+// La version AFFICHÉE : celle de l'installation plus ses correctifs (src/correctifs-canal.js, versionAffichee).
+const versionVue = () => { try { return require('./correctifs-canal').versionAffichee(app.getVersion()); } catch (e) { return app.getVersion(); } };
+const annoncerCorrectif = (c) => {
+  if (!c || !c.numero) return;
+  _correctifPret = { numero: c.numero, version: String(c.version || ''), note: String(c.note || (_correctifPret && _correctifPret.note) || '') };
+  majEtat({ etape: 'disponible', version: _correctifPret.version, correctif: true });
+  try {
+    const n = new Notification({ title: TP('Nouvelle version {0} disponible', _correctifPret.version),
+      body: (_correctifPret.note ? _correctifPret.note.slice(0, 180) + ' — ' : '') + TP('Cliquez pour l’installer.'), silent: true });
+    n.on('click', () => { try { if (mainWindow && !mainWindow.isDestroyed()) { mainWindow.show(); mainWindow.focus(); } } catch (e) {} proposerCorrectif(); });
+    n.show();
+  } catch (e) {}
+};
+let _correctifDemande = false;
+const proposerCorrectif = async () => {
+  if (!_correctifPret || _correctifDemande) return;
+  _correctifDemande = true;
+  try {
+    const r = await dialogueApp(null, { genre: 'choix', titre: TP('Nouvelle version {0} disponible', _correctifPret.version),
+      texte: _correctifPret.note || TP('Une correction de l’application.'), note: TP('L’application redémarre pour l’installer.'),
+      boutons: [{ id: 'maintenant', lib: TP('Installer et redémarrer'), prim: true }, { id: 'plus-tard', lib: TP('Plus tard') }] });
+    if (r === 'maintenant') { app.relaunch(); quitterVraiment(); }
+  } catch (e) {} finally { _correctifDemande = false; }
 };
 
 // ══ FENÊTRE « À PROPOS » ══════════════════════════════════════════════════════
@@ -3216,7 +3241,7 @@ const infosApropos = () => {
   const ancrage = { haut: TA('en haut'), gauche: TA('à gauche'), droite: TA('à droite'), fenetre: TA('fenêtre séparée') }[cfg.menuMode] || cfg.menuMode;
   return [
     [TA('Application'), [
-      [TA('Version'), app.isPackaged ? app.getVersion() : TA('{0}  (développement)', app.getVersion())],
+      [TA('Version'), app.isPackaged ? versionVue() : TA('{0}  (développement)', versionVue())],
       [TA('Portail'), appUrl()],
       [TA('Mises à jour'), TA('vérifiées à chaque lancement')],
       [TA('Impression'), TA('native, sans agent local')],
@@ -3314,7 +3339,7 @@ const pageApropos = () => {
     + '<aside class="brand">'
     +   '<div class="plaque">' + logo + '</div>'
     +   '<div class="bs">' + esc(TA('Administration')) + '</div>'
-    +   '<div class="bv">' + esc(TA('version {0}', app.getVersion())) + '</div></aside>'
+    +   '<div class="bv">' + esc(TA('version {0}', versionVue())) + '</div></aside>'
     + '<main class="panel"><div class="body">' + sections + '</div>'
     +   '<div class="pied">'
     +     '<button onclick="szPalette.action({app:\'about-copy\'})">' + esc(TA('Copier les détails')) + '</button>'
@@ -5540,7 +5565,7 @@ const menuNatifEnvoyer = () => {
     const env = { Staff, localStorage: { getItem: (k) => M.get(k), setItem: () => {}, removeItem: () => {} },
       window: { matchMedia: (q) => ({ matches: /dark/.test(String(q)) ? !!reglages.get('sombre') : false }), outerWidth: 0, outerHeight: 0 },
       document: { documentElement: { getAttribute: (a) => (a === 'data-admin-ui' && reglages.get('sombre') ? 'dark' : null), classList: { contains: () => false } } },
-      Admin: {}, D: { version: app.getVersion() }, location: { hostname: u ? u.hostname : '' }, screen: ecranFactice };
+      Admin: {}, D: { version: versionVue() }, location: { hostname: u ? u.hostname : '' }, screen: ecranFactice };
     const modele = require('./moteur/menu-natif').construire(env, reglages.lire());
     appelCoquille('menu:modele', modele);
   } catch (e) { cnxDire('menu natif : ' + ((e && e.message) || e)); }
@@ -5640,7 +5665,7 @@ const effetsNatifs = () => ({
      l'exigent. ⚠ LISTE BLANCHE : elg_adm seul ; HttpOnly (aucune page ne le lit). */
   cookie: async (texte) => temoinNatif(texte),
   // la version de l'application (pont.js notesLire : window.sandrizaDesktop.version)
-  versionApp: () => app.getVersion(),
+  versionApp: () => versionVue(),
   // la fenêtre de maintenance (preload ouvrirMaintenance → fenetre:maintenance)
   ouvrirMaintenance: () => appelCoquille('fenetre:maintenance'),
   // staff.js connexionOuvrir : la connexion réussie referme la fenêtre de connexion
@@ -5740,7 +5765,7 @@ ipcMain.handle('cadre:memo', (e, cle, valeur) => {
   if (!require('./cadre-barre').CLES_BARRE.includes(k)) return false;
   try { const M = memoireNative(); if (valeur == null) M.del(k); else M.set(k, String(valeur)); return true; } catch (er) { return false; }
 });
-const cadreEtatPousser = () => { try { const wc = _vivant(vueCadre); if (wc) wc.send('cadre:etat', cadreEtatInstantane()); } catch (e) {} };
+const cadreEtatPousser = () => { try { const wc = _vivant(vueCadre); if (wc) wc.send('cadre:etat', cadreEtatInstantane()); } catch (e) {} try { if (_correctifPret) majEtat(null); } catch (e) {} };
 // les avis que la barre du site reçoit dans le mode classique (réglages, langue, mise à jour) : au cadre aussi
 const versCadre = (canal, valeur) => { try { const wc = _vivant(vueCadre); if (wc) wc.send(canal, valeur); } catch (e) {} };
 
@@ -7864,7 +7889,7 @@ const poserCadreNatif = () => {
          pour remplir la colonne << poste >> du journal des impressions. Les
          oublier ici viderait cette colonne des que l interrupteur est allume —
          et personne ne ferait le lien entre un cadre et un journal. */
-      additionalArguments: ['--sz-version=' + app.getVersion(),
+      additionalArguments: ['--sz-version=' + versionVue(),
                             '--sz-poste=' + String(os.hostname() || '').slice(0, 40)],
     } });
     try { vueSite.setBackgroundColor('#111827'); } catch (e) {}
@@ -7907,7 +7932,7 @@ const poserCadreSeul = () => {
       preload: path.join(__dirname, 'pont-preload.js'), minimumFontSize: 11,
       contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true,
       // (2026-12-02) --sz-cadre : pont-preload.js expose alors sandrizaDesktop — la barre du site (appbar.js) y tourne
-      additionalArguments: ['--sz-cadre', '--sz-version=' + app.getVersion()],
+      additionalArguments: ['--sz-cadre', '--sz-version=' + versionVue()],
     } });
     /* LA BARRE DU SITE DANS LE CADRE (src/cadre-barre.js) : injectée à chaque chargement de la page du cadre.
        Une panne laisse la barre de fortune du cadre — elle se dit dans connexion.log. */
@@ -8335,7 +8360,12 @@ ipcMain.handle('maj:decision', async (e, heures) => {
    << efface >>.
    ⚠ null efface la barre : a jour, echec. */
 let _majEtape = null;
+/* (2026-12-02, sa demande) LES CORRECTIFS COMME LES MISES À JOUR : un correctif prêt s'affiche dans la barre d'état
+   (« Nouvelle version 9.3.N disponible », cliquable, à gauche du nom), avec une notification ; le clic propose le
+   redémarrage (proposerCorrectif). Une barre que l'updater remet à zéro (null) retrouve l'avis du correctif. */
+let _correctifPret = null;
 const majEtat = (etat) => {
+  if (!etat && _correctifPret) etat = { etape: 'disponible', version: _correctifPret.version, correctif: true };
   _majEtape = etat ? etat.etape : null;
   try { const wc = siteWC(); if (wc) wc.send('maj:progression', etat); } catch {}
   versCadre('maj:progression', etat);
@@ -9290,7 +9320,7 @@ const actionApp = (nom, arg) => {
     }
     case 'update-check': checkForUpdates(true); break;
     // le clic sur « Nouvelle version X disponible » (barre d état) : la version est connue, on propose tout de suite
-    case 'update-install': if (_majVersionVue || _majVersionPrete) proposerInstallation(_majVersionPrete || _majVersionVue); else checkForUpdates(true); break;
+    case 'update-install': if (_correctifPret && !_majVersionPrete && !_majVersionVue) { proposerCorrectif(); break; } if (_majVersionVue || _majVersionPrete) proposerInstallation(_majVersionPrete || _majVersionVue); else checkForUpdates(true); break;
     case 'about':       ouvrirApropos(); break;
     case 'imprimantes': ouvrirImprimantes(); break;
     /* Le CADRE natif : la barre laterale et la zone d ancrage, dessinees par la
@@ -10725,7 +10755,7 @@ const majPalette = () => {
        menu, et c'est toujours celle qu'on regarde le moins qui garde la vieille
        langue. */
     menus: _trItems(_sansPseudo(_menusLangue())),
-    version: app.getVersion(),
+    version: versionVue(),
     taille: cfg.menuTaille,
     sombre: !!_modele.sombre, theme: _themeCouleur(),
     // ⚠ La feuille de style vient DU SITE, avec le modèle. La coquille n'en
@@ -10872,7 +10902,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     /* (2026-12-02) LES CORRECTIFS SIGNÉS : confirmer le correctif en essai après un démarrage tenu, chercher les nouveaux
        (src/correctifs-canal.js ; l'amorce les a appliqués avant main.js). Jamais bloquant. */
-    try { require('./correctifs-canal')({ app, dialog, fenetre: () => mainWindow, relancer: () => { app.relaunch(); quitterVraiment(); }, demander: (o) => dialogueApp(null, o), journal: (m) => { try { cnxDire(m); } catch (e) { console.log(m); } } }); } catch (e) {}
+    try { require('./correctifs-canal')({ app, dialog, fenetre: () => mainWindow, relancer: () => { app.relaunch(); quitterVraiment(); }, demander: (o) => dialogueApp(null, o), annoncer: (c) => annoncerCorrectif(c), journal: (m) => { try { cnxDire(m); } catch (e) { console.log(m); } } }); } catch (e) {}
     // L'application répond aux liens sandriza:// (avis internes). Sans effet si déjà inscrite.
     try { if (!app.isDefaultProtocolClient('sandriza')) app.setAsDefaultProtocolClient('sandriza'); } catch (e) {}
     // Lancée PAR un lien (Windows, premier démarrage) : le lien est sur la ligne de commande.

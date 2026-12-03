@@ -34,6 +34,13 @@ module.exports = {
   'Panneau d’administration': 'Administration panel',
   'Mise à jour': 'Update',
   'Administration {0} · version {1}': '{0} Administration · version {1}',
+  // (2026-12-02) les correctifs annoncés comme les mises à jour
+  'Nouvelle version {0} disponible': 'New version {0} available',
+  'Cliquez pour l’installer.': 'Click to install it.',
+  'Une correction de l’application.': 'An application fix.',
+  'L’application redémarre pour l’installer.': 'The application restarts to install it.',
+  'Installer et redémarrer': 'Install and restart',
+  'Plus tard': 'Later',
 
   /* ── LE DEMARRAGE ───────────────────────────────────────────────────────── */
   'Démarrage': 'Starting up',
