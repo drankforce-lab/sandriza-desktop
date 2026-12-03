@@ -37,6 +37,11 @@ module.exports = {
   // (2026-12-02) les correctifs annoncés comme les mises à jour
   'Nouvelle version {0} disponible': 'New version {0} available',
   'Cliquez pour l’installer.': 'Click to install it.',
+  // (2026-12-03) « Quoi de neuf » après un correctif
+  'Quoi de neuf dans {0}': 'What’s new in {0}',
+  '{0} nouveautés installées depuis la version {1}.': '{0} updates installed since version {1}.',
+  'Installée depuis la version {0}.': 'Installed since version {0}.',
+  'Cliquez pour lire les notes.': 'Click to read the notes.',
   'Une correction de l’application.': 'An application fix.',
   'L’application redémarre pour l’installer.': 'The application restarts to install it.',
   'Installer et redémarrer': 'Install and restart',

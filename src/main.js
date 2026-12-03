@@ -3195,6 +3195,38 @@ const annoncerCorrectif = (c) => {
     n.show();
   } catch (e) {}
 };
+/* ══ « QUOI DE NEUF » APRÈS UN CORRECTIF (2026-12-03, piste F7 de la revue) ══
+   Les notes 9.3.x existaient, mais on ne les voyait qu'en allant les chercher. Au démarrage, si la version AFFICHÉE
+   (installation + correctifs) a avancé depuis la dernière ouverture, un avis le dit — « Quoi de neuf dans 9.3.20 »,
+   combien de versions depuis — et son clic ouvre les Notes des mises à jour. La dernière version vue est retenue
+   dans userData (quoi-de-neuf.json). Premier démarrage : rien n'est annoncé, la version est seulement retenue. */
+const _cmpVersion = (a, b) => {
+  const x = String(a || '').split(/[.-]/).map((n) => parseInt(n, 10) || 0), y = String(b || '').split(/[.-]/).map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; }
+  return 0;
+};
+const annoncerNouveautes = () => {
+  try {
+    const f = path.join(app.getPath('userData'), 'quoi-de-neuf.json');
+    const vue = versionVue();
+    let avant = '';
+    try { avant = String(JSON.parse(fs.readFileSync(f, 'utf8')).vue || ''); } catch (e) {}
+    if (avant === vue) return;
+    try { fs.writeFileSync(f, JSON.stringify({ vue, le: new Date().toISOString() })); } catch (e) {}
+    if (!avant || _cmpVersion(vue, avant) <= 0) return;
+    const ma = /^(\d+\.\d+)\.(\d+)/.exec(avant), mv = /^(\d+\.\d+)\.(\d+)/.exec(vue);
+    const nb = (ma && mv && ma[1] === mv[1]) ? Number(mv[2]) - Number(ma[2]) : 0;
+    const corps = (nb > 1 ? TP('{0} nouveautés installées depuis la version {1}.', nb, avant) : TP('Installée depuis la version {0}.', avant))
+      + ' ' + TP('Cliquez pour lire les notes.');
+    const n = new Notification({ title: TP('Quoi de neuf dans {0}', vue), body: corps, silent: true,
+      icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined });
+    n.on('click', () => { try { if (mainWindow && !mainWindow.isDestroyed()) { mainWindow.show(); mainWindow.focus(); } } catch (e) {} try { actionApp('notes'); } catch (e) {} });
+    _notifsVivantes.add(n);
+    const lacher = () => _notifsVivantes.delete(n);
+    n.on('click', lacher); n.on('close', lacher); n.on('failed', lacher);
+    n.show();
+  } catch (e) {}
+};
 let _correctifDemande = false;
 const proposerCorrectif = async () => {
   if (!_correctifPret || _correctifDemande) return;
@@ -10908,6 +10940,8 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     /* (2026-12-02) LES CORRECTIFS SIGNÉS : confirmer le correctif en essai après un démarrage tenu, chercher les nouveaux
        (src/correctifs-canal.js ; l'amorce les a appliqués avant main.js). Jamais bloquant. */
+    // (2026-12-03, F7) « Quoi de neuf » : après le premier affichage, pour que la fenêtre soit là au clic.
+    setTimeout(annoncerNouveautes, 12000);
     try { require('./correctifs-canal')({ app, dialog, fenetre: () => mainWindow, relancer: () => { app.relaunch(); quitterVraiment(); }, demander: (o) => dialogueApp(null, o), annoncer: (c) => annoncerCorrectif(c), journal: (m) => { try { cnxDire(m); } catch (e) { console.log(m); } } }); } catch (e) {}
     // L'application répond aux liens sandriza:// (avis internes). Sans effet si déjà inscrite.
     try { if (!app.isDefaultProtocolClient('sandriza')) app.setAsDefaultProtocolClient('sandriza'); } catch (e) {}

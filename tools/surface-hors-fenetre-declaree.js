@@ -65,7 +65,7 @@ module.exports = {
           + 'écrite par celui qui le signe). Le banc éprouve la vérification qui la précède.',
     },
     'src/main.js|new Notification': {
-      n: 5,   // (2026-12-02) + le correctif prêt (annoncerCorrectif)
+      n: 6,   // (2026-12-02) + le correctif prêt (annoncerCorrectif) ; (2026-12-03) + « Quoi de neuf » (annoncerNouveautes, textes TP)
       banc: 'tools/banc-langue-processus-principal.js',
       quoi: 'Les avis du processus principal (mise a jour prete, sauvegarde faite, bascule vers ou depuis le serveur de secours — textes du dictionnaire de la porte). '
           + '+ (2026-12-01, etape 8.3) l AVIS DU MODE NATIF (Toast.show du site sans page) : titre = la marque, corps = le texte du site, deja dans la langue de la session.',
