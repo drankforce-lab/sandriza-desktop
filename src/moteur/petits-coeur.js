@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.20': { d: '2026-12-03', t: 'Éditeur de campagne',
+      r: '✉ <strong>CAMPAGNES</strong> : l’aperçu du courriel prend sa vraie largeur (600 px) ; quand le courriel est vide, le panneau de droite propose des modèles de départ, chargés d’un clic.' },
     '9.3.19': { d: '2026-12-03', t: 'Préférences et aperçus',
       r: '⚙ <strong>RÉGLAGES</strong> : thème, densité, position du menu et les cases à cocher forment une carte « Préférences » à part, en tête ; la carte Système ne garde que des liens. 🖼 <strong>VIGNETTES</strong> : dans Produits et Photos, survoler une vignette montre la pièce en grand.' },
     '9.3.18': { d: '2026-12-03', t: 'À régler',

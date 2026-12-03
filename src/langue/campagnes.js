@@ -491,6 +491,7 @@ module.exports = {
   /* Accords selon le nombre (2026-09-29) — remplacent les « (s) ». */
   'bloc': 'block',
   'blocs': 'blocks',
+  'Le courriel est vide. Partez d’un modèle, ajoutez un bloc à gauche ou demandez à l’IA de le rédiger.': 'The email is empty. Start from a template, add a block on the left or ask the AI to write it.',
   'écarté, hors catalogue': 'set aside, outside the catalogue',
   'écartés, hors catalogue': 'set aside, outside the catalogue',
   'client ayant consenti, avec un téléphone.': 'customer who consented, with a phone.',

@@ -345,7 +345,7 @@ tbody tr:hover td{background:var(--v04)}
 .ed-modele select{flex:1 1 auto;min-width:0;height:2.2rem;border-radius:9px;background:var(--f-carte)}
 .ed-scene{flex:1 1 0;min-height:0;border-radius:16px;background:var(--f-champ);border:1px solid var(--sz-bord);
   display:flex;justify-content:center;padding:1.2rem 1rem 0;overflow:hidden}
-.ed-scene iframe{width:100%;max-width:40rem;height:100%;border:none;border-radius:10px 10px 0 0;background:#fff;
+.ed-scene iframe{width:100%;max-width:600px;height:100%;border:none;border-radius:10px 10px 0 0;background:#fff;
   box-shadow:0 18px 44px rgba(0,0,0,.35)}
 .ed-scene textarea{width:100%;height:100%;resize:none;font-family:Consolas,"Courier New",monospace;font-size:.8rem;line-height:1.55}
 .ed-note{font-size:.74rem;color:var(--tx2);padding:.5rem 0 .7rem}
@@ -378,6 +378,13 @@ body.insp-large .ed-insp .it .gestes button[data-binsplarge]{border-color:rgba(v
 .ed-infos button{height:1.75rem;padding:0 .65rem;border-radius:999px;background:var(--f-champ);font-size:.76rem;color:var(--tx-gris2)}
 .ed-retirer{margin-top:auto;height:2.4rem;border-radius:10px;border-color:rgba(239,68,68,.45);background:transparent;
   color:var(--tx-err);font-weight:600}
+.ed-depart{display:flex;flex-direction:column;gap:.55rem}
+.ed-depart>p{margin:0 0 .2rem;font-size:.84rem;color:var(--tx2);line-height:1.5}
+.ed-depart button{display:flex;flex-direction:column;align-items:flex-start;gap:.15rem;text-align:left;padding:.7rem .85rem;
+  border-radius:12px;background:var(--f-champ);border:1px solid var(--sz-bord)}
+.ed-depart button:hover:not(:disabled){border-color:rgba(var(--or-rgb),.6)}
+.ed-depart button b{font-size:.86rem;font-weight:650}
+.ed-depart button span{font-size:.74rem;color:var(--tx2)}
 .ed-vide{flex:1 1 auto;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--tx2);
   font-size:.84rem;line-height:1.6;padding:1rem}
 /* Le menu « Ajouter un bloc » : trois familles, chaque type dit a quoi il sert. */
@@ -573,6 +580,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
   var BLOCS = [];         // [{type, ...champs}]
   var BTYPES = [];        // catalogue venu du site : [{cle,label,icone,defaut}]
   var BMODELES = {};      // jeux de blocs de depart, par modele — venus du site aussi
+  var MODLISTE = [];      // les modeles offerts (nom, cle) : l inspecteur vide en propose trois (2026-12-03, V6)
 
   function typeDe(cle){
     for (var i = 0; i < BTYPES.length; i++) { if (BTYPES[i].cle === cle) return BTYPES[i]; }
@@ -752,6 +760,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
   function inspHtml(){
     if (BMODE !== 'visuel') return '<div class="ed-vide">${T("Mode HTML : le corps se modifie directement au centre.")}</div>';
     var b = BLOCS[BSEL];
+    /* (2026-12-03, piste V6) Courriel vide : le panneau ne dit plus une phrase, il propose trois MODÈLES DE DÉPART
+       (les premiers qui ont des blocs), chargés d un clic comme par « Partir d un modèle ». */
+    if (!b && !BLOCS.length) {
+      var dep = MODLISTE.filter(function(m){ return BMODELES[m.cle] && BMODELES[m.cle].length; }).slice(0, 3);
+      if (dep.length) return '<div class="ed-depart"><p>${T("Le courriel est vide. Partez d’un modèle, ajoutez un bloc à gauche ou demandez à l’IA de le rédiger.")}</p>'
+        + dep.map(function(m){
+            var n = BMODELES[m.cle].length;
+            return '<button type="button" data-bmodele="' + esc(m.cle) + '"><b>' + esc(m.nom) + '</b><span>' + n + ' ' + szPl(n, '${T("bloc")}', '${T("blocs")}') + '</span></button>';
+          }).join('') + '</div>';
+    }
     if (!b) {
       return '<div class="ed-vide">' + (BLOCS.length
         ? '${T("Choisissez un bloc à gauche, ou cliquez-le dans l’aperçu, pour le modifier.")}'
@@ -1095,6 +1113,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
   function brancherInsp(){
     var z = document.getElementById('f-insp');
     if (!z) return;
+    z.querySelectorAll('[data-bmodele]').forEach(function(el){
+      el.onclick = function(){
+        var cle = el.getAttribute('data-bmodele');
+        if (!BMODELES[cle]) return;
+        BLOCS = JSON.parse(JSON.stringify(BMODELES[cle]));
+        BSEL = BLOCS.length ? 0 : -1;
+        apresChangement(0);
+        dire('${T("Modèle chargé en blocs — ajustez-les à votre guise.")}', 'bon');
+      };
+    });
     var bouger = function(att, pas){
       z.querySelectorAll('[' + att + ']').forEach(function(el){
         el.onclick = function(){
@@ -1366,6 +1394,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
 
   function vueFormCampagne(){
     var f = FORM, d = f.d, c = d.campagne || {};
+    MODLISTE = d.modeles || [];
     /* ⚠ LA REFONTE DU 2026-10-15 (maquette approuvee). En haut, le nom et l etat ; une BANDE pour
        l objet, les destinataires et le canal ; puis trois colonnes : les blocs, l APERCU REEL, les
        reglages du bloc choisi. L IA s ouvre dans un panneau. Aucune glissiere : la liste et les
