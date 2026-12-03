@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.11': { d: '2026-12-02', t: 'Studio virtuel épuré',
+      r: '🎨 <strong>STUDIO VIRTUEL</strong> refait en épuré : les étapes deviennent une ligne numérotée reliée par un fil (✓ quand elles sont faites), le panneau et les barres Produit / Profil perdent leurs cadres, l’aperçu repose sur un fond doux. 🖤 <strong>PIEDS DE FENÊTRE</strong> : la bande plus sombre au bas de chaque fenêtre disparaît partout ; un simple filet la sépare.' },
     '9.3.10': { d: '2026-12-02', t: 'Survol des menus',
       r: '🧭 <strong>MENUS</strong> : un survol plus sobre et professionnel — fond neutre légèrement éclairci, filet fin et coins arrondis ; une flèche d’accent glisse à droite de l’entrée survolée ; dans le menu latéral, la tuile d’icône prend la couleur d’accent.' },
     '9.3.9': { d: '2026-12-02', t: 'Studio virtuel et menus',

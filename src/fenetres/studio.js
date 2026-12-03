@@ -626,6 +626,37 @@ button.conf{background:#f0a05a;border-color:#f0a05a;color:#241703;font-weight:70
 .rc input{width:1.05rem;height:1.05rem;accent-color:var(--or);cursor:pointer;
   margin-top:.12rem;flex:0 0 auto}
 .fin2{display:flex;gap:.45rem;justify-content:flex-end;margin-top:.9rem}
+/* ══ REFONTE ÉPURÉE (2026-12-02, sa demande : « refais complètement le visuel, plus épuré ») ══════════════════════
+   Plus de cadres empilés : les étapes sont une LIGNE NUMÉROTÉE reliée par un fil, le panneau n a plus de carte,
+   les barres Produit / Profil n ont plus de cadre, l aperçu repose sur un fond doux sans bordure. */
+.rail{gap:.9rem}
+.rcbar,.pdbar{background:transparent;border:0;padding:0;gap:.6rem}
+.rcbar label,.pdbar>label{min-width:3.6rem;font:600 .72rem/1 system-ui;letter-spacing:.04em;text-transform:uppercase;color:var(--tx3)}
+.railc{background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;border-top:1px solid var(--v07);padding-top:1rem}
+.onglets{flex:0 0 13.5rem;background:transparent;border-right:1px solid var(--v07);padding:.2rem 1rem .2rem 0;gap:.15rem;position:relative;overflow:visible}
+.onglets .ong::after{content:"";position:absolute;left:calc(.55rem + .9rem - 1px);top:calc(50% + 1rem);height:calc(100% - 1.85rem);width:2px;border-radius:2px;background:var(--v08)}
+.onglets .ong:last-child::after,.onglets .ong:has(+.ongsep)::after{display:none}
+.onglets .ong.fait::after{background:rgba(110,231,160,.35)}
+.onglets .ong{padding:.5rem .55rem;gap:.8rem;border:0;border-radius:12px;background:transparent}
+.onglets .ong.on{background:var(--v04);box-shadow:none}
+.ong .on-n{flex:0 0 auto;position:relative;z-index:1;width:1.8rem;height:1.8rem;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font:700 .78rem/1 system-ui;color:var(--tx2);background:var(--f-page);border:1.5px solid var(--v16)}
+.ong.on .on-n{background:var(--or);border-color:var(--or);color:#1a1208}
+.ong.fait:not(.on) .on-n{border-color:var(--tx-ok2);color:var(--tx-ok2);font-size:.9rem}
+.ong .oc{display:none}
+.onglets .ong.on .ot b{color:var(--tx)}
+html.jour .onglets .ong.on,html.jour .onglets .ong.on .ot b{color:var(--tx)}
+.ongsep{margin:.8rem 0 .3rem 3.2rem;letter-spacing:.1em}
+.panneau{padding:.1rem 0 0 1.8rem}
+.pnt h2{font:700 1.35rem/1.25 system-ui;letter-spacing:-.01em}
+.pnav{border-top:0;margin-top:1rem;padding-top:0}
+.choixph{border:1.5px dashed var(--v12);background:var(--v02);border-radius:16px;padding:2.4rem 1.4rem 2rem}
+.scene{gap:.9rem}
+.bloc.res{background:var(--v025);border:0;border-radius:18px}
+html.jour .bloc.res{background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+html.jour .panneau,html.jour .railc{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+html.jour .railc{border-top-color:var(--v07)!important}
+.bloc.recap{padding:0 .2rem}
 @media (max-width:900px){
   .corps{flex-direction:column;overflow-y:auto}
   .rail{flex:0 0 auto;min-height:auto}
@@ -2154,21 +2185,22 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
        d'être répété sous chaque étape. L'indication « ignoré » reste sous chacune
        (sa demande du 2026-09-25 : dire qu'une option vide sera sautée). */
     var avant = true;
-    return ongletsDispo().map(function(o){
+    return ongletsDispo().map(function(o, i){
       var tete = '';
       if (avant && !ongletRequis(o.cle) && o.cle !== 'valeur') { avant = false; tete = '<div class="ongsep">${T("Facultatif")}</div>'; }
-      return tete + ongletBouton(o, courant, fermes);
+      return tete + ongletBouton(o, courant, fermes, i);
     }).join('');
   }
-  function ongletBouton(o, courant, fermes){
+  function ongletBouton(o, courant, fermes, i){
       var e = ongletEtat(o.cle);
       var ok = ongletFait(o.cle);
       var bloque = fermes && o.cle !== 'photo';
       /* ⚠ LE TITRE DIT POURQUOI. Un bouton grise sans explication se clique deux
          fois, puis on cherche la panne ailleurs — c est la regle appliquee le
          meme jour aux boutons verrouilles de la sauvegarde. */
-      return '<div class="ong' + (o.cle === courant ? ' on' : '') + (bloque ? ' ferme' : '') + '" data-ong="' + o.cle + '"'
+      return '<div class="ong' + (o.cle === courant ? ' on' : '') + (bloque ? ' ferme' : '') + (ok ? ' fait' : '') + '" data-ong="' + o.cle + '"'
         + (o.cle === courant ? ' aria-current="step"' : '') + '>'
+        + '<span class="on-n" aria-hidden="true">' + (ok && o.cle !== courant ? '✓' : String((i || 0) + 1)) + '</span>'
         + '<span class="ot"><b>' + esc(o.t) + '</b>'
         /* ⚠ UNE ETAPE FACULTATIVE VIDE LE DIT (2026-09-25, sa demande : << les
            options optionnelles devraient avoir une indication si elles sont

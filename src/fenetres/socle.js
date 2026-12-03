@@ -4042,7 +4042,9 @@ html.jour[data-sz-theme="emeraude"]{
 body{background:var(--sz-fond);color:var(--sz-texte)}
 .tete{background:linear-gradient(180deg,var(--sz-fond2),var(--sz-fond));
   border-bottom-color:var(--sz-bord)}
-.pied{background:var(--sz-pied);border-top-color:var(--sz-bord)}
+/* (2026-12-02, sa demande : « la zone noire est toujours là ») Le pied ne porte plus de bande plus sombre que la page :
+   transparent, un filet seul le sépare. C est CETTE règle qui assombrissait le pied de toutes les fenêtres. */
+.pied{background:transparent;border-top-color:var(--sz-bord)}
 .carte,.tuile,.boite,.ctx,.lotc,.repcarte,.phvig,.etapef{background:var(--sz-surface);
   border-color:var(--sz-bord)}
 .voile .boite{background:var(--sz-surface2)}
