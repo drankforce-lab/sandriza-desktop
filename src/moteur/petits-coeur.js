@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.30': { d: '2026-12-03', t: 'Récapitulatif de la fiche d’accès qui tient en entier',
+      r: '🔐 <strong>CRÉER UN ACCÈS</strong> : le récapitulatif deux fois moins haut (libellé à gauche, valeur à droite) ; au-delà de 8 droits sensibles, les autres se replient derrière « + N autres », un clic les montre.' },
     '9.3.29': { d: '2026-12-03', t: 'Récapitulatif de la fiche d’accès plus compact',
       r: '🔐 <strong>CRÉER UN ACCÈS</strong> : les droits sensibles du récapitulatif en pastilles côte à côte : le cadre tient en entier, sans être coupé en bas.' },
     '9.3.28': { d: '2026-12-03', t: 'Fiche de création d’accès sans barres de défilement',

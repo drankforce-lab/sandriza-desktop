@@ -434,4 +434,6 @@ module.exports = {
   'Nouvel accès': 'New access',
   'Remplissez la fiche : le récapitulatif à droite se met à jour à mesure.': 'Fill in the form: the summary on the right updates as you go.',
   'Les champs marqués * sont obligatoires.': 'Fields marked * are required.',
+  'Réduire': 'Show less',
+  ' autres': ' more',
 };

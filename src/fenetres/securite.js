@@ -227,15 +227,20 @@ html.sz-boite-seule .fa-x{display:none}
 .fa-sb .note:first-child{margin-top:0}
 .fa-cote{min-height:0;overflow-y:auto;border-left:1px solid var(--v08);padding:1.1rem 1.1rem 1.2rem;background:var(--v02)}
 .fa-rt{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);margin-bottom:.7rem}
-#fa-recap .recap{grid-template-columns:1fr;gap:.1rem}
-#fa-recap .recap dt{font-size:.7rem;color:var(--tx3);margin-top:.45rem}
-#fa-recap .recap dd{margin:0;font-size:.84rem}
+/* (2026-12-03, 2e reprise de la hauteur) libelle a gauche, valeur a droite : moitie moins haut */
+#fa-recap .recap{grid-template-columns:5.2rem minmax(0,1fr);gap:.45rem .7rem;align-items:baseline}
+#fa-recap .recap dt{font-size:.72rem;color:var(--tx3);margin:0}
+#fa-recap .recap dd{margin:0;font-size:.82rem;line-height:1.35}
 /* (2026-12-03, sa demande : « ajuste la hauteur ici ») LES DROITS SENSIBLES EN PASTILLES qui se suivent sur la
    ligne, au lieu d une liste d une ligne chacun : le cadre tient dans le recapitulatif sans etre coupe. */
 #fa-recap .sens{margin-top:.75rem;padding:.6rem .7rem;line-height:1.4}
 #fa-recap .sens ul{list-style:none;margin:.45rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem}
 #fa-recap .sens li{margin:0;padding:.1rem .5rem;border-radius:99px;font-size:.72rem;
   border:1px solid color-mix(in srgb,currentColor 35%,transparent);background:color-mix(in srgb,currentColor 8%,transparent)}
+#fa-recap .sens:not(.tout) li.sup{display:none}
+#fa-recap .sens li.sens-plus{border:0;background:none;padding:0}
+#fa-recap .sens-plus button{font:inherit;font-size:.72rem;font-weight:700;color:inherit;background:none;border:0;
+  padding:.1rem .3rem;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .fa-pied{display:flex;align-items:center;gap:.6rem;padding:.8rem 1.3rem;border-top:1px solid var(--v08)}
 .fa-note{margin-right:auto;font-size:.75rem;color:var(--tx3)}
 /* ══ LE MENU DU CLIC DROIT (#110, 2026-09-14) ══════════════════════════════
@@ -1111,9 +1116,21 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     // la matrice n existe qu en mode avance : sans elle, ne rien lire (sinon « aucun droit » serait retenu)
     if (document.getElementById('a-perms')) lireEtape('droits');
   }
+  /* (2026-12-03, sa demande : « ajuste la hauteur ici », 2e fois) LE CADRE DES DROITS SENSIBLES NE PEUT PLUS
+     DEBORDER : au-dela de RECAP_MAX pastilles, les autres se replient derriere « + N autres » (un clic les montre,
+     « Reduire » les replie). La liste complete reste dans le DOM : rien n est perdu. */
+  var RECAP_MAX = 8, RECAP_TOUT = false;
   function recapHtml(){
     var r = volDe('fin');
-    return r.replace(/^<p class="aideOng">[\\s\\S]*?<\\/p>/, '');
+    r = r.replace(/^<p class="aideOng">[\\s\\S]*?<\\/p>/, '');
+    var n = (r.match(/<li>/g) || []).length, k = 0;
+    if (n > RECAP_MAX) {
+      r = r.replace(/<li>/g, function(){ k++; return k > RECAP_MAX ? '<li class="sup">' : '<li>'; });
+      r = r.replace('<div class="sens">', '<div class="sens' + (RECAP_TOUT ? ' tout' : '') + '">');
+      r = r.replace('</ul></div>', '<li class="sens-plus"><button type="button" data-sens-tout>'
+        + (RECAP_TOUT ? '${T("Réduire")}' : '+ ' + (n - RECAP_MAX) + '${T(" autres")}') + '</button></li></ul></div>');
+    }
+    return r;
   }
   function majRecap(){
     var z = document.getElementById('fa-recap'); if (!z || !A) return;
@@ -1205,6 +1222,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     // le recapitulatif suit la saisie
     var fo = sur.querySelector('.fa-form');
     if (fo){ fo.addEventListener('input', majRecap); fo.addEventListener('change', majRecap); }
+    var rz = document.getElementById('fa-recap');
+    if (rz) rz.addEventListener('click', function(ev){
+      if (ev.target.closest && ev.target.closest('[data-sens-tout]')) { RECAP_TOUT = !RECAP_TOUT; majRecap(); }
+    });
   }
 
   function questionsHtml(p){
