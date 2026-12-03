@@ -848,6 +848,8 @@ module.exports = {
   "Tapez au moins deux caractères, ou scannez le code-barres.": "Type at least two characters, or scan the barcode.",
   "Aucun produit ne correspond.": "No product matches.",
   "Photos rattachées à {p} — rôle : {r}.": "Photos linked to {p} — role: {r}.",
+  "Photos rattachées à {p}. Profil «": "Photos linked to {p}. Profile “",
+  "» repris : c’est celui de vos": "” reused: it is the one for your",
   "Aucune photo à proposer : choisissez d’abord une photo dans l’explorateur.": "No photo to offer: first choose a photo in the explorer.",
   "Harmoniser la couleur avec…": "Match the colour with…",
   "La teinte du résultat sera comparée à celle de la photo choisie, et ramenée sur elle si vous le demandez.": "The result’s colour will be compared with the chosen photo, and brought to it if you ask.",

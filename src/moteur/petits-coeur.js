@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.22': { d: '2026-12-03', t: 'Studio et Accueil',
+      r: '🎨 <strong>STUDIO</strong> : le dernier profil utilisé pour une catégorie (robes, accessoires…) est repris quand on choisit une pièce de cette catégorie — jamais par-dessus un profil choisi à la main. 📱 <strong>PAGE D’ACCUEIL</strong> : l’aperçu bascule entre ordinateur et téléphone.' },
     '9.3.21': { d: '2026-12-03', t: 'Quoi de neuf',
       r: '🔔 <strong>QUOI DE NEUF</strong> : au démarrage qui suit un correctif, un avis dit la nouvelle version et combien de nouveautés sont arrivées depuis la dernière ouverture ; un clic ouvre ces notes.' },
     '9.3.20': { d: '2026-12-03', t: 'Éditeur de campagne',

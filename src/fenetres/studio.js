@@ -2410,12 +2410,32 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   }
   function choisirProduit(p){
     if (!p) return;
-    PROD = { id: p.id, nom: p.nom, sku: p.sku || '', devant: p.devant || '', dos: p.dos || '', provisoire: false };
+    PROD = { id: p.id, nom: p.nom, sku: p.sku || '', cat: p.cat || '', devant: p.devant || '', dos: p.dos || '', provisoire: false };
     PD_Q = ''; PD_SUG = []; PD_VU = ''; REF_CHOIX = null; TEINTE = null;
     // sans devant, la première photo est le devant ; avec un devant, on vient le plus souvent pour le dos
     ROLE = p.devant ? (p.dos ? 'autre' : 'dos') : 'devant';
+    /* (2026-12-03, piste F8) LE PROFIL SELON LA CATÉGORIE : le dernier profil appliqué à une pièce de cette
+       catégorie (robes → mannequin, accessoires → à plat…) est repris — seulement si aucun profil n est déjà
+       choisi : un choix fait à la main n est jamais remplacé. Appris en usage (profilCatRetenir), rien d imposé. */
+    var rc = profilDeCat(PROD.cat);
+    if (rc && !RC_SEL) {
+      appliquerRecette(rc.id); verifierTeinte();
+      dire('${T("Photos rattachées à {p}. Profil «")}'.replace('{p}', p.nom) + ' ' + rc.nom + ' ${T("» repris : c’est celui de vos")} ' + PROD.cat + '.', 'bon');
+      return;
+    }
     dessiner(); verifierTeinte();
     dire('${T("Photos rattachées à {p} — rôle : {r}.")}'.replace('{p}', p.nom).replace('{r}', nomRole(ROLE)), 'bon');
+  }
+  function profilCatCle(cat){ return 'sz-studio-profil-cat:' + String(cat || '').toLowerCase(); }
+  function profilDeCat(cat){
+    if (!cat) return null;
+    var id = ''; try { id = localStorage.getItem(profilCatCle(cat)) || ''; } catch (e) {}
+    for (var i = 0; i < RECETTES.length; i++) { if (RECETTES[i].id === id) return RECETTES[i]; }
+    return null;
+  }
+  function profilCatRetenir(id){
+    if (!PROD || !PROD.cat || !id) return;
+    try { localStorage.setItem(profilCatCle(PROD.cat), String(id)); } catch (e) {}
   }
   function nomRole(r){ return r === 'dos' ? '${T("Dos")}' : (r === 'autre' ? '${T("Autre")}' : '${T("Devant")}'); }
   // « Harmoniser avec… » : la photo source, le devant et le dos du produit, et les photos du panier
@@ -2733,6 +2753,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     var x = recetteChoisie();
     if (!x) { dessiner(); dire('${T("Aucun profil appliqué — les réglages sont ceux de l’écran.")}', 'att'); return; }
     var r = x.r || {};
+    profilCatRetenir(x.id);
     var perdus = [];
     if (r.voie && estVoie(r.voie)) { VOIE = r.voie; VOIE_CHOISIE = true; }
     if (r.modele && MODELES.indexOf(r.modele) >= 0) MODELE_SEL = r.modele;

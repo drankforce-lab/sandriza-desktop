@@ -95,6 +95,23 @@ body{background:var(--f-page);color:var(--tx);font:14px/1.5 system-ui,-apple-sys
 .ap .ap-ban span{display:block;font-size:.58rem;color:#4f453d;margin:.1rem 0 .3rem}
 .ap .ap-ban i{font-style:normal;font-size:.55rem;padding:.16rem .55rem;border-radius:3px;background:#1f1a16;color:#fff}
 .ap .ap-pied{margin-top:auto;flex:0 0 auto;padding:.45rem .7rem;border-top:1px solid #e6ddd0;font-size:.55rem;color:#5c5047;text-align:center}
+/* (2026-12-03, piste F9) LA BASCULE ORDINATEUR / TÉLÉPHONE : en téléphone, la même page dans un cadre de 270 px —
+   menu replié en ☰, catégories sur deux colonnes, héro plus haut. Un schéma, comme l aperçu ordinateur. */
+.ap-titre{display:flex;align-items:center;gap:.6rem;margin:0 0 .2rem}
+.ap-titre .stitre{margin:0}
+.ap-bascule{margin-left:auto;display:inline-flex;gap:2px;padding:2px;border-radius:9px;border:1px solid var(--v12)}
+.ap-bascule button{font:inherit;font-size:.72rem;padding:.2rem .6rem;border-radius:7px;border:0;background:transparent;color:var(--tx2);cursor:pointer}
+.ap-bascule button[aria-pressed=true]{background:var(--v10);color:var(--tx);font-weight:600}
+.ap-cadre{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.ap-cadre.tel{align-items:center}
+.ap-cadre.tel .ap{width:270px;max-width:100%;border-radius:22px;border:6px solid #1c1f26;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+html.jour .ap-cadre.tel .ap{border-color:#cfc8bc;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+.ap .ap-tete .burger{display:none}
+.ap-cadre.tel .ap .ap-tete span{display:none}
+.ap-cadre.tel .ap .ap-tete .burger{display:inline;font-size:.8rem;color:#1f1a16}
+.ap-cadre.tel .ap .ap-hero{height:12rem}
+.ap-cadre.tel .ap .ap-hero strong{font-size:.95rem}
+.ap-cadre.tel .ap .ap-grille{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ap-note{font-size:.72rem;color:var(--tx2);margin:.45rem 0 0}
 .gr2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.6rem}
 .gr4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:.5rem}
@@ -316,6 +333,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
 
   /* ── L APERÇU (2026-10-27) ── la page en réduction, bloc par bloc, dans l ordre de la liste ; un bloc masqué
      n y paraît pas (c est ce que verra la cliente). Le héro montre SA PREMIÈRE diapo. */
+  var AP_MODE = 'ordi';
+  try { AP_MODE = localStorage.getItem('sz-accueil-apercu') === 'tel' ? 'tel' : 'ordi'; } catch (e) {}
   function apercuHtml(){
     var corpsAp = BLOCS.map(function(b){
       var c = b.content || {}, off = b.visible ? '' : ' off';
@@ -334,10 +353,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
       return '<div class="ap-b ap-sec' + off + '">' + (c.eyebrow ? '<small>' + esc(c.eyebrow) + '</small>' : '') + '<strong>' + esc(c.title || szTd(b.label)) + '</strong>'
         + (b.id === 'categories' ? '<div class="ap-grille"><i></i><i></i><i></i><i></i></div>' : '') + '</div>';
     }).join('');
-    return '<div class="carte"><div class="stitre">${T("Aperçu")}</div>'
-      + '<div class="ap" aria-label="${T("Aperçu de la page d’accueil")}"><div class="ap-tete"><b>SANDRIZA</b><span>${T("Vêtements")}</span><span>${T("Nouveautés")}</span><span>${T("Soldes")}</span></div>'
+    var tel = AP_MODE === 'tel';
+    return '<div class="carte"><div class="ap-titre"><div class="stitre">${T("Aperçu")}</div>'
+      + '<span class="ap-bascule" role="group" aria-label="${T("Largeur de l’aperçu")}">'
+      + '<button type="button" data-apmode="ordi" aria-pressed="' + (tel ? 'false' : 'true') + '">${T("Ordinateur")}</button>'
+      + '<button type="button" data-apmode="tel" aria-pressed="' + (tel ? 'true' : 'false') + '">${T("Téléphone")}</button></span></div>'
+      + '<div class="ap-cadre' + (tel ? ' tel' : '') + '">'
+      + '<div class="ap" aria-label="${T("Aperçu de la page d’accueil")}"><div class="ap-tete"><b>SANDRIZA</b><span>${T("Vêtements")}</span><span>${T("Nouveautés")}</span><span>${T("Soldes")}</span><span class="burger" aria-hidden="true">☰</span></div>'
       + corpsAp + '<div class="ap-pied">${T("Pied de page de la boutique")}</div></div>'
-      + '</div>';
+      + '</div></div>';
   }
 
   // ── ÉDITEUR ─────────────────────────────────────────────────────────────────
@@ -699,6 +723,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
 
   function brancher(){
     if (EDIT === null) {
+      corps.querySelectorAll('[data-apmode]').forEach(function(el){ el.onclick = function(){
+        AP_MODE = el.getAttribute('data-apmode') === 'tel' ? 'tel' : 'ordi';
+        try { localStorage.setItem('sz-accueil-apercu', AP_MODE); } catch (e) {}
+        dessiner();
+      }; });
       corps.querySelectorAll('[data-ed]').forEach(function(el){ el.onclick = function(){ ouvrirEdit(el.getAttribute('data-ed')); }; });
       corps.querySelectorAll('[data-vis]').forEach(function(el){ el.onclick = function(){ basculer(el.getAttribute('data-vis')); }; });
       corps.querySelectorAll('[data-up]').forEach(function(el){ el.onclick = function(){ deplacer(el.getAttribute('data-up'), -1); }; });

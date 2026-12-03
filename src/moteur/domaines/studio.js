@@ -50,7 +50,7 @@ const stuDroitFiche = async (ctx) => {
 // pont.js _stuLigne : une fiche telle que le Studio la montre (devant, dos : des adresses seulement).
 const stuUrl = (u) => (typeof u === 'string' && /^https?:/.test(u) ? u : '');
 const stuDos = (p) => stuUrl(p.photoDos) || stuUrl(p.additionalImages && !Array.isArray(p.additionalImages) ? p.additionalImages.derriere : '');
-const stuLigne = (p) => ({ id: p.id, nom: p.name || p.id, sku: p.sku || '', devant: stuUrl(p.image), dos: stuDos(p) });
+const stuLigne = (p) => ({ id: p.id, nom: p.name || p.id, sku: p.sku || '', cat: p.category || '', devant: stuUrl(p.image), dos: stuDos(p) });
 
 // La boîte aux lettres des fiches (pont.js _STU_CLE) : survit à la fermeture.
 const STU_CLE = 'sz_studio_retours';
