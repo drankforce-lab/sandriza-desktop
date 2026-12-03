@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.6': { d: '2026-12-02', t: 'Menu latéral et écrans vides',
+      r: '🧭 <strong>MENU LATÉRAL</strong> : chaque groupe devient une vraie rangée de menu — icône dans une tuile, survol, barre d’accent sur le groupe ouvert. 🗂️ <strong>ÉCRANS SANS DONNÉES</strong> : partout, un état vide soigné (pictogramme et message centré) au lieu d’une ligne de texte.' },
     '9.3.5': { d: '2026-12-02', t: 'Emplacements, produits et bilan',
       r: '📦 <strong>EMPLACEMENTS</strong> : « Variantes assignées » affichait 0 partout — le compte lit maintenant les emplacements réels. 🏷️ <strong>PRODUITS EN VENTE</strong> : plus de titre en double ; le résumé devient des pastilles chiffrées et les actions tiennent sur une ligne. 📊 <strong>BILAN DE LA JOURNÉE</strong> : les ventes en grand, des tuiles chiffrées et l’objectif du mois en barre de progression.' },
     '9.3.4': { d: '2026-12-02', t: 'Des écrans plus nets',

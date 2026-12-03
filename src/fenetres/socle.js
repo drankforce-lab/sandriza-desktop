@@ -6193,3 +6193,20 @@ module.exports.CSS_JOUR += CSS_CHAMPS;
 /* Le look « vivant » (2026-11-20) : tout en dernier, après les thèmes. */
 module.exports.CSS_SOCLE += CSS_VIVANT;
 module.exports.CSS_JOUR += CSS_VIVANT;
+
+/* (2026-12-02, sa demande : « quand il n'y a pas de données, fais-moi un fond professionnel, comme pour la Publication,
+   et ce partout ») L'ÉTAT VIDE COMMUN : un pictogramme dans un rond, le message centré et aéré. Posé ici, en dernier et
+   un cran plus spécifique que le « .vide » de chaque fenêtre, il s'applique aux 300 et quelques états vides sans les
+   toucher un par un. Dans une boîte (dialogue), il reste compact. */
+const CSS_VIDES = `
+html body .vide,html body .mq-vide,html body .vide-page{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:.75rem;padding:3.2rem 1.5rem;text-align:center;color:var(--tx2);font-size:.9rem;line-height:1.55;min-height:12rem;box-sizing:border-box}
+html body .vide::before,html body .mq-vide::before,html body .vide-page::before{content:"";flex:0 0 auto;width:60px;height:60px;border-radius:50%;
+  background:var(--v04) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238fa1b8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M22 12h-6l-2 3h-4l-2-3H2'/><path d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/></svg>") center/26px 26px no-repeat;border:1px solid var(--v08);
+  box-shadow:0 0 0 8px var(--v02)}
+html body .vide strong,html body .vide b{color:var(--tx);font-size:1rem}
+html body .boite .vide,html body .szc-boite .vide,html body .vide.petit{min-height:0;padding:1.4rem 1rem;gap:.5rem;font-size:.84rem}
+html body .boite .vide::before,html body .szc-boite .vide::before,html body .vide.petit::before{width:40px;height:40px;background-size:18px 18px;box-shadow:none}
+`;
+module.exports.CSS_SOCLE += CSS_VIDES;
+module.exports.CSS_JOUR += CSS_VIDES;
