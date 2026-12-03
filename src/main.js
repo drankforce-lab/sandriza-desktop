@@ -5364,7 +5364,10 @@ async function executerOpSite(nom, args, emetteur) {
      La publication (test → en ligne) n'est permise QUE par le serveur de production (lib-boutique-test.php bt_action :
      403 « depuis_la_production ») ; l'essai natif parle au serveur de TEST. Le refus arrivait comme une « connexion
      interrompue ». On le dit tel quel, sans appel voué à l'échec. */
-  if (natifAllume() && /^config:bt:(sync|verrou)$/.test(nom)) return { ok: false, motif: 'depuis_la_production' };
+  /* (2026-12-02, 9.3.0 en production : « je suis en production et j'ai ça ») ⚠ Ce raccourci valait pour TOUT le mode
+     natif — écrit quand le natif n'existait que sur la boutique de test. Le natif tourne maintenant en PRODUCTION : seule
+     la boutique de TEST est refusée d'avance ; la production appelle son serveur, qui publie. */
+  if (natifAllume() && enTest() && /^config:bt:(sync|verrou)$/.test(nom)) return { ok: false, motif: 'depuis_la_production' };
   if (nom === 'session:rester' && natifAllume()) { cnxDire('inactivité : « Rester connecté »'); fermerDecompte(); return { ok: true }; }
   if (nom === 'tableau:soldes' && natifAllume()) {
     /* (2026-12-02, journal de l'essai) les SOLDES partaient AVANT que la session native soit chargée (12:53:02 contre
