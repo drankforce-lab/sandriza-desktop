@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.17': { d: '2026-12-03', t: 'Un seul contour',
+      r: '✨ <strong>UN SEUL CONTOUR</strong> : la zone « Posez une question… » de Demande à ta boutique ne montre plus un champ dans le cadre doré ; même chose pour le scan des commandes et les recherches.' },
     '9.3.16': { d: '2026-12-03', t: 'Factures lisibles',
       r: '🧾 <strong>FACTURES</strong> : le numéro n’est plus coupé et la ligne « commande · date » réapparaît dessous ; le nom du client tient sur une ligne et son courriel ne se coupe plus en plein mot. Le bouton « ⋯ » perd son cadre partout.' },
     '9.3.15': { d: '2026-12-03', t: 'Erreurs en clair',

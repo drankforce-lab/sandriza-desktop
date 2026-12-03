@@ -6252,6 +6252,10 @@ html[data-sz-theme="epure"].jour :is(.rf-tb,.barre,.pied,.cx-barre,.tm-tete,.tet
 /* Prime — Le champ actif s'éclaire d'un halo doré. */
 html[data-sz-theme="epure"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea):focus{border-color:var(--or)!important;
   box-shadow:0 0 0 4px rgba(var(--or-rgb),.18)!important;outline:none}
+/* (2026-12-03, sa capture : deux contours) …sauf un champ SANS BORDURE posé dans un cadre qui s'éclaire lui-même (zone de question,
+   scan, recherches) : le halo se dessinait DANS le cadre. Les :not() comptent : il faut dépasser (0,5,2). */
+html[data-sz-theme="epure"] :is(.saisie,.scan,.rch,.rf-rch) :is(input,textarea):not([type=checkbox]):not([type=radio]):not([type=range]):is(:focus,:focus-visible){
+  box-shadow:none!important;border-color:transparent!important;outline:none!important}
 /* 7 — Les compteurs d'onglets prennent la couleur de ce qu'ils annoncent (classe posée par JS_VIVANT). */
 html[data-sz-theme="epure"] .sz-cpt-ambre{background:var(--ep-ambre-f)!important;color:var(--ep-ambre-t)!important}
 html[data-sz-theme="epure"] .sz-cpt-rouge{background:var(--ep-rouge-f)!important;color:var(--ep-rouge-t)!important}

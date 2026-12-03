@@ -52,6 +52,9 @@ html.jour .bulle.err{color:#a3302b}
 .saisie{transition:border-color .15s ease,box-shadow .15s ease}.saisie:focus-within{border-color:var(--or);box-shadow:0 0 0 3px rgba(var(--or-rgb),.16)}
 /* Le champ n a pas son propre cadre : c est la bande de saisie qui le porte (le look Épuré en posait un second). */
 .saisie textarea,.saisie textarea:focus,.saisie textarea:hover{border:0!important;box-shadow:none!important;background:transparent!important;padding:.3rem 0!important;min-height:2rem!important}
+/* (2026-12-03, sa capture : deux contours) Le halo doré d'Épuré sur tout champ actif (html[data-sz-theme] :is(...):focus)
+   l'emportait sur la ligne du dessus — ses :not() lui donnent (0,5,2) : seul l'identifiant #q passe devant. Le cadre seul s'éclaire. */
+html[data-sz-theme] .saisie #q,html[data-sz-theme] .saisie #q:is(:focus,:hover,:focus-visible){border:0!important;box-shadow:none!important;outline:none!important;background:transparent!important}
 .pied{flex:0 0 auto;padding:.35rem 1.1rem;border-top:1px solid var(--v08);min-height:1.9rem;font-size:.75rem;color:var(--tx2)}
 .msg.err{color:var(--tx-err)}
 /* (2026-11-22, sa demande : « un bouton pour vider et exporter la conversation, et pour imprimer aussi ») */
