@@ -467,6 +467,21 @@ const _enCommande = () => {
     });
     return m;
   };
+const _parFournisseur = () => {
+    const m = {}, depuis = Date.now() - 365 * 86400000, J = 86400000;
+    _lire().forEach((b0) => {
+      if (!b0 || !b0.fournisseurId || b0.etat === 'annule') return;
+      const b = _enrichir(b0), f = String(b.fournisseurId);
+      const s = m[f] || (m[f] = { achats12: 0, bons12: 0, ouverts: 0, valeurOuverte: 0, delaiJours: null, nbDelais: 0, _somme: 0 });
+      if (b.etat === 'envoye' || b.etat === 'partiel') { s.ouverts++; s.valeurOuverte = _arrondi(s.valeurOuverte + b.total); }
+      const env = Date.parse(b.envoyeLe || '') || 0;
+      if (b.etat !== 'brouillon' && env >= depuis) { s.achats12 = _arrondi(s.achats12 + b.total); s.bons12++; }
+      const rec = Array.isArray(b.receptions) && b.receptions.length ? (Date.parse(b.receptions[0].le || '') || 0) : 0;
+      if (env && rec >= env) { s._somme += (rec - env) / J; s.nbDelais++; s.delaiJours = Math.round(s._somme / s.nbDelais * 10) / 10; }
+    });
+    Object.keys(m).forEach((k) => { delete m[k]._somme; });
+    return m;
+  };
 const _bcDonnees = () => ({
     ok: true,
     peutEcrire: _peut('inventory:edit'),
@@ -740,7 +755,7 @@ const _bcDocument = (id) => {
       + '</div>';
     return { ok: true, html, numero: b.numero, fournisseur: b.fournisseurNom, courriel: (f && f.email) || '' };
   };
-return { _bcDonnees, _bcPropositions, _bcChercher, _bcEcrireCoeur, _bcCreerDepuisPropositions, _bcEnvoyerCoeur, _bcAnnulerCoeur, _bcCloreCoeur, _bcRecevoirCoeur, _bcDocument };
+return { _bcDonnees, _bcPropositions, _bcChercher, _bcEcrireCoeur, _bcCreerDepuisPropositions, _bcEnvoyerCoeur, _bcAnnulerCoeur, _bcCloreCoeur, _bcRecevoirCoeur, _bcDocument, _parFournisseur };
 })();
 const Admin = (() => {
 const _sendBackInStockEmails = env._sendBackInStockEmails;
@@ -809,8 +824,11 @@ const fournisseursListe = (f) => {
     let d = null;
     try { d = Admin._fournisseursDonnees(f || {}); } catch (e) { return _non('echec'); }
     if (!d) return _non('echec');
+    // (2026-12-03, F6) ce qu'on lui achète : 12 mois, bons ouverts, délai réel — lu des bons de commande
+    let st = {};
+    try { if (typeof BonsCommande !== 'undefined' && BonsCommande._parFournisseur) st = BonsCommande._parFournisseur() || {}; } catch (e) { st = {}; }
     return { ok: true, total: d.total, peutSupprimer: _droit('suppliers:delete'),
-             lignes: d.shown.map((s) => Admin._fournisseurLigne(s)) };
+             lignes: d.shown.map((s) => Object.assign(Admin._fournisseurLigne(s), { achats: st[s.id] || null })) };
   };
 const fournisseursSupprimer = async (id) => {
     if (!_session()) return _non('session');

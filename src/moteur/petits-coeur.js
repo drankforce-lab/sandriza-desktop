@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.26': { d: '2026-12-03', t: 'Démarque au tableau de bord ; achats par fournisseur',
+      r: '🏷 <strong>DÉMARQUE</strong> : le tableau de bord compte, dans « À faire aujourd’hui », les pièces qui dorment et l’argent qu’elles immobilisent ; un avis le rappelle une fois par semaine au plus, et son clic ouvre la Démarque. 🚚 <strong>FOURNISSEURS</strong> : une colonne dit ce qu’on a acheté à chacun sur 12 mois, ses bons de commande ouverts et son délai réel de livraison (de l’envoi du bon à la réception).' },
     '9.3.25': { d: '2026-12-03', t: 'Poids par catégorie ; création d’un accès en fenêtre',
       r: '⚖ <strong>LIVRAISON</strong> : un poids par défaut pour chaque catégorie (robes, chaussures…) remplace les 300 g fixes quand un produit n’a pas de poids, à l’expédition comme pour les retours ; la carte dit combien de produits n’ont pas encore de poids. 🔐 <strong>ACCÈS UTILISATEURS</strong> : « Créer un accès » et « Modifier » s’ouvrent dans une vraie fenêtre, et les boutons de la liste sont alignés d’une rangée à l’autre.' },
     '9.3.24': { d: '2026-12-03', t: 'Comptes et sécurité relookés',

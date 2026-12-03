@@ -954,7 +954,7 @@ const JEU = {
         'tableau:attention': { ok: true, points: [
           { cle: 'retard', n: 2, cible: 'orders', ton: 'r' }, { cle: 'donnees', n: 3, cible: 'fiabilite', ton: 'r' },
           { cle: 'reassort', n: 4, cible: 'bons-commande', ton: 'a' }, { cle: 'vocaux', n: 1, cible: 'config-telephonie', ton: 'a' },
-          { cle: 'brouillons', n: 2, cible: 'bons-commande', ton: '' } ] },
+          { cle: 'brouillons', n: 2, cible: 'bons-commande', ton: '' }, { cle: 'demarque', n: 7, cible: 'demarque', ton: '', montant: 1240 } ] },
         'tableau:lire': {
           ok: true,
           annee: 'all',
@@ -7976,7 +7976,8 @@ const JEU = {
           lignes: [
             { id: 'sup_1', nom: 'Frank Lyman Design', contact: 'Julie Caron',
               courriel: 'wholesale@franklyman.com', telephone: '514-384-3000',
-              site: 'franklyman.com', categories: ['Robes', 'Hauts'], actif: true },
+              site: 'franklyman.com', categories: ['Robes', 'Hauts'], actif: true,
+              achats: { achats12: 18420.5, bons12: 6, ouverts: 2, valeurOuverte: 3120, delaiJours: 9.5, nbDelais: 4 } },
             { id: 'sup_2', nom: 'Emballages Préstige', contact: '',
               courriel: 'ventes@emballages-prestige.ca', telephone: '',
               site: '', categories: [], actif: false },

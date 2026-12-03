@@ -118,4 +118,10 @@ module.exports = {
   'Compact': 'Compact',
   'Catégorie': 'Category',
   'Lieu': 'Location',
+  // (2026-12-03, F6) ce qu on achète à chaque fournisseur
+  'Achats (12 mois)': 'Purchases (12 months)',
+  ' bons ouverts': ' open orders',
+  ' bon ouvert': ' open order',
+  'délai ': 'lead time ',
+  ' j': ' d',
 };

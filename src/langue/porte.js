@@ -42,6 +42,10 @@ module.exports = {
   '{0} nouveautés installées depuis la version {1}.': '{0} updates installed since version {1}.',
   'Installée depuis la version {0}.': 'Installed since version {0}.',
   'Cliquez pour lire les notes.': 'Click to read the notes.',
+  // (2026-12-03, F3) la démarque de la semaine
+  'Démarque : {0} pièces dorment': 'Markdown: {0} items are sitting',
+  'Démarque : 1 pièce dort': 'Markdown: 1 item is sitting',
+  '{0} $ immobilisés en stock. Cliquez pour proposer un rabais.': '${0} tied up in stock. Click to suggest a discount.',
   'Une correction de l’application.': 'An application fix.',
   'L’application redémarre pour l’installer.': 'The application restarts to install it.',
   'Installer et redémarrer': 'Install and restart',

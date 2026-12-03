@@ -1,5 +1,5 @@
 'use strict';
-/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/poste.js) depuis prevision.js, bons-commande.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
+/* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/poste.js) depuis prevision.js, bons-commande.js, promo.js, demarque.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
 const { localStorage, sessionStorage, Toast, window, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
 const _lsSetOrig = env.turso._lsSetOrig;
@@ -400,6 +400,90 @@ const _bcDonnees = () => ({
   });
 return { _bcDonnees };
 })();
+const Promo = (() => {
+const KEYS = { promos:'elg_promos', coupons:'elg_coupons', giftcards:'elg_giftcards' };
+const getPromos   = () => { try { return JSON.parse(localStorage.getItem(KEYS.promos))||[]; } catch { return []; } };
+return { getPromos };
+})();
+const Demarque = (() => {
+const JOUR = 86400000;
+const R2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const _l = (f) => { try { const v = f(); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const _t = (s) => Date.parse(s || '') || 0;
+const _droit = () => (typeof Staff === 'undefined' || !Staff.can) ? true : !!(Staff.can('promotions:edit') || Staff.can('products:edit'));
+const _pad = (n) => (n < 10 ? '0' : '') + n;
+const _iso = (t) => { const d = new Date(t); return d.getFullYear() + '-' + _pad(d.getMonth() + 1) + '-' + _pad(d.getDate()); };
+const _enPromo = () => {
+    const ids = {}, cats = {}; let tout = false;
+    const auj = _iso(Date.now());
+    _l(() => (typeof Promo !== 'undefined' && Promo.getPromos) ? Promo.getPromos() : []).forEach((p) => {
+      if (!p || p.active === false || p.type === 'announcement') return;
+      if (p.endDate && String(p.endDate) < auj) return;
+      if (p.appliesTo === 'all') tout = true;
+      else if (p.appliesTo === 'category') (p.categories || []).forEach((c) => { cats[c] = true; });
+      else (p.productIds || []).forEach((id) => { ids[String(id)] = true; });
+    });
+    return (prod) => tout || !!ids[String(prod.id)] || !!cats[prod.category];
+  };
+const donnees = () => {
+    const maintenant = Date.now();
+    const derniere = {}, vendu90 = {};
+    _l(() => DB.getOrders()).forEach((o) => {
+      if (!o || o.status === 'cancelled' || o.essai) return;
+      const t = _t(o.createdAt);
+      (o.items || []).forEach((it) => {
+        const id = String(it.productId || ''); if (!id) return;
+        if (!derniere[id] || t > derniere[id]) derniere[id] = t;
+        if (t >= maintenant - 90 * JOUR) vendu90[id] = (vendu90[id] || 0) + (parseInt(it.quantity, 10) || 0);
+      });
+    });
+    const estEnPromo = _enPromo();
+    const lignes = [], minces = [];
+    let immobilise = 0;
+    _l(() => DB.getProducts()).forEach((p) => {
+      if (!p || !p.id || p.active === false) return;
+      const st = (p.stock && typeof p.stock === 'object') ? p.stock : {};
+      const cles = Object.keys(st);
+      const stock = cles.reduce((s, k) => s + Math.max(0, Number(st[k]) || 0), 0);
+      if (!stock) return;
+      const ne = _t(p.createdAt), age = ne ? Math.floor((maintenant - ne) / JOUR) : 365;
+      if (age < 45) return;
+      const dv = derniere[p.id] || 0;
+      const sansVente = Math.floor((maintenant - (dv || ne || (maintenant - 365 * JOUR))) / JOUR);
+      const v90 = vendu90[p.id] || 0;
+      const ecoul = (v90 + stock) ? v90 / (v90 + stock) : 0;
+      const tailles = {}; cles.forEach((k) => { const tl = k.split('-')[0]; if (!(tl in tailles)) tailles[tl] = 0; tailles[tl] += Math.max(0, Number(st[k]) || 0); });
+      const nbT = Object.keys(tailles).length, restT = Object.keys(tailles).filter((t) => tailles[t] > 0).length;
+      let raison = '', pct = 0;
+      if (sansVente >= 180) { raison = 'dort-180'; pct = 40; }
+      else if (sansVente >= 90) { raison = 'dort-90'; pct = 25; }
+      else if (sansVente >= 60) { raison = 'dort-60'; pct = 15; }
+      else if (nbT >= 4 && restT <= 2 && stock <= 3) { raison = 'orphelines'; pct = 20; }
+      else if (ecoul < 0.15 && stock >= 5 && age >= 90) { raison = 'lent'; pct = 15; }
+      if (!raison) return;
+      const prix = Number(p.salePrice || p.price) || 0; if (!(prix > 0)) return;
+      const cout = Number(p.acquisitionCost) || 0;
+      let plafond = 40, sansCout = !(cout > 0);
+      if (!sansCout) plafond = Math.floor((1 - cout * 1.1 / prix) * 100 / 5) * 5;
+      const propose = Math.min(pct, plafond);
+      const base = { productId: p.id, nom: p.name || '', categorie: p.category || '', image: (Array.isArray(p.images) && p.images[0]) || p.image || '',
+        raison, stock, sansVente, vendus90: v90, ecoulement: Math.round(ecoul * 100), prix: R2(prix), cout: R2(cout), sansCout, dejaPromo: estEnPromo(p) };
+      if (propose < 10) { minces.push(Object.assign(base, { plafond: Math.max(0, plafond) })); return; }
+      const nouveau = R2(prix * (1 - propose / 100));
+      immobilise += cout * stock;
+      lignes.push(Object.assign(base, { rabais: propose, rabaisVoulu: pct, nouveauPrix: nouveau,
+        margeAvant: sansCout ? null : R2(prix - cout), margeApres: sansCout ? null : R2(nouveau - cout),
+        valeurStock: R2(cout * stock), revenuSiTout: R2(nouveau * stock) }));
+    });
+    const rang = { 'dort-180': 0, 'dort-90': 1, 'orphelines': 2, 'dort-60': 3, 'lent': 4 };
+    lignes.sort((a, b) => (a.dejaPromo - b.dejaPromo) || rang[a.raison] - rang[b.raison] || b.valeurStock - a.valeurStock);
+    const proposables = lignes.filter((l) => !l.dejaPromo);
+    return { ok: true, lignes, minces, peutAppliquer: _droit(),
+      resume: { pieces: proposables.length, unites: proposables.reduce((s, l) => s + l.stock, 0), immobilise: R2(proposables.reduce((s, l) => s + l.valeurStock, 0)),
+        revenu: R2(proposables.reduce((s, l) => s + l.revenuSiTout, 0)), dejaPromo: lignes.length - proposables.length, minces: minces.length } };
+  };
+return { _droit, donnees };
+})();
 const Admin = (() => {
 const _hp = (perm) => {
     if (typeof Staff === 'undefined') return true;
@@ -734,6 +818,15 @@ const tableauAttention = async () => {
         if (n) pts.push({ cle: 'risque', n, cible: 'orders', ton: 'r' });
       }).catch(() => {}));
     }
+    /* (2026-12-03, piste F3) LA DÉMARQUE : les pièces qui dorment et qu'aucune promotion ne touche encore. Un geste
+       qui se remet de semaine en semaine sans que rien ne le rappelle : il paraît ici, avec l'argent immobilisé. */
+    try {
+      if (typeof Demarque !== 'undefined' && Demarque._droit && Demarque._droit() && Demarque.donnees) {
+        const dm = Demarque.donnees();
+        const rs = (dm && dm.ok && dm.resume) || {};
+        if (rs.pieces) pts.push({ cle: 'demarque', n: rs.pieces, cible: 'demarque', ton: '', montant: rs.immobilise || 0 });
+      }
+    } catch (e) {}
     if (_cfgComms()) {
       lectures.push(borne(_telRelais('twilio-api.php?action=voicemails'), 5000).then((r) => {
         const n = r && r.ok && Array.isArray(r.voicemails) ? r.voicemails.filter((v) => v && !v.read).length : 0;
@@ -747,5 +840,5 @@ const tableauAttention = async () => {
   };
 return { repertoireDonnees, repertoireAjouter, maintenanceEtatOp, maintenanceEcrireOp, presenceListe, presenceDeconnecter, presenceMessage, tableauAttention };
 })();
-return { Prevision, BonsCommande, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["analytics:view","billing:add","billing:edit","billing:view","blacklist","blacklist:add","blacklist:view","chat","chat:edit","chat:view","collections","collections:view","compta:edit","compta:view","config-comms","config-comms:edit","customers","customers:edit","customers:view","dashboard:view","expenses:add","expenses:delete","expenses:edit","expenses:view","giftcards","giftcards:view","impot:edit","impot:view","inventory","inventory:edit","inventory:view","liquidation","liquidation:add","liquidation:edit","liquidation:view","loyalty","loyalty:edit","loyalty:view","newsletter:add","newsletter:edit","newsletter:view","orders","orders:edit","orders:view","pages","pages:edit","pages:view","payments:view","photos","photos:view","products","products:edit","products:view","promotions","recommendations","recommendations:edit","recommendations:view","refunds:add","refunds:view","reviews","reviews:edit","reviews:view","shipping","shipping:edit","shipping:view","sociaux","suppliers","suppliers:add","suppliers:edit","suppliers:view"] };
+return { Prevision, BonsCommande, Promo, Demarque, Admin, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["analytics:view","billing:add","billing:edit","billing:view","blacklist","blacklist:add","blacklist:view","chat","chat:edit","chat:view","collections","collections:view","compta:edit","compta:view","config-comms","config-comms:edit","customers","customers:edit","customers:view","dashboard:view","expenses:add","expenses:delete","expenses:edit","expenses:view","giftcards","giftcards:view","impot:edit","impot:view","inventory","inventory:edit","inventory:view","liquidation","liquidation:add","liquidation:edit","liquidation:view","loyalty","loyalty:edit","loyalty:view","newsletter:add","newsletter:edit","newsletter:view","orders","orders:edit","orders:view","pages","pages:edit","pages:view","payments:view","photos","photos:view","products","products:edit","products:view","promotions","promotions:edit","recommendations","recommendations:edit","recommendations:view","refunds:add","refunds:view","reviews","reviews:edit","reviews:view","shipping","shipping:edit","shipping:view","sociaux","suppliers","suppliers:add","suppliers:edit","suppliers:view"] };
 };

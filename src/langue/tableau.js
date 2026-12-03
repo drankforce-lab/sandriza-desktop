@@ -380,6 +380,8 @@ module.exports = {
   'commandes à risque élevé à vérifier': 'high-risk orders to review',
   'message vocal non écouté': 'unheard voicemail',
   'messages vocaux non écoutés': 'unheard voicemails',
+  'pièce qui dort, à démarquer': 'item sitting, to mark down',
+  'pièces qui dorment, à démarquer': 'items sitting, to mark down',
   'À faire aujourd’hui': 'To do today',
   'Rien d’urgent : tout est à jour.': 'Nothing urgent: everything is up to date.',
   'Supprimer la commande': 'Delete the order',

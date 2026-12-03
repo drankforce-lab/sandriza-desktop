@@ -3227,6 +3227,39 @@ const annoncerNouveautes = () => {
     n.show();
   } catch (e) {}
 };
+/* ══ L'AVIS HEBDOMADAIRE DE LA DÉMARQUE (2026-12-03, piste F3 de la revue) ══
+   La Démarque intelligente trouvait les pièces qui dorment, mais seulement si on allait la voir. Une fois par
+   semaine au plus, un avis dit combien de pièces dorment et l'argent qu'elles immobilisent ; son clic ouvre la
+   Démarque. Rien n'est dit quand rien ne dort, ni sans session (on réessaie plus tard, six fois au plus), ni
+   sans le droit (demarque:donnees refuse). La date du dernier avis est retenue dans userData (demarque-avis.json). */
+let _demarqueEssais = 0;
+const annoncerDemarque = async () => {
+  try {
+    const f = path.join(app.getPath('userData'), 'demarque-avis.json');
+    let le = 0;
+    try { le = Date.parse(JSON.parse(fs.readFileSync(f, 'utf8')).le || '') || 0; } catch (e) {}
+    if (Date.now() - le < 7 * 86400000) return;
+    const r = await executerOpSite0('demarque:donnees', []);
+    if (!r || !r.ok) {
+      if (r && /^(session|pont_indisponible|indisponible)$/.test(String(r.motif || '')) && ++_demarqueEssais < 6) setTimeout(annoncerDemarque, 30 * 60000);
+      return;
+    }
+    const res = r.resume || {};
+    const n = Number(res.pieces) || 0;
+    try { fs.writeFileSync(f, JSON.stringify({ le: new Date().toISOString(), pieces: n })); } catch (e) {}
+    if (!n) return;
+    // le montant arrondi au dollar ; le symbole et sa place viennent de la phrase traduite (« 1240 $ » / « $1240 »)
+    const argent = String(Math.round(Number(res.immobilise) || 0));
+    const notif = new Notification({ title: n > 1 ? TP('Démarque : {0} pièces dorment', n) : TP('Démarque : 1 pièce dort'),
+      body: TP('{0} $ immobilisés en stock. Cliquez pour proposer un rabais.', argent), silent: true,
+      icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined });
+    notif.on('click', () => { try { if (mainWindow && !mainWindow.isDestroyed()) { mainWindow.show(); mainWindow.focus(); } } catch (e) {} try { actionApp('demarque'); } catch (e) {} });
+    _notifsVivantes.add(notif);
+    const lacher = () => _notifsVivantes.delete(notif);
+    notif.on('click', lacher); notif.on('close', lacher); notif.on('failed', lacher);
+    notif.show();
+  } catch (e) {}
+};
 let _correctifDemande = false;
 const proposerCorrectif = async () => {
   if (!_correctifPret || _correctifDemande) return;
@@ -10942,6 +10975,8 @@ if (!app.requestSingleInstanceLock()) {
        (src/correctifs-canal.js ; l'amorce les a appliqués avant main.js). Jamais bloquant. */
     // (2026-12-03, F7) « Quoi de neuf » : après le premier affichage, pour que la fenêtre soit là au clic.
     setTimeout(annoncerNouveautes, 12000);
+    // (2026-12-03, F3) la démarque de la semaine : quand la session a eu le temps de s'ouvrir
+    setTimeout(annoncerDemarque, 4 * 60000);
     try { require('./correctifs-canal')({ app, dialog, fenetre: () => mainWindow, relancer: () => { app.relaunch(); quitterVraiment(); }, demander: (o) => dialogueApp(null, o), annoncer: (c) => annoncerCorrectif(c), journal: (m) => { try { cnxDire(m); } catch (e) { console.log(m); } } }); } catch (e) {}
     // L'application répond aux liens sandriza:// (avis internes). Sans effet si déjà inscrite.
     try { if (!app.isDefaultProtocolClient('sandriza')) app.setAsDefaultProtocolClient('sandriza'); } catch (e) {}

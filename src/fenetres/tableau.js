@@ -340,6 +340,7 @@ html.jour .voile{background:rgba(20,24,30,.35)}
 .tm-att button{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13px;font-weight:600;color:var(--tx);cursor:pointer;
   background:var(--v04);border:1px solid var(--v12);border-radius:99px;padding:5px 12px 5px 6px}
 .tm-att button:hover{background:var(--v08)}
+.tm-att button small{font-size:12px;font-weight:500;color:var(--tx2)}
 .tm-att button b{min-width:22px;height:22px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;
   font-size:12px;font-weight:800;background:var(--v10);color:var(--tx)}
 .tm-att button.r b{background:rgba(239,68,68,.18);color:var(--tx-err)}
@@ -831,7 +832,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     horsligne:  ['${T("vente hors ligne pas encore envoyée")}', '${T("ventes hors ligne pas encore envoyées")}'],
     donnees:    ['${T("écart dans les données")}', '${T("écarts dans les données")}'],
     risque:     ['${T("commande à risque élevé à vérifier")}', '${T("commandes à risque élevé à vérifier")}'],
-    vocaux:     ['${T("message vocal non écouté")}', '${T("messages vocaux non écoutés")}']
+    vocaux:     ['${T("message vocal non écouté")}', '${T("messages vocaux non écoutés")}'],
+    // (2026-12-03, F3) les pièces qui dorment, avec l argent qu elles immobilisent
+    demarque:   ['${T("pièce qui dort, à démarquer")}', '${T("pièces qui dorment, à démarquer")}']
   };
   function bandeAttention(){
     if (!ATT) return '';
@@ -840,7 +843,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!l.length) return h + '<span class="calme">${T("Rien d’urgent : tout est à jour.")}</span></div>';
     return h + l.map(function(p){
       var t = ATT_TXT[p.cle] || [p.cle, p.cle];
-      return '<button type="button" class="' + esc(p.ton || '') + '" data-ouvre="' + esc(p.cible) + '"><b>' + esc(String(p.n)) + '</b>' + esc(p.n > 1 ? t[1] : t[0]) + '</button>';
+      return '<button type="button" class="' + esc(p.ton || '') + '" data-ouvre="' + esc(p.cible) + '"><b>' + esc(String(p.n)) + '</b>' + esc(p.n > 1 ? t[1] : t[0])
+        + (p.montant ? ' <small>· ' + esc(szArgent(p.montant)) + '</small>' : '') + '</button>';
     }).join('') + '</div>';
   }
   function chargerSemaine(){

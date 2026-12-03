@@ -17,7 +17,7 @@ module.exports = {
     // les familles de produits qu'un fournisseur déclare (l'import de produits)
     { fichier: 'importfournisseur.js', global: 'ImportFournisseur', coeurs: ['FAMILLES', 'validerConfig'] },
     { fichier: 'bons-commande.js', global: 'BonsCommande', coeurs: ['_bcDonnees', '_bcPropositions', '_bcChercher', '_bcEcrireCoeur', '_bcCreerDepuisPropositions',
-      '_bcEnvoyerCoeur', '_bcAnnulerCoeur', '_bcCloreCoeur', '_bcRecevoirCoeur', '_bcDocument'] },
+      '_bcEnvoyerCoeur', '_bcAnnulerCoeur', '_bcCloreCoeur', '_bcRecevoirCoeur', '_bcDocument', '_parFournisseur'] },
     { fichier: 'admin.js', global: 'Admin', coeurs: ['CAT_LABELS', '_fournisseurLigne', '_fournisseurSupprimerCoeur', '_fournisseursDonnees',
       '_sendBackInStockEmails', '_rafraichirSiSection', '_lockRenewStop'],
       // ce qui touche la PAGE (courriels « de retour en stock », l'écran du site, le verrou que la fenêtre tient) : des effets

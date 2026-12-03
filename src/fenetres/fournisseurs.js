@@ -15,7 +15,7 @@
  * COMPRIS : le script vit dans un littéral de gabarit.
  */
 
-const { JS_ACTIVITE, JS_DIRE, CSS_JOUR, ICO, TETE } = require('./socle.js');
+const { JS_ACTIVITE, JS_DIRE, CSS_JOUR, ICO, TETE, SEP_DEC } = require('./socle.js');
 
 /* La langue du poste, resolue A LA GENERATION : la page naît dans la bonne
    langue. ⚠⚠ On ne traduit QUE ce qui se lit — jamais le nom, le contact ni les
@@ -89,6 +89,11 @@ tbody .dt{font-size:.72rem;color:var(--tx2)}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}
+/* (2026-12-03, F6) la colonne des achats : le montant, puis bons ouverts et delai */
+.rf-ach{white-space:nowrap}
+.rf-mt{font-weight:700;font-variant-numeric:tabular-nums;color:var(--tx)}
+.rf-ach .rf-sous{display:flex;gap:.3rem;font-size:.74rem;color:var(--tx2)}
+.rf-ouv{color:var(--tx-att)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
 
@@ -243,6 +248,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}
        loupe ; ligne riche (initiales, nom, site dessous ; contact avec courriel
        et telephone dessous) ; categories et statut en pastilles. Crochets
        gardes : #f-q, #f-repertoire, #f-nouveau, data-suppr, tr[data-id]. */
+    /* (2026-12-03, piste F6) CE QU ON LUI ACHETE : le montant des 12 derniers mois en gras, puis les bons
+       ouverts (on attend sa marchandise) et le delai reel de l envoi a la reception. Un fournisseur sans bon :
+       un tiret, pas des zeros qui laisseraient croire a un compte fait. */
+    function achatsCellule(a){
+      if (!a || (!a.bons12 && !a.ouverts && !a.nbDelais)) return '<td class="rf-ach"><span class="rf-sous">—</span></td>';
+      var bas = [];
+      if (a.ouverts) bas.push('<span class="rf-ouv">' + a.ouverts + (a.ouverts > 1 ? '${T(" bons ouverts")}' : '${T(" bon ouvert")}') + '</span>');
+      if (a.delaiJours != null) bas.push('${T("délai ")}' + String(a.delaiJours).replace('.', '${SEP_DEC()}') + '${T(" j")}');
+      return '<td class="rf-ach"><div class="rf-mt">' + esc(szArgent(a.achats12 || 0)) + '</div>'
+        + (bas.length ? '<div class="rf-sous">' + bas.join('<span>·</span>') + '</div>' : '') + '</td>';
+    }
     var h = '<div class="carte"><div class="rf-tb">'
       + '<label class="rf-rch">${ICO.loupe}<input aria-label="${T("Nom, contact ou courriel")}" type="search" id="f-q" placeholder="${T("Nom, contact ou courriel…")}" value="' + esc(Q) + '"></label>'
       + '<span class="rf-droite"><span class="dt">' + (D.total || 0) + '${T(" au total")}</span>'
@@ -257,6 +273,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       h += '<div class="vide">' + (D.total ? '${T("Aucun résultat.")}' : '${T("Aucun fournisseur — créez-en un pour commencer.")}') + '</div>';
     } else {
       h += '<div class="liste" data-ctx-plus><table><thead><tr><th>${T("Fournisseur")}</th><th>${T("Contact")}</th>'
+        + '<th>${T("Achats (12 mois)")}</th>'
         + '<th>${T("Catégories")}</th><th>${T("Statut")}</th>' + (D.peutSupprimer ? '<th></th>' : '') + '</tr></thead><tbody>'
         + rows.map(function(r){
             return '<tr data-id="' + esc(r.id) + '" title="${T("Ouvrir la fiche fournisseur")}">'
@@ -266,6 +283,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
               + '<td><div>' + esc(r.contact || '—') + '</div>'
               + '<div class="rf-sous">' + esc(r.courriel || '—')
               + (r.telephone ? '<span>·</span><span>' + esc(r.telephone) + '</span>' : '') + '</div></td>'
+              + achatsCellule(r.achats)
               + '<td>' + ((r.categories || []).map(function(c){
                   return '<span class="rf-pill">' + esc(c) + '</span>'; }).join(' ') || '—') + '</td>'
               + '<td>' + (r.actif ? '<span class="rf-pill vert">${T("Actif")}</span>' : '<span class="rf-pill">${T("Inactif")}</span>') + '</td>'
