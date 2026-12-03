@@ -65,6 +65,19 @@ body{background:var(--f-page);color:var(--tx);font:14px/1.5 system-ui,-apple-sys
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-jaune)}
+/* ══ RELOOKING DU 2026-12-03 ══ titre et bilan ; carte a en-tete (pictogramme, titre, etat a droite) */
+.np-ent{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.np-ent h2{margin:0 0 .15rem;font:750 1.3rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em}
+.np-ent p{margin:0;font-size:.8rem;color:var(--tx2);max-width:52rem;line-height:1.5}
+.np-bilan{flex:0 0 auto;font-size:.8rem;color:var(--tx2);padding:.35rem .8rem;border:1px solid var(--v10);border-radius:99px}
+.np-bilan b{font-size:1rem;color:var(--tx)}
+.grille .carte{background:var(--f-carte);border-radius:14px;padding:1rem 1.1rem .95rem}
+.np-h{display:flex;align-items:center;gap:.65rem}
+.np-h h3{flex:1 1 auto;min-width:0;font:700 .95rem/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.np-h .etat{flex:0 0 auto;font-size:.72rem;padding:.14rem .55rem}
+.np-ico{flex:0 0 auto;width:2rem;height:2rem;border-radius:10px;background:var(--v08);display:flex;align-items:center;justify-content:center;font-size:1rem}
+.carte.pose .np-ico{background:color-mix(in srgb,var(--tx-ok) 12%,transparent)}
+.aide.bloque{color:var(--tx-att)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
 
@@ -118,44 +131,56 @@ ${JS_ACTIVITE()}${JS_DIRE()}
 
   /* Les trois NIP qui se reglent ici. ⚠ La cle (caisse, photos, frais) est celle que le serveur attend. */
   var NIPS = [
-    { cle: 'caisse', titre: '${T("Prix modifiés et rabais (caisse)")}',
+    { cle: 'caisse', ico: '<span class="ic">🧾</span>', titre: '${T("Prix modifiés et rabais (caisse)")}',
       texte: '${T("Demandé à la caisse pour modifier un prix ou accorder un rabais. Les super-administrateurs en sont dispensés.")}',
       sans: '${T("Aucun NIP : prix modifiés et rabais sont refusés à la caisse (sauf aux super-administrateurs).")}' },
-    { cle: 'photos', titre: '${T("Retrait d’une photo d’un article")}',
+    { cle: 'photos', ico: '<span class="ic">🖼</span>', titre: '${T("Retrait d’une photo d’un article")}',
       texte: '${T("Demandé pour retirer une photo d’un article : la détacher de la fiche, ou supprimer de la photothèque une photo attachée à un produit. Les super-administrateurs en sont dispensés ; le remplacement automatique d’un rendu 3D ne le demande pas.")}',
       sans: '${T("Aucun NIP : seuls les super-administrateurs peuvent retirer une photo d’un article.")}' },
-    { cle: 'frais', titre: '${T("Exemption des frais (remboursements)")}',
+    { cle: 'frais', ico: '<span class="ic">💸</span>', titre: '${T("Exemption des frais (remboursements)")}',
       texte: '${T("Demandé pour renoncer aux frais d’un remboursement, ou pour vendre sous le coût d’acquisition.")}',
       sans: '${T("Aucun code : l’exemption est libre.")}' }
   ];
 
   function carteNip(n){
     var e = (D && D[n.cle]) || {};
-    var h = '<div class="carte" data-nip="' + n.cle + '"><h3>' + n.titre + '</h3><p>' + n.texte + '</p>';
+    /* (2026-12-03, relooking) l en-tete de carte : pictogramme, titre, et l ETAT a droite — on lit d un coup
+       d oeil ce qui est pose ; le detail (qui, quand, blocage) vient sous le texte. */
+    var h = '<div class="carte' + (e.defini ? ' pose' : '') + '" data-nip="' + n.cle + '">' + enTete(n.ico, n.titre,
+        e.defini ? '<span class="etat oui">✓ ${T("Posé")}</span>' : '<span class="etat non">${T("Non posé")}</span>')
+      + '<p>' + n.texte + '</p>';
     if (e.defini) {
-      h += '<span class="etat oui">✓ ${T("Posé")}</span>';
       var qui = (e.pose ? quand(e.pose) : '') + (e.par ? ' — ' + esc(e.par) : '');
       if (qui) h += '<span class="aide">${T("Défini")} ' + qui + '</span>';
-      if (e.bloqueMinutes > 0) h += '<span class="aide" style="color:var(--tx-jaune)">${T("Trop d’essais faux — bloqué encore (minutes) :")} ' + e.bloqueMinutes + '</span>';
+      if (e.bloqueMinutes > 0) h += '<span class="aide bloque">${T("Trop d’essais faux — bloqué encore (minutes) :")} ' + e.bloqueMinutes + '</span>';
     } else {
-      h += '<span class="etat non">${T("Non posé")}</span><span class="aide">' + n.sans + '</span>';
+      h += '<span class="aide">' + n.sans + '</span>';
     }
     h += '<div class="gestes"><button type="button" class="prim" data-definir="' + n.cle + '">' + (e.defini ? '${T("Changer")}' : '${T("Définir")}') + '</button>'
       + (e.defini ? '<button type="button" class="b danger" data-retirer="' + n.cle + '">${T("Retirer")}</button>' : '') + '</div></div>';
     return h;
   }
 
+  function enTete(ico, titre, etat){
+    return '<div class="np-h"><span class="np-ico">' + ico + '</span><h3>' + titre + '</h3>' + etat + '</div>';
+  }
   function dessiner(){
     var a = (D && D.atelier) || {}, u = (D && D.urgence) || {};
-    var h = '<p class="intro">${T("Tous les NIP de l’entreprise, au même endroit. Un NIP ne s’affiche jamais : on le pose, on le change ou on le retire. Le serveur n’en garde que l’empreinte, et cinq essais faux le bloquent pour un moment.")}</p>'
+    var nPro = +a.proteges || 0, nMod = +a.modeles || 0;
+    var poses = NIPS.filter(function(n){ return D && D[n.cle] && D[n.cle].defini; }).length;
+    /* (2026-12-03, relooking) un titre et sa phrase (comme Acces utilisateurs), et le compte de ce qui est pose */
+    var h = '<div class="np-ent"><div><h2>${T("Les NIP de l’entreprise")}</h2>'
+      + '<p>${T("Un NIP ne s’affiche jamais : on le pose, on le change ou on le retire. Le serveur n’en garde que l’empreinte, et cinq essais faux le bloquent pour un moment.")}</p></div>'
+      + '<span class="np-bilan"><b>' + poses + '</b> / ' + NIPS.length + ' ${T("posés")}</span></div>'
       + '<div class="grille" data-pages="nips-cartes">' + NIPS.map(carteNip).join('')
-      + '<div class="carte"><h3>${T("Modèles de l’Atelier")}</h3>'
+      + '<div class="carte">' + enTete('<span class="ic">🧵</span>', '${T("Modèles de l’Atelier")}',
+          '<span class="etat ' + (nPro ? 'oui' : 'non') + '">' + nPro + ' / ' + nMod + '</span>')
       + '<p>${T("Chaque modèle de l’Atelier peut avoir son propre NIP, posé ou retiré dans la fiche du modèle. Le super-administrateur peut y retirer un NIP oublié.")}</p>'
-      + '<span class="etat ' + (a.proteges ? 'oui' : 'non') + '">' + a.proteges + ' / ' + a.modeles + ' ${T("modèles protégés")}</span>'
+      + '<span class="aide">' + nPro + ' / ' + nMod + ' ${T("modèles protégés")}</span>'
       + '<div class="gestes"><button type="button" class="b" data-ouvrir="atelier">${T("Ouvrir l’Atelier")}</button></div></div>'
-      + '<div class="carte"><h3>${T("NIP d’urgence du mode usage exclusif")}</h3>'
+      + '<div class="carte">' + enTete('<span class="ic">🚨</span>', '${T("NIP d’urgence du mode usage exclusif")}',
+          '<span class="etat ' + (u.actif ? 'oui' : 'non') + '">' + (u.actif ? '${T("Mode actif — NIP posé")}' : '${T("Mode inactif")}') + '</span>')
       + '<p>${T("Posé à chaque activation du mode usage exclusif ; il le lève depuis l’écran de connexion. Il n’existe que pendant le mode.")}</p>'
-      + '<span class="etat ' + (u.actif ? 'oui' : 'non') + '">' + (u.actif ? '${T("Mode actif — NIP posé")}' : '${T("Mode inactif")}') + '</span>'
       + '<div class="gestes"><button type="button" class="b" data-ouvrir="maintenance">${T("Ouvrir le mode usage exclusif")}</button></div></div>'
       + '</div>';
     corps.innerHTML = h;

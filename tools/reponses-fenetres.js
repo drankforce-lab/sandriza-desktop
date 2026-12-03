@@ -10184,10 +10184,10 @@ for (const c of CAS_REPRISE) {
   ];
   JEU['nips.js'] = [
     { nom: 'deux NIP posés, un non', id: '', reponses: { 'nip:etat': { ok: true,
-      caisse: { defini: true, pose: maintenant - 86400 * 12, par: 'Administrateur Principal', bloqueMinutes: 0 },
-      photos: { defini: true, pose: maintenant - 86400 * 3, par: 'Brigitte Brousseau', bloqueMinutes: 4 },
+      caisse: { defini: true, pose: new Date((maintenant - 86400 * 12) * 1000).toISOString(), par: 'Administrateur Principal', bloqueMinutes: 0 },
+      photos: { defini: true, pose: new Date((maintenant - 86400 * 3) * 1000).toISOString(), par: 'Brigitte Brousseau', bloqueMinutes: 4 },
       frais: { defini: false },
-      atelier: {}, urgence: {} } } },
+      atelier: { proteges: 2, modeles: 5 }, urgence: { actif: false } } } },
     { nom: 'aucun NIP', id: '', reponses: { 'nip:etat': { ok: true, caisse: { defini: false }, photos: { defini: false }, frais: { defini: false } } } },
     { nom: 'refus (droits)', id: '', reponses: { 'nip:etat': { ok: false, motif: 'forbidden' } } },
   ];

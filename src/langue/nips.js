@@ -68,4 +68,8 @@ module.exports = {
   'NIP enregistré.': 'PIN saved.',
   'Retirer le NIP': 'Remove the PIN',
   'NIP retiré.': 'PIN removed.',
+  // relooking (2026-12-03)
+  'Les NIP de l’entreprise': 'Company PINs',
+  'Un NIP ne s’affiche jamais : on le pose, on le change ou on le retire. Le serveur n’en garde que l’empreinte, et cinq essais faux le bloquent pour un moment.': 'A PIN is never shown: you set it, change it or remove it. The server keeps only its fingerprint, and five wrong tries lock it for a while.',
+  'posés': 'set',
 };

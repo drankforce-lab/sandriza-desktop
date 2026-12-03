@@ -40,6 +40,10 @@ body{background:var(--f-page);color:var(--tx);font:14px/1.5 system-ui,-apple-sys
 .onglets{flex:0 0 auto;display:flex;gap:.1rem;flex-wrap:wrap;padding:.35rem 1rem 0;border-bottom:1px solid var(--v08)}
 .onglets button{font:inherit;font-size:.82rem;white-space:nowrap;background:none;border:none;color:var(--tx2);padding:.5rem .85rem;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
 .onglets button.on{color:var(--tx-or);border-bottom-color:var(--or);font-weight:700}
+/* (2026-12-03, relooking) le titre de l onglet et sa phrase */
+.jo-ent{flex:0 0 auto;margin:0 0 .8rem}
+.jo-ent h2{margin:0 0 .15rem;font:750 1.2rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em}
+.jo-ent p{margin:0;font-size:.8rem;color:var(--tx2)}
 /* Aucune glissiere (2026-10-12) : le corps ne defile plus, il se dispose en colonne et la
    carte de chaque onglet (sz-pagee) prend la hauteur qui reste ; sa liste va en PAGES
    mesurees (JS_PAGES du socle). */
@@ -851,9 +855,35 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('journaux')}
     appeler(op,[]).then(function(r){ OCCUPE=false;
       dire(r&&r.ok ? '${T("Document téléchargé depuis la fenêtre principale.")}' : '${T("Échec : ")}'+expliquer(r), r&&r.ok?'bon':'err'); });
   }
+  /* (2026-12-03, relooking, comme Acces utilisateurs) CHAQUE ONGLET DIT CE QU IL CONTIENT : son nom en titre
+     et une phrase. Pose en tete du corps apres le dessin de la vue — les vues ne changent pas. */
+  var PHRASES = {
+    recherche: '${T("Chercher dans tous les journaux à la fois.")}',
+    acces: '${T("Les connexions à l’administration, réussies ou refusées, avec l’adresse et le pays.")}',
+    automatisations: '${T("Ce que les tâches automatiques ont fait, et quand.")}',
+    envois: '${T("Chaque courriel envoyé par la boutique, et ce qu’il est devenu.")}',
+    impressions: '${T("Les documents imprimés : étiquettes, factures, bordereaux.")}',
+    sms: '${T("Les textos envoyés et reçus.")}',
+    appels: '${T("Les appels reçus et passés.")}',
+    comptable: '${T("Qui a ouvert les liens partagés avec le comptable, et quand.")}',
+    recherches: '${T("Ce que les clients ont cherché dans la boutique sans rien trouver.")}',
+    jserreurs: '${T("Les erreurs survenues dans le navigateur des clients.")}'
+  };
+  function poserEntete(){
+    var lib = ''; for (var i=0;i<ONGLETS.length;i++) if (ONGLETS[i][0]===ONGLET) lib = ONGLETS[i][1];
+    if (!lib || !corps || corps.querySelector('.jo-ent')) return;
+    corps.insertAdjacentHTML('afterbegin', '<div class="jo-ent"><h2>' + lib + '</h2>'
+      + (PHRASES[ONGLET] ? '<p>' + PHRASES[ONGLET] + '</p>' : '') + '</div>');
+  }
+  // les vues se redessinent aussi seules (pages, filtres, recharges) : l en-tete se repose apres chacune
+  try { new MutationObserver(function(){ poserEntete(); }).observe(corps, { childList: true }); } catch (e) {}
   function rendre(){
     tabs();
     boutonVerrous();
+    rendreVue();
+    poserEntete();
+  }
+  function rendreVue(){
     if (ONGLET==='recherche') vueRecherche();
     else if (ONGLET==='automatisations') vueAuto();
     else if (ONGLET==='envois') vueEnvois();

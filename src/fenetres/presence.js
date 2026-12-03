@@ -123,6 +123,21 @@ tbody td{padding:.34rem .4rem;border-top:1px solid var(--v05);vertical-align:top
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-att)}
+/* ══ RELOOKING DU 2026-12-03 ══ titre et phrase, avatar a point, role en texte, gestes alignes */
+.pr-ent{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem}
+.pr-titre h2{margin:0 0 .15rem;font:750 1.3rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em}
+.pr-titre p{margin:0;font-size:.8rem;color:var(--tx2)}
+.pr-carte{padding:.4rem .75rem .5rem}
+.pr-av{position:relative}
+.pr-av i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#f59e0b!important;border:2px solid var(--f-carte)}
+.pr-av.on i{background:#22c55e!important}
+.pr-moi{display:inline-block;margin-left:.35rem;font-size:.66rem;font-weight:600;padding:.05rem .45rem;border-radius:99px;background:var(--v08);color:var(--tx2);vertical-align:middle}
+html.jour .pr-moi{color:#4a5462}
+.pr-role{font-size:.82rem;color:var(--tx)}
+.pr-dep{font-size:.78rem;color:var(--tx2)}
+tbody td{vertical-align:middle}
+td.pr-act{width:1%;white-space:nowrap;padding-left:.2rem;padding-right:.2rem}
+td.pr-act:last-child{padding-right:.5rem}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
 
@@ -279,27 +294,30 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     /* ⚠ AUCUN BOUTON SUR SA PROPRE LIGNE, et pas seulement grise : le serveur
        refuse de toute facon (motif soi_meme), donc un bouton la serait une
        porte qui ne mene nulle part. On dit << vous >> et on s arrete la. */
-    var actions = moi
-      ? '<span class="sub mut">${T("vous")}</span>'
-      : '<button class="mini" data-ecrire="' + esc(s.staffId) + '">${T("Message…")}</button>'
-        + ' <button class="mini dgr" data-dec="' + esc(s.staffId) + '">'
-        + '${T("Déconnecter")}</button>';
+
     /* La cellule riche (refonte du 2026-09-25) : initiales, nom en gras,
        courriel dessous ; le role en pastille a point. */
-    var h = '<tr><td><div class="rf-prod"><span class="rf-av" aria-hidden="true">' + esc(initiales(s.nom)) + '</span>'
-      + '<div style="min-width:0"><div class="rf-nom">' + esc(s.nom || '—') + '</div>'
+    /* (2026-12-03, relooking, sa demande) L AVATAR PORTE LE PASSAGE (point vert = a l ecran, ambre = en retrait),
+       « vous » se lit a cote du nom, et le role est du TEXTE : en pastille seule dans sa cellule, le theme Epure
+       en faisait une case grise centree (la regle des cellules d etat), ce qu un role n est pas. */
+    var h = '<tr' + (moi ? ' class="moi"' : '') + '><td><div class="rf-prod"><span class="rf-av pr-av' + (s.frais ? ' on' : '') + '" aria-hidden="true">' + esc(initiales(s.nom)) + '<i></i></span>'
+      + '<div style="min-width:0"><div class="rf-nom">' + esc(s.nom || '—') + (moi ? ' <span class="pr-moi">${T("vous")}</span>' : '') + '</div>'
       + (s.courriel ? '<div class="rf-sous">' + esc(s.courriel) + '</div>' : '')
       + '</div></div></td>'
       /* Le NOM du role quand le site l envoie (roleLabel), le code sinon. */
-      + '<td><span class="rf-pill">' + esc(szTd(s.roleLabel || s.role || '—')) + '</span></td>'
+      + '<td><div class="pr-role">' + esc(szTd(s.roleLabel || s.role || '—')) + '</div></td>'
       + '<td>' + etat
       + (s.vu ? '<div class="sub">' + esc(fdate(s.vu)) + '</div>' : '<div class="sub mut">${T("pas encore vu")}</div>')
       + '</td>'
-      + '<td style="white-space:nowrap"><div class="sub">' + esc(fdate(s.depuis)) + '</div></td>'
-      + '<td style="text-align:right;white-space:nowrap">' + actions + '</td></tr>';
+      + '<td style="white-space:nowrap"><div class="pr-dep">' + esc(fdate(s.depuis)) + '</div></td>'
+      /* une cellule par geste : « Message » et « Déconnecter » tombent au meme endroit sur chaque rangee */
+      + (moi ? '<td class="pr-act"></td><td class="pr-act"></td>'
+             : '<td class="pr-act"><button class="mini" data-ecrire="' + esc(s.staffId) + '">${T("Message…")}</button></td>'
+               + '<td class="pr-act"><button class="mini dgr" data-dec="' + esc(s.staffId) + '">${T("Déconnecter")}</button></td>')
+      + '</tr>';
     if (ECRIS === s.staffId) {
       var t = BROUILLON[s.staffId] || '';
-      h += '<tr><td colspan="5"><div class="ecrire">'
+      h += '<tr><td colspan="6"><div class="ecrire">'
         + '<label for="p-texte">${T("Message à ")}' + esc(s.nom || '${T("cette personne")}')
         + '${T(" — il s’affichera sur son écran dans quelques secondes.")}</label>'
         + '<textarea id="p-texte" maxlength="' + MAX + '" '
@@ -329,7 +347,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       + tu('${T("À l’écran")}', nFrais, '${T("se sont manifestées à l’instant")}')
       + tu('${T("En retrait")}', SESS.length - nFrais, '${T("connectées, fenêtre réduite")}')
       + '</div>');
-    h += '<div class="barre"><button class="mini" id="p-reload">${T("Actualiser")}</button></div>';
+    /* (2026-12-03, relooking) un titre et sa phrase, « Actualiser » a droite — comme Acces utilisateurs */
+    h += '<div class="pr-ent"><div class="pr-titre"><h2>${T("Qui est connecté")}</h2>'
+      + '<p>${T("Les sessions ouvertes du personnel, leur dernier passage, et de quoi écrire ou couper une session.")}</p></div>'
+      + '<button class="mini" id="p-reload">${T("Actualiser")}</button></div>';
 
     /* ⚠ CETTE NOTE RESTE, contrairement a celles qu on a retirees ailleurs. Les
        exposes retires expliquaient a quelqu un un mecanisme qu il avait sous les
@@ -352,12 +373,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       + '${T("seul son dernier passage recule.")}'
       + '</div>';
 
-    h += '<div class="carte"><h3>${T("Sessions ouvertes (")}' + SESS.length + ')</h3>';
+    h += '<div class="carte pr-carte">';
     if (!SESS.length) {
       h += '<div class="vide">${T("Personne n’est connecté en ce moment.")}</div>';
     } else {
       h += '<table><thead><tr><th>${T("Personne")}</th><th>${T("Rôle")}</th><th>${T("Dernier passage")}</th>'
-        + '<th>${T("Connecté depuis")}</th><th></th></tr></thead><tbody>';
+        + '<th>${T("Connecté depuis")}</th><th colspan="2"></th></tr></thead><tbody>';
       for (var i = 0; i < SESS.length; i++) h += ligne(SESS[i]);
       h += '</tbody></table>';
     }

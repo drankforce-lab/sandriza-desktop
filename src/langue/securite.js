@@ -430,4 +430,8 @@ module.exports = {
   // les titres des fenêtres filles (2026-12-03)
   'Créer un accès': 'Create access',
   'Compte du personnel': 'Staff account',
+  // la fiche de création d'une seule page (2026-12-03)
+  'Nouvel accès': 'New access',
+  'Remplissez la fiche : le récapitulatif à droite se met à jour à mesure.': 'Fill in the form: the summary on the right updates as you go.',
+  'Les champs marqués * sont obligatoires.': 'Fields marked * are required.',
 };

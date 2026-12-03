@@ -202,6 +202,34 @@ html[data-sz-theme="epure"] :is(button.b,.boite .tt h3) > .ic{display:none}
 .fiche .barre{border-top:0;padding-top:0;gap:.4rem;align-items:center}
 .fiche .barre .b{border-radius:9px}
 html.jour .fiche .init{background:var(--v10)}
+/* ══ LA FICHE DE CREATION D UNE SEULE PAGE (2026-12-03, sa demande) ══ */
+.sur .boite.fa{max-width:1180px;height:min(92vh,880px);overflow:hidden}
+html.sz-boite-seule .sur .boite.fa{height:100vh}
+.fa-tete{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.3rem .9rem;border-bottom:1px solid var(--v08)}
+.fa-t h3{margin:0;font:750 1.25rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em}
+.fa-t p{margin:.2rem 0 0;font-size:.8rem;color:var(--tx2)}
+.fa-outils{display:flex;gap:.5rem;align-items:center}
+html.sz-boite-seule .fa-x{display:none}
+.fa-corps{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 20rem}
+@media(max-width:900px){.fa-corps{grid-template-columns:minmax(0,1fr)}.fa-cote{display:none}}
+.fa-form{min-height:0;overflow-y:auto;padding:1.1rem 1.3rem 1.4rem;display:flex;flex-direction:column;gap:1rem}
+.fa-form::-webkit-scrollbar{width:8px}
+.fa-form::-webkit-scrollbar-thumb{background:var(--v12);border-radius:8px}
+.fa-sec{background:var(--f-carte);border:1px solid var(--v08);border-radius:14px;padding:1rem 1.1rem 1.1rem;transition:border-color .2s}
+.fa-sec.fa-faute{border-color:var(--tx-err)}
+.fa-sh{display:flex;gap:.75rem;align-items:flex-start;margin-bottom:.9rem}
+.fa-n{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;font-weight:700;background:rgba(var(--or-rgb),.18);color:var(--or)}
+.fa-sh h4{margin:0;font:700 .98rem/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.fa-sh p{margin:.15rem 0 0;font-size:.77rem;color:var(--tx2);line-height:1.5}
+.fa-sb .note:first-child{margin-top:0}
+.fa-cote{min-height:0;overflow-y:auto;border-left:1px solid var(--v08);padding:1.1rem 1.1rem 1.2rem;background:var(--v02)}
+.fa-rt{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);margin-bottom:.7rem}
+#fa-recap .recap{grid-template-columns:1fr;gap:.1rem}
+#fa-recap .recap dt{font-size:.7rem;color:var(--tx3);margin-top:.55rem}
+#fa-recap .recap dd{margin:0;font-size:.84rem}
+.fa-pied{display:flex;align-items:center;gap:.6rem;padding:.8rem 1.3rem;border-top:1px solid var(--v08)}
+.fa-note{margin-right:auto;font-size:.75rem;color:var(--tx3)}
 /* ══ LE MENU DU CLIC DROIT (#110, 2026-09-14) ══════════════════════════════
    Sa demande : agir sur un compte sans traverser la ligne jusqu au bout. Il est
    POSE EN ABSOLU dans la page — pas dans la ligne — pour ne pas etre rogne par
@@ -994,19 +1022,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return out;
   }
 
-  function dessinerAssistant(){
-    var etapes = etapesAssistant();
-    if (A.etape >= etapes.length) A.etape = etapes.length-1;
-    var cle = etapes[A.etape][0];
+  /* (2026-12-03, sa demande : « me refaire completement la fiche de creation plus beau … le mode assistant
+     c est pas trop pratique ») LA FICHE D UNE SEULE PAGE. Plus d etapes a franchir : les sections (Identite,
+     Role, Securite, et Droits en mode avance) sont toutes visibles, numerotees, dans une colonne ; a droite, le
+     RECAPITULATIF suit la saisie en direct (droits sensibles compris) et porte « Creer le compte », toujours a
+     portee. Rien n est retire : memes champs, memes identifiants, meme validation (validerEtape), meme creation
+     (creerDepuisAssistant), meme matrice et memes questions de secours en mode avance.
+     ⚠ volDe(cle) est l ANCIEN contenu de chaque etape, tel quel : une section = un ancien pas. */
+  function volDe(cle){
     var perms = permsCourantes();
-
-    var chemin = '';
-    for (var i=0;i<etapes.length;i++){
-      if (i) chemin += '<span class="fleche"><span class="ic">›</span></span>';
-      chemin += '<span class="pas'+(i===A.etape?' on':(i<A.etape?' faite':''))+'">'
-        + '<span class="n">'+(i<A.etape?'✓':(i+1))+'</span><span class="t">'+esc(etapes[i][1])+'</span></span>';
-    }
-
     var vol = '';
     if (cle === 'qui') {
       vol = '<p class="aideOng">${T("Qui est cette personne. Le <b>nom d’utilisateur</b> lui sert à se connecter ; le courriel reçoit l’invitation et les avis de sécurité.")}</p>'
@@ -1068,27 +1092,65 @@ ${JS_ACTIVITE()}${JS_DIRE()}
             + sens.map(esc).join('</li><li>')+'</li></ul></div>' : '');
     }
 
-    var dernier = (A.etape === etapes.length-1);
+    return vol;
+  }
+  function sectionsFiche(){
+    return etapesAssistant().filter(function(e){ return e[0] !== 'fin'; });
+  }
+  function lireTout(){
+    if (!A) return;
+    lireEtape('qui'); lireEtape('acces');
+    // la matrice n existe qu en mode avance : sans elle, ne rien lire (sinon « aucun droit » serait retenu)
+    if (document.getElementById('a-perms')) lireEtape('droits');
+  }
+  function recapHtml(){
+    var r = volDe('fin');
+    return r.replace(/^<p class="aideOng">[\\s\\S]*?<\\/p>/, '');
+  }
+  function majRecap(){
+    var z = document.getElementById('fa-recap'); if (!z || !A) return;
+    lireTout(); z.innerHTML = recapHtml();
+  }
+
+  function dessinerAssistant(){
+    var secs = sectionsFiche();
     var sur=document.getElementById('sur-a');
     var neuf = !sur;
+    var defile = 0;
+    if (!neuf){ var vieux = sur.querySelector('.fa-form'); if (vieux) defile = vieux.scrollTop; }
     if (neuf){ sur=document.createElement('div'); sur.className='sur'+(window.__szBoite?' voile':''); sur.id='sur-a'; }
-    sur.innerHTML = '<div class="boite'+(cle==='droits'?' large':'')+'">'
-      + '<div class="tt"><h3>${T("＋ Créer un accès")}</h3>'
-      + '<div style="display:flex;gap:.5rem;align-items:center">'
+    var h = '<div class="boite fa">'
+      + '<div class="fa-tete"><div class="fa-t"><h3>${T("Nouvel accès")}</h3>'
+      + '<p>${T("Remplissez la fiche : le récapitulatif à droite se met à jour à mesure.")}</p></div>'
+      + '<div class="fa-outils">'
       + '<div class="mode">'
       + '<button data-mode="simple" class="'+(MODE==='simple'?'on':'')+'" title="${T("Le rôle décide seul")}">${T("Simple")}</button>'
       + '<button data-mode="avance" class="'+(MODE==='avance'?'on':'')+'" title="${T("Ajouter la matrice des droits et les questions de secours")}">${T("Avancé")}</button></div>'
       + '<button class="sz-btnplein" id="a-plein" title="${T("Occuper toute la fenêtre")}">${T("⛶ Plein écran")}</button>'
-      + '<button class="mini" id="a-x">${T("Fermer")}</button></div></div>'
-      + '<div class="chemin">'+chemin+'</div>'
-      + '<div class="liste"><div class="ferr" id="a-err"></div>'+vol+'</div>'
-      + '<div class="tt" style="justify-content:space-between;border-bottom:0;border-top:1px solid var(--v08)">'
-      + '<button class="b" id="a-prec"'+(A.etape===0?' disabled':'')+'>${T("← Précédent")}</button>'
-      + '<div style="display:flex;gap:.5rem">'
+      + '<button class="mini fa-x" id="a-x">${T("Fermer")}</button></div></div>'
+      + '<div class="fa-corps"><div class="fa-form"><div class="ferr" id="a-err"></div>';
+    for (var i=0;i<secs.length;i++){
+      var v = volDe(secs[i][0]);
+      var aide = '', m = /^<p class="aideOng">([\\s\\S]*?)<\\/p>/.exec(v);
+      if (m){ aide = m[1]; v = v.slice(m[0].length); }
+      h += '<section class="fa-sec" id="fa-'+secs[i][0]+'"><div class="fa-sh"><span class="fa-n">'+(i+1)+'</span>'
+        + '<div><h4>'+esc(secs[i][1])+'</h4>'+(aide?'<p>'+aide+'</p>':'')+'</div></div>'
+        + '<div class="fa-sb">'+v+'</div></section>';
+    }
+    h += '</div><aside class="fa-cote"><div class="fa-rt">${T("Récapitulatif")}</div>'
+      + '<div id="fa-recap">'+recapHtml()+'</div></aside></div>'
+      + '<div class="fa-pied"><span class="fa-note">${T("Les champs marqués * sont obligatoires.")}</span>'
       + '<button class="b" id="a-annuler">${T("Annuler")}</button>'
-      + '<button class="prim" id="a-suiv">'+(dernier?'${T("Créer le compte")}':'${T("Suivant →")}')+'</button>'
-      + '</div></div></div>';
+      + '<button class="prim" id="a-suiv">${T("Créer le compte")}</button></div></div>';
+    sur.innerHTML = h;
     if (neuf) document.body.appendChild(sur);
+    /* Une vraie fenetre : elle prend la place d une fiche, pas d une boite de dialogue (sa demande : « plus grande »). */
+    if (window.__szBoite){
+      var bx = sur.querySelector('.boite.fa');
+      try { bx.style.minWidth = Math.max(760, Math.min(1180, (screen.availWidth||1280) - 80)) + 'px';
+            bx.style.minHeight = Math.max(560, Math.min(880, Math.round((screen.availHeight||900) * 0.88))) + 'px'; } catch (e) {}
+    }
+    var fz = sur.querySelector('.fa-form'); if (fz && defile) fz.scrollTop = defile;
 
     document.getElementById('a-x').onclick=fermerAssistant;
     document.getElementById('a-annuler').onclick=fermerAssistant;
@@ -1097,45 +1159,44 @@ ${JS_ACTIVITE()}${JS_DIRE()}
 
     var bm=sur.querySelectorAll('[data-mode]');
     for (var m2=0;m2<bm.length;m2++) bm[m2].onclick=function(){
-      lireEtape(cle); MODE=this.getAttribute('data-mode');
-      /* ⚠ REVENIR EN MODE SIMPLE NE JETTE PAS LES DROITS MODIFIES A LA MAIN.
-         Ils restent, et le recapitulatif le dit (<< modifiés à la main >>).
-         Les effacer en silence ferait perdre un reglage fin par un simple clic
-         sur un bouton d affichage. */
+      lireTout(); MODE=this.getAttribute('data-mode');
+      /* ⚠ REVENIR EN MODE SIMPLE NE JETTE PAS LES DROITS MODIFIES A LA MAIN (le recapitulatif le dit). */
       dessinerAssistant();
     };
 
-    document.getElementById('a-prec').onclick=function(){ lireEtape(cle); if (A.etape>0){ A.etape--; dessinerAssistant(); } };
     document.getElementById('a-suiv').onclick=function(){
-      lireEtape(cle);
-      var err = validerEtape(cle);
-      if (err){ aerr(err); return; }
+      lireTout();
+      var err = validerEtape('qui'), ou = 'qui';
+      if (!err){ err = validerEtape('role'); ou = 'role'; }
+      if (err){
+        aerr(err);
+        var sec = document.getElementById('fa-'+ou);
+        if (sec){ sec.classList.add('fa-faute'); setTimeout(function(){ sec.classList.remove('fa-faute'); }, 1600); }
+        var e0 = document.getElementById('a-err'); if (e0 && e0.scrollIntoView) e0.scrollIntoView({ block: 'nearest' });
+        return;
+      }
       aerr('');
-      if (dernier) creerDepuisAssistant();
-      else { A.etape++; dessinerAssistant(); }
+      creerDepuisAssistant();
     };
 
-    if (cle === 'qui'){
-      var un=document.getElementById('a-username');
-      if (un) un.oninput=function(){ un.value=un.value.toLowerCase().replace(/[^a-z0-9_-]/g,''); };
-    }
-    if (cle === 'role'){
-      var rcs=sur.querySelectorAll('[data-role]');
-      for (var r2=0;r2<rcs.length;r2++) rcs[r2].onclick=function(){
-        A.role=this.getAttribute('data-role');
-        /* ⚠⚠ CHANGER DE ROLE REPLACE LES DROITS SUR CEUX DU ROLE. Garder des
-           cases cochees pour l ancien role donnerait un compte qui ne
-           ressemble a aucun metier — et personne ne saurait plus pourquoi il a
-           ce droit-la. Le mode avance permet ensuite de s en ecarter. */
-        A.perms=null;
-        dessinerAssistant();
-      };
-    }
-    if (cle === 'droits'){
+    var un=document.getElementById('a-username');
+    if (un) un.oninput=function(){ un.value=un.value.toLowerCase().replace(/[^a-z0-9_-]/g,''); };
+    var rcs=sur.querySelectorAll('[data-role]');
+    for (var r2=0;r2<rcs.length;r2++) rcs[r2].onclick=function(){
+      lireTout();
+      A.role=this.getAttribute('data-role');
+      /* ⚠⚠ CHANGER DE ROLE REPLACE LES DROITS SUR CEUX DU ROLE (voir l ancien assistant). */
+      A.perms=null;
+      dessinerAssistant();
+    };
+    if (document.getElementById('a-perms')) {
       cablerExpl(sur);
       var rp=document.getElementById('a-replacer');
-      if (rp) rp.onclick=function(){ A.perms=null; dessinerAssistant(); dire('${T("Droits replacés sur ceux du rôle.")}', 'att'); };
+      if (rp) rp.onclick=function(){ lireTout(); A.perms=null; dessinerAssistant(); dire('${T("Droits replacés sur ceux du rôle.")}', 'att'); };
     }
+    // le recapitulatif suit la saisie
+    var fo = sur.querySelector('.fa-form');
+    if (fo){ fo.addEventListener('input', majRecap); fo.addEventListener('change', majRecap); }
   }
 
   function questionsHtml(p){

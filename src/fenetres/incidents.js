@@ -48,6 +48,13 @@ body{background:var(--f-page);color:var(--tx);font:14px/1.5 system-ui,-apple-sys
 .carte{background:var(--v03);border:1px solid var(--v08);border-radius:12px;padding:1.1rem 1.2rem;margin:0 0 1.1rem}
 .entete{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:1rem;flex-wrap:wrap}
 .loi{font-size:.79rem;color:var(--tx2);line-height:1.6;margin:0;max-width:62rem}
+/* ══ RELOOKING DU 2026-12-03 ══ titre et phrase ; une cellule par geste */
+.in-titre{display:flex;flex-direction:column;gap:.15rem;min-width:0;flex:1 1 30rem}
+.in-titre h2{margin:0;font:750 1.3rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em}
+.in-titre > p:not(.loi){margin:0;font-size:.8rem;color:var(--tx2)}
+.in-titre .loi{margin-top:.35rem}
+td.in-act{width:1%;white-space:nowrap;padding-left:.15rem!important;padding-right:.15rem!important}
+td.in-plus{min-width:2.4rem;padding-right:.6rem!important}
 .loi b{color:var(--tx)}
 .stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin:0 0 1.2rem}
 @media(max-width:820px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -296,9 +303,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
 
   function vueRegistre(){
     var st = D.stats||{}, lg = D.lignes||[];
-    var h = '<div class="entete">'
+    /* (2026-12-03, relooking) un titre et sa phrase, comme Acces utilisateurs ; le long rappel de la Loi 25 reste
+       hors du theme Epure, ou la phrase courte le remplace. */
+    var h = '<div class="entete"><div class="in-titre"><h2>${T("Registre des incidents")}</h2>'
+      + '<p>${T("Tout incident de confidentialité, consigné comme l’exige la Loi 25 et gardé cinq ans. Ce registre n’est pas public.")}</p>'
       + (document.documentElement.getAttribute('data-sz-theme') === 'epure' ? '' : '<p class="loi">${T("La <b>Loi 25</b> impose de consigner <b>tout</b> incident de confidentialité — même sans risque de préjudice sérieux — et de pouvoir remettre ce registre à la <b>Commission d’accès à l’information</b> sur demande. Chaque entrée est conservée <b>cinq ans</b> après la prise de connaissance, puis retirée d’elle-même. Ce registre n’est pas public.")}</p>')
-      + (D.peutModifier ? '<button class="prim" id="i-nouveau">${T("＋ Consigner un incident")}</button>' : '')
+      + '</div>' + (D.peutModifier ? '<button class="prim" id="i-nouveau">${T("＋ Consigner un incident")}</button>' : '')
       + '</div>';
     /* ⚠ szTuiles(...) ENVELOPPE, il ne remplace rien : le bandeau est ecrit tel
        quel, la piece commune y ajoute le bouton de repli et l etat retenu pour
@@ -325,16 +335,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
        consulter le registre, mais le bouton n existait que pour qui peut modifier ou retirer — la fiche
        (recits, mesures, avis CAI) lui restait fermee. Seuls Modifier et Retirer dependent du droit. */
     // Le registre en PAGES mesurees, jamais de glissiere (JS_PAGES du socle, 2026-10-12).
-    h += '<div class="carte sz-pagee">' + CK.barre() + '<div data-pages="incidents"><table><thead><tr>'
+    h += '<div class="carte sz-pagee">' + CK.barre() + '<div data-pages="incidents" data-ctx-plus><table><thead><tr>'
       + CK.th() + '<th>${T("Incident")}</th><th>${T("Prise de connaissance")}</th><th style="text-align:center">${T("Personnes")}</th>'
       + '<th>${T("Risque")}</th><th>${T("Avis CAI")}</th><th>${T("État")}</th>'
-      + '<th></th>'
+      + '<th colspan="3"></th>'
       + '</tr></thead><tbody>';
     for (var i=0;i<lg.length;i++){ var r=lg[i];
-      var acts = '<td class="acts"><button class="b" data-vue="'+esc(r.id)+'" title="${T("Voir le détail")}"><span class="ic">👁</span>${T(" Détail")}</button>'
-          + (D.peutModifier ? '<button class="b" data-edit="'+esc(r.id)+'"><span class="ic">✎</span>${T(" Modifier")}</button>' : '')
-          + (D.peutSupprimer ? '<button class="b dgr" data-del="'+esc(r.id)+'">'+'${T("Retirer")}'+'</button>' : '')
-          + '</td>';
+      /* (2026-12-03, relooking) UNE CELLULE PAR GESTE, alignee d une rangee a l autre ; « Retirer » passe dans le
+         menu « ⋯ » (data-ctx-plus du socle) : meme bouton, meme confirmation, cache par decoupe. */
+      var acts = '<td class="in-act"><button class="b" data-vue="'+esc(r.id)+'" title="${T("Voir le détail")}"><span class="ic">👁</span>${T(" Détail")}</button></td>'
+          + '<td class="in-act">' + (D.peutModifier ? '<button class="b" data-edit="'+esc(r.id)+'"><span class="ic">✎</span>${T(" Modifier")}</button>' : '') + '</td>'
+          + '<td class="in-act in-plus">' + (D.peutSupprimer ? '<button class="b dgr" data-del="'+esc(r.id)+'">'+'${T("Retirer")}'+'</button>' : '') + '</td>';
       h += '<tr data-id="'+esc(r.id)+'" class="'+CK.classe(r)+'">' + CK.td(r) + '<td><div class="rf-nom">'+esc(szTd(r.type)||'—')+'</div>'
         + '<div class="rf-sous">'+(r.ref?'<span class="rf-code">'+esc(r.ref)+'</span><span>·</span>':'')
         + '<span>${T("survenu le")} '+esc(szQuand(r.occurredAt)||'—')+'</span></div></td>'
@@ -355,9 +366,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
   // Les cases et la barre d actions : les autres boutons sont branches un par un (lier).
   corps.addEventListener('click', function(ev){ if (CK.clic(ev)) return; });
   function lier(){
-    var nv=document.getElementById('i-nouveau'); if (nv) nv.onclick=function(){ ouvrirAssistant(''); };
-    var vs=corps.querySelectorAll('[data-vue]'); for (var a=0;a<vs.length;a++) vs[a].onclick=function(){ ouvrirFiche(this.getAttribute('data-vue')); };
-    var es=corps.querySelectorAll('[data-edit]'); for (var b=0;b<es.length;b++) es[b].onclick=function(){ ouvrirAssistant(this.getAttribute('data-edit')); };
+    var nv=document.getElementById('i-nouveau'); if (nv) nv.onclick=function(){ assistantNatif(''); };
+    var vs=corps.querySelectorAll('[data-vue]'); for (var a=0;a<vs.length;a++) vs[a].onclick=function(){ ficheNatif(this.getAttribute('data-vue')); };
+    var es=corps.querySelectorAll('[data-edit]'); for (var b=0;b<es.length;b++) es[b].onclick=function(){ assistantNatif(this.getAttribute('data-edit')); };
     var ds=corps.querySelectorAll('[data-del]'); for (var c=0;c<ds.length;c++) ds[c].onclick=function(){
       var id=this.getAttribute('data-del');
       if (DELID===id){ DELID=''; supprimer(id); }
@@ -452,6 +463,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
     return true;
   }
 
+  /* (2026-12-03, relooking) L ASSISTANT ET LA FICHE S OUVRENT DANS UNE VRAIE FENETRE (szBoite, socle — comme
+     Acces utilisateurs) : la meme page en mode « boite seule », leurs calques portent alors « voile » ; a la
+     fermeture, le registre se relit. Sans pont natif, ils s ouvrent ici comme avant. */
+  function assistantNatif(id){
+    szBoite('incident', { id: String(id||'') }, function(){ ouvrirAssistant(id); },
+      id ? '${T("Modifier l’incident")}' : '${T("Consigner un incident")}').then(function(r){ if (r) charger(); });
+  }
+  function ficheNatif(id){
+    szBoite('fiche', { id: String(id||'') }, function(){ ouvrirFiche(id); }, '${T("Incident de sécurité")}').then(function(r){ if (r) charger(); });
+  }
   function ouvrirAssistant(id){
     if (!D) return;
     if (id && !incParId(id)) { dire('${T("Incident introuvable.")}', 'err'); return; }
@@ -466,7 +487,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
       for (var j=0;j<et[i].champs.length;j++) ch += champHtml(et[i].champs[j], inc);
       pasH += '<div class="inc-pas'+(i===0?' ici':'')+'"><h4>'+esc(et[i].label)+'</h4>'+ch+'</div>';
     }
-    var sur=document.createElement('div'); sur.className='sur'; sur.id='sur-inc';
+    var sur=document.createElement('div'); sur.className='sur'+(window.__szBoite?' voile':''); sur.id='sur-inc';
     sur.innerHTML = '<div class="boite"><div class="tt"><h3><span class="ic">🛡</span> '+(id?'${T("Modifier l’incident")}':'${T("Consigner un incident")}')+'</h3>'
       + '<div><button class="sz-btnplein" id="a-plein" title="${T("Occuper toute la fenêtre")}">${T("⛶ Plein écran")}</button>'
       + '<button class="mini" id="a-x">${T("Fermer")}</button></div></div>'
@@ -576,7 +597,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
       if (lignes) h += '<div class="grp"><div class="grpT">'+esc(et[i].label)+'</div>'+lignes+'</div>';
     }
     if (!h) h = '<div class="vide">${T("Aucun détail saisi.")}</div>';
-    var sur=document.createElement('div'); sur.className='sur'; sur.id='sur-vue';
+    var sur=document.createElement('div'); sur.className='sur'+(window.__szBoite?' voile':''); sur.id='sur-vue';
     sur.innerHTML = '<div class="boite" style="max-width:720px"><div class="tt">'
       + '<h3>${T("Incident — ")}'+esc(szQuand(inc.knownAt)||'')+' '+pilRisque(inc.seriousRisk)+'</h3>'
       + '<div><button class="sz-btnplein" id="v-plein" title="${T("Occuper toute la fenêtre")}">${T("⛶ Plein écran")}</button>'
@@ -605,6 +626,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
     appeler('incidents:donnees',[]).then(function(r){
       if (!r||!r.ok){ corps.innerHTML='<div class="vide m-'+esc((r&&r.motif)||'echec')+'">'+esc(expliquer(r))+'</div>'; dire(expliquer(r), 'err'); return; }
       D=r; RO=!r.peutModifier; rendre(); dire('');
+      if (szBoiteSiDemandee({ incident: function(a){ ouvrirAssistant(a && a.id || ''); }, fiche: function(a){ ouvrirFiche(a && a.id); } })) return;
       // Ouverture directe (banc / lien profond), une fois D disponible et le
       // registre dessiné — sinon l'assistant n'aurait ni etapes ni incident.
       if (NOUV){ NOUV=''; ouvrirAssistant(''); }

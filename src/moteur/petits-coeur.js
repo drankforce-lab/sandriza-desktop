@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.27': { d: '2026-12-03', t: 'Fiche de création d’accès ; Incidents, NIP, Journaux, Personnel connecté',
+      r: '🔐 <strong>CRÉER UN ACCÈS</strong> : une seule fiche dans une grande fenêtre — identité, rôle, sécurité (et droits en mode avancé) sur la même page, un récapitulatif qui suit la saisie et « Créer le compte » toujours à portée ; plus d’étapes à franchir. <strong>INCIDENTS</strong> : un titre, les gestes alignés, « Retirer » dans le menu « ⋯ », la fiche et l’assistant dans une vraie fenêtre. <strong>NIP</strong> : des cartes plus lisibles, l’état à droite du titre, le compte des NIP posés. <strong>JOURNAUX</strong> : chaque onglet dit ce qu’il contient. <strong>PERSONNEL CONNECTÉ</strong> : le passage sur l’avatar, « vous » à côté du nom, le rôle lisible, les gestes alignés.' },
     '9.3.26': { d: '2026-12-03', t: 'Démarque au tableau de bord ; achats par fournisseur',
       r: '🏷 <strong>DÉMARQUE</strong> : le tableau de bord compte, dans « À faire aujourd’hui », les pièces qui dorment et l’argent qu’elles immobilisent ; un avis le rappelle une fois par semaine au plus, et son clic ouvre la Démarque. 🚚 <strong>FOURNISSEURS</strong> : une colonne dit ce qu’on a acheté à chacun sur 12 mois, ses bons de commande ouverts et son délai réel de livraison (de l’envoi du bon à la réception).' },
     '9.3.25': { d: '2026-12-03', t: 'Poids par catégorie ; création d’un accès en fenêtre',

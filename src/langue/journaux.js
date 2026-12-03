@@ -357,4 +357,15 @@ module.exports = {
   'Freiné : trop de demandes': 'Throttled: too many requests',
   'Expiré': 'Expired',
   'Relais refusé': 'Relay refused',
+  // relooking (2026-12-03) : la phrase de chaque onglet
+  'Chercher dans tous les journaux à la fois.': 'Search all logs at once.',
+  'Les connexions à l’administration, réussies ou refusées, avec l’adresse et le pays.': 'Sign-ins to the administration, successful or refused, with address and country.',
+  'Ce que les tâches automatiques ont fait, et quand.': 'What the automated tasks did, and when.',
+  'Chaque courriel envoyé par la boutique, et ce qu’il est devenu.': 'Every email the store sent, and what became of it.',
+  'Les documents imprimés : étiquettes, factures, bordereaux.': 'Printed documents: labels, invoices, slips.',
+  'Les textos envoyés et reçus.': 'Text messages sent and received.',
+  'Les appels reçus et passés.': 'Calls received and made.',
+  'Qui a ouvert les liens partagés avec le comptable, et quand.': 'Who opened the links shared with the accountant, and when.',
+  'Ce que les clients ont cherché dans la boutique sans rien trouver.': 'What customers searched for in the store without finding anything.',
+  'Les erreurs survenues dans le navigateur des clients.': 'Errors that occurred in customers’ browsers.',
 };

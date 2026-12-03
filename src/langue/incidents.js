@@ -153,4 +153,8 @@ module.exports = {
   "Retrait des entrées": "Removing entries",
   "{0} entrée retirée du registre.": "{0} entry removed from the register.",
   "{0} entrées retirées du registre.": "{0} entries removed from the register.",
+  // relooking (2026-12-03)
+  'Registre des incidents': 'Incident register',
+  'Tout incident de confidentialité, consigné comme l’exige la Loi 25 et gardé cinq ans. Ce registre n’est pas public.': 'Every privacy incident, recorded as Law 25 requires and kept five years. This register is not public.',
+  'Incident de sécurité': 'Security incident',
 };

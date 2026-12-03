@@ -165,4 +165,7 @@ module.exports = {
   'oui': 'yes',
   'NON': 'NO',
   '(aucun)': '(none)',
+  // relooking (2026-12-03)
+  'Qui est connecté': 'Who is signed in',
+  'Les sessions ouvertes du personnel, leur dernier passage, et de quoi écrire ou couper une session.': 'Open staff sessions, when each was last seen, and ways to message or end a session.',
 };
