@@ -81,6 +81,64 @@ label.case input{width:16px;height:16px;accent-color:var(--or)}
   font:inherit;font-weight:600;font-size:.82rem;cursor:pointer}
 .onglets > button:hover{background:var(--v05);color:var(--tx)}
 [data-panneau][hidden]{display:none}
+/* ══ RELOOKING DU 2026-12-03 ══ navigation a gauche (bilan + trois sections), rangees de reglage a droite. */
+.corps{overflow:hidden;display:flex;flex-direction:column;padding:1rem 1.1rem}
+#corps{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.rs{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:17.5rem minmax(0,1fr);gap:1rem}
+.rs-nav{display:flex;flex-direction:column;gap:.4rem;min-height:0}
+.rs-bilan{background:var(--f-carte);border:1px solid var(--v08);border-radius:14px;padding:.85rem .95rem .7rem;margin-bottom:.35rem}
+.rs-bh{display:flex;align-items:baseline;gap:.5rem}
+.rs-bh b{font-size:1.6rem;font-weight:750;line-height:1;font-variant-numeric:tabular-nums}
+.rs-bh b small{font-size:.85rem;font-weight:600;color:var(--tx2)}
+.rs-bh span{font-size:.78rem;color:var(--tx2)}
+.rs-jauge{height:6px;border-radius:99px;background:var(--v10);margin:.6rem 0 .65rem;overflow:hidden}
+.rs-jauge i{display:block;height:100%;border-radius:99px;background:var(--or)}
+.rs-bilan ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.28rem}
+.rs-bilan li{display:flex;gap:.45rem;font-size:.74rem;line-height:1.35;color:var(--tx2)}
+.rs-bilan li span{flex:0 0 .9rem;text-align:center;color:var(--tx3)}
+.rs-bilan li.on{color:var(--tx)}
+.rs-bilan li.on span{color:var(--tx-ok2)}
+.rs-item{display:flex;align-items:flex-start;gap:.65rem;text-align:left;font:inherit;color:var(--tx);cursor:pointer;
+  background:transparent;border:1px solid transparent;border-radius:12px;padding:.6rem .7rem}
+.rs-item:hover{background:var(--v05)}
+.rs-item.actif{background:var(--f-carte);border-color:rgba(var(--or-rgb),.55)}
+.rs-ico{flex:0 0 auto;width:1.9rem;height:1.9rem;border-radius:9px;background:var(--v08);display:flex;align-items:center;justify-content:center;font-size:.9rem}
+.rs-item.actif .rs-ico{background:rgba(var(--or-rgb),.18)}
+.rs-it{display:flex;flex-direction:column;gap:.1rem;min-width:0}
+.rs-it b{font-size:.86rem;font-weight:650}
+.rs-it span{font-size:.73rem;color:var(--tx2);line-height:1.35}
+.rs-pans{min-height:0;min-width:0;display:flex;flex-direction:column}
+.rs-pan{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:.9rem;overflow:auto}
+.rs-pt{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+.rs-pt h2{margin:0 0 .2rem;font-size:1.25rem;font-weight:750;letter-spacing:-.01em}
+.rs-pt p{margin:0;font-size:.8rem;color:var(--tx2);line-height:1.5;max-width:46rem}
+.rs-pt .prim{flex:0 0 auto}
+.rs-grps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem;align-items:start}
+@media(max-width:980px){.rs-grps{grid-template-columns:minmax(0,1fr)}.rs{grid-template-columns:14rem minmax(0,1fr)}}
+.rs-grp{background:var(--f-carte);border:1px solid var(--v08);border-radius:14px;padding:.75rem .95rem .55rem}
+.rs-grp h3{margin:0 0 .2rem;font-size:.9rem;font-weight:700}
+.rs-grp h3.rs-h3b{margin-top:.85rem;padding-top:.75rem;border-top:1px solid var(--v08)}
+.rs-p{margin:0 0 .6rem;font-size:.76rem;color:var(--tx2)}
+.rs-l{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem 0;border-bottom:1px solid var(--v06)}
+.rs-l:last-child{border-bottom:0}
+.rs-l.rs-col{flex-direction:column;align-items:stretch;gap:.4rem}
+.rs-t{display:flex;flex-direction:column;gap:.1rem;min-width:0}
+.rs-t label{font-size:.84rem;font-weight:600;color:var(--tx)}
+.rs-t span{font-size:.72rem;color:var(--tx3);line-height:1.4}
+.rs-v{flex:0 0 auto;display:flex;align-items:center;gap:.45rem}
+.rs-v input.n{width:5.2rem;text-align:right;font-variant-numeric:tabular-nums}
+.rs-v .u{font-size:.76rem;color:var(--tx2);min-width:3.6rem}
+.rs-li{padding:0}
+.rs-li .sz-inter{border:0;background:transparent;padding:.5rem 0;border-radius:0}
+.rs-li .sz-inter{flex:1 1 auto;min-width:0}
+.rs-v input.n{height:2.1rem;padding:.3rem .55rem}
+.rs-act{padding:.45rem 0 .2rem}
+.rs-grp .exempts{max-height:none;border:0;padding:0;gap:.15rem}
+label.case.rs-ex{align-items:center;gap:.6rem;padding:.4rem .5rem;border-radius:9px;margin:0}
+label.case.rs-ex:hover{background:var(--v05)}
+label.case.rs-ex span{display:flex;flex-direction:column;min-width:0}
+label.case.rs-ex b{font-size:.82rem;font-weight:600}
+label.case.rs-ex small{font-size:.72rem;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 `;
 
 function pageReglagesSecurite() {
@@ -161,103 +219,148 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
 
   var SEC = 'pw';   // l onglet montre (Mots de passe, Inactivite et session, Restriction)
+  /* ══ RELOOKING DU 2026-12-03 (sa demande : « relooking de la gestion des comptes et des sécurité en
+     reprenant tout ce qui est en place ») ═══════════════════════════════════════════════════════════
+     Les TROIS sections restent (Mots de passe, Inactivite et session, Restriction geographique), avec
+     TOUS leurs champs et leurs identifiants : l enregistrement (enrPw, enrInact, enrGeo) les lit tels
+     quels. Ce qui change : une colonne de navigation a gauche qui dit, pour chaque section, ce qui est
+     en place (un resume, relu apres chaque enregistrement), un bilan des protections actives, et des
+     RANGEES de reglage — le libelle et sa phrase a gauche, l interrupteur ou la valeur a droite — au
+     lieu de trois colonnes de champs empiles. Toujours aucune glissiere de page : une section a la fois. */
+  function rangNum(id, titre, aide, val, unite){
+    var b = BORNES[id];
+    return '<div class="rs-l"><div class="rs-t"><label for="'+id+'">'+esc(titre)+'</label>'
+      + (aide ? '<span>'+esc(aide)+'</span>' : '') + '</div>'
+      + '<div class="rs-v"><input class="t n" type="number" step="1" id="'+id+'" value="'+esc(val)+'"'
+      + (b ? ' min="'+b[0]+'" max="'+b[1]+'"' : '')+(RO?' disabled':'')+'>'
+      + '<span class="u">'+esc(unite||'')+'</span>' + '</div></div>';
+  }
+  function rangInter(id, titre, aide, on){
+    return '<div class="rs-l rs-li">' + szInter(id, esc(titre), aide ? esc(aide) : '', !!on, RO ? 'disabled' : '') + '</div>';
+  }
+  function resumes(){
+    var p = D.pwPolicy||{}, c = D.inactivity||{}, g = D.geo||{};
+    var cplx = (p.requireUpper?1:0) + (p.requireNumber?1:0) + (p.requireSpecial?1:0);
+    return {
+      pw: (p.expiryEnabled ? '${T("Expire après")} ' + (p.expiryDays||60) + ' ${T("j")}' : '${T("Sans expiration")}')
+        + ' · ' + (p.minLength||8) + ' ${T("caractères min.")}',
+      inact: '${T("Session :")} ' + (c.idleWarnMin||120) + ' ${T("min")}' + ' · '
+        + (c.staffEnabled ? '${T("dormants après")} ' + (c.staffDays||180) + ' ${T("j")}' : '${T("comptes dormants gardés")}'),
+      geo: g.enabled ? '${T("Pays permis :")} ' + (g.allowedCountries||['CA']).join(', ') : '${T("Désactivée — tous les pays")}',
+      points: [
+        ['${T("Expiration des mots de passe")}', !!p.expiryEnabled],
+        ['${T("Complexité complète (majuscule, chiffre, caractère spécial)")}', cplx === 3],
+        ['${T("Limite des changements de mot de passe")}', !!p.changeRateEnabled],
+        ['${T("Comptes du personnel dormants désactivés")}', !!c.staffEnabled],
+        ['${T("Comptes clients dormants désactivés")}', !!c.custEnabled],
+        ['${T("Restriction géographique")}', !!g.enabled]
+      ]
+    };
+  }
+  function dessinerNav(){
+    var nav = document.getElementById('rs-nav'); if (!nav) return;
+    var R = resumes(), n = R.points.filter(function(x){ return x[1]; }).length, tot = R.points.length;
+    var item = function(k, ico, lbl, res){
+      return '<button type="button" data-sec="' + k + '" class="rs-item' + (SEC === k ? ' actif' : '') + '"'
+        + (SEC === k ? ' aria-current="true"' : '') + '><span class="rs-ico" aria-hidden="true">' + ico + '</span>'
+        + '<span class="rs-it"><b>' + lbl + '</b><span>' + esc(res) + '</span></span></button>';
+    };
+    nav.innerHTML = '<div class="rs-bilan"><div class="rs-bh"><b>' + n + '<small> / ' + tot + '</small></b>'
+      + '<span>${T("protections en place")}</span></div>'
+      + '<div class="rs-jauge" role="img" aria-label="' + n + ' / ' + tot + '"><i style="width:' + Math.round(100 * n / tot) + '%"></i></div>'
+      + '<ul>' + R.points.map(function(x){ return '<li class="' + (x[1] ? 'on' : '') + '"><span class="ic" aria-hidden="true">' + (x[1] ? '✓' : '○') + '</span>' + x[0] + '</li>'; }).join('') + '</ul></div>'
+      + item('pw', '<span class="ic">🔑</span>', '${T("Mots de passe")}', R.pw)
+      + item('inact', '<span class="ic">⏳</span>', '${T("Inactivité et session")}', R.inact)
+      + item('geo', '<span class="ic">🌍</span>', '${T("Restriction géographique")}', R.geo);
+    var obs = nav.querySelectorAll('[data-sec]');
+    for (var i = 0; i < obs.length; i++) obs[i].onclick = function(){
+      SEC = this.getAttribute('data-sec');
+      var ps = corps.querySelectorAll('[data-panneau]');
+      for (var k = 0; k < ps.length; k++) ps[k].hidden = ps[k].getAttribute('data-panneau') !== SEC;
+      dessinerNav();
+    };
+  }
   function dessiner(){
     var p = D.pwPolicy||{}, c = D.inactivity||{}, g = D.geo||{};
     var comptes = D.comptes||[];
-    /* ⚠ TROIS ONGLETS, PAS TROIS ETAGES (sa demande : aucune barre de defilement).
-       Empilees, les trois sections faisaient ~1 400 px pour 726 visibles. Elles
-       restent TOUTES dans la page — l enregistrement lit ses champs par
-       identifiant — et seule celle de l onglet choisi est montree : changer
-       d onglet ne redessine rien, une saisie en cours n est jamais perdue. */
     var cache = function(k){ return SEC === k ? '' : ' hidden'; };
-    var ong = function(k, lbl){ return '<button type="button" data-sec="' + k + '" class="' + (SEC === k ? 'actif' : '') + '">' + lbl + '</button>'; };
-    var h = '<div class="onglets">' + ong('pw', '${T("Mots de passe")}') + ong('inact', '${T("Inactivité et session")}')
-      + ong('geo', '${T("Restriction géographique")}') + '</div>';
+    var tetePan = function(titre, phrase, idBouton, libBouton){
+      return '<div class="rs-pt"><div><h2>' + titre + '</h2><p>' + phrase + '</p></div>'
+        + (RO ? '' : '<button class="prim" id="' + idBouton + '">' + libBouton + '</button>') + '</div>';
+    };
+    var h = '<div class="rs"><nav class="rs-nav" id="rs-nav" aria-label="${T("Sections")}"></nav><div class="rs-pans">';
 
-    h += '<div class="carte" data-panneau="pw"' + cache('pw') + '><div class="entete"><h3><span class="ic">🔑</span> ${T("Politique des mots de passe")}</h3>'
-      + (RO?'':'<button class="prim" id="s-pw">${T("Enregistrer la politique")}</button>')+'</div>'
-      + '<div class="hint">${T("Ne s’applique pas au super-administrateur.")}</div>'
-      + '<div class="cols3">'
-      + '<div><div class="grpH">${T("Expiration")}</div>'
-      + caseAC('pw-exp-on', '${T("Activer l’expiration")}', p.expiryEnabled)
-      + champNum('pw-exp-days', '${T("Expiration après (jours)")}', p.expiryDays, '${T("Ex. : 60 = tous les 2 mois.")}')
+    h += '<section class="rs-pan" data-panneau="pw"' + cache('pw') + '>'
+      + tetePan('${T("Politique des mots de passe")}', '${T("Ce que doit respecter un mot de passe du personnel. Ne s’applique pas au super-administrateur.")}', 's-pw', '${T("Enregistrer la politique")}')
+      + '<div class="rs-grps">'
+      + '<div class="rs-grp"><h3>${T("Complexité")}</h3>'
+      + rangNum('pw-min', '${T("Longueur minimale")}', '', p.minLength, '${T("caractères")}')
+      + rangInter('pw-up', '${T("Exiger une majuscule")}', '', p.requireUpper)
+      + rangInter('pw-nb', '${T("Exiger un chiffre")}', '', p.requireNumber)
+      + rangInter('pw-sp', '${T("Exiger un caractère spécial")}', '', p.requireSpecial)
+      + rangNum('pw-hist', '${T("Historique")}', '${T("Mots de passe récents qu’on ne peut pas reprendre. 0 = aucun historique.")}', p.historyCount, '')
       + '</div>'
-      + '<div><div class="grpH">${T("Complexité")}</div>'
-      + champNum('pw-min', '${T("Longueur minimale")}', p.minLength)
-      + caseAC('pw-up', '${T("Exiger une majuscule")}', p.requireUpper)
-      + caseAC('pw-nb', '${T("Exiger un chiffre")}', p.requireNumber)
-      + caseAC('pw-sp', '${T("Exiger un caractère spécial")}', p.requireSpecial)
-      + champNum('pw-hist', '${T("Historique (mdp interdits)")}', p.historyCount, '${T("0 = aucun historique.")}')
+      + '<div class="rs-grp"><h3>${T("Expiration")}</h3>'
+      + rangInter('pw-exp-on', '${T("Activer l’expiration")}', '${T("Le mot de passe doit être changé à intervalle régulier.")}', p.expiryEnabled)
+      + rangNum('pw-exp-days', '${T("Expiration après")}', '${T("Ex. : 60 = tous les 2 mois.")}', p.expiryDays, '${T("jours")}')
+      + '<h3 class="rs-h3b">${T("Fréquence &amp; verrouillage")}</h3>'
+      + rangInter('pw-rate-on', '${T("Activer la limite de fréquence")}', '${T("Trop de changements rapprochés verrouillent le compte.")}', p.changeRateEnabled)
+      + rangNum('pw-rate-n', '${T("Changements permis")}', '', p.changeRateCount, '')
+      + rangNum('pw-rate-h', '${T("… dans cette fenêtre")}', '', p.changeRateHours, '${T("heures")}')
+      + rangNum('pw-lock-h', '${T("Durée du verrouillage")}', '', p.changeLockHours, '${T("heures")}')
+      + '<div class="rs-l rs-col"><div class="rs-t"><label for="pw-notify">${T("Notifier (courriel, optionnel)")}</label><span>${T("Reçoit un avis quand un compte se verrouille.")}</span></div>'
+      + '<input class="t" type="email" id="pw-notify" value="'+esc(p.changeLockNotifyEmail||'')+'" placeholder="${T("responsable@exemple.com")}"'+(RO?' disabled':'')+'></div>'
       + '</div>'
-      + '<div><div class="grpH">${T("Fréquence &amp; verrouillage")}</div>'
-      + caseAC('pw-rate-on', '${T("Activer la limite de fréquence")}', p.changeRateEnabled)
-      + champNum('pw-rate-n', '${T("Max. de changements…")}', p.changeRateCount)
-      + champNum('pw-rate-h', '${T("… dans cette fenêtre (heures)")}', p.changeRateHours)
-      + champNum('pw-lock-h', '${T("Durée du verrouillage (heures)")}', p.changeLockHours)
-      + '<label class="champ"><span class="lbl">${T("Notifier (courriel, optionnel)")}</span>'
-      + '<input class="t" type="email" id="pw-notify" value="'+esc(p.changeLockNotifyEmail||'')+'" placeholder="${T("responsable@exemple.com")}"'+(RO?' disabled':'')+'></label>'
-      + '</div>'
-      + '</div></div>';
+      + '</div></section>';
 
-    h += '<div class="carte" data-panneau="inact"' + cache('inact') + '><div class="entete"><h3>${T("⏳ Inactivité &amp; verrouillage de session")}</h3>'
-      + (RO?'':'<button class="prim" id="s-inact">${T("Enregistrer")}</button>')+'</div>'
-      + '<div class="cols2">'
-      + '<div><div class="grpH">${T("Portail administration — comptes dormants")}</div>'
-      + caseAC('in-staff-on', '${T("Désactiver les comptes inactifs (sauf superadmin)")}', c.staffEnabled)
-      + champNum('in-staff-d', '${T("Seuil (jours)")}', c.staffDays, '${T("Avertissement 14 jours avant.")}')
-      + (RO?'':'<button class="b" id="in-staff-run">${T("▶ Vérifier maintenant")}</button>')
+    h += '<section class="rs-pan" data-panneau="inact"' + cache('inact') + '>'
+      + tetePan('${T("Inactivité et session")}', '${T("Les comptes qu’on n’utilise plus, et la session laissée ouverte à l’écran.")}', 's-inact', '${T("Enregistrer")}')
+      + '<div class="rs-grps">'
+      + '<div class="rs-grp"><h3>${T("Portail administration — comptes dormants")}</h3>'
+      + rangInter('in-staff-on', '${T("Désactiver les comptes inactifs (sauf superadmin)")}', '${T("Avertissement 14 jours avant.")}', c.staffEnabled)
+      + rangNum('in-staff-d', '${T("Seuil")}', '', c.staffDays, '${T("jours")}')
+      + (RO?'':'<div class="rs-act"><button class="b" id="in-staff-run">${T("▶ Vérifier maintenant")}</button></div>')
+      + '<h3 class="rs-h3b">${T("Portail client — comptes dormants")}</h3>'
+      + rangInter('in-cust-on', '${T("Désactiver les comptes clients inactifs")}', '${T("Avertissement 30 jours avant.")}', c.custEnabled)
+      + rangNum('in-cust-d', '${T("Seuil")}', '', c.custDays, '${T("jours")}')
+      + (RO?'':'<div class="rs-act"><button class="b" id="in-cust-run">${T("▶ Vérifier maintenant")}</button></div>')
       + '</div>'
-      + '<div><div class="grpH">${T("Portail client — comptes dormants")}</div>'
-      + caseAC('in-cust-on', '${T("Désactiver les comptes clients inactifs")}', c.custEnabled)
-      + champNum('in-cust-d', '${T("Seuil (jours)")}', c.custDays, '${T("Avertissement 30 jours avant.")}')
-      + (RO?'':'<button class="b" id="in-cust-run">${T("▶ Vérifier maintenant")}</button>')
+      + '<div class="rs-grp"><h3>${T("Verrouillage de session à l’écran")}</h3>'
+      + rangNum('idle-warn', '${T("Avertir après")}', '${T("Défaut : 120 (2 heures).")}', c.idleWarnMin||120, '${T("minutes")}')
+      + rangNum('idle-out', '${T("Décompte avant fermeture")}', '${T("Défaut : 60.")}', c.idleLogoutSec||60, '${T("secondes")}')
+      + rangNum('idle-max', '${T("Plafond absolu")}', '${T("Même si un éditeur est ouvert. Défaut : 120.")}', c.idleMaxMin||120, '${T("minutes")}')
       + '</div>'
-      + '</div>'
-      + '<div class="grpH" style="margin-top:1rem">${T("Verrouillage de session à l’écran")}</div>'
-      + ''
-      + '<div class="cols3">'
-      + champNum('idle-warn', '${T("Avertir après (minutes)")}', c.idleWarnMin||120, '${T("Défaut : 120 (2 heures).")}')
-      + champNum('idle-out', '${T("Décompte avant fermeture (secondes)")}', c.idleLogoutSec||60, '${T("Défaut : 60.")}')
-      + champNum('idle-max', '${T("Plafond absolu (minutes)")}', c.idleMaxMin||120, '${T("Même si un éditeur est ouvert. Défaut : 120.")}')
-      + '</div></div>';
+      + '</div></section>';
 
     var exempts = '';
     if (comptes.length) {
       for (var i=0;i<comptes.length;i++){ var s=comptes[i];
         var coche = (g.exemptStaffIds||[]).indexOf(s.id) >= 0;
-        exempts += '<label class="case"><input type="checkbox" data-geoex="'+esc(s.id)+'" '+(coche?'checked':'')+(RO?' disabled':'')+'> '
-          + esc(s.nom||s.email) + ' <span style="color:var(--tx-gris)">('+esc(s.email)+')</span></label>';
+        exempts += '<label class="case rs-ex"><input type="checkbox" data-geoex="'+esc(s.id)+'" '+(coche?'checked':'')+(RO?' disabled':'')+'> '
+          + '<span><b>' + esc(s.nom||s.email) + '</b><small>'+esc(s.email)+'</small></span></label>';
       }
     } else exempts = '<div class="vide">${T("Aucun compte.")}</div>';
 
-    h += '<div class="carte" data-panneau="geo"' + cache('geo') + '><div class="entete"><h3><span class="ic">🌍</span> ${T("Restriction géographique — administration")}</h3>'
-      + (RO?'':'<button class="prim" id="s-geo">${T("Enregistrer la restriction")}</button>')+'</div>'
-      + '<div class="hint">${T("N’autorise la connexion au portail d’administration que depuis les pays listés (géolocalisation de l’IP publique). La boutique cliente n’est jamais touchée.")}</div>'
-      + caseAC('geo-on', '${T("Activer la restriction géographique")}', g.enabled)
-      + '<div class="cols2" style="margin-top:.6rem">'
-      + '<div>'
-      + '<label class="champ"><span class="lbl">${T("Pays autorisés (codes ISO, séparés par des virgules)")}</span>'
-      + '<input class="t" id="geo-pays" value="'+esc((g.allowedCountries||['CA']).join(', '))+'" placeholder="CA"'+(RO?' disabled':'')+'>'
-      + '<span class="sub">${T("Ex. : CA ou CA, US.")}</span></label>'
-      + '<label class="champ"><span class="lbl">${T("Adresses IP exclues (une par ligne)")}</span>'
-      + '<textarea class="t" id="geo-ip" rows="3"'+(RO?' disabled':'')+'>'+esc((g.ipExceptions||[]).join('\\n'))+'</textarea>'
-      + '<span class="sub">${T("Ces IP restent autorisées peu importe le pays.")}</span></label>'
-      + (RO?'':'<button class="b" id="geo-loc"><span class="ic">🔍</span> ${T("Détecter ma localisation actuelle")}</button>')
+    h += '<section class="rs-pan" data-panneau="geo"' + cache('geo') + '>'
+      + tetePan('${T("Restriction géographique — administration")}', '${T("N’autorise la connexion au portail d’administration que depuis les pays listés (géolocalisation de l’IP publique). La boutique cliente n’est jamais touchée.")}', 's-geo', '${T("Enregistrer la restriction")}')
+      + '<div class="rs-grps">'
+      + '<div class="rs-grp"><h3>${T("Pays et adresses")}</h3>'
+      + rangInter('geo-on', '${T("Activer la restriction géographique")}', '', g.enabled)
+      + '<div class="rs-l rs-col"><div class="rs-t"><label for="geo-pays">${T("Pays autorisés (codes ISO, séparés par des virgules)")}</label><span>${T("Ex. : CA ou CA, US.")}</span></div>'
+      + '<input class="t" id="geo-pays" value="'+esc((g.allowedCountries||['CA']).join(', '))+'" placeholder="CA"'+(RO?' disabled':'')+'></div>'
+      + '<div class="rs-l rs-col"><div class="rs-t"><label for="geo-ip">${T("Adresses IP exclues (une par ligne)")}</label><span>${T("Ces IP restent autorisées peu importe le pays.")}</span></div>'
+      + '<textarea class="t" id="geo-ip" rows="3"'+(RO?' disabled':'')+'>'+esc((g.ipExceptions||[]).join('\\n'))+'</textarea></div>'
+      + (RO?'':'<div class="rs-act"><button class="b" id="geo-loc">${T("Détecter ma localisation actuelle")}</button></div>')
       + '</div>'
-      + '<div><div class="grpH">${T("Comptes exclus de cette restriction")}</div>'
+      + '<div class="rs-grp"><h3>${T("Comptes exclus de cette restriction")}</h3>'
+      + '<p class="rs-p">${T("Ces comptes peuvent se connecter depuis n’importe quel pays.")}</p>'
       + '<div class="exempts" data-pages="securite-exempts">'+exempts+'</div>'
-      + '<div class="sub" style="margin-top:.4rem;color:var(--tx-gris)">${T("Ces comptes peuvent se connecter depuis n’importe quel pays.")}</div>'
       + '</div>'
-      + '</div></div>';
+      + '</div></section>';
 
+    h += '</div></div>';
     corps.innerHTML = h;
-    var obs = corps.querySelectorAll('[data-sec]');
-    for (var i = 0; i < obs.length; i++) obs[i].onclick = function(){
-      SEC = this.getAttribute('data-sec');
-      var bs = corps.querySelectorAll('[data-sec]'), ps = corps.querySelectorAll('[data-panneau]'), k;
-      for (k = 0; k < bs.length; k++) bs[k].className = bs[k].getAttribute('data-sec') === SEC ? 'actif' : '';
-      for (k = 0; k < ps.length; k++) ps[k].hidden = ps[k].getAttribute('data-panneau') !== SEC;
-    };
+    dessinerNav();
     lier();
   }
 
@@ -282,7 +385,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       changeLockNotifyEmail: txv('pw-notify').trim()
     };
     appeler('securite:pwpolicy:ecrire',[d]).then(function(r){ OCCUPE=false;
-      if (r&&r.ok){ if (r.pwPolicy) D.pwPolicy=r.pwPolicy; dire('${T("Politique enregistrée.")}', 'bon'); }
+      if (r&&r.ok){ if (r.pwPolicy) D.pwPolicy=r.pwPolicy; dessinerNav(); dire('${T("Politique enregistrée.")}', 'bon'); }
       else dire('${T("Échec : ")}'+expliquer(r), 'err'); });
   }
   function enrInact(){
@@ -293,7 +396,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       idleWarnMin: numv('idle-warn',120), idleLogoutSec: numv('idle-out',60), idleMaxMin: numv('idle-max',120)
     };
     appeler('securite:inactivite:ecrire',[d]).then(function(r){ OCCUPE=false;
-      if (r&&r.ok){ if (r.inactivity) D.inactivity=r.inactivity; dire('${T("Paramètres enregistrés.")}', 'bon'); }
+      if (r&&r.ok){ if (r.inactivity) D.inactivity=r.inactivity; dessinerNav(); dire('${T("Paramètres enregistrés.")}', 'bon'); }
       else dire('${T("Échec : ")}'+expliquer(r), 'err'); });
   }
   function enrGeo(){
@@ -305,7 +408,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     for (var i=0;i<cbs.length;i++) if (cbs[i].checked) ex.push(cbs[i].getAttribute('data-geoex'));
     var d = { enabled: chkv('geo-on'), allowedCountries: pays, ipExceptions: ips, exemptStaffIds: ex };
     appeler('securite:geo:ecrire',[d]).then(function(r){ OCCUPE=false;
-      if (r&&r.ok){ if (r.geo) D.geo=r.geo; dire('${T("Restriction enregistrée.")}', 'bon'); }
+      if (r&&r.ok){ if (r.geo) D.geo=r.geo; dessinerNav(); dire('${T("Restriction enregistrée.")}', 'bon'); }
       else dire('${T("Échec : ")}'+expliquer(r), 'err'); });
   }
   function verif(op, msg){

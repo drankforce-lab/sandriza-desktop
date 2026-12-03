@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.24': { d: '2026-12-03', t: 'Comptes et sécurité relookés',
+      r: '🔐 <strong>ACCÈS UTILISATEURS</strong> : des fiches plus claires — l’état sur l’avatar, le rôle sous le nom, courriel et dernière connexion côte à côte, « Supprimer » rangé dans le menu « ⋯ ». <strong>RÉGLAGES DE SÉCURITÉ</strong> : une colonne qui résume chaque section et compte les protections en place, et des réglages en rangées avec interrupteurs. Rien n’a été retiré.' },
     '9.3.23': { d: '2026-12-03', t: 'Ce que rapporte un coupon',
       r: '🏷 <strong>COUPONS</strong> : chaque code montre ce qu’il a rapporté — ventes, rabais consenti, panier moyen (commandes annulées ou remboursées exclues) — et la campagne d’où il vient.' },
     '9.3.22': { d: '2026-12-03', t: 'Studio et Accueil',

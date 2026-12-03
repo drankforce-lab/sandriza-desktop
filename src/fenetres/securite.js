@@ -172,6 +172,36 @@ html[data-sz-theme="epure"] :is(button.b,.boite .tt h3) > .ic{display:none}
 .tbl .nm{display:flex;align-items:center;gap:.55rem;min-width:0}
 .tbl .nm b{font-weight:700}
 .tbl .dt{color:var(--tx2);font-size:.78rem;white-space:nowrap}
+/* ══ RELOOKING DU 2026-12-03 ══ en-tete avec sa phrase, filtres sans cadre, fiche a avatar d etat. */
+.au-titre{display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.entete .au-titre h2{font:750 1.3rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em}
+.au-titre p{margin:0;font-size:.8rem;color:var(--tx2)}
+.filtres{background:transparent;border:0;padding:0;gap:.6rem}
+.au-rch{flex:1 1 16rem;max-width:24rem;min-width:11rem;position:relative;display:flex;align-items:center}
+.au-rch svg{position:absolute;left:.65rem;width:15px;height:15px;color:var(--tx3);pointer-events:none}
+.au-rch .recherche{flex:1 1 auto;max-width:none;padding-left:2rem}
+.fgr{gap:2px;padding:2px;border:1px solid var(--v12);border-radius:10px;background:var(--v03)}
+.fgr .lbl{padding:0 .4rem 0 .45rem;margin:0;font-size:.68rem}
+.fgr .jeton{border:0;border-radius:8px;background:transparent;padding:.28rem .65rem}
+.fgr .jeton.on{background:var(--f-carte);color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.fiches{grid-template-columns:repeat(auto-fill,minmax(21rem,1fr));gap:.9rem}
+.fiche{background:var(--f-carte);border:1px solid var(--v08);border-radius:16px;padding:1rem 1.05rem .85rem;gap:.8rem}
+.fiche .haut{gap:.8rem}
+.fiche .init{position:relative;width:46px;height:46px;font-size:.95rem;background:var(--v08);color:var(--tx);border:0}
+.fiche .init i{position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:var(--tx3);border:2px solid var(--f-carte)}
+.fiche .init.on i{background:#22c55e}
+.fiche .nom{font-size:1rem;display:flex;align-items:center;gap:.45rem}
+.fiche .nom .pill{font-size:.66rem;padding:.12rem .5rem}
+.fiche .coord{font-size:.78rem;margin-top:.1rem}
+.fiche .faits{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.6rem;padding:.65rem .75rem;border-radius:11px;background:var(--v03)}
+.fiche .faits dt{font-size:.68rem;color:var(--tx3);margin:0 0 .1rem}
+.fiche .faits dd{margin:0;font-size:.8rem;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fiche .faits dd small{display:block;font-size:.72rem;color:var(--tx2);margin-top:.05rem}
+/* Les titres des boites (assistant, editeur, MFA) : la meme police que le reste, plus de Georgia. */
+.sur .tt h3{font:700 1.05rem/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em}
+.fiche .barre{border-top:0;padding-top:0;gap:.4rem;align-items:center}
+.fiche .barre .b{border-radius:9px}
+html.jour .fiche .init{background:var(--v10)}
 /* ══ LE MENU DU CLIC DROIT (#110, 2026-09-14) ══════════════════════════════
    Sa demande : agir sur un compte sans traverser la ligne jusqu au bout. Il est
    POSE EN ABSOLU dans la page — pas dans la ligne — pour ne pas etre rogne par
@@ -495,6 +525,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      ⚠ CE QUI RESTE : « Modifier » (c'est par là qu'on le réactive) et
      « Supprimer ». Ce sont les deux seuls gestes qui aient un sens sur un compte
      éteint — et les retirer enfermerait le compte dans son état. */
+  function etatsFiche(s){
+    return (s.active ? '<span class="pill on">${T("Actif")}</span>' : '<span class="pill off">${T("Désactivé")}</span>')
+      + (!s.active ? ''
+         : (s.mfaReinit && !s.mfaExempt ? '<span class="pill warn">${T("MFA à refaire")}</span>'
+         : s.mfaEnabled ? '<span class="pill mfa">${T("MFA activé")}</span>'
+         : (s.requireMfaSetup ? '<span class="pill warn">${T("MFA à configurer")}</span>'
+         : (s.mfaExempt ? '<span class="pill warn">${T("MFA exempté")}</span>' : '<span class="pill warn">${T("Sans MFA")}</span>'))));
+  }
   function etatsDe(s){
     return '<span class="pill role">'+esc(s.roleLabel||s.role||'—')+'</span>'
       + (s.active ? '<span class="pill on">${T("Actif")}</span>' : '<span class="pill off">${T("Désactivé")}</span>')
@@ -546,7 +584,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     for (var r=0;r<roles.length;r++) roleOpts += '<option value="'+esc(roles[r].key)+'"'+(F.role===roles[r].key?' selected':'')+'>'
       + esc(roles[r].icon||'')+' '+esc(roles[r].label)+'</option>';
 
-    var h = '<div class="entete"><h2>${T("Comptes du personnel")}</h2><div class="outils">'
+    /* (2026-12-03, relooking) Un titre et la phrase qui dit a quoi sert l ecran — pas de compteurs : la bande de
+       compteurs est partie a sa demande le 2026-09-14 et ne revient pas. */
+    var h = '<div class="entete"><div class="au-titre"><h2>${T("Comptes du personnel")}</h2>'
+      + '<p>${T("Qui peut entrer dans l’administration, avec quel rôle et quelle protection.")}</p></div><div class="outils">'
       + '<div class="vues">'
       + '<button data-vue="fiches" class="'+(VUE==='fiches'?'on':'')+'">${T("Fiches")}</button>'
       + '<button data-vue="table" class="'+(VUE==='table'?'on':'')+'">${T("Liste")}</button></div>'
@@ -554,7 +595,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '</div></div>';
 
     h += '<div class="filtres">'
-      + '<input aria-label="${T("Rechercher un nom, un courriel, un rôle")}" class="recherche" id="u-q" placeholder="${T("Rechercher un nom, un courriel, un rôle…")}" value="'+esc(F.q)+'">'
+      + '<label class="au-rch">${ICO.loupe}<input aria-label="${T("Rechercher un nom, un courriel, un rôle")}" class="recherche" id="u-q" placeholder="${T("Rechercher un nom, un courriel, un rôle…")}" value="'+esc(F.q)+'"></label>'
       + '<select id="f-role" aria-label="${T("Filtrer par rôle")}">'+roleOpts+'</select>'
       + '<span class="fgr"><span class="lbl">${T("État")}</span>'
       + '<button class="jeton'+(F.etat==='actif'?' on':'')+'" data-etat="actif">${T("Actifs")}</button>'
@@ -588,7 +629,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       h += '<div class="vide">${T("Aucun compte ne correspond à ces filtres.")}</div>';
     } else if (VUE === 'table') {
       // La liste en PAGES mesurees, jamais de glissiere (JS_PAGES du socle, 2026-10-12).
-      h += '<div data-pages="securite-comptes"><table class="tbl"><thead><tr>'
+      h += '<div data-pages="securite-comptes" data-ctx-plus><table class="tbl"><thead><tr>'
         + '<th>${T("Personne")}</th><th>${T("Rôle")}</th><th>${T("État")}</th>'
         + '<th>${T("Dernière connexion")}</th><th></th></tr></thead><tbody>';
       for (var t=0;t<vus.length;t++){ var u=vus[t];
@@ -605,17 +646,21 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       }
       h += '</tbody></table></div>';
     } else {
-      h += '<div class="fiches" data-pages="securite-fiches">';
+      /* (2026-12-03, relooking) LA FICHE : l avatar porte l etat (point vert = actif), le role se lit sous le
+         nom, puis deux faits (courriel, derniere connexion), la protection (MFA) et les gestes. « Supprimer »
+         passe dans le menu « ⋯ » (data-ctx-plus du socle, comme Coupons et Factures) : le bouton reste dans la
+         page, meme ecouteur data-del, meme garde du dernier super-administrateur (gestesDe). */
+      h += '<div class="fiches" data-pages="securite-fiches" data-ctx-plus>';
       for (var i=0;i<vus.length;i++){ var s=vus[i];
+        var n = s.nbConnexions||0;
         h += '<div class="fiche'+(s.active?'':' inactif')+'" data-ligne="'+esc(s.id)+'">'
-          + '<div class="haut"><div class="init">'+esc(initiales(s))+'</div>'
-          + '<div class="qui"><div class="nom">'+esc(s.nom||'—')+'</div>'
-          + '<div class="coord">'+(s.username?'@'+esc(s.username)+' · ':'')+esc(s.email||'')+'</div></div></div>'
-          + '<div class="etats">'+etatsDe(s)+'</div>'
-          /* ⚠ Le singulier et le pluriel, chacun entier : coupe en << connexion >>
-             + << s >>, le compte ne laissait qu un morceau a traduire. */
-          + '<div class="quand">'+esc(fmtTs(s.derniereConnexion))+' · '+(s.nbConnexions||0)
-          + ((s.nbConnexions||0)>1?'${T(" connexions")}':'${T(" connexion")}')+'</div>'
+          + '<div class="haut"><div class="init'+(s.active?' on':'')+'">'+esc(initiales(s))+'<i aria-hidden="true"></i></div>'
+          + '<div class="qui"><div class="nom">'+esc(s.nom||'—')+(s.estMoi?' <span class="pill moi">${T("vous")}</span>':'')+'</div>'
+          + '<div class="coord">'+esc(s.roleLabel||s.role||'—')+(s.username?' · @'+esc(s.username):'')+'</div></div></div>'
+          + '<dl class="faits"><div><dt>${T("Courriel")}</dt><dd>'+esc(s.email||'—')+'</dd></div>'
+          + '<div><dt>${T("Dernière connexion")}</dt><dd>'+esc(fmtTs(s.derniereConnexion))+'<small>'+n
+          + (n>1?'${T(" connexions")}':'${T(" connexion")}')+'</small></dd></div></dl>'
+          + '<div class="etats">'+etatsFiche(s)+'</div>'
           + (D.peutModifier ? '<div class="barre">'+gestesDe(s, superActifs)+'</div>' : '')
           + '</div>';
       }

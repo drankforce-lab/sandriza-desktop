@@ -424,4 +424,7 @@ module.exports = {
   'Oui — horaire, paie et portail des employés': 'Yes — schedule, payroll and employee portal',
   'Non — administration seulement': 'No — administration only',
   ' La fiche d’employé n’a pas pu être créée : ajoutez la personne dans le module Employés.': ' The employee record could not be created: add the person in the Staff module.',
+  // (2026-12-03) relooking
+  'Sans MFA': 'No MFA',
+  'Qui peut entrer dans l’administration, avec quel rôle et quelle protection.': 'Who can enter the administration, with which role and which protection.',
 };
