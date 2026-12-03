@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.29': { d: '2026-12-03', t: 'Récapitulatif de la fiche d’accès plus compact',
+      r: '🔐 <strong>CRÉER UN ACCÈS</strong> : les droits sensibles du récapitulatif en pastilles côte à côte : le cadre tient en entier, sans être coupé en bas.' },
     '9.3.28': { d: '2026-12-03', t: 'Fiche de création d’accès sans barres de défilement',
       r: '🔐 <strong>CRÉER UN ACCÈS</strong> : plus aucune barre de défilement dans la fiche ni dans le récapitulatif ; la molette et le clavier font toujours défiler.' },
     '9.3.27': { d: '2026-12-03', t: 'Fiche de création d’accès ; Incidents, NIP, Journaux, Personnel connecté',

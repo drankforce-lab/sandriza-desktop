@@ -228,8 +228,14 @@ html.sz-boite-seule .fa-x{display:none}
 .fa-cote{min-height:0;overflow-y:auto;border-left:1px solid var(--v08);padding:1.1rem 1.1rem 1.2rem;background:var(--v02)}
 .fa-rt{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);margin-bottom:.7rem}
 #fa-recap .recap{grid-template-columns:1fr;gap:.1rem}
-#fa-recap .recap dt{font-size:.7rem;color:var(--tx3);margin-top:.55rem}
+#fa-recap .recap dt{font-size:.7rem;color:var(--tx3);margin-top:.45rem}
 #fa-recap .recap dd{margin:0;font-size:.84rem}
+/* (2026-12-03, sa demande : « ajuste la hauteur ici ») LES DROITS SENSIBLES EN PASTILLES qui se suivent sur la
+   ligne, au lieu d une liste d une ligne chacun : le cadre tient dans le recapitulatif sans etre coupe. */
+#fa-recap .sens{margin-top:.75rem;padding:.6rem .7rem;line-height:1.4}
+#fa-recap .sens ul{list-style:none;margin:.45rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.3rem}
+#fa-recap .sens li{margin:0;padding:.1rem .5rem;border-radius:99px;font-size:.72rem;
+  border:1px solid color-mix(in srgb,currentColor 35%,transparent);background:color-mix(in srgb,currentColor 8%,transparent)}
 .fa-pied{display:flex;align-items:center;gap:.6rem;padding:.8rem 1.3rem;border-top:1px solid var(--v08)}
 .fa-note{margin-right:auto;font-size:.75rem;color:var(--tx3)}
 /* ══ LE MENU DU CLIC DROIT (#110, 2026-09-14) ══════════════════════════════
