@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.13': { d: '2026-12-03', t: 'Colonne sans défilement',
+      r: '📏 <strong>COLONNE DU MENU</strong> : les soldes des services prennent moins de place (le pourcentage rejoint sa barre) et, si la colonne déborde encore, ils se replient d’eux-mêmes — « Mon profil », l’affichage et les réglages restent toujours visibles, sans barre de défilement.' },
     '9.3.12': { d: '2026-12-02', t: 'Démarque intelligente',
       r: '🏷️ <strong>DÉMARQUE INTELLIGENTE</strong> refaite : quatre tuiles en tête (pièces qui dorment, unités, immobilisé au coût, revenu si démarquées) ; quand rien ne dort, un écran « Tout s’écoule bien » au lieu d’un tableau de tirets ; les pièces déjà en promotion passent dans une section compacte à part.' },
     '9.3.11': { d: '2026-12-02', t: 'Studio virtuel épuré',
