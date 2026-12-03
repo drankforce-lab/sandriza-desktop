@@ -1199,6 +1199,12 @@ function szPagesCoeurAttr(r){
 }
 function szPagesAjuster(c){
   if (!c || !c.isConnected || !c.parentNode) return;
+  /* (2026-12-03, piste V3) Une liste COURTE se dessine a la hauteur de son contenu (sz-pg-court, plus bas) ;
+     la mesure, elle, se fait toujours sur la pleine hauteur : on la lui rend AVANT de mesurer. */
+  if (c.classList && c.classList.contains('sz-pg-court')) {
+    c.classList.remove('sz-pg-court');
+    if (c.parentNode.classList && c.parentNode.classList.contains('sz-pg-court')) c.parentNode.classList.remove('sz-pg-court');
+  }
   var cle = c.getAttribute('data-pages') || '';
   var st = _szPg.pages[cle] || (_szPg.pages[cle] = { page: 0, n: -1 });
   var els = _szPgElements(c);
@@ -1261,7 +1267,16 @@ function szPagesAjuster(c){
     c.__szPgRe = true; try { szPagesAjuster(c); } finally { c.__szPgRe = false; }
     return;
   }
-  if (pages.length < 2 && !(co && co.pages > 1)) { pied.innerHTML = ''; pied.style.display = 'none'; return; }
+  if (pages.length < 2 && !(co && co.pages > 1)) {
+    pied.innerHTML = ''; pied.style.display = 'none';
+    /* Tout tient sur une page : la carte d une liste pleine hauteur se ferme sous sa derniere rangee,
+       au lieu d un grand cadre vide (Fournisseurs : une rangee, 80 % de vide). */
+    try {
+      if (c.matches && c.matches('.corps.plein>.liste')) c.classList.add('sz-pg-court');
+      else if (c.matches && c.matches('.corps.plein>.carte.plein>.liste')) { c.classList.add('sz-pg-court'); c.parentNode.classList.add('sz-pg-court'); }
+    } catch (x) {}
+    return;
+  }
   var premier = 0;
   for (var a = 0; a < pg[0]; a++) premier += lignes[a].el.length;
   var dernier = premier;
@@ -2290,7 +2305,7 @@ function _szCtxAuto(ligne){
   var bs = ligne.querySelectorAll('button, a.btn, [role=button]');
   for (var i = 0; i < bs.length; i++) {
     var b = bs[i];
-    if (b.disabled || b.offsetParent === null || b.closest('.ctx')) continue;
+    if (b.disabled || b.offsetParent === null || b.closest('.ctx') || (b.classList && b.classList.contains('sz-plus-btn'))) continue;
     var lib = _szCtxLib(b);
     if (!lib || vus[lib]) continue;
     vus[lib] = 1;
@@ -2317,7 +2332,69 @@ document.addEventListener('contextmenu', function(ev){
   if (!x && !y) { var rr = ligne.getBoundingClientRect(); x = rr.left + 24; y = rr.bottom - 4; }
   szCtxMenu(x, y, ligne.getAttribute('data-ctx-titre') || '', l);
 });
-document.addEventListener('mousedown', function(ev){ if (_szCtxEl && !_szCtxEl.contains(ev.target)) szCtxFermer(); }, true);
+/* ══ LE MENU « ⋯ » DES RANGEES (2026-12-03, piste V2 de la revue) ═════════════
+   Un « Supprimer » rouge sur chaque rangee attire l oeil sur le geste qu on fait
+   le moins, et le met a portee d un clic manque. Dans un conteneur marque
+   data-ctx-plus, le socle RANGE les gestes destructeurs de chaque rangee dans un
+   menu « ⋯ » pose a leur place.
+   ⚠ Le bouton n est pas retire : il est CACHE PAR DECOUPE (sz-plus-cache), donc
+     toujours dans la page, toujours cliquable par programme. L entree du menu
+     CLIQUE le vrai bouton : memes droits, meme szConfirmer, meme ecouteur delegue.
+     (display:none l aurait retire du clic droit : _szCtxAuto saute un bouton sans
+     offsetParent.)
+   ⚠ Un conteneur redessine se repasse tout seul (observateur, une fois par image). */
+function _szPlusDangers(ligne){
+  var bs = ligne.querySelectorAll('button, a.btn, [role=button]'), out = [];
+  for (var i = 0; i < bs.length; i++) {
+    var b = bs[i];
+    if (b.classList.contains('sz-plus-btn') || b.closest('.ctx')) continue;
+    if (b.closest('[data-ctx-ligne], [data-ligne], [data-id], tr, li, .ligne') !== ligne) continue;
+    var dgr = b.hasAttribute('data-suppr') || /(^|\\s)(danger|dgr|suppr)(\\s|$)/.test(String(b.className || '')) || _SZ_DANGER.test(_szCtxLib(b));
+    if (dgr) out.push(b);
+  }
+  return out;
+}
+function szPlusPoser(racine){
+  var zs = (racine || document).querySelectorAll('[data-ctx-plus]');
+  for (var z = 0; z < zs.length; z++) {
+    var lignes = zs[z].querySelectorAll('[data-ctx-ligne], [data-ligne], [data-id], tbody tr, li, .ligne');
+    for (var k = 0; k < lignes.length; k++) {
+      var ligne = lignes[k];
+      if (ligne.closest('thead') || ligne.querySelector(':scope > * .sz-plus-btn, :scope > .sz-plus-btn')) continue;
+      var ds = _szPlusDangers(ligne);
+      if (!ds.length) continue;
+      var plus = document.createElement('button');
+      plus.type = 'button'; plus.className = 'mini sz-plus-btn';
+      plus.setAttribute('aria-haspopup', 'menu');
+      plus.title = '${T("Plus d’actions")}'; plus.setAttribute('aria-label', '${T("Plus d’actions")}');
+      plus.textContent = '⋯';
+      ds[0].parentNode.insertBefore(plus, ds[0]);
+      ds.forEach(function(b){ b.classList.add('sz-plus-cache'); b.setAttribute('tabindex', '-1'); });
+      plus.addEventListener('click', (function(l, btn){ return function(ev){
+        ev.stopPropagation(); ev.preventDefault();
+        if (_szCtxEl && _szCtxEl.__szPlus === btn) { szCtxFermer(); return; }
+        var entrees = _szPlusDangers(l).filter(function(b){ return !b.disabled; }).map(function(b){
+          return { lib: _szCtxLib(b) || '${T("Supprimer")}', dgr: true, fn: function(){ b.click(); } };
+        });
+        var r = btn.getBoundingClientRect();
+        if (szCtxMenu(r.right - 200, r.bottom + 4, '', entrees) && _szCtxEl) {
+          _szCtxEl.__szPlus = btn;
+          var mr = _szCtxEl.getBoundingClientRect();
+          _szCtxEl.style.left = Math.max(6, Math.min(r.right - mr.width, window.innerWidth - mr.width - 8)) + 'px';
+          if (r.bottom + 4 + mr.height > window.innerHeight - 8) _szCtxEl.style.top = Math.max(6, r.top - mr.height - 4) + 'px';
+        }
+      }; })(ligne, plus));
+    }
+  }
+}
+if (typeof MutationObserver === 'function') {
+  var _szPlusRaf = 0;
+  var _szPlusVoir = function(){ if (_szPlusRaf) return; _szPlusRaf = requestAnimationFrame(function(){ _szPlusRaf = 0; try { szPlusPoser(document); } catch (x) {} }); };
+  if (document.body) new MutationObserver(_szPlusVoir).observe(document.body, { childList: true, subtree: true });
+  else document.addEventListener('DOMContentLoaded', function(){ new MutationObserver(_szPlusVoir).observe(document.body, { childList: true, subtree: true }); _szPlusVoir(); });
+  _szPlusVoir();
+}
+document.addEventListener('mousedown', function(ev){ if (_szCtxEl && !_szCtxEl.contains(ev.target) && !(_szCtxEl.__szPlus && _szCtxEl.__szPlus.contains(ev.target))) szCtxFermer(); }, true);
 document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && _szCtxEl) { szCtxFermer(); ev.stopPropagation(); } }, true);
 window.addEventListener('blur', szCtxFermer);
 window.addEventListener('resize', szCtxFermer);
@@ -2338,6 +2415,12 @@ const CSS_CTX = `
 .sz-ctxg button.dgr:hover{background:rgba(248,113,113,.16)}
 html.jour .sz-ctxg button.dgr{color:#b91c1c}
 .sz-ctxg .trait{height:1px;background:var(--sz-bord,var(--v08));margin:.25rem .3rem}
+/* Le menu « ⋯ » des rangees (2026-12-03) : le geste cache l est par decoupe, jamais par display:none. */
+.sz-plus-cache{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;border:0!important;
+  overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+button.sz-plus-btn{min-width:30px;padding-left:.45rem!important;padding-right:.45rem!important;font-size:1.05rem!important;line-height:1!important;
+  letter-spacing:0;color:var(--tx2)!important;background:transparent!important;border-color:transparent!important}
+button.sz-plus-btn:hover,button.sz-plus-btn[aria-expanded=true]{background:var(--sz-survol,var(--v09))!important;color:var(--sz-texte,var(--tx))!important}
 `;
 
 const JS_CONFIRMER = () => `
@@ -4728,6 +4811,8 @@ const CSS_HAUTEUR = `
 .carte.plein>.sz-pages,.corps.plein>.sz-pages{flex:0 0 auto}
 /* Une liste de lignes riches garde son espacement entre les lignes. */
 .corps.plein>.liste{display:flex;flex-direction:column;gap:.55rem}
+.corps.plein>.liste.sz-pg-court,.corps.plein>.carte.plein.sz-pg-court,.carte.plein.sz-pg-court>.liste.sz-pg-court{flex:0 1 auto!important}
+.corps.plein>.liste.sz-pg-court,.corps.plein>.carte.plein.sz-pg-court{margin-bottom:auto!important}
 /* La pagination reste COLLEE au bas de la carte, jamais emportee par le
    defilement : c est elle qui dit ou l on en est. */
 .carte.plein>.pagi{flex:0 0 auto}

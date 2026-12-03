@@ -256,7 +256,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!rows.length) {
       h += '<div class="vide">' + (D.total ? '${T("Aucun résultat.")}' : '${T("Aucun fournisseur — créez-en un pour commencer.")}') + '</div>';
     } else {
-      h += '<div class="liste"><table><thead><tr><th>${T("Fournisseur")}</th><th>${T("Contact")}</th>'
+      h += '<div class="liste" data-ctx-plus><table><thead><tr><th>${T("Fournisseur")}</th><th>${T("Contact")}</th>'
         + '<th>${T("Catégories")}</th><th>${T("Statut")}</th>' + (D.peutSupprimer ? '<th></th>' : '') + '</tr></thead><tbody>'
         + rows.map(function(r){
             return '<tr data-id="' + esc(r.id) + '" title="${T("Ouvrir la fiche fournisseur")}">'

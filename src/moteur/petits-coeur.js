@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.14': { d: '2026-12-03', t: 'Supprimer rangé, listes courtes',
+      r: '⋯ <strong>SUPPRIMER RANGÉ</strong> : dans Coupons, Fournisseurs et Factures, le bouton rouge de chaque rangée laisse place à un menu « ⋯ » (même confirmation qu’avant). 📐 <strong>LISTES COURTES</strong> : quand tout tient sur une page, la carte se ferme sous la dernière rangée au lieu d’un grand cadre vide.' },
     '9.3.13': { d: '2026-12-03', t: 'Colonne sans défilement',
       r: '📏 <strong>COLONNE DU MENU</strong> : les soldes des services prennent moins de place (le pourcentage rejoint sa barre) et, si la colonne déborde encore, ils se replient d’eux-mêmes — « Mon profil », l’affichage et les réglages restent toujours visibles, sans barre de défilement.' },
     '9.3.12': { d: '2026-12-02', t: 'Démarque intelligente',

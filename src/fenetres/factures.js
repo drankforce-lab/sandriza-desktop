@@ -349,6 +349,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('factures')}
          puis demande la page voisine au pont (window.szPagesCoeur.factures, plus bas). */
       t += '<div class="cx-pages" data-pages="factures"'
         + (PAGINE ? szPagesCoeurAttr({ pagine: true, page: PAGE, pages: PAGES, total: TOTAL, parPage: PAR_PAGE }) : '')
+        + ' data-ctx-plus'
         + '><table><thead><tr>' + CK.th() + '<th class="w-fac">${T("Facture")}</th><th class="w-cli">${T("Client")}</th>'
         + '<th class="w-ech">${T("Échéance")}</th><th class="r w-tot">${T("Total")}</th><th class="w-st">${T("Statut")}</th>' + (avecGestes ? '<th class="w-ge"></th>' : '') + '</tr></thead><tbody>'
         + vue.map(function(r){

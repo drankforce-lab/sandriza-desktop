@@ -468,7 +468,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES()}
     if (!rows.length) {
       h += '<div class="ls-vide">' + (Q || ETAT ? '${T("Rien ne correspond.")}' : '${T("Aucun coupon. Créez le premier.")}') + '</div>';
     } else {
-      h += '<div data-pages="coupons"' + szPagesCoeurAttr(D) + '>' + rows.map(function(c){
+      h += '<div data-pages="coupons" data-ctx-plus' + szPagesCoeurAttr(D) + '>' + rows.map(function(c){
         var gestes = '';
         if (D.peutModifier) {
           gestes = '<button class="mini geste" data-modifier="' + esc(c.id) + '">${T("Modifier")}</button>'
