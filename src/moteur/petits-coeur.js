@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.16': { d: '2026-12-03', t: 'Factures lisibles',
+      r: '🧾 <strong>FACTURES</strong> : le numéro n’est plus coupé et la ligne « commande · date » réapparaît dessous ; le nom du client tient sur une ligne et son courriel ne se coupe plus en plein mot. Le bouton « ⋯ » perd son cadre partout.' },
     '9.3.15': { d: '2026-12-03', t: 'Erreurs en clair',
       r: '💬 <strong>ERREURS EN CLAIR</strong> : dans toutes les fenêtres, une erreur imprévue ne s’affiche plus comme un code entre parenthèses ; le message dit quoi faire (réessayer) et garde le code à transmettre si l’erreur revient.' },
     '9.3.14': { d: '2026-12-03', t: 'Supprimer rangé, listes courtes',

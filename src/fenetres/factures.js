@@ -86,12 +86,19 @@ tbody td{vertical-align:middle}
    et le client tombait dans la largeur du numéro (contrastes, 2026-11-22). */
 [data-pages="factures"] th.szk-c{width:2.2rem}[data-pages="factures"] th.w-fac{width:11.5rem}
 [data-pages="factures"] th.w-ech{width:7rem}[data-pages="factures"] th.w-tot{width:6.5rem}
-[data-pages="factures"] th.w-st{width:7rem}[data-pages="factures"] th.w-ge{width:12rem}
+/* (2026-12-03) La corbeille est passee dans le menu « ⋯ » : la colonne des gestes rend 1,5 rem au client. */
+[data-pages="factures"] th.w-st{width:7rem}[data-pages="factures"] th.w-ge{width:10.5rem}
 [data-pages="factures"] td.fin{white-space:nowrap;text-align:right}
 [data-pages="factures"] td.fin .fac-sup{width:1.9rem;padding:0;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
 [data-pages="factures"] td:has(> .cx-num) .cx-l2{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
 [data-pages="factures"] .cx-num{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
-[data-pages="factures"] .cx-qui b,[data-pages="factures"] .cx-qui .cx-l2{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:break-word}
+/* (2026-12-03, revue) Le socle « cede » cette cellule (sz-cede-auto : une ligne, « … ») : le numero et sa ligne
+   « commande · date » s y suivaient sur UNE ligne, et la seconde disparaissait derriere les points. Une ligne chacun. */
+[data-pages="factures"] td:has(> .cx-num) > .cx-num,[data-pages="factures"] td:has(> .cx-num) > .cx-l2{display:block!important;overflow:hidden!important;text-overflow:ellipsis!important}
+/* (2026-12-03, revue) Rien n est tronque, comme avant ; mais le NOM ne se replie plus (sinon le tableau ecrase la colonne
+   jusqu a « Marie / Tremblay ») et le courriel ne se coupe qu avant son « @ » (<wbr>), jamais en plein mot. */
+[data-pages="factures"] .cx-qui b{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important}
+[data-pages="factures"] .cx-qui .cx-l2{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:normal!important;word-break:normal!important}
 [data-pages="factures"] td.fin{white-space:nowrap!important;text-align:right}
 [data-pages="factures"] td.fin .geste{display:inline-flex;align-items:center;vertical-align:middle;margin:0 0 0 .3rem;white-space:nowrap}
 [data-pages="factures"] td.fin .geste:first-child{margin-left:0}
@@ -373,7 +380,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('factures')}
               + '<td><div class="cx-qui"><span class="cx-av" aria-hidden="true">' + esc(initiales(r.client)) + '</span>'
               + '<div style="min-width:0"><b>' + esc(r.client || '—') + '</b>'
               + szVerrouCase('orders', r.commandeId || '')
-              + (r.courriel ? '<span class="cx-l2">' + esc(r.courriel) + '</span>' : '') + '</div></div></td>'
+              + (r.courriel ? '<span class="cx-l2">' + esc(r.courriel).replace('@', '<wbr>@') + '</span>' : '') + '</div></div></td>'
               + '<td>' + esc(fmtDate(r.echeance)) + '</td>'
               + '<td class="r"><b>' + esc(fmt(r.total)) + '</b></td>'
               + '<td>' + pilule(r.statut, szTd(r.statutLibelle)) + '</td>'

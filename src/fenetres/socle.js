@@ -2418,6 +2418,7 @@ html.jour .sz-ctxg button.dgr{color:#b91c1c}
 /* Le menu « ⋯ » des rangees (2026-12-03) : le geste cache l est par decoupe, jamais par display:none. */
 .sz-plus-cache{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;border:0!important;
   overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+html button.sz-plus-btn,html[data-sz-theme] button.sz-plus-btn.mini{box-shadow:none!important;border-color:transparent!important;background:transparent!important}
 button.sz-plus-btn{min-width:30px;padding-left:.45rem!important;padding-right:.45rem!important;font-size:1.05rem!important;line-height:1!important;
   letter-spacing:0;color:var(--tx2)!important;background:transparent!important;border-color:transparent!important}
 button.sz-plus-btn:hover,button.sz-plus-btn[aria-expanded=true]{background:var(--sz-survol,var(--v09))!important;color:var(--sz-texte,var(--tx))!important}
