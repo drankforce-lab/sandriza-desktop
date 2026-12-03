@@ -30,7 +30,8 @@ function instance(ctx) {
     setLocalOnly: (k, v) => { try { C().magasin.set(k, typeof v === 'string' ? v : JSON.stringify(v)); return true; } catch (e) { return false; } },
     refusLisible: (e) => ECR.refusLisible(e),
   };
-  const db = { getProducts: () => D.produits(C().magasin) };
+  // (2026-12-03, F5) getOrders : le bilan de chaque coupon (Promo._couponsDonnees) se lit des commandes.
+  const db = { getProducts: () => D.produits(C().magasin), getOrders: () => D.liste(C().magasin, 'elg_orders') };
   const Staff = { can: (p) => !!st.droits[p] };
   // social.js triggerPattern : la publication automatique (« nouvelle promo ») — composée et mise en file par la page
   const Social = { triggerPattern: (type, c) => { const x = C(); if (x.effets && x.effets.social) x.effets.social(type, c); } };

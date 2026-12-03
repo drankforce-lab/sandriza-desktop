@@ -120,7 +120,12 @@ tbody tr:hover td{background:var(--v04)}
   padding:.15rem .55rem;border-radius:6px;background:var(--v06)}
 .cp-apercu .cp-fl{color:var(--tx3)}
 /* La liste refaite (2026-10-15, lot B) : un rang par coupon, qui commence par le coupon lui-meme (son code sur un ticket). */
-.cp-rang{grid-template-columns:1.4rem minmax(0,2.3fr) minmax(0,.9fr) 7rem minmax(0,1fr) auto}
+.cp-rang{grid-template-columns:1.4rem minmax(0,2.1fr) minmax(0,.8fr) 6.5rem minmax(0,1.3fr) minmax(0,1fr) auto}
+/* (2026-12-03, F5) CE QUE LE CODE A RAPPORTÉ : ventes en gros, commandes · rabais · panier moyen dessous. */
+.cp-rang .rapporte{display:flex;flex-direction:column;min-width:0}
+.cp-rang .rapporte b{font-size:.92rem;font-weight:700;font-variant-numeric:tabular-nums}
+.cp-rang .rapporte span{font-size:.74rem;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-rang .rapporte .camp{color:var(--tx-or2,var(--tx2))}
 /* Les cases a cocher (gestes groupes, 2026-10-29) : la liste est en RANGS, pas en tableau — la case est une
    cellule de la grille, et « tout cocher » se pose a gauche de la barre d actions. */
 .ls-rang .szk-c{display:flex;align-items:center;justify-content:center;cursor:pointer;min-height:2rem}
@@ -286,6 +291,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES()}
      tout verdict s efface seul apres cinq secondes, sauf ce qui se termine
      par des points de suspension, qui annonce un travail en cours. */
   function dire(t, cl, ci){ szDire(t, cl, ci); }
+  /* (2026-12-03, F5) Ventes, commandes, rabais consenti, panier moyen — et la campagne d origine. */
+  function rapporte(c){
+    var n = Number(c.commandes) || 0;
+    var camp = c.campagne ? '<span class="camp">${T("Campagne")} « ' + esc(c.campagne) + ' »</span>' : '';
+    if (!n) return '<div class="rapporte"><b>—</b><span>${T("Aucune vente encore")}</span>' + camp + '</div>';
+    // la ligne visible tient court (rabais, panier) ; l infobulle dit tout, nombre de commandes compris
+    var court = '${T("rabais")} ' + fmt(c.rabais || 0) + ' · ${T("panier")} ' + fmt((Number(c.ventes) || 0) / n);
+    var det = n + ' ' + szPl(n, '${T("commande")}', '${T("commandes")}') + ' · ${T("rabais")} ' + fmt(c.rabais || 0)
+      + ' · ${T("panier moyen")} ' + fmt((Number(c.ventes) || 0) / n);
+    return '<div class="rapporte" title="' + esc(det) + '"><b>' + fmt(c.ventes || 0) + '</b><span>' + esc(court) + '</span>' + camp + '</div>';
+  }
   function fmt(n){
     return szArgent(n);   /* voir szArgent (socle) : le repli aussi place le symbole */
   }
@@ -489,6 +505,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES()}
               + (c.utilise >= c.maximum ? ' class="plein"' : '') + ' style="width:'
               + Math.min(100, Math.round(100 * c.utilise / c.maximum)) + '%"></i></div>' : '<span>${T("Utilisations")}</span>')
           + '</div>'
+          + rapporte(c)
           + '<div class="etat"><span class="rf-pill ' + (c.enCours ? 'vert' : '') + '">'
           + (c.enCours ? '${T("En cours")}' : '${T("Hors service")}') + '</span>'
           + '<span>' + (c.debut ? esc(jour(c.debut)) : '—') + (c.fin ? ' → ' + esc(jour(c.fin)) : '') + '</span></div>'

@@ -359,6 +359,27 @@ const _couponsDonnees = () => {
     const _can = (p) => (typeof Staff === 'undefined') || Staff.can(p);
     const libelle = (c) => c.type === 'percent' ? (c.value + ' %')
       : c.type === 'freeshipping' ? 'Livraison gratuite' : fmt(c.value);
+    /* (2026-12-03, piste F5 de la revue) CE QUE CHAQUE CODE A RAPPORTÉ : « 12 / 100 utilisations » ne disait
+       pas l'effet. Lu des commandes (couponCode, couponDiscount, total) : nombre de commandes, ventes,
+       rabais consenti, panier moyen. Une commande annulée ou remboursée ne compte pas. Et la campagne
+       d'origine quand une campagne porte ce coupon (camp.offre.couponId). */
+    const bilan = {};
+    try {
+      ((typeof DB !== 'undefined' && DB.getOrders) ? (DB.getOrders() || []) : []).forEach((o) => {
+        const k = String((o && o.couponCode) || '').trim().toUpperCase();
+        if (!k || /cancel|annul|refund|rembours/i.test(String(o.status || ''))) return;
+        const b = bilan[k] || (bilan[k] = { n: 0, ventes: 0, rabais: 0 });
+        b.n++; b.ventes += Number(o.total) || 0; b.rabais += Number(o.couponDiscount) || 0;
+      });
+    } catch (e) {}
+    const campDe = {};
+    try {
+      (JSON.parse(localStorage.getItem('elg_nl_camps') || '[]') || []).forEach((k) => {
+        const id = k && k.offre && k.offre.couponId;
+        if (id && !campDe[id]) campDe[id] = String(k.name || k.nom || k.subject || '');
+      });
+    } catch (e) {}
+    const arr = (x) => Math.round(x * 100) / 100;
     return {
       peutModifier: _can('promotions:edit'),
       coupons: getCoupons()
@@ -371,6 +392,10 @@ const _couponsDonnees = () => {
           utilise: c.usedCount || 0, maximum: c.maxUses || 0,
           debut: c.startDate || '', fin: c.endDate || '',
           actif: !!c.active, enCours: isActive(c),
+          commandes: (bilan[String(c.code || '').toUpperCase()] || {}).n || 0,
+          ventes: arr((bilan[String(c.code || '').toUpperCase()] || {}).ventes || 0),
+          rabais: arr((bilan[String(c.code || '').toUpperCase()] || {}).rabais || 0),
+          campagne: campDe[c.id] || '',
         })),
     };
   };
