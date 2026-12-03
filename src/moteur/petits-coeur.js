@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.28': { d: '2026-12-03', t: 'Fiche de création d’accès sans barres de défilement',
+      r: '🔐 <strong>CRÉER UN ACCÈS</strong> : plus aucune barre de défilement dans la fiche ni dans le récapitulatif ; la molette et le clavier font toujours défiler.' },
     '9.3.27': { d: '2026-12-03', t: 'Fiche de création d’accès ; Incidents, NIP, Journaux, Personnel connecté',
       r: '🔐 <strong>CRÉER UN ACCÈS</strong> : une seule fiche dans une grande fenêtre — identité, rôle, sécurité (et droits en mode avancé) sur la même page, un récapitulatif qui suit la saisie et « Créer le compte » toujours à portée ; plus d’étapes à franchir. <strong>INCIDENTS</strong> : un titre, les gestes alignés, « Retirer » dans le menu « ⋯ », la fiche et l’assistant dans une vraie fenêtre. <strong>NIP</strong> : des cartes plus lisibles, l’état à droite du titre, le compte des NIP posés. <strong>JOURNAUX</strong> : chaque onglet dit ce qu’il contient. <strong>PERSONNEL CONNECTÉ</strong> : le passage sur l’avatar, « vous » à côté du nom, le rôle lisible, les gestes alignés.' },
     '9.3.26': { d: '2026-12-03', t: 'Démarque au tableau de bord ; achats par fournisseur',

@@ -213,8 +213,10 @@ html.sz-boite-seule .fa-x{display:none}
 .fa-corps{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 20rem}
 @media(max-width:900px){.fa-corps{grid-template-columns:minmax(0,1fr)}.fa-cote{display:none}}
 .fa-form{min-height:0;overflow-y:auto;padding:1.1rem 1.3rem 1.4rem;display:flex;flex-direction:column;gap:1rem}
-.fa-form::-webkit-scrollbar{width:8px}
-.fa-form::-webkit-scrollbar-thumb{background:var(--v12);border-radius:8px}
+/* (2026-12-03, sa demande : « ya un scroll bar je n en veux pas ») AUCUNE BARRE DE DEFILEMENT visible, ni dans la
+   fiche ni dans le recapitulatif : la molette et le clavier font toujours defiler. */
+.fa-form,.fa-cote,#sur-a .boite.fa{scrollbar-width:none}
+.fa-form::-webkit-scrollbar,.fa-cote::-webkit-scrollbar,#sur-a .boite.fa::-webkit-scrollbar{display:none;width:0;height:0}
 .fa-sec{background:var(--f-carte);border:1px solid var(--v08);border-radius:14px;padding:1rem 1.1rem 1.1rem;transition:border-color .2s}
 .fa-sec.fa-faute{border-color:var(--tx-err)}
 .fa-sh{display:flex;gap:.75rem;align-items:flex-start;margin-bottom:.9rem}
