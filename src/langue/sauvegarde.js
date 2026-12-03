@@ -303,5 +303,6 @@ module.exports = {
   '⏳ Changement…': '⏳ Changing…',
   'enregistrement mis à jour : les photos utilisent maintenant ': 'record updated: the photos now use ',
   'enregistrements mis à jour : les photos utilisent maintenant ': 'records updated: the photos now use ',
-  ' — rien n’a été changé.': ' — nothing was changed.'
+  ' — rien n’a été changé.': ' — nothing was changed.',
+  'Un installateur n’a pas été conservé': 'An installer was not kept',
 };

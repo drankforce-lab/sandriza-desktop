@@ -103,6 +103,16 @@ table.tb td{font-size:.85rem;vertical-align:middle}
 .sur .tt{display:flex;justify-content:space-between;align-items:center;padding:.85rem 1.1rem;border-bottom:1px solid var(--v08)}
 .sur .tt h3{margin:0;font:700 1rem/1.2 Georgia,serif}
 .sur .liste{padding:1rem 1.1rem;overflow-y:auto}
+.sur .boite.nat{border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.5);background:radial-gradient(ellipse at 50% 0%,rgba(var(--or-rgb),.07),transparent 60%),var(--f-131c2b)}
+.nt-tete{display:flex;align-items:center;gap:.8rem;padding:1.35rem 1.6rem .2rem}
+.nt-tete h3{margin:0;flex:1 1 auto;font-size:1.15rem;font-weight:700;letter-spacing:-.01em}
+.nt-ico{flex:0 0 auto;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(var(--or-rgb),.14);color:var(--or)}
+.nt-ico svg{width:21px;height:21px}
+.nt-x{flex:0 0 auto;width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:var(--tx2);font-size:.95rem;cursor:pointer;padding:0}
+.nt-x:hover:not(:disabled){background:var(--v08);color:var(--tx)}
+.sur .boite.nat .liste{padding:1rem 1.6rem .4rem}
+.nt-pied{display:flex;align-items:center;gap:.7rem;justify-content:flex-end;flex-wrap:wrap;padding:1rem 1.6rem 1.35rem}
+.nt-pied .msgsur{margin-right:auto}
 label.champ{display:block;margin:0 0 .9rem}
 label.champ .lbl{display:block;font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--tx2);margin:0 0 .25rem}
 label.champ .sub{display:block;font-size:.72rem;color:var(--tx-gris);margin:.25rem 0 0;line-height:1.5}
@@ -308,9 +318,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('sauvegarde')}
                 + ((b.appFichiers || 0) > 1
                     ? '${T("{0} installateurs conservés")}' : '${T("{0} installateur conservé")}')
                   .split('{0}').join(b.appFichiers || 0) + '</div>'
-                + (b.appErreur ? '<div style="font-size:.7rem;color:var(--tx-att)">' + esc(b.appErreur) + '</div>' : '')
+                + (b.appErreur ? errApp(b.appErreur) : '')
               : '<span style="color:var(--tx-gris);font-size:.78rem">${T("non conservée")}</span>'
-                + (b.appErreur ? '<div style="font-size:.7rem;color:var(--tx-att)">' + esc(b.appErreur) + '</div>' : ''))
+                + (b.appErreur ? errApp(b.appErreur) : ''))
         + '</td>'
         /* ⚠⚠ LE TOTAL, ET SA DECOMPOSITION SOUS LUI — son signalement du
            2026-09-09 : << verifier ton calcul de poids car ses impossible que
@@ -405,20 +415,23 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('sauvegarde')}
       else b.removeAttribute('title');
     });
   }
+  /* (2026-12-02, sa capture : « cette boîte n'est pas native ») LA BOÎTE AU GABARIT DES DIALOGUES DE L'APPLICATION
+     (fenetres/dialogue.js) : la pastille d'icône et le titre, une simple croix, le corps aéré, les boutons en bas à droite —
+     plus de « Plein écran » ni de bande d'en-tête, qui faisaient « page web ». */
+  var IC_SUR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>';
+  /* (2026-12-02, sa capture : la ligne « installateur(s) non épinglé(s) : …-arm64.exe (HTTP 0) » débordait sur TAILLE et NOTE)
+     un avis COURT dans la cellule, le détail complet au survol ; et il passe à la ligne au lieu de déborder. */
+  function errApp(t){ return '<div title="' + esc(t) + '" style="font-size:.7rem;color:var(--tx-att);white-space:normal;overflow-wrap:anywhere;max-width:16rem"><span class="ic">⚠</span> ${T("Un installateur n’a pas été conservé")}</div>'; }
   function ouvrirSur(titre, corpsH, piedH, largeur){
     fermerSur();
     var sur=document.createElement('div'); sur.className='sur'; sur.id='sur-s';
-    sur.innerHTML = '<div class="boite"'+(largeur?' style="max-width:'+largeur+'"':'')+'>'
-      + '<div class="tt"><h3>'+titre+'</h3>'
-      + '<div><button class="sz-btnplein" id="s-plein" title="${T("Occuper toute la fenêtre")}">${T("⛶ Plein écran")}</button>'
-      + '<button class="mini" id="s-x">${T("Fermer")}</button></div></div>'
+    sur.innerHTML = '<div class="boite nat" role="dialog" aria-modal="true"'+(largeur?' style="max-width:'+largeur+'"':'')+'>'
+      + '<div class="nt-tete"><span class="nt-ico">' + IC_SUR + '</span><h3>'+titre+'</h3>'
+      + '<button class="nt-x" id="s-x" aria-label="${T("Fermer")}">✕</button></div>'
       + '<div class="liste">'+corpsH+'</div>'
-      + '<div class="tt" style="border-bottom:0;border-top:1px solid var(--v08)">'
-      + '<div class="nav"><span class="msgsur" id="s-msg"></span>'+piedH+'</div></div></div>';
+      + '<div class="nt-pied"><span class="msgsur" id="s-msg"></span>'+piedH+'</div></div>';
     document.body.appendChild(sur);
     document.getElementById('s-x').onclick=fermerSur;
-    var bp=document.getElementById('s-plein');
-    if (bp) bp.onclick=function(){ szPleinBasculer(sur.querySelector('.boite'), bp); };
     return sur;
   }
 

@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.7': { d: '2026-12-02', t: 'Sauvegardes',
+      r: '💾 <strong>SAUVEGARDE</strong> : la boîte « Nouvelle sauvegarde » prend le gabarit des dialogues de l’application ; l’installateur arm64, plus lourd, a maintenant le temps d’être conservé (délai allongé, second essai) ; l’avis d’un installateur non conservé ne déborde plus sur les colonnes.' },
     '9.3.6': { d: '2026-12-02', t: 'Menu latéral et écrans vides',
       r: '🧭 <strong>MENU LATÉRAL</strong> : chaque groupe devient une vraie rangée de menu — icône dans une tuile, survol, barre d’accent sur le groupe ouvert. 🗂️ <strong>ÉCRANS SANS DONNÉES</strong> : partout, un état vide soigné (pictogramme et message centré) au lieu d’une ligne de texte.' },
     '9.3.5': { d: '2026-12-02', t: 'Emplacements, produits et bilan',
