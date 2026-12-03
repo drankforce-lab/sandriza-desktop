@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.10': { d: '2026-12-02', t: 'Survol des menus',
+      r: '🧭 <strong>MENUS</strong> : un survol plus sobre et professionnel — fond neutre légèrement éclairci, filet fin et coins arrondis ; une flèche d’accent glisse à droite de l’entrée survolée ; dans le menu latéral, la tuile d’icône prend la couleur d’accent.' },
     '9.3.9': { d: '2026-12-02', t: 'Studio virtuel et menus',
       r: '🎨 <strong>STUDIO VIRTUEL</strong> : le volet des étapes prend plus de la moitié de la fenêtre, avec plus d’air, des titres plus grands et des vignettes agrandies. 🧭 <strong>MENUS</strong> : l’ascenseur qui s’allumait au survol du menu latéral disparaît ; le survol devient une pastille arrondie en dégradé, avec un point d’accent et un léger glissement du texte. ✍️ <strong>CHAMPS</strong> : plus de double contour au focus ; un champ s’allume d’une seule bordure dorée.' },
     '9.3.8': { d: '2026-12-02', t: 'Menu latéral',
