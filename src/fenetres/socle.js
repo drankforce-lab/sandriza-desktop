@@ -2400,6 +2400,29 @@ window.addEventListener('blur', szCtxFermer);
 window.addEventListener('resize', szCtxFermer);
 document.addEventListener('wheel', szCtxFermer, { passive: true });
 }
+/* == « À RÉGLER (n) » (2026-12-03, piste V5 de la revue) ======================
+   Deux bandeaux jaunes ou plus, empiles au-dessus d une liste, la poussent hors
+   de la fenetre et se lisent comme du bruit. szARegler(liste, cle) les range
+   dans UNE barre repliable : un seul bandeau reste tel quel ; a partir de deux,
+   « À régler (n) » et le detail au clic. L etat ouvert/ferme est retenu par
+   fenetre (localStorage), et reapplique a chaque redessin. Les boutons des
+   bandeaux restent dans le DOM (ferme = cache, pas retire) : leurs ecouteurs
+   par id fonctionnent sans rien changer. */
+function szARegler(liste, cle){
+  liste = (liste || []).filter(Boolean);
+  if (!liste.length) return '';
+  if (liste.length === 1) return liste[0];
+  var k = 'sz-aregler:' + (cle || 'x'), ouvert = false;
+  try { ouvert = localStorage.getItem(k) === '1'; } catch (x) {}
+  return '<details class="sz-aregler" data-sz-cle="' + k + '"' + (ouvert ? ' open' : '') + '>'
+    + '<summary><span class="ic">⚠</span> ${T("À régler")} <b>(' + liste.length + ')</b></summary>'
+    + '<div class="sz-aregler-corps">' + liste.join('') + '</div></details>';
+}
+if (typeof document !== 'undefined') document.addEventListener('toggle', function(ev){
+  var d = ev.target;
+  if (!d || !d.classList || !d.classList.contains('sz-aregler')) return;
+  try { localStorage.setItem(d.getAttribute('data-sz-cle'), d.open ? '1' : '0'); } catch (x) {}
+}, true);
 `;
 /* Le menu du clic droit du socle (JS_CTX, 2026-10-13). Memes regles que les menus
    de securite.js / commandes.js : entree destructrice en rouge, trait avant elle. */
@@ -2421,6 +2444,13 @@ html.jour .sz-ctxg button.dgr{color:#b91c1c}
 html button.sz-plus-btn,html[data-sz-theme] button.sz-plus-btn.mini{box-shadow:none!important;border-color:transparent!important;background:transparent!important}
 button.sz-plus-btn{min-width:30px;padding-left:.45rem!important;padding-right:.45rem!important;font-size:1.05rem!important;line-height:1!important;
   letter-spacing:0;color:var(--tx2)!important;background:transparent!important;border-color:transparent!important}
+.sz-aregler{border-radius:9px;background:rgba(245,158,11,.11);border:1px solid rgba(245,158,11,.42);color:var(--tx-or2,var(--tx))}
+.sz-aregler>summary{cursor:pointer;list-style:none;font-size:.8rem;padding:.42rem .7rem;display:flex;align-items:center;gap:.4rem;user-select:none}
+.sz-aregler>summary::-webkit-details-marker{display:none}
+.sz-aregler>summary::after{content:"▾";margin-left:auto;font-size:.72rem;opacity:.8}
+.sz-aregler[open]>summary::after{content:"▴"}
+.sz-aregler-corps{display:flex;flex-direction:column;gap:.4rem;padding:0 .5rem .5rem}
+.sz-aregler-corps>.avis{margin:0}
 button.sz-plus-btn:hover,button.sz-plus-btn[aria-expanded=true]{background:var(--sz-survol,var(--v09))!important;color:var(--sz-texte,var(--tx))!important}
 `;
 

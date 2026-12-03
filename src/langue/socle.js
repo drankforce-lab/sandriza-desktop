@@ -302,6 +302,7 @@ module.exports = {
   /* Le clic droit du socle (2026-10-13). */
   'Ouvrir': 'Open',
   'Plus d’actions': 'More actions',
+  'À régler': 'To fix',
   // 2026-10-15 : la boite de confirmation commune (szConfirmer).
   'Confirmer l’action': 'Confirm the action',
   'Continuer': 'Continue',

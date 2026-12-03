@@ -1193,20 +1193,23 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
 
     // ⚠ LES DEUX BANDEAUX DE L ECRAN DU SITE, repris au mot — et comme lui, ils
     // disparaissent d eux-memes une fois la reprise faite.
+    /* Rangés dans UNE barre « À régler (n) » dès qu ils sont deux (szARegler, socle). */
+    var aRegler = [];
     if (st.sansSku > 0 && d.peutEcrire) {
-      h += '<div class="avis" style="display:flex;align-items:center;gap:.8rem;flex-wrap:wrap">'
+      aRegler.push('<div class="avis" style="display:flex;align-items:center;gap:.8rem;flex-wrap:wrap">'
         + '<span style="flex:1 1 auto"><span class="ic">⚠</span> <b>' + st.sansSku + ' ' + szPl(st.sansSku, '${T("produit")}', '${T("produits")}') + '</b> ${T("sans code SKU")} '
         + szPl(st.sansSku, '${T("— il est bloqué à l’achat en boutique.")}', '${T("— ils sont bloqués à l’achat en boutique.")}') + '</span>'
-        + '<button class="mini" id="btn-skus-tous">${T("Assigner automatiquement")}</button></div>';
+        + '<button class="mini" id="btn-skus-tous">${T("Assigner automatiquement")}</button></div>');
     }
     if (d.pad6 && d.pad6.n > 0 && d.peutEcrire) {
-      h += '<div class="avis" style="display:flex;align-items:center;gap:.8rem;flex-wrap:wrap">'
+      aRegler.push('<div class="avis" style="display:flex;align-items:center;gap:.8rem;flex-wrap:wrap">'
         + '<span style="flex:1 1 auto"><span class="ic">🏷</span> <b>' + d.pad6.n + ' ' + szPl(d.pad6.n, '${T("produit")}', '${T("produits")}') + '</b> ' + szPl(d.pad6.n, '${T("porte encore un")}', '${T("portent encore un")}') + ' '
         + '${T("numéro à quatre chiffres (")}' + esc(d.pad6.avant || '') + '${T("). Les nouveaux en comptent six")} '
         + '— ' + esc(d.pad6.apres || '') + '. <em>${T("Renuméroter oblige à réimprimer les étiquettes")} '
         + '${T("déjà collées.")}</em></span>'
-        + '<button class="mini" id="btn-pad6">${T("Passer à six chiffres")}</button></div>';
+        + '<button class="mini" id="btn-pad6">${T("Passer à six chiffres")}</button></div>');
     }
+    h += szARegler(aRegler, 'inventaire');
 
 
     h += '<div class="carte plein">';
