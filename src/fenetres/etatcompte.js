@@ -55,7 +55,7 @@ body{background:var(--f-page);color:var(--tx);
 .feuille table{width:100%;border-collapse:collapse}
 .feuille img{max-width:100%}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.5rem;
-  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 button{font:inherit;color:var(--tx);background:var(--v05);
   border:1px solid var(--v16);border-radius:8px;padding:.3rem .7rem;cursor:pointer}
 button:focus{outline:none;border-color:var(--or)}

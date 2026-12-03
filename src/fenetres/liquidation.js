@@ -176,7 +176,7 @@ label.duree input{margin:0;accent-color:var(--or)}
 .gare{padding:.5rem .65rem;border-radius:9px;background:rgba(239,68,68,.1);
   border:1px solid rgba(239,68,68,.28);font-size:.79rem;color:var(--tx-err2);margin-top:.6rem}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;
-  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-att)}

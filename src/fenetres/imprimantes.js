@@ -79,7 +79,7 @@ button.prim{background:var(--or);border-color:var(--or);color:#17202c;font-weigh
 button.prim:hover:not(:disabled){background:var(--or-clair);border-color:var(--or-clair)}
 .pied{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;
   gap:.6rem;padding:.65rem 1.1rem;border-top:1px solid var(--v08);
-  background:var(--f-pied)}
+  background:transparent}
 .msg{font-size:.8rem;color:var(--tx2);min-height:1.2em}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}
 .vide{padding:2.2rem 1rem;text-align:center;color:var(--tx2)}

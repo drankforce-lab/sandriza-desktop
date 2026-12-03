@@ -194,7 +194,7 @@ html.jour tr.pris .pt.retard{color:#8a3d0a}
 .apercu .infos .k{color:var(--tx2)}
 .apercu .infos .v{text-align:right;word-break:break-word}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
-  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .pied .cpt{font-size:.8rem}
 .pied .cpt.on{color:var(--tx-creme);font-weight:700}
 .pied .droite{margin-left:auto;display:flex;gap:.4rem}

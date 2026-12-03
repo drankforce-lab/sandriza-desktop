@@ -137,7 +137,7 @@ html.jour .carte .stats .s .n{color:#1d2433}
 .boite li.item{list-style:none;background:var(--v05);border-radius:7px;
   padding:.35rem .55rem;margin-bottom:.3rem;font-size:.82rem;line-height:1.45}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;
-  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}

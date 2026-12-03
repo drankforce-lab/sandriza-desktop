@@ -279,7 +279,7 @@ html.jour .voile{background:rgba(20,24,30,.35)}
 .cles{display:flex;flex-wrap:wrap;gap:.2rem .65rem;font-size:.62rem;color:var(--tx2);margin-top:.15rem}
 .cles i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:.28rem}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;
-  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .pied:has(.msg:empty){padding:0;border-top:0}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}

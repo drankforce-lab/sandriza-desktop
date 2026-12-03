@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.4': { d: '2026-12-02', t: 'Des écrans plus nets',
+      r: '🧾 <strong>DÉPENSES</strong> : l’aperçu d’une dépense devient une pièce comptable, à la manière d’Acomba — champs encadrés, ventilation débit / crédit, totaux. 🖼️ <strong>PHOTOS</strong> : les vignettes remplissent toute la hauteur ; la barre des photos cochées flotte au lieu de réserver sa place. ✨ Les boutons du bas des fenêtres ne sont plus posés sur une bande noire. ⏳ <strong>PUBLICATION</strong> : l’analyse en cours s’affiche sobrement, sans texte jaune.' },
     '9.3.3': { d: '2026-12-02', t: 'Les correctifs s’annoncent dans la barre',
       r: '🔔 <strong>CORRECTIFS</strong> : une correction prête s’affiche dans la barre d’état, à gauche de votre nom (« Nouvelle version … disponible »), avec une notification — un clic l’installe. Chaque correctif fait avancer le numéro de version. 🖼️ <strong>PHOTOS</strong> : les vignettes s’ajustent pour que trois rangées tiennent dans la page.' },
     '9.3.2': { d: '2026-12-02', t: 'La publication refonctionne',

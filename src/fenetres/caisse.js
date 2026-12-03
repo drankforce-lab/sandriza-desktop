@@ -246,7 +246,7 @@ html.jour .liste-cli{box-shadow:0 14px 36px rgba(15,23,42,.18)}
 .case .exp{display:block;color:var(--tx2);font-size:.73rem;line-height:1.45}
 
 .pied{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;
-  gap:.6rem;padding:.6rem 1.2rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  gap:.6rem;padding:.6rem 1.2rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.8rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-att)}

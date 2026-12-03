@@ -297,6 +297,10 @@ html.jour .sy-pl-i{color:#2a5794}
   background:var(--f-carte);border:1px solid var(--v10);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:.8rem;color:var(--tx)}
 #msg:empty{display:none}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-jaune)}
+/* (2026-12-02, sa capture : « je n'aime pas ce genre de loading en jaune ») l'analyse en cours : un petit anneau et un texte sobre */
+.charge{display:inline-flex;align-items:center;gap:.6rem;font-size:.8rem;color:var(--tx3)}
+.charge .rd{width:14px;height:14px;border-radius:50%;border:2px solid var(--v08);border-top-color:var(--or);animation:tour .9s linear infinite;flex:0 0 auto}
+.charge #chrono{opacity:.65;font-variant-numeric:tabular-nums}
 .btn{border:1px solid var(--v12);background:var(--v04);border-radius:10px;padding:.55rem 1rem;font-size:.82rem;cursor:pointer}
 .btn:hover:not(:disabled){background:var(--v08)}
 .btn.pri{background:var(--or);border-color:var(--or);color:#1a1208;font-weight:650;padding:.62rem 1.3rem;display:inline-flex;gap:.5rem;align-items:center}
@@ -571,7 +575,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function dessiner(){ document.getElementById('nb').textContent = R ? String(R.elements.filter(aPublier).length || '') : ''; dessinerPub(); }
   function dessinerPub(){
     if (LECTURE && !R) {
-      vPub.innerHTML = '<div class="outils"><span class="msg att">' + '${T("Analyse de la boutique préparée et de la boutique en ligne…")}' + ' <span id="chrono">0 s</span></span></div>'
+      vPub.innerHTML = '<div class="outils"><span class="charge" role="status"><span class="rd" aria-hidden="true"></span>' + '${T("Analyse de la boutique préparée et de la boutique en ligne…")}' + ' <span id="chrono">0 s</span></span></div>'
         + '<div class="squel"><i></i><i></i><i></i><i></i><i></i></div>';
       return;
     }

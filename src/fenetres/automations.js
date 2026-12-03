@@ -70,7 +70,7 @@ button:disabled{opacity:.5;cursor:default}
 button.prim{background:var(--or);border-color:var(--or);color:#1a1208;font-weight:700}
 button.prim:hover:not(:disabled){background:var(--or-clair)}
 .pied{flex:0 0 auto;display:flex;align-items:center;padding:.5rem 1.05rem;
-  border-top:1px solid var(--v08);background:var(--f-pied)}
+  border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-jaune)}
 .vide{padding:1rem;text-align:center;color:var(--tx2);font-size:.82rem}

@@ -87,7 +87,7 @@ html.jour .th .pastille-etat{background:rgba(var(--or-jour-rgb),.12);color:#6f55
 /* L apercu est une VITRINE : sa barre reste blanche et ses traits sombres, de jour comme de nuit. */
 html.jour .vit .bar i{background:#1d2433}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;
-  padding:.55rem 1.05rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  padding:.55rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-jaune)}

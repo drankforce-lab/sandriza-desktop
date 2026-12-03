@@ -76,7 +76,7 @@ table.tb td{font-size:.82rem;vertical-align:top}
 .kpi .v{font-size:1.45rem;font-weight:800;line-height:1.1}.kpi .l{font-size:.74rem;font-weight:600;color:var(--tx2)}
 .note{background:var(--v04);border:1px solid var(--v10);border-radius:9px;padding:.8rem 1rem;font-size:.82rem;color:var(--tx2);line-height:1.55;margin:0 0 1rem}
 .note b{color:var(--tx)}
-.pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+.pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-jaune)}
 .vide{padding:1.5rem;text-align:center;color:var(--tx2);font-size:.82rem}

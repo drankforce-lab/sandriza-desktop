@@ -55,7 +55,7 @@ body{background:var(--f-page);color:var(--tx);
 .txt p{margin:0 0 .25rem;font-size:.9rem}
 .txt .sec{font-size:.78rem;color:var(--tx2);margin:0}
 .pied{flex:0 0 auto;display:flex;gap:.5rem;align-items:center;
-  padding:.55rem .95rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  padding:.55rem .95rem;border-top:1px solid var(--v08);background:transparent}
 button{font:inherit;color:var(--tx);background:var(--v05);
   border:1px solid var(--v16);border-radius:8px;padding:.4rem .8rem;cursor:pointer}
 button:hover:not(:disabled){background:var(--v10)}

@@ -248,7 +248,7 @@ tbody tr.ligne.mod{cursor:pointer}
 .bascule{display:inline-flex;gap:.25rem;margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400}
 .bascule button.on{border-color:var(--or);background:rgba(var(--or-rgb),.14)}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;
-  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-att)}

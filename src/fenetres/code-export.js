@@ -53,7 +53,7 @@ html.jour .rond{background:rgba(125,95,60,0.14);color:#6f5535}
 .champ:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .note{margin:.7rem 0 0;font-size:.78rem;color:var(--tx2)}
 .pied{flex:0 0 auto;display:flex;gap:.5rem;align-items:center;
-  padding:.7rem 1.05rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  padding:.7rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .ecart{flex:1 1 auto}
 .msg{font-size:.78rem;color:var(--tx2);min-height:1em}
 button{font:inherit;color:var(--tx);background:var(--v05);

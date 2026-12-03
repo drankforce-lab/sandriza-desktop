@@ -112,7 +112,7 @@ tbody tr:hover td{background:var(--v03)}
   color:var(--tx-or2);border-radius:9px;padding:.45rem .65rem;font-size:.74rem}
 .aide{font-size:.71rem;color:var(--tx2);margin:.3rem 0 0}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;
-  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-jaune)}

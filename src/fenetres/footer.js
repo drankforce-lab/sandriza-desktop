@@ -57,7 +57,7 @@ body{background:var(--f-page);color:var(--tx);
 .apercu{background:var(--f-champ);border:1px solid var(--v07);border-radius:9px;
   padding:.6rem .75rem;font-size:.82rem;color:var(--tx2);line-height:1.5}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;
-  padding:.55rem 1.05rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  padding:.55rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-jaune)}

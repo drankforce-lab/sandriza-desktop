@@ -210,7 +210,7 @@ html.jour .jet.inc{color:#7a5a00}
 .cand b{font-size:.74rem;font-weight:650;line-height:1.3;max-height:2.6em;overflow:hidden}
 .cand small{font-size:.68rem;color:var(--tx2)}
 .actions-d{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:auto}
-.pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+.pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-att)}
 @media (max-width:1240px){.module{grid-template-columns:15.5rem minmax(0,1fr)}.galerie{grid-template-columns:repeat(6,minmax(0,1fr))}.barre{grid-template-columns:minmax(0,1fr) 10.5rem auto}}

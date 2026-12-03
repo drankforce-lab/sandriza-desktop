@@ -155,6 +155,27 @@ td .rf-pill.usd{margin-left:.35rem}
 .boite .texte{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.88rem;line-height:1.5;
   background:var(--v03);border:1px solid var(--v07);border-radius:9px;
   padding:.5rem .7rem}
+/* (2026-12-02) L'APERÇU « À LA ACOMBA » : une pièce comptable */
+.boite .piece-tete{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;padding:0 0 .6rem;border-bottom:2px solid var(--or)}
+.boite .piece-tete h3{margin:.1rem 0 0}
+.boite .piece-type{font-size:.66rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--tx2)}
+.boite .piece-no{display:flex;flex-direction:column;align-items:flex-end;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}
+.boite .piece-no b{font:600 .86rem/1.2 ui-monospace,Consolas,monospace;letter-spacing:0;text-transform:none;color:var(--tx1,inherit);border:1px solid var(--v14);border-radius:5px;padding:.15rem .45rem;margin-top:.15rem;max-width:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.boite .champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem .7rem;margin:.75rem 0}
+.boite .champ .l{font-size:.64rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--tx2);margin-bottom:.2rem}
+.boite .champ .v{font-size:.84rem;padding:.38rem .55rem;border:1px solid var(--v14);border-radius:6px;background:var(--v04);overflow-wrap:anywhere;min-height:1.1rem}
+.boite .champ.large{grid-column:1/-1}
+.boite table.ventil{width:100%;border-collapse:collapse;font-size:.8rem;border:1px solid var(--v14);border-radius:6px;overflow:hidden}
+.boite table.ventil th{font-size:.64rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--tx2);text-align:left;padding:.4rem .55rem;background:var(--v06);border-bottom:1px solid var(--v14)}
+.boite table.ventil td{padding:.38rem .55rem;border-bottom:1px solid var(--v08)}
+.boite table.ventil .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:6.5rem}
+.boite table.ventil .cpt{font-family:ui-monospace,Consolas,monospace;color:var(--tx2);white-space:nowrap;width:5rem}
+.boite table.ventil tfoot td{font-weight:700;background:var(--v04);border-bottom:0;border-top:1px solid var(--v14)}
+.boite .totaux{margin:.7rem 0 0 auto;width:min(100%,17rem);border:1px solid var(--v14);border-radius:6px;overflow:hidden;font-size:.82rem}
+.boite .totaux div{display:flex;justify-content:space-between;gap:1rem;padding:.32rem .6rem;border-bottom:1px solid var(--v08)}
+.boite .totaux b{font-variant-numeric:tabular-nums;font-weight:600}
+.boite .totaux .fort{border-bottom:0;background:var(--v06);font-size:.92rem}
+.boite .totaux .fort b{font-weight:800}
 .boite .pied-boite{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem;justify-content:flex-end}
 .gros-montant{font-weight:800;font-size:1.7rem;line-height:1;text-align:center;padding:.3rem 0 .1rem}
 /* Les rangs de montants de la fiche : .cx-etat du socle (refonte 2026-10-16). */
@@ -192,7 +213,7 @@ td .rf-pill.usd{margin-left:.35rem}
 .trois > #f-taxes{grid-column:1 / -1;justify-self:end}
 @media (max-width:620px){.form,.trois{grid-template-columns:minmax(0,1fr)}}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;
-  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-att)}
@@ -738,36 +759,44 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
     return h;
   }
 
+  function pcChamp(l, v, cl){ return '<div class="champ' + (cl ? ' ' + cl : '') + '"><div class="l">' + esc(l) + '</div><div class="v">' + esc(v) + '</div></div>'; }
+  function pcLigne(c, d, db, cr){ return '<tr><td class="cpt">' + esc(c) + '</td><td>' + esc(d) + '</td><td class="n">' + esc(db) + '</td><td class="n">' + esc(cr) + '</td></tr>'; }
   function boiteDetail(){
     var e = DETAIL, recuHtml = '';
     var h = '<div class="voile" id="d-voile"><div class="boite' + (e.aRecu && e.recu && !e.recuPdf ? ' large' : '') + '">'
-      + '<h3>' + esc(e.fournisseur || e.description || '${T("Dépense")}') + '</h3>'
-      + '<div style="text-align:center"><span class="rf-pill">' + esc(catLbl(e.categorie, e.categorieLbl))
-      + (e.ligne ? ' · L.' + esc(e.ligne) : '') + '</span></div>'
-      + '<div class="gros-montant">' + esc(e.totalTTC)
-      + (e.usd ? ' <span class="rf-pill bleu">USD→CAD</span>' : '') + '</div>'
-      + '<div class="aide" style="text-align:center;margin-bottom:.5rem">${T("Total payé")}'
-      + (e.aTaxes ? ' ${T("(taxes incluses)")}' : '') + '</div>'
-      + '<div class="grille">'
-      + '<div><div class="l">${T("Date")}</div><div class="v">' + esc(szJour(e.date) || e.dateFr) + '</div></div>'
-      + '<div><div class="l">${T("Mode de paiement")}</div><div class="v">' + esc(szTd(e.paiementLbl)) + '</div></div>'
-      + (e.categorie === CAT_VEHICULE
-          ? '<div><div class="l">${T("Véhicule")}</div><div class="v">'
-            + esc(e.vehiculeId ? (nomVehicule(e.vehiculeId) || '${T("Véhicule retiré du registre")}') : '${T("Non rattachée")}') + '</div></div>'
-            + '<div><div class="l">${T("Type de frais")}</div><div class="v">'
-            + esc(nomTypeVehicule(e.typeVehicule) || '${T("Non précisé")}') + '</div></div>'
-          : '')
+      /* (2026-12-02, sa demande : « refais l'aperçu des dépenses, je veux un affichage à la Acomba ») UNE PIÈCE COMPTABLE :
+         l'en-tête du document et son numéro, les champs dans des cases, puis la VENTILATION de l'écriture (compte, débit,
+         crédit — la dépense et les taxes au débit, le mode de paiement au crédit) et les totaux en bas à droite. */
+      + '<div class="piece-tete"><div><div class="piece-type">${T("Pièce de dépense")}</div>'
+      + '<h3>' + esc(e.fournisseur || e.description || '${T("Dépense")}') + '</h3></div>'
+      + (e.id ? '<div class="piece-no"><span>${T("N°")}</span><b title="' + esc(e.id) + '">' + esc(String(e.id).slice(-10)) + '</b></div>' : '')
       + '</div>'
-      + '<div class="texte">' + esc(e.description || '${T("(aucune description)")}') + '</div>';
+      + '<div class="piece-corps">'
+      + '<div class="champs">'
+      + pcChamp('${T("Fournisseur")}', e.fournisseur || '—')
+      + pcChamp('${T("Date")}', szJour(e.date) || e.dateFr)
+      + pcChamp('${T("Mode de paiement")}', szTd(e.paiementLbl))
+      + pcChamp('${T("Catégorie")}', catLbl(e.categorie, e.categorieLbl) + (e.ligne ? ' · L.' + e.ligne : ''))
+      + (e.categorie === CAT_VEHICULE
+          ? pcChamp('${T("Véhicule")}', e.vehiculeId ? (nomVehicule(e.vehiculeId) || '${T("Véhicule retiré du registre")}') : '${T("Non rattachée")}')
+            + pcChamp('${T("Type de frais")}', nomTypeVehicule(e.typeVehicule) || '${T("Non précisé")}')
+          : '')
+      + pcChamp('${T("Description")}', e.description || '${T("(aucune description)")}', 'large')
+      + '</div>'
+      + '<table class="ventil"><thead><tr><th>${T("Compte")}</th><th>${T("Description")}</th><th class="n">${T("Débit")}</th><th class="n">${T("Crédit")}</th></tr></thead><tbody>'
+      + pcLigne(e.ligne ? 'L.' + e.ligne : '—', catLbl(e.categorie, e.categorieLbl), e.aTaxes ? e.montant : e.totalTTC, '')
+      + (e.aTaxes ? pcLigne('${T("TPS")}', '${T("TPS à recouvrer")}', e.tps, '') + pcLigne('${T("TVQ")}', '${T("TVQ à recouvrer")}', e.tvq, '') : '')
+      + pcLigne('—', szTd(e.paiementLbl), '', e.totalTTC)
+      + '</tbody><tfoot><tr><td colspan="2">${T("Totaux")}</td><td class="n">' + esc(e.totalTTC) + '</td><td class="n">' + esc(e.totalTTC) + '</td></tr></tfoot></table>'
+      + '<div class="totaux">'
+      + (e.aTaxes ? '<div><span>${T("Sous-total")}</span><b>' + esc(e.montant) + '</b></div>'
+          + '<div><span>${T("TPS")}</span><b>' + esc(e.tps) + '</b></div>'
+          + '<div><span>${T("TVQ")}</span><b>' + esc(e.tvq) + '</b></div>' : '')
+      + '<div class="fort"><span>${T("Total payé")}</span><b>' + esc(e.totalTTC)
+      + (e.usd ? ' <span class="rf-pill bleu">USD→CAD</span>' : '') + '</b></div>'
+      + '</div>'
+      + '</div>';
 
-    if (e.aTaxes) {
-      h += '<div class="cx-tuile" style="margin-top:.6rem">'
-        + '<div class="cx-etat"><span>${T("Montant (hors taxes)")}</span><strong>' + esc(e.montant) + '</strong></div>'
-        + '<div class="cx-etat ret"><span>${T("TPS payée")}</span><strong>' + esc(e.tps) + '</strong></div>'
-        + '<div class="cx-etat ret"><span>${T("TVQ payée")}</span><strong>' + esc(e.tvq) + '</strong></div>'
-        + '<div class="cx-etat fort"><span>${T("Total payé")}</span><strong>' + esc(e.totalTTC) + '</strong></div>'
-        + '</div>';
-    }
     /* ⚠ LA PART DEDUCTIBLE SE DIT DES QU ELLE N EST PAS ENTIERE : repas a 50 %,
        vehicule a sa part d affaires. Le montant ci-dessus reste ce qui a ete
        PAYE (la comptabilite le garde entier) ; la declaration n en reprend que
@@ -804,7 +833,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
        (21 rem de haut) poussait les boutons hors de la boite, qui defilait de
        55 a 139 px. La fiche passe en deux colonnes quand il y a une image. */
     if (recuHtml) {
-      var iCorps = h.indexOf('<div class="grille">');
+      var iCorps = h.indexOf('<div class="piece-corps">');
       if (iCorps > 0) h = h.slice(0, iCorps) + '<div class="det-duo"><div class="det-info">' + h.slice(iCorps) + '</div>' + recuHtml + '</div>';
       else h += recuHtml;
     }

@@ -244,7 +244,7 @@ body.insp .cmd #p-q{min-width:10rem}
 .choix .p .sk{font-size:.7rem;color:var(--tx2)}
 .aide{font-size:.75rem;color:var(--tx2);line-height:1.45}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;
-  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}${CSS_SUIVI}/* La barre de LOT : elle ne parait que s il y a un choix, et elle dit ce que
    les traitements engendrent — une image inventee n a pas la meme valeur qu une
@@ -261,7 +261,13 @@ body.insp .cmd #p-q{min-width:10rem}
 .lot{flex-wrap:nowrap;min-width:0}
 .lot .cnt{white-space:nowrap;flex:0 0 auto}
 .lot .mini{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
-.lot.reserve{visibility:hidden}
+.lot.reserve{display:none}
+/* (2026-12-02, sa capture : « dans photo beaucoup d'espace est perdu dans le bas ») LA BARRE NE RÉSERVE PLUS SA PLACE :
+   elle FLOTTE au-dessus de la grille, en bas au centre, le temps qu'une photo est cochée. La zone garde toute la hauteur
+   (plus de rangée perdue) et ne change jamais de taille quand on coche — les lignes ne sautent toujours pas. */
+.lot{position:fixed;bottom:.9rem;left:50%;transform:translateX(-50%);z-index:30;margin:0;max-width:calc(100vw - 2rem);
+  box-shadow:0 10px 30px rgba(0,0,0,.45)}
+body.insp .lot{left:calc((100vw - min(27rem,52vw)) / 2)}
 .lot .av{flex:1 0 100%;font-size:.7rem;color:var(--tx2)}
 input.chx{width:auto;cursor:pointer;accent-color:var(--or)}
 /* ── LE CENTRE DE COMMANDE ─────────────────────────────────────────────── */
@@ -536,15 +542,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       if (!cols) cols = Math.max(1, Math.floor((z.clientWidth + gap) / 180));
       var dispo = z.clientHeight - (te ? te.offsetHeight : 0) + gap;
       var rangs = Math.max(1, Math.floor(dispo / hC));
-      /* (2026-12-02, sa demande : « ajuste photo pour que 3 rangées tiennent dans une page ») Moins de 3 rangées : l'image
-         de la vignette RAPETISSE (130 px au plus, 70 au moins) jusqu'à ce que 3 rangées tiennent. Au-delà, rien ne change. */
+      /* (2026-12-02, sa demande : « ajuste photo pour que 3 rangées tiennent dans une page ») */
       if (gr && c) {
         var im = c.querySelector('.vimg'), hIm = im ? im.offsetHeight : 130, reste = hC - hIm;
-        var voulu = Math.floor(dispo / 3) - reste, h = Math.max(70, Math.min(130, voulu));
-        if (rangs < 3 || hIm < 130) {
-          if (h !== hIm) { document.documentElement.style.setProperty('--vimg-h', h + 'px'); hC = reste + h; }
-          rangs = Math.max(1, Math.floor(dispo / hC));
-        }
+        /* (2026-12-02, « que ça se remplisse ») LES RANGÉES REMPLISSENT LA HAUTEUR : autant de rangées qu'il en tient à
+           130 px (3 au moins), puis l'image grandit ou rapetisse (70 à 240 px) pour qu'elles occupent toute la zone. */
+        var R = Math.max(3, Math.floor(dispo / (reste + 130)));
+        var h = Math.max(70, Math.min(240, Math.floor(dispo / R) - reste));
+        if (h !== hIm) { document.documentElement.style.setProperty('--vimg-h', h + 'px'); }
+        hC = reste + h;
+        rangs = Math.max(1, Math.floor(dispo / hC));
       }
       n = cols * rangs;
     } else {

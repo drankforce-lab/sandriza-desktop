@@ -75,7 +75,7 @@ body.presse .tete{background:linear-gradient(180deg,#2a1418,#0e1522)}
 body.presse .tete h1{color:var(--tx-err2)}
 .corps{flex:1 1 auto;min-height:0;overflow:hidden;padding:1rem .95rem}
 .pied{flex:0 0 auto;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;
-  padding:.6rem .95rem;border-top:1px solid var(--v08);background:var(--f-pied)}
+  padding:.6rem .95rem;border-top:1px solid var(--v08);background:transparent}
 button{font:inherit;color:var(--tx);background:var(--v05);
   border:1px solid var(--v16);border-radius:8px;padding:.45rem .8rem;cursor:pointer}
 button:hover:not(:disabled){background:var(--v10)}

@@ -392,4 +392,14 @@ module.exports = {
   "Retrait des fournisseurs": "Removing suppliers",
   "{0} fournisseur retiré ou rétabli.": "{0} supplier removed or restored.",
   "{0} fournisseurs retirés ou rétablis.": "{0} suppliers removed or restored.",
+  // (2026-12-02) l'aperçu « à la Acomba » : une pièce comptable
+  "Pièce de dépense": "Expense voucher",
+  "N°": "No.",
+  "Compte": "Account",
+  "Débit": "Debit",
+  "Crédit": "Credit",
+  "TPS à recouvrer": "GST recoverable",
+  "TVQ à recouvrer": "QST recoverable",
+  "Totaux": "Totals",
+  "Sous-total": "Subtotal",
 };

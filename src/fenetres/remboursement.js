@@ -103,7 +103,7 @@ button.paie:hover:not(:disabled){background:#8f74ff;border-color:#8f74ff}
 .choix .exp{display:block;font-size:.72rem;color:var(--tx2)}
 .pied{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;
   gap:.6rem;padding:.55rem 1.05rem;border-top:1px solid var(--v08);
-  background:var(--f-pied)}
+  background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-att)}
