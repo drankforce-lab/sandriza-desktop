@@ -125,6 +125,16 @@ table.pays input[type=checkbox]{width:1rem;height:1rem;accent-color:var(--or);cu
 .resume-liv{margin-top:.8rem;padding:.6rem .8rem;border-radius:10px;background:var(--v04);border:1px solid var(--v08);
   font-size:.82rem;color:var(--tx2);line-height:1.5}
 .resume-liv strong{color:var(--tx)}
+/* (F4) les poids par categorie : nom, etat de la pesee, grammes */
+.poids-cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.1rem 1.8rem;margin-top:.7rem}
+.pc-l{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.5rem 0;border-bottom:1px solid var(--v06)}
+.pc-t{display:flex;flex-direction:column;gap:.1rem;min-width:0;flex:1 1 auto}
+.pc-l label{display:block;margin:0;font-size:.85rem;font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-n{display:block;font-size:.72rem;color:var(--tx3);white-space:nowrap}
+.pc-n.att{color:var(--tx-att)}
+.pc-v{flex:0 0 auto;display:flex;align-items:center;gap:.35rem}
+.pc-v input{width:5.6rem;text-align:right;font-variant-numeric:tabular-nums}
+.pc-v .u{font-size:.76rem;color:var(--tx2)}
 `;
 
 function pageLivraison() {
@@ -258,6 +268,35 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if ((x = v('f-thr-intl')) !== null) D.freeThresholdIntl = x;
     if ((x = v('f-prio')) !== null) D.priorityCost = x;
     if ((x = c('f-intl')) !== null) D.international = x;
+    // (F4) les poids par categorie saisis survivent eux aussi au changement d onglet
+    var pc = lirePoids(); if (pc && Array.isArray(D.poidsCategories)) D.poidsCategories.forEach(function(r){
+      if (r.cle in pc) { var g = parseFloat(String(pc[r.cle]).replace(',', '.')); r.kg = (isFinite(g) && g > 0) ? g / 1000 : null; } });
+  }
+  /* (2026-12-03, F4) LES POIDS PAR CATEGORIE, saisis en GRAMMES (on pense « 450 g », pas « 0,45 kg »),
+     enregistres en kg (ship_cfg.poidsCategories). null quand la carte n est pas dessinee : le coeur
+     garde alors ce qui est enregistre. */
+  function lirePoids(){
+    var ch = document.querySelectorAll('[data-poids]'); if (!ch.length) return null;
+    var o = {}; ch.forEach(function(e){ var g = parseFloat(String(e.value).replace(',', '.'));
+      o[e.getAttribute('data-poids')] = (isFinite(g) && g > 0) ? String(g / 1000) : ''; });
+    return o;
+  }
+  function poidsHtml(d, dis){
+    var L = Array.isArray(d.poidsCategories) ? d.poidsCategories : [];
+    if (!L.length) return '';
+    var manquants = L.reduce(function(n, r){ return n + (r.sansPoids || 0); }, 0);
+    return '<div class="carte large"><h2>${T("Poids par défaut par catégorie")}</h2>'
+      + '<p class="sous">${T("Quand un produit n’a pas de poids, l’expédition prend celui de sa catégorie au lieu de 300 g. Le poids fixe le prix de l’étiquette.")}</p>'
+      + '<div class="poids-cat">' + L.map(function(r){
+        var g = r.kg ? Math.round(r.kg * 1000) : '';
+        return '<div class="pc-l"><span class="pc-t"><label for="pc-' + esc(r.cle) + '">' + esc(r.libelle) + '</label>'
+          + '<span class="pc-n' + (r.sansPoids ? ' att' : '') + '">' + (r.sansPoids
+              ? r.sansPoids + ' / ' + r.produits + '${T(" sans poids")}'
+              : (r.produits ? '${T("tous pesés")}' : '${T("aucun produit")}')) + '</span></span>'
+          + '<span class="pc-v"><input id="pc-' + esc(r.cle) + '" data-poids="' + esc(r.cle) + '" type="number" min="0" step="10" placeholder="300" value="' + g + '"' + dis + '><span class="u">g</span></span></div>';
+      }).join('') + '</div>'
+      + (manquants ? '<div class="resume-liv">' + manquants + (manquants > 1 ? '${T(" produits n’ont pas de poids : ils seront estimés avec ces valeurs. Leur poids se complète dans la fiche produit (Inventaire).")}' : '${T(" produit n’a pas de poids : il sera estimé avec ces valeurs. Son poids se complète dans la fiche produit (Inventaire).")}') + '</div>' : '')
+      + '</div>';
   }
   function dessiner(){
     var av = document.getElementById('ro'); if (av) av.hidden = !RO;
@@ -293,6 +332,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<input id="f-prio" type="number" min="0" step="0.01" value="' + esc(num(d.priorityCost)) + '"' + dis + '>'
       + '<div class="aide">${T("Supplément si le client choisit le traitement prioritaire. <strong>0</strong> masque l’option.")}</div></div></div>'
       + '<div class="resume-liv" id="f-resume">' + resumeLivraison(d.shippingCost, d.freeThreshold, d.priorityCost, d.international ? d.freeThresholdIntl : null) + '</div></div>');
+    h.push(poidsHtml(d, dis));
     /* ⚠ LE TABLEAU N EXISTE QUE SI L INTERNATIONAL EST ALLUME. Demande expresse :
        decoche, on ne doit plus rien voir ni toucher de ce qui a trait a
        l international. On lit l etat REEL de la case a l ecran (pas seulement
@@ -437,6 +477,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       freeThreshold: val('f-thr'), priorityCost: val('f-prio') };
     // Absent quand l international est eteint : le coeur garde alors la valeur enregistree.
     if (document.getElementById('f-thr-intl')) saisie.freeThresholdIntl = val('f-thr-intl');
+    var pc = lirePoids(); if (pc) saisie.poidsCategories = pc;
     appeler('config:livraison:ecrire', [saisie]).then(function(r){
       OCCUPE = false;
       if (r && r.ok) { D = r; RO = !r.peutModifier; dessiner(); dire('${T("Livraison enregistrée.")}', 'bon'); }

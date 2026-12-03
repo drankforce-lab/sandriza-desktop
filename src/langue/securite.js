@@ -427,4 +427,7 @@ module.exports = {
   // (2026-12-03) relooking
   'Sans MFA': 'No MFA',
   'Qui peut entrer dans l’administration, avec quel rôle et quelle protection.': 'Who can enter the administration, with which role and which protection.',
+  // les titres des fenêtres filles (2026-12-03)
+  'Créer un accès': 'Create access',
+  'Compte du personnel': 'Staff account',
 };

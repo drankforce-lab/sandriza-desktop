@@ -121,6 +121,10 @@ module.exports = {
     'Some items have no configured weight — estimated at ',
   '300 g par article. Vérifiez avant de commander : c’est le poids qui fixe le prix.':
     '300 g each. Check before ordering: the weight sets the price.',
+  'Certains articles n’ont pas de poids configuré — estimés au poids par défaut de leur catégorie (300 g à défaut).':
+    'Some items have no configured weight — estimated at their category’s default weight (300 g otherwise).',
+  'Vérifiez avant de commander : c’est le poids qui fixe le prix. Les poids par catégorie se règlent dans Configuration › Livraison.':
+    'Check before ordering: the weight sets the price. Category weights are set in Configuration › Shipping.',
   '⚠ Certains articles n’ont pas de poids configuré — estimation à':
     '⚠ Some items have no configured weight — estimated at',
   'Poids calculé depuis les articles de la commande': 'Weight calculated from the order’s items',

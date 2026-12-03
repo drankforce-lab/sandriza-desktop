@@ -116,4 +116,15 @@ module.exports = {
   // Les onglets (7.10.0)
   'Sections de la livraison': 'Shipping sections',
   'Tarifs': 'Rates',
+  // Les poids par catégorie (F4, 2026-12-03)
+  'Poids par défaut par catégorie': 'Default weight by category',
+  'Quand un produit n’a pas de poids, l’expédition prend celui de sa catégorie au lieu de 300 g. Le poids fixe le prix de l’étiquette.':
+    'When a product has no weight, shipping uses its category’s weight instead of 300 g. The weight sets the label price.',
+  ' sans poids': ' without weight',
+  'tous pesés': 'all weighed',
+  'aucun produit': 'no products',
+  ' produits n’ont pas de poids : ils seront estimés avec ces valeurs. Leur poids se complète dans la fiche produit (Inventaire).':
+    ' products have no weight: they will be estimated with these values. Their weight is filled in on the product sheet (Inventory).',
+  ' produit n’a pas de poids : il sera estimé avec ces valeurs. Son poids se complète dans la fiche produit (Inventaire).':
+    ' product has no weight: it will be estimated with these values. Its weight is filled in on the product sheet (Inventory).',
 };

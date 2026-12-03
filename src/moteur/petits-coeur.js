@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.25': { d: '2026-12-03', t: 'Poids par catégorie ; création d’un accès en fenêtre',
+      r: '⚖ <strong>LIVRAISON</strong> : un poids par défaut pour chaque catégorie (robes, chaussures…) remplace les 300 g fixes quand un produit n’a pas de poids, à l’expédition comme pour les retours ; la carte dit combien de produits n’ont pas encore de poids. 🔐 <strong>ACCÈS UTILISATEURS</strong> : « Créer un accès » et « Modifier » s’ouvrent dans une vraie fenêtre, et les boutons de la liste sont alignés d’une rangée à l’autre.' },
     '9.3.24': { d: '2026-12-03', t: 'Comptes et sécurité relookés',
       r: '🔐 <strong>ACCÈS UTILISATEURS</strong> : des fiches plus claires — l’état sur l’avatar, le rôle sous le nom, courriel et dernière connexion côte à côte, « Supprimer » rangé dans le menu « ⋯ ». <strong>RÉGLAGES DE SÉCURITÉ</strong> : une colonne qui résume chaque section et compte les protections en place, et des réglages en rangées avec interrupteurs. Rien n’a été retiré.' },
     '9.3.23': { d: '2026-12-03', t: 'Ce que rapporte un coupon',

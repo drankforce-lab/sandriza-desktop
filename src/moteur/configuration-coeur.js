@@ -1733,6 +1733,7 @@ return { _sqConfigDonnees, _sqConfigEcrireCoeur, _sqOptionsCoeur, _sqModeCoeur, 
 })();
 const Admin = (() => {
 const _applyThemes = env._applyThemes;
+const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
 const IC = {
     // Horloge et alerte : les seules manquantes pour retirer les émojis de couleur
     // des tuiles (« en attente », « en rupture »). Même facture que les autres —
@@ -2088,6 +2089,22 @@ const _clesRetirer = async (quoi) => {
     if (!r.ok) return r;
     return Object.assign({ ok: true }, _clesDonnees());
   };
+const _poidsCategoriesDonnees = (cfg) => {
+    const t = cfg.poidsCategories || {};
+    const prods = DB.getProducts();
+    const cles = [];
+    /* les categories de l inventaire (le moteur n a pas getInvCats dans sa copie de DB : les sept de base) */
+    const inv = (typeof DB.getInvCats === 'function') ? (DB.getInvCats() || []).map(c => c && c.catKey) : Object.keys(CAT_LABELS);
+    inv.forEach(k => { if (k && cles.indexOf(k) < 0) cles.push(k); });
+    prods.forEach(p => { if (p.category && cles.indexOf(p.category) < 0) cles.push(p.category); });
+    return cles.map(k => {
+      const v = parseFloat(t[k]);
+      return { cle: k, libelle: CAT_LABELS[k] || (k.charAt(0).toUpperCase() + k.slice(1)),
+        kg: (isFinite(v) && v > 0) ? v : null,
+        produits: prods.filter(p => p.category === k).length,
+        sansPoids: prods.filter(p => p.category === k && !(p.weight > 0)).length };
+    });
+  };
 const _livraisonDonnees = () => {
     const cfg = DB.getShippingConfig();
     return { ok: true,
@@ -2097,6 +2114,8 @@ const _livraisonDonnees = () => {
       // Le seuil INTERNATIONAL (2026-10-07) : 100 $ au Canada, 150 $ ailleurs.
       freeThresholdIntl: cfg.freeThresholdIntl,
       priorityCost: cfg.priorityCost,
+      /* (2026-12-03, F4) le poids de repli de chaque categorie, et combien de produits n ont pas de poids */
+      poidsCategories: _poidsCategoriesDonnees(cfg),
       /* ⚠ LES FRAIS RÉGLÉS ICI SONT FACTURÉS À LA CLIENTE à chaque commande —
          c'est de l'argent, pas de la présentation. */
       peutModifier: !!_hp('config-shipping:edit') };
@@ -2112,6 +2131,11 @@ const _livraisonEcrireCoeur = async (saisie) => {
       freeThreshold: num(s.freeThreshold, 0),
       ...(('freeThresholdIntl' in s) ? { freeThresholdIntl: num(s.freeThresholdIntl, 0) } : {}),
       priorityCost: num(s.priorityCost, 0),
+      /* (F4) vide = pas de poids pour la categorie (repli 300 g) ; absent = on garde l enregistre */
+      ...((s.poidsCategories && typeof s.poidsCategories === 'object') ? { poidsCategories: Object.keys(s.poidsCategories).reduce((o, k) => {
+        const f = parseFloat(String(s.poidsCategories[k]).replace(',', '.'));
+        if (isFinite(f) && f > 0 && f < 100) o[k] = Math.round(f * 1000) / 1000;
+        return o; }, {}) } : {}),
     });
     if (!pris) return { ok: false, motif: 'nuage', detail: 'le serveur n’a pas pris les frais de livraison — rien n’a changé' };
     return Object.assign({ ok: true }, _livraisonDonnees());

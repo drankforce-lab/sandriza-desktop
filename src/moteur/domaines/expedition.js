@@ -53,7 +53,7 @@ function carriersPont(mg) {
     dernier: mg.get('elg_last_ship_carrier') || mg.get('elg_default_carrier') || 'postes-canada',
   };
 }
-// _orderWeightInfo : le poids NET (articles moins remboursés) ; un article sans poids est estimé à 300 g, et le DIT.
+// _orderWeightInfo : le poids NET (articles moins remboursés) ; un article sans poids est estimé au poids de sa catégorie (300 g à défaut), et le DIT.
 function poidsNet(mg, o) {
   const remb = liste(mg, 'elg_refunds').filter((r) => r.orderId === o.id && r.type !== 'fees_refund');
   const rq = {};
@@ -65,7 +65,7 @@ function poidsNet(mg, o) {
     if (net === 0) return;
     const p = D.produit(mg, item.productId);
     if (p && p.weight > 0) poids += net * p.weight;
-    else { estime = true; poids += net * 0.3; }
+    else { estime = true; poids += net * D.poidsDefaut(mg, p); }
   });
   return { poids: parseFloat(poids.toFixed(3)), estime, remboursements: remb.length };
 }

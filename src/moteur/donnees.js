@@ -110,5 +110,13 @@ const couleurHex = (mg, nom) => {
   return '#CCC';
 };
 
-module.exports = { liste, stockPropre, produits, produit, categoriesInventaire, prochainSku, politiqueRetours, INV_DEFAUTS, invMeta, guidesTailles,
+/* (2026-12-03, F4) admin.js _poidsDefaut : le poids de repli d un article sans poids — celui de SA categorie
+   (ship_cfg.poidsCategories, en kg, reglé dans Livraison), 300 g a defaut. */
+const poidsDefaut = (mg, p) => {
+  let t = {}; try { t = (JSON.parse(mg.get('elg_shipping_cfg')) || {}).poidsCategories || {}; } catch (e) { t = {}; }
+  const v = parseFloat(t[p && p.category]);
+  return (isFinite(v) && v > 0) ? v : 0.3;
+};
+
+module.exports = { poidsDefaut, liste, stockPropre, produits, produit, categoriesInventaire, prochainSku, politiqueRetours, INV_DEFAUTS, invMeta, guidesTailles,
   entrepots, fournisseurs, seuilStockDefaut, nomsCouleurs, couleurHex };

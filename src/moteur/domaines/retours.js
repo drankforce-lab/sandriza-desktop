@@ -145,7 +145,7 @@ const CP_SERVICES_RET = [['DOM.EP', '⚡ Colis accéléré (DOM.EP)'], ['DOM.RP'
 const NOTES_MODELES = ['Remboursement émis avec succès. Merci de votre compréhension.', 'Article reçu en bon état, remboursement traité selon notre politique.',
   'Article reçu endommagé — remboursement partiel appliqué.', 'Échange effectué avec succès pour l\'article demandé.', 'Crédit boutique émis conformément à notre politique de retour.',
   'Merci pour votre patience, votre dossier est maintenant clos.'];
-const poidsRetour = (ctx, r) => { let w = 0; (r.items || []).forEach((it) => { const p = D.produit(ctx.magasin, it.productId); w += (it.quantity || 1) * (p && p.weight > 0 ? p.weight : 0.3); }); return parseFloat(Math.max(0.1, w).toFixed(3)); };
+const poidsRetour = (ctx, r) => { let w = 0; (r.items || []).forEach((it) => { const p = D.produit(ctx.magasin, it.productId); w += (it.quantity || 1) * (p && p.weight > 0 ? p.weight : D.poidsDefaut(ctx.magasin, p)); }); return parseFloat(Math.max(0.1, w).toFixed(3)); };
 const peutRet = async (ctx) => (await ctx.droit('returns-mgmt')) || (await ctx.droit('returns-mgmt:edit'));
 async function tenirRetour(ctx, id) {
   const v = await ctx.verrous.prendre(ctx, 'return_reqs', String(id || ''));

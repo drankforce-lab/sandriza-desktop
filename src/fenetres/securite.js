@@ -222,6 +222,9 @@ html.jour .fiche .init{background:var(--v10)}
 html.jour .ctx button.dgr{color:#b91c1c}
 .ctx .trait{height:1px;background:var(--v08);margin:.25rem .3rem}
 .tbl .act{text-align:right;white-space:nowrap}
+.tbl td.act{width:1%;padding-left:.2rem;padding-right:.2rem;text-align:left}
+.tbl td.act.a1{padding-left:.6rem}
+.tbl td.act.a4{padding-right:.8rem;min-width:2.4rem}
 .tbl .act .mini{margin-left:.2rem}
 /* ⚠ LES BOUTONS DE LA LIGNE SE TOUCHAIENT — sa demande du 2026-09-14. Seul
    la classe mini portait un ecart ; les boutons d action sont des b, donc ils
@@ -574,6 +577,19 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + (peutSuppr ? '<button class="b dgr" data-del="'+esc(s.id)+'">'+'${T("Supprimer")}'+'</button>' : '');
   }
 
+  /* (2026-12-03, sa demande : « aligner les options ») EN LISTE, UNE CELLULE PAR GESTE. Les gestes dans une
+     seule cellule alignee a droite glissaient d une rangee a l autre (« MFA » absent sur un compte desactive,
+     « ⋯ » absent sur le sien) : « Modifier » n etait jamais au meme endroit. Une colonne par geste, une
+     cellule vide quand il manque : la table aligne d elle-meme. Le « ⋯ » du socle se pose dans la derniere
+     cellule, devant le « Supprimer » qu il range. Memes boutons, memes ecouteurs (gestesDe). */
+  function gestesCellules(s, superActifs, avecRenvoi){
+    var peutSuppr = !s.estMoi && (!s.estSuper || superActifs > 1);
+    return '<td class="act a1"><button class="b" data-edit="'+esc(s.id)+'"><span class="ic">✎</span> ${T("Modifier")}</button></td>'
+      + '<td class="act a2">'+(s.active ? '<button class="b" data-mfa="'+esc(s.id)+'" title="${T("Gérer l’authentification à deux facteurs")}"><span class="ic">🔐</span> MFA</button>' : '')+'</td>'
+      + (avecRenvoi ? '<td class="act a3">'+(s.active && !s.estSuper ? '<button class="b" data-invite="'+esc(s.id)+'" title="${T("Renvoyer un mot de passe temporaire par courriel")}"><span class="ic">📧</span> ${T("Renvoyer")}</button>' : '')+'</td>' : '')
+      + '<td class="act a4">'+(peutSuppr ? '<button class="b dgr" data-del="'+esc(s.id)+'">'+'${T("Supprimer")}'+'</button>' : '')+'</td>';
+  }
+
   // ── LA LISTE ─────────────────────────────────────────────────────
   function vueUsers(){
     var comptes = D.comptes||[], roles = D.roles||[];
@@ -628,10 +644,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     } else if (!vus.length) {
       h += '<div class="vide">${T("Aucun compte ne correspond à ces filtres.")}</div>';
     } else if (VUE === 'table') {
+      var avecRenvoi = vus.some(function(x){ return x.active && !x.estSuper; });
       // La liste en PAGES mesurees, jamais de glissiere (JS_PAGES du socle, 2026-10-12).
       h += '<div data-pages="securite-comptes" data-ctx-plus><table class="tbl"><thead><tr>'
         + '<th>${T("Personne")}</th><th>${T("Rôle")}</th><th>${T("État")}</th>'
-        + '<th>${T("Dernière connexion")}</th><th></th></tr></thead><tbody>';
+        + '<th>${T("Dernière connexion")}</th>'
+        + (D.peutModifier ? '<th colspan="'+(avecRenvoi?4:3)+'" class="act"></th>' : '<th></th>')+'</tr></thead><tbody>';
       for (var t=0;t<vus.length;t++){ var u=vus[t];
         h += '<tr class="'+(u.active?'':'inactif')+'" data-ligne="'+esc(u.id)+'">'
           + '<td><div class="nm"><span class="init">'+esc(initiales(u))+'</span>'
@@ -642,7 +660,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           + (u.mfaReinit && !u.mfaExempt ? ' <span class="pill warn">${T("MFA à refaire")}</span>' : u.mfaEnabled ? ' <span class="pill mfa">MFA ✓</span>' : (u.mfaExempt ? ' <span class="pill warn">${T("MFA exempté")}</span>' : ''))
           + (u.estMoi ? ' <span class="pill moi">${T("vous")}</span>' : '') + '</td>'
           + '<td class="dt">'+esc(fmtTs(u.derniereConnexion))+'</td>'
-          + '<td class="act">'+(D.peutModifier ? gestesDe(u, superActifs) : '')+'</td></tr>';
+          + (D.peutModifier ? gestesCellules(u, superActifs, avecRenvoi) : '<td></td>')+'</tr>';
       }
       h += '</tbody></table></div>';
     } else {
@@ -688,8 +706,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var jv=corps.querySelectorAll('[data-vue]');
     for (var v1=0;v1<jv.length;v1++) jv[v1].onclick=function(){ VUE=this.getAttribute('data-vue'); vueUsers(); };
 
-    var nv=document.getElementById('u-nouveau'); if (nv) nv.onclick=function(){ ouvrirAssistant(); };
-    var eds=corps.querySelectorAll('[data-edit]'); for (var e=0;e<eds.length;e++) eds[e].onclick=function(){ ouvrirEditeurCompte(this.getAttribute('data-edit')); };
+    var nv=document.getElementById('u-nouveau'); if (nv) nv.onclick=function(){ ouvrirAssistantNatif(); };
+    var eds=corps.querySelectorAll('[data-edit]'); for (var e=0;e<eds.length;e++) eds[e].onclick=function(){ ouvrirEditeurNatif(this.getAttribute('data-edit')); };
     var mfas=corps.querySelectorAll('[data-mfa]'); for (var mm=0;mm<mfas.length;mm++) mfas[mm].onclick=function(){ ouvrirMfa(this.getAttribute('data-mfa')); };
     var invs=corps.querySelectorAll('[data-invite]'); for (var v=0;v<invs.length;v++) invs[v].onclick=function(){ inviterCompte(this.getAttribute('data-invite')); };
     var dels=corps.querySelectorAll('[data-del]'); for (var d=0;d<dels.length;d++) dels[d].onclick=function(){ var id=this.getAttribute('data-del');
@@ -770,8 +788,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (this.disabled) return;
       var quoi = this.getAttribute('data-c');
       fermerCtx();
-      if (quoi === 'edit')   { ouvrirEditeurCompte(id); return; }
-      if (quoi === 'perms')  { ouvrirEditeurCompte(id, 'droits'); return; }
+      if (quoi === 'edit')   { ouvrirEditeurNatif(id); return; }
+      if (quoi === 'perms')  { ouvrirEditeurNatif(id, 'droits'); return; }
       if (quoi === 'mfa')    { ouvrirMfa(id); return; }
       if (quoi === 'sess')   { fermerSessions(id); return; }
       if (quoi === 'invite') { inviterCompte(id); return; }
@@ -917,6 +935,19 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return e;
   }
 
+  /* (2026-12-03, sa demande : « refait cela en natif ») L ASSISTANT « CREER UN ACCES » ET L EDITEUR DE COMPTE
+     S OUVRENT DANS UNE VRAIE FENETRE (szBoite, socle — src/boite-native.js) au lieu d une boite dessinee par-dessus
+     la liste. La fenetre fille est cette meme page, en mode « boite seule » : l assistant garde TOUT son code
+     (etapes, droits, recapitulatif, mot de passe temporaire). Ses calques portent alors aussi « voile » : c est
+     la marque que la fille surveille ; quand le dernier se ferme (y compris le mot de passe temporaire), la
+     fenetre se ferme et la liste se relit. Sans pont natif (bancs, site), la boite s ouvre ici comme avant. */
+  function ouvrirAssistantNatif(){
+    szBoite('creer', null, ouvrirAssistant, '${T("Créer un accès")}').then(function(r){ if (r) recharger(); });
+  }
+  function ouvrirEditeurNatif(id, onglet){
+    szBoite('compte', { id: String(id||''), onglet: onglet||'' }, function(){ ouvrirEditeurCompte(id, onglet); }, '${T("Compte du personnel")}')
+      .then(function(r){ if (r) recharger(); });
+  }
   function ouvrirAssistant(){
     if (OCCUPE) return; OCCUPE=true; dire('${T("Ouverture…")}');
     appeler('securite:form',['']).then(function(r){ OCCUPE=false;
@@ -1040,7 +1071,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var dernier = (A.etape === etapes.length-1);
     var sur=document.getElementById('sur-a');
     var neuf = !sur;
-    if (neuf){ sur=document.createElement('div'); sur.className='sur'; sur.id='sur-a'; }
+    if (neuf){ sur=document.createElement('div'); sur.className='sur'+(window.__szBoite?' voile':''); sur.id='sur-a'; }
     sur.innerHTML = '<div class="boite'+(cle==='droits'?' large':'')+'">'
       + '<div class="tt"><h3>${T("＋ Créer un accès")}</h3>'
       + '<div style="display:flex;gap:.5rem;align-items:center">'
@@ -1278,7 +1309,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         .split('{0}').join('<span class="ic">⚠</span>') + '</p>'
       + '<div id="u-perms">'+permMatrice(F2, (c&&c.effectivePerms)||[])+'</div>';
 
-    var sur=document.createElement('div'); sur.className='sur'; sur.id='sur-u';
+    var sur=document.createElement('div'); sur.className='sur'+(window.__szBoite?' voile':''); sur.id='sur-u';
     sur.innerHTML = '<div class="boite large">'
       + '<div class="tt"><h3>'+(nouv?'${T("＋ Créer un accès")}':esc(((c.firstName||'')+' '+(c.lastName||'')).trim()||c.email||'${T("Compte")}'))+'</h3>'
       + '<div><button class="sz-btnplein" id="u-plein" title="${T("Occuper toute la fenêtre")}">${T("⛶ Plein écran")}</button>'
@@ -1392,7 +1423,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      que le courriel, sinon plus personne ne l'aurait connu. */
   function montrerMdp(mdp, courriel, envoye, renvoi){
     var vieux=document.getElementById('sur-mdp'); if (vieux) vieux.remove();
-    var sur=document.createElement('div'); sur.className='sur'; sur.id='sur-mdp';
+    var sur=document.createElement('div'); sur.className='sur'+(window.__szBoite?' voile':''); sur.id='sur-mdp';
     sur.innerHTML='<div class="boite" style="max-width:500px"><div class="tt"><h3><span class="ic">🔑</span> '
       + (renvoi?'${T("Nouveau mot de passe temporaire")}':'${T("Mot de passe temporaire")}')+'</h3><button class="mini" id="mdp-x">${T("Fermer")}</button></div>'
       + '<div class="liste">'
@@ -1430,7 +1461,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function fermerMfa(){ szPleinReinit(); var s=document.getElementById('sur-mfa'); if (s) s.remove(); }
   function dessinerMfaGerer(id, e){
-    var sur=document.createElement('div'); sur.className='sur'; sur.id='sur-mfa';
+    var sur=document.createElement('div'); sur.className='sur'+(window.__szBoite?' voile':''); sur.id='sur-mfa';
     sur.innerHTML='<div class="boite" style="max-width:520px"><div class="tt"><h3><span class="ic">🔐</span> MFA — '+esc(e.nom||'')+'</h3><button class="mini" id="m-x">${T("Fermer")}</button></div>'
       + '<div class="liste">'
       + '<div class="note" style="background:rgba(22,163,74,.12);border-color:rgba(22,163,74,.3);color:var(--tx-ok2)">${T("Authentification à deux facteurs activée pour ce compte.")}</div>'
@@ -1457,7 +1488,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     document.getElementById('m-off').onclick=function(){ mfaDesactiver(id); };
   }
   function dessinerMfaSetup(id, s){
-    var sur=document.createElement('div'); sur.className='sur'; sur.id='sur-mfa';
+    var sur=document.createElement('div'); sur.className='sur'+(window.__szBoite?' voile':''); sur.id='sur-mfa';
     sur.innerHTML='<div class="boite" style="max-width:520px"><div class="tt"><h3><span class="ic">🔐</span> ${T("Activer MFA — ")}'+esc(s.nom||'')+'</h3><button class="mini" id="m-x">${T("Fermer")}</button></div>'
       + '<div class="liste">'
       + '<p class="aideOng">${T("<b>Étape 1</b> — Scannez le QR avec Google Authenticator, Authy ou une application TOTP compatible, ou entrez la clé manuellement.")}</p>'
@@ -1615,6 +1646,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     appeler('securite:donnees',[]).then(function(r){
       if (!r||!r.ok){ corps.innerHTML='<div class="vide m-'+((r&&r.motif)||'echec')+'">'+expliquer(r)+'</div>'; dire(expliquer(r), 'err'); return; }
       D=r; RO=!r.peutModifier; rendre(); dire('');
+      if (szBoiteSiDemandee({ creer: function(){ ouvrirAssistant(); },
+          compte: function(a){ ouvrirEditeurCompte(a && a.id, a && a.onglet); } })) return;
       if (UOUV){ var u=UOUV; UOUV=''; if (u==='new') ouvrirAssistant(); else ouvrirEditeurCompte(u); }
       else if (MOUV){ var m=MOUV; MOUV=''; ouvrirMfa(m); }
     });

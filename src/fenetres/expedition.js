@@ -350,8 +350,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '</div>';
     }
     h += pw.estime
-      ? '<div class="avis jaune"><span class="ic">⚠</span> ${T("Certains articles n’ont pas de poids configuré — estimation à ")}'
-        + '${T("300 g par article. Vérifiez avant de commander : c’est le poids qui fixe le prix.")}</div>'
+      ? '<div class="avis jaune"><span class="ic">⚠</span> ${T("Certains articles n’ont pas de poids configuré — estimés au poids par défaut de leur catégorie (300 g à défaut).")}'
+        + ' ${T("Vérifiez avant de commander : c’est le poids qui fixe le prix. Les poids par catégorie se règlent dans Configuration › Livraison.")}</div>'
       : '<div class="avis vert"><span class="ic">✅</span> ${T("Poids calculé depuis les articles de la commande")}'
         + (pw.remboursements ? '${T(" (remboursements déduits)")}' : '') + '.</div>';
     if (t && !t.pret) {

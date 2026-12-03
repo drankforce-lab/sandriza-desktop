@@ -2147,7 +2147,16 @@ const JEU = {
         reponses: {
           identite: IDENTITE,
           'config:livraison:donnees': { ok: true, peutModifier: true, international: false,
-            shippingCost: 14.99, freeThreshold: 150, priorityCost: 0 },
+            shippingCost: 14.99, freeThreshold: 150, priorityCost: 0,
+            poidsCategories: [
+              { cle: 'robes', libelle: 'Robes', kg: 0.45, produits: 18, sansPoids: 3 },
+              { cle: 'hauts', libelle: 'Hauts & Blouses', kg: 0.25, produits: 22, sansPoids: 0 },
+              { cle: 'pantalons', libelle: 'Pantalons & Jeans', kg: null, produits: 9, sansPoids: 2 },
+              { cle: 'jupes', libelle: 'Jupes', kg: 0.3, produits: 7, sansPoids: 0 },
+              { cle: 'manteaux', libelle: 'Manteaux & Vestes', kg: 1.2, produits: 6, sansPoids: 1 },
+              { cle: 'chaussures', libelle: 'Chaussures', kg: 1.1, produits: 11, sansPoids: 4 },
+              { cle: 'accessoires', libelle: 'Accessoires', kg: 0.15, produits: 0, sansPoids: 0 },
+            ] },
         },
       },
     ];
