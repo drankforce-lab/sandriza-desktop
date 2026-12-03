@@ -3141,7 +3141,7 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c
 function expliquer(r){
   var m = r && r.motif;
   if (m === 'verrou') return MOTIFS.verrou + (r.parQui ? ' (' + r.parQui + ')' : '');
-  return MOTIFS[m] || ('${T("Erreur inattendue (")}' + esc(m || '?') + ').');
+  return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
 }
 function val(id){ var e = document.getElementById(id); return e ? e.value : ''; }
 function poser(id, v){ var e = document.getElementById(id); if (e) e.value = (v == null ? '' : v); }

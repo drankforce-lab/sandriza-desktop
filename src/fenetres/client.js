@@ -244,7 +244,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('client')}
     if (m === 'commandes_presentes') return '${T("Suppression définitive impossible :")} ' + (r.nb || '?')
       + ' ' + szPl(r.nb || 2, '${T("commande — conservation fiscale de 6 ans. Le compte reste en corbeille.")}', '${T("commandes — conservation fiscale de 6 ans. Le compte reste en corbeille.")}');
     if (r && r.detail) return r.detail;
-    return MOTIFS[m] || ('${T("Erreur inattendue (")}' + esc(m || '?') + ').');
+    return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
   }
   function appeler(op, args){
     var p;

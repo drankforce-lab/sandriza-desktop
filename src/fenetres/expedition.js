@@ -248,7 +248,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     // la panne du mauvais cote pendant des heures.
     if (r && r.detail) return r.detail;
     // (2026-10-25, audit) Texte BRUT : dire() ecrit en textContent, et vide() echappe deja.
-    return MOTIFS[m] || ('${T("Erreur inattendue (")}' + (m || '?') + ').');
+    return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
   }
 
   function appeler(op, args){

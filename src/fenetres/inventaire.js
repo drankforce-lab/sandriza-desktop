@@ -680,7 +680,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     // ⚠ Deux lieux du même nom rendraient les libellés d'emplacement
     // indiscernables — et c'est le libellé que l'import CSV retrouve.
     if (m === 'nom_double') return '${T("Un lieu s’appelle déjà «")} ' + esc(r.nom || '') + ' ».';
-    return MOTIFS[m] || ('${T("Erreur inattendue (")}' + esc(m || '?') + ').');
+    return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
   }
 
   /* ⚠ UN SEUL POINT D APPEL, AVEC LE RATTRAPAGE CHAINE. Le second argument de

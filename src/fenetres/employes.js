@@ -349,7 +349,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
     pas_pdf:            '${T("Ce fichier n’est pas un PDF.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
-  function expliquer(r){ var m = r && r.motif; return MOTIFS[m] || ('${T("Erreur inattendue (")}' + (m || '?') + ').'); }
+  function expliquer(r){ var m = r && r.motif; return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.'); }
   function appeler(op, args){
     var p;
     try { p = P.appeler.apply(P, [op].concat(args || [])); }

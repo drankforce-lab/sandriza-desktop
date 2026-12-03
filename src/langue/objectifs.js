@@ -34,6 +34,7 @@ module.exports = {
   'Enregistrement…': 'Saving…',
   'Enregistrer': 'Save',
   'Erreur inattendue (': 'Unexpected error (',
+  'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
   'Ex. : Ventes de novembre': 'E.g.: November sales',
   'Fixez votre premier objectif': 'Set your first goal',
   'Genre': 'Type',

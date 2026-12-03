@@ -39,6 +39,7 @@ module.exports = {
   'Le nuage a refusé l’écriture : elle n’existe que sur ce poste. Vérifiez la connexion, puis refaites le geste.': 'The cloud refused the write: it only exists on this computer. Check the connection, then try again.',
   'L’opération a échoué.': 'The operation failed.',
   'Erreur inattendue (': 'Unexpected error (',
+  'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
   'dim.': 'Sun',
   'lun.': 'Mon',
   'mar.': 'Tue',

@@ -435,7 +435,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
     if (m === 'montant') return '${T("Montant de DPA illisible : des chiffres seulement.")}';
     if (m === 'vehicule' && geste === 'changement') return '${T("Choisissez au moins un véhicule : le sortant, l’entrant, ou les deux.")}';
     if (m === 'odometre' && geste === 'vehicule') return '${T("L’odomètre au retrait doit dépasser celui de l’acquisition.")}';
-    var t = MOTIFS[m] || ('${T("Erreur inattendue (")}' + (m || '?') + ').');
+    var t = MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
     if (r && r.detail && m === 'echec') t += ' (' + String(r.detail).slice(0, 150) + ')';
     return t;
   }

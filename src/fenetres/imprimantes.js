@@ -176,7 +176,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
     echec:          '${T("L’opération a échoué.")}'
   };
-  function expliquer(m){ return MOTIFS[m] || '${T("Erreur inattendue (")}' + esc(m || '?') + ').'; }
+  function expliquer(m){ return MOTIFS[m] || '${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.'; }
 
   function vide(titre, detail){
     corps.innerHTML = '<div class="vide"><div class="gros">' + esc(titre) + '</div>'

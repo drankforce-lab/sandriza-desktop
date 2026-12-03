@@ -239,7 +239,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       + (r.parti > 1 ? '${T(" unités parties.")}' : '${T(" unité partie.")}');
     if (r.motif === 'ecart_sans_motif') return '${T("Il manque ")}' + r.ecart
       + (r.ecart > 1 ? '${T(" unités : dites pourquoi avant d’enregistrer.")}' : '${T(" unité : dites pourquoi avant d’enregistrer.")}');
-    return MOTIFS[r.motif] || ('${T("Erreur inattendue (")}' + esc(r.motif || '?') + ').');
+    return MOTIFS[r.motif] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(r.motif || '?') + '.');
   }
 
   function appeler(op, args){

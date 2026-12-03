@@ -199,7 +199,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
     echec: '${T("L’opération a échoué.")}'
   };
-  function expliquer(r){ var m = r && r.motif; return (MOTIFS[m] || ('${T("Erreur inattendue (")}' + (m || '?') + ').')) + (r && r.detail ? ' (' + r.detail + ')' : ''); }
+  function expliquer(r){ var m = r && r.motif; return (MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.')) + (r && r.detail ? ' (' + r.detail + ')' : ''); }
   function appeler(op, args){
     var p;
     try { p = P.appeler.apply(P, [op].concat(args || [])); } catch (e) { return Promise.resolve({ ok: false, motif: 'pont_indisponible' }); }

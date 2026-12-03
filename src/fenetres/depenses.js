@@ -356,7 +356,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
      vide() qui echappe de lui-meme — un « & » s affichait « &amp; ». */
   function expliquer(r){
     var m = r && r.motif;
-    var t = MOTIFS[m] || ('${T("Erreur inattendue (")}' + (m || '?') + ').');
+    var t = MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
     if (r && r.detail && m !== 'recu') t += ' (' + String(r.detail).slice(0, 150) + ')';
     return t;
   }

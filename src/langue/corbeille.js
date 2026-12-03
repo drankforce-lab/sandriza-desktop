@@ -40,6 +40,7 @@ module.exports = {
     'This version of the application does not know this operation.',
   'L’opération a échoué.': 'The operation failed.',
   'Erreur inattendue (': 'Unexpected error (',
+  'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
 
   /* ── Les pieces gardees au dossier : singulier et pluriel, entiers ──────── */
   ' factures': ' invoices',

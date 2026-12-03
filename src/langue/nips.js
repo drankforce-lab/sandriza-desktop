@@ -28,6 +28,7 @@ module.exports = {
   'Cette version de l’application ne connaît pas cette opération.': 'This version of the application does not know this operation.',
   'L’opération a échoué.': 'The operation failed.',
   'Erreur inattendue (': 'Unexpected error (',
+  'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
   'Prix modifiés et rabais (caisse)': 'Price changes and discounts (register)',
   'Demandé à la caisse pour modifier un prix ou accorder un rabais. Les super-administrateurs en sont dispensés.': 'Asked at the register to change a price or give a discount. Super administrators are exempt.',
   'Aucun NIP : prix modifiés et rabais sont refusés à la caisse (sauf aux super-administrateurs).': 'No PIN: price changes and discounts are refused at the register (except for super administrators).',

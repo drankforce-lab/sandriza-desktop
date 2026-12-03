@@ -487,7 +487,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     reseau:             '${T("Le serveur n’a pas répondu — rien n’a été modifié.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
-  function expliquer(m){ return MOTIFS[m] || '${T("Erreur inattendue (")}' + esc(m || '?') + ').'; }
+  function expliquer(m){ return MOTIFS[m] || '${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.'; }
 
   // ⚠ UN SEUL POINT D APPEL, avec le rattrapage CHAINE : ce que le premier << then >>
   // LEVE deviendrait sinon un rejet non traite, invisible dans une fenetre native.

@@ -152,7 +152,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('abonnes')}
   function expliquer(r){
     var m = r && r.motif;
     // (2026-10-25, audit) Texte BRUT : szDire l ecrit en textContent, et vide() echappe deja.
-    var t = MOTIFS[m] || ('${T("Erreur inattendue (")}' + (m || '?') + ').');
+    var t = MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
     if (r && r.detail) t += ' ' + String(r.detail).slice(0, 140);
     return t;
   }

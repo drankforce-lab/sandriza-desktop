@@ -200,7 +200,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var m = r && r.motif;
     // (2026-10-25, audit) Texte BRUT : szDire l ecrit en textContent (echappe, « & » devenait « &amp; »).
     // Ce qui part dans du HTML est echappe a l endroit ou on l y met.
-    return (MOTIFS[m] || ('${T("Erreur inattendue (")}' + (m || '?') + ').'))
+    return (MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.'))
       + (r && r.detail ? ' (' + r.detail + ')' : '');
   }
   function appeler(op, args){

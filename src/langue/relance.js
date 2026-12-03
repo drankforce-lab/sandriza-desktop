@@ -34,6 +34,7 @@ module.exports = {
   'Envoyer à ce client': 'Send to this customer',
   'Envoyer': 'Send',
   'Erreur inattendue (': 'Unexpected error (',
+  'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
   'Fermer les réglages': 'Close settings',
   'Fermer': 'Close',
   'Historique': 'History',

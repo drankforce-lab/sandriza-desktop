@@ -136,7 +136,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'f-name':80,'f-street':120,'f-city':60,
   function expliquer(r){
     var m = r && r.motif;
     // (2026-10-25, audit) Texte BRUT : szDire l ecrit en textContent ; le corps l echappe ou il le pose.
-    return (MOTIFS[m] || ('${T("Erreur inattendue (")}' + (m || '?') + ').'))
+    return (MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.'))
       + (r && r.detail ? ' (' + r.detail + ')' : '');
   }
   function appeler(op, args){

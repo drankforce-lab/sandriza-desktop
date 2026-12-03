@@ -24,6 +24,7 @@ module.exports = {
   'Le serveur n’a pas pris la modification. Réessayez.': 'The server did not accept the change. Try again.',
   'L’opération a échoué.': 'The operation failed.',
   'Erreur inattendue (': 'Unexpected error (',
+  'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
   'À répondre': 'To answer',
   'Publiées': 'Published',
   'Masquées': 'Hidden',

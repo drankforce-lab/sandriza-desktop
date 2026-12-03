@@ -176,7 +176,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}${JS_BROUILLON()}
   };
   function expliquer(r){
     var m = r && r.motif;
-    var base = MOTIFS[m] || ('${T("Erreur inattendue (")}' + esc(m || '?') + ').');
+    var base = MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
     // ⚠ LE DETAIL DU SERVEUR EST RENDU TEL QUEL : << l operation a echoue >> ne
     // dit pas si la base est muette, si le paquet manque ou si le lien n existe
     // plus — et sans cela on cherche au mauvais endroit.

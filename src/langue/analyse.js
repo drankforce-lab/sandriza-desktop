@@ -33,6 +33,7 @@ module.exports = {
   'Depuis toujours': 'All time',
   'Délai du fournisseur (jours)': 'Supplier lead time (days)',
   'Erreur inattendue (': 'Unexpected error (',
+  'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
   'Exporter le CSV': 'Export CSV',
   'Fournisseur': 'Supplier',
   'Hors taxes, livraison et frais de paiement : ce sont des coûts de la commande, pas du produit. Les rabais d’une commande sont répartis entre ses articles selon leur valeur.': 'Excluding taxes, shipping and payment fees: those are order costs, not product costs. An order’s discounts are shared among its items according to their value.',

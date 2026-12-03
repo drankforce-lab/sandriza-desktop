@@ -30,6 +30,7 @@ module.exports = {
   'D’ici {0} semaines : environ {1} pièces vendues.': 'Within {0} weeks: about {1} items sold.',
   'Entre {0} et {1}': 'Between {0} and {1}',
   'Erreur inattendue (': 'Unexpected error (',
+  'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
   'Horizon': 'Horizon',
   'La boutique, semaine par semaine': 'The store, week by week',
   'La fenêtre principale ne répond pas.': 'The main window is not responding.',

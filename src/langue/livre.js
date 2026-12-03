@@ -71,6 +71,7 @@ module.exports = {
   'L’écriture envoyée n’a pas la forme attendue.': 'The entry sent does not have the expected shape.',
   'L’opération a échoué.': 'The operation failed.',
   'Erreur inattendue (': 'Unexpected error (',
+  'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
 
   /* ── Onglets et barre d’outils ──────────────────────────────────────────── */
   'Journal': 'Journal',

@@ -58,6 +58,7 @@ module.exports = {
     'Register NOT saved. Nothing was changed — try again.',
   'L’opération a échoué.': 'The operation failed.',
   'Erreur inattendue (': 'Unexpected error (',
+  'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
 
   /* ⚠ LE REFUS DE CONCURRENCE DIT CE QUI S EST PASSE **ET CE QU IL FAUT
      REFAIRE**. Sans la derniere moitie, on croit avoir enregistre — meme

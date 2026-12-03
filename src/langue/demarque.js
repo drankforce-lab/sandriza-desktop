@@ -22,6 +22,7 @@ module.exports = {
   'Démarque intelligente — Administration Sandriza': 'Smart markdowns — Sandriza Administration',
   'Démarque intelligente': 'Smart markdowns',
   'Erreur inattendue (': 'Unexpected error (',
+  'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
   'La fenêtre principale ne répond pas.': 'The main window is not responding.',
   'La fenêtre principale n’a pas répondu à temps.': 'The main window did not respond in time.',
   'Le module de démarque n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).': 'The markdown module is not loaded in the main window. Reload it (Ctrl+R).',

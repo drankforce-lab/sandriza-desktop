@@ -22,6 +22,7 @@ module.exports = {
   'Enregistrer': 'Save',
   'Entrée': 'In',
   'Erreur inattendue (': 'Unexpected error (',
+  'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
   'Fermer les réglages': 'Close settings',
   'Jour du mois': 'Day of the month',
   'La fenêtre principale ne répond pas.': 'The main window is not responding.',

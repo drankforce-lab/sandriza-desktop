@@ -238,7 +238,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     if (MOTIFS[r.motif]) return MOTIFS[r.motif];
     if (r.detail) return String(r.detail);
-    return '${T("Erreur inattendue (")}' + esc(r.motif || '?') + ').';
+    return '${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(r.motif || '?') + '.';
   }
 
   function appeler(op, args){

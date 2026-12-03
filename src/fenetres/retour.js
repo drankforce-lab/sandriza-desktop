@@ -261,7 +261,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
        champs manquants, le message brut de Postes Canada), pas une phrase. */
     if (COMPLEMENT[m]) return MOTIFS[m] + (r.detail ? ' ' + r.detail : '');
     if (r && r.detail) return r.detail;
-    return MOTIFS[m] || ('${T("Erreur inattendue (")}' + esc(m || '?') + ').');
+    return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
   }
 
   function appeler(op, args){

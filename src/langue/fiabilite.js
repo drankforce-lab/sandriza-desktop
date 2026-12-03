@@ -17,6 +17,7 @@ module.exports = {
   'Le serveur n’a pas répondu. Vérifiez la connexion, puis réessayez.': 'The server did not answer. Check the connection, then try again.',
   'L’opération a échoué.': 'The operation failed.',
   'Erreur inattendue (': 'Unexpected error (',
+  'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
   'Chargement en cours': 'Loading',
   'Ventes dont le stock n’a jamais été décompté': 'Sales whose stock was never deducted',
   'La commande est payée (ou livrée) depuis plus de 2 heures, mais le stock de ses articles n’a pas été retiré : l’inventaire affiche des pièces déjà vendues.': 'The order has been paid (or delivered) for more than 2 hours, but its items were not taken out of stock: the inventory shows pieces that are already sold.',
