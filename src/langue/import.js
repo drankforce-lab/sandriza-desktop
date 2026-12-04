@@ -344,4 +344,22 @@ module.exports = {
   "épuisé chez le fournisseur": "sold out at the supplier",
   "Moins": "Less",
   "Plus": "More",
+  /* (2026-12-04) maquette C, le tableau de travail */
+  "Recherche": "Search",
+  "Ouvrir ou fermer la fiche": "Open or close the sheet",
+  "1 point à régler": "1 item to fix",
+  "{0} points à régler": "{0} items to fix",
+  "Prête à créer": "Ready to create",
+  "1 fiche cochée": "1 sheet checked",
+  "{0} fiches cochées": "{0} sheets checked",
+  "{0} à compléter avant de créer": "{0} to complete before creating",
+  "Créer le produit prêt": "Create the ready product",
+  "Créer les {0} produits prêts": "Create the {0} ready products",
+  "Création {0} sur {1}…": "Creating {0} of {1}…",
+  "Produits créés : {0}. Non créés : {1}.": "Products created: {0}. Not created: {1}.",
+  "État": "Status",
+  "Stock": "Stock",
+  "Coût": "Cost",
+  "Description": "Description",
+  "Mesures": "Measurements"
 };
