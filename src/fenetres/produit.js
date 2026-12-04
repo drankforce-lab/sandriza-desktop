@@ -3838,19 +3838,27 @@ function pageProduit(id, importId) {
       stmDessiner();
     });
   }
-  function stmChoisies(){ return STM.photos.filter(function(p){ return p.on && p.src; }); }
+  function stmEnsemble(){ return !!(STM && STM.ens && STM.voie === 'humain' && ensFaces().length >= 2); }
+  function stmChoisies(){
+    // L'ENSEMBLE : UNE génération, la face de la 1re pièce en tête, les autres avec elle (imagesEnsemble).
+    if (stmEnsemble()) return [{ role: 'devant', src: ensFaces()[0], on: true, ens: true }];
+    return STM.photos.filter(function(p){ return p.on && p.src; });
+  }
   function stmFermer(){ if (!STM || STM.enCours) return; var v = STM.voile; STM = null; if (v) v.remove(); }
   function ouvrirStudio(){
     if (!P || !P.appeler) return;
     var dos = photoDos();
-    if (!IMAGE && !dos) return;   // au moins une photo (2026-10-21, sa demande) : le bouton est grisé sans elle
+    if (!IMAGE && !dos && ensFaces().length < 2) return;   // au moins une photo (ou un ensemble de 2 faces) (2026-10-21, sa demande) : le bouton est grisé sans elle
     STU_ORIG = { devant: IMAGE || '', dos: dos || '' };
     var v = document.createElement('div'); v.className = 'voile stm-voile';
     v.innerHTML = '<div class="boite stm-boite" role="dialog" aria-modal="true"><div class="aide">${T("Chargement du Studio…")}</div></div>';
     document.body.appendChild(v);
     STM = { voile: v, photos: [{ role: 'devant', src: IMAGE || '', on: !!IMAGE }, { role: 'dos', src: dos || '', on: !!dos }],
       // Par défaut : le vêtement SANS mannequin, fond transparent (2026-10-20, sa demande : « c est lui qui sera le plus utilisé »).
-      voie: 'fantome', modele: 'sophia', preset: 'transparent', prix: null, etats: {}, enCours: false };
+      voie: 'fantome', modele: 'sophia', preset: 'transparent', prix: null, etats: {}, enCours: false,
+      // (2026-12-04, lot 2) UN ENSEMBLE : le mannequin virtuel porte toutes les pièces, en une génération — proposé d'office.
+      ens: ensFaces().length >= 2 };
+    if (STM.ens) STM.voie = 'humain';
     // (2026-10-25, audit) Plus de fermeture d un clic à côté : comme les autres
     // boîtes de cette fenêtre, le Studio ne se ferme que par son bouton (ou Échap).
     var charger = STM_PRESETS ? Promise.resolve({ ok: true, presets: STM_PRESETS }) : P.appeler('studio:presets');
@@ -3874,14 +3882,22 @@ function pageProduit(id, importId) {
         + '<label><input type="checkbox" data-stm-on="' + i + '"' + (p.on && p.src ? ' checked' : '') + (p.src && !occ ? '' : ' disabled') + '> <b>' + lib[p.role] + '</b></label>'
         + (et ? '<div class="stm-etat">' + esc(et) + '</div>' : '') + '</div>';
     }).join('');
+    // (lot 2) EN ENSEMBLE, la section 1 montre les PIÈCES (leur face) : c'est elles que le mannequin portera.
+    if (stmEnsemble()) cartes = ENS.pieces.filter(function(x){ return x.face; }).map(function(x){
+      return '<div class="stm-photo on"><div class="stm-vign"><img src="' + esc(x.face) + '" alt=""></div>'
+        + '<label><b>' + esc(x.nom || '${T("Pièce")}') + '</b></label>'
+        + (STM.etats.devant ? '<div class="stm-etat">' + esc(STM.etats.devant) + '</div>' : '') + '</div>';
+    }).join('');
     var voies = STM_VOIES.map(function(x){
       return '<button type="button" class="stm-voie' + (STM.voie === x.cle ? ' on' : '') + '" data-stm-voie="' + x.cle + '"' + (occ ? ' disabled' : '') + '><b>' + x.t + '</b><span>' + x.d + '</span></button>';
     }).join('');
     var fonds = (STM.voie === 'fantome' ? [{ cle: 'transparent', label: '${T("Fond transparent")}' }] : []).concat(STM_PRESETS || []);
     var n = stmChoisies().length, prix = STM.prix != null && n ? ' — ≈ ' + szArgentSymbole(szArgentNombre(STM.prix * n, 2)) : '';
     b.innerHTML = '<div class="stm-tete"><h3>' + '${T("Photos de « {p} »")}'.replace('{p}', esc(val('p-nom').trim() || '${T("cet article")}')) + '</h3></div>'
-      + '<div class="stm-titre">${T("1. Les photos")}</div><div class="stm-photos">' + cartes + '</div>'
+      + '<div class="stm-titre">' + (stmEnsemble() ? '${T("1. Les pièces de l’ensemble")}' : '${T("1. Les photos")}') + '</div><div class="stm-photos">' + cartes + '</div>'
       + '<div class="stm-titre">${T("2. La présentation")}</div><div class="stm-voies">' + voies + '</div>'
+      + (STM.voie === 'humain' && ensFaces().length >= 2 ? '<label class="stm-sourire stm-ens"><input type="checkbox" id="stm-ens"' + (STM.ens ? ' checked' : '') + (occ ? ' disabled' : '') + '> '
+          + '${T("Porter l’ensemble complet ({n} pièces) — une seule génération")}'.replace('{n}', ensFaces().length) + '</label>' : '')
       + (STM.voie === 'humain' ? '<div class="stm-desc"><label for="stm-desc">${T("Décrivez la scène, la tenue et les accessoires (facultatif)")}</label>'
           + '<textarea id="stm-desc" rows="2" maxlength="300" placeholder="${T("Ex. : sur une plage au coucher du soleil, chapeau de paille, sandales, souriante")}"' + (occ ? ' disabled' : '') + '>' + esc(STM.desc || '') + '</textarea>'
           + '<label class="stm-sourire"><input type="checkbox" id="stm-sourire"' + (STM.sourire === false ? '' : ' checked') + (occ ? ' disabled' : '') + '> ${T("Mannequin souriant")}</label></div>' : '')
@@ -3902,6 +3918,7 @@ function pageProduit(id, importId) {
     if ($('stm-fond')) $('stm-fond').onchange = function(){ STM.preset = this.value; STM.choisiFond = true; stmEstimer(); };
     if ($('stm-desc')) $('stm-desc').oninput = function(){ STM.desc = this.value; };
     if ($('stm-sourire')) $('stm-sourire').onchange = function(){ STM.sourire = this.checked; };
+    if ($('stm-ens')) $('stm-ens').onchange = function(){ STM.ens = this.checked; stmDessiner(); };
     if ($('stm-defroisser')) $('stm-defroisser').onchange = function(){ STM.defroisser = this.checked; };
     $('stm-annuler').onclick = stmFermer;
     $('stm-go').onclick = stmGenerer;
@@ -3926,7 +3943,11 @@ function pageProduit(id, importId) {
       var p = liste[i];
       STM.etats[p.role] = '${T("Génération…")}'; stmDessiner();
       stmSource(p.src, function(img){
-        P.appeler('studio:traiter', stmSaisie(img)).then(function(r){
+       var autres = p.ens ? ensFaces().slice(1, 3) : [], locales = [];
+       var chargerAutres = function(k, fini){ if (k >= autres.length) { fini(); return; } stmSource(autres[k], function(d){ locales.push(d); chargerAutres(k + 1, fini); }); };
+       chargerAutres(0, function(){
+        var saisie = stmSaisie(img); if (locales.length) saisie.imagesEnsemble = locales;
+        P.appeler('studio:traiter', saisie).then(function(r){
           if (!STM) return;
           if (!r || !r.ok) { STM.etats[p.role] = '✗ ' + expliquer(r); echec = true; suite(liste.length); return; }
           /* RANGÉE DANS LA PHOTOTHÈQUE D ABORD (7.70.10, sa remarque : « tu n enregistres pas les photos de dos dans la
@@ -3951,6 +3972,8 @@ function pageProduit(id, importId) {
           /* LA COULEUR DE L ORIGINAL (2026-10-20, sa capture : le gris taupe devenu gris bleuté). Chaque résultat est
              mesuré contre SA photo d origine et ramené sur elle dès qu il s en écarte (ΔE > 6) ; le dos, contre le
              devant déjà accordé — les deux faces portent alors la même teinte. */
+          // (lot 2) UN ENSEMBLE se pose tel quel : accorder ses couleurs sur la 1re pièce teindrait les autres.
+          if (p.ens) { poser(r.image); return; }
           var ref = p.role === 'dos' && refDevant ? refDevant : img;
           STM.etats[p.role] = '${T("Accord de la couleur sur l’original…")}'; stmDessiner();
           P.appeler('studio:teinte', { image: r.image, reference: ref }).then(function(t){
@@ -3967,6 +3990,7 @@ function pageProduit(id, importId) {
             });
           });
         });
+       });
       });
     };
     suite(0);
@@ -4149,6 +4173,9 @@ function pageProduit(id, importId) {
     if (!e || typeof e !== 'object' || !Array.isArray(e.pieces) || !e.pieces.length) return null;
     return { pieces: e.pieces.slice(0, 3).map(function(x){ x = x || {}; return { nom: String(x.nom || ''), type: String(x.type || ''), face: String(x.face || ''), dos: String(x.dos || '') }; }) };
   }
+  // (2026-12-04, lot 2) les photos de FACE des pièces, dans l'ordre — le mannequin virtuel du Studio les porte toutes.
+  function ensFaces(){ return ENS ? ENS.pieces.map(function(x){ return x.face; }).filter(Boolean) : []; }
+  function majBoutonStudio(){ var bs = document.getElementById('p-studio'); if (bs) bs.disabled = !IMAGE && !photoDos() && ensFaces().length < 2; }
   function ensPourEnvoi(){
     if (!ENS) return null;
     return { pieces: ENS.pieces.map(function(x){ return { nom: String(x.nom || '').trim(), type: x.type, face: x.face, dos: x.dos || '' }; }) };
@@ -4176,6 +4203,7 @@ function pageProduit(id, importId) {
       h += '<span class="pv-etat">${T("Vendu en ensemble seulement · une taille pour tout l’ensemble · stock propre")}</span></div>';
     }
     z.innerHTML = h;
+    majBoutonStudio();
   }
   function gesteEns(ev){
     var t = ev.target;
@@ -4241,7 +4269,7 @@ function pageProduit(id, importId) {
     var bf = document.getElementById('p-fibre');
     if (bf) bf.disabled = !src;
     var bs = document.getElementById('p-studio');
-    if (bs) bs.disabled = !src && !photoDos();
+    if (bs) bs.disabled = !src && !photoDos() && ensFaces().length < 2;
     v.innerHTML = src
       ? '<img src="' + esc(src) + '" alt="" draggable="false">'
         + '<button type="button" class="x" id="p-vider" title="${T("Retirer la photo")}">×</button>'

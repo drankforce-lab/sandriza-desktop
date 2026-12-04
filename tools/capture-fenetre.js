@@ -44,6 +44,8 @@ let page = String(fabrique(jeu.id || ''));
 page = page.replace('var Assist = {', 'var Assist = window.Assist = {');
 // Fenêtre Produit : poser la photo principale depuis --js (window.__szImage(dataURL)) pour éprouver l analyse.
 page = page.replace("var CTX = null, FICHE = null, IMAGE = '',", "window.__szImage = function(v){ IMAGE = v; }; var CTX = null, FICHE = null, IMAGE = '',");
+// (2026-12-04) Fiches d'ensemble : poser un ensemble (window.__szEns({pieces:[…]})) et ouvrir le Studio de la fiche (window.__szStudio()).
+page = page.replace('var ENS = null;', "var ENS = null; window.__szEns = function(e){ ENS = e; dessinerEns(); }; window.__szStudio = function(){ ouvrirStudio(); };");
 page = page.replace(/<head([^>]*)>/i, (m) => m + '\n' + PROLOGUE.replace('__REPONSES__', () => JSON.stringify(ops)));
 const etape = opt('--etape', null);
 const jour = args.includes('--jour');

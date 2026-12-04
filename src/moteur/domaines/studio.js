@@ -542,6 +542,12 @@ module.exports = {
     if (s.photoNom) corps.photoNom = String(s.photoNom);
     if (s.fondTransparent) corps.fondTransparent = true;
     if (s.defroisser) corps.defroisser = true;
+    /* = pont.js studioTraiter. (2026-12-04) FICHES D'ENSEMBLE, lot 2 : le mannequin virtuel porte TOUTES les pièces — la face des pièces 2 et 3
+       part avec la principale, dans la MÊME génération (product_images de The New Black). Données locales seulement. */
+    if (corps.geste === 'humain' && Array.isArray(s.imagesEnsemble)) {
+      const ie = s.imagesEnsemble.map(String).filter((x) => /^data:image\/[a-z0-9.+-]+;base64,/i.test(x)).slice(0, 2);
+      if (ie.length) corps.imagesEnsemble = ie;
+    }
     corps.palier = ['pro', 'ultra'].indexOf(String(s.palier || '')) >= 0 ? String(s.palier) : 'standard';
     if (s.prixAnnonce != null && isFinite(Number(s.prixAnnonce))) corps.prixAnnonce = Number(s.prixAnnonce);
     if (corps.geste === 'fantome') return fantomeSuivi(ctx, image, corps, s);

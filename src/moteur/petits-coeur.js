@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.45': { d: '2026-12-04', t: 'Fiches d’ensemble : le mannequin virtuel porte tout l’ensemble',
+      r: '📸 <strong>STUDIO DE LA FICHE</strong> : pour une fiche d’ensemble, « Créer au studio » propose d’office le mannequin virtuel avec la case « Porter l’ensemble complet » : les photos de face de toutes les pièces partent dans UNE seule génération (au prix d’une), et le mannequin porte la tenue complète, en respectant la couleur, le motif, le tissu et la coupe de chaque pièce. La photo obtenue devient la photo principale et rejoint la photothèque. Le bouton du Studio s’active dès que deux pièces ont leur photo de face, même sans photo principale.' },
     '9.3.44': { d: '2026-12-04', t: 'Fiches d’ensemble : vendre 2 ou 3 pièces dans une seule fiche',
       r: '👗 <strong>FICHE PRODUIT</strong> : nouvelle carte « Ensemble » sous la fibre agrandie (étape Photos). Cochez « Cette fiche vend un ensemble de 2 ou 3 pièces », puis donnez à chaque pièce son nom, son type (haut, bas, robe, jupe, pantalon, veste, manteau, accessoire), sa photo de face (exigée) et sa photo de dos (facultative ; Maj+clic la retire). L’ensemble se vend en ensemble seulement, une taille vaut pour tout l’ensemble, et il garde son propre stock. Les photos des pièces sont déposées avec celles de la fiche. Le studio (mannequin virtuel) et la cabine d’essayage suivront.' },
     '9.3.43': { d: '2026-12-04', t: 'Mises à jour : jamais reportées plus de 24 heures',
