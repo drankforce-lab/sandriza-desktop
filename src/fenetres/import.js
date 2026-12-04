@@ -990,7 +990,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
        fenêtre en plein écran ET, pour une vue ancrée, la pose par-dessus la barre latérale. Déjà en plein écran
        (fenêtre détachée) : rien ne change, et on ne l en sortira pas en quittant. */
     if (P.pleinEcran) {
-      if (PLEIN) P.pleinEcran({ siPasDeja: true }).then(function(r){ PLEIN_FEN = (r === true); });
+      if (PLEIN && !document.documentElement.classList.contains('sz-zoom-fen')) { PLEIN_FEN = true; P.pleinEcran(); }
       // Sortie par Échap côté fenêtre : la classe est déjà partie, ne pas la relancer.
       else if (PLEIN_FEN) { PLEIN_FEN = false; if (document.documentElement.classList.contains('sz-zoom-fen')) P.pleinEcran(); }
     }

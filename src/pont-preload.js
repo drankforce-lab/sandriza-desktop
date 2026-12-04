@@ -277,7 +277,7 @@ contextBridge.exposeInMainWorld('szPont', {
   // bloc dans une page — l'éditeur du site n'a que la seconde solution parce
   // qu'il vit dans un onglet ; ici la fenêtre existe pour de bon.
   // Rend le nouvel état (true = plein écran) pour que le bouton dise la vérité.
-  pleinEcran: (o) => ipcRenderer.invoke('fenetre:pleinecran', (o && o.siPasDeja) ? { siPasDeja: true } : null).catch(() => null),
+  pleinEcran: () => ipcRenderer.invoke('fenetre:pleinecran').catch(() => null),
 
   /* (2026-11-18, relooking phase 1) La palette Ctrl K trouve aussi les FONCTIONS DU MENU. Une entrée se
      désigne par son CHEMIN d'indices dans le modèle que la coquille détient déjà (« 2.0.3|Libellé ») —
