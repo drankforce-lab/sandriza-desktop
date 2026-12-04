@@ -891,7 +891,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       var V = x.fiche.variantes || [];
       Object.keys(x.commande || {}).forEach(function(id){
         var v = V.filter(function(y){ return y.id === id; })[0] || {}, vals = [];
-        [v.tailleF || v.taille, v.couleurF || v.couleur].concat(String(v.titre || '').split(' / ')).forEach(function(t){ t = String(t || '').trim(); if (t && vals.indexOf(t) < 0) vals.push(t); });
+        [v.tailleF || v.taille].concat(String(v.couleurF || v.couleur || '').split(' / '), String(v.titre || '').split(' / ')).forEach(function(t){ t = String(t || '').trim(); if (t && vals.indexOf(t) < 0) vals.push(t); });
         lignes.push({ id: id, qte: x.commande[id], url: x.fiche.url || '', valeurs: vals, nom: x.fiche.nom || x.fiche.titre || '' });
       });
     });

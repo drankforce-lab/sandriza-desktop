@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.35': { d: '2026-12-03', t: 'Import fournisseurs : bijoux à deux choix de couleur (métal et pierre)',
+      r: '📦 <strong>IMPORT FOURNISSEURS</strong> : un bijou offert en plusieurs métaux ET plusieurs pierres garde les deux choix : chaque combinaison devient une couleur de la fiche (« Or / Rubis », « Argent / Saphir »), avec sa photo, ses quantités et son ajout au panier du fournisseur. Les pierres sont nommées en français. La longueur d’une chaîne sert de taille quand le fournisseur n’en donne pas.' },
     '9.3.34': { d: '2026-12-03', t: 'Import fournisseurs : historique des prix et ouverture directe de la fiche',
       r: '📦 <strong>IMPORT FOURNISSEURS</strong> : un nouvel onglet <strong>Historique</strong> garde chaque recherche et chaque prix lu chez le fournisseur, et les compare : baisses, hausses, produits retirés du site ou épuisés, quantités commandées sur une période (7 jours, 30 jours, 90 jours, 1 an ou tout), recherches à relancer d’un clic. « Vérifier les prix maintenant » relit les produits suivis. Dans « À compléter », un clic sur une fiche prête ouvre directement la fiche produit préremplie.' },
     '9.3.33': { d: '2026-12-03', t: 'Import fournisseurs : robot de panier, promotions, logos, photos et noms',

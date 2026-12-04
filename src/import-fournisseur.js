@@ -446,11 +446,21 @@ function shopifyVersFiche(p, url) {
      n'est ni taille ni couleur (« Style », « Stone ») tient lieu de couleur. */
   const nomsOpt = opts.map((o) => typeof o === 'string' ? o : (o && o.name) || '');
   let iT = nomsOpt.findIndex(estTaille), iC = nomsOpt.findIndex(estCouleur);
+  // (2026-12-03) un bijou : la LONGUEUR de la chaîne tient lieu de taille quand il n'y a pas de taille
+  if (iT < 0) iT = nomsOpt.findIndex((n) => /length|longueur/i.test(n));
   if (iC < 0) iC = nomsOpt.findIndex((n, i) => i !== iT && n && !/^title$/i.test(n));
+  /* (2026-12-03, sa réponse : « le métal et la pierre, ce sont des choix ») DEUX options de couleur ou plus (Ason :
+     « Color » le métal, « Color-1 » la pierre) : chaque combinaison devient UNE couleur de la fiche, « Gold / Ruby »,
+     pour que la cliente retrouve les deux choix et que les quantités se posent par combinaison. */
+  const iCs = nomsOpt.map((n, i) => (i !== iT && estCouleur(n)) ? i : -1).filter((i) => i >= 0);
+  const coulDe = (v) => iCs.length > 1
+    ? iCs.map((i) => String(v['option' + (i + 1)] || '').trim()).filter(Boolean).join(' / ')
+    : (iC >= 0 ? String(v['option' + (iC + 1)] || '') : '');
+  if (iCs.length > 1) f.couleurs = uniques(vars.filter(Boolean).map(coulDe).filter(Boolean));
   const px = (v) => v == null ? null : (typeof v === 'number' ? prixNombre(v / 100) : prixNombre(v));
   f.idProduit = String(p.id || '');
   f.variantes = vars.slice(0, 120).filter((v) => v && v.id).map((v) => ({
-    id: String(v.id), taille: iT >= 0 ? String(v['option' + (iT + 1)] || '') : '', couleur: iC >= 0 ? String(v['option' + (iC + 1)] || '') : '',
+    id: String(v.id), taille: iT >= 0 ? String(v['option' + (iT + 1)] || '') : '', couleur: coulDe(v),
     titre: String(v.title || '').slice(0, 80), prix: px(v.price), avant: px(v.compare_at_price), dispo: v.available !== false, sku: String(v.sku || '').slice(0, 60) }));
   const solde = f.variantes.find((v) => v.avant && v.prix && v.avant > v.prix);
   if (solde) f.prixAvant = solde.avant;
@@ -462,6 +472,8 @@ function shopifyVersFiche(p, url) {
     const img = v && v.featured_image && (v.featured_image.src || v.featured_image.url);
     if (!img) return;
     optsC.forEach((i) => { const val = String(v['option' + (i + 1)] || '').trim(); if (val && !f.imagesCouleur[val]) f.imagesCouleur[val] = urlSure(img, url) ? urlSure(img, url).href : ''; });
+    const cb = iCs.length > 1 ? coulDe(v) : '';
+    if (cb && !f.imagesCouleur[cb]) f.imagesCouleur[cb] = urlSure(img, url) ? urlSure(img, url).href : '';
   });
   const g0 = vars.map((v) => Number(v && (v.grams != null ? v.grams : v.weight))).find((n) => n > 0 && n < 100000);
   if (g0) f.poidsG = g0;
@@ -497,11 +509,14 @@ function wooVersFiche(p) {
   if (reg && f.prix && reg > f.prix) f.prixAvant = reg;
   const vrs = Array.isArray(p.variations) ? p.variations : [];
   f.variantes = (vrs.length ? vrs : [{ id: p.id, attributes: [] }]).slice(0, 120).filter((v) => v && v.id).map((v) => {
-    let vt = '', vc = '';
-    (v.attributes || []).forEach((a) => { if (estTaille(a.name || '')) vt = a.value; else if (estCouleur(a.name || '') || !vc) vc = a.value; });
+    // (2026-12-03) deux attributs de couleur ou plus (le métal et la pierre) : une combinaison, « Gold / Ruby »
+    let vt = '', vcs = [], autres = [];
+    (v.attributes || []).forEach((a) => { if (estTaille(a.name || '')) vt = a.value; else if (a.value && estCouleur(a.name || '')) vcs.push(a.value); else if (a.value) autres.push(a.value); });
+    const vc = vcs.length ? vcs.join(' / ') : (autres[0] || '');
     return { id: String(v.id), taille: texteDeHtml(String(vt || '')), couleur: texteDeHtml(String(vc || '')), titre: '', prix: f.prix, avant: f.prixAvant || null,
       dispo: vrs.length ? true : p.is_in_stock !== false, sku: '' };
   });
+  if (f.variantes.some((v) => v.couleur.indexOf(' / ') > 0)) f.couleurs = uniques(f.variantes.map((v) => v.couleur).filter(Boolean));
   const marque = (p.brands || [])[0];
   if (marque) f.marque = texteDeHtml(marque.name || '').slice(0, 60);
   return f;

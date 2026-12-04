@@ -82,6 +82,10 @@ const sh = C.shopifyVersFiche({ id: 1, title: 'X', options: [{ name: 'Color' }, 
   variants: [{ id: 43660967182475, option1: 'Steel', option2: '40cm', price: 268, available: true }, { id: 43660967215243, option1: 'Gold', option2: '40cm', price: 292, compare_at_price: 400, available: false }] }, 'https://a.com/products/x');
 ver('variantes Shopify : id, couleur, prix, dispo', sh.variantes.length === 2 && sh.variantes[0].id === '43660967182475' && sh.variantes[0].couleur === 'Steel' && sh.variantes[1].prix === 2.92 && sh.variantes[1].dispo === false);
 ver('prix barré = solde', sh.prixAvant === 4);
+ver('longueur de chaîne = taille', sh.variantes[0].taille === '40cm');
+const sh2 = C.shopifyVersFiche({ id: 2, title: 'Bague', options: [{ name: 'Color' }, { name: 'Color-1' }, { name: 'Size' }],
+  variants: [{ id: 1, option1: 'Gold', option2: 'Ruby', option3: '6', price: 100 }, { id: 2, option1: 'Silver', option2: 'Ruby', option3: '7', price: 100 }] }, 'https://a.com/products/b');
+ver('deux options de couleur (métal, pierre) : une combinaison', sh2.variantes[0].couleur === 'Gold / Ruby' && sh2.variantes[1].taille === '7' && sh2.couleurs.join('|') === 'Gold / Ruby|Silver / Ruby');
 const lp = C.liensPanier({ site: 'https://www.asonjewelry.com', plateforme: 'shopify', lignes: [{ id: '43660967182475', qte: 2 }, { id: '1', qte: 0 }], code: 'WELCOME10' });
 ver('lien de panier Shopify', lp.ok && lp.liens[0] === 'https://www.asonjewelry.com/cart/43660967182475:2?discount=WELCOME10');
 ver('panier vide refusé', C.liensPanier({ site: 'https://a.com', plateforme: 'shopify', lignes: [{ id: '1', qte: 0 }] }).motif === 'panier_vide');

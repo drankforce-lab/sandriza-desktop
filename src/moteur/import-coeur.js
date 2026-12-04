@@ -474,6 +474,19 @@ const mapperCouleurs = (brutes, connues) => {
     (brutes || []).forEach((b) => {
       const s = _txt(b, 40);
       if (!s) return;
+      /* (2026-12-03, sa réponse : « le métal et la pierre, ce sont des choix ») une couleur À DEUX CHOIX (« Gold / Ruby »,
+         lue chez le fournisseur quand le produit a deux options de couleur) se ramène partie par partie et reste
+         une seule couleur de la fiche : « Or / Rouge ». La partie inconnue garde son nom. */
+      if (s.indexOf(' / ') > 0) {
+        const PIERRES = { ruby: 'Rubis', sapphire: 'Saphir', emerald: 'Émeraude', amethyst: 'Améthyste', pearl: 'Perle', opal: 'Opale',
+          garnet: 'Grenat', topaz: 'Topaze', crystal: 'Cristal', diamond: 'Diamant', jade: 'Jade', onyx: 'Onyx', citrine: 'Citrine',
+          peridot: 'Péridot', aquamarine: 'Aigue-marine', 'rose quartz': 'Quartz rose', zircon: 'Zircon', 'cubic zirconia': 'Zircon',
+          moonstone: 'Pierre de lune', 'rose gold': 'Or rose', 'white gold': 'Or blanc', 'yellow gold': 'Or jaune', silver: 'Argent', gold: 'Or' };
+        const j = s.split(' / ').map((x) => { const nx = _normal(x);
+          return parNormal[nx] || parNormal[EN_FR[nx] || ''] || PIERRES[nx] || mapperCouleurs([x], connues).couleurs[0] || _txt(x, 20); }).join(' / ');
+        if (trouvees.indexOf(j) < 0) trouvees.push(j);
+        return;
+      }
       const n = _normal(s);
       let k = parNormal[n] || parNormal[EN_FR[n] || ''];
       if (!k) {
