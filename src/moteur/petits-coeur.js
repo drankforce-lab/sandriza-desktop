@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.31': { d: '2026-12-03', t: 'Import fournisseurs : création visible, liste, plein écran, précommande, cases à cocher',
+      r: '📥 <strong>IMPORT DE PRODUITS</strong> : le bouton « Compléter et créer le produit » reste toujours visible en bas de la fiche (la galerie le poussait hors de la fenêtre) ; résultats en <strong>grille ou en liste</strong> ; la colonne des fournisseurs <strong>se replie</strong> (« ») ; un <strong>plein écran</strong> de travail (Échap pour en sortir) avec ‹ › pour passer d’une fiche à l’autre ; l’option <strong>Précommande (livraison 2 à 3 semaines)</strong> à la recherche et dans la fiche ; des <strong>cases à cocher</strong> pour marquer des produits au fil de plusieurs recherches et chez plusieurs fournisseurs, puis « Préparer les N fiches ». Dans la fiche produit : « Indiquer en boutique : la livraison peut prendre 2 à 3 semaines ».' },
     '9.3.30': { d: '2026-12-03', t: 'Récapitulatif de la fiche d’accès qui tient en entier',
       r: '🔐 <strong>CRÉER UN ACCÈS</strong> : le récapitulatif deux fois moins haut (libellé à gauche, valeur à droite) ; au-delà de 8 droits sensibles, les autres se replient derrière « + N autres », un clic les montre.' },
     '9.3.29': { d: '2026-12-03', t: 'Récapitulatif de la fiche d’accès plus compact',

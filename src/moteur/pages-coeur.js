@@ -2568,7 +2568,9 @@ const tableauOuvrir = (cible) => {
       // (2026-11-22) la ligne « Claude » des Soldes : la comptabilité, ouverte sur l'onglet des coûts d'IA
       'ia-couts': 'compta-rapports',
       // (2026-11-22) « À faire aujourd'hui » : la santé des données, les bons de commande, la téléphonie, la caisse
-      fiabilite: 'fiabilite', 'bons-commande': 'bons-commande', 'config-telephonie': 'config-telephonie', pos: 'pos' };
+      fiabilite: 'fiabilite', 'bons-commande': 'bons-commande', 'config-telephonie': 'config-telephonie', pos: 'pos',
+      // (2026-12-03, F3) la démarque des pièces qui dorment
+      demarque: 'demarque' };
     /* LES LIENS DU TABLEAU DE BORD (2026-10-12, sa demande : « rends les liens cliquables et apporte-nous où
        les éléments sont cités ») : « inventory-reappro » ouvre l'Inventaire sur le Réapprovisionnement,
        « inventory-rupture » / « inventory-low » sur la liste filtrée. Le vœu est RETENU ici et la fenêtre le

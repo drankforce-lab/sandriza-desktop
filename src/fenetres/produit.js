@@ -1231,7 +1231,9 @@ function pageProduit(id, importId) {
       // (8.29.0) Précommande et seconde main CÔTE À CÔTE : quatre cartes empilées dépassaient la hauteur de l étape.
       + '<div class="cote pf-duo">'
       + '<div class="carte"><h2>${T("Précommande")}</h2><div class="bascules">'
-      + bascule('p-preco', '${T("Accepter les précommandes quand une variante est épuisée")}') + '</div>'
+      + bascule('p-preco', '${T("Accepter les précommandes quand une variante est épuisée")}')
+      // (2026-12-03, sa demande) le délai dit à la cliente quand aucune date n est posée
+      + bascule('p-preco-23', '${T("Indiquer en boutique : la livraison peut prendre 2 à 3 semaines")}') + '</div>'
       + '<div class="grille">'
       + ch('p-preco-date', '${T("Expédition prévue vers le")}', { type: 'date' })
       + '<div class="ch"><label for="p-preco-max">${T("Plafond de précommandes")}</label>'
@@ -1842,7 +1844,7 @@ function pageProduit(id, importId) {
        de pièces sont déjà PROMISES (variantes sous zéro) — c'est ce que la prochaine réception servira d'abord. */
     var majPreco = function(){
       var on = coché('p-preco');
-      ['p-preco-date', 'p-preco-max'].forEach(function(i){ var e = document.getElementById(i); if (e) e.disabled = !on; });
+      ['p-preco-date', 'p-preco-max', 'p-preco-23'].forEach(function(i){ var e = document.getElementById(i); if (e) e.disabled = !on; });
       var et = document.getElementById('p-preco-etat'); if (!et) return;
       var promis = 0;
       Object.keys(STOCK || {}).forEach(function(k){ var n = parseInt(STOCK[k], 10) || 0; if (n < 0) promis -= n; });
@@ -4895,6 +4897,7 @@ function pageProduit(id, importId) {
     var pcB = document.getElementById('p-preco'); if (pcB) pcB.checked = !!(pcF && pcF.actif);
     poser('p-preco-date', (pcF && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(pcF.date || ''))) ? String(pcF.date) : '');
     poser('p-preco-max', (pcF && Number(pcF.max) >= 1) ? String(Math.floor(Number(pcF.max))) : '');
+    var p23 = document.getElementById('p-preco-23'); if (p23) p23.checked = !!(pcF && pcF.delai === '2-3');
     // (8.29.0) La seconde main : éteinte si la fiche ne la porte pas.
     var smB = document.getElementById('p-sm'); if (smB) smB.checked = !!(p.secondeMain && p.secondeMain.etat);
     poser('p-sm-etat', (p.secondeMain && p.secondeMain.etat) || 'tresbon');
@@ -5676,7 +5679,7 @@ function pageProduit(id, importId) {
         limclient: val('p-limclient'), compo: val('p-compo'), entAutre: val('p-ent-autre'),
         regime: val('p-regime'), retours: val('p-retours'), actif: coché('p-actif'),
         direct: coché('p-direct'), anticipe: coché('p-anticipe'), publie: val('p-publie'),
-        preco: coché('p-preco'), precoDate: val('p-preco-date'), precoMax: val('p-preco-max'),
+        preco: coché('p-preco'), precoDate: val('p-preco-date'), precoMax: val('p-preco-max'), preco23: coché('p-preco-23'),
         sm: coché('p-sm'), smEtat: val('p-sm-etat')
       },
       tailles: tailles(), couleurs: couleurs(),
@@ -5744,6 +5747,7 @@ function pageProduit(id, importId) {
     var pcb = document.getElementById('p-preco'); if (pcb && 'preco' in f) pcb.checked = !!f.preco;
     if (f.precoDate) poser('p-preco-date', f.precoDate);
     if (f.precoMax) poser('p-preco-max', f.precoMax);
+    var p23b = document.getElementById('p-preco-23'); if (p23b && 'preco23' in f) p23b.checked = !!f.preco23;
     var smb = document.getElementById('p-sm'); if (smb && 'sm' in f) smb.checked = !!f.sm;
     if (f.smEtat) poser('p-sm-etat', f.smEtat);
     if (window.__pfMajSm) window.__pfMajSm();
@@ -6157,7 +6161,7 @@ function pageProduit(id, importId) {
       accesAnticipe: coché('p-direct') ? false : coché('p-anticipe'), publieLe: coché('p-direct') ? null : (val('p-publie') || null),
       anticipeExclu: coché('p-direct'),
       // (8.27.0) La précommande : null = éteinte. Le pont valide la date et le plafond.
-      precommande: coché('p-preco') ? { actif: true, date: val('p-preco-date') || '', max: parseInt(val('p-preco-max'), 10) || 0 } : null,
+      precommande: coché('p-preco') ? { actif: true, date: val('p-preco-date') || '', max: parseInt(val('p-preco-max'), 10) || 0, delai: coché('p-preco-23') ? '2-3' : '' } : null,
       // (8.29.0) La seconde main : null = article neuf.
       secondeMain: coché('p-sm') ? { etat: val('p-sm-etat') || 'tresbon' } : null,
       sizes: tailles(), colors: couleurs(),

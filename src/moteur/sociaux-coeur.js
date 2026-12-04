@@ -85,10 +85,6 @@ const VARIABLES = [
     ['{{boutique.url}}',     'URL de la boutique'],
     ['{{hashtags}}',         'Hashtags'],
   ];
-/* (2026-12-01, sa décision) LES PUBLICATIONS AUTOMATIQUES SONT ÉTEINTES PAR DÉFAUT. Elles ne partaient jamais (le site
-   testait « window.Social », toujours faux) ; réparées, elles mettraient en file une publication à chaque offre, produit
-   ou collection. Un patron par défaut ne s'allume que si quelqu'un l'a ACTIVÉ lui-même (choixAuto, posé à l'enregistrement
-   du patron) — un « enabled: true » hérité de l'ancien défaut ne compte pas. Rien ne PUBLIE seul : la file attend « Publier ». */
 const DEFAULT_PATTERNS = [
     {
       id: 'dp-new-product', name: 'Nouveau produit', trigger: 'new_product', enabled: false,

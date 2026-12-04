@@ -3126,7 +3126,7 @@ const _photoLierCoeur = async (id, produitId, produitUrl) => {
     if (!p) return { ok: false, motif: 'produit_introuvable' };
     const u = String(produitUrl || '');
     if (!/^https?:\/\//.test(u)) return { ok: false, motif: 'adresse' };
-    it.linkedId = p.id; it.linkedName = p.name || p.id; it.linkedSku = p.sku || ''; it.status = 'liée';
+    it.linkedId = p.id; it.linkedName = p.name || p.id; it.linkedSku = p.sku || ''; it.status = 'liée'; _idxFiches = null; // (2026-12-01, constat) l'index des fiches (1,5 s) date d'AVANT ce lien : la photo paraissait libre
     it.produitUrl = u; it.produitRev = it.rev || 0; it.produitLe = Date.now();
     const ok = await _persister(it);
     try { _renderTable(); } catch (e) {}
@@ -3550,10 +3550,6 @@ return { onOrderEvent };
 const Social = (() => {
 const PATTERNS_KEY = 'elg_social_patterns';
 const QUEUE_KEY    = 'elg_social_queue';
-/* (2026-12-01, sa décision) LES PUBLICATIONS AUTOMATIQUES SONT ÉTEINTES PAR DÉFAUT. Elles ne partaient jamais (le site
-   testait « window.Social », toujours faux) ; réparées, elles mettraient en file une publication à chaque offre, produit
-   ou collection. Un patron par défaut ne s'allume que si quelqu'un l'a ACTIVÉ lui-même (choixAuto, posé à l'enregistrement
-   du patron) — un « enabled: true » hérité de l'ancien défaut ne compte pas. Rien ne PUBLIE seul : la file attend « Publier ». */
 const DEFAULT_PATTERNS = [
     {
       id: 'dp-new-product', name: 'Nouveau produit', trigger: 'new_product', enabled: false,
@@ -3659,6 +3655,8 @@ const borner = (e) => {
       recherche: _txt(x.recherche, 120),
       categorie: _txt(x.categorie, 40),
       enLigne: !!x.enLigne,
+      // (2026-12-03, sa demande) en PRÉCOMMANDE : le produit créé accepte les précommandes, « livraison en 2 à 3 semaines ».
+      precommande: !!x.precommande,
       statut: STATUTS.indexOf(x.statut) >= 0 ? x.statut : 'a_verifier',
       motif: _txt(x.motif, 120),
       candidats: (Array.isArray(x.candidats) ? x.candidats : []).slice(0, 6).map((c) => ({

@@ -588,6 +588,8 @@ const borner = (e) => {
       recherche: _txt(x.recherche, 120),
       categorie: _txt(x.categorie, 40),
       enLigne: !!x.enLigne,
+      // (2026-12-03, sa demande) en PRÉCOMMANDE : le produit créé accepte les précommandes, « livraison en 2 à 3 semaines ».
+      precommande: !!x.precommande,
       statut: STATUTS.indexOf(x.statut) >= 0 ? x.statut : 'a_verifier',
       motif: _txt(x.motif, 120),
       candidats: (Array.isArray(x.candidats) ? x.candidats : []).slice(0, 6).map((c) => ({
@@ -684,6 +686,7 @@ const prefill = (e, fournisseur) => {
       // une composition non convertie (fibre inconnue, total ≠ 100 %) est quand même posée : l'avis dit de la vérifier
       entretien: f.composition ? { codes: [], autre: '', composition: f.composition } : null,
       active: !!e.enLigne,
+      precommande: e.precommande ? { actif: true, date: '', max: 0, delai: '2-3' } : null,
       photos,
       refFournisseur: f.ref || '',
       sourceFournisseur: f.url || '',
@@ -859,6 +862,7 @@ const importPreparer = async (o) => {
       recherche: String(d.recherche || (avant && avant.recherche) || ''),
       categorie: cat || (avant && avant.categorie) || '',
       enLigne: ('enLigne' in d) ? !!d.enLigne : !!(avant && avant.enLigne),
+      precommande: ('precommande' in d) ? !!d.precommande : !!(avant && avant.precommande),
       statut: fiche ? 'a_verifier' : (['plusieurs', 'introuvable', 'erreur'].indexOf(d.statut) >= 0 ? d.statut : 'introuvable'),
       motif: String(d.motif || ''),
       candidats: Array.isArray(d.candidats) ? d.candidats : (avant ? avant.candidats : []),
@@ -884,6 +888,7 @@ const importModifier = async (id, ch) => {
       n.categorie = cat;
     }
     if ('enLigne' in c) n.enLigne = !!c.enLigne;
+    if ('precommande' in c) n.precommande = !!c.precommande;
     if (n.fiche && Array.isArray(c.photos)) {
       const ok = c.photos.map(String).filter((u) => n.fiche.images.indexOf(u) >= 0);
       if (ok.length > 5) return _non('photos_trop');

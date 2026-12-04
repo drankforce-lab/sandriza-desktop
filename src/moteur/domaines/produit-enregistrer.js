@@ -221,7 +221,8 @@ async function produitEnregistrer(ctx, id, saisie) {
     const pc = d.precommande;
     if (!pc || typeof pc !== 'object' || !pc.actif) return null;
     const dt = String(pc.date || ''), mx = parseInt(pc.max, 10);
-    return { actif: true, date: /^\d{4}-\d{2}-\d{2}$/.test(dt) ? dt : '', max: (mx >= 1 && mx <= 9999) ? mx : 0 };
+    return { actif: true, date: /^\d{4}-\d{2}-\d{2}$/.test(dt) ? dt : '', max: (mx >= 1 && mx <= 9999) ? mx : 0,
+      delai: String(pc.delai || '') === '2-3' ? '2-3' : '' };   // (2026-12-03) livraison en 2 à 3 semaines
   })();
   if ('entretien' in d) fiche.entretien = (() => {
     const e = (d.entretien && typeof d.entretien === 'object') ? d.entretien : {};

@@ -1052,6 +1052,7 @@ module.exports = {
   // La précommande (8.27.0)
   "Précommande": "Pre-order",
   "Accepter les précommandes quand une variante est épuisée": "Accept pre-orders when a variant is sold out",
+  "Indiquer en boutique : la livraison peut prendre 2 à 3 semaines": "Tell shoppers: delivery may take 2 to 3 weeks",
   "Expédition prévue vers le": "Expected to ship around",
   "Plafond de précommandes": "Pre-order cap",
   "Nombre de pièces qu’on accepte de promettre, toutes variantes épuisées comprises. Vide : aucun plafond.": "How many pieces you are willing to promise, across all sold-out variants. Empty: no cap.",
