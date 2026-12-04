@@ -232,12 +232,18 @@ async function produitEnregistrer(ctx, id, saisie) {
   })();
   if ('mesuresVetement' in d) fiche.mesuresVetement = (() => {
     const m = d.mesuresVetement;
-    if (!m || typeof m !== 'object' || ['haut', 'bas', 'robe'].indexOf(m.type) < 0) return null;
-    const CL = ['poitrine', 'taille', 'hanches', 'longueur', 'manche', 'epaules', 'entrejambe'];
+    // (2026-12-03) les ACCESSOIRES, au millimètre — le miroir de pont.js (ImportFournisseur.MES_ACC)
+    const ACC = { collier: ['longueur', 'rallonge', 'pendentif', 'pendentifL'], bracelet: ['longueur', 'rallonge', 'largeur'],
+      boucles: ['hauteur', 'largeur'], bague: ['diametre', 'largeur'], sac: ['largeur', 'hauteur', 'profondeur', 'anse'],
+      ceinture: ['longueur', 'largeur'], chapeau: ['tour', 'bord'], foulard: ['longueur', 'largeur'] };
+    const VET = { haut: 1, bas: 1, robe: 1 };
+    if (!m || typeof m !== 'object' || !(VET[m.type] || ACC[m.type])) return null;
+    const acc = !VET[m.type];
+    const CL = acc ? ACC[m.type] : ['poitrine', 'taille', 'hanches', 'longueur', 'manche', 'epaules', 'entrejambe'];
     const tailles = {}, ok = new Set((Array.isArray(d.sizes) ? d.sizes : []).map(String));
     Object.keys(m.tailles || {}).forEach((t) => {
       if (!ok.has(String(t))) return;
-      const r = {}; CL.forEach((k) => { const n = parseFloat((m.tailles[t] || {})[k]); if (n >= 1 && n <= 300) r[k] = Math.round(n * 2) / 2; });
+      const r = {}; CL.forEach((k) => { const n = parseFloat((m.tailles[t] || {})[k]); if (n >= (acc ? 0.1 : 1) && n <= 300) r[k] = acc ? Math.round(n * 10) / 10 : Math.round(n * 2) / 2; });
       if (Object.keys(r).length) tailles[String(t)] = r;
     });
     return Object.keys(tailles).length ? { type: m.type, unite: 'cm', tailles } : null;

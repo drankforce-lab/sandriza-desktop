@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.38': { d: '2026-12-03', t: 'Mesures des accessoires ; un accessoire n’exige jamais la cabine',
+      r: '📏 <strong>MESURES DES ACCESSOIRES</strong> : la fiche produit propose maintenant des mesures propres à chaque accessoire — collier (chaîne, rallonge, pendentif), bracelet, boucles d’oreilles, bague, sac, ceinture, chapeau, foulard — au millimètre, choisies d’office d’après le nom. À l’import, elles sont lues chez le fournisseur (« 40 cm avec 5 cm de rallonge », « 35 × 28 × 12 cm ») et la taille qui est une longueur donne la longueur. 👗 <strong>CABINE</strong> : un accessoire, chapeau ou foulard compris, n’exige plus jamais la cabine d’essayage.' },
     '9.3.37': { d: '2026-12-03', t: 'Import fournisseurs : vérifier et créer le produit sur une seule page',
       r: '📦 <strong>IMPORT FOURNISSEURS</strong> : plus besoin de passer par la fiche à 8 étapes. La fiche de l’import porte tout sur une seule page — photos, nom, catégorie, prix de vente, coût et marge, poids, tailles et couleurs, stock (les quantités commandées) et son emplacement, description — et dit ce qui reste à régler. « Créer le produit » l’enregistre directement, photos comprises. « Ouvrir la fiche complète » reste là pour les mesures, la cabine ou la vidéo.' },
     '9.3.36': { d: '2026-12-03', t: 'Import fournisseurs : toutes les photos, le poids et une description propre dans la fiche',

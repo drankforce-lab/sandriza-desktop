@@ -9,7 +9,8 @@ const CABINE_EXEMPTE = /chaussur|soulier|botte|sandale|espadrille|sacs?|sacoche|
 const cabineRequise = (categorie, nom) => {
   const c = String(categorie || ''), n = String(nom || '');
   if (!c) return false;
-  return CABINE_TETE.test(c + ' ' + n) || !CABINE_EXEMPTE.test(c);
+  // (2026-12-03, sa règle : « un accessoire n'a pas besoin de la cabine d'essayage ») une catégorie exemptée l'est TOUJOURS, chapeau ou foulard compris
+  return !CABINE_EXEMPTE.test(c);
 };
 const cabineVues = (v) => (String(v || '') === '6' ? '6' : 'fd');
 

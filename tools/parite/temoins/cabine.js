@@ -4,7 +4,7 @@ const D = 'src/moteur/domaines/cabine.js', I = 'src/moteur/images-cabine.js', C 
 module.exports = [
   // l'état
   { ops: 'cabine:etat', nom: '« toujours » ignoré', fichier: D, de: 'if (!requise && !s.toujours) return { ok: true, requise: false };', a: 'if (!requise) return { ok: true, requise: false };' },
-  { ops: 'cabine:etat', nom: 'accessoire de tête exempté', fichier: C, de: 'return CABINE_TETE.test(c + \' \' + n) || !CABINE_EXEMPTE.test(c);', a: 'return !CABINE_EXEMPTE.test(c);' },
+  { ops: 'cabine:etat', nom: 'accessoire de tête exigé', fichier: C, de: 'return !CABINE_EXEMPTE.test(c);', a: 'return CABINE_TETE.test(c + \' \' + n) || !CABINE_EXEMPTE.test(c);' },
   { ops: 'cabine:etat', nom: 'empreinte : 2 vues même en 6', fichier: C, de: "aFaire: cabineVues(vues) === '6' ? 6 : 2 };", a: 'aFaire: 2 };' },
   { ops: 'cabine:etat', nom: 'vignettes jamais recomposées', fichier: D, de: 'if (ap) { a.imageBrute = a.image; a.image = ap; }', a: '' },
   { ops: 'cabine:etat', nom: 'essayage brut perdu', fichier: D, de: 'if (ap) { a.imageBrute = a.image; a.image = ap; }', a: 'if (ap) { a.image = ap; }' },

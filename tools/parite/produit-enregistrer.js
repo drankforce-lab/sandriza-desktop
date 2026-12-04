@@ -60,4 +60,6 @@ module.exports = [
   }), { base: { elg_warehouses: [] } }),
   S('régimes et retours (normal + aucun)', avec({ regime: 'normal', retours: 'aucun', additionalImages: ['https://1', '', 'https://2', 'https://3', 'https://4', 'https://5', 'https://6'] })),
   S('régime 4 (sans retour)', avec({ regime: '4', mesuresVetement: { type: 'chapeau' }, precommande: { actif: false }, secondeMain: { etat: 'use' }, cabineType: '<script>' })),
+  // (2026-12-03) les mesures d un accessoire : au millimètre, ses propres clés (une clé de vêtement est écartée)
+  S('mesures d un collier', avec({ mesuresVetement: { type: 'collier', tailles: { L: { longueur: '40', rallonge: 5, pendentif: '1.34', poitrine: 50, pendentifL: 0.04 } } } })),
 ];

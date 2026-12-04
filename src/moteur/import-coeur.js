@@ -570,6 +570,89 @@ const descPropre = (s, noms) => {
     }).filter(Boolean);
     return lignes.join('\n').slice(0, 4000);
   };
+const MES_ACC = {
+    collier: ['longueur', 'rallonge', 'pendentif', 'pendentifL'], bracelet: ['longueur', 'rallonge', 'largeur'],
+    boucles: ['hauteur', 'largeur'], bague: ['diametre', 'largeur'], sac: ['largeur', 'hauteur', 'profondeur', 'anse'],
+    ceinture: ['longueur', 'largeur'], chapeau: ['tour', 'bord'], foulard: ['longueur', 'largeur'],
+  };
+const typeAccessoire = (texte) => {
+    const t = _normal(texte);
+    if (/earring|boucles? d ?oreille|\bstuds?\b|\bhoops?\b|creole|\bpuces?\b/.test(t)) return 'boucles';
+    if (/necklace|collier|choker|sautoir|pendant|pendentif/.test(t)) return 'collier';
+    if (/bracelet|bangle|\bjonc\b|anklet|cheville/.test(t)) return 'bracelet';
+    if (/\brings?\b|\bbagues?\b/.test(t)) return 'bague';
+    if (/\bbags?\b|\bsacs?\b|purse|\btote\b|clutch|pochette|backpack|sacoche|handbag/.test(t)) return 'sac';
+    if (/\bbelts?\b|ceinture/.test(t)) return 'ceinture';
+    if (/\bhats?\b|chapeau|\bcaps?\b|tuque|beanie|casquette|beret|capeline|bucket/.test(t)) return 'chapeau';
+    if (/scarf|scarves|foulard|echarpe|shawl|chale|bandana/.test(t)) return 'foulard';
+    if (/\bchains?\b|chaine/.test(t)) return 'collier';
+    return '';
+  };
+const _enCm = (n, u) => {
+    const v = parseFloat(String(n).replace(',', '.')); if (!(v > 0)) return null;
+    const k = /^mm/i.test(u) ? 0.1 : (/^(in|inch|inches|")$/i.test(u) ? 2.54 : 1);
+    const cm = Math.round(v * k * 10) / 10;
+    return cm > 0 && cm <= 300 ? cm : null;
+  };
+const lireMesuresAcc = (type, texte) => {
+    if (!MES_ACC[type]) return {};
+    const s = String(texte || '').replace(/[-_]/g, ' ').replace(/(\d) (\d)/g, '$1.$2');
+    const o = {}, U = '(cm|mm|inches|inch|in|")';
+    // « 30 x 20 x 10 cm » / « 12x8mm »
+    const d3 = new RegExp('(\\d+(?:[.,]\\d+)?) ?[x×] ?(\\d+(?:[.,]\\d+)?)(?: ?[x×] ?(\\d+(?:[.,]\\d+)?))? ?' + U, 'i').exec(s);
+    const nums = [];
+    const rx = new RegExp('(\\d+(?:[.,]\\d+)?) ?' + U + '(?![a-z])', 'gi');
+    let m;
+    while ((m = rx.exec(s))) {
+      const cm = _enCm(m[1], m[2]); if (cm == null) continue;
+      const apres = s.slice(m.index + m[0].length, m.index + m[0].length + 28).toLowerCase(), avant = s.slice(Math.max(0, m.index - 4), m.index);
+      nums.push({ cm, ext: /^ ?(extension|extender|rallonge|ext)/.test(apres) || /\+ ?$/.test(avant), mm: /^mm/i.test(m[2]) });
+    }
+    const ext = nums.find((x) => x.ext), libres = nums.filter((x) => !x.ext);
+    if (type === 'collier') {
+      const l = libres.filter((x) => x.cm >= 30 && x.cm <= 130).sort((a, b) => b.cm - a.cm)[0];
+      if (l) o.longueur = l.cm;
+      if (ext && ext.cm < 30) o.rallonge = ext.cm;
+      if (d3 && _enCm(d3[1], d3[4]) < 10) { o.pendentif = _enCm(d3[1], d3[4]); o.pendentifL = _enCm(d3[2], d3[4]); }
+      else { const p = libres.find((x) => x.cm < 8); if (p) o.pendentif = p.cm; }
+    } else if (type === 'bracelet') {
+      const l = libres.find((x) => x.cm >= 12 && x.cm <= 32); if (l) o.longueur = l.cm;
+      if (ext && ext.cm < 12) o.rallonge = ext.cm;
+      const w = libres.find((x) => x.cm < 5 && x !== l); if (w) o.largeur = w.cm;
+    } else if (type === 'boucles') {
+      if (d3) { o.hauteur = _enCm(d3[1], d3[4]); o.largeur = _enCm(d3[2], d3[4]); }
+      else { const h = libres.find((x) => x.cm < 15); if (h) o.hauteur = h.cm; }
+    } else if (type === 'bague') {
+      const dm = /(?:diam[eè]tre|diameter|inner)[^0-9]{0,15}(\d+(?:[.,]\d+)?) ?(mm|cm)/i.exec(s);
+      if (dm) o.diametre = _enCm(dm[1], dm[2]);
+      const w = libres.find((x) => x.mm && x.cm <= 2 && x.cm !== o.diametre); if (w) o.largeur = w.cm;
+    } else if (type === 'sac') {
+      if (d3) { o.largeur = _enCm(d3[1], d3[4]); o.hauteur = _enCm(d3[2], d3[4]); if (d3[3]) o.profondeur = _enCm(d3[3], d3[4]); }
+      const an = /(?:strap|bandouli[eè]re|anse|handle)[^0-9]{0,20}(\d+(?:[.,]\d+)?) ?(cm|mm|in|inch|")/i.exec(s);
+      if (an) o.anse = _enCm(an[1], an[2]);
+    } else if (type === 'ceinture' || type === 'foulard') {
+      if (d3) { o.longueur = Math.max(_enCm(d3[1], d3[4]), _enCm(d3[2], d3[4])); o.largeur = Math.min(_enCm(d3[1], d3[4]), _enCm(d3[2], d3[4])); }
+      else { const l = libres.sort((a, b) => b.cm - a.cm); if (l[0] && l[0].cm >= 40) o.longueur = l[0].cm; if (l[1] && l[1].cm < 20) o.largeur = l[1].cm; }
+    } else if (type === 'chapeau') {
+      const tr = /(?:circumference|tour de t[eê]te|head)[^0-9]{0,15}(\d+(?:[.,]\d+)?) ?(cm|in|inch|")/i.exec(s);
+      if (tr) o.tour = _enCm(tr[1], tr[2]);
+      const bd = /(?:brim|bord)[^0-9]{0,15}(\d+(?:[.,]\d+)?) ?(cm|mm|in|inch|")/i.exec(s);
+      if (bd) o.bord = _enCm(bd[1], bd[2]);
+    }
+    Object.keys(o).forEach((k) => { if (!(o[k] > 0) || MES_ACC[type].indexOf(k) < 0) delete o[k]; });
+    return o;
+  };
+const mesuresFiche = (f, tailles) => {
+    const m = f && f.mesures; if (!m || !MES_ACC[m.type]) return null;
+    const base = Object.assign({}, m.v || {}), out = {};
+    (tailles || []).forEach((t) => {
+      const r = Object.assign({}, base);
+      const lt = /^ *(\d+(?:[.,]\d+)?) ?(cm|mm|in|inch|inches|") *$/i.exec(String(t));
+      if (lt && ['collier', 'bracelet', 'ceinture'].indexOf(m.type) >= 0) { const cm = _enCm(lt[1], lt[2]); if (cm) r.longueur = cm; }
+      if (Object.keys(r).length) out[t] = r;
+    });
+    return Object.keys(out).length ? { type: m.type, unite: 'cm', tailles: out } : null;
+  };
 const normaliser = (brut, ctx) => {
     const b = (brut && typeof brut === 'object') ? brut : {};
     const c = ctx || {};
@@ -616,6 +699,11 @@ const normaliser = (brut, ctx) => {
       nom: _txt(b.titre, 160),
       description: desc,
       poidsG: poidsLu ? poidsLu.g : null, poidsSource: poidsLu ? poidsLu.src : '',
+      // (2026-12-03) les mesures d'un accessoire, lues chez le fournisseur (type reconnu au nom)
+      mesures: (() => {
+        const ty = typeAccessoire((b.titre || '') + ' ' + String(b.url || '').split('/').pop());
+        return ty ? { type: ty, v: lireMesuresAcc(ty, (b.titre || '') + ' ' + String(b.url || '').split('/').pop() + ' ' + String(b.description || '')) } : null;
+      })(),
       marque: _txt(b.marque, 60),
       ref: _txt(b.sku, 60),
       prixFournisseur: prix,
@@ -720,6 +808,8 @@ const borner = (e) => {
         idProduit: _txt(f.idProduit, 40), prixAvant: nb(f.prixAvant, 100000),
         // (2026-12-03) le poids d'une pièce (grammes ; estimé ou lu), le classement choisi, la rédaction faite
         poidsG: nb(f.poidsG, 100000), poidsSource: ['fournisseur', 'description', 'estime', 'saisi', ''].indexOf(f.poidsSource) >= 0 ? f.poidsSource : '',
+        mesures: (f.mesures && MES_ACC[f.mesures.type]) ? { type: f.mesures.type, v: (() => { const o = {}, v = f.mesures.v || {};
+          MES_ACC[f.mesures.type].forEach((k) => { const n = parseFloat(v[k]); if (n > 0 && n <= 300) o[k] = Math.round(n * 10) / 10; }); return o; })() } : null,
         style: _txt(f.style, 60), guide: _txt(f.guide, 60), etiquette: _txt(f.etiquette, 60), redigee: !!f.redigee, entretien: _txt(f.entretien, 600),
         photosCouleur: (() => { const o = {}, src = (f.photosCouleur && typeof f.photosCouleur === 'object') ? f.photosCouleur : {};
           Object.keys(src).slice(0, 30).forEach((k) => { const u = _url(src[k]); if (_txt(k, 40) && u) o[_txt(k, 40)] = u; }); return o; })(),
@@ -861,6 +951,8 @@ const prefill = (e, fournisseur) => {
       // (2026-12-03, ses demandes : le poids « mis ou estimé », le classement « complété le plus possible ») — kg
       weight: f.poidsG > 0 ? Math.round(f.poidsG) / 1000 : null,
       style: f.style || '', sizeGuideId: f.guide || '', tag: f.etiquette || '',
+      // (2026-12-03) les mesures d'un ACCESSOIRE (collier, bracelet, sac…), taille par taille
+      mesuresVetement: familleDe(e.categorie) === 'accessoires' ? mesuresFiche(f, tailles) : null,
       // la photo de chaque couleur gardée, sauf la première (ses photos sont celles du produit) : adresses à télécharger
       photosCouleur: (() => { const o = {}, l = (_commandees(e, 'couleur') || f.couleurs || []).filter((t) => (e.sansCouleurs || []).indexOf(t) < 0);
         l.slice(1).forEach((k) => { if (f.photosCouleur && f.photosCouleur[k]) o[k] = f.photosCouleur[k]; }); return o; })(),

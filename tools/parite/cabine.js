@@ -23,8 +23,8 @@ module.exports = [
   S('cabine:etat', 'sans session', [{ categorie: 'robes' }], { session: null, staff: null }),
   S('cabine:etat', 'chaussures : pas exigée', [{ categorie: 'chaussures', nom: 'Botte', face: U('f') }]),
   S('cabine:etat', 'sans catégorie : pas exigée', [{ nom: 'Robe' }]),
-  S('cabine:etat', 'accessoire de tête : exigée (mannequin absente)', [{ categorie: 'accessoires', nom: 'Tuque', face: U('f'), dos: U('d') }],
-    { serveur: [TNB('cabineEtat', { ok: false, motif: 'mannequin_absente' }, 409)] }),
+  // (2026-12-03, sa règle : « un accessoire n'a pas besoin de la cabine d'essayage ») même une tuque
+  S('cabine:etat', 'accessoire de tête : pas exigée', [{ categorie: 'accessoires', nom: 'Tuque', face: U('f'), dos: U('d') }]),
   S('cabine:etat', 'pas exigée mais « toujours » : photos manquantes (6 vues)', [{ categorie: 'sacs', toujours: true, vues: '6' }],
     { serveur: [TNB('cabineEtat', { ok: false, motif: 'empreinte', error: 'photo inconnue' }, 400)] }),
   S('cabine:etat', 'vignettes recomposées comme en boutique', [{ categorie: 'robes', face: U('face'), dos: U('dos') }],

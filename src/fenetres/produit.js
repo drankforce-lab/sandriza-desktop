@@ -1134,7 +1134,11 @@ function pageProduit(id, importId) {
     h.push('<div class="etape"><div class="carte plein" id="p-mesv-carte"><h2>${T("Mesures du vêtement")}</h2>'
       + '<div class="mesv-barre"><div class="mv-ch"><label for="p-mesv-type">${T("Type")}</label><select id="p-mesv-type">'
       + '<option value="haut">${T("Haut (chandail, chemisier, veste)")}</option><option value="bas">${T("Bas (pantalon, jupe, short)")}</option>'
-      + '<option value="robe">${T("Robe ou combinaison")}</option><option value="aucun">${T("Aucune mesure")}</option></select></div>'
+      + '<option value="robe">${T("Robe ou combinaison")}</option>'
+      + '<optgroup label="${T("Accessoires")}"><option value="collier">${T("Collier ou chaîne")}</option><option value="bracelet">${T("Bracelet")}</option>'
+      + '<option value="boucles">${T("Boucles d’oreilles")}</option><option value="bague">${T("Bague")}</option><option value="sac">${T("Sac")}</option>'
+      + '<option value="ceinture">${T("Ceinture")}</option><option value="chapeau">${T("Chapeau ou tuque")}</option><option value="foulard">${T("Foulard ou écharpe")}</option></optgroup>'
+      + '<option value="aucun">${T("Aucune mesure")}</option></select></div>'
       + '<div class="mv-ch"><label for="p-mesv-t">${T("Taille photographiée")}</label><select id="p-mesv-t"></select></div>'
       + '<span class="esp"></span><button type="button" id="p-mesv-photo"><span class="ic">📏</span> ${T("Mesurer sur une photo")}</button></div>'
       + '<div id="p-mesv-auto"></div><div id="p-mesv-table"></div></div></div>');
@@ -1469,8 +1473,8 @@ function pageProduit(id, importId) {
   function cabRequiseLocale(){
     var c = cabCategorie(), n = String(val('p-nom') || '');
     if (!String(val('p-cat') || '')) return false;
-    return /chapeau|tuque|casquette|b[ée]ret|capeline|[ée]charpe|foulard|bandeau|turban|cache-cou/i.test(c + ' ' + n)
-      || !/chaussur|soulier|botte|sandale|espadrille|sacs?|sacoche|bijou|accessoir|ceinture|lunette|montre/i.test(c);
+    // (2026-12-03, sa règle) une catégorie accessoire n exige JAMAIS la cabine, chapeau ou foulard compris
+    return !/chaussur|soulier|botte|sandale|espadrille|sacs?|sacoche|bijou|accessoir|ceinture|lunette|montre/i.test(c);
   }
   /* (2026-11-25, sa capture : un vieux veston refusé pour un simple changement de prix) LA RÈGLE DU SERVEUR
      (lib-cabine.php, cabine_fiche_refus) : une fiche EXISTANTE dont la photo principale, le dos, le nom, la catégorie
@@ -2426,15 +2430,48 @@ function pageProduit(id, importId) {
     robe: [['poitrine', '${T("Poitrine (à plat)")}', '${T("d’une aisselle à l’autre")}'],
            ['taille', '${T("Taille (à plat)")}', '${T("au plus étroit")}'],
            ['hanches', '${T("Hanches (à plat)")}', '${T("au plus large")}'],
-           ['longueur', '${T("Longueur")}', '${T("du haut de l’épaule jusqu’au bas")}']]
+           ['longueur', '${T("Longueur")}', '${T("du haut de l’épaule jusqu’au bas")}']],
+    /* (2026-12-03, sa demande : « pour les mesures, quand c est un accessoire, ça doit s adapter ») LES ACCESSOIRES :
+       leurs propres dimensions, au millimètre, sans gradation ni mesure sur photo. Mêmes clés que le pont et l import
+       (ImportFournisseur.MES_ACC), qui les lit chez le fournisseur. */
+    collier: [['longueur', '${T("Longueur de la chaîne")}', '${T("fermoir compris, sans la rallonge")}'],
+              ['rallonge', '${T("Rallonge")}', '${T("la chaînette d’ajustement")}'],
+              ['pendentif', '${T("Pendentif (hauteur)")}', '${T("bélière comprise")}'],
+              ['pendentifL', '${T("Pendentif (largeur)")}', '${T("au plus large")}']],
+    bracelet: [['longueur', '${T("Longueur")}', '${T("fermoir compris, sans la rallonge")}'],
+               ['rallonge', '${T("Rallonge")}', '${T("la chaînette d’ajustement")}'],
+               ['largeur', '${T("Largeur")}', '${T("au plus large")}']],
+    boucles: [['hauteur', '${T("Hauteur")}', '${T("du crochet jusqu’au bas")}'], ['largeur', '${T("Largeur")}', '${T("au plus large")}']],
+    bague: [['diametre', '${T("Diamètre intérieur")}', '${T("d’un bord intérieur à l’autre")}'], ['largeur', '${T("Largeur de l’anneau")}', '${T("au plus large")}']],
+    sac: [['largeur', '${T("Largeur")}', '${T("à la base")}'], ['hauteur', '${T("Hauteur")}', '${T("sans l’anse")}'],
+          ['profondeur', '${T("Profondeur")}', '${T("le soufflet")}'], ['anse', '${T("Anse ou bandoulière")}', '${T("la hauteur de portée")}']],
+    ceinture: [['longueur', '${T("Longueur")}', '${T("boucle comprise")}'], ['largeur', '${T("Largeur")}', '${T("de la bande")}']],
+    chapeau: [['tour', '${T("Tour de tête")}', '${T("à l’intérieur, au bandeau")}'], ['bord', '${T("Largeur du bord")}', '${T("de la calotte au bord")}']],
+    foulard: [['longueur', '${T("Longueur")}', '${T("d’un bout à l’autre")}'], ['largeur', '${T("Largeur")}', '${T("d’un bord à l’autre")}']]
   };
+  var MV_ACC = { collier: 1, bracelet: 1, boucles: 1, bague: 1, sac: 1, ceinture: 1, chapeau: 1, foulard: 1 };
+  // Le type d un accessoire d après son nom (sans antislash : ce script vit dans une chaîne)
+  function mvTypeAcc(n){
+    n = String(n || '').toLowerCase();
+    if (/boucle|earring|puces|stud|créole|creole|dormeuse/.test(n)) return 'boucles';
+    if (/collier|necklace|choker|sautoir|pendentif|pendant/.test(n)) return 'collier';
+    if (/bracelet|bangle|jonc|cheville|anklet/.test(n)) return 'bracelet';
+    if (/bague|ring|anneau|alliance/.test(n)) return 'bague';
+    if (/sac |sac$|^sac|bag|pochette|sacoche|tote|cabas|portefeuille/.test(n)) return 'sac';
+    if (/ceinture|belt/.test(n)) return 'ceinture';
+    if (/chapeau|tuque|casquette|béret|beret|capeline|bob |hat/.test(n)) return 'chapeau';
+    if (/foulard|écharpe|echarpe|scarf|châle|chale|bandana/.test(n)) return 'foulard';
+    if (/chaîne|chaine|chain/.test(n)) return 'collier';
+    return '';
+  }
   // Le pas de gradation entre deux tailles voisines (cm) — l usage courant du prêt-à-porter.
   var MV_PAS = { poitrine: 2.5, taille: 2.5, hanches: 2.5, epaules: 1, longueur: 1.5, manche: 1, entrejambe: 0 };
   function mvTypeDefaut(){
     var c = String(val('p-cat') || '').toLowerCase();
     if (/robe|combin/.test(c)) return 'robe';
     if (/pantalon|jean|jupe|short|legging/.test(c)) return 'bas';
-    if (/accessoire|chaussure|bijou|sac/.test(c)) return '';
+    if (/accessoire|bijou|sac/.test(c)) return mvTypeAcc(val('p-nom'));
+    if (/chaussure/.test(c)) return '';
     return 'haut';
   }
   function mvType(){ return MESV.type === 'aucun' ? '' : (MESV.type || mvTypeDefaut()); }
@@ -2454,7 +2491,7 @@ function pageProduit(id, importId) {
     var cles = MV_TYPES[ty].map(function(x){ return x[0]; }), out = {};
     tailles().forEach(function(t){
       var src = MESV.tailles[t] || {}, d = {};
-      cles.forEach(function(k){ var n = parseFloat(src[k]); if (n > 0) d[k] = Math.round(n * 2) / 2; });
+      cles.forEach(function(k){ var n = parseFloat(src[k]); if (n > 0) d[k] = MV_ACC[ty] ? Math.round(n * 10) / 10 : Math.round(n * 2) / 2; });
       if (Object.keys(d).length) out[t] = d;
     });
     return Object.keys(out).length ? { type: ty, unite: 'cm', tailles: out } : null;
@@ -2512,7 +2549,7 @@ function pageProduit(id, importId) {
     var sel = document.getElementById('p-mesv-type');
     var ty = mvType();
     if (sel) { sel.value = ty || 'aucun'; sel.onchange = function(){ MESV.type = sel.value; dessinerMesures(); }; }
-    var bp = document.getElementById('p-mesv-photo'); if (bp) bp.onclick = mvOutilPhoto;
+    var bp = document.getElementById('p-mesv-photo'); if (bp) { bp.onclick = mvOutilPhoto; bp.hidden = !!MV_ACC[ty]; }
     var ts = tailles();
     var st = document.getElementById('p-mesv-t');
     if (st) {
@@ -2536,7 +2573,7 @@ function pageProduit(id, importId) {
       + tsP.map(function(t){
           var r = MESV.tailles[t] || {};
           return '<tr' + (t === tpo ? ' class="mv-ref"' : '') + '><th><span>' + esc(t) + '</span></th>' + cols.map(function(c){
-            return '<td><span class="mv-cm' + (MV_GRAD[t + '|' + c[0]] ? ' grad' : '') + '"><input type="number" min="0" step="0.5" inputmode="decimal" data-mvt="' + esc(t) + '" data-mvk="' + c[0] + '" value="' + (r[c[0]] || '') + '" aria-label="' + esc(t + ' — ' + c[1]) + '"><i>cm</i></span></td>';
+            return '<td><span class="mv-cm' + (MV_GRAD[t + '|' + c[0]] ? ' grad' : '') + '"><input type="number" min="0" step="' + (MV_ACC[ty] ? '0.1' : '0.5') + '" inputmode="decimal" data-mvt="' + esc(t) + '" data-mvk="' + c[0] + '" value="' + (r[c[0]] || '') + '" aria-label="' + esc(t + ' — ' + c[1]) + '"><i>cm</i></span></td>';
           }).join('') + '</tr>';
         }).join('') + '</tbody></table></div>'
       + (nbP > 1 ? '<div class="mesv-pages"><button type="button" class="mini" data-mvp="-1"' + (MV_PAGE ? '' : ' disabled') + '>‹</button><span>${T("Tailles")} '
@@ -2562,7 +2599,7 @@ function pageProduit(id, importId) {
      si celle-ci change, et ne bouge plus dès qu on y tape. */
   var MV_GRAD = {}, MV_PAGE = null;
   function mvAutoGraduer(enPlace){
-    var ty = mvType(), ts = tailles(); if (!ty || ts.length < 2) return;
+    var ty = mvType(), ts = tailles(); if (!ty || ts.length < 2 || MV_ACC[ty]) return;   // un accessoire ne se gradue pas
     var cles = MV_TYPES[ty].map(function(x){ return x[0]; });
     var prises = function(t){ var r = MESV.tailles[t] || {}; return cles.filter(function(k){ return r[k] > 0 && !MV_GRAD[t + '|' + k]; }).length; };
     var ref = null, max = 0;
@@ -2585,7 +2622,7 @@ function pageProduit(id, importId) {
   }
   // Complète les cases VIDES à partir de la taille la mieux remplie (gradation standard).
   function mvGraduer(){
-    var ty = mvType(), ts = tailles(); if (!ty || !ts.length) return;
+    var ty = mvType(), ts = tailles(); if (!ty || !ts.length || MV_ACC[ty]) return;
     var cles = MV_TYPES[ty].map(function(x){ return x[0]; });
     var ref = null, max = 0;
     ts.forEach(function(t){ var n = Object.keys(MESV.tailles[t] || {}).length; if (n > max) { max = n; ref = t; } });
@@ -2969,7 +3006,7 @@ function pageProduit(id, importId) {
   function mvAnalyser(){
     var ty = mvType(), z = document.getElementById('p-mesv-auto');
     if (!z) return;
-    if (!ty || !tailles().length) { z.innerHTML = ''; return; }
+    if (!ty || !tailles().length || MV_ACC[ty]) { z.innerHTML = ''; return; }   // (2026-12-03) un accessoire : pas de mesure sur photo
     if (!IMAGE) { z.innerHTML = '<div class="mesv-auto mv-vide"><div class="aide">${T("Ajoutez la photo principale (étape « Photo ») : si une feuille marquée d’un X y figure, les mesures se prennent toutes seules ici.")}</div></div>'; return; }
     var cle = IMAGE + '|' + ty;
     if (MV_AUTO && MV_AUTO.cle === cle) { mvMontrerAuto(); return; }

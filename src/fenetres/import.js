@@ -1579,7 +1579,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       h += ' <select id="d-loc" aria-label="${T("Emplacement du stock")}"><option value="">${T("Emplacement…")}</option>'
         + ENTREPOTS.map(function(w){ return '<option value="' + esc(w.id) + '"' + (x.emplacement === w.id ? ' selected' : '') + '>' + esc(w.nom) + '</option>'; }).join('') + '</select>';
     }
-    return h + '</span>';
+    h += '</span>';
+    /* (2026-12-03) les mesures d un accessoire, lues chez le fournisseur : montrées ici, corrigées dans la fiche complète */
+    var me = fi.mesures, ML = { longueur: '${T("longueur")}', rallonge: '${T("rallonge")}', pendentif: '${T("pendentif")}', pendentifL: '${T("pendentif (largeur)")}',
+      largeur: '${T("largeur")}', hauteur: '${T("hauteur")}', diametre: '${T("diamètre intérieur")}', profondeur: '${T("profondeur")}', anse: '${T("anse")}',
+      tour: '${T("tour de tête")}', bord: '${T("bord")}' };
+    if (me && me.type && x.categorie === 'accessoires') {
+      var mk = Object.keys(me.v || {});
+      h += '<span class="k">${T("Mesures")}</span><span class="v">' + (mk.length ? mk.map(function(k){ return '<span class="jet">' + (ML[k] || esc(k)) + ' ' + String(me.v[k]).replace('.', '${SEP_DEC()}') + ' cm</span>'; }).join(' ')
+        : '<span class="d-sep">${T("aucune lue chez le fournisseur : à saisir dans la fiche complète si utile")}</span>') + '</span>';
+    }
+    return h;
   }
   function actionsDirect(x, qx){
     var l = aRegler(x, qx);
@@ -1618,7 +1628,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
             entretien: p.entretien || null, price: p.price, acquisitionCost: p.acquisitionCost, weight: p.weight,
             lowStock: SEUIL, active: p.active !== false, regime: 'normal', retours: 'ok', precommande: p.precommande || null,
             sizes: p.sizes || [], colors: p.colors || [], image: ims[0], additionalImages: ims.slice(1, 6), colorVariants: cv,
-            stock: p.stock || {}, stockLoc: p.stockLoc || {},
+            stock: p.stock || {}, stockLoc: p.stockLoc || {}, mesuresVetement: p.mesuresVetement || null,
             importId: id, refFournisseur: p.refFournisseur || '', sourceFournisseur: p.sourceFournisseur || ''
           }]).then(function(rr){
             if (!rr || !rr.ok) {
