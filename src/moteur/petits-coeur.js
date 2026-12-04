@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.51': { d: '2026-12-04', t: 'Import fournisseurs : panier en icône, en-tête redressé',
+      r: '📦 <strong>IMPORT DE PRODUITS FOURNISSEURS</strong> : la bande du panier chez le fournisseur est remplacée par une petite icône 🛒 dans l’en-tête, avec le nombre de pièces en pastille ; un clic ouvre le détail (montant, code promo, livraison gratuite) et le bouton « Ouvrir le panier ». L’en-tête ne s’écrase plus : le nom du fournisseur reste lisible, son logo garde sa forme, et les promotions se raccourcissent au lieu de couper le début du texte.' },
     '9.3.50': { d: '2026-12-04', t: 'Import fournisseurs : refait en tableau de travail',
       r: '📦 <strong>IMPORT DE PRODUITS FOURNISSEURS</strong> : la fenêtre est refaite (maquette C). En haut, le fournisseur se choisit dans une liste (avec ses fiches en attente), puis la recherche et les onglets sur une seule ligne. Les fiches forment un <strong>tableau</strong> : prix de vente, coût et poids se saisissent directement dans la rangée, la marge et l’état (« Prête à créer », « 2 points à régler ») suivent. Un clic sur une rangée la déplie sur toute la hauteur : photos, nom, catégorie, tailles et couleurs, stock, description. Les fiches cochées prêtes se créent <strong>en lot</strong> (« Créer les 3 produits prêts »), et servent toujours au panier chez le fournisseur.' },
     '9.3.49': { d: '2026-12-04', t: 'Mise à jour installée : affichée sur l’écran de démarrage, avant la connexion',

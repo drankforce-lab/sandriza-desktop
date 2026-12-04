@@ -459,9 +459,24 @@ html[data-sz-theme="epure"] .module.plein .princ{padding-left:0}
 .princ.c{flex:1 1 auto;gap:.6rem}
 html[data-sz-theme="epure"] .princ.c{padding:0;gap:.6rem}
 .c-tete{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;min-width:0}
-.c-tete select#o-four{font-weight:700;max-width:18rem;padding:.35rem .5rem;border-radius:9px}
+.c-tete .mono{flex:0 0 auto}
+.c-tete select#o-four{flex:0 0 auto;min-width:12rem;font-weight:700;max-width:18rem;padding:.35rem .5rem;border-radius:9px}
 .c-tete .site{font-size:.74rem;color:var(--tx2);white-space:nowrap}
-.c-tete .promos{flex:1 1 auto;min-width:0;justify-content:flex-end}
+.c-tete .promos{flex:1 1 0;min-width:0;justify-content:flex-start}
+.c-tete .promos .pr{flex:0 1 auto;min-width:3rem;max-width:18rem;overflow:hidden;text-overflow:ellipsis}
+.c-tete .site{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pan-w{position:relative;flex:0 0 auto;display:flex}
+.pan-b{position:relative;display:flex;align-items:center;justify-content:center;width:2.3rem;height:2.1rem;padding:0;font-size:1.05rem;line-height:1}
+.pan-b .pan-n{position:absolute;top:-.35rem;right:-.4rem;min-width:1.15rem;height:1.15rem;padding:0 .3rem;border-radius:99px;background:var(--or);color:#1a1208;font-size:.66rem;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1}
+.pan-pop{position:absolute;top:calc(100% + .45rem);right:0;z-index:30;width:23rem;display:flex;flex-direction:column;gap:.45rem;padding:.8rem .9rem;border:1px solid var(--v16);border-radius:12px;background:var(--f-carte);box-shadow:0 10px 28px rgba(0,0,0,.35);font-size:.8rem}
+.pan-pop .t{font-weight:750;font-size:.86rem}
+.pan-pop b{font-variant-numeric:tabular-nums}
+.pan-pop .ok{color:var(--tx-ok)}
+.pan-pop .att{color:var(--tx-att)}
+.pan-pop .p-jauge{height:6px;border-radius:99px;background:var(--v10);overflow:hidden}
+.pan-pop .p-jauge i{display:block;height:100%;background:var(--or);border-radius:99px}
+.pan-pop .prim{align-self:stretch;margin-top:.2rem}
+html[data-sz-theme="epure"] .pan-pop .ok{color:var(--tx)}
 .c-tete .esp{flex:1 1 auto}
 .c-tete .outils{display:flex;gap:.35rem;flex:0 0 auto}
 .c-barre{flex:0 0 auto;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding-bottom:.55rem;border-bottom:1px solid var(--v08)}
@@ -576,7 +591,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var DVUE = 'fiche', SELC = {}, PROMO_EN = {}, T_QTE = 0;
   /* (2026-12-04, maquette C) OUVERT : la rangée choisie (SEL) est dépliée. PREMIER : au premier chargement, on
      ouvre « À compléter » s il y a des fiches qui attendent, sinon la recherche. */
-  var OUVERT = false, PREMIER = true;
+  var OUVERT = false, PREMIER = true, PAN_OUV = false;
   var PROMOS = (function(){ try { var o = JSON.parse(lu('sz-import-promos', '{}')); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } })();
   function garderPromos(){ ecrit('sz-import-promos', JSON.stringify(PROMOS)); }
   function nMarq(){ return Object.keys(MARQ).length; }
@@ -752,7 +767,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         }).join('') + '</select>'
       + '<span class="site">' + (f.configure ? esc(domaine(f.site)) + ' · ' + esc(familleLib(f.type)) : '${T("Aucun site configuré")}') + '</span>'
       + (f.configure ? vuePromos(f) : '<span class="esp"></span>')
-      + '<span class="outils">'
+      + '<span class="outils">' + vuePanier(f)
       + (CTX.peutConfigurer ? '<button type="button" data-a="config">' + (f.configure ? '${T("Réglages du fournisseur")}' : '${T("Configurer son site")}') + '</button>' : '')
       + (CTX.peutAjouterFournisseur ? '<button type="button" data-a="nouveauF">${T("+ Nouveau fournisseur")}</button>' : '')
       + '<button type="button" class="ic" data-a="plein" title="' + (PLEIN ? '${T("Revenir à l’affichage normal (Échap)")}' : '${T("Plein écran : la fenêtre entière pour consulter et créer les fiches")}') + '" aria-label="'
@@ -844,7 +859,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (seul) h += '<div class="tb seul">' + rangee(seul) + '</div>';
     else h += '<div class="tb" data-pages="import-tableau-' + quoi + '">' + l.map(rangee).join('') + '</div>';
     h += '</div>';
-    if (quoi !== 'creees') h += '<div class="c-bas">' + vueLot(f) + vuePanier(f) + '</div>';
+    if (quoi !== 'creees') h += '<div class="c-bas">' + vueLot(f) + '</div>';
     return h;
   }
   function rangee(x){
@@ -1136,20 +1151,26 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return { fiches: l.length, sans: sans, lignes: lignes, q: q, sub: Math.round(sub * 100) / 100, apres: apres, dv: dv || devF(f.id),
       cad: cadOk && q ? cad : null, best: best, liv: liv, manque: liv ? Math.max(0, Math.round((liv.seuil - apres) * 100) / 100) : null, plate: plate };
   }
+  /* (2026-12-04, sa capture : « mets plutôt un petit emoji de panier avec le nombre d articles dedans, ce serait moins
+     lourd, et place-le ailleurs ») Un 🛒 dans l en-tête, le nombre de pièces en pastille ; un clic ouvre le détail. */
   function vuePanier(f){
     var k = panierDe(f);
-    if (!k.fiches) return '<div id="panier" hidden></div>';
-    var h = '<div class="panier" id="panier"><span class="p-info"><span class="t">' + '${T("Panier chez {0}")}'.replace('{0}', esc(f.nom)) + '</span>'
-      + '<span>' + (k.fiches === 1 ? '${T("1 fiche · {1} pièces")}' : '${T("{0} fiches · {1} pièces")}').replace('{0}', String(k.fiches)).replace('{1}', String(k.q)) + '</span>'
-      + '<span><b>' + esc(montant(k.apres, k.dv)) + '</b>' + (k.cad != null && k.dv !== 'CAD' ? ' (≈ ' + esc(argent(Math.round(k.cad * (k.sub ? k.apres / k.sub : 1) * 100) / 100)) + ')' : '') + '</span>';
+    if (!k.fiches) { PAN_OUV = false; return '<span id="panier" hidden></span>'; }
+    var resume = (k.fiches === 1 ? '${T("1 fiche · {1} pièces")}' : '${T("{0} fiches · {1} pièces")}').replace('{0}', String(k.fiches)).replace('{1}', String(k.q));
+    var lib = '${T("Panier chez {0}")}'.replace('{0}', f.nom) + ' — ' + resume;
+    var h = '<span class="pan-w" id="panier"><button type="button" class="pan-b" data-a="panTog" aria-expanded="' + PAN_OUV + '" title="' + esc(lib) + '" aria-label="' + esc(lib) + '">'
+      + '<span class="ic" aria-hidden="true">🛒</span><span class="pan-n">' + k.q + '</span></button>';
+    if (!PAN_OUV) return h + '</span>';
+    h += '<div class="pan-pop" role="dialog" aria-label="' + esc('${T("Panier chez {0}")}'.replace('{0}', f.nom)) + '"><span class="t">' + '${T("Panier chez {0}")}'.replace('{0}', esc(f.nom)) + '</span>'
+      + '<span>' + resume + ' · <b>' + esc(montant(k.apres, k.dv)) + '</b>' + (k.cad != null && k.dv !== 'CAD' ? ' (≈ ' + esc(argent(Math.round(k.cad * (k.sub ? k.apres / k.sub : 1) * 100) / 100)) + ')' : '') + '</span>';
     if (k.best) h += '<span class="ok">' + '${T("Code {0} : −{1}")}'.replace('{0}', esc(k.best.c.code)).replace('{1}', esc(montant(k.best.e, k.dv))) + (k.best.c.premiere ? ' ${T("(1re commande)")}' : '') + '</span>';
     if (k.liv && k.liv.seuil > 0) h += '<span class="p-jauge" aria-hidden="true"><i style="width:' + Math.min(100, Math.round(k.apres / k.liv.seuil * 100)) + '%"></i></span>';
     if (k.liv) h += k.manque > 0
       ? '<span class="att">' + '${T("Encore {0} pour la livraison gratuite (dès {1})")}'.replace('{0}', esc(montant(k.manque, k.dv))).replace('{1}', esc(montant(k.liv.seuil, k.liv.devise || k.dv))) + '</span>'
       : '<span class="ok">${T("Livraison gratuite atteinte")}</span>';
     if (k.sans) h += '<span class="att">' + '${T("{0} fiche(s) cochée(s) sans quantité")}'.replace('{0}', String(k.sans)) + '</span>';
-    h += '</span><button type="button" class="prim" data-a="ouvrirPanier"' + (k.lignes.length ? '' : ' disabled') + '>' + '${T("Ouvrir le panier chez {0}")}'.replace('{0}', esc(f.nom)) + '</button></div>';
-    return h;
+    h += '<button type="button" class="prim" data-a="ouvrirPanier"' + (k.lignes.length ? '' : ' disabled') + '>' + '${T("Ouvrir le panier chez {0}")}'.replace('{0}', esc(f.nom)) + '</button></div>';
+    return h + '</span>';
   }
   function ouvrirPanier(){
     var f = fournisseur(); if (!f) return;
@@ -1952,6 +1973,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function choisirFournisseur(id){ if (!id || id === FID) return; FID = id; ONGLET = ongletDe(id); SEL = ''; OUVERT = false; NOM = ''; dessiner(); }
   corps.onclick = function(ev){
     var t = ev.target; if (!t || !t.closest) return;
+    if (PAN_OUV && !t.closest('#panier')) { PAN_OUV = false; redessinerBandes(); }
     var hp = t.closest('[data-hper]'); if (hp) { H_PER = parseInt(hp.getAttribute('data-hper'), 10) || 0; dessiner(); return; }
     var hf = t.closest('[data-hfil]'); if (hf) { H_FIL = hf.getAttribute('data-hfil'); dessiner(); return; }
     var hc = t.closest('[data-hcherche]'); if (hc) { FID = hc.getAttribute('data-hcherche'); NOM = hc.getAttribute('data-hnom') || ''; MULTI = false; ONGLET = 'chercher'; SEL = ''; dessiner(); if (NOM) chercher(); return; }
@@ -1996,6 +2018,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (k === 'preparerMarques') preparerMarques();
     else if (k === 'creerDirect') creerDirect();
     else if (k === 'creerLot') creerLot();
+    else if (k === 'panTog') { PAN_OUV = !PAN_OUV; redessinerBandes(); var pb = document.querySelector('[data-a="panTog"]'); if (pb) pb.focus(); }
     else if (k === 'hTous') { H_TOUS = !!a.checked; dessiner(); }
     else if (k === 'hVerifier') verifierHist();
     else if (k === 'hArret') { if (H_EN) H_EN.arret = true; }
@@ -2046,6 +2069,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   document.addEventListener('keydown', function(ev){
     if (ev.key !== 'Escape' || document.querySelector('.voile')) return;
     ev.preventDefault();
+    if (PAN_OUV) { PAN_OUV = false; redessinerBandes(); return; }
     // En plein écran de travail, Échap en sort d abord ; la fenêtre ne se ferme qu au second.
     if (PLEIN) { basculerPlein(); return; }
     P.fermer();
