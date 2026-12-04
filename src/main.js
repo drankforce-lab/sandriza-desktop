@@ -6131,6 +6131,8 @@ const cadreEtatPousser = () => { try { const wc = _vivant(vueCadre); if (wc) wc.
 // les avis que la barre du site reçoit dans le mode classique (réglages, langue, mise à jour) : au cadre aussi
 const versCadre = (canal, valeur) => { try { const wc = _vivant(vueCadre); if (wc) wc.send(canal, valeur); } catch (e) {} };
 
+// (2026-12-04) le texte de l écran d attente du cadre (vide : la phrase d origine)
+const attenteCadre = (t) => { try { const wc = _vivant(vueCadre); if (wc) wc.executeJavaScript('window.szAttente && window.szAttente(' + JSON.stringify(String(t || '')) + ')').catch(() => {}); } catch (e) {} };
 async function moteurSessionNative() {
   if (!natifAllume()) return;
   let qui = ''; try { const s = ctxMoteur().identite().getSession && ctxMoteur().identite().getSession(); qui = String((s && (s.token || s.id)) || ''); } catch (e) { qui = ''; }
@@ -6146,9 +6148,9 @@ async function moteurSessionNative() {
   let _lent = false;
   const _tLent = setTimeout(() => {
     _lent = true; cnxDire('démarrage : le serveur tarde (plus de 5 s) — avis affiché sur l’écran d’attente');
-    versCadre('cadre:attente', TC('Le serveur ne répond pas encore : la connexion Internet semble interrompue. Nouvel essai en cours…'));
+    attenteCadre(TC('Le serveur ne répond pas encore : la connexion Internet semble interrompue. Nouvel essai en cours…'));
   }, 5000);
-  const _finLent = () => { clearTimeout(_tLent); if (_lent) { _lent = false; versCadre('cadre:attente', TC('Connexion rétablie — ouverture du tableau de bord…')); } };
+  const _finLent = () => { clearTimeout(_tLent); if (_lent) { _lent = false; attenteCadre(TC('Connexion rétablie — ouverture du tableau de bord…')); } };
   const jetonPoste = _jetonPosteNatif();
   if (jetonPoste) {
     let r = null;
@@ -6162,7 +6164,7 @@ async function moteurSessionNative() {
     if (r && r.ok && r.valid === false) {
       cnxDire('session : expirée au serveur avant l’ouverture — retour à la connexion, rien n’est ouvert');
       _natifSessionChargee = '';
-      clearTimeout(_tLent); if (_lent) versCadre('cadre:attente', '');
+      clearTimeout(_tLent); if (_lent) attenteCadre('');
       try { await fermerSessionNatif('expirée à l’ouverture'); } catch (e) {}
       return;
     }

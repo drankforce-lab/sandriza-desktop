@@ -335,12 +335,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* (2026-12-04, sa capture : figé sur « Préparation de votre tableau de bord… » pendant une coupure Internet) L application
      dit ici pourquoi l attente dure ; un texte vide remet la phrase d origine. */
   var ATT_TEXTE = (document.querySelector('#attente .att-texte') || {}).textContent || '';
-  try {
-    if (window.sandrizaDesktop && window.sandrizaDesktop.onCadreAttente) window.sandrizaDesktop.onCadreAttente(function(t){
-      var e = document.querySelector('#attente .att-texte'); if (!e) return;
-      e.textContent = t ? String(t) : ATT_TEXTE; e.classList.toggle('att-lent', !!t);
-    });
-  } catch (e) {}
+  // appelée par main.js (executeJavaScript) : le préchargement ne se corrige pas par correctif
+  window.szAttente = function(t){
+    var e = document.querySelector('#attente .att-texte'); if (!e) return;
+    e.textContent = t ? String(t) : ATT_TEXTE; e.classList.toggle('att-lent', !!t);
+  };
   document.getElementById('b-mesurer').addEventListener('click', function(){ var c = document.getElementById('corps'), a = document.getElementById('attente'); if (c) c.hidden = false; if (a) a.hidden = true; mesurerZone(true); });
   // La recherche partout (2026-10-27) : le bouton pour qui ne connaît pas encore Ctrl+K.
   document.getElementById('b-chercher').addEventListener('click', function(){ try { window.szPont.recherchePartout(); } catch (e) {} });

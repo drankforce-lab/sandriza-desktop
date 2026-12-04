@@ -520,8 +520,6 @@ try {
       cadreEtat: () => ipcRenderer.invoke('cadre:etat').catch(() => null),
       cadreMemo: (cle, valeur) => ipcRenderer.invoke('cadre:memo', String(cle || ''), valeur == null ? null : String(valeur)).catch(() => false),
       onCadreEtat: _ecoute('cadre:etat'),
-      // (2026-12-04) le texte de l attente, quand le serveur tarde au démarrage (coupure Internet)
-      onCadreAttente: _ecoute('cadre:attente'),
     });
   }
 } catch (e) {}
