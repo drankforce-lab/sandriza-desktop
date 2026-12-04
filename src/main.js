@@ -3234,6 +3234,7 @@ const versionVue = () => { try { return require('./correctifs-canal').versionAff
 const annoncerCorrectif = (c) => {
   if (!c || !c.numero) return;
   _correctifPret = { numero: c.numero, version: String(c.version || ''), note: String(c.note || (_correctifPret && _correctifPret.note) || '') };
+  try { majEcheanceNoter('correctif', c.numero); } catch (e) {}
   majEtat({ etape: 'disponible', version: _correctifPret.version, correctif: true });
   try {
     const n = new Notification({ title: TP('Nouvelle version {0} disponible', _correctifPret.version),
@@ -3382,13 +3383,14 @@ const _installVerifier = async (numero, i, de, a) => {
   }
   return { ok: n > 0 && bons === n, n };
 };
-const installerCorrectif = async () => {
+const installerCorrectif = async (opts) => {
   const c = _correctifPret;
   if (!c) return;
+  const force = !!(opts && opts.force);
   // les données non enregistrées : on demande AVANT de toucher à quoi que ce soit
   let sales = [];
   try { sales = (await _majControler()).filter((b) => b.quoi === 'donnees'); } catch (e) {}
-  if (sales.length) {
+  if (sales.length && !force) {
     const r = await dialogueApp(null, { genre: 'choix', titre: TM('Des données ne sont pas enregistrées'),
       texte: sales.map((b) => b.nom).join(', '), note: TM('Enregistrez-les d’abord, ou installez sans les enregistrer.'),
       boutons: [{ id: 'plus-tard', lib: TM('Plus tard'), prim: true }, { id: 'forcer', lib: TM('Installer sans enregistrer') }] });
@@ -3433,6 +3435,64 @@ const installationFinir = async () => {
   cnxDire('mise à jour : ' + version + ' — ' + v.n + ' fichier(s) actif(s) ' + (v.ok ? 'vérifiés' : 'ALTÉRÉS'));
   setTimeout(() => { try { if (_installWin && !_installWin.isDestroyed()) _installWin.destroy(); } catch (e) {} }, 3500);
 };
+/* ══ AUCUNE MISE À JOUR NE SE REPORTE PLUS DE 24 HEURES (2026-12-04, sa demande : « c'est important que le report
+   d'installation d'une nouvelle mise à jour ne dépasse pas une fenêtre de 24 heures ») ══
+   Avant : « Plus tard » (correctif) et « Au redémarrage » (version complète) n'avaient AUCUNE limite — une application
+   jamais refermée gardait l'ancienne version des jours entiers. Ici, l'heure où la mise à jour est devenue PRÊTE est
+   écrite sur le disque (maj-echeance.json : elle survit aux redémarrages et ne bouge plus) ; une heure avant l'échéance
+   une notification prévient ; à l'échéance, l'installation part d'office avec un préavis de 30 s :
+     · correctif → la fenêtre d'installation (installerCorrectif, force) ;
+     · version complète → le compte à rebours forcé existant (_majCompteARebours).
+   ⚠ Les opérations critiques en vol (vente, étiquette) sont toujours attendues. Fermer l'application avant l'échéance
+   installe de toute façon (correctif au démarrage suivant, version complète à la fermeture). */
+const MAJ_ECHEANCE_MS = 24 * 3600 * 1000, MAJ_PREAVIS_MS = 3600 * 1000;
+const _echFichier = () => path.join(app.getPath('userData'), 'maj-echeance.json');
+const _echLire = () => { try { return JSON.parse(fs.readFileSync(_echFichier(), 'utf8')) || {}; } catch (e) { return {}; } };
+const _echEcrire = (o) => { try { fs.writeFileSync(_echFichier(), JSON.stringify(o)); } catch (e) {} };
+const majEcheanceNoter = (genre, cle) => {
+  if (!cle) return;
+  const o = _echLire();
+  if (!o[genre] || o[genre].cle !== String(cle)) {
+    o[genre] = { cle: String(cle), depuis: Date.now(), preavis: false };
+    _echEcrire(o);
+    cnxDire('mise à jour : ' + genre + ' ' + cle + ' prête — installation au plus tard le ' + new Date(Date.now() + MAJ_ECHEANCE_MS).toISOString());
+  }
+};
+const _echAviser = (titre, corps) => {
+  try { const n = new Notification({ title: titre, body: corps, urgency: 'critical' }); _notifsVivantes.add(n); n.on('close', () => _notifsVivantes.delete(n)); n.show(); } catch (e) {}
+};
+let _echEnCours = false;
+const majEcheanceVerifier = () => {
+  if (_echEnCours) return;
+  const o = _echLire(), now = Date.now();
+  let change = false;
+  // ce qui est déjà installé sort du registre
+  const info = global.__szCorrectif || {};
+  if (o.correctif && info.numero && Number(info.numero) >= Number(o.correctif.cle)) { delete o.correctif; change = true; }
+  if (o.version && _cmpVersion(app.getVersion(), o.version.cle) >= 0) { delete o.version; change = true; }
+  const suivre = (genre, pret, version, forcer) => {
+    const e = o[genre];
+    if (!e || !pret) return;
+    const age = now - e.depuis;
+    if (age >= MAJ_ECHEANCE_MS) {
+      _echEnCours = true;
+      cnxDire('mise à jour : ' + genre + ' ' + e.cle + ' reportée depuis 24 h — installation d’office');
+      try { montrerAdministration(); } catch (er) {}
+      _echAviser(TM('La mise à jour {0} s’installe dans 30 secondes', version), TM('Elle est reportée depuis 24 heures. Enregistrez ce qui est ouvert.'));
+      setTimeout(() => { Promise.resolve().then(forcer).catch(() => {}).finally(() => { _echEnCours = false; }); }, 30000);
+    } else if (age >= MAJ_ECHEANCE_MS - MAJ_PREAVIS_MS && !e.preavis) {
+      e.preavis = true; change = true;
+      _echAviser(TM('La mise à jour {0} s’installera dans une heure', version), TM('Une mise à jour ne peut pas être reportée plus de 24 heures.'));
+    }
+  };
+  suivre('correctif', !!_correctifPret, _correctifPret ? _correctifPret.version : '', () => installerCorrectif({ force: true }));
+  suivre('version', !!_majVersionPrete && o.version && _majVersionPrete === o.version.cle, _majVersionPrete, () => {
+    try { reglages.set('majPlanifiee', null); } catch (er) {}
+    _majCompteARebours(_majVersionPrete);
+  });
+  if (change) _echEcrire(o);
+};
+app.whenReady().then(() => { setTimeout(majEcheanceVerifier, 15000); setInterval(majEcheanceVerifier, 60000); }).catch(() => {});
 
 // ══ FENÊTRE « À PROPOS » ══════════════════════════════════════════════════════
 // ⚠ POURQUOI CE N'EST PLUS UNE BOÎTE `dialog.showMessageBox`.
@@ -8962,6 +9022,7 @@ const getUpdater = () => {
          dure jusqu a l installation (au besoin, jusqu a la fermeture). */
       _majVersionPrete = version;
       majEtat({ etape: 'prete', version, percent: 100 });
+      try { majEcheanceNoter('version', version); } catch (e) {}
 
       // ⚠ PENDANT LA PORTE : AUCUN CLIC. On redémarre tout seul.
       // Il y avait ici une fenêtre à un seul bouton « Redémarrer maintenant ».

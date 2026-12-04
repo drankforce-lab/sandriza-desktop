@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.43': { d: '2026-12-04', t: 'Mises à jour : jamais reportées plus de 24 heures',
+      r: '⏱️ <strong>MISES À JOUR</strong> : une mise à jour prête (correctif ou nouvelle version) ne peut plus être reportée plus de 24 heures. Une heure avant l’échéance, une notification prévient ; à l’échéance, elle s’installe d’office après 30 secondes de préavis (les ventes et étiquettes en cours sont attendues). Fermer l’application avant l’échéance l’installe de toute façon au lancement suivant.' },
     '9.3.42': { d: '2026-12-04', t: 'Mises à jour : une vraie fenêtre d’installation, avec sa barre',
       r: '⬇️ <strong>MISES À JOUR</strong> : « Installer et redémarrer » ouvre une fenêtre d’installation avec une barre et ses étapes — vérification de chaque fichier de la mise à jour, attente des opérations en cours (ventes, étiquettes), fermeture des fenêtres, redémarrage. Au démarrage suivant, la même fenêtre vérifie les fichiers activés et confirme « Mise à jour installée ». Si une fenêtre contient des données non enregistrées, l’application le demande avant de commencer.' },
     '9.3.41': { d: '2026-12-04', t: 'Inactivité : la session se ferme vraiment à la fin du décompte',

@@ -120,4 +120,9 @@ module.exports = {
   "Plus tard": "Later",
   "Installer sans enregistrer": "Install without saving",
   "Fichiers endommagés : installation annulée. Rien n’a été changé.": "Damaged files: installation cancelled. Nothing was changed.",
+  /* ══ L ÉCHÉANCE DE 24 HEURES (2026-12-04) ══ */
+  "La mise à jour {0} s’installe dans 30 secondes": "Update {0} installs in 30 seconds",
+  "Elle est reportée depuis 24 heures. Enregistrez ce qui est ouvert.": "It has been postponed for 24 hours. Save what is open.",
+  "La mise à jour {0} s’installera dans une heure": "Update {0} will install in one hour",
+  "Une mise à jour ne peut pas être reportée plus de 24 heures.": "An update cannot be postponed for more than 24 hours.",
 };
