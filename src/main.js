@@ -5329,6 +5329,7 @@ ipcMain.handle('pont:appeler', (e, op, args) => {
   // (2026-12-03) l'import fournisseur : promotions lues et panier rempli chez le fournisseur — ops de la coquille
   if (String(op || '') === 'import:lirePromotions') return _deVitrine(e) ? { ok: false, motif: 'droit' } : importPromotions((args || [])[0]);
   if (String(op || '') === 'import:panierFournisseur') return _deVitrine(e) ? { ok: false, motif: 'droit' } : importPanier((args || [])[0]);
+  if (String(op || '') === 'import:logo') return _deVitrine(e) ? { ok: false, motif: 'droit' } : Collecteur.logo({ site: String(_imp((args || [])[0]).site || '').slice(0, 300) }).catch(() => ({ ok: false, motif: 'echec' }));
   // Les ventes de l'encan ne partent QUE du processus principal (src/encan-vente.js) : aucune page ne les déclenche.
   if (/^encan:/.test(String(op || ''))) return { ok: false, motif: 'droit' };
   /* (2026-10-25, audit F2) LES ÉCRANS TOURNÉS VERS LE PUBLIC (affichage client, écran filmé de l encan) ne
@@ -5407,11 +5408,28 @@ ipcMain.handle('import:images', (_e, urls) => Collecteur.telechargerImages((Arra
    ICI (Collecteur.liensPanier) et ne s'ouvrent dans le navigateur que si elles restent sur son site, en https.
    ⚠ Elles passent par `pont:appeler` (ops de la COQUILLE, jamais envoyées au site) : un préchargement ne se corrige pas
    par correctif, et ces deux portes devaient partir dans le correctif. */
+const TK = require('./langue').tr('panierrobot');
+const _recettesChemin = () => path.join(app.getPath('userData'), 'import-paniers.json');
+const _recettesPanier = () => { try { const o = JSON.parse(fs.readFileSync(_recettesChemin(), 'utf8')); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } };
+const _ecrireRecettesPanier = (o) => { try { fs.writeFileSync(_recettesChemin(), JSON.stringify(o, null, 1)); } catch (e) {} };
 const importPromotions = (o) => Collecteur.promotions({ site: String(_imp(o).site || '').slice(0, 300) })
   .catch(() => ({ ok: false, motif: 'echec' }));
 const importPanier = (o) => { const d = _imp(o);
   const r = Collecteur.liensPanier({ site: String(d.site || '').slice(0, 300), plateforme: String(d.plateforme || '').slice(0, 20),
     lignes: Array.isArray(d.lignes) ? d.lignes.slice(0, 100) : [], code: String(d.code || '').slice(0, 30) });
+  /* (2026-12-03) Aucun lien ne remplit son panier : le ROBOT le fait dans une fenêtre, et retient la « recette » de ce
+     site (le bouton d'ajout, le champ de quantité, l'adresse du panier) dans userData/import-paniers.json. */
+  if (!r.ok && r.motif === 'panier_impossible') {
+    let origine = '';
+    try { origine = new URL(String(d.site || '')).origin; } catch (e) { origine = ''; }
+    const recettes = _recettesPanier();
+    return Collecteur.remplirPanierRobot({ site: String(d.site || '').slice(0, 300), nom: String(d.nom || '').slice(0, 80), code: String(d.code || '').slice(0, 30),
+      lignes: Array.isArray(d.lignes) ? d.lignes.slice(0, 100) : [] }, {
+      recette: recettes[origine] || {},
+      apprendre: (patch) => { const t = _recettesPanier(); t[origine] = Object.assign({}, t[origine] || {}, patch, { maj: new Date().toISOString() }); _ecrireRecettesPanier(t); },
+      T: TK,
+    });
+  }
   if (!r.ok) return r;
   const org = new URL(r.liens[0]).origin;
   if (!/^https:/.test(org) || !r.liens.every((u) => { try { return new URL(u).origin === org; } catch (e) { return false; } })) return { ok: false, motif: 'hors_site' };

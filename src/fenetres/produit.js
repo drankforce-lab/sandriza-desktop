@@ -4934,6 +4934,10 @@ function pageProduit(id, importId) {
     LOCS = Object.assign({}, p.warehouseLocations || p.stockLoc || {});
     if (p.image) { IMAGE = p.image; montrerImage(IMAGE); }
     VUES = vuesDepuisFiche(p.additionalImages);
+    /* (2026-12-03, sa capture : la 2e photo d'une fiche importée disparaissait) les vues viennent d'être rangées dans le
+       mode de la catégorie POSÉE : le mode retenu doit le savoir, sinon suivreModePhotos « convertit » une seconde fois
+       (des angles vers le simple) une liste déjà simple — et la vide. */
+    MODE_PH = modeStandard();
     // La photo du dos (mode simple) : retenue telle quelle ; photoDos() vérifie qu'elle est encore une des photos.
     DOS_SRC = (typeof p.photoDos === 'string' && p.photoDos) ? p.photoDos : '';
     FIBRE = (typeof p.photoFibre === 'string' && p.photoFibre) ? p.photoFibre : '';
@@ -5795,21 +5799,32 @@ function pageProduit(id, importId) {
       IMP_SRC = { ref: p.refFournisseur || '', url: p.sourceFournisseur || '', fournisseur: p.fournisseurNom || '' };
       document.getElementById('titre').textContent = '${T("Nouveau produit — importé de")} ' + (p.fournisseurNom || '${T("un fournisseur")}');
       var photos = Array.isArray(p.photos) ? p.photos.slice(0, MAX_PHOTOS + 1) : [];
-      var suite = function(datas){
+      /* (2026-12-03, sa demande) la photo de chaque couleur, prise chez le fournisseur : téléchargée avec les autres
+         (12 adresses au plus par envoi), posée dans « Photo par couleur ». */
+      var pc = (p.photosCouleur && typeof p.photosCouleur === 'object') ? p.photosCouleur : {};
+      var pcCles = Object.keys(pc).filter(function(k){ return !!pc[k]; }).slice(0, Math.max(0, 12 - photos.length));
+      var tout = photos.concat(pcCles.map(function(k){ return pc[k]; }).filter(function(u){ return photos.indexOf(u) < 0; }));
+      var suite = function(datas, parUrl){
         var ok = datas.filter(Boolean);
         p.image = ok[0] || '';
         p.additionalImages = ok.slice(1, 1 + MAX_PHOTOS);
+        var cv = {};
+        pcCles.forEach(function(k){ var d = parUrl && parUrl[pc[k]]; if (d) cv[k] = { main: d }; });
+        if (Object.keys(cv).length) p.colorVariants = cv;
         remplir(p);
+        try { majNom(); } catch (e) {}   // (2026-12-03) le compteur « n/70 » restait à 0 sur un nom prérempli
         if (typeof majFicheBientot === 'function') { try { majFicheBientot(); } catch (e) {} }
         montrerAvisImport(p.avis || [], photos.length - ok.length);
       };
-      if (!photos.length) { suite([]); return; }
+      if (!tout.length) { suite([]); return; }
       if (!P.importFournisseur) { suite([]); dire('${T("Cette version de l’application ne sait pas télécharger les photos du fournisseur : mettez-la à jour.")}', 'err'); return; }
       dire('${T("Téléchargement des photos du fournisseur…")}');
-      return P.importFournisseur.images(photos).then(function(x){
+      return P.importFournisseur.images(tout).then(function(x){
         var l = (x && x.ok && Array.isArray(x.images)) ? x.images : [];
         dire('');
-        suite(photos.map(function(u){ var t = l.filter(function(i){ return i && i.url === u && i.ok; })[0]; return t ? t.data : ''; }));
+        var parUrl = {};
+        l.forEach(function(i){ if (i && i.ok && i.data) parUrl[i.url] = i.data; });
+        suite(photos.map(function(u){ return parUrl[u] || ''; }), parUrl);
       });
     });
   }
@@ -5822,6 +5837,7 @@ function pageProduit(id, importId) {
       else if (a.cle === 'couleurs') l.push('${T("Couleurs à associer à l’une des vôtres :")} ' + v + '.');
       else if (a.cle === 'devise') l.push('${T("Prix du fournisseur dans une autre devise :")} ' + v + '. ${T("Saisissez le coût en dollars canadiens.")}');
       else if (a.cle === 'composition') l.push('${T("Composition à vérifier (fibre non reconnue ou total différent de 100 %) :")} ' + v + '.');
+      else if (a.cle === 'poidsEstime') l.push('${T("Poids estimé :")} ' + esc((a.valeurs || [])[0] || '') + ' g. ${T("Vérifiez-le : il sert au calcul de la livraison.")}');
       else if (a.cle === 'anglais') l.push('${T("La description est en anglais : la rédaction IA de la fiche peut la refaire en français.")}');
       /* (8.33.2) le coût converti, le palier moins cher, le minimum de commande, la traduction */
       else if (a.cle === 'deviseConvertie') {

@@ -86,6 +86,20 @@ const lp = C.liensPanier({ site: 'https://www.asonjewelry.com', plateforme: 'sho
 ver('lien de panier Shopify', lp.ok && lp.liens[0] === 'https://www.asonjewelry.com/cart/43660967182475:2?discount=WELCOME10');
 ver('panier vide refusé', C.liensPanier({ site: 'https://a.com', plateforme: 'shopify', lignes: [{ id: '1', qte: 0 }] }).motif === 'panier_vide');
 ver('site inconnu : aucun lien inventé', C.liensPanier({ site: 'https://a.com', plateforme: 'page', lignes: [{ id: '1', qte: 1 }] }).motif === 'panier_impossible');
+/* (2026-12-03) Le robot de panier : ce qu'il reconnaît comme option et comme bouton d'ajout, et ce qu'il retient. */
+ver('option : « M - épuisé » est M', C.valeurCorrespond('M - épuisé', 'M') >= 2);
+ver('option : « 40 cm » est 40cm', C.valeurCorrespond('40 cm', '40cm') >= 2);
+ver('option : « Noir » n’est pas « Noir mat »… ni XL n’est L', C.valeurCorrespond('XL', 'L') === 0 && C.valeurCorrespond('Noir mat', 'Noir') === 0);
+ver('bouton : « Ajouter au panier » reconnu', C.scoreBoutonAjout({ texte: 'Ajouter au panier' }) >= 10);
+ver('bouton : Shopify name="add" reconnu', C.scoreBoutonAjout({ texte: 'Add', nom: 'add' }) >= 4);
+ver('bouton : la liste de souhaits écartée', C.scoreBoutonAjout({ texte: 'Ajouter à ma liste de souhaits', classe: 'add-to-cart-wishlist' }) === 0);
+ver('bouton : « Acheter maintenant » écarté (il saute le panier)', C.scoreBoutonAjout({ texte: 'Buy it now', classe: 'shopify-payment-button' }) < 4);
+ver('sélecteur sage retenu', C.selecteurSage('button.btn-cart.product-add') && C.selecteurSage('button[name="add"]'));
+ver('sélecteur hostile refusé', !C.selecteurSage('button,img[src=x onerror=alert(1)]') && !C.selecteurSage('a[href^="javascript"]'));
+ver('script injecté bien formé', (() => { try { new Function(C._scriptRobot({ mode: 'agir', valeurs: ['M'], qte: 2 })); return true; } catch (e) { return false; } })());
+const sansVar = C.analyserProduitHtml('<html><head><title>Robe</title></head><body><h1>Robe Lina</h1><select name="size"><option>Choisir</option><option>S</option><option>M</option></select>'
+  + '<select name="color"><option>Noir</option><option>Rouge</option></select></body></html>', 'https://x.com/p/robe');
+ver('site sans variantes : variantes bâties des listes (2 × 2)', sansVar.variantes.length === 4 && sansVar.variantes[3].taille === 'M' && sansVar.variantes[3].couleur === 'Rouge');
 echecs2.forEach((n) => console.log('  ✗ ' + n));
 if (echecs2.length) rouges.push('promotions/panier');
 

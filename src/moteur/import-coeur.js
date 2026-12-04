@@ -27,6 +27,10 @@ const configListRemove = async (key, id, extra) => {
   };
 let _lastListError = '', _lastListErrorData = null;
 const lastListError = () => _lastListError;
+const configEntree = async (key, id, valeur, sous) => {
+    try { await _reliableCall('config_entree', Object.assign({ key, id: String(id), valeur: valeur === undefined ? null : valeur }, sous ? { sous } : {}), 'liste : ' + key); _lastListError = ''; return true; }
+    catch (e) { _lastListError = (refusLisible(e) || String((e && e.message) || e || 'inconnu')).slice(0, 300); return false; }
+  };
 const configListUpsert = async (key, item, position) => {
     try { await _reliableCall('config_list_upsert', { key, item, position: position || 'append' }, 'liste : ' + key); _lastListError = ''; return true; }
     catch (e) { _lastListError = (refusLisible(e) || String((e && e.message) || e || 'inconnu')).slice(0, 300); return false; }
@@ -35,11 +39,12 @@ const marketing = async (action, params) => {
     try { const j = await call('mk', Object.assign({ action }, params || {})); return Object.assign({ ok: true }, j || {}); }
     catch (e) { return Object.assign({}, (e && e.data) || {}, { ok: false, status: (e && e.status) || 0, error: ((e && e.data && e.data.error) || (e && e.message) || 'echec') }); }
   };
-return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, groqChat });
+return Object.assign({}, env.turso, { setLocalOnly, setConfig, configListUpsert, configListRemove, lastListError, marketing, groqChat, configEntree, setLocalOnly });
 })();
 const DB = (() => {
 const getSuppliers    = () => { try { return JSON.parse(localStorage.getItem('elg_suppliers')) || []; } catch { return []; } };
 const getSupplierById = (id) => getSuppliers().find(s => s.id === id);
+const getSizeGuides = () => { try { return JSON.parse(localStorage.getItem('elg_size_guides')||'[]'); } catch { return []; } };
 const _INV_META_DEFAULTS = () => ({
     sizes: ['XS','S','M','L','XL','XXL','32','34','36','38','40','42','44','TU'],
     genres: [
@@ -135,6 +140,12 @@ const _invMetaDecoder = (r) => {
       };
     } catch { return _INV_META_DEFAULTS(); }
   };
+const saveInvMeta = (meta, champ) => {
+    const s = JSON.stringify(meta);
+    if (champ) { TursoDB.setLocalOnly('elg_inv_meta', s); return TursoDB.configEntree('inv_meta', champ, meta[champ] === undefined ? null : meta[champ]); }
+    localStorage.setItem('elg_inv_meta', s);
+    return TursoDB.setConfig('inv_meta', s).then(() => true).catch((e) => { _logEchec('setConfig inv_meta')(e); return false; });
+  };
 const _num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
 const lowStockDefault = () => {
     const n = _num(_invMetaLue().lowStockDefault);
@@ -144,7 +155,7 @@ const buyMax = () => {
     const n = _num(_invMetaLue().buyMax);
     return (n !== null && n >= 1) ? Math.floor(n) : 10;
   };
-return Object.assign({}, env.db, { getSupplierById, getSuppliers, getInvMeta });
+return Object.assign({}, env.db, { getSupplierById, getSuppliers, getInvMeta, saveInvMeta, getSizeGuides });
 })();
 const _logEchec = (quoi) => (e) => {
   try { console.error('[échec] ' + quoi + ' : ' + ((e && e.message) || e)); } catch (x) {}
@@ -406,6 +417,18 @@ const _tailleCanon = (t) => {
     for (const [canon, syn] of SYN_TAILLES) if (syn.indexOf(n) >= 0) return canon;
     return null;
   };
+const tailleStandard = (t) => {
+    const s = _txt(t, 40).trim();
+    if (!s) return '';
+    const c = _tailleCanon(s);
+    if (c) return c;
+    let m = /^(?:(?:eu|us|uk|fr|ca|taille|size)[ .:]*)?([0-9]{1,3}(?:[.,]5)?)(?: ?(?:eu|us|uk|fr|ca))?$/i.exec(s);
+    if (m) return m[1].replace('.', ',');
+    m = /^([0-9]+(?:[.,][0-9]+)?) ?(cm|mm|m|in|inch|inches|po|")$/i.exec(s);
+    if (m) { const u = m[2].toLowerCase(); return m[1].replace('.', ',') + ' ' + (/^(in|inch|inches|")$/.test(u) ? 'po' : u); }
+    if (/^[0-9]*x{0,4}[sml]$/i.test(s)) return s.toUpperCase();
+    return s.length <= 12 ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+  };
 const mapperTailles = (brutes, connues) => {
     const kn = (connues || []).map(String);
     const parNormal = {}; kn.forEach((k) => { parNormal[_normal(k)] = k; });
@@ -511,12 +534,49 @@ const lireComposition = (...textes) => {
   };
 const MOTS_EN = new Set(['the', 'and', 'with', 'this', 'for', 'your', 'our', 'is', 'made', 'from', 'features', 'perfect', 'wear', 'fit', 'designed']);
 const MOTS_FR = new Set(['le', 'la', 'les', 'et', 'avec', 'pour', 'votre', 'notre', 'est', 'fait', 'une', 'des', 'du', 'parfait', 'coupe']);
+const descPropre = (s, noms) => {
+    let t = String(s || '').replace(/\r/g, '');
+    t = t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{2190}-\u{21FF}\u{25A0}-\u{25FF}\u{2700}-\u{27BF}\u{FE0F}\u{200D}\u{2022}\u{2023}\u{2043}\u{2219}\u{00B7}✓✔★☆♥♡❤❥➤►▶▪▫◆◇●○■□]+/gu, '\n');
+    const marques = (Array.isArray(noms) ? noms : []).map((n) => String(n || '').trim()).filter((n) => n.length >= 3);
+    const rx = marques.map((n) => n.replace(/[^0-9A-Za-zÀ-ÿ ]/g, '').trim().split(/ +/).join(' *')).filter(Boolean).join('|');
+    const lignes = t.split('\n').map((l) => {
+      let x = l.replace(/\s+/g, ' ').trim();
+      if (rx) {
+        x = x.replace(new RegExp(' *[-–—|:,] *(?:' + rx + ')[.]? *$', 'i'), '')
+          .replace(new RegExp('^(?:' + rx + ') *[-–—|:,] *', 'i'), '');
+        if (new RegExp('^(?:' + rx + ')[.]?$', 'i').test(x)) x = '';
+      }
+      return x.replace(/^[-–—:;,.\s]+/, '').trim();
+    }).filter(Boolean);
+    return lignes.join('\n').slice(0, 4000);
+  };
 const normaliser = (brut, ctx) => {
     const b = (brut && typeof brut === 'object') ? brut : {};
     const c = ctx || {};
     const t = mapperTailles(Array.isArray(b.tailles) ? b.tailles.slice(0, 40) : [], c.tailles);
     const co = mapperCouleurs(Array.isArray(b.couleurs) ? b.couleurs.slice(0, 40) : [], c.couleurs);
-    const desc = _txt(b.description, 4000);
+    // (2026-12-03, sa demande) la photo du fournisseur pour chacune de NOS couleurs (la photo par couleur de la fiche)
+    const photosCouleur = {};
+    const ic = (b.imagesCouleur && typeof b.imagesCouleur === 'object') ? b.imagesCouleur : {};
+    Object.keys(ic).slice(0, 30).forEach((k) => {
+      const nous = mapperCouleurs([k], c.couleurs).couleurs[0], u = _url(ic[k]);
+      if (nous && u && !photosCouleur[nous]) photosCouleur[nous] = u;
+    });
+    // (2026-12-03) sans émojis, sans le nom du fournisseur ni de son site (asonjewelry.com → « Asonjewelry »)
+    const hote = (() => { try { return new URL(String(b.url || '')).hostname.replace(/^www\./, '').split('.')[0]; } catch (e) { return ''; } })();
+    const desc = _txt(descPropre(b.description, [c.fournisseur, b.marque, hote]), 4000);
+    /* (2026-12-03, sa demande : « le poids doit être mis aussi, ou estimé ») le poids d'UNE pièce : celui que le site
+       publie (Shopify : grams), sinon celui écrit dans la description (« Poids : 10 g », « Weight: 0.5 oz »). L'estimation,
+       s'il n'y a ni l'un ni l'autre, vient de la rédaction (pont.js _impRediger). */
+    const poidsLu = (() => {
+      const n = Number(b.poidsG);
+      if (n > 0 && n < 100000) return { g: Math.round(n * 10) / 10, src: 'fournisseur' };
+      const m = /(?:poids(?: net)?|net weight|weight|peso)[^0-9]{0,12}([0-9]+(?:[.,][0-9]+)?) ?(kg|g|grammes?|grams?|gr|oz|lbs?)(?![a-z])/i.exec(String(b.description || '') + ' ' + String(b.extrait || ''));
+      if (!m) return null;
+      const v = parseFloat(m[1].replace(',', '.')), u = m[2].toLowerCase();
+      const g = u === 'kg' ? v * 1000 : (u === 'oz' ? v * 28.3495 : (/^lb/.test(u) ? v * 453.592 : v));
+      return (g > 0 && g < 100000) ? { g: Math.round(g * 10) / 10, src: 'description' } : null;
+    })();
     const compo = lireComposition(b.composition, desc, b.extrait);
     const devise = _txt(b.devise, 3).toUpperCase();
     const prix = Number(b.prix) > 0 && Number(b.prix) < 100000 ? Math.round(Number(b.prix) * 100) / 100 : null;
@@ -538,6 +598,7 @@ const normaliser = (brut, ctx) => {
       plateforme: _txt(b.plateforme, 20),
       nom: _txt(b.titre, 160),
       description: desc,
+      poidsG: poidsLu ? poidsLu.g : null, poidsSource: poidsLu ? poidsLu.src : '',
       marque: _txt(b.marque, 60),
       ref: _txt(b.sku, 60),
       prixFournisseur: prix,
@@ -549,7 +610,7 @@ const normaliser = (brut, ctx) => {
       paliers: est.paliers, qteMin: est.qteMin, alerte: est.alerte,
       langue,
       tailles: t.tailles, taillesInconnues: t.inconnues,
-      couleurs: co.couleurs, couleursInconnues: co.inconnues,
+      couleurs: co.couleurs, couleursInconnues: co.inconnues, photosCouleur,
       composition: compo.texte, compositionSure: compo.sur,
       anglais: langue === 'en',
       images: (Array.isArray(b.images) ? b.images : []).map(_url).filter(Boolean).slice(0, 12),
@@ -567,8 +628,9 @@ const manquants = (e) => {
     if (!(f.prix > 0)) m.push('prix');
     if (!(f.tailles || []).length) m.push('tailles');
     if (!(f.couleurs || []).length) m.push('couleurs');
-    // toujours à saisir dans la fiche : rien chez le fournisseur ne les donne
-    m.push('poids', 'stock');
+    // le stock, toujours ; le poids seulement s'il n'est ni lu ni estimé (2026-12-03)
+    if (!(f.poidsG > 0)) m.push('poids');
+    m.push('stock');
     return m;
   };
 const _lire = () => {
@@ -591,7 +653,7 @@ const borner = (e) => {
     const x = (e && typeof e === 'object') ? e : {};
     const f = (x.fiche && typeof x.fiche === 'object') ? x.fiche : null;
     const images = f ? (Array.isArray(f.images) ? f.images : []).map(_url).filter(Boolean).slice(0, 12) : [];
-    const photos = f ? (Array.isArray(f.photos) ? f.photos : []).map(_url).filter((u) => u && images.indexOf(u) >= 0).slice(0, 5) : [];
+    const photos = f ? (Array.isArray(f.photos) ? f.photos : []).map(_url).filter((u) => u && images.indexOf(u) >= 0).slice(0, 6) : [];   // 1 principale + 5, la règle de la boutique
     const nb = (v, max) => (Number(v) > 0 && Number(v) <= max) ? Math.round(Number(v) * 100) / 100 : null;
     return {
       id: /^imp_[a-z0-9]{4,24}$/.test(String(x.id || '')) ? String(x.id) : _nouvelId(),
@@ -602,6 +664,9 @@ const borner = (e) => {
       enLigne: !!x.enLigne,
       // (2026-12-03, sa demande) en PRÉCOMMANDE : le produit créé accepte les précommandes, « livraison en 2 à 3 semaines ».
       precommande: !!x.precommande,
+      // (2026-12-03) les tailles et couleurs de la fiche retirées avant la création
+      sansTailles: (Array.isArray(x.sansTailles) ? x.sansTailles : []).map((t) => _txt(t, 40)).filter((t) => t && f && (f.tailles || []).indexOf(t) >= 0).slice(0, 40),
+      sansCouleurs: (Array.isArray(x.sansCouleurs) ? x.sansCouleurs : []).map((t) => _txt(t, 40)).filter((t) => t && f && (f.couleurs || []).indexOf(t) >= 0).slice(0, 40),
       statut: STATUTS.indexOf(x.statut) >= 0 ? x.statut : 'a_verifier',
       motif: _txt(x.motif, 120),
       candidats: (Array.isArray(x.candidats) ? x.candidats : []).slice(0, 6).map((c) => ({
@@ -634,6 +699,11 @@ const borner = (e) => {
           id: _txt(v && v.id, 60), taille: _txt(v && v.taille, 40), couleur: _txt(v && v.couleur, 40), tailleF: _txt(v && v.tailleF, 40), couleurF: _txt(v && v.couleurF, 40),
           prix: nb(v && v.prix, 100000), dispo: !(v && v.dispo === false) })).filter((v) => v.id),
         idProduit: _txt(f.idProduit, 40), prixAvant: nb(f.prixAvant, 100000),
+        // (2026-12-03) le poids d'une pièce (grammes ; estimé ou lu), le classement choisi, la rédaction faite
+        poidsG: nb(f.poidsG, 100000), poidsSource: ['fournisseur', 'description', 'estime', ''].indexOf(f.poidsSource) >= 0 ? f.poidsSource : '',
+        style: _txt(f.style, 60), guide: _txt(f.guide, 60), etiquette: _txt(f.etiquette, 60), redigee: !!f.redigee, entretien: _txt(f.entretien, 600),
+        photosCouleur: (() => { const o = {}, src = (f.photosCouleur && typeof f.photosCouleur === 'object') ? f.photosCouleur : {};
+          Object.keys(src).slice(0, 30).forEach((k) => { const u = _url(src[k]); if (_txt(k, 40) && u) o[_txt(k, 40)] = u; }); return o; })(),
       } : null,
       // (2026-12-03) les quantités à commander chez le fournisseur, par variante : { <id>: qte }
       commande: (() => {
@@ -687,10 +757,33 @@ const _commandees = (e, cle) => {
     (f.variantes || []).forEach((v) => { if (c[v.id] > 0 && v[cle] && connus.indexOf(v[cle]) >= 0 && l.indexOf(v[cle]) < 0) l.push(v[cle]); });
     return l.length ? l : null;
   };
+const _nomCourt = (s, max) => {
+    const t = String(s || '').replace(/\s+/g, ' ').trim();
+    if (t.length <= max) return t;
+    const net = (x) => x.replace(/[\s,;:|–—-]+$/, '').trim();
+    const sansPar = t.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+    if (sansPar.length <= max) return sansPar;
+    let out = '';
+    for (const m of sansPar.split(/\s*(?:,(?!\d)|;|\||\s[-–—]\s)\s*/)) {
+      if (!m) continue;
+      const c = out ? out + ', ' + m : m;
+      if (c.length > max) break;
+      out = c;
+    }
+    if (out.length >= Math.min(25, max / 2)) return net(out);
+    let w = sansPar.slice(0, max + 1);
+    const k = w.lastIndexOf(' ');
+    w = k > 0 ? w.slice(0, k) : w.slice(0, max);
+    for (let i = 0; i < 3; i++) w = w.replace(/\s+(de|du|des|d[’']|à|au|aux|et|en|avec|pour|sur|la|le|les|l[’']|un|une|ou|with|and|for|of|the|in)$/i, '');
+    return net(w).slice(0, max);
+  };
 const prefill = (e, fournisseur) => {
     const f = (e && e.fiche) || {};
-    const photos = (f.photos && f.photos.length ? f.photos : (f.images || []).slice(0, 5));
+    const tailles = (_commandees(e, 'taille') || f.tailles || []).filter((t) => (e.sansTailles || []).indexOf(t) < 0);
+    const couleurs = (_commandees(e, 'couleur') || f.couleurs || []).filter((t) => (e.sansCouleurs || []).indexOf(t) < 0);
+    const photos = (f.photos && f.photos.length ? f.photos : (f.images || []).slice(0, 6));
     const avis = [];
+    if (f.poidsG > 0 && f.poidsSource === 'estime') avis.push({ cle: 'poidsEstime', valeurs: [String(Math.round(f.poidsG))] });
     if ((f.taillesInconnues || []).length) avis.push({ cle: 'tailles', valeurs: f.taillesInconnues });
     if ((f.couleursInconnues || []).length) avis.push({ cle: 'couleurs', valeurs: f.couleursInconnues });
     if (f.devise && f.devise !== 'CAD' && f.prixFournisseur) {
@@ -705,7 +798,7 @@ const prefill = (e, fournisseur) => {
     if (f.composition && !f.compositionSure) avis.push({ cle: 'composition', valeurs: [f.composition] });
     if (f.anglais && !f.traduit) avis.push({ cle: 'anglais', valeurs: [] });
     return {
-      name: _txt(f.nom, 70),
+      name: _nomCourt(f.nom, 70),
       category: e.categorie || '',
       description: f.description || '',
       brand: f.marque || '',
@@ -713,12 +806,31 @@ const prefill = (e, fournisseur) => {
       acquisitionCost: f.cout || null,
       price: f.prix || null,
       // (2026-12-03) des quantités choisies : la fiche ne garde que les tailles et couleurs COMMANDÉES
-      sizes: _commandees(e, 'taille') || f.tailles || [],
-      colors: _commandees(e, 'couleur') || f.couleurs || [],
+      sizes: tailles,
+      colors: couleurs,
+      /* (2026-12-03, sa demande : « le stock par variante peut se remplir selon les quantités choisies ») la clé du stock
+         est « taille-couleur » ; une variante sans taille prend la seule taille du produit (TU d'un bijou). */
+      stock: (() => {
+        const o = {}, c = e.commande || {};
+        (f.variantes || []).forEach((v) => {
+          const q = parseInt(c[v.id], 10) || 0;
+          if (q <= 0) return;
+          const t = v.taille || (tailles.length === 1 ? tailles[0] : ''), co = v.couleur || (couleurs.length === 1 ? couleurs[0] : '');   // nos noms (tailleF / couleurF : ceux du fournisseur)
+          if (tailles.indexOf(t) < 0 || couleurs.indexOf(co) < 0) return;
+          o[t + '-' + co] = Math.min(99999, (o[t + '-' + co] || 0) + q);
+        });
+        return o;
+      })(),
       // une composition non convertie (fibre inconnue, total ≠ 100 %) est quand même posée : l'avis dit de la vérifier
-      entretien: f.composition ? { codes: [], autre: '', composition: f.composition } : null,
+      entretien: (f.composition || f.entretien) ? { codes: [], autre: f.entretien || '', composition: f.composition || '' } : null,
       active: !!e.enLigne,
       precommande: e.precommande ? { actif: true, date: '', max: 0, delai: '2-3' } : null,
+      // (2026-12-03, ses demandes : le poids « mis ou estimé », le classement « complété le plus possible ») — kg
+      weight: f.poidsG > 0 ? Math.round(f.poidsG) / 1000 : null,
+      style: f.style || '', sizeGuideId: f.guide || '', tag: f.etiquette || '',
+      // la photo de chaque couleur gardée, sauf la première (ses photos sont celles du produit) : adresses à télécharger
+      photosCouleur: (() => { const o = {}, l = (_commandees(e, 'couleur') || f.couleurs || []).filter((t) => (e.sansCouleurs || []).indexOf(t) < 0);
+        l.slice(1).forEach((k) => { if (f.photosCouleur && f.photosCouleur[k]) o[k] = f.photosCouleur[k]; }); return o; })(),
       photos,
       refFournisseur: f.ref || '',
       sourceFournisseur: f.url || '',
@@ -726,7 +838,7 @@ const prefill = (e, fournisseur) => {
       avis,
     };
   };
-return { FAMILLES, MAJORATION_DEFAUT, configDe, ecrireCoeur, estimer, familleDe, getFiche, getFiches, langueDe, manquants, normaliser, prefill, retirerCoeur, validerConfig };
+return { FAMILLES, MAJORATION_DEFAUT, configDe, ecrireCoeur, estimer, familleDe, getFiche, getFiches, langueDe, manquants, normaliser, prefill, retirerCoeur, validerConfig, descPropre, tailleStandard };
 })();
 const Pont = (() => {
 const _session = env._session;
@@ -795,6 +907,83 @@ const _impTraduire = async (textes, vers) => {
     }
     return a.map((t) => _IMP_TRAD.get(cle(t)) || null);
   };
+const _impCreerTailles = (fiche) => {
+    const inc = (fiche && fiche.taillesInconnues) || [];
+    let meta = null;
+    try { meta = DB.getInvMeta(); } catch (e) { meta = null; }
+    if (!fiche || !meta || !Array.isArray(meta.sizes)) return;
+    /* (2026-12-03) un article SANS taille (bijou, sac) reçoit la taille unique du référentiel (« TU », « Taille unique »…,
+       créée si elle manque) : la fiche produit exige au moins une taille, et le stock par variante s'y range. */
+    if (!inc.length && !(fiche.tailles || []).length) {
+      const tu = meta.sizes.map(String).find((x) => ImportFournisseur.tailleStandard(x) === 'Taille unique');
+      if (!tu) { meta.sizes = meta.sizes.concat(['Taille unique']); try { DB.saveInvMeta(meta, 'sizes'); } catch (e) {} }
+      fiche.tailles = [tu || 'Taille unique'];
+      return;
+    }
+    if (!inc.length) return;
+    const ajout = [], pris = {};
+    inc.forEach((t) => {
+      const std = ImportFournisseur.tailleStandard(t);
+      if (!std) return;
+      const deja = meta.sizes.map(String).find((x) => x.toLowerCase() === std.toLowerCase());
+      const nom = deja || std;
+      if (!deja && ajout.indexOf(std) < 0) ajout.push(std);
+      pris[t] = nom;
+      if ((fiche.tailles || []).indexOf(nom) < 0) fiche.tailles = (fiche.tailles || []).concat([nom]);
+    });
+    if (ajout.length) {
+      meta.sizes = meta.sizes.concat(ajout);
+      try { DB.saveInvMeta(meta, 'sizes'); } catch (e) {}
+    }
+    fiche.taillesInconnues = inc.filter((t) => !pris[t]);
+    (fiche.variantes || []).forEach((v) => { if (v && !v.taille && pris[v.tailleF]) v.taille = pris[v.tailleF]; });   // v.taille : notre nom ; v.tailleF : le sien
+    fiche.taillesCreees = ajout;
+  };
+const _impRediger = async (fiche, cat) => {
+    if (!fiche || typeof TursoDB === 'undefined' || !TursoDB.groqChat) return;
+    let meta = {};
+    try { meta = DB.getInvMeta() || {}; } catch (e) { meta = {}; }
+    const styles = (meta.styles || []).map((g) => ({ cle: String(g.key), libelle: String(g.label || g.key) })).slice(0, 40);
+    let guides = [];
+    try { guides = (DB.getSizeGuides() || []).map((g) => ({ id: String(g.id), nom: String(g.name || g.id) })).slice(0, 40); } catch (e) { guides = []; }
+    const etiquettes = (meta.labels || []).map((l) => ({ cle: 'lbl:' + l.key, libelle: String(l.label || l.key) })).slice(0, 40);
+    const src = String(fiche.description || '').slice(0, 3000);
+    const consigne = 'Tu prépares la fiche d’un produit pour une boutique de mode féminine du Québec (vêtements, bijoux, accessoires). '
+      + 'Réponds UNIQUEMENT par un objet JSON : {"description":"texte","style":"cle ou null","guide":"id ou null","etiquette":"cle ou null","poidsGrammes":nombre ou null,"entretien":"texte"}. '
+      + '« description » : réécris le texte du fournisseur en français du Québec, ton élégant et chaleureux de boutique : une ou deux phrases d’accroche, '
+      + 'puis les détails utiles, un par ligne (« Métal : … », « Dimensions : … »). Garde CHAQUE fait et CHAQUE nombre tels quels, n’ajoute aucun fait, '
+      + 'aucun émoji ni symbole décoratif, ne nomme ni le fournisseur ni son site, pas de jargon de grossiste. Texte vide : description vide. '
+      + '« style », « guide », « etiquette » : UNIQUEMENT une clé ou un id des listes données, sinon null (une étiquette seulement si elle va de soi). '
+      + '« poidsGrammes » : le poids d’UNE pièce s’il est écrit ; sinon ton estimation réaliste pour cet article, sans emballage. '
+      + '« entretien » : 2 à 4 consignes d’entretien courtes adaptées au type d’article et à sa matière (un collier plaqué or, une bague en argent, '
+      + 'un sac en cuir, un foulard en soie…), une par ligne, à l’infinitif, sans émoji ; vide pour un vêtement (ses symboles d’entretien suffisent).';
+    let raw = null;
+    try {
+      raw = await TursoDB.groqChat({ model: 'openai/gpt-oss-120b', temperature: 0.3, max_tokens: 2500,
+        messages: [{ role: 'system', content: consigne }, { role: 'user', content: JSON.stringify({ nom: fiche.nom, categorie: cat || '', description: src, styles, guides, etiquettes }) }] });
+    } catch (e) { raw = null; }
+    let j = null;
+    try { const t = String(raw || ''); const a = t.indexOf('{'), b = t.lastIndexOf('}'); j = (a >= 0 && b > a) ? JSON.parse(t.slice(a, b + 1)) : null; } catch (e) { j = null; }
+    if (!j || typeof j !== 'object') return;
+    const nombres = (t) => (String(t || '').match(/[0-9]+(?:[.,][0-9]+)?/g) || []).map((n) => n.replace(',', '.'));
+    const d = ImportFournisseur.descPropre(typeof j.description === 'string' ? j.description : '', []);
+    const dans = nombres(d);
+    if (d && src && nombres(src).every((n) => dans.indexOf(n) >= 0)) {
+      if (!fiche.descriptionOriginal) fiche.descriptionOriginal = src;
+      fiche.description = d.slice(0, 4000);
+      fiche.redigee = true;
+    }
+    if (styles.some((x) => x.cle === j.style)) fiche.style = j.style;
+    if (guides.some((x) => x.id === j.guide)) fiche.guide = j.guide;
+    if (etiquettes.some((x) => x.cle === j.etiquette)) fiche.etiquette = j.etiquette;
+    const pg = Number(j.poidsGrammes);
+    if (!(fiche.poidsG > 0) && pg > 0 && pg < 30000) { fiche.poidsG = Math.round(pg * 10) / 10; fiche.poidsSource = 'estime'; }
+    // (2026-12-03, sa demande) l'entretien d'un bijou ou d'un accessoire selon son type et sa matière (texte libre de la fiche)
+    if (cat && ImportFournisseur.familleDe(cat) !== 'vetements' && typeof j.entretien === 'string') {
+      const en = ImportFournisseur.descPropre(j.entretien, []).slice(0, 600);
+      if (en) fiche.entretien = en;
+    }
+  };
 const importTraduire = async (o) => {
     const g = _impGarde(false); if (g) return g;
     const d = (o && typeof o === 'object') ? o : {};
@@ -811,6 +1000,48 @@ const importTraduire = async (o) => {
       return { ok: true, traductions: a.map((t, i) => (etr[i] ? tr[k++] || null : null)) };
     }
     return { ok: true, traductions: await _impTraduire(textes, d.vers) };
+  };
+const importPromos = async (o) => {
+    const g = _impGarde(false); if (g) return g;
+    const d = (o && typeof o === 'object') ? o : {};
+    const b = (d.brut && typeof d.brut === 'object') ? d.brut : {};
+    const phrases = (Array.isArray(b.phrases) ? b.phrases : []).slice(0, 30).map((x) => String(x || '').slice(0, 220)).filter(Boolean);
+    const tout = phrases.join(' ');
+    const num = (v) => (Number(v) > 0 && Number(v) < 100000) ? Math.round(Number(v) * 100) / 100 : null;
+    let livraison = null;
+    (Array.isArray(b.livraison) ? b.livraison : []).forEach((x) => { const n = num(x && x.seuil); if (n && (!livraison || n < livraison.seuil)) livraison = { seuil: n, devise: String((x && x.devise) || ''), texte: String((x && x.texte) || '').slice(0, 160) }; });
+    let codes = (Array.isArray(b.codes) ? b.codes : []).slice(0, 10).map((c) => ({ code: String((c && c.code) || '').slice(0, 30), pct: num(c && c.pct), montant: num(c && c.montant),
+      minimum: num(c && c.minimum), texte: String((c && c.texte) || '').slice(0, 200), premiere: /first|premi[eè]re|welcome|bienvenue|new customer|nouveau client/i.test(String((c && c.texte) || '')) })).filter((c) => c.code);
+    let offres = [];
+    if (phrases.length && typeof TursoDB !== 'undefined' && TursoDB.groqChat) {
+      const consigne = 'Tu lis les phrases d’offres affichées sur le site d’un grossiste (bijoux, vêtements, accessoires). Réponds UNIQUEMENT par un objet JSON : '
+        + '{"livraisonGratuite":{"seuil":nombre|null,"devise":"USD|CAD|EUR|"},"codes":[{"code":"TEXTE","pct":nombre|null,"montant":nombre|null,"minimum":nombre|null,"premiereCommande":bool}],'
+        + '"offres":["phrase courte en français"]}. Recopie les codes EXACTEMENT tels qu’écrits. N’invente rien : ce qui n’est pas écrit vaut null. '
+        + '« offres » : les autres avantages (rabais en quantité, soldes, cadeau) en 12 mots au plus chacun, 6 au plus.';
+      let raw = null;
+      try { raw = await TursoDB.groqChat({ model: 'openai/gpt-oss-120b', temperature: 0, max_tokens: 1500,
+        messages: [{ role: 'system', content: consigne }, { role: 'user', content: JSON.stringify(phrases) }] }); } catch (e) { raw = null; }
+      let j = null;
+      try { const m = /\{[\s\S]*\}/.exec(String(raw || '')); j = m ? JSON.parse(m[0]) : null; } catch (e) { j = null; }
+      if (j && typeof j === 'object') {
+        const lg = j.livraisonGratuite && num(j.livraisonGratuite.seuil);
+        // un seuil n'est retenu que s'il est ÉCRIT dans les phrases (« 50 », « 50.00 », « 50,00 »)
+        if (lg && new RegExp('(^|[^0-9])' + String(lg).replace('.', '[.,]') + '(?:[.,]00)?(?![0-9])').test(tout) && (!livraison || lg !== livraison.seuil)) {
+          if (!livraison) livraison = { seuil: lg, devise: String(j.livraisonGratuite.devise || '').slice(0, 3), texte: '' };
+        }
+        (Array.isArray(j.codes) ? j.codes : []).slice(0, 10).forEach((c) => {
+          const code = String((c && c.code) || '').trim().slice(0, 30);
+          if (!code || tout.indexOf(code) < 0) return;   // un code absent des phrases est une invention : écarté
+          const ex = codes.find((x) => x.code === code);
+          const n = { code, pct: num(c.pct), montant: num(c.montant), minimum: num(c.minimum), premiere: !!c.premiereCommande, texte: ex ? ex.texte : '' };
+          if (ex) Object.assign(ex, { pct: ex.pct || n.pct, montant: ex.montant || n.montant, minimum: n.minimum != null ? n.minimum : ex.minimum, premiere: ex.premiere || n.premiere });
+          else codes.push(n);
+        });
+        offres = (Array.isArray(j.offres) ? j.offres : []).slice(0, 6).map((x) => String(x || '').slice(0, 120)).filter(Boolean);
+      }
+    }
+    const soldes = (b.soldes && typeof b.soldes === 'object') ? { n: parseInt(b.soldes.n, 10) || 0, maxPct: parseInt(b.soldes.maxPct, 10) || 0, url: String(b.soldes.url || '').slice(0, 300) } : null;
+    return { ok: true, livraison, codes: codes.slice(0, 8), offres, soldes, phrases: phrases.slice(0, 12), lu: new Date().toISOString() };
   };
 const importEstimer = async (o) => {
     const g = _impGarde(false); if (g) return g;
@@ -886,9 +1117,11 @@ const importPreparer = async (o) => {
           if (tr[1]) { fiche.descriptionOriginal = fiche.description; fiche.description = tr[1]; }
         }
       }
+      await _impRediger(fiche, cat);
+      _impCreerTailles(fiche);
     } else if (avant) fiche = avant.fiche;
-    // Les photos retenues par défaut : les cinq premières (la fiche produit en porte cinq).
-    if (fiche && d.brut) fiche.photos = (fiche.images || []).slice(0, 5);
+    // Les photos retenues par défaut : les six premières (1 principale + 5, la règle de la boutique).
+    if (fiche && d.brut) fiche.photos = (fiche.images || []).slice(0, 6);
     const e = Object.assign({}, avant || {}, {
       id: avant ? avant.id : '', fournisseurId: String(f.id), fournisseurNom: String(f.name || ''),
       recherche: String(d.recherche || (avant && avant.recherche) || ''),
@@ -923,9 +1156,12 @@ const importModifier = async (id, ch) => {
     if ('precommande' in c) n.precommande = !!c.precommande;
     // (2026-12-03) les quantités à commander, par variante (borner ne garde que les variantes de la fiche)
     if (c.commande && typeof c.commande === 'object') n.commande = c.commande;
+    // (2026-12-03, sa demande) les tailles et couleurs RETIRÉES avant la création (celles de la fiche, rien d'autre)
+    if (Array.isArray(c.sansTailles)) n.sansTailles = c.sansTailles.map(String);
+    if (Array.isArray(c.sansCouleurs)) n.sansCouleurs = c.sansCouleurs.map(String);
     if (n.fiche && Array.isArray(c.photos)) {
       const ok = c.photos.map(String).filter((u) => n.fiche.images.indexOf(u) >= 0);
-      if (ok.length > 5) return _non('photos_trop');
+      if (ok.length > 6) return _non('photos_trop');   // 1 principale + 5, la règle de la boutique
       n.fiche.photos = ok;
     }
     if (n.fiche && 'nom' in c) n.fiche.nom = String(c.nom || '').trim().slice(0, 160) || n.fiche.nom;
@@ -957,7 +1193,7 @@ const importOuvrirFournisseur = (id) => {
     if (!_impFournisseur(id)) return _non('fournisseur_introuvable');
     return _ouvrirFenetre('fournisseur', String(id || ''));
   };
-return { importContexte, importFiches, importPreparer, importModifier, importRetirer, importPrefill, importOuvrir, importOuvrirFournisseur, importEstimer, importTraduire };
+return { importContexte, importFiches, importPreparer, importModifier, importRetirer, importPrefill, importOuvrir, importOuvrirFournisseur, importEstimer, importTraduire, importPromos };
 })();
 return { Shop, Fibres, Admin, ImportFournisseur, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["inventory","inventory:add","photos","products","products:add","suppliers:add","suppliers:edit"] };
 };

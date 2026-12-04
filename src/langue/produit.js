@@ -1168,4 +1168,6 @@ module.exports = {
   'Le rabais passe de {0} % à {1} %.': 'The discount goes from {0}% to {1}%.',
   'Garder {0} %': 'Keep {0}%',
   'Garder {0}': 'Keep {0}',
+  'Poids estimé :': 'Estimated weight:',
+  'Vérifiez-le : il sert au calcul de la livraison.': 'Check it: it is used to calculate shipping.',
 };

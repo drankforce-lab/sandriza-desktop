@@ -110,6 +110,16 @@ const TABLES = [
     sources: ['src/rappels-notif.js'],
     plancher: 10,
   },
+  {
+    nom: 'panierrobot',
+    titre: 'LE ROBOT DE PANIER CHEZ LE FOURNISSEUR',
+    /* ⚠ CINQUIEME TABLE (2026-12-03) : le bandeau que le robot pose sur la page du fournisseur, et le titre de sa
+       fenetre. Bati dans le processus principal (`src/import-fournisseur.js`) : aucun banc de fenetre ne le lit.
+       `TK(...)` a son propre prefixe. */
+    appel: /\bTK\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g,
+    sources: ['src/import-fournisseur.js'],
+    plancher: 10,
+  },
 ];
 
 const sansCommentaires = (s) => s

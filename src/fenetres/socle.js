@@ -2437,6 +2437,9 @@ if (typeof document !== 'undefined') (function(){
     var t = ev.target;
     var img = t && t.closest ? t.closest(':is(.vign,.vg) img') : null;
     if (!img || img === cible || !img.src) return;
+    /* (2026-12-03, sa capture : « retire le survol ici, ça ne sert à rien ») une image DÉJÀ GRANDE (la photo principale
+       de la fiche produit) n a pas d aperçu : il ne sert qu aux vignettes. */
+    if (img.getBoundingClientRect().width > 120) { cacher(); return; }
     cacher(); cible = img;
     minut = setTimeout(function(){
       if (cible !== img || !img.isConnected) return;

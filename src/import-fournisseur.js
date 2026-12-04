@@ -406,6 +406,14 @@ function analyserProduitHtml(html, url) {
     f.qteMin = f.paliers[0].min;
     if (!f.devise) f.devise = mt['product:price:currency'] || mt['og:price:currency'] || '';
   }
+  /* (2026-12-03) Un site sans variantes publiées : les variantes se BÂTISSENT de ses listes de tailles et couleurs (une
+     par combinaison), sinon une seule — pour que les quantités se choisissent quand même, et que le robot de panier
+     sache quoi choisir sur la page. */
+  if (!f.variantes || !f.variantes.length) {
+    const tl = f.tailles.length ? f.tailles : [''], cl = f.couleurs.length ? f.couleurs : [''];
+    f.variantes = [];
+    tl.forEach((t) => cl.forEach((c) => { if (f.variantes.length < 120) f.variantes.push({ id: 'c' + f.variantes.length, taille: t, couleur: c, titre: '', prix: f.prix, avant: null, dispo: true, sku: '' }); }));
+  }
   f.titre = f.titre.slice(0, 160);
   f.marque = f.marque.slice(0, 60);
   return f;
@@ -446,6 +454,17 @@ function shopifyVersFiche(p, url) {
     titre: String(v.title || '').slice(0, 80), prix: px(v.price), avant: px(v.compare_at_price), dispo: v.available !== false, sku: String(v.sku || '').slice(0, 60) }));
   const solde = f.variantes.find((v) => v.avant && v.prix && v.avant > v.prix);
   if (solde) f.prixAvant = solde.avant;
+  /* (2026-12-03, ses demandes) LA PHOTO DE CHAQUE COULEUR (la photo d'une variante, par valeur de chaque option de
+     couleur — « Color » ET « Color-1 » chez Ason : le métal et la pierre) et LE POIDS d'une pièce (grammes). */
+  f.imagesCouleur = {};
+  const optsC = nomsOpt.map((n, i) => (estCouleur(n) || i === iC) ? i : -1).filter((i) => i >= 0);
+  vars.forEach((v) => {
+    const img = v && v.featured_image && (v.featured_image.src || v.featured_image.url);
+    if (!img) return;
+    optsC.forEach((i) => { const val = String(v['option' + (i + 1)] || '').trim(); if (val && !f.imagesCouleur[val]) f.imagesCouleur[val] = urlSure(img, url) ? urlSure(img, url).href : ''; });
+  });
+  const g0 = vars.map((v) => Number(v && (v.grams != null ? v.grams : v.weight))).find((n) => n > 0 && n < 100000);
+  if (g0) f.poidsG = g0;
   const imgs = [].concat(p.images || [], (p.media || []).filter((m) => m && (m.media_type === 'image' || !m.media_type)).map((m) => m.src || (m.preview_image && m.preview_image.src)));
   if (p.featured_image) imgs.unshift(p.featured_image);
   f.images = imagesUniques(imgs, url);
@@ -955,6 +974,428 @@ function liensPanier(o) {
   return { ok: false, motif: 'panier_impossible' };
 }
 
+/* ══ LE ROBOT DE PANIER — LES SITES QUI NE SE REMPLISSENT PAS PAR UN LIEN (2026-12-03, sa demande : « tu peux pas
+   coder pour t'adapter aux différents fournisseurs ? ») ═══════════════════════════════════════════════════════════
+   Hors Shopify et WooCommerce, aucun lien ne remplit un panier. Le robot fait donc ce qu'une personne ferait, dans une
+   fenêtre VISIBLE de l'application : il ouvre chaque produit, choisit la taille et la couleur (liste, bouton radio,
+   pastille), pose la quantité, clique « Ajouter au panier », vérifie que le site l'a pris (requête du panier, compteur
+   qui monte, page du panier), puis ouvre le panier et y pose le meilleur code.
+   ➡ IL APPREND : s'il ne trouve pas le bouton d'un site, il le dit dans un bandeau et attend qu'on clique UNE fois
+     sur le bon bouton ; le sélecteur est retenu pour ce fournisseur (la « recette »), et la fois suivante il passe seul.
+   ⚠ La session est « persist:panier-fournisseurs » : le panier ET la connexion au compte du fournisseur restent d'une
+     fois à l'autre — c'est dans cette fenêtre qu'on passe la commande. Aucune permission, aucun téléchargement,
+     aucune adresse privée.
+   Les quatre fonctions ci-dessous sont INJECTÉES telles quelles dans la page du fournisseur (toString) : elles ne
+   doivent rien appeler d'autre qu'elles-mêmes. Les deux premières sont pures et gardées par le banc. */
+function _rbNorm(s) {
+  return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[\s ]+/g, ' ').trim();
+}
+/** Une valeur d'option affichée par le site correspond-elle à celle voulue ? 3 = exacte, 2 = au décor près, 0 = non. */
+function valeurCorrespond(texte, voulu) {
+  const n = _rbNorm(texte), w = _rbNorm(voulu);
+  if (!n || !w) return 0;
+  if (n === w) return 3;
+  // « M - épuisé », « Noir (+2 $) », « 40cm / Gold » contre « 40 cm »
+  if (n.replace(/\s*[-–(\[:].*$/, '').trim() === w) return 2;
+  const c = (x) => x.replace(/[^a-z0-9]/g, '');
+  if (c(n) && c(n) === c(w)) return 2;
+  return 0;
+}
+/** La note d'un élément comme bouton « Ajouter au panier » : 0 = surtout pas, ≥ 4 = candidat. */
+function scoreBoutonAjout(d) {
+  const t = _rbNorm((d.texte || '') + ' ' + (d.valeur || '') + ' ' + (d.aria || '')).slice(0, 120);
+  const at = _rbNorm((d.nom || '') + ' ' + (d.id || '') + ' ' + (d.classe || ''));
+  if (/wish|souhait|favori|compare|notify|avertir|alerte|subscribe|abonn|quick ?view|apercu|share|partag|size guide|guide des tailles/.test(t + ' ' + at)) return 0;
+  let s = 0;
+  if (/(add to (cart|bag|basket|trolley|order)|ajouter au (panier|sac)|ajout au panier|mettre au panier|in den (warenkorb|einkaufswagen)|anadir al (carrito|cesta)|aggiungi al carrello|toevoegen aan winkelwagen|adicionar ao carrinho)/.test(t)) s += 10;
+  else if (/^(ajouter|add|add to|commander|order|acheter|buy|pre-?order|precommander)$/.test(t)) s += 6;
+  if (/add-?to-?(cart|bag|basket)|addto(cart|bag)|add_to_cart|btn-?cart|cart-?btn|single_add_to_cart|product-form__submit|button--add|ajout-?panier|buy-button|btn-addtocart|productform-submit/.test(at)) s += 6;
+  if (/(^| )add( |$)/.test(_rbNorm(d.nom))) s += 4;   // Shopify : name="add"
+  if (t.length > 60) s -= 4;                            // une phrase entière n'est pas un bouton
+  if (/acheter maintenant|buy (it )?now|checkout|passer (a la )?(caisse|commande)|paypal|apple pay|google pay|shop pay/.test(t)) s = Math.min(s, 1);
+  return s;
+}
+/* Le côté PAGE. `p.mode` : compter | agir | lienPanier | code | bandeau. Rend un petit rapport. */
+async function robotPage(p) {
+  const N = _rbNorm;
+  const dodo = (ms) => new Promise((r) => setTimeout(r, ms));
+  const vis = (el) => {
+    if (!el || !el.getClientRects || !el.getClientRects().length) return false;
+    const cs = getComputedStyle(el);
+    return cs.visibility !== 'hidden' && cs.display !== 'none' && parseFloat(cs.opacity || '1') > 0.05;
+  };
+  const poser = (el, v) => {
+    const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    const d = Object.getOwnPropertyDescriptor(proto, 'value');
+    if (d && d.set) d.set.call(el, v); else el.value = v;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const classes = (el) => (typeof el.className === 'string' ? el.className : '');
+  const chemin = (el) => {
+    const tag = el.tagName.toLowerCase();
+    if (el.id && !/\d{3,}/.test(el.id) && /^[A-Za-z][\w-]*$/.test(el.id) && document.querySelectorAll('#' + el.id).length === 1) return tag + '#' + el.id;
+    const nm = el.getAttribute('name');
+    if (nm && /^[\w-]{1,40}$/.test(nm) && !/\d{3,}/.test(nm)) return tag + '[name="' + nm + '"]';
+    const cls = classes(el).split(/\s+/).filter((c) => c && /^[A-Za-z_-][\w-]*$/.test(c) && !/\d{3,}|^(is-|has-|js-)|active|disabled|loading|hover|focus|selected/.test(c)).slice(0, 3);
+    if (cls.length) return tag + '.' + cls.join('.');
+    return '';
+  };
+  const DANS_PANIER = 'header,nav,footer,[class*="drawer" i],[class*="mini-cart" i],[class*="minicart" i],[id*="drawer" i],[class*="cart-popup" i]';
+  const compteur = () => {
+    let best = null;
+    document.querySelectorAll('[class*="cart" i],[id*="cart" i],[class*="panier" i],[id*="panier" i],[class*="basket" i],[class*="bag" i],[data-cart-count]').forEach((el) => {
+      const k = (classes(el) + ' ' + el.id).toLowerCase();
+      if (!el.hasAttribute('data-cart-count') && !/count|qty|quantity|badge|bubble|number|nombre|items/.test(k)) return;
+      const t = (el.textContent || '').trim();
+      if (/^\(?\d{1,4}\)?$/.test(t)) { const n = parseInt(t.replace(/\D/g, ''), 10); if (best == null || n > best) best = n; }
+    });
+    return best;
+  };
+
+  if (p.mode === 'compter') return { compte: compteur() };
+
+  if (p.mode === 'lienPanier') {
+    const RX = /\/(cart|panier|basket|bag|shopping-?cart|shoppingcart|checkout\/cart|cart\.php|warenkorb|carrito|carrello)(\/|\.html?|$)/i;
+    const a = Array.from(document.querySelectorAll('a[href]')).find((x) => {
+      try { const u = new URL(x.href, location.href); return u.origin === location.origin && RX.test(u.pathname); } catch (e) { return false; }
+    });
+    return { lien: a ? a.href : '', estPanier: RX.test(location.pathname) };
+  }
+
+  if (p.mode === 'code') {
+    const champ = Array.from(document.querySelectorAll('input')).find((i) => vis(i) && i.type !== 'hidden'
+      && /coupon|discount|promo|voucher|reduction|rabais/i.test([i.name, i.id, i.placeholder, i.getAttribute('aria-label')].join(' '))
+      && !/email|courriel|zip|postal|search|recherche|gift ?card|carte[- ]cadeau/i.test([i.name, i.id, i.type, i.placeholder].join(' ')));
+    if (!champ) return { code: 'absent' };
+    poser(champ, p.code);
+    const zone = champ.closest('form') || (champ.parentElement && champ.parentElement.parentElement) || document;
+    const bt = Array.from(zone.querySelectorAll('button,input[type=submit],a,[role=button]'))
+      .find((x) => vis(x) && /apply|appliquer|valider|utiliser|redeem|^ok$/i.test(N((x.textContent || '') + ' ' + (x.value || '')) + ' ' + (x.name || '')));
+    if (bt) bt.click(); else champ.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
+    return { code: bt ? 'applique' : 'saisi' };
+  }
+
+  if (p.mode === 'bandeau') {
+    let hote = document.getElementById('sz-robot-bandeau');
+    if (!hote) {
+      hote = document.createElement('div');
+      hote.id = 'sz-robot-bandeau';
+      hote.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483647;all:initial;position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483647';
+      (document.body || document.documentElement).appendChild(hote);
+      hote.attachShadow({ mode: 'open' });
+      // Le clic qu'on fait soi-même sur la page : son sélecteur part au robot (qui retient celui qui a rempli le panier).
+      if (!window.__szRobotEcoute) {
+        window.__szRobotEcoute = true;
+        document.addEventListener('click', (e) => {
+          const h = document.getElementById('sz-robot-bandeau');
+          if (h && e.composedPath().indexOf(h) >= 0) return;
+          const el = e.target && e.target.closest && e.target.closest('button,input[type=submit],input[type=button],a,[role=button]');
+          if (el) console.log('__szrobot:' + JSON.stringify({ clic: chemin(el), t: Date.now() }));
+        }, true);
+      }
+    }
+    const r = hote.shadowRoot;
+    r.innerHTML = '<style>.b{font:14px/1.45 system-ui,Segoe UI,sans-serif;background:#1d1b22;color:#fff;border-radius:10px;padding:12px 16px;'
+      + 'box-shadow:0 6px 24px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center;flex-wrap:wrap}.t{flex:1;min-width:240px;white-space:pre-line}'
+      + 'button{font:inherit;border:0;border-radius:7px;padding:7px 14px;cursor:pointer;background:#fff;color:#1d1b22}.s{font-weight:600;color:#f3c9d8}</style>'
+      + '<div class="b" role="status"><span class="s">Sandriza</span><span class="t"></span></div>';
+    r.querySelector('.t').textContent = String(p.texte || '');
+    (p.boutons || []).forEach((b) => {
+      const x = document.createElement('button');
+      x.type = 'button'; x.textContent = b.lib;
+      x.onclick = () => console.log('__szrobot:' + JSON.stringify({ action: b.id }));
+      r.querySelector('.b').appendChild(x);
+    });
+    return { ok: true };
+  }
+
+  // ── agir : les options, la quantité, le bouton ──
+  const rapport = { valeurs: [], qte: 'sans', bouton: 'absent', selecteur: '', champQte: '' };
+  for (const w of (p.valeurs || [])) {
+    let fait = '';
+    for (const s of Array.from(document.querySelectorAll('select'))) {
+      if (/qty|quantit|country|pays|province|state|currency|devise|langu|sort|tri|order ?by/i.test((s.name || '') + ' ' + (s.id || ''))) continue;
+      let best = null, bs = 0;
+      for (const o of Array.from(s.options)) {
+        if (o.disabled) continue;
+        const sc = Math.max(valeurCorrespond(o.textContent, w), valeurCorrespond(o.value, w));
+        if (sc > bs) { bs = sc; best = o; }
+      }
+      if (best) { if (s.value !== best.value) poser(s, best.value); fait = 'liste'; break; }
+    }
+    if (!fait) {
+      for (const ra of Array.from(document.querySelectorAll('input[type=radio]'))) {
+        if (ra.disabled) continue;
+        const lab = (ra.id && document.querySelector('label[for="' + CSS.escape(ra.id) + '"]')) || ra.closest('label');
+        const sc = Math.max(valeurCorrespond(ra.value, w), valeurCorrespond(ra.getAttribute('aria-label'), w),
+          lab ? Math.max(valeurCorrespond(lab.textContent, w), valeurCorrespond(lab.getAttribute('title'), w), valeurCorrespond(lab.getAttribute('data-value'), w)) : 0);
+        if (sc >= 2) { if (!ra.checked) (lab && vis(lab) ? lab : ra).click(); fait = 'choix'; break; }
+      }
+    }
+    if (!fait) {
+      let best = null, bs = 0;
+      const tous = document.querySelectorAll('button,[role=radio],[role=option],[data-value],[data-option-value],[data-swatch],label,li,a,span,div');
+      for (let i = 0; i < tous.length && i < 8000; i++) {
+        const el = tous[i];
+        const tx = (el.textContent || '').trim();
+        if (tx.length > 40 || !vis(el) || el.closest(DANS_PANIER)) continue;
+        let sc = Math.max(valeurCorrespond(tx, w), valeurCorrespond(el.getAttribute('data-value'), w), valeurCorrespond(el.getAttribute('data-option-value'), w),
+          valeurCorrespond(el.getAttribute('aria-label'), w), valeurCorrespond(el.getAttribute('title'), w));
+        if (!sc) continue;
+        if (/^(BUTTON|LABEL|A)$/.test(el.tagName) || el.getAttribute('role') || el.hasAttribute('data-value') || el.hasAttribute('data-option-value')) sc += 2;
+        if (getComputedStyle(el).cursor === 'pointer') sc += 1;
+        if (sc > bs) { bs = sc; best = el; }
+      }
+      if (best && bs >= 4) { best.click(); fait = 'pastille'; }
+    }
+    rapport.valeurs.push({ v: w, ok: !!fait });
+    if (fait) await dodo(450);
+  }
+  // ⚠ Une option introuvable : on NE clique PAS (le site prendrait sa variante par défaut — la mauvaise).
+  if (rapport.valeurs.some((v) => !v.ok)) { rapport.bouton = 'option_absente'; return rapport; }
+  // la quantité
+  if (p.qte > 0) {
+    let q = null;
+    if (p.champQte) { try { q = Array.from(document.querySelectorAll(p.champQte)).find(vis) || null; } catch (e) { q = null; } }
+    if (!q) {
+      const ins = Array.from(document.querySelectorAll('input')).filter((i) => vis(i) && !i.closest(DANS_PANIER) && !/updates|cart\[/i.test(i.name || ''));
+      q = ins.find((i) => /quantit|qty|qte|amount/i.test((i.name || '') + ' ' + (i.id || '') + ' ' + (i.getAttribute('aria-label') || '') + ' ' + classes(i)))
+        || ins.find((i) => i.type === 'number') || null;
+    }
+    if (q) { poser(q, String(p.qte)); rapport.qte = 'ok'; rapport.champQte = chemin(q); await dodo(250); }
+  }
+  // le bouton
+  let b = null;
+  if (p.bouton) { try { b = Array.from(document.querySelectorAll(p.bouton)).find(vis) || null; } catch (e) { b = null; } }
+  if (!b) {
+    let bs = 0;
+    document.querySelectorAll('button,input[type=submit],input[type=button],a,[role=button]').forEach((el) => {
+      if (!vis(el) || el.closest(DANS_PANIER)) return;
+      const s = scoreBoutonAjout({ texte: el.textContent, valeur: el.value, aria: el.getAttribute('aria-label'), nom: el.getAttribute('name'), id: el.id, classe: classes(el) });
+      if (s > bs) { bs = s; b = el; }
+    });
+    if (bs < 4) b = null;
+  }
+  if (!b) return rapport;
+  for (let i = 0; i < 12 && (b.disabled || b.getAttribute('aria-disabled') === 'true'); i++) await dodo(300);
+  rapport.selecteur = chemin(b);
+  if (b.disabled || b.getAttribute('aria-disabled') === 'true') { rapport.bouton = 'desactive'; return rapport; }
+  b.click();
+  rapport.bouton = 'clic';
+  return rapport;
+}
+function _scriptRobot(p) {
+  return '(function(){' + _rbNorm.toString() + valeurCorrespond.toString() + scoreBoutonAjout.toString() + robotPage.toString()
+    + 'return robotPage(' + JSON.stringify(p) + ');})()';
+}
+/** Un sélecteur appris est-il assez sage pour être gardé et réinjecté ? */
+function selecteurSage(s) {
+  const x = String(s || '');
+  return x.length > 0 && x.length <= 160 && /^[A-Za-z][\w-]*([#.][A-Za-z_-][\w-]*|\[name="[\w-]+"\])*$/.test(x);
+}
+
+let _robotWin = null;
+let _robotPret = false;
+let _signalPanier = 0;
+let _robotOrigine = '';
+/**
+ * `o` : { site, nom, code, lignes: [{ url, qte, valeurs[], nom }] }.
+ * `opts` : { recette: { bouton, champQte, panier }, apprendre(patch), T(fr, ...a) }.
+ * Rend tout de suite { ok, n } ; le robot travaille ensuite dans sa fenêtre, et le dit dans un bandeau.
+ */
+function remplirPanierRobot(o, opts) {
+  const d = o || {}, op = opts || {};
+  const TK = typeof op.T === 'function' ? op.T : ((fr, ...a) => a.reduce((s, v, i) => s.split('{' + i + '}').join(String(v)), fr));
+  const origine = origineDe(d.site);
+  if (!origine) return { ok: false, motif: 'site_invalide' };
+  const lignes = (Array.isArray(d.lignes) ? d.lignes : []).slice(0, 100).map((l) => {
+    const u = urlSure(l && l.url);
+    return { url: u && memeSite(u.href, origine) ? u.href : '', qte: Math.max(0, Math.min(999, parseInt(l && l.qte, 10) || 0)),
+      valeurs: [].concat((l && l.valeurs) || []).map((v) => String(v || '').slice(0, 60)).filter((v) => v && !/^default title$/i.test(v)).slice(0, 4),
+      nom: String((l && l.nom) || '').slice(0, 120) };
+  }).filter((l) => l.url && l.qte > 0);
+  if (!lignes.length) return { ok: false, motif: 'panier_vide' };
+  if (_robotWin && !_robotWin.isDestroyed()) { try { _robotWin.show(); _robotWin.focus(); } catch (e) {} return { ok: false, motif: 'robot_occupe' }; }
+  const recette = Object.assign({}, op.recette || {});
+  ['bouton', 'champQte'].forEach((k) => { if (recette[k] && !selecteurSage(recette[k])) delete recette[k]; });
+  const apprendre = (patch) => { Object.assign(recette, patch); try { if (op.apprendre) op.apprendre(patch); } catch (e) {} };
+  const { BrowserWindow, session } = require('electron');
+  const ses = session.fromPartition('persist:panier-fournisseurs');
+  if (!_robotPret) {
+    _robotPret = true;
+    ses.setPermissionRequestHandler((wc, perm, cb) => cb(false));
+    try { ses.setPermissionCheckHandler(() => false); } catch (e) {}
+    ses.on('will-download', (ev, item) => { try { item.cancel(); } catch (e) {} ev.preventDefault(); });
+    ses.webRequest.onBeforeRequest((det, cb) => {
+      if (/^(data|blob|about|chrome-extension):/i.test(det.url)) return cb({});
+      if (!urlSure(det.url)) return cb({ cancel: true });
+      // Le SIGNAL : une requête du site lui-même qui touche son panier (ajout par formulaire, par fetch, par XHR).
+      if (_robotOrigine && memeSite(det.url, _robotOrigine) && ((det.method === 'POST' && /cart|panier|basket|bag|add|ajout|commande|order|checkout/i.test(det.url))
+        || /add-?to-?cart|add_to_cart|addtocart|cart\/add|cart\.php\?action=add|\?add-to-cart=/i.test(det.url))) _signalPanier = Date.now();
+      cb({});
+    });
+  }
+  const w = new BrowserWindow({
+    width: 1240, height: 900, show: true, autoHideMenuBar: true, title: TK('Panier chez {0} — Sandriza', d.nom || origine.replace(/^https?:\/\//, '')),
+    webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false, spellcheck: false, backgroundThrottling: false },
+  });
+  _robotWin = w; _robotOrigine = origine;
+  w.on('page-title-updated', (ev) => ev.preventDefault());
+  // Les fenêtres de paiement (PayPal, 3-D Secure) s'ouvrent, dans la même session étanche.
+  w.webContents.setWindowOpenHandler((det) => urlSure(det.url) ? { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true,
+    webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false } } } : { action: 'deny' });
+  w.webContents.on('will-navigate', (ev, dest) => { if (!urlSure(dest)) ev.preventDefault(); });
+  w.on('closed', () => { if (_robotWin === w) { _robotWin = null; _robotOrigine = ''; } });
+  const vivant = () => !w.isDestroyed();
+  const dodo = (ms) => new Promise((r) => setTimeout(r, ms));
+  const exec = (p) => vivant() ? Promise.race([w.webContents.executeJavaScript(_scriptRobot(p), true), dodo(20000).then(() => null)]).catch(() => null) : Promise.resolve(null);
+  let bandeauCourant = null;
+  const bandeau = (texte, boutons) => { bandeauCourant = { mode: 'bandeau', texte, boutons: boutons || [] }; return exec(bandeauCourant); };
+  w.webContents.on('did-finish-load', () => { if (bandeauCourant) exec(bandeauCourant); });
+  const evts = [];
+  w.webContents.on('console-message', (ev, niveau, message) => {
+    const m = String((typeof message === 'string' ? message : ev && ev.message) || '');
+    if (m.indexOf('__szrobot:') !== 0) return;
+    try { const x = JSON.parse(m.slice(10)); if (x && typeof x === 'object') evts.push(Object.assign(x, { recu: Date.now() })); } catch (e) {}
+  });
+  const charger = async (url) => {
+    if (!vivant()) return;
+    await Promise.race([w.loadURL(url, { userAgent: AGENT }).catch(() => {}), dodo(30000)]);
+    let avant = -1, stables = 0;
+    const debut = Date.now();
+    await dodo(1200);
+    while (vivant() && Date.now() - debut < 12000) {
+      const n = await (vivant() ? w.webContents.executeJavaScript('document.querySelectorAll("button,input,select,a").length', true).catch(() => 0) : 0);
+      if (n === avant && n > 0) { if (++stables >= 2) break; } else stables = 0;
+      avant = n; await dodo(500);
+    }
+  };
+  const RX_PANIER = /\/(cart|panier|basket|bag|shopping-?cart|checkout\/cart|cart\.php|warenkorb|carrito|carrello)(\/|\.html?|$)/i;
+  const confirmer = async (t0, compteAvant) => {
+    for (let i = 0; i < 16 && vivant(); i++) {
+      await dodo(400);
+      if (_signalPanier > t0) return true;
+      try { if (RX_PANIER.test(new URL(w.webContents.getURL()).pathname)) return true; } catch (e) {}
+    }
+    const c = await exec({ mode: 'compter' });
+    return !!(c && c.compte != null && compteAvant != null && c.compte > compteAvant);
+  };
+  // L'apprentissage : on attend que la personne fasse l'ajout elle-même ; le dernier clic avant le signal est le bouton.
+  const apprentissage = async (l, i) => {
+    evts.length = 0;
+    const choix = l.valeurs.length ? l.valeurs.join(' / ') : TK('les options voulues');
+    await bandeau(TK('Article {0} sur {1} — « {2} » : je n’ai pas trouvé comment l’ajouter.', i + 1, lignes.length, l.nom) + '\n'
+      + TK('Choisissez {0}, quantité {1}, puis cliquez sur le bouton d’ajout au panier de ce site : je le retiendrai pour la prochaine fois.', choix, l.qte), [{ id: 'passer', lib: TK('Passer cet article') }]);
+    const t0 = Date.now();
+    while (vivant() && Date.now() - t0 < 10 * 60000) {
+      await dodo(500);
+      if (evts.some((e) => e.action === 'passer')) return false;
+      if (_signalPanier > t0) {
+        const clic = evts.filter((e) => e.clic && e.recu <= _signalPanier + 1500).pop();
+        if (clic && selecteurSage(clic.clic)) apprendre({ bouton: clic.clic });
+        await dodo(800);
+        return true;
+      }
+    }
+    return false;
+  };
+
+  (async () => {
+    const faits = [], manques = [];
+    try {
+      for (let i = 0; i < lignes.length && vivant(); i++) {
+        const l = lignes[i];
+        await bandeau(TK('Article {0} sur {1} — « {2} » : j’ouvre la page…', i + 1, lignes.length, l.nom), []);
+        await charger(l.url);
+        await bandeau(TK('Article {0} sur {1} — « {2} » : je choisis {3} et la quantité {4}…', i + 1, lignes.length, l.nom, l.valeurs.join(' / ') || '—', l.qte), []);
+        const c0 = await exec({ mode: 'compter' });
+        const t0 = Date.now();
+        const r = await exec({ mode: 'agir', valeurs: l.valeurs, qte: l.qte, bouton: recette.bouton || '', champQte: recette.champQte || '' });
+        let ok = !!(r && r.bouton === 'clic' && r.valeurs.every((v) => v.ok)) && await confirmer(t0, c0 && c0.compte);
+        if (ok) {
+          if (selecteurSage(r.selecteur) && r.selecteur !== recette.bouton) apprendre({ bouton: r.selecteur });
+          if (r.qte === 'ok' && selecteurSage(r.champQte) && r.champQte !== recette.champQte) apprendre({ champQte: r.champQte });
+          // Aucun champ de quantité : on ajoute autant de fois qu'il faut (la page est rouverte à chaque fois).
+          if (r.qte !== 'ok' && l.qte > 1) {
+            for (let k = 1; k < l.qte && k < 50 && vivant(); k++) {
+              await bandeau(TK('Article {0} sur {1} — « {2} » : ajout {3} sur {4}…', i + 1, lignes.length, l.nom, k + 1, l.qte), []);
+              await charger(l.url);
+              const t1 = Date.now();
+              const rr = await exec({ mode: 'agir', valeurs: l.valeurs, qte: 0, bouton: recette.bouton || '', champQte: '' });
+              if (!(rr && rr.bouton === 'clic') || !(await confirmer(t1, null))) { ok = false; break; }
+            }
+          }
+        } else if (vivant()) {
+          ok = await apprentissage(l, i);
+        }
+        (ok ? faits : manques).push(l);
+      }
+      if (!vivant()) return;
+      // Le panier : la recette, sinon le lien du site, sinon /cart.
+      bandeauCourant = null;
+      const lp = await exec({ mode: 'lienPanier' });
+      const cible = recette.panier || (lp && lp.lien) || (origine + '/cart');
+      await charger(cible);
+      const lp2 = await exec({ mode: 'lienPanier' });
+      if (lp2 && lp2.estPanier && !recette.panier) { try { apprendre({ panier: new URL(w.webContents.getURL()).origin + new URL(w.webContents.getURL()).pathname }); } catch (e) {} }
+      let codeTxt = '';
+      if (d.code) {
+        const rc = await exec({ mode: 'code', code: String(d.code).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 30) });
+        codeTxt = (rc && rc.code !== 'absent') ? TK('Code {0} posé dans le panier.', d.code) : TK('Code {0} à saisir à la caisse.', d.code);
+      }
+      const lignesTxt = [TK('{0} article(s) ajouté(s) sur {1}.', faits.length, lignes.length)];
+      if (manques.length) lignesTxt.push(TK('À ajouter vous-même : {0}', manques.map((l) => l.nom + (l.valeurs.length ? ' (' + l.valeurs.join(' / ') + ')' : '') + ' × ' + l.qte).join(' ; ')));
+      if (codeTxt) lignesTxt.push(codeTxt);
+      lignesTxt.push(TK('Vérifiez le panier, connectez-vous si besoin, puis passez la commande dans cette fenêtre.'));
+      await bandeau(lignesTxt.join('\n'), [{ id: 'masquer', lib: TK('Masquer ce bandeau') }]);
+      while (vivant()) {
+        await dodo(700);
+        if (evts.some((e) => e.action === 'masquer')) { bandeauCourant = null; exec({ mode: 'bandeau', texte: '', boutons: [] }).then(() => vivant() && w.webContents.executeJavaScript('var h=document.getElementById("sz-robot-bandeau");h&&h.remove();1', true).catch(() => 0)); break; }
+      }
+    } catch (e) { /* la fenêtre fermée en route : rien à faire */ }
+  })();
+  return { ok: true, robot: true, n: lignes.length };
+}
+
+/* ══ LE LOGO DU FOURNISSEUR (2026-12-03, sa capture du rail replié) ══════════════════════════════════════════════════
+   L'icône déclarée par sa page d'accueil (<link rel="icon|apple-touch-icon">, la plus proche de 96 px), sinon
+   /favicon.ico. Rendue en data: (200 Ko au plus) : la fenêtre ne va jamais elle-même sur son site. */
+function iconesDe(html) {
+  const l = [];
+  String(html || '').replace(/<link\b[^>]*>/gi, (b) => {
+    const a = attributs(b);
+    const rel = String(a.rel || '').toLowerCase();
+    if (!/(^|\s)(icon|apple-touch-icon|apple-touch-icon-precomposed)(\s|$)/.test(rel) || !a.href || /^data:/i.test(a.href)) return b;
+    const t = parseInt(String(a.sizes || '').split(/x/i)[0], 10) || (/apple/.test(rel) ? 180 : (/\.svg(\?|$)/i.test(a.href) ? 96 : 32));
+    l.push({ href: a.href, t });
+    return b;
+  });
+  return l.sort((x, y) => Math.abs(x.t - 96) - Math.abs(y.t - 96));
+}
+async function logo(o) {
+  const origine = origineDe((o || {}).site);
+  if (!origine) return { ok: false, motif: 'site_invalide' };
+  let cands = [];
+  try { const r = await lire(origine + '/'); if (r.ok) cands = iconesDe(r.texte); } catch (e) { cands = []; }
+  cands.push({ href: '/favicon.ico', t: 16 });
+  for (const c of cands.slice(0, 5)) {
+    const u = urlSure(c.href, origine + '/');
+    if (!u) continue;
+    try {
+      const r = await fetch(u.href, { redirect: 'follow', signal: AbortSignal.timeout(10000), headers: { 'User-Agent': AGENT, Accept: 'image/*' } });
+      if (!r.ok || !urlSure(r.url || u.href)) continue;
+      let type = String(r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (type === 'image/jpg') type = 'image/jpeg';
+      if (!/^image\/(png|jpeg|gif|webp|x-icon|vnd\.microsoft\.icon|svg\+xml)$/.test(type)) continue;
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (!buf.length || buf.length > 200 * 1024) continue;
+      return { ok: true, src: 'data:' + type + ';base64,' + buf.toString('base64') };
+    } catch (e) { /* l'icône suivante */ }
+  }
+  return { ok: false, motif: 'aucun_logo' };
+}
+
 /** Vérifier un site (le bouton « Vérifier » de la fiche fournisseur) : joignable ? quelle plateforme ? */
 async function detecter(o) {
   const origine = origineDe((o || {}).site);
@@ -977,8 +1418,8 @@ async function detecter(o) {
 }
 
 module.exports = {
-  chercher, extraire, telechargerImages, detecter, rendre, promotions, liensPanier,
+  chercher, extraire, telechargerImages, detecter, rendre, promotions, liensPanier, remplirPanierRobot, logo,
   // Les pièces pures, pour le banc.
   _purs: { texteDeHtml, decoder, attributs, urlSure, memeSite, domaineDe, similarite, imageGrande, imagesUniques, jsonLd,
-    analyserProduitHtml, shopifyVersFiche, wooVersFiche, liensProduits, adresseRecherche, prixNombre, composition, origineDe, paliersDe, seuilsLivraison, codesPromo, phrasesOffres, liensPanier },
+    analyserProduitHtml, shopifyVersFiche, wooVersFiche, liensProduits, adresseRecherche, prixNombre, composition, origineDe, paliersDe, seuilsLivraison, codesPromo, phrasesOffres, liensPanier, valeurCorrespond, scoreBoutonAjout, selecteurSage, _scriptRobot, iconesDe },
 };

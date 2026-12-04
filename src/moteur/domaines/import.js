@@ -47,4 +47,6 @@ module.exports = {
   'import:ouvrirFournisseur': porte('importOuvrirFournisseur'),
   'import:estimer': porte('importEstimer'),
   'import:traduire': porte('importTraduire'),
+  // (2026-12-03) les promotions du fournisseur, relues par l'IA du site — oubliées au moteur : « n'ont pas pu être lues » en natif
+  'import:promos': porte('importPromos'),
 };
