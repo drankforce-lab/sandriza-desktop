@@ -3422,12 +3422,22 @@ const installerCorrectif = async (opts) => {
   app.relaunch(); quitterVraiment();
 };
 // Au démarrage qui suit : les fichiers ACTIVÉS revérifiés, puis « installée ». Rien si le correctif n'a pas été activé.
+/* (2026-12-04, sa remarque : « je suis en 9.3.47 mais je n'ai eu aucune installation de mise à jour, rien du tout ») un
+   correctif mis de côté s'active AUSSI quand on ferme puis rouvre l'application, sans le bouton « Installer et
+   redémarrer » — et rien ne se montrait. ➡ Le dernier correctif ANNONCÉ est retenu (correctif-vu.json) : tout démarrage
+   qui en active un plus récent montre la même fenêtre « installée ». */
+const _installVu = () => path.join(app.getPath('userData'), 'correctif-vu.json');
 const installationFinir = async () => {
   let m = null;
-  try { m = JSON.parse(fs.readFileSync(_installMarque(), 'utf8')); } catch (e) { return; }
+  try { m = JSON.parse(fs.readFileSync(_installMarque(), 'utf8')); } catch (e) { m = null; }
   try { fs.unlinkSync(_installMarque()); } catch (e) {}
   const info = global.__szCorrectif || {};
-  if (!m || !info.numero || Number(info.numero) !== Number(m.numero)) { cnxDire('mise à jour : le correctif ' + (m && m.numero) + ' n’est pas actif à ce démarrage'); return; }
+  let vu = null; try { vu = JSON.parse(fs.readFileSync(_installVu(), 'utf8')); } catch (e) { vu = null; }
+  const dejaVu = !!(vu && String(vu.base) === String(info.base) && Number(vu.numero) >= Number(info.numero));
+  if (info.numero) { try { fs.writeFileSync(_installVu(), JSON.stringify({ base: info.base, numero: Number(info.numero) })); } catch (e) {} }
+  if (m && (!info.numero || Number(info.numero) !== Number(m.numero))) { cnxDire('mise à jour : le correctif ' + m.numero + ' n’est pas actif à ce démarrage'); return; }
+  // Sans « vu » (ce code arrive lui-même par correctif) : c'est le démarrage qui active ce correctif-là — on le montre.
+  if (!m && (!info.numero || dejaVu)) return;
   const version = versionVue();
   await _installOuvrir(version, 'fin');
   const v = await _installVerifier(info.numero, 0, 0, 90);

@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.48': { d: '2026-12-04', t: 'Mise à jour installée au démarrage : elle se montre',
+      r: '⬆️ <strong>MISES À JOUR</strong> : une mise à jour mise de côté s’installe aussi quand on ferme puis rouvre l’application, sans cliquer « Installer et redémarrer » — jusqu’ici elle s’installait en silence. Désormais, la fenêtre « Mise à jour installée » s’affiche à ce démarrage-là aussi, avec la vérification de chaque fichier.' },
     '9.3.47': { d: '2026-12-04', t: 'Session expirée : retour direct à la connexion, sans faux décompte',
       r: '🔐 <strong>OUVERTURE DE L’APPLICATION</strong> : quand la session gardée sur le poste a expiré au serveur (application fermée plusieurs heures), l’application le vérifie AVANT d’ouvrir le tableau de bord et affiche directement l’écran de connexion — elle ne se montre plus connectée pendant 20 secondes avec des erreurs partout. <strong>DÉCONNEXION</strong> : la fenêtre du décompte d’inactivité ne s’ouvre plus une fraction de seconde à chaque fin de session.' },
     '9.3.46': { d: '2026-12-04', t: 'Fiches d’ensemble : la photo principale reste celle de la cabine',
