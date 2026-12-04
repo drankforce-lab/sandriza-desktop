@@ -3962,7 +3962,9 @@ function pageProduit(id, importId) {
             P.appeler('studio:enregistrer', { image: im, nom: nom, produit: ID ? String(ID) : '', produitNom: val('p-nom').trim(), role: p.role, parentTnb: r.empreinte || '' }).then(function(e){
               if (!STM) return;
               var ok = !!(e && e.ok && e.url);
-              poserDuStudio({ url: ok ? e.url : im, role: p.role, code: (e && e.code) || '' }, function(){
+              /* (2026-12-04) LE RENDU D'ENSEMBLE ne remplace JAMAIS une photo principale déjà posée : c'est elle (et le dos,
+                 « sans mannequin ») que la cabine d'essayage prépare. Sans photo principale, il le devient. */
+              poserDuStudio({ url: ok ? e.url : im, role: (p.ens && IMAGE) ? 'autre' : p.role, code: (e && e.code) || '' }, function(){
                 if (!STM) return;
                 STM.etats[p.role] = '✓ ' + (ok ? '${T("Placée dans la fiche et rangée dans la photothèque")}' : '${T("Placée dans la fiche (non rangée dans la photothèque)")}');
                 suite(i + 1);
