@@ -463,7 +463,12 @@ html[data-sz-theme="epure"] .princ.c{padding:0;gap:.6rem}
 .c-tete select#o-four{flex:0 0 auto;min-width:12rem;font-weight:700;max-width:18rem;padding:.35rem .5rem;border-radius:9px}
 .c-tete .site{font-size:.74rem;color:var(--tx2);white-space:nowrap}
 .c-tete .promos{flex:1 1 0;min-width:0;justify-content:flex-start}
-.c-tete .promos .pr{flex:0 1 auto;min-width:3rem;max-width:18rem;overflow:hidden;text-overflow:ellipsis}
+.c-tete .promos{position:relative;overflow:visible}
+.c-tete .promos .pr-l{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:.4rem;overflow:hidden}
+.c-tete .promos .pr-l .pr{flex:0 0 auto;max-width:20rem;overflow:hidden;text-overflow:ellipsis}
+.c-tete .promos .plus{flex:0 0 auto;cursor:pointer;font-weight:700;font-size:.76rem;line-height:1.3;color:var(--tx)}
+.pr-pop{position:absolute;top:calc(100% + .45rem);left:0;z-index:30;width:min(34rem,90vw);display:flex;flex-wrap:wrap;gap:.4rem;padding:.75rem;border:1px solid var(--v16);border-radius:12px;background:var(--f-carte);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.pr-pop .pr{white-space:normal;max-width:none}
 .c-tete .site{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .pan-w{position:relative;flex:0 0 auto;display:flex}
 .pan-b{position:relative;display:flex;align-items:center;justify-content:center;width:2.3rem;height:2.1rem;padding:0;font-size:1.05rem;line-height:1}
@@ -482,9 +487,11 @@ html[data-sz-theme="epure"] .pan-pop .ok{color:var(--tx)}
 .c-barre{flex:0 0 auto;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding-bottom:.55rem;border-bottom:1px solid var(--v08)}
 .c-barre .q{position:relative;display:flex;flex:1 1 18rem;min-width:12rem}
 .c-barre .q svg{position:absolute;left:.7rem;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--tx2);pointer-events:none}
-.c-barre input#o-nom{width:100%;padding:.5rem .7rem .5rem 2.2rem;border-radius:10px}
-.c-barre select#o-cat{max-width:11rem;border-radius:10px;align-self:stretch}
-.c-barre .prim{border-radius:10px;padding:.45rem 1.1rem}
+.c-barre input#o-nom{width:100%;height:2.5rem;box-sizing:border-box;padding:0 .7rem 0 2.2rem;border-radius:10px}
+.c-barre select#o-cat{max-width:11rem;height:2.5rem;box-sizing:border-box;padding-top:0;padding-bottom:0;border-radius:10px;align-self:center}
+.c-barre .prim{height:2.5rem;box-sizing:border-box;border-radius:10px;padding:0 1.1rem;display:flex;align-items:center;margin:0;box-shadow:none}
+.c-barre .onglets{height:2.5rem;box-sizing:border-box;align-items:stretch}
+.c-barre .onglets button{height:auto;margin:0;padding-top:0;padding-bottom:0;align-items:center}
 .c-barre .onglets{border:1px solid var(--v10);padding:3px;margin-left:auto;flex-wrap:nowrap;background:var(--v05);border-radius:10px;gap:2px}
 .c-barre .onglets button.actif{border-color:transparent;background:var(--v10);color:var(--tx)}
 .c-barre .onglets button.actif .n{background:var(--v16)}
@@ -591,7 +598,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var DVUE = 'fiche', SELC = {}, PROMO_EN = {}, T_QTE = 0;
   /* (2026-12-04, maquette C) OUVERT : la rangée choisie (SEL) est dépliée. PREMIER : au premier chargement, on
      ouvre « À compléter » s il y a des fiches qui attendent, sinon la recherche. */
-  var OUVERT = false, PREMIER = true, PAN_OUV = false;
+  var OUVERT = false, PREMIER = true, PAN_OUV = false, PROMO_OUV = false;
   var PROMOS = (function(){ try { var o = JSON.parse(lu('sz-import-promos', '{}')); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } })();
   function garderPromos(){ ecrit('sz-import-promos', JSON.stringify(PROMOS)); }
   function nMarq(){ return Object.keys(MARQ).length; }
@@ -707,6 +714,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (cible && cible !== document.activeElement && !cible.disabled) { try { if (fVal != null && cible.value !== fVal) cible.value = fVal; cible.focus(); if (pos != null && cible.setSelectionRange) cible.setSelectionRange(pos, pos); } catch (e) {} }
     var att = FICHES.filter(function(x){ return x.statut !== 'creee'; }).length;
     document.getElementById('sous').textContent = '${T("{0} fiches en attente")}'.replace('{0}', String(att));
+    ajusterPromos();
     var fc = fournisseur(); if (fc && fc.configure) setTimeout(function(){ chargerPromos(fc, false); }, 0);
   }
   function garderSaisies(){
@@ -1029,8 +1037,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       (r.codes || []).forEach(function(c){ l.push('<span class="pr code" title="' + esc(c.texte || '') + '">${T("Code")} <b>' + esc(c.code) + '</b> ' + libCode(c, dv) + '</span>'); });
       if (r.soldes && r.soldes.n) l.push('<span class="pr">' + '${T("Soldes : {0} articles, jusqu’à −{1} %")}'.replace('{0}', String(r.soldes.n)).replace('{1}', String(r.soldes.maxPct || 0)) + '</span>');
       (r.offres || []).forEach(function(o){ l.push('<span class="pr" title="' + esc(o) + '">' + esc(o) + '</span>'); });
+      /* (2026-12-04, sa capture : « on ne voit pas bien ») Les promotions qui tiennent s affichent EN ENTIER ; les
+         autres partent dans « +N », qui les montre toutes au clic (ajusterPromos mesure après le dessin). */
       h += '<button type="button" class="ic" data-a="promos" title="${T("Relire les promotions")}" aria-label="${T("Relire les promotions")}">↻</button>'
-        + (l.length ? l.join('') : '<span>${T("Aucune promotion affichée sur son site.")}</span>');
+        + (l.length ? '<span class="pr-l">' + l.join('') + '</span><button type="button" class="pr plus" data-a="promosTout" aria-expanded="' + PROMO_OUV + '" hidden></button>'
+            + (PROMO_OUV ? '<div class="pr-pop">' + l.join('') + '</div>' : '')
+          : '<span>${T("Aucune promotion affichée sur son site.")}</span>');
     }
     return h + '</div>';
   }
@@ -1039,6 +1051,22 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var a = document.getElementById('promos'); if (a && f.configure) a.outerHTML = vuePromos(f);
     var b = document.getElementById('panier'); if (b) b.outerHTML = vuePanier(f);
     var c = document.getElementById('c-lot'); if (c) c.outerHTML = vueLot(f);
+    ajusterPromos();
+  }
+  function ajusterPromos(){
+    var l = corps.querySelector('#promos .pr-l'), b = corps.querySelector('#promos .plus'); if (!l || !b) return;
+    var cs = l.querySelectorAll('.pr'), i;
+    for (i = 0; i < cs.length; i++) cs[i].style.display = '';
+    b.hidden = true;
+    if (l.scrollWidth <= l.clientWidth + 1) return;
+    b.hidden = false; b.textContent = '+' + cs.length;
+    var droite = l.getBoundingClientRect().right, cach = [];
+    for (i = 0; i < cs.length; i++) if (cs[i].getBoundingClientRect().right > droite + 0.5) cach.push(cs[i]);
+    // au moins une promotion reste visible, sinon le « +N » seul
+    cach.forEach(function(c){ c.style.display = 'none'; });
+    b.textContent = '+' + cach.length;
+    b.title = cach.map(function(c){ return c.textContent; }).join(' · ');
+    if (!cach.length) b.hidden = true;
   }
 
   /* ══ LES QUANTITÉS À COMMANDER (2026-12-03) ══════════════════════════════════════════════════════════════
@@ -1974,6 +2002,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   corps.onclick = function(ev){
     var t = ev.target; if (!t || !t.closest) return;
     if (PAN_OUV && !t.closest('#panier')) { PAN_OUV = false; redessinerBandes(); }
+    if (PROMO_OUV && !t.closest('#promos')) { PROMO_OUV = false; redessinerBandes(); }
     var hp = t.closest('[data-hper]'); if (hp) { H_PER = parseInt(hp.getAttribute('data-hper'), 10) || 0; dessiner(); return; }
     var hf = t.closest('[data-hfil]'); if (hf) { H_FIL = hf.getAttribute('data-hfil'); dessiner(); return; }
     var hc = t.closest('[data-hcherche]'); if (hc) { FID = hc.getAttribute('data-hcherche'); NOM = hc.getAttribute('data-hnom') || ''; MULTI = false; ONGLET = 'chercher'; SEL = ''; dessiner(); if (NOM) chercher(); return; }
@@ -2018,6 +2047,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (k === 'preparerMarques') preparerMarques();
     else if (k === 'creerDirect') creerDirect();
     else if (k === 'creerLot') creerLot();
+    else if (k === 'promosTout') { PROMO_OUV = !PROMO_OUV; redessinerBandes(); }
     else if (k === 'panTog') { PAN_OUV = !PAN_OUV; redessinerBandes(); var pb = document.querySelector('[data-a="panTog"]'); if (pb) pb.focus(); }
     else if (k === 'hTous') { H_TOUS = !!a.checked; dessiner(); }
     else if (k === 'hVerifier') verifierHist();
@@ -2064,12 +2094,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (t.id === 'd-loc') modifier({ emplacement: t.value });
   });
   // Au retour (une fiche produit vient d être créée, un fournisseur réglé) : on relit.
+  window.addEventListener('resize', function(){ ajusterPromos(); });
   window.szRevenir = function(){ if (!OCCUPE) charger(); };
   window.addEventListener('focus', function(){ if (!OCCUPE && CTX) { garderSaisies(); charger(); } });
   document.addEventListener('keydown', function(ev){
     if (ev.key !== 'Escape' || document.querySelector('.voile')) return;
     ev.preventDefault();
-    if (PAN_OUV) { PAN_OUV = false; redessinerBandes(); return; }
+    if (PAN_OUV || PROMO_OUV) { PAN_OUV = false; PROMO_OUV = false; redessinerBandes(); return; }
     // En plein écran de travail, Échap en sort d abord ; la fenêtre ne se ferme qu au second.
     if (PLEIN) { basculerPlein(); return; }
     P.fermer();

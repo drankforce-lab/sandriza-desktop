@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.52': { d: '2026-12-04', t: 'Import fournisseurs : promotions lisibles, barre de recherche alignée',
+      r: '📦 <strong>IMPORT DE PRODUITS FOURNISSEURS</strong> : les promotions du fournisseur s’affichent en entier tant qu’elles tiennent dans l’en-tête ; les autres sont regroupées dans un « +N » qui les montre toutes au clic (leur texte au survol). La recherche, la catégorie, le bouton « Chercher » et les onglets ont maintenant la même hauteur, alignés sur une seule ligne.' },
     '9.3.51': { d: '2026-12-04', t: 'Import fournisseurs : panier en icône, en-tête redressé',
       r: '📦 <strong>IMPORT DE PRODUITS FOURNISSEURS</strong> : la bande du panier chez le fournisseur est remplacée par une petite icône 🛒 dans l’en-tête, avec le nombre de pièces en pastille ; un clic ouvre le détail (montant, code promo, livraison gratuite) et le bouton « Ouvrir le panier ». L’en-tête ne s’écrase plus : le nom du fournisseur reste lisible, son logo garde sa forme, et les promotions se raccourcissent au lieu de couper le début du texte.' },
     '9.3.50': { d: '2026-12-04', t: 'Import fournisseurs : refait en tableau de travail',
