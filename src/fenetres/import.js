@@ -200,6 +200,13 @@ html.jour .rc .sc.haut{background:var(--or);color:#1a1208}
 .lignes .v.une{white-space:nowrap}
 .jet{display:inline-block;font-size:.7rem;padding:.04rem .4rem;border-radius:6px;background:var(--v08);margin:0 .2rem .15rem 0}
 .jet.inc{background:rgba(245,158,11,.16);color:var(--tx-att)}
+/* (2026-12-03) la page « Vérifier et créer » */
+.d-num{width:6.5rem;text-align:right;font-variant-numeric:tabular-nums}
+.d-sep{color:var(--tx2);font-size:.78rem;margin-left:.3rem}
+#d-desc{width:100%;min-height:7rem;resize:vertical;font:inherit;font-size:.82rem;line-height:1.45}
+.pret{margin:.5rem 0 .2rem;font-size:.8rem}
+.pret .att{color:var(--tx-att)}
+.pret .bon{color:var(--tx-ok,#4ade80);font-weight:600}
 /* (2026-12-03) L HISTORIQUE */
 .hist{display:flex;flex-direction:column;gap:.55rem;min-height:0;flex:1 1 auto}
 .h-barre{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
@@ -478,8 +485,6 @@ ${JS_ACTIVITE()}${JS_DIRE()}
             .catch(function(){ return { ok: false, motif: 'echec' }; });
   }
   var STATUT = { a_verifier: '${T("À vérifier")}', plusieurs: '${T("À choisir")}', introuvable: '${T("Introuvable")}', erreur: '${T("Erreur")}', creee: '${T("Créée")}' };
-  var MANQUE = { categorie: '${T("catégorie")}', nom: '${T("nom")}', photo: '${T("photo")}', cout: '${T("coût")}', prix: '${T("prix")}',
-    tailles: '${T("tailles")}', couleurs: '${T("couleurs")}', poids: '${T("poids")}', stock: '${T("stock")}' };
   var LOUPE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
 
   function fournisseur(id){ return (CTX && CTX.fournisseurs || []).filter(function(f){ return f.id === (id || FID); })[0] || null; }
@@ -719,7 +724,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var qx0 = calculQte(x);
     h += '<div class="d-onglets" role="tablist"><button type="button" data-dv="fiche" class="' + (DVUE === 'fiche' ? 'on' : '') + '">${T("Fiche")}</button>'
       + '<button type="button" data-dv="qte" class="' + (DVUE === 'qte' ? 'on' : '') + '">${T("Quantités à commander")}<span class="n" id="q-n">' + qx0.q + '</span></button></div>';
-    if (DVUE === 'qte') return h + vueQte(x) + '<div class="actions-d"><button type="button" class="prim" data-a="creer"' + (CTX.peutCreer ? '' : ' disabled') + '>${T("Compléter et créer le produit")}</button>'
+    if (DVUE === 'qte') return h + vueQte(x) + actionsDirect(x, qx0)
       + '<button type="button" data-dv="fiche">${T("← Retour à la fiche")}</button>' + navFiches(x) + '</div></div>';
     h += '<div class="d-corps"><div class="d-tete"><input id="d-nom" maxlength="160" value="' + esc(fi.nom) + '" aria-label="${T("Nom du produit")}"></div>'
       + '<div class="d-src" title="' + esc(fi.url) + '">' + (fi.ref ? '${T("réf.")} ' + esc(fi.ref) + ' · ' : '') + esc(fi.url) + '</div>'
@@ -733,15 +738,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + cats.map(function(c){ return '<option value="' + esc(c.cle) + '"' + (c.cle === x.categorie ? ' selected' : '') + '>' + esc(c.libelle) + '</option>'; }).join('') + '</select>'
       + ' <label style="margin-left:.6rem;color:var(--tx2)"><input type="checkbox" id="d-ligne"' + (x.enLigne ? ' checked' : '') + '> ${T("Mettre en ligne")}</label>'
       + ' <label style="margin-left:.6rem;color:var(--tx2)" title="${T("Le produit accepte les précommandes ; la boutique indique que la livraison peut prendre 2 à 3 semaines.")}"><input type="checkbox" id="d-preco"' + (x.precommande ? ' checked' : '') + '> ${T("Précommande (2 à 3 semaines)")}</label></span>'
-      + lignesPrix(fi)
+      + lignesPrix(fi) + lignesDirect(x, qx0)
       + '<span class="k">${T("Tailles")}</span><span class="v">' + jetons(fi.tailles, fi.taillesInconnues, x.sansTailles, 't') + '</span>'
       + '<span class="k">${T("Couleurs")}</span><span class="v">' + jetons(fi.couleurs, fi.couleursInconnues, x.sansCouleurs, 'c') + '</span>'
       + '<span class="k">${T("Composition")}</span><span class="v">' + (fi.composition ? esc(fi.composition) + (fi.compositionSure ? '' : ' <span class="jet inc">${T("à vérifier")}</span>') : '—') + '</span>'
       + '</div>'
-      + '<div class="aide">${T("À compléter dans la fiche produit :")}</div><div class="manque">'
-      + (x.manquants || []).map(function(m){ return '<span>' + (MANQUE[m] || esc(m)) + '</span>'; }).join('') + '</div>'
-      + (fi.description ? '<div class="desc">' + esc(fi.description) + '</div>' : '') + '</div>'
-      + '<div class="actions-d"><button type="button" class="prim" data-a="creer"' + (CTX.peutCreer ? '' : ' disabled') + '>${T("Compléter et créer le produit")}</button>'
+      + '<label class="aide" for="d-desc">${T("Description")}</label><textarea id="d-desc" rows="6" maxlength="4000">' + esc(fi.description || '') + '</textarea></div>'
+      + actionsDirect(x, qx0)
       + '<button type="button" data-a="retirer">${T("Retirer")}</button>' + navFiches(x) + '</div>';
     return h + '</div>';
   }
@@ -1530,14 +1533,108 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       });
     });
   }
-  /* (2026-12-03, sa demande : « oui, ouvre directement la fiche produit ») un clic sur une fiche À COMPLÉTER ouvre la
-     fiche produit préremplie ; le détail reste à côté pour les quantités, les photos et le panier. Une fiche qui n est pas
-     prête (plusieurs résultats à départager, aucune photo) reste au détail. */
-  function ouvrirDirect(){
-    var x = fiche(SEL);
-    if (!x || ONGLET !== 'attente' || x.statut === 'creee' || !x.fiche || !x.categorie || !(x.fiche.photos || []).length) return;
-    if (x.statut !== 'a_verifier') return;
-    creer();
+  /* ══ VÉRIFIER ET CRÉER, SUR UNE SEULE PAGE (2026-12-03, sa réponse « 2 » : « au lieu de la fenêtre à étapes, une
+     seule page à vérifier puis Enregistrer ») ══ Le détail de la fiche porte tout ce que la création exige : photos,
+     nom, catégorie, prix, coût, poids, tailles et couleurs, stock (les quantités commandées), emplacement, description.
+     « Créer le produit » télécharge les photos, demande le code (SKU) et enregistre le produit SANS ouvrir la fiche à
+     étapes. Ce que la boutique exige en plus (la cabine d un vêtement, une composition) renvoie à la fiche complète. */
+  var ENTREPOTS = null, SEUIL = 2, CREE_EN = false;
+  function chargerEntrepots(){
+    if (ENTREPOTS !== null) return;
+    ENTREPOTS = [];
+    appeler('produit:contexte', []).then(function(c){
+      if (c && c.ok) { ENTREPOTS = Array.isArray(c.entrepots) ? c.entrepots : []; if (c.seuilDefaut != null) SEUIL = c.seuilDefaut; }
+      if (ENTREPOTS.length) dessiner();
+    });
+  }
+  function chiffre(s){ var n = parseFloat(String(s == null ? '' : s).replace(/ /g, '').replace(',', '.')); return n > 0 ? Math.round(n * 100) / 100 : null; }
+  function enChamp(n){ return n != null && n > 0 ? String(n).replace('.', '${SEP_DEC()}') : ''; }
+  function aRegler(x, qx){
+    var fi = x.fiche || {}, l = [];
+    var tl = (fi.tailles || []).filter(function(t){ return (x.sansTailles || []).indexOf(t) < 0; });
+    var cl = (fi.couleurs || []).filter(function(t){ return (x.sansCouleurs || []).indexOf(t) < 0; });
+    if (!(fi.photos || []).length) l.push('${T("une photo")}');
+    if (!x.categorie) l.push('${T("la catégorie")}');
+    if (!(fi.prix > 0)) l.push('${T("le prix de vente")}');
+    if (!(fi.cout > 0)) l.push('${T("le coût")}');
+    if (!(fi.poidsG > 0)) l.push('${T("le poids")}');
+    if (!cl.length && (fi.couleurs || []).length) l.push('${T("une couleur")}');
+    if (!tl.length && (fi.tailles || []).length) l.push('${T("une taille")}');
+    if (!qx.q) l.push('${T("les quantités (le stock)")}');
+    if (qx.q && (ENTREPOTS || []).length && !x.emplacement) l.push('${T("l’emplacement")}');
+    return l;
+  }
+  function lignesDirect(x, qx){
+    var fi = x.fiche || {};
+    chargerEntrepots();
+    var h = '<span class="k">${T("Prix de vente")}</span><span class="v"><input id="d-prix" class="d-num" inputmode="decimal" value="' + esc(enChamp(fi.prix)) + '" aria-label="${T("Prix de vente")}"> $'
+      + ' <span class="d-sep">${T("coût")}</span> <input id="d-cout" class="d-num" inputmode="decimal" value="' + esc(enChamp(fi.cout)) + '" aria-label="${T("Coût")}"> $'
+      + (fi.prix > 0 && fi.cout > 0 ? ' <span class="d-sep">${T("marge")} ' + Math.round((fi.prix - fi.cout) / fi.prix * 100) + ' %</span>' : '') + '</span>'
+      + '<span class="k">${T("Poids d’une pièce")}</span><span class="v"><input id="d-poids" class="d-num" inputmode="decimal" value="' + esc(enChamp(fi.poidsG)) + '" aria-label="${T("Poids d’une pièce, en grammes")}"> g'
+      + (fi.poidsSource === 'estime' ? ' <span class="jet inc">${T("estimé : à vérifier")}</span>' : (fi.poidsSource === 'description' ? ' <span class="jet">${T("lu dans la description")}</span>' : '')) + '</span>'
+      + '<span class="k">${T("Stock à la création")}</span><span class="v">'
+      + (qx.q ? '<b>' + '${T("{0} pièces")}'.replace('{0}', String(qx.q)) + '</b> <span class="d-sep">${T("(les quantités commandées)")}</span>' : '<span class="jet inc">${T("aucune quantité")}</span>')
+      + ' <button type="button" class="lien" data-dv="qte">${T("Choisir les quantités")}</button>';
+    if ((ENTREPOTS || []).length) {
+      h += ' <select id="d-loc" aria-label="${T("Emplacement du stock")}"><option value="">${T("Emplacement…")}</option>'
+        + ENTREPOTS.map(function(w){ return '<option value="' + esc(w.id) + '"' + (x.emplacement === w.id ? ' selected' : '') + '>' + esc(w.nom) + '</option>'; }).join('') + '</select>';
+    }
+    return h + '</span>';
+  }
+  function actionsDirect(x, qx){
+    var l = aRegler(x, qx);
+    return '<div class="pret">' + (l.length ? '<span class="att">${T("À régler avant de créer :")} ' + l.join(', ') + '</span>' : '<span class="bon">✓ ${T("Tout est prêt : vérifiez, puis créez le produit.")}</span>') + '</div>'
+      + '<div class="actions-d"><button type="button" class="prim" data-a="creerDirect"' + (CTX.peutCreer && !l.length && !CREE_EN ? '' : ' disabled') + '>' + (CREE_EN ? '${T("Création…")}' : '${T("Créer le produit")}') + '</button>'
+      + '<button type="button" data-a="creer"' + (CTX.peutCreer && !CREE_EN ? '' : ' disabled') + ' title="${T("La fiche produit à étapes : mesures, cabine, vidéo, aperçu 3D…")}">${T("Ouvrir la fiche complète")}</button>';
+  }
+  function creerDirect(){
+    var x = fiche(SEL); if (!x || CREE_EN || !P.importFournisseur) return;
+    if (aRegler(x, calculQte(x)).length) return;
+    var id = x.id;
+    CREE_EN = true; dessiner(); dire('${T("Création du produit : lecture de la fiche…")}');
+    var fin = function(m, ton, complete){
+      CREE_EN = false; dessiner();
+      if (m) dire(m, ton);
+      if (complete) { var b = document.querySelector('[data-a="creer"]'); if (b) b.focus(); }
+    };
+    appeler('import:prefill', [id]).then(function(r){
+      if (!r || !r.ok) { fin(expliquer(r), 'err'); return; }
+      var p = r.fiche || {};
+      var photos = (p.photos || []).slice(0, 6), pc = p.photosCouleur || {};
+      var pcK = Object.keys(pc).filter(function(k){ return !!pc[k]; }).slice(0, Math.max(0, 12 - photos.length));
+      var tout = photos.concat(pcK.map(function(k){ return pc[k]; }).filter(function(u){ return photos.indexOf(u) < 0; }));
+      dire('${T("Création du produit : téléchargement des photos du fournisseur…")}');
+      return P.importFournisseur.images(tout).then(function(xx){
+        var l = (xx && xx.ok && Array.isArray(xx.images)) ? xx.images : [], par = {};
+        tout.forEach(function(u, i){ var y = l[i]; if (y && y.ok && y.data) par[u] = y.data; });
+        var ims = photos.map(function(u){ return par[u]; }).filter(Boolean);
+        if (!ims.length) { fin('${T("Les photos du fournisseur n’ont pas pu être téléchargées : réessayez, ou ouvrez la fiche complète.")}', 'err'); return; }
+        var cv = {}; pcK.forEach(function(k){ if (par[pc[k]]) cv[k] = { main: par[pc[k]] }; });
+        return appeler('produit:sku', [p.category]).then(function(s){
+          dire('${T("Création du produit : enregistrement…")}');
+          return appeler('produit:enregistrer', [null, {
+            name: p.name, category: p.category, sku: (s && s.ok && s.sku) || '', brand: p.brand || '', description: p.description || '',
+            style: p.style || '', sizeGuideId: p.sizeGuideId || '', tag: p.tag || '', supplierId: p.supplierId || '',
+            entretien: p.entretien || null, price: p.price, acquisitionCost: p.acquisitionCost, weight: p.weight,
+            lowStock: SEUIL, active: p.active !== false, regime: 'normal', retours: 'ok', precommande: p.precommande || null,
+            sizes: p.sizes || [], colors: p.colors || [], image: ims[0], additionalImages: ims.slice(1, 6), colorVariants: cv,
+            stock: p.stock || {}, stockLoc: p.stockLoc || {},
+            importId: id, refFournisseur: p.refFournisseur || '', sourceFournisseur: p.sourceFournisseur || ''
+          }]).then(function(rr){
+            if (!rr || !rr.ok) {
+              var m = expliquer(rr);
+              if (rr && /cabine|composition|mannequin|nip/.test(String(rr.motif || '') + String(rr.detail || '')))
+                m += ' ${T("Ce produit demande la fiche complète : cliquez « Ouvrir la fiche complète ».")}';
+              fin(m, 'err', true); return;
+            }
+            var im = rr.import || {};
+            var ok = !im.photosVoulues || im.photosCopiees === im.photosVoulues;
+            fin(('${T("Produit créé : « {0} ».")}').replace('{0}', p.name) + (ok ? '' : ' ' + ('${T("Photothèque incomplète : {0} sur {1}.")}').replace('{0}', String(im.photosCopiees || 0)).replace('{1}', String(im.photosVoulues || 0))), ok ? 'bon' : 'att');
+            charger();
+          });
+        });
+      });
+    }).then(null, function(){ fin('${T("La création a échoué.")}', 'err'); });
   }
   function creer(){
     var x = fiche(SEL); if (!x) return;
@@ -1565,7 +1662,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var fo = t.closest('[data-f]'); if (fo) { choisirFournisseur(fo.getAttribute('data-f')); return; }
     var vu = t.closest('[data-vue]'); if (vu) { VUE = vu.getAttribute('data-vue') === 'liste' ? 'liste' : 'grille'; ecrit('sz-import-vue', VUE); dessiner(); return; }
     var og = t.closest('[data-onglet]'); if (og) { ONGLET = og.getAttribute('data-onglet'); SEL = ''; dessiner(); return; }
-    var li = t.closest('.fi[data-id]'); if (li) { SEL = li.getAttribute('data-id'); dessiner(); ouvrirDirect(); return; }
+    var li = t.closest('.fi[data-id]'); if (li) { SEL = li.getAttribute('data-id'); dessiner(); return; }
     var ph = t.closest('[data-ph]'); if (ph) { basculerPhoto(ph.getAttribute('data-ph')); return; }
     var cd = t.closest('[data-cand]'); if (cd) { choisirCandidat(parseInt(cd.getAttribute('data-cand'), 10) || 0); return; }
     var dvb = t.closest('[data-dv]'); if (dvb) { DVUE = dvb.getAttribute('data-dv') === 'qte' ? 'qte' : 'fiche'; garderNom(fiche(SEL)); dessiner(); return; }
@@ -1591,6 +1688,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (k === 'pcTout') { var fq = fournisseur(); var on = !!a.checked; FICHES.forEach(function(x){ if (fq && x.fournisseurId === fq.id && x.fiche && x.statut !== 'creee' === (ONGLET !== 'creees')) { if (on) SELC[x.id] = 1; else delete SELC[x.id]; } }); dessiner(); }
     else if (k === 'viderMarques') { MARQ = {}; garderMarques(); dessiner(); }
     else if (k === 'preparerMarques') preparerMarques();
+    else if (k === 'creerDirect') creerDirect();
     else if (k === 'hTous') { H_TOUS = !!a.checked; dessiner(); }
     else if (k === 'hVerifier') verifierHist();
     else if (k === 'hArret') { if (H_EN) H_EN.arret = true; }
@@ -1607,7 +1705,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
     var fo = t.closest && t.closest('[data-f]'); if (fo) { ev.preventDefault(); choisirFournisseur(fo.getAttribute('data-f')); return; }
     var li = t.closest && t.closest('.fi[data-id]');
-    if (li) { ev.preventDefault(); SEL = li.getAttribute('data-id'); dessiner(); ouvrirDirect(); }
+    if (li) { ev.preventDefault(); SEL = li.getAttribute('data-id'); dessiner(); }
   });
   corps.addEventListener('input', function(ev){
     var t = ev.target; if (!t) return;
@@ -1626,6 +1724,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (t.id === 'd-cat') modifier({ categorie: t.value });
     else if (t.id === 'd-ligne') modifier({ enLigne: !!t.checked });
     else if (t.id === 'd-nom') { var v = String(t.value || '').trim(); if (v) modifier({ nom: v }); }
+    else if (t.id === 'd-prix') modifier({ prix: chiffre(t.value) });
+    else if (t.id === 'd-cout') modifier({ cout: chiffre(t.value) });
+    else if (t.id === 'd-poids') modifier({ poidsG: chiffre(t.value) });
+    else if (t.id === 'd-desc') modifier({ description: String(t.value || '') });
+    else if (t.id === 'd-loc') modifier({ emplacement: t.value });
   });
   // Au retour (une fiche produit vient d être créée, un fournisseur réglé) : on relit.
   window.szRevenir = function(){ if (!OCCUPE) charger(); };

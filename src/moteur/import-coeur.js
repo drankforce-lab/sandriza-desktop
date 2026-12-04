@@ -681,6 +681,8 @@ const borner = (e) => {
       enLigne: !!x.enLigne,
       // (2026-12-03, sa demande) en PRÉCOMMANDE : le produit créé accepte les précommandes, « livraison en 2 à 3 semaines ».
       precommande: !!x.precommande,
+      // (2026-12-03, la page « Vérifier et créer ») l'emplacement d'entrepôt où ranger le stock créé
+      emplacement: _txt(x.emplacement, 60),
       // (2026-12-03) les tailles et couleurs de la fiche retirées avant la création
       sansTailles: (Array.isArray(x.sansTailles) ? x.sansTailles : []).map((t) => _txt(t, 40)).filter((t) => t && f && (f.tailles || []).indexOf(t) >= 0).slice(0, 40),
       sansCouleurs: (Array.isArray(x.sansCouleurs) ? x.sansCouleurs : []).map((t) => _txt(t, 40)).filter((t) => t && f && (f.couleurs || []).indexOf(t) >= 0).slice(0, 40),
@@ -717,7 +719,7 @@ const borner = (e) => {
           prix: nb(v && v.prix, 100000), dispo: !(v && v.dispo === false) })).filter((v) => v.id),
         idProduit: _txt(f.idProduit, 40), prixAvant: nb(f.prixAvant, 100000),
         // (2026-12-03) le poids d'une pièce (grammes ; estimé ou lu), le classement choisi, la rédaction faite
-        poidsG: nb(f.poidsG, 100000), poidsSource: ['fournisseur', 'description', 'estime', ''].indexOf(f.poidsSource) >= 0 ? f.poidsSource : '',
+        poidsG: nb(f.poidsG, 100000), poidsSource: ['fournisseur', 'description', 'estime', 'saisi', ''].indexOf(f.poidsSource) >= 0 ? f.poidsSource : '',
         style: _txt(f.style, 60), guide: _txt(f.guide, 60), etiquette: _txt(f.etiquette, 60), redigee: !!f.redigee, entretien: _txt(f.entretien, 600),
         photosCouleur: (() => { const o = {}, src = (f.photosCouleur && typeof f.photosCouleur === 'object') ? f.photosCouleur : {};
           Object.keys(src).slice(0, 30).forEach((k) => { const u = _url(src[k]); if (_txt(k, 40) && u) o[_txt(k, 40)] = u; }); return o; })(),
@@ -831,6 +833,16 @@ const prefill = (e, fournisseur) => {
       colors: couleurs,
       /* (2026-12-03, sa demande : « le stock par variante peut se remplir selon les quantités choisies ») la clé du stock
          est « taille-couleur » ; une variante sans taille prend la seule taille du produit (TU d'un bijou). */
+      stockLoc: (() => {
+        if (!e.emplacement) return {};
+        const o = {}, c = e.commande || {};
+        (f.variantes || []).forEach((v) => {
+          if (!(parseInt(c[v.id], 10) > 0)) return;
+          const t = v.taille || (tailles.length === 1 ? tailles[0] : ''), co = v.couleur || (couleurs.length === 1 ? couleurs[0] : '');
+          if (tailles.indexOf(t) >= 0 && couleurs.indexOf(co) >= 0) o[t + '-' + co] = e.emplacement;
+        });
+        return o;
+      })(),
       stock: (() => {
         const o = {}, c = e.commande || {};
         (f.variantes || []).forEach((v) => {
@@ -1186,6 +1198,14 @@ const importModifier = async (id, ch) => {
       n.fiche.photos = ok;
     }
     if (n.fiche && 'nom' in c) n.fiche.nom = String(c.nom || '').trim().slice(0, 160) || n.fiche.nom;
+    /* (2026-12-03, sa demande : « plus simple, une seule page à vérifier puis Enregistrer ») ce que la page de l'import
+       laisse corriger avant la création : le prix, le coût, le poids d'une pièce, la description, l'emplacement. */
+    const nb = (v) => { const x = parseFloat(v); return (x > 0 && x < 100000) ? Math.round(x * 100) / 100 : null; };
+    if (n.fiche && 'prix' in c) { const v = nb(c.prix); if (!v) return _non('prix_invalide'); n.fiche.prix = v; }
+    if (n.fiche && 'cout' in c) { const v = nb(c.cout); if (!v) return _non('cout_requis'); n.fiche.cout = v; }
+    if (n.fiche && 'poidsG' in c) { const v = nb(c.poidsG); if (!v) return _non('poids_requis'); n.fiche.poidsG = v; n.fiche.poidsSource = 'saisi'; }
+    if (n.fiche && 'description' in c) n.fiche.description = String(c.description || '').slice(0, 4000);
+    if ('emplacement' in c) n.emplacement = String(c.emplacement || '').slice(0, 60);
     const r = await ImportFournisseur.ecrireCoeur(n);
     return r.ok ? { ok: true, fiche: _impLigne(r.fiche) } : r;
   };

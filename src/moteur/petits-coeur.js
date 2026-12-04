@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.37': { d: '2026-12-03', t: 'Import fournisseurs : vérifier et créer le produit sur une seule page',
+      r: '📦 <strong>IMPORT FOURNISSEURS</strong> : plus besoin de passer par la fiche à 8 étapes. La fiche de l’import porte tout sur une seule page — photos, nom, catégorie, prix de vente, coût et marge, poids, tailles et couleurs, stock (les quantités commandées) et son emplacement, description — et dit ce qui reste à régler. « Créer le produit » l’enregistre directement, photos comprises. « Ouvrir la fiche complète » reste là pour les mesures, la cabine ou la vidéo.' },
     '9.3.36': { d: '2026-12-03', t: 'Import fournisseurs : toutes les photos, le poids et une description propre dans la fiche',
       r: '📦 <strong>IMPORT FOURNISSEURS</strong> : la fiche produit ouverte depuis l’import montre maintenant TOUTES les photos retenues (elles arrivaient sans être affichées), ainsi que l’entretien, les mesures et le stock. Le poids écrit dans la description (« Poids : 10 g ») est repris, même pour une fiche préparée plus tôt ; la description perd ses emojis et le nom du site.' },
     '9.3.35': { d: '2026-12-03', t: 'Import fournisseurs : bijoux à deux choix de couleur (métal et pierre)',
