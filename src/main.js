@@ -5990,7 +5990,10 @@ const effetsNatifs = () => ({
     menuNatifEnvoyer();
   },
   // l'avertissement d'inactivité : la fenêtre native du décompte, toujours au-dessus
-  decompte: (sec) => { try { ouvrirDecompte(sec); } catch (e) {} },
+  /* ⚠ (2026-12-04, sa remarque : « le message d'inactivité est apparu et s'est fermé en une fraction de seconde ») le cœur
+     REFERME le décompte par decompte(0) (_hideIdleModal, appelé par chaque déconnexion) : 0 doit FERMER, comme
+     session:decompte — ouvrirDecompte(0) l'ouvrait, avec une échéance à zéro, à chaque fin de session. */
+  decompte: (sec) => { try { const n = parseInt(sec, 10); if (Number.isFinite(n) && n > 0) ouvrirDecompte(n); else fermerDecompte(); } catch (e) {} },
   attirerAttention: () => { try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.flashFrame(true); } catch (e) {} },
   /* LE TÉMOIN DE SESSION du personnel (staff.js : 'elg_adm=<jeton>; path=/; Secure; SameSite=Lax; Max-Age=43200') posé —
      ou retiré (Max-Age=0) — dans la session HTTP de l'application, pour l'adresse de la boutique : les relais du serveur
@@ -6107,6 +6110,26 @@ async function moteurSessionNative() {
   if (!qui) { try { qui = String(JSON.parse(memoireNative().get('elg_staff_session') || 'null').token || ''); } catch (e) { qui = ''; } }
   if (!qui || qui === _natifSessionChargee) return;
   _natifSessionChargee = qui;
+  /* (2026-12-04, son constat : rouverte après 6 h, l'application s'est montrée CONNECTÉE — tableau de bord, menus, 401 à
+     chaque appel — puis l'a déconnecté 20 s plus tard) la session gardée au poste peut être EXPIRÉE au serveur : on le lui
+     demande AVANT d'ouvrir quoi que ce soit. Refusée → retour direct à la connexion. Erreur réseau → on ouvre (hors ligne). */
+  const jetonPoste = _jetonPosteNatif();
+  if (jetonPoste) {
+    let r = null;
+    try {
+      const rep = await Promise.race([
+        session.defaultSession.fetch(new URL('turso-proxy.php', appUrl()).href, { method: 'POST', cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', 'X-Sandriza-App': APP_KEY }, body: JSON.stringify({ op: 'session_validate', session: jetonPoste }) }),
+        new Promise((ok) => setTimeout(() => ok(null), 8000))]);
+      if (rep) { try { r = await rep.json(); } catch (e) { r = null; } }
+    } catch (e) { r = null; }
+    if (r && r.ok && r.valid === false) {
+      cnxDire('session : expirée au serveur avant l’ouverture — retour à la connexion, rien n’est ouvert');
+      _natifSessionChargee = '';
+      try { await fermerSessionNatif('expirée à l’ouverture'); } catch (e) {}
+      return;
+    }
+  }
   try {
     const r = await executerOpSite0('memoire:charger', [{ prive: true }], null);
     cnxDire('mode natif : mémoire chargée — ' + JSON.stringify(r && r.ok === false ? r : { ok: true }).slice(0, 160));
