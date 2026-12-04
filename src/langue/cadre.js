@@ -95,4 +95,7 @@ module.exports = {
   "Revenir au mode classique": "Return to classic mode",
   "L’application va redémarrer en mode classique. Enregistrez au préalable toute saisie en cours.": "The application will restart in classic mode. Save any work in progress first.",
   "Redémarrer en mode classique": "Restart in classic mode",
+  // 2026-12-04 : le serveur tarde au démarrage
+  "Le serveur ne répond pas encore : la connexion Internet semble interrompue. Nouvel essai en cours…": "The server is not responding yet: the Internet connection seems to be down. Retrying…",
+  "Connexion rétablie — ouverture du tableau de bord…": "Connection restored — opening the dashboard…",
 };

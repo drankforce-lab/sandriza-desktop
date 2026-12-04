@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.53': { d: '2026-12-04', t: 'Démarrage : l’attente dit pourquoi quand Internet est coupé',
+      r: '🌐 <strong>DÉMARRAGE</strong> : si le serveur ne répond pas après 5 secondes au démarrage (connexion Internet coupée ou lente), l’écran « Préparation de votre tableau de bord… » l’indique : « Le serveur ne répond pas encore : la connexion Internet semble interrompue. Nouvel essai en cours… » — puis « Connexion rétablie » dès que le réseau revient, et le tableau de bord s’ouvre.' },
     '9.3.52': { d: '2026-12-04', t: 'Import fournisseurs : promotions lisibles, barre de recherche alignée',
       r: '📦 <strong>IMPORT DE PRODUITS FOURNISSEURS</strong> : les promotions du fournisseur s’affichent en entier tant qu’elles tiennent dans l’en-tête ; les autres sont regroupées dans un « +N » qui les montre toutes au clic (leur texte au survol). La recherche, la catégorie, le bouton « Chercher » et les onglets ont maintenant la même hauteur, alignés sur une seule ligne.' },
     '9.3.51': { d: '2026-12-04', t: 'Import fournisseurs : panier en icône, en-tête redressé',

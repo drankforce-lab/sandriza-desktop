@@ -124,6 +124,7 @@ body{background:var(--f-page);color:var(--tx);
 .att-s img{height:54px;width:auto;display:block}
 .att-nom{font-size:.78rem;font-weight:700;letter-spacing:.34em;text-transform:uppercase;color:var(--tx);margin-top:.2rem}
 .att-texte{font-size:.9rem;color:var(--tx2)}
+.att-texte.att-lent{color:var(--tx-att);max-width:30rem}
 .att-barre{position:relative;width:220px;height:3px;border-radius:3px;background:var(--v12);overflow:hidden;margin-top:.2rem}
 .att-barre span{position:absolute;top:0;bottom:0;width:40%;border-radius:3px;
   background:linear-gradient(90deg,transparent,#c9a27a,transparent);animation:attFile 1.3s ease-in-out infinite}
@@ -331,6 +332,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     barrePoser();
   }, 5000);
 
+  /* (2026-12-04, sa capture : figé sur « Préparation de votre tableau de bord… » pendant une coupure Internet) L application
+     dit ici pourquoi l attente dure ; un texte vide remet la phrase d origine. */
+  var ATT_TEXTE = (document.querySelector('#attente .att-texte') || {}).textContent || '';
+  try {
+    if (window.sandrizaDesktop && window.sandrizaDesktop.onCadreAttente) window.sandrizaDesktop.onCadreAttente(function(t){
+      var e = document.querySelector('#attente .att-texte'); if (!e) return;
+      e.textContent = t ? String(t) : ATT_TEXTE; e.classList.toggle('att-lent', !!t);
+    });
+  } catch (e) {}
   document.getElementById('b-mesurer').addEventListener('click', function(){ var c = document.getElementById('corps'), a = document.getElementById('attente'); if (c) c.hidden = false; if (a) a.hidden = true; mesurerZone(true); });
   // La recherche partout (2026-10-27) : le bouton pour qui ne connaît pas encore Ctrl+K.
   document.getElementById('b-chercher').addEventListener('click', function(){ try { window.szPont.recherchePartout(); } catch (e) {} });

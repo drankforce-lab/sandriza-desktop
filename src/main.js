@@ -6140,6 +6140,15 @@ async function moteurSessionNative() {
   /* (2026-12-04, son constat : rouverte après 6 h, l'application s'est montrée CONNECTÉE — tableau de bord, menus, 401 à
      chaque appel — puis l'a déconnecté 20 s plus tard) la session gardée au poste peut être EXPIRÉE au serveur : on le lui
      demande AVANT d'ouvrir quoi que ce soit. Refusée → retour direct à la connexion. Erreur réseau → on ouvre (hors ligne). */
+  /* (2026-12-04, sa capture : figé sur « Préparation de votre tableau de bord… » pendant une coupure Internet de 20 s) Si la
+     vérification et la mémoire tardent plus de 5 s, l écran d attente du cadre DIT pourquoi ; et il le redit à la reprise. */
+  const TC = require('./langue').tr('cadre');
+  let _lent = false;
+  const _tLent = setTimeout(() => {
+    _lent = true; cnxDire('démarrage : le serveur tarde (plus de 5 s) — avis affiché sur l’écran d’attente');
+    versCadre('cadre:attente', TC('Le serveur ne répond pas encore : la connexion Internet semble interrompue. Nouvel essai en cours…'));
+  }, 5000);
+  const _finLent = () => { clearTimeout(_tLent); if (_lent) { _lent = false; versCadre('cadre:attente', TC('Connexion rétablie — ouverture du tableau de bord…')); } };
   const jetonPoste = _jetonPosteNatif();
   if (jetonPoste) {
     let r = null;
@@ -6153,6 +6162,7 @@ async function moteurSessionNative() {
     if (r && r.ok && r.valid === false) {
       cnxDire('session : expirée au serveur avant l’ouverture — retour à la connexion, rien n’est ouvert');
       _natifSessionChargee = '';
+      clearTimeout(_tLent); if (_lent) versCadre('cadre:attente', '');
       try { await fermerSessionNatif('expirée à l’ouverture'); } catch (e) {}
       return;
     }
@@ -6161,6 +6171,7 @@ async function moteurSessionNative() {
     const r = await executerOpSite0('memoire:charger', [{ prive: true }], null);
     cnxDire('mode natif : mémoire chargée — ' + JSON.stringify(r && r.ok === false ? r : { ok: true }).slice(0, 160));
   } catch (e) { cnxDire('mode natif : mémoire NON chargée — ' + ((e && e.message) || e)); }
+  _finLent();
   try { menuNatifEnvoyer(); } catch (e) {}
   cadreEtatPousser();
   try { const ok = await _dockOuvrir('tableau', 'ancre'); cnxDire('mode natif : tableau de bord ' + (ok === false ? 'NON ouvert' : 'ouvert')); } catch (e) { cnxDire('mode natif : tableau de bord — ' + ((e && e.message) || e)); }
