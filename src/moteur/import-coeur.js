@@ -474,6 +474,14 @@ const _poidsTexte = (s) => {
     const g = u === 'kg' ? v * 1000 : (u === 'oz' ? v * 28.3495 : (/^lb/.test(u) ? v * 453.592 : v));
     return (g > 0 && g < 100000) ? Math.round(g * 10) / 10 : null;
   };
+const variantesDe = (f) => {
+    const V = (Array.isArray(f && f.variantes) ? f.variantes : []).filter((v) => v && v.id);
+    if (V.length) return V;
+    const tl = ((f && f.tailles) || []).length ? f.tailles : [''], cl = ((f && f.couleurs) || []).length ? f.couleurs : [''];
+    const o = [];
+    tl.forEach((t) => cl.forEach((c) => { if (o.length < 120) o.push({ id: 'c' + o.length, taille: t, couleur: c, tailleF: '', couleurF: '', prix: (f && f.prixFournisseur != null) ? f.prixFournisseur : null, dispo: true }); }));
+    return o;
+  };
 const poidsTexte = (s) => _poidsTexte(s);
 const mapperCouleurs = (brutes, connues) => {
     const noms = (connues || []).map((c) => (typeof c === 'string' ? c : c && c.nom)).filter(Boolean);
@@ -818,7 +826,7 @@ const borner = (e) => {
       } : null,
       // (2026-12-03) les quantités à commander chez le fournisseur, par variante : { <id>: qte }
       commande: (() => {
-        const o = {}, ids = new Set(((f && f.variantes) || []).map((v) => String(v && v.id)));
+        const o = {}, ids = new Set(variantesDe(f || {}).map((v) => String(v && v.id)));
         const c = (x.commande && typeof x.commande === 'object') ? x.commande : {};
         Object.keys(c).slice(0, 120).forEach((k) => { const q = parseInt(c[k], 10); if (ids.has(k) && q > 0) o[k] = Math.min(9999, q); });
         return o;
@@ -865,7 +873,7 @@ const _commandees = (e, cle) => {
     const l = [];
     // seulement les noms de NOTRE référentiel (l'inconnue reste signalée par l'avis, jamais posée telle quelle)
     const connus = (cle === 'taille' ? f.tailles : f.couleurs) || [];
-    (f.variantes || []).forEach((v) => { if (c[v.id] > 0 && v[cle] && connus.indexOf(v[cle]) >= 0 && l.indexOf(v[cle]) < 0) l.push(v[cle]); });
+    variantesDe(f).forEach((v) => { if (c[v.id] > 0 && v[cle] && connus.indexOf(v[cle]) >= 0 && l.indexOf(v[cle]) < 0) l.push(v[cle]); });
     return l.length ? l : null;
   };
 const _nomCourt = (s, max) => {
@@ -894,6 +902,8 @@ const prefill = (e, fournisseur) => {
        avant la lecture du poids : il se relit ici, dans la description gardée. */
     if (!(f.poidsG > 0)) { const g = _poidsTexte(f.description); if (g) { f.poidsG = g; f.poidsSource = 'description'; } }
     const tailles = (_commandees(e, 'taille') || f.tailles || []).filter((t) => (e.sansTailles || []).indexOf(t) < 0);
+    // (2026-12-03) aucune taille (un bijou) : « TU », la taille unique du référentiel — sans taille, pas de stock
+    if (!tailles.length) tailles.push('TU');
     const couleurs = (_commandees(e, 'couleur') || f.couleurs || []).filter((t) => (e.sansCouleurs || []).indexOf(t) < 0);
     const photos = (f.photos && f.photos.length ? f.photos : (f.images || []).slice(0, 6));
     const avis = [];
@@ -928,7 +938,7 @@ const prefill = (e, fournisseur) => {
       stockLoc: (() => {
         if (!e.emplacement) return {};
         const o = {}, c = e.commande || {};
-        (f.variantes || []).forEach((v) => {
+        variantesDe(f).forEach((v) => {
           if (!(parseInt(c[v.id], 10) > 0)) return;
           const t = v.taille || (tailles.length === 1 ? tailles[0] : ''), co = v.couleur || (couleurs.length === 1 ? couleurs[0] : '');
           if (tailles.indexOf(t) >= 0 && couleurs.indexOf(co) >= 0) o[t + '-' + co] = e.emplacement;
@@ -937,7 +947,7 @@ const prefill = (e, fournisseur) => {
       })(),
       stock: (() => {
         const o = {}, c = e.commande || {};
-        (f.variantes || []).forEach((v) => {
+        variantesDe(f).forEach((v) => {
           const q = parseInt(c[v.id], 10) || 0;
           if (q <= 0) return;
           const t = v.taille || (tailles.length === 1 ? tailles[0] : ''), co = v.couleur || (couleurs.length === 1 ? couleurs[0] : '');   // nos noms (tailleF / couleurF : ceux du fournisseur)
@@ -970,7 +980,7 @@ const prefill = (e, fournisseur) => {
       avis,
     };
   };
-return { FAMILLES, MAJORATION_DEFAUT, configDe, ecrireCoeur, estimer, familleDe, getFiche, getFiches, langueDe, manquants, normaliser, prefill, retirerCoeur, validerConfig, descPropre, tailleStandard, poidsTexte };
+return { FAMILLES, MAJORATION_DEFAUT, configDe, ecrireCoeur, estimer, familleDe, getFiche, getFiches, langueDe, manquants, normaliser, prefill, retirerCoeur, validerConfig, descPropre, tailleStandard, poidsTexte, variantesDe };
 })();
 const Pont = (() => {
 const _session = env._session;
@@ -998,6 +1008,10 @@ const _impLigne = (e) => {
     if (e && e.fiche && !(e.fiche.poidsG > 0) && ImportFournisseur.poidsTexte) {
       const g = ImportFournisseur.poidsTexte(e.fiche.description);
       if (g) x = Object.assign({}, e, { fiche: Object.assign({}, e.fiche, { poidsG: g, poidsSource: 'description' }) });
+    }
+    // (2026-12-03) sans variantes publiées : bâties de ses tailles et couleurs (mêmes identifiants que la création)
+    if (x && x.fiche && !(x.fiche.variantes || []).length && ImportFournisseur.variantesDe) {
+      x = Object.assign({}, x, { fiche: Object.assign({}, x.fiche, { variantes: ImportFournisseur.variantesDe(x.fiche) }) });
     }
     return Object.assign({}, x, { manquants: ImportFournisseur.manquants(x) });
   };

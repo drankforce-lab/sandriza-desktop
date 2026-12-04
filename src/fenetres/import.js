@@ -156,7 +156,7 @@ html.jour .alerte-q{color:#1d5e33;background:rgba(34,197,94,.12)}
 .config h3{margin:0;font:700 1rem/1.3 system-ui}
 
 /* À compléter / Créés : liste + volet */
-.duo{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(15rem,.6fr) minmax(0,1.6fr);gap:.8rem}
+.duo{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(14rem,17.5rem) minmax(0,1fr);gap:.9rem}
 .liste{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:.3rem;overflow:hidden}
 .fi{display:grid;grid-template-columns:2.6rem minmax(0,1fr) auto;gap:.55rem;align-items:center;padding:.35rem .4rem;border:1px solid transparent;border-radius:9px;cursor:pointer}
 .fi:hover{background:var(--v05)}
@@ -202,18 +202,48 @@ html.jour .rc .sc.haut{background:var(--or);color:#1a1208}
 .jet.inc{background:rgba(245,158,11,.16);color:var(--tx-att)}
 /* (2026-12-03) la page « Vérifier et créer » */
 .d-num{width:5.2rem;padding:.26rem .45rem;text-align:right;font-variant-numeric:tabular-nums}
-/* (2026-12-03, ses captures : « ça prend trop d espace… on perd du texte des options… le look n est pas beau »)
-   Deux colonnes : à gauche les photos et la description, à droite les renseignements — tout tient sans rien couper. */
-.d-corps > .d-deux{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:1rem}
-.d-gauche{min-height:0;display:flex;flex-direction:column;gap:.45rem}
-.d-gauche .galerie{grid-template-columns:repeat(auto-fill,minmax(3.6rem,1fr))}
-.d-gauche #d-desc{flex:1 1 0;min-height:4.5rem;resize:none}
-.d-deux .lignes{align-content:start;grid-template-columns:7.5rem minmax(0,1fr);gap:.45rem .7rem}
-.d-deux .lignes .k{padding-top:.3rem}
-.d-deux .lignes .v:not(.une){display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .4rem;white-space:normal}
-.d-deux .lignes .v .d-sep{margin-left:0}
-.d-deux .lignes .v label{margin-left:0!important}
-.d-deux .lignes select{max-width:100%}
+.d-corps > .a-deux{flex:1 1 0;min-height:0}
+/* (2026-12-03, sa réponse « A est parfait ») LA FICHE ATELIER : photos | cartes, barre de contrôle en bas. */
+.a-deux{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:1.1rem}
+.a-photos{min-height:0;display:flex;flex-direction:column;gap:.5rem}
+.a-grande{position:relative;flex:1 1 0;min-height:6rem;border-radius:12px;overflow:hidden;background:#f4f1ec}
+.a-grande img{width:100%;height:100%;object-fit:contain;display:block}
+.a-badge{position:absolute;top:.55rem;left:.55rem;background:var(--or);color:#1a1208;font-weight:700;font-size:.68rem;border-radius:99px;padding:.15rem .55rem}
+.galerie.a-vign{grid-template-columns:repeat(6,minmax(0,1fr));gap:.4rem}
+.a-infos{min-height:0;display:flex;flex-direction:column;gap:.6rem}
+.a-infos > *{flex-shrink:0}
+.a-puces{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
+.a-pu{display:inline-flex;align-items:center;gap:.35rem;border:1px dashed var(--v16);border-radius:8px;padding:.3rem .6rem;color:var(--tx2);font-size:.78rem;cursor:pointer}
+.a-pu.on{border-style:solid;border-color:rgba(74,222,128,.45);color:var(--tx-ok)}
+.a-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.a-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.a-carte{background:var(--v05);border:1px solid var(--v10);border-radius:10px;padding:.5rem .7rem;display:flex;flex-direction:column;gap:.2rem;min-width:0}
+.a-large{grid-column:1 / -1}
+.a-k{flex-shrink:0;color:var(--tx2);font-size:.7rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.a-s{color:var(--tx2);font-size:.68rem;font-weight:400}
+.a-k .a-s{margin-left:.4rem}
+.a-s.att,.a-carte .att{color:var(--tx-att)}
+.a-v{display:flex;align-items:baseline;gap:.3rem;font-size:1.05rem;font-weight:700}
+.a-v.bon{color:var(--tx-ok)}
+.a-num{width:5.2rem;background:transparent;border:0;border-bottom:1px dashed var(--v16);border-radius:0;padding:.05rem 0;font-size:1.05rem;font-weight:700;text-align:left;font-variant-numeric:tabular-nums}
+.a-num:focus{border-bottom-color:var(--or)}
+.a-jets{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
+.a-jets .jet{margin:0}
+.a-paliers{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;font-size:.75rem}
+.a-stock{flex-direction:row;align-items:center;gap:.8rem;flex-wrap:wrap}
+.a-st{display:flex;flex-direction:column;flex:1 1 auto;min-width:0}
+.a-stock select{max-width:16rem}
+.a-infos > .a-desc{flex:1 1 0;min-height:4.5rem}
+.a-desc textarea{flex:1 1 auto;min-height:3.2em;resize:none;background:transparent;border:0;padding:0;line-height:1.5;font-size:.8rem}
+.d-tete input#d-nom{background:transparent;border:0;border-bottom:1px solid var(--v10);border-radius:0;font-size:1.15rem;font-weight:700;padding:.2rem 0 .45rem}
+.d-src .a-url{color:var(--tx2)}
+.barre-a{gap:.5rem}
+.a-pts{display:flex;gap:.7rem;flex-wrap:wrap;font-size:.76rem;font-weight:600;min-width:0}
+.a-pts .ok{color:var(--tx-ok)}
+.a-pts .att{color:var(--tx-att)}
+.barre-a .esp{flex:1 1 auto}
+.barre-a .discret{background:transparent;border-color:transparent;color:var(--tx2)}
+.barre-a .nav{margin-left:.6rem}
 .d-sep{color:var(--tx2);font-size:.78rem;margin-left:.3rem}
 #d-desc{width:100%;min-height:5rem;resize:vertical;font:inherit;font-size:.82rem;line-height:1.45}
 .pret{margin:.5rem 0 .2rem;font-size:.8rem}
@@ -286,10 +316,22 @@ button.ic:hover:not(:disabled){color:var(--tx);background:var(--v05)}
 .ong-l .onglets{border-bottom:0;padding-bottom:0;flex:1 1 auto}
 .ong-l .outils{display:flex;align-items:center;gap:.35rem;margin-left:auto}
 .ong-l .fnom{font-weight:700;font-size:.9rem;margin-right:.3rem}
+/* (2026-12-03) maquette A : une seule ligne d en-tête */
+.tete-a{display:flex;align-items:center;gap:.9rem;border-bottom:1px solid var(--v08);padding-bottom:.55rem;min-width:0;flex:0 0 auto}
+.tete-a .entete{flex:0 0 auto;flex-wrap:nowrap;gap:.6rem}
+.tete-a .entete .mono{width:2.2rem;height:2.2rem;border-radius:9px;font-size:.85rem}
+.tete-a .entete h2{font-size:.98rem}
+.tete-a .ong-l{flex:1 1 auto;min-width:0;border-bottom:0;padding-bottom:0;flex-wrap:nowrap;gap:.7rem}
+.tete-a .ong-l .onglets{flex:0 0 auto;flex-wrap:nowrap;background:var(--v05);border:1px solid var(--v10);border-radius:10px;padding:3px;gap:2px}
+.tete-a .onglets button.actif{border-color:transparent;background:var(--v10);color:var(--tx)}
+.tete-a .promos > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tete-a .promos{flex-wrap:nowrap;white-space:nowrap}
+.tete-a .ong-l .promos{flex:1 1 auto;min-width:0;justify-content:flex-end}
+.tete-a .ong-l .outils{flex:0 0 auto;margin-left:0}
 .bascule{display:inline-flex;border:1px solid var(--v10);border-radius:8px;overflow:hidden}
 .bascule button{border:0;border-radius:0;background:transparent;color:var(--tx2);padding:.25rem .6rem;font-size:.78rem;font-weight:650}
 .bascule button.on{background:var(--v10);color:var(--tx)}
-.module.plein .duo{grid-template-columns:minmax(16rem,.55fr) minmax(0,1.6fr)}
+.module.plein .duo{grid-template-columns:minmax(14rem,17.5rem) minmax(0,1fr)}
 /* La vue en liste : une rangée par produit, les chiffres en colonnes. */
 .res-l{flex:0 0 auto;display:grid;grid-template-columns:3rem minmax(0,1fr) 7rem 6.5rem 7rem 9.5rem;gap:.7rem;padding:0 .7rem;
   font-size:.64rem;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--tx2)}
@@ -340,15 +382,6 @@ html.jour .mk{background:rgba(255,255,255,.9)}
 .d-onglets button{background:transparent;border-color:transparent;color:var(--tx2);font-size:.78rem;font-weight:650;padding:.22rem .6rem}
 .d-onglets button.on{border-color:var(--or);color:var(--tx);background:var(--v05)}
 .d-onglets .n{font-size:.66rem;padding:0 .35rem;border-radius:99px;background:var(--v10);margin-left:.25rem}
-.qgrille{flex:1 1 0;min-height:0;overflow:hidden}
-.qgrille table{border-collapse:separate;border-spacing:.3rem .25rem;font-size:.78rem}
-.qgrille th{font-weight:650;color:var(--tx2);text-align:left;white-space:nowrap;padding-right:.4rem}
-.qgrille th small{display:block;font-weight:400;font-size:.66rem}
-.qgrille td{text-align:center}
-.qgrille input{width:4.2rem;text-align:center;padding:.25rem .3rem;font-variant-numeric:tabular-nums}
-.qgrille input:disabled{opacity:.35}
-.qgrille td small{display:block;font-size:.6rem;color:var(--tx-att)}
-.qgrille td.na{color:var(--tx2)}
 .q-outils{display:flex;align-items:center;gap:.45rem;font-size:.76rem;color:var(--tx2);flex-wrap:wrap}
 .q-outils input{width:4.2rem}
 .q-resume{display:flex;flex-direction:column;gap:.25rem;padding:.55rem .7rem;border:1px solid var(--v10);border-radius:10px;font-size:.8rem}
@@ -372,6 +405,19 @@ html[data-sz-theme="epure"] .q-resume .conseil{color:var(--tx)}
 .panier .p-info{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:.9rem;white-space:nowrap;overflow:hidden}
 .panier .p-info > span{flex:0 0 auto}
 .panier .p-info > span:last-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.panier .p-jauge{flex:0 0 7rem;height:6px;border-radius:99px;background:var(--v10);overflow:hidden}
+.panier .p-jauge i{display:block;height:100%;background:var(--or);border-radius:99px}
+.q-cartes{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.6rem;align-content:start;overflow:hidden}
+.q-carte{display:flex;gap:.7rem;align-items:center;padding:.5rem;border:1px solid var(--v10);border-radius:12px;background:var(--v05)}
+.q-carte.on{border-color:var(--or)}
+.q-carte.ep{opacity:.45}
+.q-carte .q-ph{width:3.6rem;height:4.4rem;flex:none;border-radius:8px;object-fit:cover;background:#f4f1ec;display:block}
+.q-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:.25rem}
+.q-t b{font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-t small{font-size:.7rem;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-pm{display:flex;align-items:center;gap:.3rem}
+.q-pm button{width:1.9rem;height:1.9rem;padding:0;font-weight:700}
+.q-pm input{width:3.2rem;text-align:center;font-weight:700;padding:.25rem}
 .panier .prim{flex:0 0 auto;margin-left:auto;padding:.3rem .8rem;font-size:.76rem}
 html[data-sz-theme="epure"] .panier .ok{color:var(--tx)}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
@@ -608,21 +654,22 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '</div>';
     }
     var nA = fichesDe(f.id, 'attente').length, nC = fichesDe(f.id, 'creees').length;
-    var h = '<div class="entete">' + pastille(f) + '<div class="nom"><h2>' + esc(f.nom) + '</h2>'
-      + '<div class="site">' + (f.configure ? esc(domaine(f.site)) + ' <span class="badge">' + esc(familleLib(f.type)) + '</span>' : '${T("Aucun site configuré")}') + '</div></div>'
-      + (CTX.peutConfigurer ? '<button type="button" data-a="config">' + (f.configure ? '${T("Réglages du fournisseur")}' : '${T("Configurer son site")}') + '</button>' : '') + '</div>';
-    if (f.configure) h += vuePromos(f);
+    /* (2026-12-03, maquette A « Atelier ») L EN-TÊTE TIENT SUR UNE LIGNE : fournisseur, onglets, promotions, outils. */
+    var h = '<div class="tete-a"><div class="entete">' + pastille(f) + '<div class="nom"><h2>' + esc(f.nom) + '</h2>'
+      + '<div class="site">' + (f.configure ? esc(domaine(f.site)) + ' <span class="badge">' + esc(familleLib(f.type)) + '</span>' : '${T("Aucun site configuré")}') + '</div></div></div>';
     h += '<div class="ong-l">' + (PLEIN ? '<span class="fnom">' + esc(f.nom) + '</span>' : '') + '<div class="onglets" role="tablist">'
       + '<button type="button" role="tab" data-onglet="chercher" class="' + (ONGLET === 'chercher' ? 'actif' : '') + '" aria-selected="' + (ONGLET === 'chercher') + '">${T("Rechercher")}</button>'
       + '<button type="button" role="tab" data-onglet="attente" class="' + (ONGLET === 'attente' ? 'actif' : '') + '" aria-selected="' + (ONGLET === 'attente') + '">${T("À compléter")} <span class="n">' + nA + '</span></button>'
       + '<button type="button" role="tab" data-onglet="creees" class="' + (ONGLET === 'creees' ? 'actif' : '') + '" aria-selected="' + (ONGLET === 'creees') + '">${T("Créés")} <span class="n">' + nC + '</span></button>'
       + '<button type="button" role="tab" data-onglet="historique" class="' + (ONGLET === 'historique' ? 'actif' : '') + '" aria-selected="' + (ONGLET === 'historique') + '">${T("Historique")}</button></div>'
+      + (f.configure ? vuePromos(f) : '')
       + '<div class="outils">'
       + (ONGLET === 'chercher' && f.configure && !MULTI ? '<span class="bascule" role="group" aria-label="${T("Affichage des résultats")}">'
           + '<button type="button" data-vue="grille" class="' + (VUE === 'grille' ? 'on' : '') + '" aria-pressed="' + (VUE === 'grille') + '">${T("Grille")}</button>'
           + '<button type="button" data-vue="liste" class="' + (VUE === 'liste' ? 'on' : '') + '" aria-pressed="' + (VUE === 'liste') + '">${T("Liste")}</button></span>' : '')
+      + (CTX.peutConfigurer ? '<button type="button" data-a="config">' + (f.configure ? '${T("Réglages du fournisseur")}' : '${T("Configurer son site")}') + '</button>' : '')
       + '<button type="button" data-a="plein" title="' + (PLEIN ? '${T("Revenir à l’affichage normal (Échap)")}' : '${T("Plein écran : la fenêtre entière pour consulter et créer les fiches")}') + '">'
-      + (PLEIN ? '${T("⤡ Quitter le plein écran")}' : '${T("⛶ Plein écran")}') + '</button></div></div>';
+      + (PLEIN ? '${T("⤡ Quitter le plein écran")}' : '${T("⛶ Plein écran")}') + '</button></div></div></div>';
     h += bandeMarques();
     h += '<div class="zone">' + (ONGLET === 'chercher' ? vueChercher(f) : (ONGLET === 'historique' ? vueHistorique(f) : vueFiches(f, ONGLET))) + '</div>';
     return h;
@@ -739,28 +786,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var qx0 = calculQte(x);
     h += '<div class="d-onglets" role="tablist"><button type="button" data-dv="fiche" class="' + (DVUE === 'fiche' ? 'on' : '') + '">${T("Fiche")}</button>'
       + '<button type="button" data-dv="qte" class="' + (DVUE === 'qte' ? 'on' : '') + '">${T("Quantités à commander")}<span class="n" id="q-n">' + qx0.q + '</span></button></div>';
-    if (DVUE === 'qte') return h + vueQte(x) + actionsDirect(x, qx0)
-      + '<button type="button" data-dv="fiche">${T("← Retour à la fiche")}</button>' + navFiches(x) + '</div></div>';
-    h += '<div class="d-corps"><div class="d-tete"><input id="d-nom" maxlength="160" value="' + esc(fi.nom) + '" aria-label="${T("Nom du produit")}"></div>'
-      + '<div class="d-src" title="' + esc(fi.url) + '">' + (fi.ref ? '${T("réf.")} ' + esc(fi.ref) + ' · ' : '') + esc(fi.url) + '</div>'
-      + '<div class="d-deux"><div class="d-gauche"><div class="aide">${T("Cliquez les photos à garder, dans l’ordre (1 = photo principale, puis 5 supplémentaires au plus, comme la boutique).")}</div>'
-      + '<div class="galerie">' + (fi.images || []).slice(0, 12).map(function(u){
-          var n = photos.indexOf(u);
-          return '<button type="button" class="ph' + (n >= 0 ? ' on' : '') + '" data-ph="' + esc(u) + '" aria-pressed="' + (n >= 0) + '">' + img(u) + (n >= 0 ? '<span class="n">' + (n + 1) + '</span>' : '') + '</button>';
-        }).join('') + '</div>'
-      + '<label class="aide" for="d-desc">${T("Description")}</label><textarea id="d-desc" rows="6" maxlength="4000">' + esc(fi.description || '') + '</textarea></div>'
-      + '<div class="lignes">'
-      + '<span class="k">${T("Catégorie")}</span><span class="v"><select id="d-cat" aria-label="${T("Catégorie")}"><option value="">${T("Choisir…")}</option>'
-      + cats.map(function(c){ return '<option value="' + esc(c.cle) + '"' + (c.cle === x.categorie ? ' selected' : '') + '>' + esc(c.libelle) + '</option>'; }).join('') + '</select>'
-      + ' <label style="margin-left:.6rem;color:var(--tx2)"><input type="checkbox" id="d-ligne"' + (x.enLigne ? ' checked' : '') + '> ${T("Mettre en ligne")}</label>'
-      + ' <label style="margin-left:.6rem;color:var(--tx2)" title="${T("Le produit accepte les précommandes ; la boutique indique que la livraison peut prendre 2 à 3 semaines.")}"><input type="checkbox" id="d-preco"' + (x.precommande ? ' checked' : '') + '> ${T("Précommande (2 à 3 semaines)")}</label></span>'
-      + lignesPrix(fi) + lignesDirect(x, qx0)
-      + '<span class="k">${T("Tailles")}</span><span class="v">' + jetons(fi.tailles, fi.taillesInconnues, x.sansTailles, 't') + '</span>'
-      + '<span class="k">${T("Couleurs")}</span><span class="v">' + jetons(fi.couleurs, fi.couleursInconnues, x.sansCouleurs, 'c') + '</span>'
-      + '<span class="k">${T("Composition")}</span><span class="v">' + (fi.composition ? esc(fi.composition) + (fi.compositionSure ? '' : ' <span class="jet inc">${T("à vérifier")}</span>') : '—') + '</span>'
-      + '</div></div></div>'
-      + actionsDirect(x, qx0)
-      + '<button type="button" data-a="retirer">${T("Retirer")}</button>' + navFiches(x) + '</div>';
+    if (DVUE === 'qte') return h + vueQte(x) + barreA(x, qx0, '<button type="button" class="discret" data-dv="fiche">${T("← Retour à la fiche")}</button>') + '</div>';
+    h += corpsA(x, fi, qx0, cats, photos) + barreA(x, qx0, '<button type="button" class="discret" data-a="retirer">${T("Retirer")}</button>');
     return h + '</div>';
   }
   /* ══ LES PROMOTIONS DU FOURNISSEUR (2026-12-03) ═════════════════════════════════════════════════════════
@@ -819,33 +846,24 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return { q: q, total: Math.round(total * 100) / 100, unite: q ? total / q : null, cur: cur, next: next, dv: dv,
       cad: dv === 'CAD' ? total : (fi.taux ? total * fi.taux : null), qteMin: fi.qteMin || 1 };
   }
-  function uniquesL(l){ var o = []; l.forEach(function(v){ if (o.indexOf(v) < 0) o.push(v); }); return o; }
-  function libVar(nous, eux){ return esc(nous || eux || '—') + (eux && nous && eux !== nous ? '<small>' + esc(eux) + '</small>' : ''); }
   function vueQte(x){
     var fi = x.fiche || {}, V = fi.variantes || [], c = x.commande || {};
     if (!V.length) return '<div class="d-corps"><div class="vide">${T("Ce fournisseur ne publie pas ses variantes : les quantités se choisissent sur son site.")}</div></div>';
-    var cell = function(v){
-      if (!v) return '<td class="na">—</td>';
-      return '<td><input type="number" min="0" max="9999" step="1" inputmode="numeric" data-q="' + esc(v.id) + '" value="' + (c[v.id] || '') + '" placeholder="0"'
-        + (v.dispo ? '' : ' disabled title="${T("Épuisé chez le fournisseur")}"') + ' aria-label="' + esc([v.taille, v.couleur].filter(Boolean).join(' ') || '${T("Quantité")}') + '">'
-        + (v.dispo ? '' : '<small>${T("épuisé")}</small>') + '</td>';
-    };
-    var tl = uniquesL(V.map(function(v){ return v.taille; })), cl = uniquesL(V.map(function(v){ return v.couleur; }));
     var h = '<div class="d-corps"><div class="aide">${T("Les quantités à commander chez le fournisseur. Les tailles et couleurs commandées seront celles du produit créé.")}</div>'
       + '<div class="q-outils">${T("Partout (disponibles) :")} <input type="number" min="0" max="9999" id="q-tout" placeholder="0" aria-label="${T("Quantité pour toutes les variantes disponibles")}"> <button type="button" data-a="qTout">${T("Appliquer")}</button>'
       + '<button type="button" class="lien" data-a="qVider">${T("Tout remettre à zéro")}</button></div>'
-      + '<div class="qgrille"><table><tbody data-pages="import-qte">';
-    if (tl.length > 1 && cl.length > 1) {
-      h += '<tr><th></th>' + cl.map(function(cc){ var v = V.filter(function(y){ return y.couleur === cc; })[0]; return '<th>' + libVar(cc, v && v.couleurF) + '</th>'; }).join('') + '</tr>';
-      h += tl.map(function(t){
-        var v0 = V.filter(function(y){ return y.taille === t; })[0];
-        return '<tr><th>' + libVar(t, v0 && v0.tailleF) + '</th>' + cl.map(function(cc){ return cell(V.filter(function(y){ return y.taille === t && y.couleur === cc; })[0]); }).join('') + '</tr>';
-      }).join('');
-    } else {
-      h += V.map(function(v){ return '<tr><th>' + libVar(v.taille || v.couleur, v.tailleF || v.couleurF) + '</th>' + cell(v)
-        + '<td class="na">' + (v.prix != null ? esc(montant(v.prix, fi.devise)) : '') + '</td></tr>'; }).join('');
-    }
-    h += '</tbody></table></div><div class="q-resume" id="q-resume">' + resumeQte(x) + '</div></div>';
+      + '<div class="q-cartes" data-pages="import-qte">' + V.map(function(v){
+          /* (2026-12-03, maquette A) une CARTE par variante : sa photo, son nom, son prix, et − / + */
+          var n = parseInt(c[v.id], 10) || 0, ph = (fi.photosCouleur && fi.photosCouleur[v.couleur]) || (fi.photos || [])[0] || (fi.images || [])[0] || '';
+          var nom = [v.couleur, v.taille].filter(Boolean).join(' · ') || '${T("Article")}';
+          var eux = [v.couleurF, v.tailleF].filter(Boolean).join(' · ');
+          return '<div class="q-carte' + (n > 0 ? ' on' : '') + (v.dispo ? '' : ' ep') + '">' + img(ph, 'q-ph')
+            + '<div class="q-t"><b title="' + esc(eux) + '">' + esc(nom) + '</b><small>' + (v.dispo ? esc(montant(v.prix != null ? v.prix : fi.prixFournisseur, fi.devise)) + (eux && eux !== nom ? ' · ' + esc(eux) : '') : '${T("épuisé chez le fournisseur")}') + '</small>'
+            + '<span class="q-pm"><button type="button" data-qd="' + esc(v.id) + '" data-qs="-1" aria-label="${T("Moins")}"' + (v.dispo ? '' : ' disabled') + '>−</button>'
+            + '<input type="number" min="0" max="9999" step="1" inputmode="numeric" data-q="' + esc(v.id) + '" value="' + (n || '') + '" placeholder="0"' + (v.dispo ? '' : ' disabled') + ' aria-label="' + esc(nom) + '">'
+            + '<button type="button" data-qd="' + esc(v.id) + '" data-qs="1" aria-label="${T("Plus")}"' + (v.dispo ? '' : ' disabled') + '>+</button></span></div></div>';
+        }).join('') + '</div>';
+    h += '<div class="q-resume" id="q-resume">' + resumeQte(x) + '</div></div>';
     return h;
   }
   function resumeQte(x){
@@ -931,6 +949,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<span>' + (k.fiches === 1 ? '${T("1 fiche · {1} pièces")}' : '${T("{0} fiches · {1} pièces")}').replace('{0}', String(k.fiches)).replace('{1}', String(k.q)) + '</span>'
       + '<span><b>' + esc(montant(k.apres, k.dv)) + '</b>' + (k.cad != null && k.dv !== 'CAD' ? ' (≈ ' + esc(argent(Math.round(k.cad * (k.sub ? k.apres / k.sub : 1) * 100) / 100)) + ')' : '') + '</span>';
     if (k.best) h += '<span class="ok">' + '${T("Code {0} : −{1}")}'.replace('{0}', esc(k.best.c.code)).replace('{1}', esc(montant(k.best.e, k.dv))) + (k.best.c.premiere ? ' ${T("(1re commande)")}' : '') + '</span>';
+    if (k.liv && k.liv.seuil > 0) h += '<span class="p-jauge" aria-hidden="true"><i style="width:' + Math.min(100, Math.round(k.apres / k.liv.seuil * 100)) + '%"></i></span>';
     if (k.liv) h += k.manque > 0
       ? '<span class="att">' + '${T("Encore {0} pour la livraison gratuite (dès {1})")}'.replace('{0}', esc(montant(k.manque, k.dv))).replace('{1}', esc(montant(k.liv.seuil, k.liv.devise || k.dv))) + '</span>'
       : '<span class="ok">${T("Livraison gratuite atteinte")}</span>';
@@ -998,25 +1017,6 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   /* (8.33.2) Le prix du fournisseur dans sa devise, le taux appliqué (et sa date : un coût se vérifie), le coût
      chez nous et le prix proposé, puis les paliers de quantité — le plus bas signalé. Et la traduction. */
-  function lignesPrix(fi){
-    var dv = fi.devise && fi.devise !== 'CAD' ? fi.devise : '';
-    var h = '<span class="k">${T("Prix du fournisseur")}</span><span class="v">' + esc(montant(fi.prixFournisseur, dv));
-    if (dv && fi.taux) h += ' · ' + '${T("taux {0} (Banque du Canada, {1})")}'.replace('{0}', esc(szArgentNombre(fi.taux, 4))).replace('{1}', esc(fi.tauxDate || ''));
-    else if (dv && fi.prixFournisseur != null) h += ' <span class="jet inc">${T("taux indisponible : coût à saisir")}</span>';
-    h += '</span><span class="k">${T("Coût / prix proposé")}</span><span class="v">' + esc(argent(fi.cout)) + ' → <b>' + esc(argent(fi.prix)) + '</b></span>';
-    if (fi.paliers && fi.paliers.length) {
-      h += '<span class="k">${T("Prix en quantité")}</span><span class="v">' + fi.paliers.map(function(p){
-        var q = p.max ? p.min + '–' + p.max : '≥ ' + p.min;
-        return '<span class="jet">' + esc(q) + ' : ' + esc(montant(p.prix, dv)) + '</span>';
-      }).join('') + (fi.alerte ? ' <span class="alerte-q">' + alerteTexte(fi.alerte, dv) + '</span>' : '') + '</span>';
-    }
-    if (fi.traduit) {
-      var LG = { zh: '${T("du chinois")}', ja: '${T("du japonais")}', ko: '${T("du coréen")}', en: '${T("de l’anglais")}' };
-      h += '<span class="k">${T("Traduction")}</span><span class="v une" title="' + esc(fi.nomOriginal || '') + '">'
-        + '${T("Traduit {0} — original : « {1} »")}'.replace('{0}', LG[fi.traduit] || '').replace('{1}', esc(fi.nomOriginal || '')) + '</span>';
-    }
-    return h;
-  }
   /* (2026-12-03, sa demande : « me permettre de choisir les couleurs que je veux, ou en retirer, avant la création ; même
      chose pour les tailles ») Avec « genre », chaque taille ou couleur est un bouton : un clic la retire (barrée), un
      autre la remet. La fiche produit ne reçoit que celles qui restent. */
@@ -1581,38 +1581,81 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (qx.q && (ENTREPOTS || []).length && !x.emplacement) l.push('${T("l’emplacement")}');
     return l;
   }
-  function lignesDirect(x, qx){
-    var fi = x.fiche || {};
-    chargerEntrepots();
-    var h = '<span class="k">${T("Prix de vente")}</span><span class="v"><input id="d-prix" class="d-num" inputmode="decimal" value="' + esc(enChamp(fi.prix)) + '" aria-label="${T("Prix de vente")}"> $'
-      + ' <span class="d-sep">${T("coût")}</span> <input id="d-cout" class="d-num" inputmode="decimal" value="' + esc(enChamp(fi.cout)) + '" aria-label="${T("Coût")}"> $'
-      + (fi.prix > 0 && fi.cout > 0 ? ' <span class="d-sep">${T("marge")} ' + Math.round((fi.prix - fi.cout) / fi.prix * 100) + ' %</span>' : '') + '</span>'
-      + '<span class="k">${T("Poids d’une pièce")}</span><span class="v"><input id="d-poids" class="d-num" inputmode="decimal" value="' + esc(enChamp(fi.poidsG)) + '" aria-label="${T("Poids d’une pièce, en grammes")}"> g'
-      + (fi.poidsSource === 'estime' ? ' <span class="jet inc">${T("estimé : à vérifier")}</span>' : (fi.poidsSource === 'description' ? ' <span class="jet">${T("lu dans la description")}</span>' : '')) + '</span>'
-      + '<span class="k">${T("Stock à la création")}</span><span class="v">'
-      + (qx.q ? '<b>' + '${T("{0} pièces")}'.replace('{0}', String(qx.q)) + '</b> <span class="d-sep">${T("(les quantités commandées)")}</span>' : '<span class="jet inc">${T("aucune quantité")}</span>')
-      + ' <button type="button" class="lien" data-dv="qte">${T("Choisir les quantités")}</button>';
-    if ((ENTREPOTS || []).length) {
-      h += ' <select id="d-loc" aria-label="${T("Emplacement du stock")}"><option value="">${T("Emplacement…")}</option>'
-        + ENTREPOTS.map(function(w){ return '<option value="' + esc(w.id) + '"' + (x.emplacement === w.id ? ' selected' : '') + '>' + esc(w.nom) + '</option>'; }).join('') + '</select>';
-    }
-    h += '</span>';
-    /* (2026-12-03) les mesures d un accessoire, lues chez le fournisseur : montrées ici, corrigées dans la fiche complète */
-    var me = fi.mesures, ML = { longueur: '${T("longueur")}', rallonge: '${T("rallonge")}', pendentif: '${T("pendentif")}', pendentifL: '${T("pendentif (largeur)")}',
+  /* ══ LA FICHE « ATELIER » (2026-12-03, sa réponse « A est parfait » aux maquettes) ══════════════════════════════
+     À gauche la grande photo et ses vignettes ; à droite des CARTES (prix, coût, marge, poids, mesures, couleurs,
+     stock, description) ; en bas une barre qui coche ce qui est prêt. Rien ne défile : la description prend le reste. */
+  var LG_TRAD = { zh: '${T("du chinois")}', ja: '${T("du japonais")}', ko: '${T("du coréen")}', en: '${T("de l’anglais")}' };
+  var ML_ACC = null;
+  function libMesure(k){
+    if (!ML_ACC) ML_ACC = { longueur: '${T("longueur")}', rallonge: '${T("rallonge")}', pendentif: '${T("pendentif")}', pendentifL: '${T("pendentif (largeur)")}',
       largeur: '${T("largeur")}', hauteur: '${T("hauteur")}', diametre: '${T("diamètre intérieur")}', profondeur: '${T("profondeur")}', anse: '${T("anse")}',
       tour: '${T("tour de tête")}', bord: '${T("bord")}' };
-    if (me && me.type && x.categorie === 'accessoires') {
+    return ML_ACC[k] || esc(k);
+  }
+  function corpsA(x, fi, qx, cats, photos){
+    chargerEntrepots();
+    var dv = fi.devise && fi.devise !== 'CAD' ? fi.devise : '';
+    var src = [fi.ref ? '${T("réf.")} ' + esc(fi.ref) : '', '<span class="a-url" title="' + esc(fi.url) + '">' + esc(String(fi.url || '').replace(/^https?:..(www[.])?/, '')) + '</span>',
+      fi.traduit ? '<span title="' + esc(fi.nomOriginal || '') + '">' + '${T("traduit {0}")}'.replace('{0}', LG_TRAD[fi.traduit] || '') + '</span>' : ''].filter(Boolean).join(' · ');
+    var grande = photos[0] || (fi.images || [])[0] || '';
+    var h = '<div class="d-corps"><div class="d-tete"><input id="d-nom" maxlength="160" value="' + esc(fi.nom) + '" aria-label="${T("Nom du produit")}"></div>'
+      + '<div class="d-src">' + src + '</div>'
+      + '<div class="a-deux"><div class="a-photos"><div class="a-grande">' + img(grande) + (photos.length ? '<span class="a-badge">${T("Photo principale")}</span>' : '') + '</div>'
+      + '<div class="galerie a-vign">' + (fi.images || []).slice(0, 12).map(function(u){
+          var n = photos.indexOf(u);
+          return '<button type="button" class="ph' + (n >= 0 ? ' on' : '') + '" data-ph="' + esc(u) + '" aria-pressed="' + (n >= 0) + '">' + img(u) + (n >= 0 ? '<span class="n">' + (n + 1) + '</span>' : '') + '</button>';
+        }).join('') + '</div>'
+      + '<div class="aide">${T("Cliquez les photos à garder, dans l’ordre (1 = principale, 6 au plus).")}</div></div>';
+    // la colonne des renseignements
+    h += '<div class="a-infos"><div class="a-puces"><select id="d-cat" aria-label="${T("Catégorie")}"><option value="">${T("Catégorie…")}</option>'
+      + cats.map(function(c){ return '<option value="' + esc(c.cle) + '"' + (c.cle === x.categorie ? ' selected' : '') + '>' + esc(c.libelle) + '</option>'; }).join('') + '</select>'
+      + '<label class="a-pu' + (x.enLigne ? ' on' : '') + '"><input type="checkbox" id="d-ligne"' + (x.enLigne ? ' checked' : '') + '> ${T("En ligne")}</label>'
+      + '<label class="a-pu' + (x.precommande ? ' on' : '') + '" title="${T("Le produit accepte les précommandes ; la boutique indique que la livraison peut prendre 2 à 3 semaines.")}"><input type="checkbox" id="d-preco"' + (x.precommande ? ' checked' : '') + '> ${T("Précommande (2 à 3 semaines)")}</label></div>';
+    var coutK = (dv && fi.taux) ? '${T("Coût ({0} × {1})")}'.replace('{0}', esc(montant(fi.prixFournisseur, dv))).replace('{1}', esc(szArgentNombre(fi.taux, 4))) : '${T("Coût")}';
+    var marge = (fi.prix > 0 && fi.cout > 0) ? Math.round((fi.prix - fi.cout) / fi.prix * 100) : null;
+    h += '<div class="a-stats"><label class="a-carte"><span class="a-k">${T("Prix de vente")}</span><span class="a-v"><input id="d-prix" class="a-num" inputmode="decimal" value="' + esc(enChamp(fi.prix)) + '"> $</span></label>'
+      + '<label class="a-carte"><span class="a-k" title="' + (dv && fi.tauxDate ? esc('${T("Banque du Canada, {0}")}'.replace('{0}', fi.tauxDate)) : '') + '">' + coutK + '</span><span class="a-v"><input id="d-cout" class="a-num" inputmode="decimal" value="' + esc(enChamp(fi.cout)) + '"> $</span>'
+      + (dv && !fi.taux && fi.prixFournisseur != null ? '<span class="a-s att">${T("taux indisponible : coût à saisir")}</span>' : '') + '</label>'
+      + '<div class="a-carte"><span class="a-k">${T("Marge")}</span><span class="a-v' + (marge != null && marge >= 50 ? ' bon' : '') + '">' + (marge != null ? marge + ' %' : '—') + '</span></div></div>';
+    if (fi.paliers && fi.paliers.length) h += '<div class="a-paliers"><span class="a-k">${T("Prix en quantité")}</span>' + fi.paliers.map(function(p){
+        return '<span class="jet">' + esc(p.max ? p.min + '–' + p.max : '≥ ' + p.min) + ' : ' + esc(montant(p.prix, dv)) + '</span>';
+      }).join('') + (fi.alerte ? ' <span class="alerte-q">' + alerteTexte(fi.alerte, dv) + '</span>' : '') + '</div>';
+    var acc = x.categorie === 'accessoires', me = fi.mesures;
+    h += '<div class="a-grille"><label class="a-carte"><span class="a-k">${T("Poids d’une pièce")}</span><span class="a-v"><input id="d-poids" class="a-num" inputmode="decimal" value="' + esc(enChamp(fi.poidsG)) + '"> g</span>'
+      + (fi.poidsSource === 'estime' ? '<span class="a-s att">${T("estimé : à vérifier")}</span>' : (fi.poidsSource === 'description' ? '<span class="a-s">${T("lu dans la description")}</span>' : '')) + '</label>';
+    if (acc && me && me.type) {
       var mk = Object.keys(me.v || {});
-      h += '<span class="k">${T("Mesures")}</span><span class="v">' + (mk.length ? mk.map(function(k){ return '<span class="jet">' + (ML[k] || esc(k)) + ' ' + String(me.v[k]).replace('.', '${SEP_DEC()}') + ' cm</span>'; }).join(' ')
-        : '<span class="d-sep">${T("aucune lue chez le fournisseur : à saisir dans la fiche complète si utile")}</span>') + '</span>';
+      h += '<div class="a-carte"><span class="a-k">${T("Mesures")}</span><span class="a-jets">' + (mk.length ? mk.map(function(k){ return '<span class="jet">' + libMesure(k) + ' ' + String(me.v[k]).replace('.', '${SEP_DEC()}') + ' cm</span>'; }).join('')
+        : '<span class="a-s">${T("aucune lue : à saisir dans la fiche complète")}</span>') + '</span></div>';
+    } else {
+      h += '<div class="a-carte"><span class="a-k">${T("Tailles")}</span><span class="a-jets">' + jetons(fi.tailles, fi.taillesInconnues, x.sansTailles, 't') + '</span></div>';
     }
+    h += '<div class="a-carte a-large"><span class="a-k">${T("Couleurs")} <span class="a-s">${T("cliquer pour retirer")}</span></span><span class="a-jets">' + jetons(fi.couleurs, fi.couleursInconnues, x.sansCouleurs, 'c') + '</span></div>';
+    if (acc && (fi.tailles || []).length) h += '<div class="a-carte a-large"><span class="a-k">${T("Tailles")}</span><span class="a-jets">' + jetons(fi.tailles, fi.taillesInconnues, x.sansTailles, 't') + '</span></div>';
+    if (fi.composition && !acc) h += '<div class="a-carte a-large"><span class="a-k">${T("Composition")}</span><span>' + esc(fi.composition) + (fi.compositionSure ? '' : ' <span class="jet inc">${T("à vérifier")}</span>') + '</span></div>';
+    h += '<div class="a-carte a-large a-stock"><span class="a-st"><span class="a-k">${T("Stock à la création")}</span>'
+      + (qx.q ? '<b>' + '${T("{0} pièces")}'.replace('{0}', String(qx.q)) + '</b>' : '<b class="att">${T("aucune quantité")}</b>') + '</span>'
+      + '<button type="button" class="lien" data-dv="qte">${T("Choisir les quantités →")}</button>';
+    if ((ENTREPOTS || []).length) {
+      h += '<select id="d-loc" aria-label="${T("Emplacement du stock")}"><option value="">${T("Emplacement…")}</option>'
+        + ENTREPOTS.map(function(w){ return '<option value="' + esc(w.id) + '"' + (x.emplacement === w.id ? ' selected' : '') + '>' + esc(w.nom) + '</option>'; }).join('') + '</select>';
+    }
+    h += '</div></div>'
+      + '<label class="a-carte a-desc"><span class="a-k">${T("Description")}</span><textarea id="d-desc" maxlength="4000">' + esc(fi.description || '') + '</textarea></label>'
+      + '</div></div></div>';
     return h;
   }
-  function actionsDirect(x, qx){
+  function barreA(x, qx, gauche){
     var l = aRegler(x, qx);
-    return '<div class="pret">' + (l.length ? '<span class="att">${T("À régler avant de créer :")} ' + l.join(', ') + '</span>' : '<span class="bon">✓ ${T("Tout est prêt : vérifiez, puis créez le produit.")}</span>') + '</div>'
-      + '<div class="actions-d"><button type="button" class="prim" data-a="creerDirect"' + (CTX.peutCreer && !l.length && !CREE_EN ? '' : ' disabled') + '>' + (CREE_EN ? '${T("Création…")}' : '${T("Créer le produit")}') + '</button>'
-      + '<button type="button" data-a="creer"' + (CTX.peutCreer && !CREE_EN ? '' : ' disabled') + ' title="${T("La fiche produit à étapes : mesures, cabine, vidéo, aperçu 3D…")}">${T("Ouvrir la fiche complète")}</button>';
+    var base = [['${T("une photo")}', '${T("Photos")}'], ['${T("le prix de vente")}', '${T("Prix")}'], ['${T("le poids")}', '${T("Poids")}'], ['${T("les quantités (le stock)")}', '${T("Quantités")}']];
+    var cles = base.map(function(b){ return b[0]; });
+    var pts = base.map(function(b){ var ok = l.indexOf(b[0]) < 0; return '<span class="' + (ok ? 'ok' : 'att') + '">' + (ok ? '✓ ' : '○ ') + b[1] + '</span>'; }).join('')
+      + l.filter(function(m){ return cles.indexOf(m) < 0; }).map(function(m){ return '<span class="att">○ ' + m + '</span>'; }).join('');
+    return '<div class="actions-d barre-a"><span class="a-pts" title="' + (l.length ? esc('${T("À régler avant de créer :")} ' + l.join(', ')) : '') + '">' + pts + '</span><span class="esp"></span>'
+      + gauche
+      + '<button type="button" data-a="creer"' + (CTX.peutCreer && !CREE_EN ? '' : ' disabled') + ' title="${T("La fiche produit à étapes : mesures, cabine, vidéo, aperçu 3D…")}">${T("Fiche complète")}</button>'
+      + '<button type="button" class="prim" data-a="creerDirect"' + (CTX.peutCreer && !l.length && !CREE_EN ? '' : ' disabled') + '>' + (CREE_EN ? '${T("Création…")}' : '${T("Créer le produit")}') + '</button>'
+      + navFiches(x) + '</div>';
   }
   function creerDirect(){
     var x = fiche(SEL); if (!x || CREE_EN || !P.importFournisseur) return;
@@ -1692,6 +1735,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var li = t.closest('.fi[data-id]'); if (li) { SEL = li.getAttribute('data-id'); dessiner(); return; }
     var ph = t.closest('[data-ph]'); if (ph) { basculerPhoto(ph.getAttribute('data-ph')); return; }
     var cd = t.closest('[data-cand]'); if (cd) { choisirCandidat(parseInt(cd.getAttribute('data-cand'), 10) || 0); return; }
+    var qd = t.closest('[data-qd]');
+    if (qd) {
+      var qid = qd.getAttribute('data-qd'), qin = document.querySelector('input[data-q="' + CSS.escape(qid) + '"]');
+      var qn = Math.max(0, Math.min(9999, ((qin && parseInt(qin.value, 10)) || 0) + (parseInt(qd.getAttribute('data-qs'), 10) || 0)));
+      if (qin) { qin.value = qn ? String(qn) : ''; var qc = qin.closest('.q-carte'); if (qc) qc.classList.toggle('on', qn > 0); }
+      saisirQte(qid, qn); return;
+    }
     var dvb = t.closest('[data-dv]'); if (dvb) { DVUE = dvb.getAttribute('data-dv') === 'qte' ? 'qte' : 'fiche'; garderNom(fiche(SEL)); dessiner(); return; }
     var mq = t.closest('[data-mq]'); if (mq) { if (!mq.disabled) marquer(parseInt(mq.getAttribute('data-mq'), 10) || 0, !!mq.checked); return; }
     var pr = t.closest('[data-prep]'); if (pr && !pr.disabled) { preparer(parseInt(pr.getAttribute('data-prep'), 10) || 0); return; }
