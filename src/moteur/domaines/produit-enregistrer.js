@@ -52,6 +52,24 @@ async function apresEnregistrement(ctx, { modif, id, nom, d, verdict, impAvant }
   return { ok: true, modifie: modif };
 }
 
+// (2026-12-04) LES FICHES D'ENSEMBLE, lot 1 — ses choix : stock PROPRE, UNE taille pour tout l'ensemble, vendu en
+// ENSEMBLE seulement. 2 ou 3 pièces { nom, type, face, dos } ; la photo de face est exigée, le dos facultatif.
+// = pont.js _ensembleNormaliser (le même, ligne pour ligne).
+const ENSEMBLE_TYPES = ['haut', 'bas', 'robe', 'jupe', 'pantalon', 'veste', 'manteau', 'accessoire'];
+function ensembleNormaliser(e) {
+  if (!e || typeof e !== 'object' || !Array.isArray(e.pieces)) return { ensemble: null };
+  const photo = (v) => { const s = String(v || ''); return (/^data:image\/(jpeg|png|webp);base64,/.test(s) || /^https:\/\//.test(s)) ? s : ''; };
+  const pieces = e.pieces.filter((x) => x && typeof x === 'object').map((x) => ({
+    nom: String(x.nom || '').trim().slice(0, 60),
+    type: ENSEMBLE_TYPES.indexOf(String(x.type)) >= 0 ? String(x.type) : '',
+    face: photo(x.face), dos: photo(x.dos),
+  }));
+  if (pieces.length < 2 || pieces.length > 3) return { motif: 'ensemble_pieces' };
+  if (pieces.some((x) => !x.nom || !x.type)) return { motif: 'ensemble_piece_incomplete' };
+  if (pieces.some((x) => !x.face)) return { motif: 'ensemble_photo' };
+  return { ensemble: { pieces } };
+}
+
 async function produitEnregistrer(ctx, id, saisie) {
   if (!(await ctx.session())) return non('session');
   const modif = !!id;
@@ -99,6 +117,8 @@ async function produitEnregistrer(ctx, id, saisie) {
     if (manquants.length) return { ok: false, motif: 'emplacement_requis', manquants: manquants.slice(0, 5) };
   }
   { const cab = await CAB.cabineGarde(ctx, d, modif ? id : null); if (cab) return cab; }
+  const ens = ('ensemble' in d) ? ensembleNormaliser(d.ensemble) : null;
+  if (ens && ens.motif) return non(ens.motif);
 
   const medias = {};
   if ('mannequin' in d) {
@@ -214,6 +234,7 @@ async function produitEnregistrer(ctx, id, saisie) {
     const liste = Array.isArray(ai) ? ai : (ai && typeof ai === 'object') ? Object.values(ai) : [];
     fiche.photoDos = (pd && liste.indexOf(pd) >= 0) ? pd : null;
   }
+  if (ens) fiche.ensemble = ens.ensemble;
   if ('ajustement' in d) fiche.ajustement = (d.ajustement === 'petit' || d.ajustement === 'grand') ? d.ajustement : null;
   if ('secondeMain' in d) fiche.secondeMain = (d.secondeMain && typeof d.secondeMain === 'object'
     && ['neuf', 'tresbon', 'bon'].indexOf(String(d.secondeMain.etat)) >= 0) ? { etat: String(d.secondeMain.etat) } : null;

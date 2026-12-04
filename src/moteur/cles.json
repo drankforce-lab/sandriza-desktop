@@ -1167,6 +1167,7 @@
  ],
  "PROD_LABELS": {
   "name": "Nom",
+  "ensemble": "Ensemble",
   "nameEN": "Nom (EN)",
   "description": "Description",
   "descriptionEN": "Description (EN)",

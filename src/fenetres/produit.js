@@ -487,6 +487,18 @@ html.jour .vue .x:hover:not(:disabled),html.jour .vign .x:hover:not(:disabled){b
 .pf-serre .pv-fibre{margin-top:.5rem;padding-top:.5rem}
 .pf-serre .pv-t{margin-bottom:.25rem}
 .pf-serre .pv-fibre-g .pv-etat{display:none}
+.pv-ens-on{display:flex;gap:.45rem;align-items:center;font-size:.8rem;cursor:pointer}
+.pv-ens-l{display:flex;flex-direction:column;gap:.45rem;margin-top:.5rem}
+.pv-ens-p{display:flex;gap:.45rem;align-items:center}
+.pv-ens-c{display:flex;gap:.4rem;flex:1 1 auto;min-width:0;align-items:center}
+.pv-ens-c input{flex:1.5 1 0;min-width:0;height:34px!important;min-height:0!important;padding:0 .6rem!important;font-size:.8rem}
+.pv-ens-c select{flex:1 1 0;min-width:0;height:34px!important;min-height:0!important;padding:0 .5rem!important;font-size:.8rem}
+.pv-ens-p > button[data-ens-x]{width:30px;height:30px;padding:0;flex:0 0 30px}
+.pv-ens-l{gap:.35rem!important}
+.cadre-ens{position:relative;width:38px;height:38px;flex:0 0 38px;border-radius:9px;border:1.5px dashed var(--v16);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:.62rem;color:var(--tx2);background:transparent;padding:0;cursor:pointer}
+.cadre-ens.pleine{border-style:solid}
+.cadre-ens img{width:100%;height:100%;object-fit:cover}
+.pv-ens .pv-etat{font-size:.72rem}
 .pf-serre2 .pf-3d .aide,.pf-serre2 .pf-cab .aide{display:none}
 .pf-serre2 .pf-cab{padding:.35rem .7rem}
 .pv-demarquer{display:block;width:100%;margin-top:.25rem;height:1.75rem;font-size:.74rem!important;padding:0 .4rem}
@@ -796,6 +808,9 @@ function pageProduit(id, importId) {
   MOTIFS.angle_hors_vues = '${T("Cet angle n’est essayé que si la case « Vue 6 angles » est cochée pour l’article : rien n’a été lancé.")}';
   MOTIFS.plafond_angle = '${T("Cet angle a déjà été repris une fois : plus de reprise possible.")}';
   MOTIFS.mannequin_incomplet = '${T("Mannequin : le prénom, la taille (120 à 220 cm) et la taille portée vont ensemble.")}';
+  MOTIFS.ensemble_pieces = '${T("Ensemble : il faut 2 ou 3 pièces.")}';
+  MOTIFS.ensemble_piece_incomplete = '${T("Ensemble : chaque pièce a besoin d’un nom et d’un type.")}';
+  MOTIFS.ensemble_photo = '${T("Ensemble : chaque pièce a besoin de sa photo de face.")}';
   MOTIFS.mannequin_taille = '${T("Mannequin : la taille portée doit être une des tailles offertes.")}';
   MOTIFS.video_trop_lourde = '${T("Vidéo trop lourde (maximum 5,5 Mo).")}';
   MOTIFS.video_format = '${T("Format refusé — MP4 ou WebM seulement.")}';
@@ -970,6 +985,9 @@ function pageProduit(id, importId) {
          génère TOUJOURS le rendu le plus précis (la macro professionnelle) — pas de choix à faire. La boutique
          l'affiche EN GRAND, dans sa propre section. Champ de la fiche : photoFibre. */
       + '<div class="pv-fibre" id="p-fibre-bloc"></div>'
+      /* LES FICHES D'ENSEMBLE (2026-12-04, lot 1) : 2 ou 3 pièces vendues dans UNE fiche — stock propre, une taille pour
+         tout l'ensemble, vendu en ensemble seulement. Chaque pièce : nom, type, photo de face (exigée), dos (facultatif). */
+      + '<div class="pv-fibre pv-ens" id="p-ens-bloc"></div>'
       /* (2026-11-24, sa capture : « à l'ouverture je vois ça, et 5 secondes plus tard tout se déforme ») LA CABINE EN
          DERNIER, et sa place RÉSERVÉE dès l'ouverture pour un vêtement (squelette de même hauteur) : la réponse du
          serveur (≈ 5 s) ne pousse plus les outils et ne relance plus le calcul de la grande photo. */
@@ -1935,6 +1953,7 @@ function pageProduit(id, importId) {
       if (ev.target.closest('#p-detourer')) { ouvrirDetourage(); return; }
       if (ev.target.closest('#p-fibre-gen')) { genererFibre(); return; }
       if (ev.target.closest('#p-fibre-x')) { FIBRE = ''; dessinerFibre(); return; }
+      if (ev.target.closest('#p-ens-bloc') && gesteEns(ev)) return;
       if (ev.target.closest('#p-studio')) { ouvrirStudio(); return; }
       if (ev.target.closest('#p-studio-placer')) { placerPrevues(); return; }
       if (ev.target.closest('#p-cv-gen')) { genererVariantes(); return; }
@@ -3565,6 +3584,7 @@ function pageProduit(id, importId) {
     // Deux passes : tout de suite, puis une fois la page entièrement posée (3D, fibre, polices).
     setTimeout(ajusterPhotos, 0); setTimeout(ajusterPhotos, 180);
     dessinerFibre();
+    if (!document.querySelector('#p-ens-bloc .pv-t')) dessinerEns();   // une première fois (ne redessine pas sous la frappe)
     dessiner3d();   // le bouton de l'aperçu 3D dépend de la photo du dos
     var p = document.getElementById('p-parcoul');
     if (!p) return;
@@ -4120,6 +4140,68 @@ function pageProduit(id, importId) {
       + (!IMAGE ? '<span class="pv-etat">${T("Choisissez d’abord la photo principale.")}</span>' : '')
       + '</div></div>';
   }
+  /* L'ENSEMBLE (2026-12-04) : ENS = null (fiche ordinaire) ou { pieces: [{ nom, type, face, dos }] } (2 ou 3). */
+  var ENS = null;
+  var ENS_TYPES = [['haut', '${T("Haut")}'], ['bas', '${T("Bas")}'], ['robe', '${T("Robe")}'], ['jupe', '${T("Jupe")}'],
+    ['pantalon', '${T("Pantalon")}'], ['veste', '${T("Veste")}'], ['manteau', '${T("Manteau")}'], ['accessoire', '${T("Accessoire")}']];
+  function ensPieceVide(){ return { nom: '', type: '', face: '', dos: '' }; }
+  function ensDepuisFiche(e){
+    if (!e || typeof e !== 'object' || !Array.isArray(e.pieces) || !e.pieces.length) return null;
+    return { pieces: e.pieces.slice(0, 3).map(function(x){ x = x || {}; return { nom: String(x.nom || ''), type: String(x.type || ''), face: String(x.face || ''), dos: String(x.dos || '') }; }) };
+  }
+  function ensPourEnvoi(){
+    if (!ENS) return null;
+    return { pieces: ENS.pieces.map(function(x){ return { nom: String(x.nom || '').trim(), type: x.type, face: x.face, dos: x.dos || '' }; }) };
+  }
+  function dessinerEns(){
+    var z = document.getElementById('p-ens-bloc'); if (!z) return;
+    function cadre(i, cote, src, lib){
+      return '<button type="button" class="cadre-ens' + (src ? ' pleine' : '') + '" data-ens-ph="' + i + ':' + cote + '" title="' + lib + (cote === 'dos' && src ? ' — ${T("Maj+clic pour retirer")}' : '') + '">'
+        + (src ? '<img src="' + esc(src) + '" alt="">' : '<span>' + lib + '</span>') + '</button>';
+    }
+    var h = '<div class="pv-t">${T("Ensemble")} <span class="pv-opt">${T("facultatif")}</span></div>'
+      + '<label class="pv-ens-on"><input type="checkbox" id="p-ens-on"' + (ENS ? ' checked' : '') + '> ${T("Cette fiche vend un ensemble de 2 ou 3 pièces")}</label>';
+    if (ENS) {
+      h += '<div class="pv-ens-l">';
+      ENS.pieces.forEach(function(pc, i){
+        h += '<div class="pv-ens-p">' + cadre(i, 'face', pc.face, '${T("face")}') + cadre(i, 'dos', pc.dos, '${T("dos")}')
+          + '<div class="pv-ens-c"><input type="text" maxlength="60" aria-label="${T("Nom de la pièce")}" data-ens-nom="' + i + '" value="' + esc(pc.nom) + '" placeholder="${T("Nom de la pièce")}">'
+          + '<select aria-label="${T("Type de la pièce")}" data-ens-type="' + i + '"><option value="">${T("Type…")}</option>'
+          + ENS_TYPES.map(function(t){ return '<option value="' + t[0] + '"' + (pc.type === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('')
+          + '</select></div>'
+          + (ENS.pieces.length > 2 ? '<button type="button" data-ens-x="' + i + '" title="${T("Retirer la pièce")}">×</button>' : '')
+          + '</div>';
+      });
+      if (ENS.pieces.length < 3) h += '<div><button type="button" id="p-ens-plus">${T("Ajouter une troisième pièce")}</button></div>';
+      h += '<span class="pv-etat">${T("Vendu en ensemble seulement · une taille pour tout l’ensemble · stock propre")}</span></div>';
+    }
+    z.innerHTML = h;
+  }
+  function gesteEns(ev){
+    var t = ev.target;
+    if (t.closest('#p-ens-plus')) { if (ENS && ENS.pieces.length < 3) { ENS.pieces.push(ensPieceVide()); dessinerEns(); ajusterPhotos(); } return true; }
+    var bx = t.closest('[data-ens-x]');
+    if (bx) { if (ENS && ENS.pieces.length > 2) { ENS.pieces.splice(parseInt(bx.getAttribute('data-ens-x'), 10), 1); dessinerEns(); ajusterPhotos(); } return true; }
+    var ph = t.closest('[data-ens-ph]');
+    if (ph && ENS) {
+      var pr = ph.getAttribute('data-ens-ph').split(':'), pc = ENS.pieces[parseInt(pr[0], 10)];
+      if (!pc) return true;
+      // Le DOS est facultatif : une case pleine se vide d'un clic avec Maj (sinon on remplace la photo).
+      if (pr[1] === 'dos' && pc.dos && ev.shiftKey) { pc.dos = ''; dessinerEns(); return true; }
+      choisirPhoto(function(ds){ if (ds && ds[0]) { pc[pr[1]] = ds[0]; dessinerEns(); } }, false);
+      return true;
+    }
+    return false;
+  }
+  document.addEventListener('change', function(ev){
+    var t = ev.target;
+    if (t && t.id === 'p-ens-on') { ENS = t.checked ? (ENS || { pieces: [ensPieceVide(), ensPieceVide()] }) : null; dessinerEns(); ajusterPhotos(); return; }
+    if (t && t.hasAttribute && t.hasAttribute('data-ens-type') && ENS) { var pc = ENS.pieces[parseInt(t.getAttribute('data-ens-type'), 10)]; if (pc) pc.type = t.value; }
+  });
+  document.addEventListener('input', function(ev){
+    var t = ev.target;
+    if (t && t.hasAttribute && t.hasAttribute('data-ens-nom') && ENS) { var pc = ENS.pieces[parseInt(t.getAttribute('data-ens-nom'), 10)]; if (pc) pc.nom = t.value; }
+  });
   function genererFibre(){
     if (!IMAGE || FIBRE_OCC) return;
     FIBRE_OCC = true; dessinerFibre(); dire('${T("Gros plan de la fibre : recherche de la zone de tissu…")}');
@@ -4150,6 +4232,7 @@ function pageProduit(id, importId) {
        photo sans le réévaluer. */
     majIa();
     dessinerFibre();
+    dessinerEns();
     var v = document.getElementById('p-vign'); if (!v) return;
     v.classList.toggle('pleine', !!src);
     v.setAttribute('draggable', src ? 'true' : 'false');
@@ -5031,6 +5114,7 @@ function pageProduit(id, importId) {
     // La photo du dos (mode simple) : retenue telle quelle ; photoDos() vérifie qu'elle est encore une des photos.
     DOS_SRC = (typeof p.photoDos === 'string' && p.photoDos) ? p.photoDos : '';
     FIBRE = (typeof p.photoFibre === 'string' && p.photoFibre) ? p.photoFibre : '';
+    ENS = ensDepuisFiche(p.ensemble); dessinerEns();   // (2026-12-04) fiches d'ensemble
     CAB.vues = p.cabineVues === '6' ? '6' : 'fd';   // la case « Vue 6 angles » de la cabine
     CAB.type = typeof p.cabineType === 'string' ? p.cabineType : '';   // le type de haut (superpositions en boutique)
     try { CAB.orig = { i: p.image || '', d: photoDos() || '', c: String(p.category || ''), n: String(p.name || '').trim(), v: CAB.vues }; } catch (e) { CAB.orig = null; }   // (2026-11-25) la fiche ouverte (cabInchangee)
@@ -5777,7 +5861,7 @@ function pageProduit(id, importId) {
         sm: coché('p-sm'), smEtat: val('p-sm-etat')
       },
       tailles: tailles(), couleurs: couleurs(),
-      image: IMAGE || '', vues: VUES, dosCle: cleDos(), fibre: FIBRE || '', parcoul: PARCOUL, stock: STOCK, locs: LOCS, mesv: MESV,
+      image: IMAGE || '', vues: VUES, dosCle: cleDos(), fibre: FIBRE || '', ens: ENS, parcoul: PARCOUL, stock: STOCK, locs: LOCS, mesv: MESV,
       ent: Array.from(ENT)
     };
   }
@@ -5855,6 +5939,7 @@ function pageProduit(id, importId) {
     VUES = Object.assign({}, d.vues || {});
     DOS_SRC = (d.dosCle && VUES[d.dosCle]) ? VUES[d.dosCle] : '';
     FIBRE = typeof d.fibre === 'string' ? d.fibre : '';
+    ENS = ensDepuisFiche(d.ens); dessinerEns();
     MODE_PH = modeStandard();   // les photos reprises sont dans le mode de la catégorie reprise
     // Un brouillon d’une version antérieure porte encore la clé « principale ».
     PARCOUL = parcoulDepuisFiche(d.parcoul);
@@ -6285,6 +6370,7 @@ function pageProduit(id, importId) {
       additionalImages: VUES,
       // La photo du dos en mode simple (l'aperçu 3D) ; en mode angles, c'est la vue « Derrière » — null.
       photoDos: (modeStandard() && photoDos()) ? photoDos() : null,
+      ensemble: ensPourEnvoi(),   // (2026-12-04) null = fiche ordinaire ; le pont exige 2-3 pièces, nom, type et face
       photoFibre: FIBRE || null,   // (2026-10-26) le gros plan de la fibre, affiché en grand en boutique
       cabineVues: CAB.vues === '6' ? '6' : null,
       cabineType: CAB.type || null,   // (lot 3) le type de haut pour la cabine ; vide = déduit du nom   // (2026-10-30) cabine : face + dos par défaut, '6' = rotation

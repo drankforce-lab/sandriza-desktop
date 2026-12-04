@@ -221,6 +221,7 @@ module.exports = {
   'Vues de la cabine': 'Fitting room views',
   'Type de haut (cabine)': 'Top type (fitting room)',
   'Mesures du vêtement': 'Garment measurements',
+  'Ensemble': 'Set',
   'Photos par couleur': 'Photos by colour',
   'Stock': 'Stock',
   'Emplacements': 'Locations',

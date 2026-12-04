@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.44': { d: '2026-12-04', t: 'Fiches d’ensemble : vendre 2 ou 3 pièces dans une seule fiche',
+      r: '👗 <strong>FICHE PRODUIT</strong> : nouvelle carte « Ensemble » sous la fibre agrandie (étape Photos). Cochez « Cette fiche vend un ensemble de 2 ou 3 pièces », puis donnez à chaque pièce son nom, son type (haut, bas, robe, jupe, pantalon, veste, manteau, accessoire), sa photo de face (exigée) et sa photo de dos (facultative ; Maj+clic la retire). L’ensemble se vend en ensemble seulement, une taille vaut pour tout l’ensemble, et il garde son propre stock. Les photos des pièces sont déposées avec celles de la fiche. Le studio (mannequin virtuel) et la cabine d’essayage suivront.' },
     '9.3.43': { d: '2026-12-04', t: 'Mises à jour : jamais reportées plus de 24 heures',
       r: '⏱️ <strong>MISES À JOUR</strong> : une mise à jour prête (correctif ou nouvelle version) ne peut plus être reportée plus de 24 heures. Une heure avant l’échéance, une notification prévient ; à l’échéance, elle s’installe d’office après 30 secondes de préavis (les ventes et étiquettes en cours sont attendues). Fermer l’application avant l’échéance l’installe de toute façon au lancement suivant.' },
     '9.3.42': { d: '2026-12-04', t: 'Mises à jour : une vraie fenêtre d’installation, avec sa barre',

@@ -259,6 +259,7 @@ async function sauvegarderFiche(ctx, id, data, opts, histFmt) {
     if (data.video) data.video = await up(data.video);
     if (data.modele3d) data.modele3d = await up(data.modele3d);
     if (Array.isArray(data.vue360)) for (let i = 0; i < data.vue360.length; i++) data.vue360[i] = await up(data.vue360[i]);
+    if (data.ensemble && Array.isArray(data.ensemble.pieces)) for (const pc of data.ensemble.pieces) { if (pc.face) pc.face = await up(pc.face); if (pc.dos) pc.dos = await up(pc.dos); }   // (2026-12-04) fiches d'ensemble
   } catch (e) { ctx.avis('Échec du téléversement d\'une image vers R2 : ' + e.message, 'error', 7000); return { ok: false, motif: 'televersement', detail: e.message }; }
 
   const orphelines = [];
@@ -273,6 +274,7 @@ async function sauvegarderFiche(ctx, id, data, opts, histFmt) {
       if (o && o.modele3d && 'modele3d' in data) l.push(o.modele3d);
       if (o && o.photoFibre && 'photoFibre' in data) l.push(o.photoFibre);
       if (o && Array.isArray(o.vue360) && 'vue360' in data) o.vue360.forEach((v) => { if (v) l.push(v); });
+      if (o && o.ensemble && Array.isArray(o.ensemble.pieces) && 'ensemble' in data) o.ensemble.pieces.forEach((pc) => { if (pc && pc.face) l.push(pc.face); if (pc && pc.dos) l.push(pc.dos); });
       return l.filter((u) => typeof u === 'string');
     };
     const nouvelles = new Set(urls(data));

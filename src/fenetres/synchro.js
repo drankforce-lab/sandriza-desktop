@@ -442,7 +442,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     lowStock: '${T("Seuil de stock bas")}', buyMaxClient: '${T("Achat maximal par client")}', regime: '${T("Régime fiscal")}', retours: '${T("Retours")}',
     accesAnticipe: '${T("Accès anticipé")}', publieLe: '${T("Publié le")}', anticipeExclu: '${T("Publication directe")}', precommande: '${T("Précommande")}',
     secondeMain: '${T("Seconde main")}', belowCost: '${T("Sous le coût")}', belowCostReason: '${T("Raison du prix sous le coût")}', photoFibre: '${T("Photo de la fibre")}',
-    cabineVues: '${T("Vues de la cabine")}', cabineType: '${T("Type de haut (cabine)")}', mesuresVetement: '${T("Mesures du vêtement")}', colorVariants: '${T("Photos par couleur")}',
+    cabineVues: '${T("Vues de la cabine")}', cabineType: '${T("Type de haut (cabine)")}', mesuresVetement: '${T("Mesures du vêtement")}', ensemble: '${T("Ensemble")}', colorVariants: '${T("Photos par couleur")}',
     stock: '${T("Stock")}', stockLoc: '${T("Emplacements")}', mannequin: '${T("Mannequin")}', video: '${T("Vidéo")}', vue360: '${T("Vue 360°")}', composition: '${T("Composition")}' };
   /* Les sous-clés des valeurs structurées ; une clé absente d'ici s'écrit en mots (« buyMax » donne « Buy max »). */
   var SOUS = { autre: '${T("Autre consigne")}', codes: '${T("Consignes")}', composition: '${T("Composition")}', actif: '${T("Active")}', date: '${T("Date")}',
