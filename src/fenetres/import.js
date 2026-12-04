@@ -29,7 +29,7 @@
  *   (referrerpolicy=no-referrer) ; ses TEXTES passent tous par esc().
  */
 
-const { JS_ACTIVITE, JS_DIRE, CSS_JOUR, ICO, TETE } = require('./socle.js');
+const { JS_ACTIVITE, JS_DIRE, CSS_JOUR, ICO, TETE, LIEU, SEP_DEC } = require('./socle.js');
 const T = require('../langue').tr('import');
 
 const CSS = `
@@ -200,6 +200,26 @@ html.jour .rc .sc.haut{background:var(--or);color:#1a1208}
 .lignes .v.une{white-space:nowrap}
 .jet{display:inline-block;font-size:.7rem;padding:.04rem .4rem;border-radius:6px;background:var(--v08);margin:0 .2rem .15rem 0}
 .jet.inc{background:rgba(245,158,11,.16);color:var(--tx-att)}
+/* (2026-12-03) L HISTORIQUE */
+.hist{display:flex;flex-direction:column;gap:.55rem;min-height:0;flex:1 1 auto}
+.h-barre{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.h-barre .prim{margin-left:auto}
+.h-seg,.h-filtres{display:inline-flex;gap:.3rem;flex-wrap:wrap}
+.h-seg button,.h-filtres button{font-size:.75rem;padding:.25rem .6rem;border-radius:8px}
+.h-seg button.on,.h-filtres button.on{border-color:var(--or);background:rgba(var(--or-rgb),.14);color:var(--tx)}
+.h-tous{font-size:.78rem;display:inline-flex;align-items:center;gap:.3rem}
+.h-liste{display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem}
+.hl{display:grid;grid-template-columns:3rem minmax(0,1fr) 15rem 13rem;gap:.7rem;align-items:center;padding:.4rem .7rem;border:1px solid var(--v08);border-radius:11px;background:var(--f-carte)}
+.hl .hl-im img,.hl .hl-im .vide-img{width:3rem;height:3rem;border-radius:7px;object-fit:cover;display:block;background:#fff}
+.hl .hl-t{min-width:0;display:flex;flex-direction:column;gap:.15rem}
+.hl .hl-t b{font-size:.82rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hl .hl-t small{font-size:.7rem;color:var(--tx2)}
+.hl .hl-n{font-size:.78rem;font-variant-numeric:tabular-nums}
+.hl .hl-b{display:flex;gap:.35rem;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.h-bas{color:var(--tx-ok,#4ade80);font-weight:600}
+.h-haut{color:var(--tx-err,#f87171);font-weight:600}
+.jet.h-ret{background:rgba(248,113,113,.16);color:var(--tx-err,#f87171)}
+html.jour .jet.h-ret{color:#8a3030}
 button.jet.bas{border:1px solid var(--v16);color:var(--tx);cursor:pointer;font:inherit;font-size:.72rem;line-height:1.3}
 button.jet.bas:hover:not(:disabled){border-color:var(--or)}
 button.jet.bas.off{opacity:.55;text-decoration:line-through;background:transparent;border-style:dashed}
@@ -575,7 +595,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     h += '<div class="ong-l">' + (PLEIN ? '<span class="fnom">' + esc(f.nom) + '</span>' : '') + '<div class="onglets" role="tablist">'
       + '<button type="button" role="tab" data-onglet="chercher" class="' + (ONGLET === 'chercher' ? 'actif' : '') + '" aria-selected="' + (ONGLET === 'chercher') + '">${T("Rechercher")}</button>'
       + '<button type="button" role="tab" data-onglet="attente" class="' + (ONGLET === 'attente' ? 'actif' : '') + '" aria-selected="' + (ONGLET === 'attente') + '">${T("À compléter")} <span class="n">' + nA + '</span></button>'
-      + '<button type="button" role="tab" data-onglet="creees" class="' + (ONGLET === 'creees' ? 'actif' : '') + '" aria-selected="' + (ONGLET === 'creees') + '">${T("Créés")} <span class="n">' + nC + '</span></button></div>'
+      + '<button type="button" role="tab" data-onglet="creees" class="' + (ONGLET === 'creees' ? 'actif' : '') + '" aria-selected="' + (ONGLET === 'creees') + '">${T("Créés")} <span class="n">' + nC + '</span></button>'
+      + '<button type="button" role="tab" data-onglet="historique" class="' + (ONGLET === 'historique' ? 'actif' : '') + '" aria-selected="' + (ONGLET === 'historique') + '">${T("Historique")}</button></div>'
       + '<div class="outils">'
       + (ONGLET === 'chercher' && f.configure && !MULTI ? '<span class="bascule" role="group" aria-label="${T("Affichage des résultats")}">'
           + '<button type="button" data-vue="grille" class="' + (VUE === 'grille' ? 'on' : '') + '" aria-pressed="' + (VUE === 'grille') + '">${T("Grille")}</button>'
@@ -583,7 +604,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<button type="button" data-a="plein" title="' + (PLEIN ? '${T("Revenir à l’affichage normal (Échap)")}' : '${T("Plein écran : la fenêtre entière pour consulter et créer les fiches")}') + '">'
       + (PLEIN ? '${T("⤡ Quitter le plein écran")}' : '${T("⛶ Plein écran")}') + '</button></div></div>';
     h += bandeMarques();
-    h += '<div class="zone">' + (ONGLET === 'chercher' ? vueChercher(f) : vueFiches(f, ONGLET)) + '</div>';
+    h += '<div class="zone">' + (ONGLET === 'chercher' ? vueChercher(f) : (ONGLET === 'historique' ? vueHistorique(f) : vueFiches(f, ONGLET))) + '</div>';
     return h;
   }
 
@@ -1138,6 +1159,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         if (!e || !e.ok || !e.fiche) { EST[c.url] = { etat: 'echec' }; majCarte(r, k); suivant(); return; }
         var b = e.fiche;
         if (!c.image && b.images && b.images[0]) c.image = b.images[0];
+        noterReleve(f.id, c.url, { titre: b.titre, image: c.image, prix: b.prix, devise: b.devise, dispo: dispoDe(b) }); garderHist();
         return appeler('import:estimer', [{ fournisseurId: f.id, items: [{ prix: b.prix, devise: b.devise || 'CAD', paliers: b.paliers || [] }] }]).then(function(s){
           EST[c.url] = (s && s.ok && s.estimations && s.estimations[0]) ? { etat: 'ok', e: s.estimations[0] } : { etat: 'echec' };
           if (gen === GEN) { majCarte(r, k); suivant(); }
@@ -1189,6 +1211,159 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var ch = {}; ch[cle] = l;
     appeler('import:modifier', [x.id, ch]).then(function(r){ if (r && r.ok) { remplacer(r.fiche); dessiner(); } else dire(expliquer(r), 'err'); });
   }
+  /* ══ L HISTORIQUE DES RECHERCHES ET DES PRIX (2026-12-03, sa demande : « un historique des recherches, avec une
+     comparaison pour voir si le produit est retiré, si le prix a diminué ou augmenté, et des options pour voir
+     rapidement combien de produits nous avons commandés sur une période, ou ceux qui ont baissé, ou ne sont plus
+     disponibles ») ══ Chaque recherche est notée ; chaque prix LU chez le fournisseur (vignette, lecture de la fiche,
+     vérification) devient un RELEVÉ daté du produit. La comparaison se fait entre le dernier relevé et celui d avant la
+     période choisie (sinon le plus ancien de la période). « Vérifier maintenant » relit les produits listés, un à un.
+     Gardé dans ce poste (localStorage sz-import-hist) : 300 recherches, 1500 produits, 30 relevés chacun. */
+  var HIST = (function(){ try { var o = JSON.parse(lu('sz-import-hist', '{}')); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } })();
+  if (!Array.isArray(HIST.r)) HIST.r = [];
+  if (!HIST.p || typeof HIST.p !== 'object') HIST.p = {};
+  var H_PER = 30, H_FIL = 'tous', H_TOUS = false, H_EN = null;
+  function garderHist(){
+    HIST.r = HIST.r.slice(0, 300);
+    var cles = Object.keys(HIST.p);
+    if (cles.length > 1500) {
+      cles.sort(function(a, b){ return derRel(HIST.p[a]).t - derRel(HIST.p[b]).t; });
+      cles.slice(0, cles.length - 1500).forEach(function(k){ delete HIST.p[k]; });
+    }
+    try { ecrit('sz-import-hist', JSON.stringify(HIST)); } catch (e) {}
+  }
+  function derRel(p){ var r = (p && p.r) || []; return r[r.length - 1] || { t: 0 }; }
+  function noterReleve(fid, url, o){
+    if (!url || !fid) return;
+    var p = HIST.p[url] || (HIST.p[url] = { f: fid, ti: '', im: '', dv: '', r: [] });
+    if (o.titre) p.ti = String(o.titre).slice(0, 160);
+    if (o.image) p.im = String(o.image).slice(0, 600);
+    if (o.devise) p.dv = String(o.devise).slice(0, 3);
+    var n = Number(o.prix), maint = Date.now(), d = p.r[p.r.length - 1];
+    var rel = { t: maint, p: (o.retire || !(n > 0)) ? null : Math.round(n * 100) / 100, d: o.dispo === false ? 0 : 1, x: o.retire ? 1 : 0 };
+    if (rel.p === null && !rel.x && d) rel.p = d.p;   // une vignette sans prix ne fait pas « disparaître » le prix
+    if (d && d.p === rel.p && d.d === rel.d && d.x === rel.x && maint - d.t < 6 * 3600000) { d.t = maint; return; }
+    p.r.push(rel);
+    if (p.r.length > 30) p.r = p.r.slice(-30);
+  }
+  function noterRecherche(f, nom, cands){
+    HIST.r.unshift({ t: Date.now(), f: f.id, n: String(nom).slice(0, 120), c: (cands || []).length });
+    (cands || []).slice(0, 60).forEach(function(c){ noterReleve(f.id, c.url, { titre: c.titre, image: c.image, prix: c.prix }); });
+    garderHist();
+  }
+  function dispoDe(b){ var v = (b && b.variantes) || []; return !v.length || v.some(function(x){ return x.dispo !== false; }); }
+  function debutPer(){ return H_PER ? Date.now() - H_PER * 86400000 : 0; }
+  function compareH(p){
+    var r = p.r || [], der = r[r.length - 1];
+    if (!der) return null;
+    var deb = debutPer(), ref = null, i;
+    for (i = r.length - 2; i >= 0; i--) { if (r[i].p != null && r[i].t <= deb) { ref = r[i]; break; } }
+    if (!ref) for (i = 0; i < r.length - 1; i++) { if (r[i].p != null) { ref = r[i]; break; } }
+    var etat = der.x ? 'retire' : (der.d ? 'dispo' : 'epuise');
+    var delta = (ref && der.p != null && ref.p != null && ref.p > 0) ? Math.round((der.p - ref.p) * 100) / 100 : null;
+    return { der: der, ref: ref, etat: etat, delta: delta, pct: delta != null ? Math.round(delta / ref.p * 1000) / 10 : null };
+  }
+  function produitsH(){
+    var f = fournisseur(), deb = debutPer();
+    return Object.keys(HIST.p).map(function(u){ var p = HIST.p[u]; return { url: u, p: p, c: compareH(p) }; }).filter(function(x){
+      if (!x.c || (!H_TOUS && (!f || x.p.f !== f.id))) return false;
+      if (x.c.der.t < deb && !x.p.r.some(function(r){ return r.t >= deb; })) return false;
+      if (H_FIL === 'baisse') return x.c.delta != null && x.c.delta < 0;
+      if (H_FIL === 'hausse') return x.c.delta != null && x.c.delta > 0;
+      if (H_FIL === 'retire') return x.c.etat !== 'dispo';
+      return true;
+    }).sort(function(a, b){ return b.c.der.t - a.c.der.t; });
+  }
+  function commandesH(){
+    var f = fournisseur(), deb = debutPer();
+    return FICHES.filter(function(x){
+      var q = 0; Object.keys(x.commande || {}).forEach(function(k){ q += parseInt(x.commande[k], 10) || 0; });
+      x._q = q;
+      return q > 0 && (H_TOUS || (f && x.fournisseurId === f.id)) && (!deb || Date.parse(x.cree || '') >= deb);
+    });
+  }
+  function nomF(id){ var f = (CTX.fournisseurs || []).filter(function(y){ return y.id === id; })[0]; return f ? f.nom : ''; }
+  function quandH(t){ try { return new Date(t).toLocaleDateString('${LIEU()}', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } }
+  function vueHistorique(f){
+    var tous = produitsH(), cmd = commandesH(), deb = debutPer();
+    var nb = 0, nh = 0, nr = 0, ne = 0, pieces = 0;
+    var base = H_FIL === 'tous' ? tous : (function(){ var s = H_FIL; H_FIL = 'tous'; var l = produitsH(); H_FIL = s; return l; })();
+    base.forEach(function(x){ if (x.c.delta < 0) nb++; else if (x.c.delta > 0) nh++; if (x.c.etat === 'retire') nr++; else if (x.c.etat === 'epuise') ne++; });
+    cmd.forEach(function(x){ pieces += x._q; });
+    var rech = HIST.r.filter(function(r){ return r.t >= deb && (H_TOUS || (f && r.f === f.id)); });
+    var seg = function(attr, val, cur, lib){ return '<button type="button" ' + attr + '="' + val + '" class="' + (String(cur) === String(val) ? 'on' : '') + '" aria-pressed="' + (String(cur) === String(val)) + '">' + lib + '</button>'; };
+    var h = '<div class="hist"><div class="h-barre"><span class="h-seg" role="group" aria-label="${T("Période")}">'
+      + seg('data-hper', 7, H_PER, '${T("7 jours")}') + seg('data-hper', 30, H_PER, '${T("30 jours")}') + seg('data-hper', 90, H_PER, '${T("90 jours")}')
+      + seg('data-hper', 365, H_PER, '${T("1 an")}') + seg('data-hper', 0, H_PER, '${T("Tout")}') + '</span>'
+      + '<label class="h-tous"><input type="checkbox" data-a="hTous"' + (H_TOUS ? ' checked' : '') + '> ${T("Tous les fournisseurs")}</label>'
+      + (H_EN ? '<button type="button" data-a="hArret">${T("Arrêter")}</button>'
+        : '<button type="button" class="prim" data-a="hVerifier"' + (tous.length ? '' : ' disabled') + '>${T("Vérifier les prix maintenant")}</button>') + '</div>'
+      + '<div class="h-filtres" role="group" aria-label="${T("Afficher")}">'
+      + seg('data-hfil', 'tous', H_FIL, '${T("Produits suivis")} <b>' + base.length + '</b>')
+      + seg('data-hfil', 'baisse', H_FIL, '↓ ${T("Baisses")} <b>' + nb + '</b>')
+      + seg('data-hfil', 'hausse', H_FIL, '↑ ${T("Hausses")} <b>' + nh + '</b>')
+      + seg('data-hfil', 'retire', H_FIL, '${T("Retirés ou épuisés")} <b>' + (nr + ne) + '</b>')
+      + seg('data-hfil', 'commandes', H_FIL, '${T("Commandés")} <b>' + cmd.length + '</b> · ' + pieces + ' ${T("pièces")}')
+      + seg('data-hfil', 'recherches', H_FIL, '${T("Recherches")} <b>' + rech.length + '</b>') + '</div>'
+      + '<div class="avance" id="avance" aria-live="polite"></div>';
+    if (H_FIL === 'recherches') {
+      if (!rech.length) return h + '<div class="vide">${T("Aucune recherche dans cette période.")}</div></div>';
+      return h + '<div class="h-liste" data-pages="import-historique-recherches">' + rech.map(function(r, i){
+        return '<div class="hl"><span class="hl-t"><b>' + esc(r.n) + '</b><small>' + esc(nomF(r.f)) + ' · ' + esc(quandH(r.t)) + '</small></span>'
+          + '<span class="hl-n">' + ('${T("{0} résultat(s)")}').replace('{0}', String(r.c)) + '</span>'
+          + '<span class="hl-b"><button type="button" data-hcherche="' + esc(r.f) + '" data-hnom="' + esc(r.n) + '">${T("Relancer")}</button></span></div>';
+      }).join('') + '</div></div>';
+    }
+    if (H_FIL === 'commandes') {
+      if (!cmd.length) return h + '<div class="vide">${T("Aucune quantité commandée dans cette période.")}</div></div>';
+      return h + '<div class="h-liste" data-pages="import-historique-commandes">' + cmd.map(function(x){
+        var fi = x.fiche || {};
+        return '<div class="hl"><span class="hl-im">' + img((fi.photos || [])[0] || (fi.images || [])[0]) + '</span>'
+          + '<span class="hl-t"><b>' + esc(fi.nom || x.recherche || '') + '</b><small>' + esc(nomF(x.fournisseurId)) + ' · ' + esc(quandH(Date.parse(x.cree || ''))) + '</small></span>'
+          + '<span class="hl-n"><b>' + x._q + '</b> ${T("pièces")}</span>'
+          + '<span class="hl-b"><span class="jet">' + (x.statut === 'creee' ? '${T("Produit créé")}' : '${T("À compléter")}') + '</span></span></div>';
+      }).join('') + '</div></div>';
+    }
+    if (!tous.length) return h + '<div class="vide">' + (Object.keys(HIST.p).length ? '${T("Rien à montrer pour ce choix.")}' : '${T("L’historique se remplit à chaque recherche : les prix lus sont gardés et comparés.")}') + '</div></div>';
+    return h + '<div class="h-liste" data-pages="import-historique">' + tous.map(function(x){
+      var c = x.c, dv = x.p.dv || '', ev = '';
+      if (c.delta != null && c.delta !== 0) ev = '<span class="' + (c.delta < 0 ? 'h-bas' : 'h-haut') + '">' + (c.delta < 0 ? '↓ ' : '↑ ') + esc(montant(c.ref.p, dv)) + ' → ' + esc(montant(c.der.p, dv)) + ' (' + (c.pct > 0 ? '+' : '') + String(c.pct).replace('.', '${SEP_DEC()}') + ' %)</span>';
+      else ev = c.der.p != null ? esc(montant(c.der.p, dv)) : '—';
+      var et = c.etat === 'retire' ? '<span class="jet h-ret">${T("Retiré du site")}</span>' : (c.etat === 'epuise' ? '<span class="jet inc">${T("Épuisé")}</span>' : '<span class="jet">${T("Disponible")}</span>');
+      return '<div class="hl"><span class="hl-im">' + img(x.p.im) + '</span>'
+        + '<span class="hl-t"><b>' + esc(x.p.ti || x.url) + '</b><small>' + esc(nomF(x.p.f)) + ' · ' + ('${T("relevé le {0}")}').replace('{0}', esc(quandH(c.der.t))) + ' · ' + x.p.r.length + ' ${T("relevé(s)")}</small></span>'
+        + '<span class="hl-n">' + ev + '</span><span class="hl-b">' + et
+        + (c.etat !== 'retire' ? ' <button type="button" data-hcherche="' + esc(x.p.f) + '" data-hnom="' + esc(x.p.ti || '') + '">${T("Chercher")}</button>' : '') + '</span></div>';
+    }).join('') + '</div></div>';
+  }
+  function verifierHist(){
+    if (H_EN || !P.importFournisseur) return;
+    var l = produitsH().filter(function(x){ return x.c.etat !== 'retire'; }).slice(0, 40);
+    if (!l.length) return;
+    H_EN = { i: 0, n: l.length, arret: false, b: 0, hh: 0, r: 0 };
+    dessiner();
+    function suivant(){
+      if (!H_EN) return;
+      if (H_EN.arret || H_EN.i >= l.length) {
+        var fin = H_EN; H_EN = null; garderHist(); dessiner();
+        dire(('${T("Vérification terminée : {0} baisse(s), {1} hausse(s), {2} retiré(s) ou épuisé(s).")}').replace('{0}', fin.b).replace('{1}', fin.hh).replace('{2}', fin.r), 'bon');
+        return;
+      }
+      var x = l[H_EN.i++], f = (CTX.fournisseurs || []).filter(function(y){ return y.id === x.p.f; })[0];
+      avance(('${T("{0} sur {1} — {2}…")}').replace('{0}', H_EN.i).replace('{1}', l.length).replace('{2}', x.p.ti || x.url));
+      if (!f) { suivant(); return; }
+      var avant = derRel(x.p).p;
+      P.importFournisseur.extraire({ url: x.url, site: f.site }).then(function(e){
+        if (e && e.ok && e.fiche) {
+          noterReleve(f.id, x.url, { titre: e.fiche.titre, image: (e.fiche.images || [])[0], prix: e.fiche.prix, devise: e.fiche.devise, dispo: dispoDe(e.fiche) });
+          var apres = derRel(x.p).p;
+          if (avant != null && apres != null && apres < avant) H_EN.b++; else if (avant != null && apres != null && apres > avant) H_EN.hh++;
+          if (!dispoDe(e.fiche)) H_EN.r++;
+        } else if (e && (e.statut === 404 || e.statut === 410)) { noterReleve(f.id, x.url, { retire: true }); H_EN.r++; }
+        suivant();
+      }, function(){ suivant(); });
+    }
+    suivant();
+  }
   function remplacer(x){
     var i = -1; FICHES.forEach(function(y, k){ if (y.id === x.id) i = k; });
     if (i >= 0) FICHES[i] = x; else FICHES.unshift(x);
@@ -1213,6 +1388,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       var r = o.r;
       OCCUPE = false;
       RES[f.id] = (r && r.ok) ? { nom: nom, en: o.en, candidats: r.candidats || [] } : { nom: nom, candidats: [], motif: (r && r.motif) || 'echec' };
+      if (r && r.ok) noterRecherche(f, nom, RES[f.id].candidats);   // (2026-12-03) l historique
       dessiner();
       var on = document.getElementById('o-nom'); if (on) { on.focus(); on.select(); }
       if (RES[f.id].candidats.length) enrichir(f, RES[f.id]);
@@ -1354,6 +1530,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       });
     });
   }
+  /* (2026-12-03, sa demande : « oui, ouvre directement la fiche produit ») un clic sur une fiche À COMPLÉTER ouvre la
+     fiche produit préremplie ; le détail reste à côté pour les quantités, les photos et le panier. Une fiche qui n est pas
+     prête (plusieurs résultats à départager, aucune photo) reste au détail. */
+  function ouvrirDirect(){
+    var x = fiche(SEL);
+    if (!x || ONGLET !== 'attente' || x.statut === 'creee' || !x.fiche || !x.categorie || !(x.fiche.photos || []).length) return;
+    if (x.statut !== 'a_verifier') return;
+    creer();
+  }
   function creer(){
     var x = fiche(SEL); if (!x) return;
     if (!x.categorie) { dire(MOTIFS.import_sans_categorie, 'att'); var dc = document.getElementById('d-cat'); if (dc) dc.focus(); return; }
@@ -1372,12 +1557,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function choisirFournisseur(id){ if (id === FID) return; FID = id; ONGLET = 'chercher'; SEL = ''; NOM = ''; dessiner(); }
   corps.onclick = function(ev){
     var t = ev.target; if (!t || !t.closest) return;
+    var hp = t.closest('[data-hper]'); if (hp) { H_PER = parseInt(hp.getAttribute('data-hper'), 10) || 0; dessiner(); return; }
+    var hf = t.closest('[data-hfil]'); if (hf) { H_FIL = hf.getAttribute('data-hfil'); dessiner(); return; }
+    var hc = t.closest('[data-hcherche]'); if (hc) { FID = hc.getAttribute('data-hcherche'); NOM = hc.getAttribute('data-hnom') || ''; MULTI = false; ONGLET = 'chercher'; SEL = ''; dessiner(); if (NOM) chercher(); return; }
     var bas = t.closest('[data-bas]'); if (bas) { basculerJeton(bas.getAttribute('data-bas'), bas.getAttribute('data-v')); return; }
     var pcb = t.closest('[data-pc]'); if (pcb) { var pid = pcb.getAttribute('data-pc'); if (pcb.checked) SELC[pid] = 1; else delete SELC[pid]; redessinerBandes(); return; }
     var fo = t.closest('[data-f]'); if (fo) { choisirFournisseur(fo.getAttribute('data-f')); return; }
     var vu = t.closest('[data-vue]'); if (vu) { VUE = vu.getAttribute('data-vue') === 'liste' ? 'liste' : 'grille'; ecrit('sz-import-vue', VUE); dessiner(); return; }
     var og = t.closest('[data-onglet]'); if (og) { ONGLET = og.getAttribute('data-onglet'); SEL = ''; dessiner(); return; }
-    var li = t.closest('.fi[data-id]'); if (li) { SEL = li.getAttribute('data-id'); dessiner(); return; }
+    var li = t.closest('.fi[data-id]'); if (li) { SEL = li.getAttribute('data-id'); dessiner(); ouvrirDirect(); return; }
     var ph = t.closest('[data-ph]'); if (ph) { basculerPhoto(ph.getAttribute('data-ph')); return; }
     var cd = t.closest('[data-cand]'); if (cd) { choisirCandidat(parseInt(cd.getAttribute('data-cand'), 10) || 0); return; }
     var dvb = t.closest('[data-dv]'); if (dvb) { DVUE = dvb.getAttribute('data-dv') === 'qte' ? 'qte' : 'fiche'; garderNom(fiche(SEL)); dessiner(); return; }
@@ -1403,6 +1591,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (k === 'pcTout') { var fq = fournisseur(); var on = !!a.checked; FICHES.forEach(function(x){ if (fq && x.fournisseurId === fq.id && x.fiche && x.statut !== 'creee' === (ONGLET !== 'creees')) { if (on) SELC[x.id] = 1; else delete SELC[x.id]; } }); dessiner(); }
     else if (k === 'viderMarques') { MARQ = {}; garderMarques(); dessiner(); }
     else if (k === 'preparerMarques') preparerMarques();
+    else if (k === 'hTous') { H_TOUS = !!a.checked; dessiner(); }
+    else if (k === 'hVerifier') verifierHist();
+    else if (k === 'hArret') { if (H_EN) H_EN.arret = true; }
     else if (k === 'arreterLot') { if (PREP_LOT) { PREP_LOT.arret = true; dessiner(); } }
     else if (k === 'prec') allerFiche(-1);
     else if (k === 'suiv') allerFiche(1);
@@ -1416,7 +1607,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
     var fo = t.closest && t.closest('[data-f]'); if (fo) { ev.preventDefault(); choisirFournisseur(fo.getAttribute('data-f')); return; }
     var li = t.closest && t.closest('.fi[data-id]');
-    if (li) { ev.preventDefault(); SEL = li.getAttribute('data-id'); dessiner(); }
+    if (li) { ev.preventDefault(); SEL = li.getAttribute('data-id'); dessiner(); ouvrirDirect(); }
   });
   corps.addEventListener('input', function(ev){
     var t = ev.target; if (!t) return;
