@@ -468,12 +468,13 @@ const EN_FR = {
     natural: 'naturel', nude: 'nude', terracotta: 'terracotta', copper: 'cuivre', bronze: 'bronze', champagne: 'champagne',
   };
 const _poidsTexte = (s) => {
-    const m = /(?:poids(?: net)?|net weight|weight|peso)[^0-9]{0,12}([0-9]+(?:[.,][0-9]+)?) ?(kg|g|grammes?|grams?|gr|oz|lbs?)(?![a-z])/i.exec(String(s || ''));
+    const m = /(?:poids(?: net)?|net weight|weight|peso)[^0-9]{0,12}([0-9]+(?:[.,][0-9]+)?)[   ]?(kg|g|grammes?|grams?|gr|oz|lbs?)(?![a-z])/i.exec(String(s || ''));
     if (!m) return null;
     const v = parseFloat(m[1].replace(',', '.')), u = m[2].toLowerCase();
     const g = u === 'kg' ? v * 1000 : (u === 'oz' ? v * 28.3495 : (/^lb/.test(u) ? v * 453.592 : v));
     return (g > 0 && g < 100000) ? Math.round(g * 10) / 10 : null;
   };
+const poidsTexte = (s) => _poidsTexte(s);
 const mapperCouleurs = (brutes, connues) => {
     const noms = (connues || []).map((c) => (typeof c === 'string' ? c : c && c.nom)).filter(Boolean);
     const parNormal = {}; noms.forEach((n) => { const k = _normal(n); if (!(k in parNormal)) parNormal[k] = n; });
@@ -645,7 +646,8 @@ const lireMesuresAcc = (type, texte) => {
 const mesuresFiche = (f, tailles) => {
     const m = f && f.mesures; if (!m || !MES_ACC[m.type]) return null;
     const base = Object.assign({}, m.v || {}), out = {};
-    (tailles || []).forEach((t) => {
+    // (2026-12-03) un accessoire sans taille : une seule ligne, « TU » (taille unique)
+    ((tailles && tailles.length) ? tailles : ['TU']).forEach((t) => {
       const r = Object.assign({}, base);
       const lt = /^ *(\d+(?:[.,]\d+)?) ?(cm|mm|in|inch|inches|") *$/i.exec(String(t));
       if (lt && ['collier', 'bracelet', 'ceinture'].indexOf(m.type) >= 0) { const cm = _enCm(lt[1], lt[2]); if (cm) r.longueur = cm; }
@@ -954,8 +956,13 @@ const prefill = (e, fournisseur) => {
       // (2026-12-03) les mesures d'un ACCESSOIRE (collier, bracelet, sac…), taille par taille
       mesuresVetement: familleDe(e.categorie) === 'accessoires' ? mesuresFiche(f, tailles) : null,
       // la photo de chaque couleur gardée, sauf la première (ses photos sont celles du produit) : adresses à télécharger
+      /* (2026-12-03, sa capture : « les photos par couleur ») la fiche EXIGE une photo par couleur, la première comprise :
+         chaque couleur reçoit la sienne ; sans photo propre, la première couleur prend la photo principale. */
       photosCouleur: (() => { const o = {}, l = (_commandees(e, 'couleur') || f.couleurs || []).filter((t) => (e.sansCouleurs || []).indexOf(t) < 0);
-        l.slice(1).forEach((k) => { if (f.photosCouleur && f.photosCouleur[k]) o[k] = f.photosCouleur[k]; }); return o; })(),
+        l.forEach((k, i) => {
+          if (f.photosCouleur && f.photosCouleur[k]) o[k] = f.photosCouleur[k];
+          else if (i === 0 && photos[0]) o[k] = photos[0];
+        }); return o; })(),
       photos,
       refFournisseur: f.ref || '',
       sourceFournisseur: f.url || '',
@@ -963,7 +970,7 @@ const prefill = (e, fournisseur) => {
       avis,
     };
   };
-return { FAMILLES, MAJORATION_DEFAUT, configDe, ecrireCoeur, estimer, familleDe, getFiche, getFiches, langueDe, manquants, normaliser, prefill, retirerCoeur, validerConfig, descPropre, tailleStandard };
+return { FAMILLES, MAJORATION_DEFAUT, configDe, ecrireCoeur, estimer, familleDe, getFiche, getFiches, langueDe, manquants, normaliser, prefill, retirerCoeur, validerConfig, descPropre, tailleStandard, poidsTexte };
 })();
 const Pont = (() => {
 const _session = env._session;
@@ -986,7 +993,14 @@ const _impCtx = (fournisseur) => {
   };
 const _impFournisseur = (id) => { try { return DB.getSupplierById(String(id || '')) || null; } catch (e) { return null; } };
 const _impQui = () => { const se = _session() || {}; return String(se.name || se.nom || se.email || '').slice(0, 80); };
-const _impLigne = (e) => Object.assign({}, e, { manquants: ImportFournisseur.manquants(e) });
+const _impLigne = (e) => {
+    let x = e;
+    if (e && e.fiche && !(e.fiche.poidsG > 0) && ImportFournisseur.poidsTexte) {
+      const g = ImportFournisseur.poidsTexte(e.fiche.description);
+      if (g) x = Object.assign({}, e, { fiche: Object.assign({}, e.fiche, { poidsG: g, poidsSource: 'description' }) });
+    }
+    return Object.assign({}, x, { manquants: ImportFournisseur.manquants(x) });
+  };
 const _IMP_TAUX = {};
 const _impTaux = async (devise) => {
     const dv = String(devise || '').toUpperCase();

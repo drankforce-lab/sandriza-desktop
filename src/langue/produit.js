@@ -1206,4 +1206,17 @@ module.exports = {
   'sans l’anse': 'without the handle',
   'à la base': 'at the base',
   'à l’intérieur, au bandeau': 'inside, at the band',
+  // (2026-12-03) accessoires : mesures, matériaux et consignes d un bijou
+  "Mesures de l’accessoire": "Accessory measurements",
+  "Taille unique": "One size",
+  "Matériaux et entretien": "Materials and care",
+  "Matériaux": "Materials",
+  "Ex : acier inoxydable plaqué or 18 K, zircon": "E.g. 18K gold-plated stainless steel, zircon",
+  "Consignes d’un bijou :": "Jewellery care:",
+  "Éviter l’eau, le parfum et les crèmes": "Avoid water, perfume and lotions",
+  "Retirer avant la douche et le sport": "Remove before showering and exercise",
+  "Ranger séparément, à l’abri de l’humidité": "Store separately, away from moisture",
+  "Essuyer avec un chiffon doux": "Wipe with a soft cloth",
+  "Hypoallergénique": "Hypoallergenic",
+  "Un accessoire n’a pas d’étiquette de lavage : indiquez ses matériaux et, au besoin, ses consignes ci-dessus.": "An accessory has no wash label: enter its materials and, if needed, its care instructions above.",
 };

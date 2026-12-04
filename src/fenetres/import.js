@@ -156,7 +156,7 @@ html.jour .alerte-q{color:#1d5e33;background:rgba(34,197,94,.12)}
 .config h3{margin:0;font:700 1rem/1.3 system-ui}
 
 /* À compléter / Créés : liste + volet */
-.duo{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr);gap:.8rem}
+.duo{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(15rem,.6fr) minmax(0,1.6fr);gap:.8rem}
 .liste{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:.3rem;overflow:hidden}
 .fi{display:grid;grid-template-columns:2.6rem minmax(0,1fr) auto;gap:.55rem;align-items:center;padding:.35rem .4rem;border:1px solid transparent;border-radius:9px;cursor:pointer}
 .fi:hover{background:var(--v05)}
@@ -201,9 +201,21 @@ html.jour .rc .sc.haut{background:var(--or);color:#1a1208}
 .jet{display:inline-block;font-size:.7rem;padding:.04rem .4rem;border-radius:6px;background:var(--v08);margin:0 .2rem .15rem 0}
 .jet.inc{background:rgba(245,158,11,.16);color:var(--tx-att)}
 /* (2026-12-03) la page « Vérifier et créer » */
-.d-num{width:6.5rem;text-align:right;font-variant-numeric:tabular-nums}
+.d-num{width:5.2rem;padding:.26rem .45rem;text-align:right;font-variant-numeric:tabular-nums}
+/* (2026-12-03, ses captures : « ça prend trop d espace… on perd du texte des options… le look n est pas beau »)
+   Deux colonnes : à gauche les photos et la description, à droite les renseignements — tout tient sans rien couper. */
+.d-corps > .d-deux{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:1rem}
+.d-gauche{min-height:0;display:flex;flex-direction:column;gap:.45rem}
+.d-gauche .galerie{grid-template-columns:repeat(auto-fill,minmax(3.6rem,1fr))}
+.d-gauche #d-desc{flex:1 1 0;min-height:4.5rem;resize:none}
+.d-deux .lignes{align-content:start;grid-template-columns:7.5rem minmax(0,1fr);gap:.45rem .7rem}
+.d-deux .lignes .k{padding-top:.3rem}
+.d-deux .lignes .v:not(.une){display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .4rem;white-space:normal}
+.d-deux .lignes .v .d-sep{margin-left:0}
+.d-deux .lignes .v label{margin-left:0!important}
+.d-deux .lignes select{max-width:100%}
 .d-sep{color:var(--tx2);font-size:.78rem;margin-left:.3rem}
-#d-desc{width:100%;min-height:7rem;resize:vertical;font:inherit;font-size:.82rem;line-height:1.45}
+#d-desc{width:100%;min-height:5rem;resize:vertical;font:inherit;font-size:.82rem;line-height:1.45}
 .pret{margin:.5rem 0 .2rem;font-size:.8rem}
 .pret .att{color:var(--tx-att)}
 .pret .bon{color:var(--tx-ok,#4ade80);font-weight:600}
@@ -352,12 +364,15 @@ html[data-sz-theme="epure"] .q-resume .conseil{color:var(--tx)}
 .l-tete{flex:0 0 auto;display:flex;align-items:center;gap:.4rem;font-size:.72rem;color:var(--tx2);padding:0 .4rem .3rem;border-bottom:1px solid var(--v08)}
 .l-tete input{accent-color:var(--or);margin:0}
 .fi .qn{font-size:.64rem;color:var(--tx2)}
-.panier{flex:0 0 auto;display:flex;align-items:center;gap:.55rem .9rem;flex-wrap:wrap;padding:.5rem .75rem;border:1px solid var(--v16);border-radius:12px;background:var(--f-carte);font-size:.8rem}
+.panier{flex:0 0 auto;display:flex;align-items:center;gap:.8rem;flex-wrap:nowrap;padding:.3rem .35rem .3rem .75rem;border:1px solid var(--v16);border-radius:12px;background:var(--f-carte);font-size:.8rem}
 .panier .t{font-weight:700}
 .panier b{font-variant-numeric:tabular-nums}
 .panier .ok{color:var(--tx-ok)}
 .panier .att{color:var(--tx-att)}
-.panier .prim{margin-left:auto}
+.panier .p-info{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:.9rem;white-space:nowrap;overflow:hidden}
+.panier .p-info > span{flex:0 0 auto}
+.panier .p-info > span:last-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.panier .prim{flex:0 0 auto;margin-left:auto;padding:.3rem .8rem;font-size:.76rem}
 html[data-sz-theme="epure"] .panier .ok{color:var(--tx)}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -728,11 +743,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<button type="button" data-dv="fiche">${T("← Retour à la fiche")}</button>' + navFiches(x) + '</div></div>';
     h += '<div class="d-corps"><div class="d-tete"><input id="d-nom" maxlength="160" value="' + esc(fi.nom) + '" aria-label="${T("Nom du produit")}"></div>'
       + '<div class="d-src" title="' + esc(fi.url) + '">' + (fi.ref ? '${T("réf.")} ' + esc(fi.ref) + ' · ' : '') + esc(fi.url) + '</div>'
-      + '<div class="aide">${T("Cliquez les photos à garder, dans l’ordre (1 = photo principale, puis 5 supplémentaires au plus, comme la boutique).")}</div>'
+      + '<div class="d-deux"><div class="d-gauche"><div class="aide">${T("Cliquez les photos à garder, dans l’ordre (1 = photo principale, puis 5 supplémentaires au plus, comme la boutique).")}</div>'
       + '<div class="galerie">' + (fi.images || []).slice(0, 12).map(function(u){
           var n = photos.indexOf(u);
           return '<button type="button" class="ph' + (n >= 0 ? ' on' : '') + '" data-ph="' + esc(u) + '" aria-pressed="' + (n >= 0) + '">' + img(u) + (n >= 0 ? '<span class="n">' + (n + 1) + '</span>' : '') + '</button>';
         }).join('') + '</div>'
+      + '<label class="aide" for="d-desc">${T("Description")}</label><textarea id="d-desc" rows="6" maxlength="4000">' + esc(fi.description || '') + '</textarea></div>'
       + '<div class="lignes">'
       + '<span class="k">${T("Catégorie")}</span><span class="v"><select id="d-cat" aria-label="${T("Catégorie")}"><option value="">${T("Choisir…")}</option>'
       + cats.map(function(c){ return '<option value="' + esc(c.cle) + '"' + (c.cle === x.categorie ? ' selected' : '') + '>' + esc(c.libelle) + '</option>'; }).join('') + '</select>'
@@ -742,8 +758,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<span class="k">${T("Tailles")}</span><span class="v">' + jetons(fi.tailles, fi.taillesInconnues, x.sansTailles, 't') + '</span>'
       + '<span class="k">${T("Couleurs")}</span><span class="v">' + jetons(fi.couleurs, fi.couleursInconnues, x.sansCouleurs, 'c') + '</span>'
       + '<span class="k">${T("Composition")}</span><span class="v">' + (fi.composition ? esc(fi.composition) + (fi.compositionSure ? '' : ' <span class="jet inc">${T("à vérifier")}</span>') : '—') + '</span>'
-      + '</div>'
-      + '<label class="aide" for="d-desc">${T("Description")}</label><textarea id="d-desc" rows="6" maxlength="4000">' + esc(fi.description || '') + '</textarea></div>'
+      + '</div></div></div>'
       + actionsDirect(x, qx0)
       + '<button type="button" data-a="retirer">${T("Retirer")}</button>' + navFiches(x) + '</div>';
     return h + '</div>';
@@ -912,7 +927,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function vuePanier(f){
     var k = panierDe(f);
     if (!k.fiches) return '<div id="panier" hidden></div>';
-    var h = '<div class="panier" id="panier"><span class="t">' + '${T("Panier chez {0}")}'.replace('{0}', esc(f.nom)) + '</span>'
+    var h = '<div class="panier" id="panier"><span class="p-info"><span class="t">' + '${T("Panier chez {0}")}'.replace('{0}', esc(f.nom)) + '</span>'
       + '<span>' + (k.fiches === 1 ? '${T("1 fiche · {1} pièces")}' : '${T("{0} fiches · {1} pièces")}').replace('{0}', String(k.fiches)).replace('{1}', String(k.q)) + '</span>'
       + '<span><b>' + esc(montant(k.apres, k.dv)) + '</b>' + (k.cad != null && k.dv !== 'CAD' ? ' (≈ ' + esc(argent(Math.round(k.cad * (k.sub ? k.apres / k.sub : 1) * 100) / 100)) + ')' : '') + '</span>';
     if (k.best) h += '<span class="ok">' + '${T("Code {0} : −{1}")}'.replace('{0}', esc(k.best.c.code)).replace('{1}', esc(montant(k.best.e, k.dv))) + (k.best.c.premiere ? ' ${T("(1re commande)")}' : '') + '</span>';
@@ -920,7 +935,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       ? '<span class="att">' + '${T("Encore {0} pour la livraison gratuite (dès {1})")}'.replace('{0}', esc(montant(k.manque, k.dv))).replace('{1}', esc(montant(k.liv.seuil, k.liv.devise || k.dv))) + '</span>'
       : '<span class="ok">${T("Livraison gratuite atteinte")}</span>';
     if (k.sans) h += '<span class="att">' + '${T("{0} fiche(s) cochée(s) sans quantité")}'.replace('{0}', String(k.sans)) + '</span>';
-    h += '<button type="button" class="prim" data-a="ouvrirPanier"' + (k.lignes.length ? '' : ' disabled') + '>' + '${T("Ouvrir le panier chez {0}")}'.replace('{0}', esc(f.nom)) + '</button></div>';
+    h += '</span><button type="button" class="prim" data-a="ouvrirPanier"' + (k.lignes.length ? '' : ' disabled') + '>' + '${T("Ouvrir le panier chez {0}")}'.replace('{0}', esc(f.nom)) + '</button></div>';
     return h;
   }
   function ouvrirPanier(){
@@ -971,11 +986,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      ressort au retour, seulement si c est nous qui l y avions mise. */
   function basculerPlein(){
     PLEIN = !PLEIN;
-    var fen = document.documentElement.classList.contains('sz-zoom-fen');
+    /* (2026-12-03, « ce n est pas un vrai plein écran, le menu doit disparaître sur le côté ») La coquille met la
+       fenêtre en plein écran ET, pour une vue ancrée, la pose par-dessus la barre latérale. Déjà en plein écran
+       (fenêtre détachée) : rien ne change, et on ne l en sortira pas en quittant. */
     if (P.pleinEcran) {
-      if (PLEIN && !fen) { PLEIN_FEN = true; P.pleinEcran(); }
-      else if (!PLEIN && PLEIN_FEN && fen) { PLEIN_FEN = false; P.pleinEcran(); }
-      else if (!PLEIN) PLEIN_FEN = false;
+      if (PLEIN) P.pleinEcran({ siPasDeja: true }).then(function(r){ PLEIN_FEN = (r === true); });
+      // Sortie par Échap côté fenêtre : la classe est déjà partie, ne pas la relancer.
+      else if (PLEIN_FEN) { PLEIN_FEN = false; if (document.documentElement.classList.contains('sz-zoom-fen')) P.pleinEcran(); }
     }
     dessiner();
   }

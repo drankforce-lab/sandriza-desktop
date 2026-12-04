@@ -222,6 +222,7 @@ html.photos-verrou #p-360-choisir,html.photos-verrou #p-360-retirer,html.photos-
 #p-ent-carte .ent-haut{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 .9rem}
 #p-ent-carte .ent-haut .ch{margin:0}
 #p-ent-autre{min-height:0;height:2.45rem;resize:vertical}
+#p-ent-autre.bijou{height:4.6rem}
 /* L ajustement du modele, sous les tailles (2026-10-07). */
 .pf-aj{margin-top:.7rem;max-width:30rem}
 .pf-aj .aide .mini{margin-left:.4rem}
@@ -2486,10 +2487,13 @@ function pageProduit(id, importId) {
     });
     return o;
   }
+  /* (2026-12-03, sa capture : « ce n est pas une mesure de vêtement ») un ACCESSOIRE sans taille se mesure quand
+     même : une seule ligne, « TU » (taille unique), acceptée par le pont pour un accessoire sans taille. */
+  function mvTs(){ var ts = tailles(); return (!ts.length && MV_ACC[mvType()]) ? ['TU'] : ts; }
   function mvPourEnvoi(){
     var ty = mvType(); if (!ty) return null;
     var cles = MV_TYPES[ty].map(function(x){ return x[0]; }), out = {};
-    tailles().forEach(function(t){
+    mvTs().forEach(function(t){
       var src = MESV.tailles[t] || {}, d = {};
       cles.forEach(function(k){ var n = parseFloat(src[k]); if (n > 0) d[k] = MV_ACC[ty] ? Math.round(n * 10) / 10 : Math.round(n * 2) / 2; });
       if (Object.keys(d).length) out[t] = d;
@@ -2506,6 +2510,7 @@ function pageProduit(id, importId) {
     var liste = CTX.entretien || [], groupes = CTX.entretienGroupes || [], modeles = CTX.entretienModeles || [];
     if (!liste.length) { z.innerHTML = '<div class="aide">${T("Liste des consignes indisponible — mettez le site à jour.")}</div>'; return; }
     var zm = document.getElementById('p-ent-modeles');
+    if (entBijou(zm, z)) return;
     if (zm) {
       var pareil = function(m){ return m.codes.length === ENT.size && m.codes.every(function(c){ return ENT.has(c); }); };
       zm.innerHTML = '<span class="aide">${T("Ensembles rapides :")}</span><span class="ent-seg">' + modeles.map(function(m){
@@ -2541,6 +2546,51 @@ function pageProduit(id, importId) {
       };
     });
   }
+  /* (2026-12-03, sa capture : « ça n a aucun rapport avec des accessoires comme des bijoux ») UN ACCESSOIRE n a pas
+     d étiquette de lavage : les MATÉRIAUX (métal, placage, pierre) et les consignes d un bijou, posées dans « Autre
+     consigne » d un clic. Les consignes textiles déjà cochées restent gardées, simplement cachées. */
+  /* Les consignes ÉCRITES dans la fiche (données en français, relues par la cliente) : déclarées SZ_DONNEES. */
+  var SZ_DONNEES = {
+    bijou1: 'Éviter le contact avec l’eau, le parfum et les crèmes.',
+    bijou2: 'Retirer avant la douche, la baignade et le sport.',
+    bijou3: 'Ranger séparément, à l’abri de l’air et de l’humidité.',
+    bijou4: 'Essuyer avec un chiffon doux et sec.',
+    bijou5: 'Hypoallergénique.'
+  };
+  var ENT_BIJOU = [
+    { l: '${T("Éviter l’eau, le parfum et les crèmes")}', d: SZ_DONNEES.bijou1 },
+    { l: '${T("Retirer avant la douche et le sport")}', d: SZ_DONNEES.bijou2 },
+    { l: '${T("Ranger séparément, à l’abri de l’humidité")}', d: SZ_DONNEES.bijou3 },
+    { l: '${T("Essuyer avec un chiffon doux")}', d: SZ_DONNEES.bijou4 },
+    { l: '${T("Hypoallergénique")}', d: SZ_DONNEES.bijou5 }
+  ];
+  function estAccessoire(){ return /accessoir|bijou/.test(String(val('p-cat') || '')); }
+  function entBijou(zm, z){
+    var acc = estAccessoire();
+    var h2 = document.querySelector('#p-ent-carte h2'); if (h2) h2.textContent = acc ? '${T("Matériaux et entretien")}' : '${T("Composition et entretien")}';
+    var lb = document.querySelector('label[for="p-compo"]');
+    if (lb && lb.firstChild) lb.firstChild.nodeValue = acc ? '${T("Matériaux")} ' : '${T("Composition")} ';
+    var cc = document.getElementById('p-compo'); if (cc) cc.placeholder = acc ? '${T("Ex : acier inoxydable plaqué or 18 K, zircon")}' : '${T("Ex : 95 % polyester, 5 % élasthanne")}';
+    var cmx = document.getElementById('p-compo-mixte'); if (cmx && cmx.parentNode) cmx.parentNode.hidden = acc;
+    var ta = document.getElementById('p-ent-autre'); if (ta) ta.classList.toggle('bijou', acc);
+    if (!acc) return false;
+    var txt = String(val('p-ent-autre') || '');
+    if (zm) {
+      zm.innerHTML = '<span class="aide">${T("Consignes d’un bijou :")}</span><span class="ent-seg">' + ENT_BIJOU.map(function(c, i){
+        return '<button type="button" data-ent-bijou="' + i + '"' + (txt.indexOf(c.d) >= 0 ? ' class="on"' : '') + '>' + c.l + '</button>';
+      }).join('') + '</span>';
+      zm.querySelectorAll('[data-ent-bijou]').forEach(function(b){
+        b.onclick = function(){
+          var ph = ENT_BIJOU[+b.getAttribute('data-ent-bijou')].d, t = String(val('p-ent-autre') || '');
+          t = t.indexOf(ph) >= 0 ? t.replace(ph, '').replace(/ {2,}/g, ' ').trim() : (t ? t.trim() + ' ' : '') + ph;
+          poser('p-ent-autre', t.slice(0, 400));
+          dessinerEntretien(); majFicheBientot();
+        };
+      });
+    }
+    z.innerHTML = '<div class="aide">${T("Un accessoire n’a pas d’étiquette de lavage : indiquez ses matériaux et, au besoin, ses consignes ci-dessus.")}</div>';
+    return true;
+  }
   function entPourEnvoi(){
     return { codes: Array.from(ENT), autre: String(val('p-ent-autre') || '').trim(), composition: String(val('p-compo') || '').trim() };
   }
@@ -2550,8 +2600,11 @@ function pageProduit(id, importId) {
     var ty = mvType();
     if (sel) { sel.value = ty || 'aucun'; sel.onchange = function(){ MESV.type = sel.value; dessinerMesures(); }; }
     var bp = document.getElementById('p-mesv-photo'); if (bp) { bp.onclick = mvOutilPhoto; bp.hidden = !!MV_ACC[ty]; }
-    var ts = tailles();
+    var acc = !!MV_ACC[ty];
+    var h2 = document.querySelector('#p-mesv-carte h2'); if (h2) h2.textContent = acc ? '${T("Mesures de l’accessoire")}' : '${T("Mesures du vêtement")}';
+    var ts = mvTs();
     var st = document.getElementById('p-mesv-t');
+    if (st && st.parentNode) st.parentNode.hidden = acc;   // un bijou ne se photographie pas « dans une taille »
     if (st) {
       var tp = mvTaillePhoto();
       st.innerHTML = ts.map(function(t){ return '<option' + (t === tp ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('');
@@ -2572,15 +2625,15 @@ function pageProduit(id, importId) {
       + cols.map(function(c){ return '<th><b>' + c[1] + '</b><small>' + c[2] + '</small></th>'; }).join('') + '</tr></thead><tbody>'
       + tsP.map(function(t){
           var r = MESV.tailles[t] || {};
-          return '<tr' + (t === tpo ? ' class="mv-ref"' : '') + '><th><span>' + esc(t) + '</span></th>' + cols.map(function(c){
+          return '<tr' + (t === tpo && !acc ? ' class="mv-ref"' : '') + '><th><span>' + (t === 'TU' && acc ? '${T("Taille unique")}' : esc(t)) + '</span></th>' + cols.map(function(c){
             return '<td><span class="mv-cm' + (MV_GRAD[t + '|' + c[0]] ? ' grad' : '') + '"><input type="number" min="0" step="' + (MV_ACC[ty] ? '0.1' : '0.5') + '" inputmode="decimal" data-mvt="' + esc(t) + '" data-mvk="' + c[0] + '" value="' + (r[c[0]] || '') + '" aria-label="' + esc(t + ' — ' + c[1]) + '"><i>cm</i></span></td>';
           }).join('') + '</tr>';
         }).join('') + '</tbody></table></div>'
       + (nbP > 1 ? '<div class="mesv-pages"><button type="button" class="mini" data-mvp="-1"' + (MV_PAGE ? '' : ' disabled') + '>‹</button><span>${T("Tailles")} '
           + (MV_PAGE * PAR + 1) + '–' + Math.min(ts.length, MV_PAGE * PAR + PAR) + ' ${T("sur")} ' + ts.length + '</span>'
           + '<button type="button" class="mini" data-mvp="1"' + (MV_PAGE < nbP - 1 ? '' : ' disabled') + '>›</button></div>' : '')
-      + '<div class="aide mesv-note">'
-      + '<span class="lg"><i></i>${T("complétée d’après la taille mesurée — tapez-y pour la remplacer")}</span></div>';
+      + (acc ? '' : '<div class="aide mesv-note">'
+      + '<span class="lg"><i></i>${T("complétée d’après la taille mesurée — tapez-y pour la remplacer")}</span></div>');
     z.querySelectorAll('[data-mvp]').forEach(function(b){ b.onclick = function(){ MV_PAGE += +b.getAttribute('data-mvp'); dessinerMesures(); }; });
     z.querySelectorAll('input[data-mvt]').forEach(function(el){
       el.oninput = function(){
@@ -2960,7 +3013,7 @@ function pageProduit(id, importId) {
      qui manque. Une seule lecture par photo et par type : revenir à l étape ne relit rien. */
   var MV_AUTO = null, MV_T = '';
   function mvTaillePhoto(){
-    var ts = tailles();
+    var ts = mvTs();
     if (MV_T && ts.indexOf(MV_T) >= 0) return MV_T;
     return ts[Math.floor((ts.length - 1) / 2)] || '';   // la taille du milieu : celle qu on photographie d ordinaire
   }
@@ -5849,6 +5902,7 @@ function pageProduit(id, importId) {
         pcCles.forEach(function(k){ var d = parUrl && parUrl[pc[k]]; if (d) cv[k] = { main: d }; });
         if (Object.keys(cv).length) p.colorVariants = cv;
         remplir(p);
+        try { majSku(); } catch (e) {}   // (2026-12-03, sa capture : « où est le code SKU ») la catégorie posée sans changement : le code n était jamais calculé
         try { majNom(); } catch (e) {}   // (2026-12-03) le compteur « n/70 » restait à 0 sur un nom prérempli
         /* (2026-12-03, sa capture : « où sont les autres photos ») la fiche arrive APRÈS le premier dessin, et la grille
            des photos (comme l entretien, les mesures et le stock) ne se redessinait qu en changeant d étape : les photos

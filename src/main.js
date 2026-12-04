@@ -2666,7 +2666,7 @@ const createWindow = () => {
   mainWindow.on('maximize', suivreLeCadre);
   mainWindow.on('unmaximize', suivreLeCadre);
   mainWindow.on('enter-full-screen', suivreLeCadre);
-  mainWindow.on('leave-full-screen', suivreLeCadre);
+  mainWindow.on('leave-full-screen', () => { if (ancreePleine) { ancreePleine = false; ancreePleineOS = false; } suivreLeCadre(); });
   // La coche « Plein écran » du panneau de menu suit (_cocherEtatsFenetre).
   mainWindow.on('enter-full-screen', () => { panneauSale = true; });
   mainWindow.on('leave-full-screen', () => { panneauSale = true; });
@@ -6170,6 +6170,12 @@ const ancrees = new Map();   // cle -> { view, fenetre: BaseWindow|null }
 // vide juste après, pour qu'une ouverture par le menu reparte sur l'onglet par défaut.
 let _journauxOnglet = '';
 let zoneAncrage = null;
+/* (2026-12-03) VRAI PLEIN ECRAN D UNE VUE ANCREE : la vue couvre aussi la barre
+   laterale (elle est posee au-dessus du cadre). Ses mots : << le menu doit
+   disparaitre sur le cote, je veux gagner en espace et en vue >>.
+   ancreePleineOS : c est NOUS qui avons mis la fenetre en plein ecran, donc
+   c est nous qui l en sortons. */
+let ancreePleine = false, ancreePleineOS = false;
 let _zonesDites = 0;      // { x, y, largeur, hauteur } en px CSS de la page
 const PAGES_ANCRABLES = () => ({
   tableau: ['Tableau de bord', () => pageTableau()],
@@ -6459,6 +6465,7 @@ const poserEnFenetre = (c, a) => {
     // en recree une fraiche au prochain clic.
     try { a.view.webContents.close(); } catch {}
     ancrees.delete(c);
+    _finPleineAncree();
   });
   a.view.webContents.executeJavaScript('window.szModeAncre && window.szModeAncre(false);', true).catch(() => {});
   return win;
@@ -6466,6 +6473,11 @@ const poserEnFenetre = (c, a) => {
 const boundsAncrage = () => {
   if (!zoneAncrage || !mainWindow || mainWindow.isDestroyed()) return null;
   const f = mainWindow.webContents.getZoomFactor() || 1;
+  if (ancreePleine) {
+    return { x: 0, y: Math.round(zoneAncrage.y * f),
+             width: Math.max(0, Math.round((zoneAncrage.x + zoneAncrage.largeur) * f)),
+             height: Math.max(0, Math.round(zoneAncrage.hauteur * f)) };
+  }
   return { x: Math.round(zoneAncrage.x * f), y: Math.round(zoneAncrage.y * f),
            width: Math.max(0, Math.round(zoneAncrage.largeur * f)),
            height: Math.max(0, Math.round(zoneAncrage.hauteur * f)) };
@@ -6957,9 +6969,33 @@ const _fenetreDeLAppelant = (sender) => {
   }
   return BrowserWindow.fromWebContents(sender);
 };
-ipcMain.handle('fenetre:pleinecran', (e) => {
+const _finPleineAncree = () => {
+  if (!ancreePleine) return;
+  ancreePleine = false;
+  if (ancreePleineOS && mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen()) {
+    ancreePleineOS = false; try { mainWindow.setFullScreen(false); } catch (e) {}
+  }
+  ancreePleineOS = false;
+  try { reposerAncrees(); } catch (e) {}
+};
+ipcMain.handle('fenetre:pleinecran', (e, o) => {
+  /* Vue ANCREE (pas detachee) : plein ecran = la fenetre principale en plein
+     ecran ET la vue par-dessus la barre laterale. */
+  for (const [, a] of ancrees) {
+    if (a.view && a.view.webContents === e.sender && !(a.fenetre && !a.fenetre.isDestroyed())) {
+      if (!mainWindow || mainWindow.isDestroyed()) return false;
+      if (ancreePleine) { _finPleineAncree(); _zoomFenetre(e.sender, mainWindow.isFullScreen()); return false; }
+      ancreePleine = true;
+      if (!mainWindow.isFullScreen()) { ancreePleineOS = true; mainWindow.setFullScreen(true); }
+      reposerAncrees();
+      _zoomFenetre(e.sender, true);
+      return true;
+    }
+  }
   const w = _fenetreDeLAppelant(e.sender);
   if (!w || w.isDestroyed()) return false;
+  // (2026-12-03) << seulement si elle n y est pas deja >> : rien ne change, et l appelant le sait.
+  if (o && o.siPasDeja && w.isFullScreen()) return 'deja';
   const vers = !w.isFullScreen();
   w.setFullScreen(vers);
   return vers;
@@ -7327,6 +7363,7 @@ function _fermerFenetresDeSession(){
     try { if (a.view) a.view.webContents.close(); } catch (e) {}
     ancrees.delete(c);
   }
+  try { _finPleineAncree(); } catch (e) {}
   ancreeVisible = null; vueVoilee = null;
   try { cnxDire('deconnexion : ' + n + ' ecran(s) de session ferme(s)'); } catch (e) {}
   return n;

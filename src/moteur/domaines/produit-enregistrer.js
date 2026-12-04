@@ -242,7 +242,8 @@ async function produitEnregistrer(ctx, id, saisie) {
     const CL = acc ? ACC[m.type] : ['poitrine', 'taille', 'hanches', 'longueur', 'manche', 'epaules', 'entrejambe'];
     const tailles = {}, ok = new Set((Array.isArray(d.sizes) ? d.sizes : []).map(String));
     Object.keys(m.tailles || {}).forEach((t) => {
-      if (!ok.has(String(t))) return;
+      // (2026-12-03) un accessoire SANS taille se mesure sous << TU >> (taille unique)
+      if (!ok.has(String(t)) && !(acc && !ok.size && String(t) === 'TU')) return;
       const r = {}; CL.forEach((k) => { const n = parseFloat((m.tailles[t] || {})[k]); if (n >= (acc ? 0.1 : 1) && n <= 300) r[k] = acc ? Math.round(n * 10) / 10 : Math.round(n * 2) / 2; });
       if (Object.keys(r).length) tailles[String(t)] = r;
     });

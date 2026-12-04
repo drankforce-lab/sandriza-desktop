@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.39': { d: '2026-12-03', t: 'Import et bijoux : vrai plein écran, poids, code, photos par couleur, matériaux',
+      r: '📦 <strong>IMPORT FOURNISSEURS</strong> : le plein écran est un vrai plein écran — le menu de gauche disparaît. La page « Vérifier et créer » est en deux colonnes (photos et description à gauche, renseignements à droite) : plus rien n’est coupé, et le bandeau du panier tient sur une ligne. Le poids écrit « 10 g » dans la description est maintenant lu. Dans la fiche complète, le code (SKU) se calcule tout de suite, et chaque couleur reçoit sa photo. 💍 <strong>BIJOUX ET ACCESSOIRES</strong> : « Mesures de l’accessoire » (taille unique quand il n’y a pas de taille), et « Matériaux et entretien » à la place des consignes de lavage, avec les consignes d’un bijou en un clic.' },
     '9.3.38': { d: '2026-12-03', t: 'Mesures des accessoires ; un accessoire n’exige jamais la cabine',
       r: '📏 <strong>MESURES DES ACCESSOIRES</strong> : la fiche produit propose maintenant des mesures propres à chaque accessoire — collier (chaîne, rallonge, pendentif), bracelet, boucles d’oreilles, bague, sac, ceinture, chapeau, foulard — au millimètre, choisies d’office d’après le nom. À l’import, elles sont lues chez le fournisseur (« 40 cm avec 5 cm de rallonge », « 35 × 28 × 12 cm ») et la taille qui est une longueur donne la longueur. 👗 <strong>CABINE</strong> : un accessoire, chapeau ou foulard compris, n’exige plus jamais la cabine d’essayage.' },
     '9.3.37': { d: '2026-12-03', t: 'Import fournisseurs : vérifier et créer le produit sur une seule page',
