@@ -523,6 +523,16 @@ const normaliser = (brut, ctx) => {
     // (8.33.2) Une devise étrangère se convertit au taux de la Banque du Canada (c.taux) ; sans taux, rien n'est proposé.
     const est = estimer({ prix, devise: devise || 'CAD', paliers: b.paliers, majoration: c.majoration, taux: c.taux });
     const langue = langueDe((b.titre || '') + ' ' + desc.slice(0, 600));
+    /* (2026-12-03, sa demande : « choisir les tailles et couleurs disponibles, avec les quantités ») LES VARIANTES du
+       fournisseur, leurs noms ramenés aux NÔTRES quand on les connaît (l'inconnue garde le sien). */
+    const nomT = {}, nomC = {};
+    const variantes = (Array.isArray(b.variantes) ? b.variantes : []).slice(0, 120).map((v) => {
+      const vt = _txt(v && v.taille, 40), vc = _txt(v && v.couleur, 40);
+      if (vt && !(vt in nomT)) nomT[vt] = (mapperTailles([vt], c.tailles).tailles[0]) || vt;
+      if (vc && !(vc in nomC)) nomC[vc] = (mapperCouleurs([vc], c.couleurs).couleurs[0]) || vc;
+      return { id: _txt(v && v.id, 60), taille: vt ? nomT[vt] : '', couleur: vc ? nomC[vc] : '', tailleF: vt, couleurF: vc,
+        prix: Number(v && v.prix) > 0 ? Math.round(Number(v.prix) * 100) / 100 : prix, dispo: !(v && v.dispo === false) };
+    }).filter((v) => v.id);
     return {
       url: _url(b.url),
       plateforme: _txt(b.plateforme, 20),
@@ -543,6 +553,8 @@ const normaliser = (brut, ctx) => {
       composition: compo.texte, compositionSure: compo.sur,
       anglais: langue === 'en',
       images: (Array.isArray(b.images) ? b.images : []).map(_url).filter(Boolean).slice(0, 12),
+      variantes, idProduit: _txt(b.idProduit, 40),
+      prixAvant: Number(b.prixAvant) > 0 && Number(b.prixAvant) < 100000 ? Math.round(Number(b.prixAvant) * 100) / 100 : null,
     };
   };
 const manquants = (e) => {
@@ -618,7 +630,18 @@ const borner = (e) => {
         traduit: _txt(f.traduit, 2),
         nomOriginal: _txt(f.nomOriginal, 300), descriptionOriginal: _txt(f.descriptionOriginal, 4000),
         images, photos,
+        variantes: (Array.isArray(f.variantes) ? f.variantes : []).slice(0, 120).map((v) => ({
+          id: _txt(v && v.id, 60), taille: _txt(v && v.taille, 40), couleur: _txt(v && v.couleur, 40), tailleF: _txt(v && v.tailleF, 40), couleurF: _txt(v && v.couleurF, 40),
+          prix: nb(v && v.prix, 100000), dispo: !(v && v.dispo === false) })).filter((v) => v.id),
+        idProduit: _txt(f.idProduit, 40), prixAvant: nb(f.prixAvant, 100000),
       } : null,
+      // (2026-12-03) les quantités à commander chez le fournisseur, par variante : { <id>: qte }
+      commande: (() => {
+        const o = {}, ids = new Set(((f && f.variantes) || []).map((v) => String(v && v.id)));
+        const c = (x.commande && typeof x.commande === 'object') ? x.commande : {};
+        Object.keys(c).slice(0, 120).forEach((k) => { const q = parseInt(c[k], 10); if (ids.has(k) && q > 0) o[k] = Math.min(9999, q); });
+        return o;
+      })(),
       produitId: _txt(x.produitId, 60),
       produitNom: _txt(x.produitNom, 160),
       photosCopiees: Math.max(0, Math.min(12, parseInt(x.photosCopiees, 10) || 0)),
@@ -656,6 +679,14 @@ const retirerCoeur = async (id) => {
     if (!ok) { const a2 = _lire(); a2.splice(Math.min(i, a2.length), 0, e); _ecrireLocal(a2); return { ok: false, motif: 'nuage' }; }
     return { ok: true };
   };
+const _commandees = (e, cle) => {
+    const f = (e && e.fiche) || {}, c = (e && e.commande) || {};
+    const l = [];
+    // seulement les noms de NOTRE référentiel (l'inconnue reste signalée par l'avis, jamais posée telle quelle)
+    const connus = (cle === 'taille' ? f.tailles : f.couleurs) || [];
+    (f.variantes || []).forEach((v) => { if (c[v.id] > 0 && v[cle] && connus.indexOf(v[cle]) >= 0 && l.indexOf(v[cle]) < 0) l.push(v[cle]); });
+    return l.length ? l : null;
+  };
 const prefill = (e, fournisseur) => {
     const f = (e && e.fiche) || {};
     const photos = (f.photos && f.photos.length ? f.photos : (f.images || []).slice(0, 5));
@@ -681,8 +712,9 @@ const prefill = (e, fournisseur) => {
       supplierId: e.fournisseurId || '',
       acquisitionCost: f.cout || null,
       price: f.prix || null,
-      sizes: f.tailles || [],
-      colors: f.couleurs || [],
+      // (2026-12-03) des quantités choisies : la fiche ne garde que les tailles et couleurs COMMANDÉES
+      sizes: _commandees(e, 'taille') || f.tailles || [],
+      colors: _commandees(e, 'couleur') || f.couleurs || [],
       // une composition non convertie (fibre inconnue, total ≠ 100 %) est quand même posée : l'avis dit de la vérifier
       entretien: f.composition ? { codes: [], autre: '', composition: f.composition } : null,
       active: !!e.enLigne,
@@ -889,6 +921,8 @@ const importModifier = async (id, ch) => {
     }
     if ('enLigne' in c) n.enLigne = !!c.enLigne;
     if ('precommande' in c) n.precommande = !!c.precommande;
+    // (2026-12-03) les quantités à commander, par variante (borner ne garde que les variantes de la fiche)
+    if (c.commande && typeof c.commande === 'object') n.commande = c.commande;
     if (n.fiche && Array.isArray(c.photos)) {
       const ok = c.photos.map(String).filter((u) => n.fiche.images.indexOf(u) >= 0);
       if (ok.length > 5) return _non('photos_trop');

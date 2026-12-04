@@ -280,6 +280,49 @@ html.jour .mk{background:rgba(255,255,255,.9)}
 .marques .qui{color:var(--tx2);font-size:.76rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}
 .marques .avm{color:var(--tx2);font-size:.76rem}
 .res-t .lien{margin-left:auto}
+/* (2026-12-03, sa demande) LES PROMOTIONS DU FOURNISSEUR — une ligne sous son en-tête. */
+.promos{flex:0 0 auto;display:flex;align-items:center;gap:.4rem;flex-wrap:nowrap;overflow:hidden;font-size:.76rem;color:var(--tx2);min-height:1.7rem}
+.promos .pr{white-space:nowrap;padding:.14rem .55rem;border-radius:99px;border:1px solid var(--v10);background:var(--v05);color:var(--tx)}
+.promos .pr b{font-weight:700}
+.promos .pr.code b{letter-spacing:.04em;color:var(--or)}
+.promos .pr-lec{font-style:italic}
+.promos button{flex:0 0 auto}
+/* LES QUANTITÉS (le volet « Quantités » du détail) */
+.d-onglets{display:flex;gap:.3rem}
+.d-onglets button{background:transparent;border-color:transparent;color:var(--tx2);font-size:.78rem;font-weight:650;padding:.22rem .6rem}
+.d-onglets button.on{border-color:var(--or);color:var(--tx);background:var(--v05)}
+.d-onglets .n{font-size:.66rem;padding:0 .35rem;border-radius:99px;background:var(--v10);margin-left:.25rem}
+.qgrille{flex:1 1 0;min-height:0;overflow:hidden}
+.qgrille table{border-collapse:separate;border-spacing:.3rem .25rem;font-size:.78rem}
+.qgrille th{font-weight:650;color:var(--tx2);text-align:left;white-space:nowrap;padding-right:.4rem}
+.qgrille th small{display:block;font-weight:400;font-size:.66rem}
+.qgrille td{text-align:center}
+.qgrille input{width:4.2rem;text-align:center;padding:.25rem .3rem;font-variant-numeric:tabular-nums}
+.qgrille input:disabled{opacity:.35}
+.qgrille td small{display:block;font-size:.6rem;color:var(--tx-att)}
+.qgrille td.na{color:var(--tx2)}
+.q-outils{display:flex;align-items:center;gap:.45rem;font-size:.76rem;color:var(--tx2);flex-wrap:wrap}
+.q-outils input{width:4.2rem}
+.q-resume{display:flex;flex-direction:column;gap:.25rem;padding:.55rem .7rem;border:1px solid var(--v10);border-radius:10px;font-size:.8rem}
+.q-resume .l1{display:flex;gap:.9rem;flex-wrap:wrap;align-items:baseline}
+.q-resume b{font-variant-numeric:tabular-nums}
+.q-resume .tot{font:700 1rem/1 system-ui}
+.q-resume .conseil{color:var(--tx-ok);font-size:.75rem}
+.q-resume .att{color:var(--tx-att);font-size:.75rem}
+html[data-sz-theme="epure"] .q-resume .conseil{color:var(--tx)}
+/* LE PANIER CHEZ LE FOURNISSEUR (fiches cochées) */
+.fi{grid-template-columns:1.2rem 2.6rem minmax(0,1fr) auto}
+.fi .pc{width:1rem;height:1rem;margin:0;accent-color:var(--or);cursor:pointer}
+.l-tete{flex:0 0 auto;display:flex;align-items:center;gap:.4rem;font-size:.72rem;color:var(--tx2);padding:0 .4rem .3rem;border-bottom:1px solid var(--v08)}
+.l-tete input{accent-color:var(--or);margin:0}
+.fi .qn{font-size:.64rem;color:var(--tx2)}
+.panier{flex:0 0 auto;display:flex;align-items:center;gap:.55rem .9rem;flex-wrap:wrap;padding:.5rem .75rem;border:1px solid var(--v16);border-radius:12px;background:var(--f-carte);font-size:.8rem}
+.panier .t{font-weight:700}
+.panier b{font-variant-numeric:tabular-nums}
+.panier .ok{color:var(--tx-ok)}
+.panier .att{color:var(--tx-att)}
+.panier .prim{margin-left:auto}
+html[data-sz-theme="epure"] .panier .ok{color:var(--tx)}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-att)}
@@ -353,6 +396,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var MARQ = (function(){ try { var o = JSON.parse(lu('sz-import-marques', '{}')); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } })();
   var PREP_LOT = null;   /* { i, n, faits, rates, arret } pendant « Préparer les fiches marquées » */
   function garderMarques(){ ecrit('sz-import-marques', JSON.stringify(MARQ)); }
+  /* (2026-12-03, sa demande) DVUE : le volet du détail (fiche | quantités). SELC : les fiches cochées pour le panier
+     chez le fournisseur. PROMOS : ce que son site affiche (lu par la coquille, chiffré par le pont), gardé 6 h. */
+  var DVUE = 'fiche', SELC = {}, PROMO_EN = {}, T_QTE = 0;
+  var PROMOS = (function(){ try { var o = JSON.parse(lu('sz-import-promos', '{}')); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } })();
+  function garderPromos(){ ecrit('sz-import-promos', JSON.stringify(PROMOS)); }
   function nMarq(){ return Object.keys(MARQ).length; }
 
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
@@ -385,6 +433,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     adresse:           '${T("Adresse refusée (locale ou invalide).")}',
     hors_site:         '${T("Ce lien sort du site du fournisseur.")}',
     nom_requis:        '${T("Nom trop court.")}',
+    panier_vide:       '${T("Aucune quantité à commander : remplissez l’onglet Quantités des fiches cochées.")}',
+    panier_impossible: '${T("Le panier de ce site ne se remplit pas par un lien.")}',
     echec:             '${T("L’opération a échoué.")}'
   };
   function expliquer(r){ var m = r && r.motif; return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.'); }
@@ -428,6 +478,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var ta = document.getElementById('o-noms'); if (ta) ta.value = NOMS;
     var att = FICHES.filter(function(x){ return x.statut !== 'creee'; }).length;
     document.getElementById('sous').textContent = '${T("{0} fiches en attente")}'.replace('{0}', String(att));
+    var fc = fournisseur(); if (fc && fc.configure) setTimeout(function(){ chargerPromos(fc, false); }, 0);
   }
   function garderSaisies(){
     var on = document.getElementById('o-nom'); if (on) NOM = on.value;
@@ -481,6 +532,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var h = '<div class="entete"><span class="mono">' + esc(initiales(f.nom)) + '</span><div class="nom"><h2>' + esc(f.nom) + '</h2>'
       + '<div class="site">' + (f.configure ? esc(domaine(f.site)) + ' <span class="badge">' + esc(familleLib(f.type)) + '</span>' : '${T("Aucun site configuré")}') + '</div></div>'
       + (CTX.peutConfigurer ? '<button type="button" data-a="config">' + (f.configure ? '${T("Réglages du fournisseur")}' : '${T("Configurer son site")}') + '</button>' : '') + '</div>';
+    if (f.configure) h += vuePromos(f);
     h += '<div class="ong-l">' + (PLEIN ? '<span class="fnom">' + esc(f.nom) + '</span>' : '') + '<div class="onglets" role="tablist">'
       + '<button type="button" role="tab" data-onglet="chercher" class="' + (ONGLET === 'chercher' ? 'actif' : '') + '" aria-selected="' + (ONGLET === 'chercher') + '">${T("Rechercher")}</button>'
       + '<button type="button" role="tab" data-onglet="attente" class="' + (ONGLET === 'attente' ? 'actif' : '') + '" aria-selected="' + (ONGLET === 'attente') + '">${T("À compléter")} <span class="n">' + nA + '</span></button>'
@@ -556,11 +608,18 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         : '${T("Aucune fiche à compléter : cherchez un produit dans l’onglet Rechercher.")}') + '</div></div>';
     }
     if (!SEL || !l.some(function(x){ return x.id === SEL; })) SEL = l[0].id;
-    return '<div class="duo"><div class="carte"><div class="liste" data-pages="import-fiches">' + l.map(function(x){
+    var tous = l.filter(function(x){ return x.fiche; }), nSel = tous.filter(function(x){ return SELC[x.id]; }).length;
+    return vuePanier(f) + '<div class="duo"><div class="carte">'
+      + (tous.length ? '<label class="l-tete"><input type="checkbox" data-a="pcTout"' + (nSel && nSel === tous.length ? ' checked' : '') + '> ${T("Cocher pour le panier chez le fournisseur")}</label>' : '')
+      + '<div class="liste" data-pages="import-fiches">' + l.map(function(x){
       var fi = x.fiche || {};
+      var qx = x.fiche ? calculQte(x) : null;
       var vg = (fi.photos && fi.photos[0]) || (fi.images && fi.images[0]) || ((x.candidats || [])[0] || {}).image || '';
-      return '<div class="fi' + (x.id === SEL ? ' sel' : '') + '" data-id="' + esc(x.id) + '" tabindex="0">' + img(vg, 'vg')
-        + '<span class="t"><b>' + esc(fi.nom || x.recherche) + '</b><small>' + esc(catLib(x.categorie) || '${T("sans catégorie")}') + '</small></span>'
+      return '<div class="fi' + (x.id === SEL ? ' sel' : '') + '" data-id="' + esc(x.id) + '" tabindex="0">'
+        + (x.fiche ? '<input type="checkbox" class="pc" data-pc="' + esc(x.id) + '"' + (SELC[x.id] ? ' checked' : '') + ' aria-label="${T("Ajouter au panier chez le fournisseur")}" title="${T("Ajouter au panier chez le fournisseur")}">' : '<span></span>')
+        + img(vg, 'vg')
+        + '<span class="t"><b>' + esc(fi.nom || x.recherche) + '</b><small>' + esc(catLib(x.categorie) || '${T("sans catégorie")}')
+        + (qx && qx.q ? ' · <span class="qn">' + '${T("{0} pièces")}'.replace('{0}', String(qx.q)) + '</span>' : '') + '</small></span>'
         + '<span class="pill ' + esc(x.statut) + '">' + STATUT[x.statut] + '</span></div>';
     }).join('') + '</div></div><div class="carte">' + vueDetail() + '</div></div>';
   }
@@ -597,6 +656,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     var photos = fi.photos || [];
     var cats = categoriesDe(fournisseur(x.fournisseurId));
+    var qx0 = calculQte(x);
+    h += '<div class="d-onglets" role="tablist"><button type="button" data-dv="fiche" class="' + (DVUE === 'fiche' ? 'on' : '') + '">${T("Fiche")}</button>'
+      + '<button type="button" data-dv="qte" class="' + (DVUE === 'qte' ? 'on' : '') + '">${T("Quantités à commander")}<span class="n" id="q-n">' + qx0.q + '</span></button></div>';
+    if (DVUE === 'qte') return h + vueQte(x) + '<div class="actions-d"><button type="button" class="prim" data-a="creer"' + (CTX.peutCreer ? '' : ' disabled') + '>${T("Compléter et créer le produit")}</button>'
+      + '<button type="button" data-dv="fiche">${T("← Retour à la fiche")}</button>' + navFiches(x) + '</div></div>';
     h += '<div class="d-corps"><div class="d-tete"><input id="d-nom" maxlength="160" value="' + esc(fi.nom) + '" aria-label="${T("Nom du produit")}"></div>'
       + '<div class="d-src" title="' + esc(fi.url) + '">' + (fi.ref ? '${T("réf.")} ' + esc(fi.ref) + ' · ' : '') + esc(fi.url) + '</div>'
       + '<div class="aide">${T("Cliquez les photos à garder, dans l’ordre (1 = photo principale, 5 au plus).")}</div>'
@@ -620,6 +684,194 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<div class="actions-d"><button type="button" class="prim" data-a="creer"' + (CTX.peutCreer ? '' : ' disabled') + '>${T("Compléter et créer le produit")}</button>'
       + '<button type="button" data-a="retirer">${T("Retirer")}</button>' + navFiches(x) + '</div>';
     return h + '</div>';
+  }
+  /* ══ LES PROMOTIONS DU FOURNISSEUR (2026-12-03) ═════════════════════════════════════════════════════════
+     Lues une fois par fournisseur et gardées 6 h : la coquille lit sa page d accueil, le pont en tire des chiffres
+     (seuil de livraison gratuite, codes, soldes). La bande se redessine SEULE : la saisie en cours ne bouge pas. */
+  function promosDe(fid){ var p = PROMOS[fid]; return (p && p.r && Date.now() - p.t < 6 * 3600000) ? p.r : null; }
+  function devF(fid){ var d = ''; FICHES.forEach(function(x){ if (!d && x.fournisseurId === fid && x.fiche && x.fiche.devise) d = x.fiche.devise; }); return d || 'CAD'; }
+  function chargerPromos(f, force){
+    if (!f || !f.configure) return;
+    if (PROMO_EN[f.id] || (!force && PROMOS[f.id] && Date.now() - PROMOS[f.id].t < 6 * 3600000)) return;
+    PROMO_EN[f.id] = true; redessinerBandes();
+    var fin = function(r){ PROMO_EN[f.id] = false; PROMOS[f.id] = { t: Date.now(), r: r }; garderPromos(); redessinerBandes(); };
+    appeler('import:lirePromotions', [{ site: f.site }]).then(function(b){
+      if (!b || !b.ok) { fin({ echec: (b && b.motif) || 'echec' }); return; }
+      return appeler('import:promos', [{ fournisseurId: f.id, brut: b }]).then(function(r){ fin((r && r.ok) ? r : { echec: (r && r.motif) || 'echec' }); });
+    }, function(){ fin({ echec: 'echec' }); });
+  }
+  function libCode(c, dv){
+    return (c.pct ? '−' + c.pct + ' %' : (c.montant ? '−' + esc(montant(c.montant, dv)) : ''))
+      + (c.minimum ? ' ' + '${T("dès {0}")}'.replace('{0}', esc(montant(c.minimum, dv))) : '') + (c.premiere ? ' ${T("(1re commande)")}' : '');
+  }
+  function vuePromos(f){
+    var r = promosDe(f.id), dv = devF(f.id);
+    var h = '<div class="promos" id="promos">';
+    if (PROMO_EN[f.id]) h += '<span class="pr-lec">' + '${T("Recherche des promotions chez {0}…")}'.replace('{0}', esc(f.nom)) + '</span>';
+    else if (!r) h += '<button type="button" class="lien" data-a="promos">${T("Chercher les promotions du fournisseur")}</button>';
+    else if (r.echec) h += '<span>${T("Les promotions de son site n’ont pas pu être lues.")}</span><button type="button" class="lien" data-a="promos">${T("Réessayer")}</button>';
+    else {
+      var l = [];
+      if (r.livraison) l.push('<span class="pr" title="' + esc(r.livraison.texte || '') + '">${T("Livraison gratuite dès")} <b>' + esc(montant(r.livraison.seuil, r.livraison.devise || dv)) + '</b></span>');
+      (r.codes || []).forEach(function(c){ l.push('<span class="pr code" title="' + esc(c.texte || '') + '">${T("Code")} <b>' + esc(c.code) + '</b> ' + libCode(c, dv) + '</span>'); });
+      if (r.soldes && r.soldes.n) l.push('<span class="pr">' + '${T("Soldes : {0} articles, jusqu’à −{1} %")}'.replace('{0}', String(r.soldes.n)).replace('{1}', String(r.soldes.maxPct || 0)) + '</span>');
+      (r.offres || []).forEach(function(o){ l.push('<span class="pr" title="' + esc(o) + '">' + esc(o) + '</span>'); });
+      h += '<button type="button" class="ic" data-a="promos" title="${T("Relire les promotions")}" aria-label="${T("Relire les promotions")}">↻</button>'
+        + (l.length ? l.join('') : '<span>${T("Aucune promotion affichée sur son site.")}</span>');
+    }
+    return h + '</div>';
+  }
+  function redessinerBandes(){
+    var f = fournisseur(); if (!f) return;
+    var a = document.getElementById('promos'); if (a && f.configure) a.outerHTML = vuePromos(f);
+    var b = document.getElementById('panier'); if (b) b.outerHTML = vuePanier(f);
+  }
+
+  /* ══ LES QUANTITÉS À COMMANDER (2026-12-03) ══════════════════════════════════════════════════════════════
+     Par variante du fournisseur (taille × couleur), les épuisées grisées. Le prix suit le PALIER atteint par le
+     total de la fiche ; sinon le prix de chaque variante. Rien n est arrondi avant le total. */
+  function calculQte(x){
+    var fi = (x && x.fiche) || {}, V = fi.variantes || [], c = (x && x.commande) || {}, q = 0, base = 0;
+    V.forEach(function(v){ var n = parseInt(c[v.id], 10) || 0; if (n > 0) { q += n; base += n * (v.prix != null ? v.prix : (fi.prixFournisseur || 0)); } });
+    var pal = fi.paliers || [], cur = null, next = null;
+    pal.forEach(function(p){ if (q >= p.min && (!p.max || q <= p.max)) cur = p; });
+    pal.forEach(function(p){ if (p.min > q && (!next || p.min < next.min)) next = p; });
+    var total = (cur && q) ? q * cur.prix : base;
+    var dv = fi.devise || 'CAD';
+    return { q: q, total: Math.round(total * 100) / 100, unite: q ? total / q : null, cur: cur, next: next, dv: dv,
+      cad: dv === 'CAD' ? total : (fi.taux ? total * fi.taux : null), qteMin: fi.qteMin || 1 };
+  }
+  function uniquesL(l){ var o = []; l.forEach(function(v){ if (o.indexOf(v) < 0) o.push(v); }); return o; }
+  function libVar(nous, eux){ return esc(nous || eux || '—') + (eux && nous && eux !== nous ? '<small>' + esc(eux) + '</small>' : ''); }
+  function vueQte(x){
+    var fi = x.fiche || {}, V = fi.variantes || [], c = x.commande || {};
+    if (!V.length) return '<div class="d-corps"><div class="vide">${T("Ce fournisseur ne publie pas ses variantes : les quantités se choisissent sur son site.")}</div></div>';
+    var cell = function(v){
+      if (!v) return '<td class="na">—</td>';
+      return '<td><input type="number" min="0" max="9999" step="1" inputmode="numeric" data-q="' + esc(v.id) + '" value="' + (c[v.id] || '') + '" placeholder="0"'
+        + (v.dispo ? '' : ' disabled title="${T("Épuisé chez le fournisseur")}"') + ' aria-label="' + esc([v.taille, v.couleur].filter(Boolean).join(' ') || '${T("Quantité")}') + '">'
+        + (v.dispo ? '' : '<small>${T("épuisé")}</small>') + '</td>';
+    };
+    var tl = uniquesL(V.map(function(v){ return v.taille; })), cl = uniquesL(V.map(function(v){ return v.couleur; }));
+    var h = '<div class="d-corps"><div class="aide">${T("Les quantités à commander chez le fournisseur. Les tailles et couleurs commandées seront celles du produit créé.")}</div>'
+      + '<div class="q-outils">${T("Partout (disponibles) :")} <input type="number" min="0" max="9999" id="q-tout" placeholder="0" aria-label="${T("Quantité pour toutes les variantes disponibles")}"> <button type="button" data-a="qTout">${T("Appliquer")}</button>'
+      + '<button type="button" class="lien" data-a="qVider">${T("Tout remettre à zéro")}</button></div>'
+      + '<div class="qgrille"><table><tbody data-pages="import-qte">';
+    if (tl.length > 1 && cl.length > 1) {
+      h += '<tr><th></th>' + cl.map(function(cc){ var v = V.filter(function(y){ return y.couleur === cc; })[0]; return '<th>' + libVar(cc, v && v.couleurF) + '</th>'; }).join('') + '</tr>';
+      h += tl.map(function(t){
+        var v0 = V.filter(function(y){ return y.taille === t; })[0];
+        return '<tr><th>' + libVar(t, v0 && v0.tailleF) + '</th>' + cl.map(function(cc){ return cell(V.filter(function(y){ return y.taille === t && y.couleur === cc; })[0]); }).join('') + '</tr>';
+      }).join('');
+    } else {
+      h += V.map(function(v){ return '<tr><th>' + libVar(v.taille || v.couleur, v.tailleF || v.couleurF) + '</th>' + cell(v)
+        + '<td class="na">' + (v.prix != null ? esc(montant(v.prix, fi.devise)) : '') + '</td></tr>'; }).join('');
+    }
+    h += '</tbody></table></div><div class="q-resume" id="q-resume">' + resumeQte(x) + '</div></div>';
+    return h;
+  }
+  function resumeQte(x){
+    var k = calculQte(x), fi = x.fiche || {};
+    if (!k.q) return '<span class="aide">${T("Aucune quantité pour l’instant.")}</span>';
+    var h = '<div class="l1"><span>' + '${T("{0} pièces")}'.replace('{0}', '<b>' + k.q + '</b>') + '</span>'
+      + '<span>${T("à l’unité :")} <b>' + esc(montant(Math.round(k.unite * 100) / 100, k.dv)) + '</b>' + (k.cur && k.cur.economie ? ' (−' + pct(k.cur.economie) + ' %)' : '') + '</span>'
+      + '<span class="tot">' + esc(montant(k.total, k.dv)) + '</span>'
+      + (k.dv !== 'CAD' && k.cad != null ? '<span>≈ ' + esc(argent(Math.round(k.cad * 100) / 100)) + '</span>' : '') + '</div>';
+    if (k.q < k.qteMin) h += '<span class="att">' + '${T("Minimum de commande chez le fournisseur : {0} pièces.")}'.replace('{0}', String(k.qteMin)) + '</span>';
+    if (k.next) {
+      var gain = k.unite ? Math.round((1 - k.next.prix / k.unite) * 100) : 0;
+      h += '<span class="conseil">' + '${T("À {0} pièces : {1} l’unité ({2} % de moins) — encore {3} pièces.")}'.replace('{0}', String(k.next.min))
+        .replace('{1}', esc(montant(k.next.prix, k.dv))).replace('{2}', String(Math.max(0, gain))).replace('{3}', String(k.next.min - k.q)) + '</span>';
+    }
+    return h;
+  }
+  /* Une quantité tapée : le résumé, le compteur et le panier suivent tout de suite ; le nuage suit 0,6 s après la
+     dernière frappe (sans redessiner la fenêtre : le curseur reste dans la case). */
+  function saisirQte(id, n){
+    var x = fiche(SEL); if (!x) return;
+    var c = Object.assign({}, x.commande || {});
+    if (n > 0) c[id] = Math.min(9999, n); else delete c[id];
+    x.commande = c;
+    var r = document.getElementById('q-resume'); if (r) r.innerHTML = resumeQte(x);
+    var nn = document.getElementById('q-n'); if (nn) nn.textContent = String(calculQte(x).q);
+    if (x.commande && Object.keys(x.commande).length) SELC[x.id] = 1;
+    redessinerBandes();
+    clearTimeout(T_QTE);
+    var id0 = x.id;
+    T_QTE = setTimeout(function(){
+      var y = fiche(id0); if (!y) return;
+      appeler('import:modifier', [id0, { commande: y.commande || {} }]).then(function(rr){
+        if (!rr || !rr.ok) { dire(expliquer(rr), 'err'); return; }
+        var loc = fiche(id0); rr.fiche.commande = (loc && loc.commande) || rr.fiche.commande;
+        remplacer(rr.fiche);
+      });
+    }, 600);
+  }
+  function qteToutes(n){
+    var x = fiche(SEL); if (!x || !x.fiche) return;
+    var c = {};
+    if (n > 0) (x.fiche.variantes || []).forEach(function(v){ if (v.dispo) c[v.id] = Math.min(9999, n); });
+    x.commande = c; if (n > 0) SELC[x.id] = 1;
+    dessiner();
+    appeler('import:modifier', [x.id, { commande: c }]).then(function(rr){ if (rr && rr.ok) remplacer(rr.fiche); else dire(expliquer(rr), 'err'); });
+  }
+
+  /* ══ LE PANIER CHEZ LE FOURNISSEUR (2026-12-03) ═════════════════════════════════════════════════════════
+     Les fiches cochées de CE fournisseur, avec leurs quantités. Le meilleur code affiché sur son site (celui qui fait
+     gagner le plus, minimum atteint), l écart pour la livraison gratuite, puis le panier ouvert chez lui. */
+  function panierDe(f){
+    var l = FICHES.filter(function(x){ return x.fournisseurId === f.id && SELC[x.id] && x.fiche; });
+    var lignes = [], sub = 0, q = 0, sans = 0, dv = '', cad = 0, cadOk = true, plate = '';
+    l.forEach(function(x){
+      var k = calculQte(x);
+      if (!k.q) { sans++; return; }
+      q += k.q; sub += k.total; dv = dv || k.dv; plate = plate || (x.fiche.plateforme || '');
+      if (k.cad != null) cad += k.cad; else cadOk = false;
+      Object.keys(x.commande || {}).forEach(function(id){ lignes.push({ id: id, qte: x.commande[id] }); });
+    });
+    var r = promosDe(f.id), best = null;
+    ((r && !r.echec && r.codes) || []).forEach(function(c){
+      if (c.minimum && sub < c.minimum) return;
+      var e = c.pct ? sub * c.pct / 100 : (c.montant ? Math.min(c.montant, sub) : 0);
+      if (e > 0 && (!best || e > best.e)) best = { c: c, e: Math.round(e * 100) / 100 };
+    });
+    var apres = Math.round((sub - (best ? best.e : 0)) * 100) / 100;
+    var liv = (r && !r.echec && r.livraison) ? r.livraison : null;
+    return { fiches: l.length, sans: sans, lignes: lignes, q: q, sub: Math.round(sub * 100) / 100, apres: apres, dv: dv || devF(f.id),
+      cad: cadOk && q ? cad : null, best: best, liv: liv, manque: liv ? Math.max(0, Math.round((liv.seuil - apres) * 100) / 100) : null, plate: plate };
+  }
+  function vuePanier(f){
+    var k = panierDe(f);
+    if (!k.fiches) return '<div id="panier" hidden></div>';
+    var h = '<div class="panier" id="panier"><span class="t">' + '${T("Panier chez {0}")}'.replace('{0}', esc(f.nom)) + '</span>'
+      + '<span>' + (k.fiches === 1 ? '${T("1 fiche · {1} pièces")}' : '${T("{0} fiches · {1} pièces")}').replace('{0}', String(k.fiches)).replace('{1}', String(k.q)) + '</span>'
+      + '<span><b>' + esc(montant(k.apres, k.dv)) + '</b>' + (k.cad != null && k.dv !== 'CAD' ? ' (≈ ' + esc(argent(Math.round(k.cad * (k.sub ? k.apres / k.sub : 1) * 100) / 100)) + ')' : '') + '</span>';
+    if (k.best) h += '<span class="ok">' + '${T("Code {0} : −{1}")}'.replace('{0}', esc(k.best.c.code)).replace('{1}', esc(montant(k.best.e, k.dv))) + (k.best.c.premiere ? ' ${T("(1re commande)")}' : '') + '</span>';
+    if (k.liv) h += k.manque > 0
+      ? '<span class="att">' + '${T("Encore {0} pour la livraison gratuite (dès {1})")}'.replace('{0}', esc(montant(k.manque, k.dv))).replace('{1}', esc(montant(k.liv.seuil, k.liv.devise || k.dv))) + '</span>'
+      : '<span class="ok">${T("Livraison gratuite atteinte")}</span>';
+    if (k.sans) h += '<span class="att">' + '${T("{0} fiche(s) cochée(s) sans quantité")}'.replace('{0}', String(k.sans)) + '</span>';
+    h += '<button type="button" class="prim" data-a="ouvrirPanier"' + (k.lignes.length ? '' : ' disabled') + '>' + '${T("Ouvrir le panier chez {0}")}'.replace('{0}', esc(f.nom)) + '</button></div>';
+    return h;
+  }
+  function ouvrirPanier(){
+    var f = fournisseur(); if (!f) return;
+    var k = panierDe(f); if (!k.lignes.length) return;
+    appeler('import:panierFournisseur', [{ site: f.site, plateforme: k.plate, lignes: k.lignes, code: k.best ? k.best.c.code : '' }]).then(function(r){
+      if (r && r.ok) { dire('${T("Le panier s’ouvre dans votre navigateur, chez {0} : vérifiez-le, puis passez la commande.")}'.replace('{0}', f.nom), 'bon'); return; }
+      if (r && r.motif === 'panier_impossible') {
+        // Son site ne se remplit pas par un lien : la liste part dans le presse-papiers, à recopier dans son panier.
+        var txt = FICHES.filter(function(x){ return x.fournisseurId === f.id && SELC[x.id] && x.fiche; }).map(function(x){
+          var V = x.fiche.variantes || [], c = x.commande || {};
+          return x.fiche.nom + ' (' + (x.fiche.url || '') + ')' + String.fromCharCode(10) + V.filter(function(v){ return c[v.id] > 0; })
+            .map(function(v){ return '  ' + [v.tailleF || v.taille, v.couleurF || v.couleur].filter(Boolean).join(' / ') + ' × ' + c[v.id]; }).join(String.fromCharCode(10));
+        }).join(String.fromCharCode(10) + String.fromCharCode(10));
+        try { navigator.clipboard.writeText(txt); } catch (e) {}
+        dire('${T("Son site ne se remplit pas par un lien : la liste des articles et quantités est copiée, à recopier dans son panier.")}', 'att');
+        return;
+      }
+      dire(expliquer(r), 'err');
+    });
   }
   /* (2026-12-03) Passer d une fiche à l autre sans revenir à la liste (utile surtout en plein écran). */
   function voisines(x){ return fichesDe(x.fournisseurId, ONGLET === 'creees' ? 'creees' : 'attente'); }
@@ -1054,12 +1306,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function choisirFournisseur(id){ if (id === FID) return; FID = id; ONGLET = 'chercher'; SEL = ''; NOM = ''; dessiner(); }
   corps.onclick = function(ev){
     var t = ev.target; if (!t || !t.closest) return;
+    var pcb = t.closest('[data-pc]'); if (pcb) { var pid = pcb.getAttribute('data-pc'); if (pcb.checked) SELC[pid] = 1; else delete SELC[pid]; redessinerBandes(); return; }
     var fo = t.closest('[data-f]'); if (fo) { choisirFournisseur(fo.getAttribute('data-f')); return; }
     var vu = t.closest('[data-vue]'); if (vu) { VUE = vu.getAttribute('data-vue') === 'liste' ? 'liste' : 'grille'; ecrit('sz-import-vue', VUE); dessiner(); return; }
     var og = t.closest('[data-onglet]'); if (og) { ONGLET = og.getAttribute('data-onglet'); SEL = ''; dessiner(); return; }
     var li = t.closest('.fi[data-id]'); if (li) { SEL = li.getAttribute('data-id'); dessiner(); return; }
     var ph = t.closest('[data-ph]'); if (ph) { basculerPhoto(ph.getAttribute('data-ph')); return; }
     var cd = t.closest('[data-cand]'); if (cd) { choisirCandidat(parseInt(cd.getAttribute('data-cand'), 10) || 0); return; }
+    var dvb = t.closest('[data-dv]'); if (dvb) { DVUE = dvb.getAttribute('data-dv') === 'qte' ? 'qte' : 'fiche'; garderNom(fiche(SEL)); dessiner(); return; }
     var mq = t.closest('[data-mq]'); if (mq) { if (!mq.disabled) marquer(parseInt(mq.getAttribute('data-mq'), 10) || 0, !!mq.checked); return; }
     var pr = t.closest('[data-prep]'); if (pr && !pr.disabled) { preparer(parseInt(pr.getAttribute('data-prep'), 10) || 0); return; }
     var vo = t.closest('[data-voir]'); if (vo) { SEL = vo.getAttribute('data-voir'); ONGLET = 'attente'; dessiner(); return; }
@@ -1075,6 +1329,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (k === 'replier' || k === 'deplier') { REPLIE = k === 'replier'; ecrit('sz-import-cote', REPLIE ? 'replie' : ''); dessiner(); }
     else if (k === 'plein') basculerPlein();
     else if (k === 'toutMarquer') toutMarquer();
+    else if (k === 'promos') chargerPromos(fournisseur(), true);
+    else if (k === 'ouvrirPanier') ouvrirPanier();
+    else if (k === 'qTout') qteToutes(parseInt((document.getElementById('q-tout') || {}).value, 10) || 0);
+    else if (k === 'qVider') qteToutes(0);
+    else if (k === 'pcTout') { var fq = fournisseur(); var on = !!a.checked; FICHES.forEach(function(x){ if (fq && x.fournisseurId === fq.id && x.fiche && x.statut !== 'creee' === (ONGLET !== 'creees')) { if (on) SELC[x.id] = 1; else delete SELC[x.id]; } }); dessiner(); }
     else if (k === 'viderMarques') { MARQ = {}; garderMarques(); dessiner(); }
     else if (k === 'preparerMarques') preparerMarques();
     else if (k === 'arreterLot') { if (PREP_LOT) { PREP_LOT.arret = true; dessiner(); } }
@@ -1093,7 +1352,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (li) { ev.preventDefault(); SEL = li.getAttribute('data-id'); dessiner(); }
   });
   corps.addEventListener('input', function(ev){
-    var t = ev.target; if (!t || t.id !== 'o-ffiltre') return;
+    var t = ev.target; if (!t) return;
+    if (t.hasAttribute && t.hasAttribute('data-q')) { saisirQte(t.getAttribute('data-q'), Math.max(0, parseInt(t.value, 10) || 0)); return; }
+    if (t.id !== 'o-ffiltre') return;
     FILTRE_F = t.value;
     var pos = t.selectionStart; dessiner();
     var n = document.getElementById('o-ffiltre'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }

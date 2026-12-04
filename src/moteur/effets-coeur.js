@@ -3685,7 +3685,18 @@ const borner = (e) => {
         traduit: _txt(f.traduit, 2),
         nomOriginal: _txt(f.nomOriginal, 300), descriptionOriginal: _txt(f.descriptionOriginal, 4000),
         images, photos,
+        variantes: (Array.isArray(f.variantes) ? f.variantes : []).slice(0, 120).map((v) => ({
+          id: _txt(v && v.id, 60), taille: _txt(v && v.taille, 40), couleur: _txt(v && v.couleur, 40), tailleF: _txt(v && v.tailleF, 40), couleurF: _txt(v && v.couleurF, 40),
+          prix: nb(v && v.prix, 100000), dispo: !(v && v.dispo === false) })).filter((v) => v.id),
+        idProduit: _txt(f.idProduit, 40), prixAvant: nb(f.prixAvant, 100000),
       } : null,
+      // (2026-12-03) les quantités à commander chez le fournisseur, par variante : { <id>: qte }
+      commande: (() => {
+        const o = {}, ids = new Set(((f && f.variantes) || []).map((v) => String(v && v.id)));
+        const c = (x.commande && typeof x.commande === 'object') ? x.commande : {};
+        Object.keys(c).slice(0, 120).forEach((k) => { const q = parseInt(c[k], 10); if (ids.has(k) && q > 0) o[k] = Math.min(9999, q); });
+        return o;
+      })(),
       produitId: _txt(x.produitId, 60),
       produitNom: _txt(x.produitNom, 160),
       photosCopiees: Math.max(0, Math.min(12, parseInt(x.photosCopiees, 10) || 0)),

@@ -318,9 +318,17 @@ function analyserProduitHtml(html, url) {
     let imgs = [].concat(prod.image || []);
     const variantes = [].concat(prod.hasVariant || []);
     const offres = [].concat(prod.offers || []);
-    variantes.forEach((v) => {
+    f.variantes = [];
+    variantes.forEach((v, k) => {
       if (!v || typeof v !== 'object') return;
       imgs = imgs.concat(v.image || []);
+      // (2026-12-03) la variante elle-même : sa taille, sa couleur, son prix et sa disponibilité (quantités à commander)
+      const vo = [].concat(v.offers || [])[0] || {};
+      let vt = v.size ? (typeof v.size === 'object' ? v.size.name : v.size) : '', vc = v.color || '';
+      (v.additionalProperty || []).forEach((p) => { if (p && estTaille(p.name) && !vt) vt = p.value; else if (p && estCouleur(p.name) && !vc) vc = p.value; });
+      f.variantes.push({ id: String(v.sku || v['@id'] || ('v' + k)).slice(0, 60), taille: texteDeHtml(String(vt || '')), couleur: texteDeHtml(String(vc || '')),
+        titre: texteDeHtml(v.name || '').slice(0, 80), prix: prixNombre(vo.price), avant: null,
+        dispo: !/OutOfStock|SoldOut|Discontinued/i.test(String(vo.availability || '')), sku: String(v.sku || '').slice(0, 60) });
       if (v.size) f.tailles.push(typeof v.size === 'object' ? v.size.name : v.size);
       if (v.color) f.couleurs.push(v.color);
       [].concat(v.offers || []).forEach((o) => offres.push(o));
@@ -425,6 +433,19 @@ function shopifyVersFiche(p, url) {
     else if (estCouleur(nom)) f.couleurs = f.couleurs.concat(valeurs);
   });
   f.tailles = uniques(f.tailles); f.couleurs = uniques(f.couleurs);
+  /* (2026-12-03, sa demande : quantités par taille et couleur, panier chez le fournisseur) LES VARIANTES : l'identifiant
+     Shopify sert au lien de panier (/cart/<id>:<qte>), le prix barré (compare_at_price) dit une SOLDE. Une option qui
+     n'est ni taille ni couleur (« Style », « Stone ») tient lieu de couleur. */
+  const nomsOpt = opts.map((o) => typeof o === 'string' ? o : (o && o.name) || '');
+  let iT = nomsOpt.findIndex(estTaille), iC = nomsOpt.findIndex(estCouleur);
+  if (iC < 0) iC = nomsOpt.findIndex((n, i) => i !== iT && n && !/^title$/i.test(n));
+  const px = (v) => v == null ? null : (typeof v === 'number' ? prixNombre(v / 100) : prixNombre(v));
+  f.idProduit = String(p.id || '');
+  f.variantes = vars.slice(0, 120).filter((v) => v && v.id).map((v) => ({
+    id: String(v.id), taille: iT >= 0 ? String(v['option' + (iT + 1)] || '') : '', couleur: iC >= 0 ? String(v['option' + (iC + 1)] || '') : '',
+    titre: String(v.title || '').slice(0, 80), prix: px(v.price), avant: px(v.compare_at_price), dispo: v.available !== false, sku: String(v.sku || '').slice(0, 60) }));
+  const solde = f.variantes.find((v) => v.avant && v.prix && v.avant > v.prix);
+  if (solde) f.prixAvant = solde.avant;
   const imgs = [].concat(p.images || [], (p.media || []).filter((m) => m && (m.media_type === 'image' || !m.media_type)).map((m) => m.src || (m.preview_image && m.preview_image.src)));
   if (p.featured_image) imgs.unshift(p.featured_image);
   f.images = imagesUniques(imgs, url);
@@ -451,6 +472,17 @@ function wooVersFiche(p) {
   });
   f.tailles = uniques(f.tailles.map((x) => texteDeHtml(x))); f.couleurs = uniques(f.couleurs.map((x) => texteDeHtml(x)));
   f.images = imagesUniques((p.images || []).map((i) => i && i.src), f.url);
+  // (2026-12-03) les variantes (l'API Store ne donne pas leur prix : celui du produit) ; un produit simple = une variante
+  f.idProduit = String(p.id || '');
+  const reg = pr.regular_price != null ? prixNombre((parseInt(pr.regular_price, 10) || 0) / Math.pow(10, isFinite(unite) ? unite : 2)) : null;
+  if (reg && f.prix && reg > f.prix) f.prixAvant = reg;
+  const vrs = Array.isArray(p.variations) ? p.variations : [];
+  f.variantes = (vrs.length ? vrs : [{ id: p.id, attributes: [] }]).slice(0, 120).filter((v) => v && v.id).map((v) => {
+    let vt = '', vc = '';
+    (v.attributes || []).forEach((a) => { if (estTaille(a.name || '')) vt = a.value; else if (estCouleur(a.name || '') || !vc) vc = a.value; });
+    return { id: String(v.id), taille: texteDeHtml(String(vt || '')), couleur: texteDeHtml(String(vc || '')), titre: '', prix: f.prix, avant: f.prixAvant || null,
+      dispo: vrs.length ? true : p.is_in_stock !== false, sku: '' };
+  });
   const marque = (p.brands || [])[0];
   if (marque) f.marque = texteDeHtml(marque.name || '').slice(0, 60);
   return f;
@@ -825,6 +857,104 @@ function preparerImage(buf, type) {
   return { ok: true, data: 'data:image/' + (png ? 'png' : 'jpeg') + ';base64,' + sortie.toString('base64'), octets: sortie.length, largeur: l, hauteur: h };
 }
 
+/* ══ LES PROMOTIONS DU FOURNISSEUR (2026-12-03, sa demande : « rechercher les promotions sur le fournisseur pour nous
+   donner le maximum d'avantage, et le palier à atteindre pour la livraison gratuite ») ══════════════════════════════
+   On lit sa page d'accueil (la bande d'annonce, les bannières) et, chez Shopify, la collection des soldes. On rend :
+     · les PHRASES qui parlent d'offres (le pont les fait lire au modèle de langue, qui en tire des chiffres) ;
+     · ce que les motifs reconnaissent seuls : le seuil de livraison gratuite (texte ou réglage du thème), les codes.
+   ⚠ Rien n'est inventé : un code n'est retenu que s'il est écrit en MAJUSCULES après « code », « coupon » ou « promo ». */
+const RX_OFFRE = /(free\s+(?:standard\s+|express\s+)?shipping|ships?\s+free|livraison\s+(?:standard\s+)?gratuite|envoi\s+gratuit|exp[ée]dition\s+gratuite|\bcode\b|coupon|promo|% ?off|\boff\b|rabais|r[ée]duction|\bsale\b|solde|discount|clearance|bulk|wholesale|buy \d|achetez \d|bundle|\bdeal)/i;
+function seuilsLivraison(texte, html) {
+  const out = [];
+  const t = String(texte || '');
+  const NB = '([$€£]|USD|CAD|US\\$|C\\$)?\\s?(\\d{1,4}(?:[.,]\\d{1,2})?)\\s?([$€£]|USD|CAD|\\$)?';
+  const rx = [
+    new RegExp('(?:free\\s+(?:standard\\s+|express\\s+)?shipping|ships?\\s+free|livraison\\s+(?:standard\\s+)?gratuite|envoi\\s+gratuit|exp[ée]dition\\s+gratuite)[^.!\\n]{0,50}?(?:over|above|on orders (?:over|above|of)|orders \\$?|from|dès|des|à partir de|sur les commandes de plus de|au-dessus de|\\+)\\s*' + NB, 'gi'),
+    new RegExp('(?:orders?|commandes?)\\s+(?:over|above|of|de plus de|dès)\\s*' + NB + '[^.!\\n]{0,30}?(?:free\\s+shipping|ship\\s+free|livraison\\s+gratuite)', 'gi'),
+  ];
+  rx.forEach((r) => { let m; while ((m = r.exec(t))) { const n = prixNombre(m[2]); if (n && n >= 5 && n <= 5000) out.push({ seuil: n, texte: m[0].trim().slice(0, 160), devise: /CAD|C\$/i.test(m[1] + m[3]) ? 'CAD' : /€/.test(m[1] + m[3]) ? 'EUR' : /£/.test(m[1] + m[3]) ? 'GBP' : '' }); } });
+  // Le réglage du thème (Shopify et autres) : « free_shipping_threshold": "50" », « freeShippingMinimum = 75 »…
+  const rh = /free[_-]?shipping[_-]?(?:threshold|amount|limit|minimum|min|goal|bar[_-]?amount)["']?\s*[:=]\s*["']?(\d{1,5}(?:\.\d{1,2})?)/gi;
+  let m; while ((m = rh.exec(String(html || '')))) { let n = Number(m[1]); if (n > 5000) n = n / 100; if (n >= 5 && n <= 5000) out.push({ seuil: n, texte: 'réglage du thème : ' + m[0].slice(0, 80), devise: '' }); }
+  return out;
+}
+function codesPromo(texte) {
+  const out = [], vus = new Set();
+  const rx = /(?:code|coupon|promo(?:\s*code)?|use|utilisez|avec le code)\s*[:：-]?\s*["“«'‘]?\s*([A-Z][A-Z0-9]{2,19})\b/g;
+  String(texte || '').split(/(?<=[.!?\n])|\s\|\s|\s{3,}/).forEach((ph) => {
+    let m; rx.lastIndex = 0;
+    while ((m = rx.exec(ph))) {
+      const c = m[1]; if (vus.has(c) || /^(CODE|COUPON|PROMO|USD|CAD|FREE|OFF|SALE|NEW|SHOP|NOW)$/.test(c)) continue;
+      vus.add(c);
+      const pc = /(\d{1,2})\s?%/.exec(ph), mt = /[$€£]\s?(\d{1,4})\s*(?:off|de rabais)/i.exec(ph), mn = /(?:over|above|orders? of|dès|de plus de)\s*[$€£]?\s?(\d{1,4})/i.exec(ph);
+      out.push({ code: c, pct: pc ? Number(pc[1]) : null, montant: mt ? Number(mt[1]) : null, minimum: mn ? Number(mn[1]) : null, texte: ph.trim().slice(0, 200) });
+    }
+  });
+  return out.slice(0, 10);
+}
+function phrasesOffres(texte) {
+  const vus = new Set(), out = [];
+  String(texte || '').split(/(?<=[.!?])\s+|\n+|\s{3,}| \| /).forEach((x) => {
+    const p = x.replace(/\s+/g, ' ').trim();
+    if (p.length < 6 || p.length > 220 || !RX_OFFRE.test(p)) return;
+    const k = p.toLowerCase(); if (vus.has(k)) return; vus.add(k); out.push(p);
+  });
+  return out.slice(0, 30);
+}
+async function promotions(o) {
+  const origine = origineDe((o || {}).site);
+  if (!origine) return { ok: false, motif: 'site_invalide' };
+  try {
+    let r = await lire(origine + '/');
+    let html = r.ok ? r.texte : '';
+    if (!html || html.length < 2000) { const x = await rendre(origine + '/').catch(() => null); if (x && x.html) html = x.html; }
+    if (!html) return { ok: false, motif: 'site_injoignable', statut: r && r.statut };
+    // Le texte visible, ligne par ligne (les bandes d'annonce sont de courts blocs).
+    const brut = String(html).replace(/<(script|style|noscript|svg)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<\/(p|div|li|span|a|h\d|section|button)>/gi, '\n').replace(/<br\s*\/?>/gi, '\n');
+    const texte = decoder(brut.replace(/<[^>]+>/g, ' ')).replace(/[ \t]+/g, ' ');
+    const phrases = phrasesOffres(texte);
+    // Chez Shopify : la collection des soldes, si elle existe (combien d'articles, la plus forte baisse).
+    let soldes = null;
+    if (_platformes.get(origine) === 'shopify' || /cdn\.shopify\.com|Shopify\.theme/.test(html)) {
+      const j = await lireJson(origine + '/collections/sale/products.json?limit=50').catch(() => null);
+      if (j && Array.isArray(j.products) && j.products.length) {
+        let max = 0;
+        j.products.forEach((p) => (p.variants || []).forEach((v) => { const a = Number(v.compare_at_price), b = Number(v.price); if (a > b && b > 0) max = Math.max(max, Math.round((1 - b / a) * 100)); }));
+        soldes = { n: j.products.length, maxPct: max, url: origine + '/collections/sale' };
+      }
+    }
+    return { ok: true, origine, phrases, livraison: seuilsLivraison(texte, html), codes: codesPromo(texte), soldes };
+  } catch (e) {
+    return { ok: false, motif: (e && e.motif) || 'site_injoignable', detail: String((e && e.message) || e).slice(0, 200) };
+  }
+}
+
+/* ══ LE PANIER CHEZ LE FOURNISSEUR (2026-12-03, sa demande : « créer un panier de commande sur le site du fournisseur
+   directement, où il ne nous resterait qu'à passer la commande avec les bonnes quantités ») ══════════════════════
+   Shopify : un SEUL lien remplit le panier (/cart/<variante>:<qte>,…) et peut porter le code (?discount=CODE).
+   WooCommerce : un lien par article (?add-to-cart=<id>&quantity=<qte>) — le navigateur garde le panier entre eux.
+   Ailleurs : aucun lien ne remplit un panier ; la fenêtre donne la liste à recopier. Rend les adresses ; c'est le
+   processus principal qui les ouvre dans le navigateur, après avoir vérifié qu'elles restent chez le fournisseur. */
+function liensPanier(o) {
+  const d = o || {};
+  const origine = origineDe(d.site);
+  if (!origine) return { ok: false, motif: 'site_invalide' };
+  const lignes = (Array.isArray(d.lignes) ? d.lignes : []).map((l) => ({ id: String((l && l.id) || '').replace(/[^\w-]/g, '').slice(0, 40),
+    qte: Math.max(0, Math.min(9999, parseInt(l && l.qte, 10) || 0)) })).filter((l) => l.id && l.qte > 0).slice(0, 100);
+  if (!lignes.length) return { ok: false, motif: 'panier_vide' };
+  const code = String(d.code || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 30);
+  const plate = d.plateforme || _platformes.get(origine) || '';
+  if (plate === 'shopify') {
+    if (!lignes.every((l) => /^\d+$/.test(l.id))) return { ok: false, motif: 'panier_impossible' };
+    return { ok: true, plateforme: 'shopify', liens: [origine + '/cart/' + lignes.map((l) => l.id + ':' + l.qte).join(',') + (code ? '?discount=' + encodeURIComponent(code) : '')] };
+  }
+  if (plate === 'woocommerce') {
+    return { ok: true, plateforme: 'woocommerce', liens: lignes.map((l) => origine + '/?add-to-cart=' + encodeURIComponent(l.id) + '&quantity=' + l.qte)
+      .concat([origine + '/cart/' + (code ? '?coupon_code=' + encodeURIComponent(code) : '')]) };
+  }
+  return { ok: false, motif: 'panier_impossible' };
+}
+
 /** Vérifier un site (le bouton « Vérifier » de la fiche fournisseur) : joignable ? quelle plateforme ? */
 async function detecter(o) {
   const origine = origineDe((o || {}).site);
@@ -847,8 +977,8 @@ async function detecter(o) {
 }
 
 module.exports = {
-  chercher, extraire, telechargerImages, detecter, rendre,
+  chercher, extraire, telechargerImages, detecter, rendre, promotions, liensPanier,
   // Les pièces pures, pour le banc.
   _purs: { texteDeHtml, decoder, attributs, urlSure, memeSite, domaineDe, similarite, imageGrande, imagesUniques, jsonLd,
-    analyserProduitHtml, shopifyVersFiche, wooVersFiche, liensProduits, adresseRecherche, prixNombre, composition, origineDe, paliersDe },
+    analyserProduitHtml, shopifyVersFiche, wooVersFiche, liensProduits, adresseRecherche, prixNombre, composition, origineDe, paliersDe, seuilsLivraison, codesPromo, phrasesOffres, liensPanier },
 };

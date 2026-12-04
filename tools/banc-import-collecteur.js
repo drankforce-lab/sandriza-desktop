@@ -68,6 +68,27 @@ if (jouer(sansPaliers).some((a) => /Everful/.test(a.nom))) vues++; else console.
 const sansPrix = Object.assign({}, C, { liensProduits: (h, b) => C.liensProduits(h, b).map((x) => Object.assign({}, x, { prix: null })) });
 if (jouer(sansPrix).some((a) => /vignette/.test(a.nom))) vues++; else console.log('  ✗ PANNE NON VUE : le prix de la vignette perdu');
 
+/* (2026-12-03) Les promotions, les variantes et le panier chez le fournisseur — d'après le VRAI site d'Ason Jewelry. */
+const echecs2 = [];
+const ver = (nom, v) => { if (!v) echecs2.push(nom); };
+const sl = C.seuilsLivraison('Free Shipping On First Orders Over $200 | Livraison gratuite dès 75 $', '');
+ver('seuil de livraison gratuite lu (200)', sl.some((x) => x.seuil === 200));
+ver('seuil en français lu (75)', sl.some((x) => x.seuil === 75));
+const cp = C.codesPromo('FREE SHIPPING ON ORDERS OVER $50 | Use code WELCOME10 for 10% off your first order.');
+ver('code lu avec son %', cp.length === 1 && cp[0].code === 'WELCOME10' && cp[0].pct === 10);
+ver('le minimum d’une autre phrase n’est pas collé au code', cp.length === 1 && cp[0].minimum === null);
+ver('« Get 10% off » sans code : aucun code inventé', C.codesPromo('Join now, Get 10% off your first order!').length === 0);
+const sh = C.shopifyVersFiche({ id: 1, title: 'X', options: [{ name: 'Color' }, { name: 'Length' }],
+  variants: [{ id: 43660967182475, option1: 'Steel', option2: '40cm', price: 268, available: true }, { id: 43660967215243, option1: 'Gold', option2: '40cm', price: 292, compare_at_price: 400, available: false }] }, 'https://a.com/products/x');
+ver('variantes Shopify : id, couleur, prix, dispo', sh.variantes.length === 2 && sh.variantes[0].id === '43660967182475' && sh.variantes[0].couleur === 'Steel' && sh.variantes[1].prix === 2.92 && sh.variantes[1].dispo === false);
+ver('prix barré = solde', sh.prixAvant === 4);
+const lp = C.liensPanier({ site: 'https://www.asonjewelry.com', plateforme: 'shopify', lignes: [{ id: '43660967182475', qte: 2 }, { id: '1', qte: 0 }], code: 'WELCOME10' });
+ver('lien de panier Shopify', lp.ok && lp.liens[0] === 'https://www.asonjewelry.com/cart/43660967182475:2?discount=WELCOME10');
+ver('panier vide refusé', C.liensPanier({ site: 'https://a.com', plateforme: 'shopify', lignes: [{ id: '1', qte: 0 }] }).motif === 'panier_vide');
+ver('site inconnu : aucun lien inventé', C.liensPanier({ site: 'https://a.com', plateforme: 'page', lignes: [{ id: '1', qte: 1 }] }).motif === 'panier_impossible');
+echecs2.forEach((n) => console.log('  ✗ ' + n));
+if (echecs2.length) rouges.push('promotions/panier');
+
 const ok = rouges.length === 0 && vues === 2;
 console.log((ok ? '✓ ' : '✗ ') + (5 - rouges.length) + ' actes verts sur 5, ' + vues + ' pannes vues sur 2');
 process.exit(ok ? 0 : 1);

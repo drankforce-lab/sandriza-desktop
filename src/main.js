@@ -3473,7 +3473,7 @@ const OPS_PONT = new Set([
   'fournisseur:contexte', 'fournisseur:lire', 'fournisseur:enregistrer',
   // (8.33.0) L'import de produits depuis le site d'un fournisseur (la lecture du site passe par import:* de la coquille).
   'import:contexte', 'import:fiches', 'import:preparer', 'import:modifier', 'import:retirer', 'import:prefill',
-  'import:ouvrir', 'import:ouvrirFournisseur', 'import:estimer', 'import:traduire',
+  'import:ouvrir', 'import:ouvrirFournisseur', 'import:estimer', 'import:traduire', 'import:promos',
   'collection:contexte', 'collection:decrire', 'collection:lire', 'collection:enregistrer',
   'produit:contexte', 'produit:sku', 'produit:nip', 'produit:nipExige',
   // Le contour du vêtement pour les mesures (fal, evf-sam ; payant, journalisé au relais).
@@ -4954,7 +4954,7 @@ const LIMITES_PONT = {
   'import:contexte': 15000, 'import:fiches': 15000, 'import:preparer': 30000, 'import:modifier': 30000,
   'import:retirer': 30000, 'import:prefill': 15000, 'import:ouvrir': 15000, 'import:ouvrirFournisseur': 15000,
   /* (8.33.2) le taux de la Banque du Canada et la traduction attendent le réseau. */
-  'import:estimer': 30000, 'import:traduire': 45000,
+  'import:estimer': 30000, 'import:traduire': 45000, 'import:promos': 45000,
   /* La seconde vie : une reprise traitée attend le serveur (crédit) ; les réglages, le verdict du nuage. */
   'secondevie:donnees': 15000, 'secondevie:traiter': 45000, 'secondevie:regler': 30000,
   /* Les rappels se lisent en local ; les ecritures passent par le nuage. */
@@ -5326,6 +5326,9 @@ const _ecrireUneFois = (opN, args, lancer) => {
   return promesse;
 };
 ipcMain.handle('pont:appeler', (e, op, args) => {
+  // (2026-12-03) l'import fournisseur : promotions lues et panier rempli chez le fournisseur — ops de la coquille
+  if (String(op || '') === 'import:lirePromotions') return _deVitrine(e) ? { ok: false, motif: 'droit' } : importPromotions((args || [])[0]);
+  if (String(op || '') === 'import:panierFournisseur') return _deVitrine(e) ? { ok: false, motif: 'droit' } : importPanier((args || [])[0]);
   // Les ventes de l'encan ne partent QUE du processus principal (src/encan-vente.js) : aucune page ne les déclenche.
   if (/^encan:/.test(String(op || ''))) return { ok: false, motif: 'droit' };
   /* (2026-10-25, audit F2) LES ÉCRANS TOURNÉS VERS LE PUBLIC (affichage client, écran filmé de l encan) ne
@@ -5400,6 +5403,22 @@ ipcMain.handle('import:extraire', (_e, o) => { const d = _imp(o);
     .catch((e) => ({ ok: false, motif: 'echec', detail: String((e && e.message) || e).slice(0, 200) })); });
 ipcMain.handle('import:images', (_e, urls) => Collecteur.telechargerImages((Array.isArray(urls) ? urls : []).slice(0, 12).map((u) => String(u || '').slice(0, 1000)))
   .then((l) => ({ ok: true, images: l })).catch(() => ({ ok: false, motif: 'echec' })));
+/* (2026-12-03) Les promotions affichées par le fournisseur, et SON panier rempli d'avance : les adresses sont bâties
+   ICI (Collecteur.liensPanier) et ne s'ouvrent dans le navigateur que si elles restent sur son site, en https.
+   ⚠ Elles passent par `pont:appeler` (ops de la COQUILLE, jamais envoyées au site) : un préchargement ne se corrige pas
+   par correctif, et ces deux portes devaient partir dans le correctif. */
+const importPromotions = (o) => Collecteur.promotions({ site: String(_imp(o).site || '').slice(0, 300) })
+  .catch(() => ({ ok: false, motif: 'echec' }));
+const importPanier = (o) => { const d = _imp(o);
+  const r = Collecteur.liensPanier({ site: String(d.site || '').slice(0, 300), plateforme: String(d.plateforme || '').slice(0, 20),
+    lignes: Array.isArray(d.lignes) ? d.lignes.slice(0, 100) : [], code: String(d.code || '').slice(0, 30) });
+  if (!r.ok) return r;
+  const org = new URL(r.liens[0]).origin;
+  if (!/^https:/.test(org) || !r.liens.every((u) => { try { return new URL(u).origin === org; } catch (e) { return false; } })) return { ok: false, motif: 'hors_site' };
+  // WooCommerce : un lien par article, un instant entre chacun (le panier du navigateur se remplit dans l'ordre).
+  r.liens.forEach((u, i) => setTimeout(() => { try { shell.openExternal(u); } catch (e) {} }, i * 900));
+  return { ok: true, plateforme: r.plateforme, n: r.liens.length };
+};
 ipcMain.handle('import:detecter', (_e, o) => Collecteur.detecter({ site: String(_imp(o).site || '').slice(0, 300) })
   .catch(() => ({ ok: false, motif: 'echec' })));
 ipcMain.handle('image:locale', async (_e, url) => {
