@@ -3315,8 +3315,123 @@ const proposerCorrectif = async () => {
     const r = await dialogueApp(null, { genre: 'choix', titre: TP('Nouvelle version {0} disponible', _correctifPret.version),
       texte: _correctifPret.note || TP('Une correction de l’application.'), note: TP('L’application redémarre pour l’installer.'),
       boutons: [{ id: 'maintenant', lib: TP('Installer et redémarrer'), prim: true }, { id: 'plus-tard', lib: TP('Plus tard') }] });
-    if (r === 'maintenant') { app.relaunch(); quitterVraiment(); }
+    if (r === 'maintenant') await installerCorrectif();
   } catch (e) {} finally { _correctifDemande = false; }
+};
+/* ══ L'INSTALLATION D'UN CORRECTIF, AVEC SA BARRE (2026-12-04, sa demande : « remettre une barre d'installation comme
+   avant ; là c'est juste un bouton qui applique et redémarre instantanément, ça ne donne pas l'impression que c'est une
+   mise à jour ») ══
+   Le correctif est déjà téléchargé, vérifié et mis de côté (correctifs-canal.js) ; le redémarrage l'active. Ce qui se
+   montre ici est RÉEL, étape par étape (fenetres/maj.js pageInstallation) :
+     1. chaque fichier mis de côté est REVÉRIFIÉ (empreinte sha256 contre paquet.json) — un fichier altéré annule tout ;
+     2. les opérations critiques déjà parties sont attendues (ventes, étiquettes…), les nouvelles refusées ;
+     3. les fenêtres se ferment ;
+     4. le redémarrage.
+   Au démarrage suivant, la même fenêtre revérifie les fichiers ACTIVÉS et dit « installée » (installationFinir).
+   ⚠ Le seul temps ajouté est un pas de quelques ms par fichier (environ 2 s en tout) : sans lui, 186 fichiers se
+   vérifient en un éclair et la barre ne se voit pas — c'est précisément sa remarque. */
+const TM = require('./langue').tr('maj');
+let _installWin = null;
+const _installPause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const _installMarque = () => path.join(app.getPath('userData'), 'installation-correctif.json');
+const _installOuvrir = (version, mode) => new Promise((ok) => {
+  try { if (_installWin && !_installWin.isDestroyed()) _installWin.destroy(); } catch (e) {}
+  let x, y;
+  try {
+    const b = (mainWindow && !mainWindow.isDestroyed()) ? mainWindow.getBounds() : null;
+    if (b) { x = Math.round(b.x + (b.width - 480) / 2); y = Math.round(b.y + (b.height - 250) / 3); }
+  } catch (e) {}
+  const titre = mode === 'fin' ? TM('Finalisation de la mise à jour {0}', version) : TM('Installation de la mise à jour {0}', version);
+  const w = new BrowserWindow({ width: 480, height: 250, ...(Number.isFinite(x) && Number.isFinite(y) ? { x, y } : {}),
+    resizable: false, minimizable: false, maximizable: false, fullscreenable: false, alwaysOnTop: true, show: false,
+    title: titre, autoHideMenuBar: true, backgroundColor: _fondTheme(),
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  _installWin = w;
+  let rendu = false;
+  const rendre = () => { if (!rendu) { rendu = true; ok(w); } };
+  try { w.setAlwaysOnTop(true, 'screen-saver'); } catch (e) {}
+  w.on('page-title-updated', (ev) => ev.preventDefault());
+  w.on('closed', () => { if (_installWin === w) _installWin = null; });
+  w.once('ready-to-show', () => { try { w.show(); w.focus(); } catch (e) {} setTimeout(rendre, 150); });
+  setTimeout(rendre, 4000);
+  w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(require('./fenetres/maj').pageInstallation(version, mode)));
+});
+const _installEtape = (i, pct, detail) => {
+  try {
+    if (_installWin && !_installWin.isDestroyed()) _installWin.webContents.executeJavaScript(
+      'window.szInstall&&window.szInstall(' + Number(i) + ',' + Number(pct) + ',' + JSON.stringify(String(detail || '')) + ')', true).catch(() => {});
+  } catch (e) {}
+};
+// Revérifie chaque fichier du correctif n° `numero` ; fait avancer la barre de `de` à `a` % pendant l'étape `i`.
+const _installVerifier = async (numero, i, de, a) => {
+  const C = require('./correctifs');
+  const base = (global.__szCorrectif || {}).base;
+  const d = path.join(C.dossierBase(app.getPath('userData'), base), String(numero));
+  let liste = [];
+  try { liste = JSON.parse(fs.readFileSync(path.join(d, 'paquet.json'), 'utf8')).fichiers || []; } catch (e) { return { ok: false, n: 0 }; }
+  const n = liste.length;
+  const pas = Math.max(3, Math.min(15, Math.floor(2000 / Math.max(1, n))));
+  let bons = 0;
+  for (let k = 0; k < n; k++) {
+    const f = liste[k];
+    let bon = false;
+    try { bon = C.sha256(fs.readFileSync(path.join(d, 'fichiers', f.chemin))) === f.sha256; } catch (e) {}
+    if (bon) bons++; else cnxDire('mise à jour : fichier ALTÉRÉ ' + f.chemin);
+    _installEtape(i, de + (a - de) * (k + 1) / n, TM('Fichier {0} sur {1}', k + 1, n) + ' — ' + String(f.chemin).split('/').pop());
+    await _installPause(pas);
+  }
+  return { ok: n > 0 && bons === n, n };
+};
+const installerCorrectif = async () => {
+  const c = _correctifPret;
+  if (!c) return;
+  // les données non enregistrées : on demande AVANT de toucher à quoi que ce soit
+  let sales = [];
+  try { sales = (await _majControler()).filter((b) => b.quoi === 'donnees'); } catch (e) {}
+  if (sales.length) {
+    const r = await dialogueApp(null, { genre: 'choix', titre: TM('Des données ne sont pas enregistrées'),
+      texte: sales.map((b) => b.nom).join(', '), note: TM('Enregistrez-les d’abord, ou installez sans les enregistrer.'),
+      boutons: [{ id: 'plus-tard', lib: TM('Plus tard'), prim: true }, { id: 'forcer', lib: TM('Installer sans enregistrer') }] });
+    if (r !== 'forcer') return;
+  }
+  await _installOuvrir(c.version, 'pose');
+  // 1. les fichiers mis de côté, un par un
+  const v = await _installVerifier(c.numero, 0, 0, 70);
+  if (!v.ok) {
+    _installEtape(0, 0, TM('Fichiers endommagés : installation annulée. Rien n’a été changé.'));
+    setTimeout(() => { try { if (_installWin && !_installWin.isDestroyed()) _installWin.destroy(); } catch (e) {} }, 6000);
+    return;
+  }
+  // 2. les opérations critiques
+  majVerrouiller();
+  _installEtape(1, 75, '');
+  await Promise.all([_attendreOpsCritiques(90000), _installPause(500)]);
+  // 3. les fenêtres
+  _installEtape(2, 85, '');
+  try { _majToutFermerSansEnregistrer(); } catch (e) {}
+  await _installPause(500);
+  // 4. le redémarrage — la marque dit au prochain démarrage de finir l'affichage
+  try { fs.writeFileSync(_installMarque(), JSON.stringify({ numero: c.numero, version: c.version, le: new Date().toISOString() })); } catch (e) {}
+  _installEtape(3, 100, TM('Redémarrage de l’application'));
+  cnxDire('mise à jour : correctif ' + c.numero + ' — ' + v.n + ' fichier(s) revérifié(s), redémarrage');
+  await _installPause(900);
+  _quitAutorise = true;
+  try { majBoutonsFermeture(); } catch (e) {}
+  app.relaunch(); quitterVraiment();
+};
+// Au démarrage qui suit : les fichiers ACTIVÉS revérifiés, puis « installée ». Rien si le correctif n'a pas été activé.
+const installationFinir = async () => {
+  let m = null;
+  try { m = JSON.parse(fs.readFileSync(_installMarque(), 'utf8')); } catch (e) { return; }
+  try { fs.unlinkSync(_installMarque()); } catch (e) {}
+  const info = global.__szCorrectif || {};
+  if (!m || !info.numero || Number(info.numero) !== Number(m.numero)) { cnxDire('mise à jour : le correctif ' + (m && m.numero) + ' n’est pas actif à ce démarrage'); return; }
+  const version = versionVue();
+  await _installOuvrir(version, 'fin');
+  const v = await _installVerifier(info.numero, 0, 0, 90);
+  _installEtape(1, 100, v.ok ? TM('Mise à jour {0} installée', version) : TM('Fichiers endommagés : installation annulée. Rien n’a été changé.'));
+  cnxDire('mise à jour : ' + version + ' — ' + v.n + ' fichier(s) actif(s) ' + (v.ok ? 'vérifiés' : 'ALTÉRÉS'));
+  setTimeout(() => { try { if (_installWin && !_installWin.isDestroyed()) _installWin.destroy(); } catch (e) {} }, 3500);
 };
 
 // ══ FENÊTRE « À PROPOS » ══════════════════════════════════════════════════════
@@ -11098,6 +11213,7 @@ if (!app.requestSingleInstanceLock()) {
        (src/correctifs-canal.js ; l'amorce les a appliqués avant main.js). Jamais bloquant. */
     // (2026-12-03, F7) « Quoi de neuf » : après le premier affichage, pour que la fenêtre soit là au clic.
     setTimeout(annoncerNouveautes, 12000);
+    setTimeout(() => { installationFinir().catch(() => {}); }, 2500);
     // (2026-12-03, F3) la démarque de la semaine : quand la session a eu le temps de s'ouvrir
     setTimeout(annoncerDemarque, 4 * 60000);
     try { require('./correctifs-canal')({ app, dialog, fenetre: () => mainWindow, relancer: () => { app.relaunch(); quitterVraiment(); }, demander: (o) => dialogueApp(null, o), annoncer: (c) => annoncerCorrectif(c), journal: (m) => { try { cnxDire(m); } catch (e) { console.log(m); } } }); } catch (e) {}

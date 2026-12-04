@@ -350,4 +350,66 @@ ${JS_DIRE()}
 </script></body></html>`;
 }
 
-module.exports = { pageMaj };
+/* ══ L INSTALLATION D UN CORRECTIF, AVEC SA BARRE (2026-12-04, sa demande : « remettre une barre d installation comme
+   avant ; là c est juste un bouton qui applique et redémarre instantanément, ça ne donne pas l impression que c est une
+   mise à jour ») ══
+   ⚠ LA BARRE EST MESURÉE, JAMAIS ANIMÉE AU CHRONOMÈTRE. C est le processus principal qui la fait avancer (szInstall), à
+   chaque fichier revérifié, à chaque étape franchie. Mode « pose » : avant le redémarrage ; mode « fin » : au démarrage
+   suivant, la vérification des fichiers activés, puis « installée ». */
+function pageInstallation(version, mode) {
+  const fin = mode === 'fin';
+  const etapes = fin
+    ? [T("Vérification des fichiers activés"), T("Mise à jour installée")]
+    : [T("Vérification des fichiers de la mise à jour"), T("Attente des opérations en cours"), T("Fermeture des fenêtres"), T("Redémarrage de l’application")];
+  const titre = fin ? T("Finalisation de la mise à jour {0}", version) : T("Installation de la mise à jour {0}", version);
+  return `${TETE()}
+<title>${titre}</title>
+<style>${CSS}${CSS_JOUR}
+.ins{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:.8rem;padding:1rem 1.1rem}
+.ins .insb{height:10px;border-radius:99px;background:var(--v08);overflow:hidden}
+.ins .insb i{display:block;height:100%;width:0;border-radius:99px;background:var(--or);transition:width .25s ease}
+.ins .insl{font-size:.8rem;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ins .insp{font-weight:700;color:var(--tx)}
+.ins ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.3rem}
+.ins li{display:flex;gap:.55rem;align-items:center;font-size:.85rem;color:var(--tx3)}
+.ins li b{width:1.2rem;text-align:center;font-weight:700}
+.ins li.cours{color:var(--tx)}.ins li.cours b{color:var(--or)}
+.ins li.fait{color:var(--tx2)}.ins li.fait b{color:var(--tx-ok)}
+.ins.ok .insb i{background:var(--tx-ok)}
+</style></head><body>
+<div class="tete"><h1>${titre}</h1></div>
+<div class="ins" id="ins"></div>
+<script>
+(function(){
+  'use strict';
+  var ETAPES = ${JSON.stringify(etapes)};
+  var ins = document.getElementById('ins');
+  ins.innerHTML = '<div class="insb"><i id="ins-i"></i></div>'
+    + '<div class="insl" id="ins-d">${T("Préparation…")}</div>'
+    + '<ol id="ins-o"></ol>';
+  var o = document.getElementById('ins-o');
+  ETAPES.forEach(function(t, k){
+    var li = document.createElement('li'); li.id = 'e' + k;
+    var b = document.createElement('b'); b.textContent = String(k + 1);
+    var s = document.createElement('span'); s.textContent = t;
+    li.appendChild(b); li.appendChild(s); o.appendChild(li);
+  });
+  /* i : l etape en cours ; pct : 0 a 100 ; detail : le texte sous la barre (fichier 42 sur 186) */
+  window.szInstall = function(i, pct, detail){
+    var p = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+    document.getElementById('ins-i').style.width = p + '%';
+    document.getElementById('ins-d').textContent = p + ' %  ·  ' + (detail || ETAPES[Math.min(i, ETAPES.length - 1)] || '');
+    ETAPES.forEach(function(t, k){
+      var li = document.getElementById('e' + k);
+      var fait = k < i || (p >= 100 && k <= i);
+      li.className = fait ? 'fait' : (k === i ? 'cours' : '');
+      li.querySelector('b').textContent = fait ? '✓' : (k === i ? '●' : String(k + 1));
+    });
+    if (p >= 100 && i >= ETAPES.length - 1) ins.className = 'ins ok';
+  };
+  window.szInstall(0, 0, '');
+})();
+</script></body></html>`;
+}
+
+module.exports = { pageMaj, pageInstallation };

@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.42': { d: '2026-12-04', t: 'Mises à jour : une vraie fenêtre d’installation, avec sa barre',
+      r: '⬇️ <strong>MISES À JOUR</strong> : « Installer et redémarrer » ouvre une fenêtre d’installation avec une barre et ses étapes — vérification de chaque fichier de la mise à jour, attente des opérations en cours (ventes, étiquettes), fermeture des fenêtres, redémarrage. Au démarrage suivant, la même fenêtre vérifie les fichiers activés et confirme « Mise à jour installée ». Si une fenêtre contient des données non enregistrées, l’application le demande avant de commencer.' },
     '9.3.41': { d: '2026-12-04', t: 'Inactivité : la session se ferme vraiment à la fin du décompte',
       r: '🔐 <strong>SESSION</strong> : à la fin du décompte d’inactivité, la session se ferme pour de bon — révoquée au serveur, fenêtres fermées, retour à l’écran de connexion. Avant, le décompte revenait sans fin et la session restait ouverte. Le bouton « Se déconnecter » du décompte et le menu « Déconnexion » prennent le même chemin, et une absence plus longue que le délai et le décompte ferme la session même si la fenêtre du décompte a été refermée.' },
     '9.3.40': { d: '2026-12-03', t: 'Import fournisseurs : la nouvelle présentation « Atelier »',
