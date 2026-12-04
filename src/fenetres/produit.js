@@ -5813,6 +5813,13 @@ function pageProduit(id, importId) {
         if (Object.keys(cv).length) p.colorVariants = cv;
         remplir(p);
         try { majNom(); } catch (e) {}   // (2026-12-03) le compteur « n/70 » restait à 0 sur un nom prérempli
+        /* (2026-12-03, sa capture : « où sont les autres photos ») la fiche arrive APRÈS le premier dessin, et la grille
+           des photos (comme l entretien, les mesures et le stock) ne se redessinait qu en changeant d étape : les photos
+           étaient posées dans VUES sans être montrées. */
+        try { dessinerVues(); dessinerMedias(); setTimeout(ajusterPhotos, 30); } catch (e) {}
+        try { dessinerEntretien(); } catch (e) {}
+        try { dessinerMesures(); } catch (e) {}
+        try { majStock(); } catch (e) {}
         if (typeof majFicheBientot === 'function') { try { majFicheBientot(); } catch (e) {} }
         montrerAvisImport(p.avis || [], photos.length - ok.length);
       };

@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.36': { d: '2026-12-03', t: 'Import fournisseurs : toutes les photos, le poids et une description propre dans la fiche',
+      r: '📦 <strong>IMPORT FOURNISSEURS</strong> : la fiche produit ouverte depuis l’import montre maintenant TOUTES les photos retenues (elles arrivaient sans être affichées), ainsi que l’entretien, les mesures et le stock. Le poids écrit dans la description (« Poids : 10 g ») est repris, même pour une fiche préparée plus tôt ; la description perd ses emojis et le nom du site.' },
     '9.3.35': { d: '2026-12-03', t: 'Import fournisseurs : bijoux à deux choix de couleur (métal et pierre)',
       r: '📦 <strong>IMPORT FOURNISSEURS</strong> : un bijou offert en plusieurs métaux ET plusieurs pierres garde les deux choix : chaque combinaison devient une couleur de la fiche (« Or / Rubis », « Argent / Saphir »), avec sa photo, ses quantités et son ajout au panier du fournisseur. Les pierres sont nommées en français. La longueur d’une chaîne sert de taille quand le fournisseur n’en donne pas.' },
     '9.3.34': { d: '2026-12-03', t: 'Import fournisseurs : historique des prix et ouverture directe de la fiche',

@@ -467,6 +467,13 @@ const EN_FR = {
     multi: 'multicolore', multicolor: 'multicolore', multicolour: 'multicolore', floral: 'fleuri', leopard: 'leopard', striped: 'raye', stripe: 'raye',
     natural: 'naturel', nude: 'nude', terracotta: 'terracotta', copper: 'cuivre', bronze: 'bronze', champagne: 'champagne',
   };
+const _poidsTexte = (s) => {
+    const m = /(?:poids(?: net)?|net weight|weight|peso)[^0-9]{0,12}([0-9]+(?:[.,][0-9]+)?) ?(kg|g|grammes?|grams?|gr|oz|lbs?)(?![a-z])/i.exec(String(s || ''));
+    if (!m) return null;
+    const v = parseFloat(m[1].replace(',', '.')), u = m[2].toLowerCase();
+    const g = u === 'kg' ? v * 1000 : (u === 'oz' ? v * 28.3495 : (/^lb/.test(u) ? v * 453.592 : v));
+    return (g > 0 && g < 100000) ? Math.round(g * 10) / 10 : null;
+  };
 const mapperCouleurs = (brutes, connues) => {
     const noms = (connues || []).map((c) => (typeof c === 'string' ? c : c && c.nom)).filter(Boolean);
     const parNormal = {}; noms.forEach((n) => { const k = _normal(n); if (!(k in parNormal)) parNormal[k] = n; });
@@ -584,11 +591,8 @@ const normaliser = (brut, ctx) => {
     const poidsLu = (() => {
       const n = Number(b.poidsG);
       if (n > 0 && n < 100000) return { g: Math.round(n * 10) / 10, src: 'fournisseur' };
-      const m = /(?:poids(?: net)?|net weight|weight|peso)[^0-9]{0,12}([0-9]+(?:[.,][0-9]+)?) ?(kg|g|grammes?|grams?|gr|oz|lbs?)(?![a-z])/i.exec(String(b.description || '') + ' ' + String(b.extrait || ''));
-      if (!m) return null;
-      const v = parseFloat(m[1].replace(',', '.')), u = m[2].toLowerCase();
-      const g = u === 'kg' ? v * 1000 : (u === 'oz' ? v * 28.3495 : (/^lb/.test(u) ? v * 453.592 : v));
-      return (g > 0 && g < 100000) ? { g: Math.round(g * 10) / 10, src: 'description' } : null;
+      const g = _poidsTexte(String(b.description || '') + ' ' + String(b.extrait || ''));
+      return g ? { g, src: 'description' } : null;
     })();
     const compo = lireComposition(b.composition, desc, b.extrait);
     const devise = _txt(b.devise, 3).toUpperCase();
@@ -791,7 +795,10 @@ const _nomCourt = (s, max) => {
     return net(w).slice(0, max);
   };
 const prefill = (e, fournisseur) => {
-    const f = (e && e.fiche) || {};
+    const f = Object.assign({}, (e && e.fiche) || {});
+    /* (2026-12-03, sa capture : « Poids : 10 g » écrit dans la description, le champ resté vide) une fiche préparée
+       avant la lecture du poids : il se relit ici, dans la description gardée. */
+    if (!(f.poidsG > 0)) { const g = _poidsTexte(f.description); if (g) { f.poidsG = g; f.poidsSource = 'description'; } }
     const tailles = (_commandees(e, 'taille') || f.tailles || []).filter((t) => (e.sansTailles || []).indexOf(t) < 0);
     const couleurs = (_commandees(e, 'couleur') || f.couleurs || []).filter((t) => (e.sansCouleurs || []).indexOf(t) < 0);
     const photos = (f.photos && f.photos.length ? f.photos : (f.images || []).slice(0, 6));
@@ -813,7 +820,8 @@ const prefill = (e, fournisseur) => {
     return {
       name: _nomCourt(f.nom, 70),
       category: e.categorie || '',
-      description: f.description || '',
+      // (2026-12-03) une fiche préparée avant le nettoyage : ses emojis et le nom du site retirés ici aussi
+      description: descPropre(f.description || '', [fournisseur && fournisseur.nom, f.marque]),
       brand: f.marque || '',
       supplierId: e.fournisseurId || '',
       acquisitionCost: f.cout || null,
