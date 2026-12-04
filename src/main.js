@@ -3364,7 +3364,8 @@ const _installEtape = (i, pct, detail) => {
   } catch (e) {}
 };
 // Revérifie chaque fichier du correctif n° `numero` ; fait avancer la barre de `de` à `a` % pendant l'étape `i`.
-const _installVerifier = async (numero, i, de, a) => {
+const _installVerifier = async (numero, i, de, a, rapporter) => {
+  const etape = typeof rapporter === 'function' ? rapporter : _installEtape;
   const C = require('./correctifs');
   const base = (global.__szCorrectif || {}).base;
   const d = path.join(C.dossierBase(app.getPath('userData'), base), String(numero));
@@ -3378,7 +3379,7 @@ const _installVerifier = async (numero, i, de, a) => {
     let bon = false;
     try { bon = C.sha256(fs.readFileSync(path.join(d, 'fichiers', f.chemin))) === f.sha256; } catch (e) {}
     if (bon) bons++; else cnxDire('mise à jour : fichier ALTÉRÉ ' + f.chemin);
-    _installEtape(i, de + (a - de) * (k + 1) / n, TM('Fichier {0} sur {1}', k + 1, n) + ' — ' + String(f.chemin).split('/').pop());
+    etape(i, de + (a - de) * (k + 1) / n, TM('Fichier {0} sur {1}', k + 1, n) + ' — ' + String(f.chemin).split('/').pop());
     await _installPause(pas);
   }
   return { ok: n > 0 && bons === n, n };
@@ -3427,7 +3428,12 @@ const installerCorrectif = async (opts) => {
    redémarrer » — et rien ne se montrait. ➡ Le dernier correctif ANNONCÉ est retenu (correctif-vu.json) : tout démarrage
    qui en active un plus récent montre la même fenêtre « installée ». */
 const _installVu = () => path.join(app.getPath('userData'), 'correctif-vu.json');
-const installationFinir = async () => {
+/* (2026-12-04, sa capture de la petite fenêtre « Finalisation » par-dessus la connexion : « c'est pas ça que je veux, ça
+   doit apparaître comme avant, avant d'afficher l'écran de connexion ») ➡ au démarrage, la fin d'installation se dessine
+   sur la PORTE — l'écran qui montre déjà la vérification et le téléchargement des versions complètes —, barre et fichiers,
+   puis « installée », et SEULEMENT ENSUITE l'administration et la connexion (verifierAuLancement → ouvrirAdmin).
+   La petite fenêtre ne reste qu'en FILET (porte sautée : essai, serveur muet) : le premier qui passe écrit « vu ». */
+const installationFinir = async (surPorte) => {
   let m = null;
   try { m = JSON.parse(fs.readFileSync(_installMarque(), 'utf8')); } catch (e) { m = null; }
   try { fs.unlinkSync(_installMarque()); } catch (e) {}
@@ -3439,6 +3445,17 @@ const installationFinir = async () => {
   // Sans « vu » (ce code arrive lui-même par correctif) : c'est le démarrage qui active ce correctif-là — on le montre.
   if (!m && (!info.numero || dejaVu)) return;
   const version = versionVue();
+  if (surPorte) {
+    const titre = TM('Installation de la mise à jour {0}', version);
+    montrerPorte(titre, TM('Vérification des fichiers activés'), 0);
+    await _installPause(700);   // la porte peinte d'abord : la barre avance ensuite SUR PLACE (montrerPorte, même titre)
+    const v = await _installVerifier(info.numero, 0, 0, 95, (_i, pct, detail) => montrerPorte(titre, detail, Math.round(pct)));
+    montrerPorte(v.ok ? TM('Mise à jour {0} installée', version) : TM('Fichiers endommagés : installation annulée. Rien n’a été changé.'),
+      TP('Ouverture de l’administration'), 100);
+    cnxDire('mise à jour : ' + version + ' — ' + v.n + ' fichier(s) actif(s) ' + (v.ok ? 'vérifiés' : 'ALTÉRÉS') + ' (porte)');
+    await _installPause(1800);
+    return;
+  }
   await _installOuvrir(version, 'fin');
   const v = await _installVerifier(info.numero, 0, 0, 90);
   _installEtape(1, 100, v.ok ? TM('Mise à jour {0} installée', version) : TM('Fichiers endommagés : installation annulée. Rien n’a été changé.'));
@@ -9390,7 +9407,7 @@ const verifierAuLancement = async () => {
     tranche = true;
     clearTimeout(minuterie);
 
-    if (!_majDispo) { _updBusy = false; ouvrirAdmin(); return; }
+    if (!_majDispo) { _updBusy = false; try { await installationFinir(true); } catch (e) {} ouvrirAdmin(); return; }
 
     if (process.platform === 'darwin') {
       montrerPorte(TP('Nouvelle version disponible'),
@@ -11307,7 +11324,8 @@ if (!app.requestSingleInstanceLock()) {
        (src/correctifs-canal.js ; l'amorce les a appliqués avant main.js). Jamais bloquant. */
     // (2026-12-03, F7) « Quoi de neuf » : après le premier affichage, pour que la fenêtre soit là au clic.
     setTimeout(annoncerNouveautes, 12000);
-    setTimeout(() => { installationFinir().catch(() => {}); }, 2500);
+    // FILET seulement : la porte (verifierAuLancement) montre la fin d'installation avant la connexion et écrit « vu »
+    setTimeout(() => { installationFinir().catch(() => {}); }, 45000);
     // (2026-12-03, F3) la démarque de la semaine : quand la session a eu le temps de s'ouvrir
     setTimeout(annoncerDemarque, 4 * 60000);
     try { require('./correctifs-canal')({ app, dialog, fenetre: () => mainWindow, relancer: () => { app.relaunch(); quitterVraiment(); }, demander: (o) => dialogueApp(null, o), annoncer: (c) => annoncerCorrectif(c), journal: (m) => { try { cnxDire(m); } catch (e) { console.log(m); } } }); } catch (e) {}

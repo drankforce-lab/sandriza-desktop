@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.49': { d: '2026-12-04', t: 'Mise à jour installée : affichée sur l’écran de démarrage, avant la connexion',
+      r: '⬆️ <strong>MISES À JOUR</strong> : au démarrage qui installe une mise à jour, l’écran de démarrage affiche « Installation de la mise à jour », la barre et la vérification de chaque fichier, puis « Mise à jour installée » — et seulement ensuite l’écran de connexion. La petite fenêtre par-dessus la connexion est retirée.' },
     '9.3.48': { d: '2026-12-04', t: 'Mise à jour installée au démarrage : elle se montre',
       r: '⬆️ <strong>MISES À JOUR</strong> : une mise à jour mise de côté s’installe aussi quand on ferme puis rouvre l’application, sans cliquer « Installer et redémarrer » — jusqu’ici elle s’installait en silence. Désormais, la fenêtre « Mise à jour installée » s’affiche à ce démarrage-là aussi, avec la vérification de chaque fichier.' },
     '9.3.47': { d: '2026-12-04', t: 'Session expirée : retour direct à la connexion, sans faux décompte',
