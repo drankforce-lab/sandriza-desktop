@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.41': { d: '2026-12-04', t: 'Inactivité : la session se ferme vraiment à la fin du décompte',
+      r: '🔐 <strong>SESSION</strong> : à la fin du décompte d’inactivité, la session se ferme pour de bon — révoquée au serveur, fenêtres fermées, retour à l’écran de connexion. Avant, le décompte revenait sans fin et la session restait ouverte. Le bouton « Se déconnecter » du décompte et le menu « Déconnexion » prennent le même chemin, et une absence plus longue que le délai et le décompte ferme la session même si la fenêtre du décompte a été refermée.' },
     '9.3.40': { d: '2026-12-03', t: 'Import fournisseurs : la nouvelle présentation « Atelier »',
       r: '📦 <strong>IMPORT FOURNISSEURS</strong> : la présentation choisie sur les maquettes. L’en-tête tient sur une ligne (fournisseur, onglets, promotions, outils) ; le panier montre une jauge vers la livraison gratuite ; la fiche montre la grande photo et ses vignettes à gauche, et à droite des cartes — prix de vente, coût, marge, poids, mesures, couleurs, stock, description ; la barre du bas coche ce qui est prêt. Les quantités se choisissent sur des cartes, une par variante, avec sa photo et des boutons − et +. Un fournisseur qui ne publie pas ses variantes ne bloque plus rien : elles se bâtissent de ses couleurs et tailles, et un bijou sans taille reçoit la taille unique (TU).' },
     '9.3.39': { d: '2026-12-03', t: 'Import et bijoux : vrai plein écran, poids, code, photos par couleur, matériaux',

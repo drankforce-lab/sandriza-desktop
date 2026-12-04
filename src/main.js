@@ -1066,7 +1066,7 @@ const armerEcheance = (secondes) => {
        tôt cinq secondes après l'évaluation du module. La zone morte temporelle
        d'un `const` est refermée depuis longtemps. Écrit pour que la prochaine
        lecture ne le « corrige » pas en le déplaçant. */
-    if (natifAllume()) { try { executerOpSite0('session:fermer', [], null); } catch (e) {} }
+    if (natifAllume()) { try { fermerSessionNatif('fin du décompte'); } catch (e) {} }
     else { try { runAdmin("if(typeof Staff!=='undefined'&&Staff.fermerMaintenant)Staff.fermerMaintenant()"); } catch (e) {} }
     /* ⚠ ET ON REFERME LA FENÊTRE DANS TOUS LES CAS. C'est exactement le tableau
        qu'il a photographié : un décompte à zéro, au-dessus de tout, sans rien
@@ -1691,6 +1691,46 @@ ipcMain.on('deconnexion:reponse', (e, oui) => {
    ⚠ L'activité mesurée est celle du POSTE (powerMonitor.getSystemIdleTime : souris et clavier, toutes applications) :
    c'est la seule qui couvre à la fois le cadre, les vues ancrées et les fenêtres natives. Bouger la souris pendant le
    décompte l'annule. */
+/* ══ LA FERMETURE DE SESSION NATIVE, MENÉE JUSQU'AU BOUT (2026-12-04, en URGENCE — sa remarque : « même si le compteur
+   arrive à 0 il n'y a jamais de révocation de la session ; elle reste toujours ouverte ») ══
+   Son journal (connexion.log) : « inactivité : 399 min… décompte de 60 s », puis la même ligne toutes les 70 s pendant
+   SEPT HEURES. L'échéance tombait bien et appelait session:fermer — qui ne fermait RIEN : le cœur (Staff.fermerMaintenant
+   → logoutNow) lance logout() SANS l'attendre et rend { ok: true } aussitôt ; executerOpSite0 referme alors le contexte de
+   l'opération, et la suite de logout (journal, clearSession, révocation au serveur) s'exécute sur un contexte FERMÉ et
+   meurt en silence. Le menu « Déconnexion » passait par le même chemin.
+   ➡ Ici, la coquille VÉRIFIE : après l'appel au cœur, si la session est encore au poste, elle la révoque elle-même au
+   serveur (session_revoke, l'appel de TursoDB.sessionRevoke), retire le témoin elg_adm et rejoue sessionFermee (fenêtres
+   détruites, mémoire oubliée, écran de connexion). ⚠ Idempotente : une session déjà fermée ne refait rien. */
+let _fermetureNatifEnCours = false;
+const _jetonPosteNatif = () => {
+  try { const x = JSON.parse(memoireNative().get('elg_staff_session') || 'null'); return (x && x.token) || ''; } catch (e) { return ''; }
+};
+const fermerSessionNatif = async (raison) => {
+  if (_fermetureNatifEnCours) return { ok: true };
+  _fermetureNatifEnCours = true;
+  try {
+    const tok = _jetonPosteNatif();
+    try { await Promise.race([executerOpSite0('session:fermer', [], null), new Promise((ok) => setTimeout(ok, 6000))]); } catch (e) {}
+    await new Promise((ok) => setTimeout(ok, 1200));
+    const reste = _jetonPosteNatif();
+    if (!reste) { cnxDire('session : fermée (' + raison + ')'); }
+    else cnxDire('session : le cœur n’a pas fermé (' + raison + ') — fermeture par la coquille');
+    // ⚠ LA RÉVOCATION AU SERVEUR, toujours tentée avec le jeton lu AVANT : le cœur a pu vider le poste sans l'atteindre
+    const jeton = reste || tok;
+    if (jeton) {
+      try {
+        await session.defaultSession.fetch(new URL('turso-proxy.php', appUrl()).href, { method: 'POST', cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', 'X-Sandriza-App': APP_KEY }, body: JSON.stringify({ op: 'session_revoke', session: jeton }) });
+      } catch (e) { cnxDire('session : révocation au serveur impossible (réseau) — elle expirera d’elle-même'); }
+    }
+    if (reste) {
+      try { await temoinNatif('elg_adm=; Max-Age=0'); } catch (e) {}
+      try { effetsNatifs().sessionFermee(); } catch (e) {}
+    }
+    try { fermerDecompte(); } catch (e) {}
+    return { ok: true };
+  } finally { _fermetureNatifEnCours = false; }
+};
 let _inactNatifT = null;
 const _inactNatifCfg = () => {
   let c = {}; try { c = JSON.parse(memoireNative().get('elg_inactivity_cfg') || '{}') || {}; } catch (e) { c = {}; }
@@ -1707,6 +1747,13 @@ const inactiviteNatifSurveiller = () => {
       const inactif = powerMonitor.getSystemIdleTime();   // secondes
       const cfg = _inactNatifCfg();
       const ouvert = !!(decompteWin && !decompteWin.isDestroyed());
+      /* ⚠ L'ÉCHÉANCE ABSOLUE (2026-12-04) : passé le délai ET le décompte, la session se ferme ICI, sans dépendre de la
+         fenêtre du décompte (refermée d'un clic sur la croix, elle se rouvrait et réarmait son échéance à zéro). */
+      if (inactif >= cfg.warnMin * 60 + cfg.logoutSec + 5) {
+        cnxDire('inactivité : ' + Math.round(inactif / 60) + ' min — échéance dépassée, fermeture de la session');
+        fermerSessionNatif('inactivité');
+        return;
+      }
       if (!ouvert && inactif >= cfg.warnMin * 60) {
         cnxDire('inactivité : ' + Math.round(inactif / 60) + ' min sans activité — décompte de ' + cfg.logoutSec + ' s');
         ouvrirDecompte(cfg.logoutSec);
@@ -1737,7 +1784,7 @@ const sessionNatifVerifier = async () => {
     if (r && r.ok && r.valid === false) {
       const f = r.fermeture;
       cnxDire('session : REFUSÉE par le serveur' + (f && f.raison ? ' (' + f.raison + ')' : ' (expirée ou révoquée)') + ' — retour à la connexion');
-      try { await executerOpSite0('session:fermer', [], null); } catch (e) {}
+      try { await fermerSessionNatif('refusée par le serveur'); } catch (e) {}
     } else if (r && r.ok && r.valid === true) {
       /* le TÉMOIN elg_adm (posé à la connexion, 12 h au plus) est exigé par les relais fal / tnb / ia-texte : une session
          encore valide au serveur le retrouve, sinon ces relais répondent « session requise » à une personne connectée */
@@ -5501,6 +5548,8 @@ async function executerOpSite(nom, args, emetteur) {
      natif — écrit quand le natif n'existait que sur la boutique de test. Le natif tourne maintenant en PRODUCTION : seule
      la boutique de TEST est refusée d'avance ; la production appelle son serveur, qui publie. */
   if (natifAllume() && enTest() && /^config:bt:(sync|verrou)$/.test(nom)) return { ok: false, motif: 'depuis_la_production' };
+  // (2026-12-04) « Se déconnecter » du décompte, en natif : la fermeture menée jusqu'au bout (voir fermerSessionNatif)
+  if (nom === 'session:fermer' && natifAllume()) return await fermerSessionNatif('bouton du décompte');
   if (nom === 'session:rester' && natifAllume()) { cnxDire('inactivité : « Rester connecté »'); fermerDecompte(); return { ok: true }; }
   if (nom === 'tableau:soldes' && natifAllume()) {
     /* (2026-12-02, journal de l'essai) les SOLDES partaient AVANT que la session native soit chargée (12:53:02 contre
@@ -5684,7 +5733,7 @@ const actionNatif = async (nom) => {
     let qui = '', role = '';
     try { const s = ctxMoteur().identite().getCurrentStaff(); qui = s ? ((s.firstName || '') + ' ' + (s.lastName || '')).trim() : ''; role = (s && s.role) || ''; } catch (e) {}
     const oui = await appelCoquille('deconnexion:demander', qui, role);
-    if (oui) { try { await executerOpSite0('session:fermer', [], null); } catch (e) {} }
+    if (oui) { try { await fermerSessionNatif('menu Déconnexion'); } catch (e) {} }
     return;
   }
   if (nom === 'natif-sombre') {

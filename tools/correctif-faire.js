@@ -51,5 +51,14 @@ fs.mkdirSync(dSite, { recursive: true });
 fs.writeFileSync(path.join(dSite, 'paquet-' + numero + '.json'), texte);
 fs.writeFileSync(path.join(dSite, 'paquet-' + numero + '.sig'), sig);
 fs.writeFileSync(path.join(dSite, 'dernier.json'), JSON.stringify({ numero, cree: paquet.cree, note }) + '\n');
+/* (2026-12-04) LES VIEUX PAQUETS PARTENT : chaque paquet est COMPLET (tout depuis `depuis`) et l'application ne lit que
+   dernier.json → paquet-<n>. Gardés : les 3 derniers (un poste qui a lu dernier.json juste avant la publication).
+   Les 40 paquets de 16 Mo gardés jusque-là pesaient 516 Mo dans le site, et la sauvegarde de nuit a fait tomber Render. */
+let purges = 0;
+for (const f of fs.readdirSync(dSite)) {
+  const m = /^paquet-(\d+)\.(json|sig)$/.exec(f);
+  if (m && Number(m[1]) <= numero - 3) { try { fs.unlinkSync(path.join(dSite, f)); purges++; } catch (e) {} }
+}
+if (purges) console.log('  (' + purges + ' fichier(s) de paquets anciens retiré(s) ; les 3 derniers restent)');
 console.log('✓ correctif ' + canal + ' ' + base + ' n° ' + numero + ' : ' + fichiers.length + ' fichier(s) — ' + fichiers.map((f) => f.chemin).join(', '));
 console.log('  → publier : pousser le dépôt du site (Sandriza/correctifs/' + canal + '/' + base + '/)');
