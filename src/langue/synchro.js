@@ -78,6 +78,7 @@ module.exports = {
   'Nouveau dans la boutique préparée': 'New in the prepared store',
   'Retiré de la boutique préparée': 'Removed from the prepared store',
   'Analyse de la boutique préparée et de la boutique en ligne…': 'Comparing the prepared store with the live store…',
+  'Mise à jour de la liste…': 'Updating the list…',
   'L’analyse n’a pas abouti': 'The analysis did not finish',
   'Réessayer': 'Try again',
   'Tout est publié': 'Everything is published',

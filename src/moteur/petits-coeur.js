@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.54': { d: '2026-12-07', t: 'Publication : la liste se met à jour dès la fin de l’envoi',
+      r: '🚀 <strong>PUBLICATION</strong> : dès qu’une publication est terminée, les éléments publiés disparaissent de la liste « À publier » sans attendre la nouvelle analyse de la boutique (une trentaine de secondes). Pendant cette analyse, le bouton « Publier » reste grisé et affiche « Mise à jour de la liste… » : on ne peut plus republier par erreur ce qui vient de partir.' },
     '9.3.53': { d: '2026-12-04', t: 'Démarrage : l’attente dit pourquoi quand Internet est coupé',
       r: '🌐 <strong>DÉMARRAGE</strong> : si le serveur ne répond pas après 5 secondes au démarrage (connexion Internet coupée ou lente), l’écran « Préparation de votre tableau de bord… » l’indique : « Le serveur ne répond pas encore : la connexion Internet semble interrompue. Nouvel essai en cours… » — puis « Connexion rétablie » dès que le réseau revient, et le tableau de bord s’ouvre.' },
     '9.3.52': { d: '2026-12-04', t: 'Import fournisseurs : promotions lisibles, barre de recherche alignée',

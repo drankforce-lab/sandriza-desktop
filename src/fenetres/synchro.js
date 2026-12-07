@@ -615,8 +615,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       + (sansChoix ? ' · <span style="color:var(--tx-att)">' + sansChoix + ' ' + '${T("conflit(s) à trancher : dans chaque carte marquée Conflit, choisissez la version à garder.")}' + '</span>' : '')
       + (R.ms ? ' <span class="msg">· ' + '${T("analysé en")}' + ' ' + (R.ms / 1000).toFixed(1) + ' s</span>' : '') + '</div>'
       + '<span class="sy-kbd" title="' + esc('${T("↑ ↓ naviguer · Espace inclure · Entrée déplier · / chercher · V affichage · Ctrl + Entrée publier")}') + '"><kbd>↑</kbd><kbd>↓</kbd> <kbd>' + '${T("Espace")}' + '</kbd> <kbd>Ctrl</kbd>+<kbd>↵</kbd></span>'
-      + '<button type="button" class="btn pri" id="publier"' + (sel.length ? '' : ' disabled') + '><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
-      + (sel.length ? '${T("Publier")}' + ' ' + sel.length + ' ' + (sel.length > 1 ? '${T("changements")}' : '${T("changement")}') : '${T("Publier")}') + '</button></div>';
+      + '<button type="button" class="btn pri" id="publier"' + (sel.length && !LECTURE ? '' : ' disabled') + '><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
+      + (LECTURE ? '${T("Mise à jour de la liste…")}' : sel.length ? '${T("Publier")}' + ' ' + sel.length + ' ' + (sel.length > 1 ? '${T("changements")}' : '${T("changement")}') : '${T("Publier")}') + '</button></div>';
     var fx = document.getElementById('flux'), haut = fx ? fx.scrollTop : 0;
     var focus = document.activeElement && document.activeElement.id === 'rech', pos = focus ? document.activeElement.selectionStart : 0;
     vPub.innerHTML = h;
@@ -1099,20 +1099,34 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function nomDe(e){ return e.nom != null ? e.nom : nomCle(e); }
   function choixEl(e){ return e.choix != null ? e.choix : choixDe(e); }
   function alDe(e){ return Array.isArray(e.al) ? e.al : alertes(e).map(function(a){ return CTRL[a] || a; }); }
+  /* (2026-12-07, sa demande : « une fois publié, la page met ~30 s à se recharger ; on pourrait recliquer et republier »)
+     Les éléments publiés QUITTENT la liste à l'instant, sans attendre la nouvelle analyse (≈ 30 s) ; et tant que
+     celle-ci tourne, « Publier » reste grisé (voir dessinerPub et confirmer). */
+  var FAITS_CLES = [];
+  function retirerPublies(cles){
+    if (!R || !Array.isArray(cles) || !cles.length) return;
+    var k = {}; cles.forEach(function(c){ k[c] = true; });
+    R.elements = R.elements.filter(function(e){ return !(aPublier(e) && k[cle(e)]); });
+    cles.forEach(function(c){ delete SEL[c]; delete CHOIX[c]; });
+    if (ACTIF && k[ACTIF]) ACTIF = visibles()[0] ? cle(visibles()[0]) : null;
+    dessiner();
+  }
   function confirmer(){
+    if (LECTURE) return;
     var l = selection(); if (!l.length) return;
     var plats = l.map(function(e){ return { tbl: e.tbl, cle: e.cle, jeton: e.jeton, choix: choixDe(e), nom: nomCle(e), al: alertes(e).map(function(a){ return CTRL[a] || a; }) }; });
     szBoite('publier', { l: plats }, function(){ ouvrirPublier(plats); }).then(function(r){
       if (!r) return;
       var v = (r && r.valeur) || {};
       if (v.vue === 'hist') vue('hist');
+      if (!(Array.isArray(v.annuler) && v.annuler.length)) retirerPublies(v.faits);
       analyser(); historique();
       if (Array.isArray(v.annuler) && v.annuler.length) annuler(v.annuler, null);
     });
   }
   /* Rend a la page mere le geste de l ecran de fin (en fenetre fille), ou le fait ici (sans pont). */
   function geste(v){
-    if (window.__szBoite) { szBoiteRendre(v); FINI = false; voile.hidden = true; return; }
+    if (window.__szBoite) { v.faits = FAITS_CLES; szBoiteRendre(v); FINI = false; voile.hidden = true; return; }
     FINI = false; voile.hidden = true;
     if (v.vue) vue(v.vue);
   }
@@ -1190,6 +1204,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     }
     function fin(){
       FINI = true;
+      FAITS_CLES = faits.map(cle);
+      if (window.__szBoite) szBoiteRendre({ faits: FAITS_CLES });   // remis a la mere meme si la fenetre est fermee par sa croix
       appeler('config:bt:sync', ['fin', { n: l.length, erreurs: err }]);
       document.getElementById('ph').textContent = err ? ('${T("Publication terminée avec")}' + ' ' + err + ' ' + '${T("échec(s)")}') : (nom ? '« ' + nom + ' » ' + '${T("est en ligne")}' : '${T("La publication est en ligne")}');
       document.getElementById('pc').textContent = (l.length - err) + ' ' + '${T("changement(s) en ligne.")}' + (err ? ' ' + '${T("Ceux en échec restent dans À publier : leur ligne ci-dessus dit pourquoi ; corrigez, puis publiez-les de nouveau.")}' : '');
@@ -1213,7 +1229,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
           });
       };
       document.getElementById('vh').onclick = function(){ geste({ vue: 'hist' }); };
-      if (!window.__szBoite) { analyser(); historique(); }   // en fenetre fille : la mere relit a la fermeture
+      if (!window.__szBoite) { retirerPublies(FAITS_CLES); analyser(); historique(); }   // en fenetre fille : la mere relit a la fermeture
     }
   }
 
