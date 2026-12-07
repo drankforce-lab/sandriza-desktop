@@ -675,6 +675,11 @@ const normaliser = (brut, ctx) => {
       const nous = mapperCouleurs([k], c.couleurs).couleurs[0], u = _url(ic[k]);
       if (nous && u && !photosCouleur[nous]) photosCouleur[nous] = u;
     });
+    /* (2026-12-07, sa remarque sur le collier Ason : Steel/Gold devenus vert/noir, « noir » sans photo) la MÊME photo, rangée
+       sous le nom de la couleur CHEZ LE FOURNISSEUR (la clé couleurF des variantes) : elle suit l'association qu'on choisit
+       ensuite (Steel → Argent), au lieu de se perdre quand la couleur n'existe pas chez nous. */
+    const photosCouleurF = {};
+    Object.keys(ic).slice(0, 40).forEach((k) => { const kk = _txt(k, 40), u = _url(ic[k]); if (kk && u && !photosCouleurF[kk]) photosCouleurF[kk] = u; });
     // (2026-12-03) sans émojis, sans le nom du fournisseur ni de son site (asonjewelry.com → « Asonjewelry »)
     const hote = (() => { try { return new URL(String(b.url || '')).hostname.replace(/^www\./, '').split('.')[0]; } catch (e) { return ''; } })();
     const desc = _txt(descPropre(b.description, [c.fournisseur, b.marque, hote]), 4000);
@@ -725,7 +730,7 @@ const normaliser = (brut, ctx) => {
       paliers: est.paliers, qteMin: est.qteMin, alerte: est.alerte,
       langue,
       tailles: t.tailles, taillesInconnues: t.inconnues,
-      couleurs: co.couleurs, couleursInconnues: co.inconnues, photosCouleur,
+      couleurs: co.couleurs, couleursInconnues: co.inconnues, photosCouleur, photosCouleurF,
       composition: compo.texte, compositionSure: compo.sur,
       anglais: langue === 'en',
       images: (Array.isArray(b.images) ? b.images : []).map(_url).filter(Boolean).slice(0, 12),
@@ -742,7 +747,7 @@ const manquants = (e) => {
     if (!(f.cout > 0)) m.push('cout');
     if (!(f.prix > 0)) m.push('prix');
     if (!(f.tailles || []).length) m.push('tailles');
-    if (!(f.couleurs || []).length) m.push('couleurs');
+    if (!couleursDe(e).length) m.push('couleurs');   // (2026-12-07) les couleurs associées comptent
     // le stock, toujours ; le poids seulement s'il n'est ni lu ni estimé (2026-12-03)
     if (!(f.poidsG > 0)) m.push('poids');
     m.push('stock');
@@ -767,6 +772,11 @@ const _nouvelId = () => 'imp_' + Date.now().toString(36) + Math.random().toStrin
 const borner = (e) => {
     const x = (e && typeof e === 'object') ? e : {};
     const f = (x.fiche && typeof x.fiche === 'object') ? x.fiche : null;
+    /* (2026-12-07) l'association « couleur du fournisseur → la nôtre » ('' = non gardée) et la photo choisie pour une couleur
+       du fournisseur (une de ses photos). Les clés sont les couleurs du fournisseur ; les valeurs, des noms courts. */
+    const _objTxt = (o, max, val) => { const r = {}; if (o && typeof o === 'object') Object.keys(o).slice(0, max).forEach((k) => { const kk = _txt(k, 40); if (kk) { const v = val(o[k]); if (v != null) r[kk] = v; } }); return r; };
+    const couleursAssoc = _objTxt(x.couleursAssoc, 40, (v) => _txt(v, 40));
+    const photoCouleur = _objTxt(x.photoCouleur, 40, (v) => _url(v) || null);
     const images = f ? (Array.isArray(f.images) ? f.images : []).map(_url).filter(Boolean).slice(0, 12) : [];
     const photos = f ? (Array.isArray(f.photos) ? f.photos : []).map(_url).filter((u) => u && images.indexOf(u) >= 0).slice(0, 6) : [];   // 1 principale + 5, la règle de la boutique
     const nb = (v, max) => (Number(v) > 0 && Number(v) <= max) ? Math.round(Number(v) * 100) / 100 : null;
@@ -783,7 +793,8 @@ const borner = (e) => {
       emplacement: _txt(x.emplacement, 60),
       // (2026-12-03) les tailles et couleurs de la fiche retirées avant la création
       sansTailles: (Array.isArray(x.sansTailles) ? x.sansTailles : []).map((t) => _txt(t, 40)).filter((t) => t && f && (f.tailles || []).indexOf(t) >= 0).slice(0, 40),
-      sansCouleurs: (Array.isArray(x.sansCouleurs) ? x.sansCouleurs : []).map((t) => _txt(t, 40)).filter((t) => t && f && (f.couleurs || []).indexOf(t) >= 0).slice(0, 40),
+      sansCouleurs: (Array.isArray(x.sansCouleurs) ? x.sansCouleurs : []).map((t) => _txt(t, 40)).filter((t) => t && f && ((f.couleurs || []).indexOf(t) >= 0 || Object.values(couleursAssoc).indexOf(t) >= 0)).slice(0, 40),
+      couleursAssoc, photoCouleur,
       statut: STATUTS.indexOf(x.statut) >= 0 ? x.statut : 'a_verifier',
       motif: _txt(x.motif, 120),
       candidats: (Array.isArray(x.candidats) ? x.candidats : []).slice(0, 6).map((c) => ({
@@ -823,6 +834,8 @@ const borner = (e) => {
         style: _txt(f.style, 60), guide: _txt(f.guide, 60), etiquette: _txt(f.etiquette, 60), redigee: !!f.redigee, entretien: _txt(f.entretien, 600),
         photosCouleur: (() => { const o = {}, src = (f.photosCouleur && typeof f.photosCouleur === 'object') ? f.photosCouleur : {};
           Object.keys(src).slice(0, 30).forEach((k) => { const u = _url(src[k]); if (_txt(k, 40) && u) o[_txt(k, 40)] = u; }); return o; })(),
+        photosCouleurF: (() => { const o = {}, src = (f.photosCouleurF && typeof f.photosCouleurF === 'object') ? f.photosCouleurF : {};
+          Object.keys(src).slice(0, 40).forEach((k) => { const u = _url(src[k]); if (_txt(k, 40) && u) o[_txt(k, 40)] = u; }); return o; })(),
       } : null,
       // (2026-12-03) les quantités à commander chez le fournisseur, par variante : { <id>: qte }
       commande: (() => {
@@ -833,7 +846,7 @@ const borner = (e) => {
       })(),
       produitId: _txt(x.produitId, 60),
       produitNom: _txt(x.produitNom, 160),
-      photosCopiees: Math.max(0, Math.min(12, parseInt(x.photosCopiees, 10) || 0)),
+      photosCopiees: Math.max(0, Math.min(60, parseInt(x.photosCopiees, 10) || 0)),   // (2026-12-07) photos de couleur comprises
       cree: _txt(x.cree, 30) || new Date().toISOString(),
       creeLe: _txt(x.creeLe, 30),
       par: _txt(x.par, 80),
@@ -868,12 +881,40 @@ const retirerCoeur = async (id) => {
     if (!ok) { const a2 = _lire(); a2.splice(Math.min(i, a2.length), 0, e); _ecrireLocal(a2); return { ok: false, motif: 'nuage' }; }
     return { ok: true };
   };
+const _cleF = (v) => String((v && (v.couleurF || v.couleur)) || '');
+const couleurNotre = (e, v) => {
+    const f = (e && e.fiche) || {}, a = (e && e.couleursAssoc) || {}, k = _cleF(v);
+    if (k && Object.prototype.hasOwnProperty.call(a, k)) return a[k] || '';
+    return (v && v.couleur && (f.couleurs || []).indexOf(v.couleur) >= 0) ? v.couleur : '';
+  };
+const lignesCouleurs = (e) => {
+    const f = (e && e.fiche) || {}, pc = (e && e.photoCouleur) || {}, pf = f.photosCouleurF || {}, pn = f.photosCouleur || {};
+    const vu = {}, out = [];
+    variantesDe(f).forEach((v) => {
+      const k = _cleF(v); if (!k || vu[k]) return; vu[k] = true;
+      const auto = (v.couleur && (f.couleurs || []).indexOf(v.couleur) >= 0) ? v.couleur : '';
+      const notre = couleurNotre(e, v);
+      const photoAuto = pf[k] || (notre && pn[notre]) || (auto && pn[auto]) || '';
+      out.push({ cle: k, notre, auto, photo: pc[k] || photoAuto, photoAuto, choisie: !!pc[k] });
+    });
+    return out.slice(0, 40);
+  };
+const couleursDe = (e) => {
+    const f = (e && e.fiche) || {}, l = [];
+    variantesDe(f).forEach((v) => { const n = couleurNotre(e, v); if (n && l.indexOf(n) < 0) l.push(n); });
+    return l.length ? l : (f.couleurs || []).slice();
+  };
 const _commandees = (e, cle) => {
     const f = (e && e.fiche) || {}, c = (e && e.commande) || {};
     const l = [];
-    // seulement les noms de NOTRE référentiel (l'inconnue reste signalée par l'avis, jamais posée telle quelle)
-    const connus = (cle === 'taille' ? f.tailles : f.couleurs) || [];
-    variantesDe(f).forEach((v) => { if (c[v.id] > 0 && v[cle] && connus.indexOf(v[cle]) >= 0 && l.indexOf(v[cle]) < 0) l.push(v[cle]); });
+    // seulement les noms de NOTRE référentiel (l'inconnue reste signalée par l'avis, jamais posée telle quelle) —
+    // une couleur du fournisseur ASSOCIÉE à l'une des nôtres compte sous la nôtre (2026-12-07)
+    const connus = f.tailles || [];
+    variantesDe(f).forEach((v) => {
+      if (!(c[v.id] > 0)) return;
+      const n = cle === 'couleur' ? couleurNotre(e, v) : ((v.taille && connus.indexOf(v.taille) >= 0) ? v.taille : '');
+      if (n && l.indexOf(n) < 0) l.push(n);
+    });
     return l.length ? l : null;
   };
 const _nomCourt = (s, max) => {
@@ -904,7 +945,9 @@ const prefill = (e, fournisseur) => {
     const tailles = (_commandees(e, 'taille') || f.tailles || []).filter((t) => (e.sansTailles || []).indexOf(t) < 0);
     // (2026-12-03) aucune taille (un bijou) : « TU », la taille unique du référentiel — sans taille, pas de stock
     if (!tailles.length) tailles.push('TU');
-    const couleurs = (_commandees(e, 'couleur') || f.couleurs || []).filter((t) => (e.sansCouleurs || []).indexOf(t) < 0);
+    const couleurs = (_commandees(e, 'couleur') || couleursDe(e)).filter((t) => (e.sansCouleurs || []).indexOf(t) < 0);
+    // la couleur d'une variante pour le stock : la nôtre ; une variante SANS couleur prend la seule couleur du produit
+    const coDe = (v) => couleurNotre(e, v) || (!_cleF(v) && couleurs.length === 1 ? couleurs[0] : '');
     const photos = (f.photos && f.photos.length ? f.photos : (f.images || []).slice(0, 6));
     const avis = [];
     if (f.poidsG > 0 && f.poidsSource === 'estime') avis.push({ cle: 'poidsEstime', valeurs: [String(Math.round(f.poidsG))] });
@@ -940,7 +983,7 @@ const prefill = (e, fournisseur) => {
         const o = {}, c = e.commande || {};
         variantesDe(f).forEach((v) => {
           if (!(parseInt(c[v.id], 10) > 0)) return;
-          const t = v.taille || (tailles.length === 1 ? tailles[0] : ''), co = v.couleur || (couleurs.length === 1 ? couleurs[0] : '');
+          const t = v.taille || (tailles.length === 1 ? tailles[0] : ''), co = coDe(v);
           if (tailles.indexOf(t) >= 0 && couleurs.indexOf(co) >= 0) o[t + '-' + co] = e.emplacement;
         });
         return o;
@@ -950,7 +993,7 @@ const prefill = (e, fournisseur) => {
         variantesDe(f).forEach((v) => {
           const q = parseInt(c[v.id], 10) || 0;
           if (q <= 0) return;
-          const t = v.taille || (tailles.length === 1 ? tailles[0] : ''), co = v.couleur || (couleurs.length === 1 ? couleurs[0] : '');   // nos noms (tailleF / couleurF : ceux du fournisseur)
+          const t = v.taille || (tailles.length === 1 ? tailles[0] : ''), co = coDe(v);   // nos noms (tailleF / couleurF : ceux du fournisseur)
           if (tailles.indexOf(t) < 0 || couleurs.indexOf(co) < 0) return;
           o[t + '-' + co] = Math.min(99999, (o[t + '-' + co] || 0) + q);
         });
@@ -968,9 +1011,13 @@ const prefill = (e, fournisseur) => {
       // la photo de chaque couleur gardée, sauf la première (ses photos sont celles du produit) : adresses à télécharger
       /* (2026-12-03, sa capture : « les photos par couleur ») la fiche EXIGE une photo par couleur, la première comprise :
          chaque couleur reçoit la sienne ; sans photo propre, la première couleur prend la photo principale. */
-      photosCouleur: (() => { const o = {}, l = (_commandees(e, 'couleur') || f.couleurs || []).filter((t) => (e.sansCouleurs || []).indexOf(t) < 0);
-        l.forEach((k, i) => {
-          if (f.photosCouleur && f.photosCouleur[k]) o[k] = f.photosCouleur[k];
+      /* (2026-12-07) la photo SUIT la couleur du fournisseur associée (voir lignesCouleurs) : la photo choisie, sinon celle
+         de sa variante ; la première couleur sans photo prend la principale. */
+      photosCouleur: (() => { const o = {}, lc = lignesCouleurs(e);
+        couleurs.forEach((k, i) => {
+          const l = lc.filter((x) => x.notre === k && x.photo);
+          const u = (l.find((x) => x.choisie) || l[0] || {}).photo || (f.photosCouleur && f.photosCouleur[k]) || '';
+          if (u) o[k] = u;
           else if (i === 0 && photos[0]) o[k] = photos[0];
         }); return o; })(),
       photos,
@@ -980,7 +1027,7 @@ const prefill = (e, fournisseur) => {
       avis,
     };
   };
-return { FAMILLES, MAJORATION_DEFAUT, configDe, ecrireCoeur, estimer, familleDe, getFiche, getFiches, langueDe, manquants, normaliser, prefill, retirerCoeur, validerConfig, descPropre, tailleStandard, poidsTexte, variantesDe };
+return { FAMILLES, MAJORATION_DEFAUT, configDe, ecrireCoeur, estimer, familleDe, getFiche, getFiches, langueDe, manquants, normaliser, prefill, retirerCoeur, validerConfig, descPropre, tailleStandard, poidsTexte, variantesDe, lignesCouleurs, couleursDe };
 })();
 const Pont = (() => {
 const _session = env._session;
@@ -1013,7 +1060,10 @@ const _impLigne = (e) => {
     if (x && x.fiche && !(x.fiche.variantes || []).length && ImportFournisseur.variantesDe) {
       x = Object.assign({}, x, { fiche: Object.assign({}, x.fiche, { variantes: ImportFournisseur.variantesDe(x.fiche) }) });
     }
-    return Object.assign({}, x, { manquants: ImportFournisseur.manquants(x) });
+    // (2026-12-07) les couleurs du fournisseur, chacune avec la nôtre et sa photo — et nos couleurs qui en découlent
+    const lc = ImportFournisseur.lignesCouleurs ? ImportFournisseur.lignesCouleurs(x) : [];
+    return Object.assign({}, x, { manquants: ImportFournisseur.manquants(x), lignesCouleurs: lc,
+      couleursNotres: ImportFournisseur.couleursDe ? ImportFournisseur.couleursDe(x) : ((x && x.fiche && x.fiche.couleurs) || []) });
   };
 const _IMP_TAUX = {};
 const _impTaux = async (devise) => {
@@ -1230,6 +1280,8 @@ const importContexte = () => {
       peutConfigurer: _droit('suppliers:edit'),
       peutAjouterFournisseur: _droit('suppliers:add'),
       peutPhotos: _droit('photos'),
+      // (2026-12-07) nos couleurs, pour associer celles du fournisseur
+      couleurs: (() => { try { return (typeof Shop !== 'undefined' && Shop.getColorNames) ? (Shop.getColorNames() || []).map((x) => (typeof x === 'string' ? x : x && x.nom)).filter(Boolean) : []; } catch (e) { return []; } })(),
     };
   };
 const importFiches = (fournisseurId) => {
@@ -1312,6 +1364,36 @@ const importModifier = async (id, ch) => {
     // (2026-12-03, sa demande) les tailles et couleurs RETIRÉES avant la création (celles de la fiche, rien d'autre)
     if (Array.isArray(c.sansTailles)) n.sansTailles = c.sansTailles.map(String);
     if (Array.isArray(c.sansCouleurs)) n.sansCouleurs = c.sansCouleurs.map(String);
+    /* (2026-12-07, sa demande : « Associer + choisir ») une couleur DU FOURNISSEUR associée à l'une des NÔTRES ('' = non
+       gardée), et la photo choisie pour elle — une des photos lues chez lui, rien d'autre. { <couleur fournisseur>: … } */
+    if (n.fiche && (c.couleursAssoc || c.photoCouleur)) {
+      const clesF = {}; (ImportFournisseur.variantesDe(n.fiche) || []).forEach((v) => { const k = String(v.couleurF || v.couleur || ''); if (k) clesF[k] = true; });
+      if (c.couleursAssoc && typeof c.couleursAssoc === 'object') {
+        let nos = []; try { nos = (typeof Shop !== 'undefined' && Shop.getColorNames) ? (Shop.getColorNames() || []).map((x) => (typeof x === 'string' ? x : x && x.nom)).filter(Boolean) : []; } catch (e) { nos = []; }
+        const a = Object.assign({}, n.couleursAssoc || {});
+        for (const k of Object.keys(c.couleursAssoc)) {
+          if (!clesF[k]) return _non('couleur_inconnue');
+          const v = String(c.couleursAssoc[k] == null ? '' : c.couleursAssoc[k]);
+          if (v && nos.indexOf(v) < 0) return _non('couleur_inconnue');
+          a[k] = v;
+        }
+        n.couleursAssoc = a;
+        // une couleur de la fiche qui n'existe plus (réassociée) ne reste pas « retirée »
+        n.sansCouleurs = (n.sansCouleurs || []).filter((t) => (n.fiche.couleurs || []).indexOf(t) >= 0 || Object.values(a).indexOf(t) >= 0);
+      }
+      if (c.photoCouleur && typeof c.photoCouleur === 'object') {
+        const permises = (n.fiche.images || []).concat(Object.values(n.fiche.photosCouleurF || {}), Object.values(n.fiche.photosCouleur || {}));
+        const p = Object.assign({}, n.photoCouleur || {});
+        for (const k of Object.keys(c.photoCouleur)) {
+          if (!clesF[k]) return _non('couleur_inconnue');
+          const u = String(c.photoCouleur[k] || '');
+          if (!u) { delete p[k]; continue; }   // revenir à la photo proposée
+          if (permises.indexOf(u) < 0) return _non('photo_inconnue');
+          p[k] = u;
+        }
+        n.photoCouleur = p;
+      }
+    }
     if (n.fiche && Array.isArray(c.photos)) {
       const ok = c.photos.map(String).filter((u) => n.fiche.images.indexOf(u) >= 0);
       if (ok.length > 6) return _non('photos_trop');   // 1 principale + 5, la règle de la boutique

@@ -188,6 +188,17 @@ html.jour .rc .sc.haut{background:var(--or);color:#1a1208}
 .d-tete input{width:100%;font-weight:650}
 .d-src{font-size:.72rem;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .galerie{display:grid;grid-template-columns:repeat(auto-fill,3.6rem);gap:.35rem;flex:0 0 auto}
+/* (2026-12-07) Couleurs et photos : une ligne par couleur du fournisseur */
+.cph{display:flex;flex-direction:column;gap:.3rem}
+.cph-l{display:grid;grid-template-columns:2.6rem minmax(0,1fr) minmax(7rem,9rem);align-items:center;gap:.5rem}
+.cph-l.hors .cph-f{opacity:.55;text-decoration:line-through}
+.cph-ph{width:2.6rem;height:2.6rem;padding:0;border:1px solid var(--bord,rgba(128,128,128,.35));border-radius:.4rem;overflow:hidden;background:#fff;cursor:pointer}
+.cph-ph.on{outline:2px solid var(--or,#c9a227);outline-offset:1px}
+.cph-ph img{width:100%;height:100%;object-fit:contain;display:block}
+.cph-vide{display:grid;place-items:center;height:100%;color:#999;font-weight:600}
+.cph-f{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cph-f small{opacity:.65;font-size:.78em}
+.cph-choix{margin-top:.35rem;display:flex;flex-direction:column;gap:.3rem}
 .plein .galerie{grid-template-columns:repeat(auto-fill,5.4rem);gap:.5rem}
 .ph{position:relative;aspect-ratio:4/5;border-radius:8px;overflow:hidden;border:2px solid transparent;background:var(--v08);cursor:pointer;padding:0}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
@@ -626,6 +637,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     import_sans_fiche:       '${T("Choisissez d’abord le bon produit parmi les résultats.")}',
     import_sans_categorie:   '${T("Choisissez d’abord la catégorie.")}',
     photos_trop:             '${T("Six photos au plus : 1 principale et 5 supplémentaires, comme la boutique.")}',
+    couleur_inconnue:        '${T("Cette couleur n’existe pas dans votre référentiel ou chez le fournisseur : rechargez la fiche.")}',
+    photo_inconnue:          '${T("Cette photo ne vient pas de ce produit chez le fournisseur.")}',
     site_invalide:     '${T("L’adresse du site du fournisseur est invalide.")}',
     recherche_invalide:'${T("L’adresse de recherche du fournisseur est invalide.")}',
     site_injoignable:  '${T("Le site du fournisseur ne répond pas.")}',
@@ -881,7 +894,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       return '<label class="c-num"><input inputmode="decimal" data-fid="' + esc(x.id) + '" data-champ="' + ch + '" value="' + esc(enChamp(v)) + '" aria-label="' + lib + '"><span>' + u + '</span></label>';
     };
     var marge = (fi.prix > 0 && fi.cout > 0) ? Math.round((fi.prix - fi.cout) / fi.prix * 100) : null;
-    var coul = (fi.couleurs || []).filter(function(c){ return (x.sansCouleurs || []).indexOf(c) < 0; });
+    var coul = (x.couleursNotres || fi.couleurs || []).filter(function(c){ return (x.sansCouleurs || []).indexOf(c) < 0; });
     var etat;
     if (edit) {
       var l = aRegler(x, qx);
@@ -933,7 +946,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     } else if ((fi.tailles || []).length || (fi.taillesInconnues || []).length) {
       h += '<span class="x-k">${T("Tailles")}</span><span class="a-jets">' + jetons(fi.tailles, fi.taillesInconnues, x.sansTailles, 't') + '</span>';
     }
-    h += '<span class="x-k">${T("Couleurs")} <span class="a-s">${T("cliquer pour retirer")}</span></span><span class="a-jets">' + jetons(fi.couleurs, fi.couleursInconnues, x.sansCouleurs, 'c') + '</span>';
+    h += '<span class="x-k">${T("Couleurs et photos")} <span class="a-s">${T("chez le fournisseur → chez nous")}</span></span>' + couleursPhotos(x, fi);
     if (fi.composition && !acc) h += '<span class="x-k">${T("Composition")}</span><span>' + esc(fi.composition) + (fi.compositionSure ? '' : ' <span class="jet inc">${T("à vérifier")}</span>') + '</span>';
     if (fi.paliers && fi.paliers.length) h += '<span class="x-k">${T("Prix en quantité")}</span><span class="a-jets">' + fi.paliers.map(function(p){
         return '<span class="jet">' + esc(p.max ? p.min + '–' + p.max : '≥ ' + p.min) + ' : ' + esc(montant(p.prix, dv)) + '</span>';
@@ -1091,8 +1104,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<button type="button" class="lien" data-a="qVider">${T("Tout remettre à zéro")}</button></div>'
       + '<div class="q-cartes" data-pages="import-qte">' + V.map(function(v){
           /* (2026-12-03, maquette A) une CARTE par variante : sa photo, son nom, son prix, et − / + */
-          var n = parseInt(c[v.id], 10) || 0, ph = (fi.photosCouleur && fi.photosCouleur[v.couleur]) || (fi.photos || [])[0] || (fi.images || [])[0] || '';
-          var nom = [v.couleur, v.taille].filter(Boolean).join(' · ') || '${T("Article")}';
+          var lc = (x.lignesCouleurs || []).filter(function(l){ return l.cle === (v.couleurF || v.couleur); })[0];
+          var n = parseInt(c[v.id], 10) || 0, ph = (lc && lc.photo) || (fi.photosCouleur && fi.photosCouleur[v.couleur]) || (fi.photos || [])[0] || (fi.images || [])[0] || '';
+          var nom = [lc ? (lc.notre || lc.cle) : v.couleur, v.taille].filter(Boolean).join(' · ') || '${T("Article")}';
           var eux = [v.couleurF, v.tailleF].filter(Boolean).join(' · ');
           return '<div class="q-carte' + (n > 0 ? ' on' : '') + (v.dispo ? '' : ' ep') + '">' + img(ph, 'q-ph')
             + '<div class="q-t"><b title="' + esc(eux) + '">' + esc(nom) + '</b><small>' + (v.dispo ? esc(montant(v.prix != null ? v.prix : fi.prixFournisseur, fi.devise)) + (eux && eux !== nom ? ' · ' + esc(eux) : '') : '${T("épuisé chez le fournisseur")}') + '</small>'
@@ -1263,6 +1277,42 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* (2026-12-03, sa demande : « me permettre de choisir les couleurs que je veux, ou en retirer, avant la création ; même
      chose pour les tailles ») Avec « genre », chaque taille ou couleur est un bouton : un clic la retire (barrée), un
      autre la remet. La fiche produit ne reçoit que celles qui restent. */
+  /* ══ COULEURS ET PHOTOS (2026-12-07, sa demande : « Associer + choisir » — le collier Ason, Steel et Gold devenus vert
+     et noir, « noir » sans photo) ══ Une ligne par couleur DU FOURNISSEUR : sa photo (proposée d office : celle de sa
+     variante chez lui), son nom chez lui, et la NÔTRE dans une liste (ou « Non gardée »). Un clic sur la photo ouvre le
+     choix parmi ses photos. La photo suit la couleur jusqu au produit créé (Photo par couleur). */
+  var PCF = '';
+  function couleursPhotos(x, fi){
+    var L = x.lignesCouleurs || [];
+    if (!L.length) return '<span class="a-jets">' + jetons(fi.couleurs, fi.couleursInconnues, x.sansCouleurs, 'c') + '</span>';
+    var nos = (CTX && CTX.couleurs) || [];
+    var h = '<div class="cph">' + L.map(function(l){
+      var opts = nos.slice(); if (l.notre && opts.indexOf(l.notre) < 0) opts.unshift(l.notre);
+      return '<div class="cph-l' + (l.notre ? '' : ' hors') + '">'
+        + '<button type="button" class="cph-ph' + (PCF === l.cle ? ' on' : '') + '" data-pcf="' + esc(l.cle) + '" title="${T("Changer la photo de cette couleur")}" aria-expanded="' + (PCF === l.cle) + '">' + (l.photo ? img(l.photo) : '<span class="cph-vide">?</span>') + '</button>'
+        + '<span class="cph-f" title="${T("Couleur chez le fournisseur")}">' + esc(l.cle) + (l.choisie ? ' <small>${T("photo choisie")}</small>' : '') + '</span>'
+        + '<select data-assoc="' + esc(l.cle) + '" aria-label="' + esc('${T("Notre couleur pour")} ' + l.cle) + '"><option value=""' + (l.notre ? '' : ' selected') + '>${T("Non gardée")}</option>'
+        + opts.map(function(c){ return '<option value="' + esc(c) + '"' + (c === l.notre ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div>';
+    }).join('') + '</div>';
+    var ouv = L.filter(function(l){ return l.cle === PCF; })[0];
+    if (ouv) {
+      var choix = [];
+      (fi.images || []).concat(Object.keys(fi.photosCouleurF || {}).map(function(k){ return fi.photosCouleurF[k]; })).forEach(function(u){ if (u && choix.indexOf(u) < 0) choix.push(u); });
+      h += '<div class="cph-choix"><span class="a-s">' + esc('${T("Photo de la couleur")} « ' + ouv.cle + ' »') + '</span><div class="galerie">'
+        + choix.slice(0, 16).map(function(u){ return '<button type="button" class="ph' + (u === ouv.photo ? ' on' : '') + '" data-pcfu="' + esc(u) + '" aria-pressed="' + (u === ouv.photo) + '">' + img(u) + '</button>'; }).join('') + '</div>'
+        + (ouv.choisie ? '<button type="button" class="lien" data-pcfu="">${T("Revenir à la photo du fournisseur")}</button>' : '') + '</div>';
+    }
+    return h;
+  }
+  function associerCouleur(cle, notre){
+    var ch = { couleursAssoc: {} }; ch.couleursAssoc[cle] = notre;
+    modifier(ch);
+  }
+  function choisirPhotoCouleur(u){
+    if (!PCF) return;
+    var ch = { photoCouleur: {} }; ch.photoCouleur[PCF] = u;
+    PCF = ''; modifier(ch);
+  }
   function jetons(ok, inc, sans, genre){
     var h = (ok || []).map(function(t){
       if (!genre) return '<span class="jet">' + esc(t) + '</span>';
@@ -1814,13 +1864,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function aRegler(x, qx){
     var fi = x.fiche || {}, l = [];
     var tl = (fi.tailles || []).filter(function(t){ return (x.sansTailles || []).indexOf(t) < 0; });
-    var cl = (fi.couleurs || []).filter(function(t){ return (x.sansCouleurs || []).indexOf(t) < 0; });
+    var cl = (x.couleursNotres || fi.couleurs || []).filter(function(t){ return (x.sansCouleurs || []).indexOf(t) < 0; });
     if (!(fi.photos || []).length) l.push('${T("une photo")}');
     if (!x.categorie) l.push('${T("la catégorie")}');
     if (!(fi.prix > 0)) l.push('${T("le prix de vente")}');
     if (!(fi.cout > 0)) l.push('${T("le coût")}');
     if (!(fi.poidsG > 0)) l.push('${T("le poids")}');
-    if (!cl.length && (fi.couleurs || []).length) l.push('${T("une couleur")}');
+    if (!cl.length && ((x.couleursNotres || fi.couleurs || []).length || (x.lignesCouleurs || []).length)) l.push('${T("une couleur")}');
     if (!tl.length && (fi.tailles || []).length) l.push('${T("une taille")}');
     if (!qx.q) l.push('${T("les quantités (le stock)")}');
     if (qx.q && (ENTREPOTS || []).length && !x.emplacement) l.push('${T("l’emplacement")}');
@@ -1875,7 +1925,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     } else {
       h += '<div class="a-carte"><span class="a-k">${T("Tailles")}</span><span class="a-jets">' + jetons(fi.tailles, fi.taillesInconnues, x.sansTailles, 't') + '</span></div>';
     }
-    h += '<div class="a-carte a-large"><span class="a-k">${T("Couleurs")} <span class="a-s">${T("cliquer pour retirer")}</span></span><span class="a-jets">' + jetons(fi.couleurs, fi.couleursInconnues, x.sansCouleurs, 'c') + '</span></div>';
+    h += '<div class="a-carte a-large"><span class="a-k">${T("Couleurs et photos")} <span class="a-s">${T("chez le fournisseur → chez nous")}</span></span>' + couleursPhotos(x, fi) + '</div>';
     if (acc && (fi.tailles || []).length) h += '<div class="a-carte a-large"><span class="a-k">${T("Tailles")}</span><span class="a-jets">' + jetons(fi.tailles, fi.taillesInconnues, x.sansTailles, 't') + '</span></div>';
     if (fi.composition && !acc) h += '<div class="a-carte a-large"><span class="a-k">${T("Composition")}</span><span>' + esc(fi.composition) + (fi.compositionSure ? '' : ' <span class="jet inc">${T("à vérifier")}</span>') + '</span></div>';
     h += '<div class="a-carte a-large a-stock"><span class="a-st"><span class="a-k">${T("Stock à la création")}</span>'
@@ -2014,6 +2064,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var og = t.closest('[data-onglet]'); if (og) { ONGLET = og.getAttribute('data-onglet'); SEL = ''; OUVERT = false; dessiner(); return; }
     var li = t.closest('.fi[data-id]'); if (li) { SEL = li.getAttribute('data-id'); dessiner(); return; }
     var ph = t.closest('[data-ph]'); if (ph) { basculerPhoto(ph.getAttribute('data-ph')); return; }
+    var pcf = t.closest('[data-pcf]'); if (pcf) { var kc = pcf.getAttribute('data-pcf'); PCF = PCF === kc ? '' : kc; dessiner(); return; }
+    var pcfu = t.closest('[data-pcfu]'); if (pcfu) { choisirPhotoCouleur(pcfu.getAttribute('data-pcfu')); return; }
     var cd = t.closest('[data-cand]'); if (cd) { choisirCandidat(parseInt(cd.getAttribute('data-cand'), 10) || 0); return; }
     var qd = t.closest('[data-qd]');
     if (qd) {
@@ -2080,6 +2132,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var t = ev.target; if (!t) return;
     if (t.hasAttribute && t.hasAttribute('data-champ')) { var ch = {}; ch[t.getAttribute('data-champ')] = chiffre(t.value); modifierId(t.getAttribute('data-fid'), ch); return; }
     if (t.id === 'o-four') { choisirFournisseur(t.value); return; }
+    if (t.hasAttribute && t.hasAttribute('data-assoc')) { associerCouleur(t.getAttribute('data-assoc'), t.value); return; }
     if (t.id === 'o-cat') CAT[FID] = t.value;
     else if (t.id === 'o-ligne') EN_LIGNE = !!t.checked;
     else if (t.id === 'o-preco') PRECO = !!t.checked;

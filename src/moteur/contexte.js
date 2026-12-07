@@ -207,8 +207,8 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     usbLire: async (chemin) => (await enPage('if(window.sandrizaDesktop&&window.sandrizaDesktop.readImage)return await window.sandrizaDesktop.readImage(' + JSON.stringify(String(chemin || '')) + ');return ""')) || '',
     produitsComplets: async () => { await enPage('if(typeof TursoDB!=="undefined"&&TursoDB.productsEnsureFull)await TursoDB.productsEnsureFull();return true'); },
     photosLiees: async (p) => (await enPage('if(typeof Photos!=="undefined"&&Photos.lieesAuProduit)return Photos.lieesAuProduit(' + JSON.stringify(p) + ');return []')) || [],
-    importFinaliser: async (importId, prodId, avant) => (await enPage('if(typeof SzPont!=="undefined"&&SzPont.interne&&SzPont.interne.importFinaliser)return await SzPont.interne.importFinaliser('
-      + [importId, prodId, avant].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ');return {ok:false,motif:"indisponible"}')) || { ok: false, motif: 'echec' },
+    importFinaliser: async (importId, prodId, avant, avantCouleurs) => (await enPage('if(typeof SzPont!=="undefined"&&SzPont.interne&&SzPont.interne.importFinaliser)return await SzPont.interne.importFinaliser('
+      + [importId, prodId, avant, avantCouleurs].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ');return {ok:false,motif:"indisponible"}')) || { ok: false, motif: 'echec' },
     // pont.js _ouvrirFenetre : la table des fenêtres natives, ouverte par le même pont que la page (sans attendre).
     ouvrirFenetre: async (quoi, id) => {
       const FN = { commande: 'ouvrirCommande', expedition: 'ouvrirExpedition', produit: 'ouvrirProduitFiche', 'produit-import': 'ouvrirProduitImport',
@@ -603,7 +603,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
           try { f(canal, String(idF || '')); return { ok: true }; } catch (e) { return { ok: false, motif: 'echec' }; }
         },
         // LA FIN D'UN IMPORT (pont.js _importFinaliser, copié) : photos rattachées, fiche du fournisseur mise à jour
-        importFinaliser: async (importId, prodId, avant) => (await tenter((a) => a.PontInterne._importFinaliser(importId, prodId, avant), null)) || { ok: false, motif: 'echec' },
+        importFinaliser: async (importId, prodId, avant, avantCouleurs) => (await tenter((a) => a.PontInterne._importFinaliser(importId, prodId, avant, avantCouleurs), null)) || { ok: false, motif: 'echec' },
         /* LES DEUX CHEMINS HÉRITÉS des coquilles anciennes, qu'aucune fenêtre native actuelle n'emprunte : l'étiquette « maison »
            par l'assistant du site (commande:etiquette — les fenêtres font l'étiquette par expedition:etiquette, natif) et la
            planification par l'écran web (ramassages:planifier sans saisie). Sans page : un AVIS qui dit où le faire. */

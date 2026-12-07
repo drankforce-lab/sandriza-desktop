@@ -2815,8 +2815,10 @@ const _empreinte = async (donnee) => {
   };
 const _dejaLa = (emp) => (emp ? (_items.find((x) => x.empreinte === emp) || null) : null);
 let _LOT_COURANT = null;
-const _addImage = async (name, dataUrl, octetsOrigine, empreinte) => {
+const _addImage = async (name, dataUrl, octetsOrigine, empreinte, lot) => {
     _seq++;
+    // (2026-12-07) un lot DONNÉ par l'appelant (l'import fournisseur) passe avant le lot ouvert par la fenêtre
+    const L = (lot && lot.id) ? lot : _LOT_COURANT;
     const poids = _bytes(dataUrl);
     const it = {
       id: 'ph_' + Date.now().toString(36) + '_' + _seq,
@@ -2831,10 +2833,10 @@ const _addImage = async (name, dataUrl, octetsOrigine, empreinte) => {
       // L'empreinte du fichier d'ORIGINE : c'est elle qui reconnaît un doublon.
       empreinte: empreinte || '',
       // Le lot par lequel cette photo est entrée — ce qui permet de la défaire.
-      lotId: _LOT_COURANT ? _LOT_COURANT.id : '',
-      lotNom: _LOT_COURANT ? _LOT_COURANT.nom : '',
-      lotSource: _LOT_COURANT ? _LOT_COURANT.source : '',
-      lotTs: _LOT_COURANT ? _LOT_COURANT.ts : Date.now(),
+      lotId: L ? L.id : '',
+      lotNom: L ? L.nom : '',
+      lotSource: L ? L.source : '',
+      lotTs: L ? (L.ts || Date.now()) : Date.now(),
       ts: Date.now(),
     };
     _items.push(it);
@@ -3066,7 +3068,7 @@ const _photoLigne = (x) => {
       produitEnRetard: !!(x.linkedId && (x.rev || 0) !== (x.produitRev || 0)),
     };
   };
-const _photoImporterCoeur = async (nom, image, octetsOrigine) => {
+const _photoImporterCoeur = async (nom, image, octetsOrigine, lot) => {
     if (!_can('photos:edit')) return { ok: false, motif: 'droit' };
     const brut = String(image || '');
     if (brut.indexOf('data:image/') !== 0) return { ok: false, motif: 'image_absente' };
@@ -3108,7 +3110,7 @@ const _photoImporterCoeur = async (nom, image, octetsOrigine) => {
                photo: _photoLigne(vieille) };
     }
     let it = null;
-    try { it = await _addImage(nom || 'photo', img, octetsOrigine > 0 ? octetsOrigine : _bytes(brut), emp); }
+    try { it = await _addImage(nom || 'photo', img, octetsOrigine > 0 ? octetsOrigine : _bytes(brut), emp, lot); }
     catch (e) { return { ok: false, motif: 'import', detail: String((e && e.message) || e) }; }
     if (!it) return { ok: false, motif: 'echec' };
     // « rangée » = l'image a bien atteint le stockage. Le dire permet à la
@@ -3631,6 +3633,19 @@ const CFG_CLE = 'import_fiches';
 const MAX_FICHES = 500;
 const _txt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n);
 const _url = (v) => { const s = String(v || '').trim(); return /^https?:\/\/[^\s"'<>]+$/i.test(s) && s.length <= 1000 ? s : ''; };
+const variantesDe = (f) => {
+    const V = (Array.isArray(f && f.variantes) ? f.variantes : []).filter((v) => v && v.id);
+    if (V.length) return V;
+    const tl = ((f && f.tailles) || []).length ? f.tailles : [''], cl = ((f && f.couleurs) || []).length ? f.couleurs : [''];
+    const o = [];
+    tl.forEach((t) => cl.forEach((c) => { if (o.length < 120) o.push({ id: 'c' + o.length, taille: t, couleur: c, tailleF: '', couleurF: '', prix: (f && f.prixFournisseur != null) ? f.prixFournisseur : null, dispo: true }); }));
+    return o;
+  };
+const MES_ACC = {
+    collier: ['longueur', 'rallonge', 'pendentif', 'pendentifL'], bracelet: ['longueur', 'rallonge', 'largeur'],
+    boucles: ['hauteur', 'largeur'], bague: ['diametre', 'largeur'], sac: ['largeur', 'hauteur', 'profondeur', 'anse'],
+    ceinture: ['longueur', 'largeur'], chapeau: ['tour', 'bord'], foulard: ['longueur', 'largeur'],
+  };
 const _lire = () => {
     try { const v = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
   };
@@ -3645,8 +3660,13 @@ const _nouvelId = () => 'imp_' + Date.now().toString(36) + Math.random().toStrin
 const borner = (e) => {
     const x = (e && typeof e === 'object') ? e : {};
     const f = (x.fiche && typeof x.fiche === 'object') ? x.fiche : null;
+    /* (2026-12-07) l'association « couleur du fournisseur → la nôtre » ('' = non gardée) et la photo choisie pour une couleur
+       du fournisseur (une de ses photos). Les clés sont les couleurs du fournisseur ; les valeurs, des noms courts. */
+    const _objTxt = (o, max, val) => { const r = {}; if (o && typeof o === 'object') Object.keys(o).slice(0, max).forEach((k) => { const kk = _txt(k, 40); if (kk) { const v = val(o[k]); if (v != null) r[kk] = v; } }); return r; };
+    const couleursAssoc = _objTxt(x.couleursAssoc, 40, (v) => _txt(v, 40));
+    const photoCouleur = _objTxt(x.photoCouleur, 40, (v) => _url(v) || null);
     const images = f ? (Array.isArray(f.images) ? f.images : []).map(_url).filter(Boolean).slice(0, 12) : [];
-    const photos = f ? (Array.isArray(f.photos) ? f.photos : []).map(_url).filter((u) => u && images.indexOf(u) >= 0).slice(0, 5) : [];
+    const photos = f ? (Array.isArray(f.photos) ? f.photos : []).map(_url).filter((u) => u && images.indexOf(u) >= 0).slice(0, 6) : [];   // 1 principale + 5, la règle de la boutique
     const nb = (v, max) => (Number(v) > 0 && Number(v) <= max) ? Math.round(Number(v) * 100) / 100 : null;
     return {
       id: /^imp_[a-z0-9]{4,24}$/.test(String(x.id || '')) ? String(x.id) : _nouvelId(),
@@ -3657,6 +3677,12 @@ const borner = (e) => {
       enLigne: !!x.enLigne,
       // (2026-12-03, sa demande) en PRÉCOMMANDE : le produit créé accepte les précommandes, « livraison en 2 à 3 semaines ».
       precommande: !!x.precommande,
+      // (2026-12-03, la page « Vérifier et créer ») l'emplacement d'entrepôt où ranger le stock créé
+      emplacement: _txt(x.emplacement, 60),
+      // (2026-12-03) les tailles et couleurs de la fiche retirées avant la création
+      sansTailles: (Array.isArray(x.sansTailles) ? x.sansTailles : []).map((t) => _txt(t, 40)).filter((t) => t && f && (f.tailles || []).indexOf(t) >= 0).slice(0, 40),
+      sansCouleurs: (Array.isArray(x.sansCouleurs) ? x.sansCouleurs : []).map((t) => _txt(t, 40)).filter((t) => t && f && ((f.couleurs || []).indexOf(t) >= 0 || Object.values(couleursAssoc).indexOf(t) >= 0)).slice(0, 40),
+      couleursAssoc, photoCouleur,
       statut: STATUTS.indexOf(x.statut) >= 0 ? x.statut : 'a_verifier',
       motif: _txt(x.motif, 120),
       candidats: (Array.isArray(x.candidats) ? x.candidats : []).slice(0, 6).map((c) => ({
@@ -3689,17 +3715,26 @@ const borner = (e) => {
           id: _txt(v && v.id, 60), taille: _txt(v && v.taille, 40), couleur: _txt(v && v.couleur, 40), tailleF: _txt(v && v.tailleF, 40), couleurF: _txt(v && v.couleurF, 40),
           prix: nb(v && v.prix, 100000), dispo: !(v && v.dispo === false) })).filter((v) => v.id),
         idProduit: _txt(f.idProduit, 40), prixAvant: nb(f.prixAvant, 100000),
+        // (2026-12-03) le poids d'une pièce (grammes ; estimé ou lu), le classement choisi, la rédaction faite
+        poidsG: nb(f.poidsG, 100000), poidsSource: ['fournisseur', 'description', 'estime', 'saisi', ''].indexOf(f.poidsSource) >= 0 ? f.poidsSource : '',
+        mesures: (f.mesures && MES_ACC[f.mesures.type]) ? { type: f.mesures.type, v: (() => { const o = {}, v = f.mesures.v || {};
+          MES_ACC[f.mesures.type].forEach((k) => { const n = parseFloat(v[k]); if (n > 0 && n <= 300) o[k] = Math.round(n * 10) / 10; }); return o; })() } : null,
+        style: _txt(f.style, 60), guide: _txt(f.guide, 60), etiquette: _txt(f.etiquette, 60), redigee: !!f.redigee, entretien: _txt(f.entretien, 600),
+        photosCouleur: (() => { const o = {}, src = (f.photosCouleur && typeof f.photosCouleur === 'object') ? f.photosCouleur : {};
+          Object.keys(src).slice(0, 30).forEach((k) => { const u = _url(src[k]); if (_txt(k, 40) && u) o[_txt(k, 40)] = u; }); return o; })(),
+        photosCouleurF: (() => { const o = {}, src = (f.photosCouleurF && typeof f.photosCouleurF === 'object') ? f.photosCouleurF : {};
+          Object.keys(src).slice(0, 40).forEach((k) => { const u = _url(src[k]); if (_txt(k, 40) && u) o[_txt(k, 40)] = u; }); return o; })(),
       } : null,
       // (2026-12-03) les quantités à commander chez le fournisseur, par variante : { <id>: qte }
       commande: (() => {
-        const o = {}, ids = new Set(((f && f.variantes) || []).map((v) => String(v && v.id)));
+        const o = {}, ids = new Set(variantesDe(f || {}).map((v) => String(v && v.id)));
         const c = (x.commande && typeof x.commande === 'object') ? x.commande : {};
         Object.keys(c).slice(0, 120).forEach((k) => { const q = parseInt(c[k], 10); if (ids.has(k) && q > 0) o[k] = Math.min(9999, q); });
         return o;
       })(),
       produitId: _txt(x.produitId, 60),
       produitNom: _txt(x.produitNom, 160),
-      photosCopiees: Math.max(0, Math.min(12, parseInt(x.photosCopiees, 10) || 0)),
+      photosCopiees: Math.max(0, Math.min(60, parseInt(x.photosCopiees, 10) || 0)),   // (2026-12-07) photos de couleur comprises
       cree: _txt(x.cree, 30) || new Date().toISOString(),
       creeLe: _txt(x.creeLe, 30),
       par: _txt(x.par, 80),
@@ -3731,7 +3766,7 @@ const _session = env._session;
 const _droit = env._droit;
 const _non = env._non;
 const _ouvrirFenetre = env._ouvrirFenetre;
-const _importFinaliser = async (importId, pid, avant) => {
+const _importFinaliser = async (importId, pid, avant, avantCouleurs) => {
     const e = ImportFournisseur.getFiche(importId);
     if (!e) return { ok: false, motif: 'introuvable' };
     let p = null; try { p = DB.getProductById(String(pid)); } catch (x) { p = null; }
@@ -3740,17 +3775,27 @@ const _importFinaliser = async (importId, pid, avant) => {
     const apres = [p.image].concat(Array.isArray(ai) ? ai : (ai && typeof ai === 'object') ? Object.values(ai) : []);
     let copiees = 0, voulues = 0;
     const peut = _droit('photos') && (await _photosPret()) && !!Photos._photoImporterCoeur && !!Photos._photoLierCoeur;
-    for (let i = 0; i < avant.length; i++) {
-      const src = String(avant[i] || ''), dst = String(apres[i] || '');
-      if (src.indexOf('data:image/') !== 0 || !/^https?:\/\//.test(dst)) continue;
+    /* (2026-12-07, sa demande : « Photothèque avec une mention Importer fournisseur, interne pour nous ») les photos d'un
+       produit importé entrent dans la photothèque sous UN LOT « Import fournisseur » (nom : le produit et le fournisseur) :
+       la mention se lit dans l'historique des lots et le filtre par lot, sans rien montrer à la clientèle. */
+    const lot = { id: 'lot_imp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      nom: [p.name || 'produit', e.fournisseurNom || ''].filter(Boolean).join(' — ').slice(0, 120), source: 'Import fournisseur', ts: Date.now() };
+    const copier = async (src, dst, nom) => {
+      src = String(src || ''); dst = String(dst || '');
+      if (src.indexOf('data:image/') !== 0 || !/^https?:\/\//.test(dst)) return;
       voulues++;
-      if (!peut) continue;
+      if (!peut) return;
       try {
-        const nom = (p.name || 'produit') + (i ? ' — ' + (i + 1) : '');
-        const r = await Photos._photoImporterCoeur(nom, src, 0);
+        const r = await Photos._photoImporterCoeur(nom, src, 0, lot);
         const ph = r && r.ok && r.photo;
         if (ph && ph.id) { const l = await Photos._photoLierCoeur(ph.id, p.id, dst); if (l && l.ok) copiees++; }
       } catch (x) {}
+    };
+    for (let i = 0; i < avant.length; i++) await copier(avant[i], apres[i], (p.name || 'produit') + (i ? ' — ' + (i + 1) : ''));
+    // (2026-12-07) la photo de chaque couleur aussi (Photo par couleur de la fiche)
+    const cv = (p.colorVariants && typeof p.colorVariants === 'object') ? p.colorVariants : {};
+    for (const k of Object.keys((avantCouleurs && typeof avantCouleurs === 'object') ? avantCouleurs : {})) {
+      await copier(avantCouleurs[k], cv[k] && cv[k].main, (p.name || 'produit') + ' — ' + k);
     }
     const n = Object.assign({}, e, { statut: 'creee', produitId: String(p.id), produitNom: String(p.name || ''), photosCopiees: copiees, creeLe: new Date().toISOString() });
     await ImportFournisseur.ecrireCoeur(n);

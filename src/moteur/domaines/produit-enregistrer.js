@@ -24,7 +24,7 @@ async function coutsRattacher(ctx, prodId, brouillon) {
 }
 
 // ── PHASE c) : après l'enregistrement (pont.js, fin de produitEnregistrer) ──
-async function apresEnregistrement(ctx, { modif, id, nom, d, verdict, impAvant }) {
+async function apresEnregistrement(ctx, { modif, id, nom, d, verdict, impAvant, impCouleurs }) {
   let vId = '';
   try {
     const v = verdict;
@@ -43,7 +43,7 @@ async function apresEnregistrement(ctx, { modif, id, nom, d, verdict, impAvant }
       await coutsRattacher(ctx, dernier.id, d.brouillonCouts);
       if (impAvant) {
         let fin = null;
-        try { fin = await ctx.effets.importFinaliser(String(d.importId), dernier.id, impAvant); } catch (e) { fin = null; }
+        try { fin = await ctx.effets.importFinaliser(String(d.importId), dernier.id, impAvant, impCouleurs); } catch (e) { fin = null; }
         return { ok: true, modifie: modif, id: dernier.id, import: fin || { ok: false, motif: 'echec' } };
       }
       return { ok: true, modifie: modif, id: dernier.id };
@@ -222,6 +222,9 @@ async function produitEnregistrer(ctx, id, saisie) {
   if ('sourceFournisseur' in d) { const sf = String(d.sourceFournisseur || '').trim(); fiche.sourceFournisseur = (/^https?:\/\/[^\s"'<>]+$/i.test(sf) && sf.length <= 1000) ? sf : null; }
   const impAvant = (!modif && d.importId) ? [fiche.image].concat(Array.isArray(fiche.additionalImages) ? fiche.additionalImages
     : (fiche.additionalImages && typeof fiche.additionalImages === 'object') ? Object.values(fiche.additionalImages) : []) : null;
+  // (2026-12-07) la photo de chaque couleur, telle qu'envoyée : elle aussi entre dans la photothèque (pont.js, même règle)
+  const impCouleurs = impAvant ? (() => { const o = {}, cv = (fiche.colorVariants && typeof fiche.colorVariants === 'object') ? fiche.colorVariants : {};
+      Object.keys(cv).forEach((k) => { const m = cv[k] && (cv[k].main || cv[k].principale); if (typeof m === 'string' && m.indexOf('data:image/') === 0) o[k] = m; }); return o; })() : null;
   if (modif && fiche.active === false) {
     try { const av = D.produit(mg, String(id)); if (av && av.active !== false && !av.misEnVenteLe && av.createdAt) fiche.misEnVenteLe = av.createdAt; } catch (e) {}
   }
@@ -278,7 +281,7 @@ async function produitEnregistrer(ctx, id, saisie) {
   catch (e) { return non('echec'); }
   finally { try { if (modif && ctx.verrous && ctx.verrous.arreterRenouvellement) ctx.verrous.arreterRenouvellement(); } catch (e) {} }
 
-  return apresEnregistrement(ctx, { modif, id, nom, d, verdict, impAvant });
+  return apresEnregistrement(ctx, { modif, id, nom, d, verdict, impAvant, impCouleurs });
 }
 
 module.exports = { 'produit:enregistrer': produitEnregistrer };
