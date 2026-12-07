@@ -31,7 +31,7 @@ const CATS = Object.keys(CLES.CAT_LABELS || {});
 const TYPES = ['robe', 'haut', 'bas', 'collier', 'bracelet', 'boucles', 'bague', 'sac', 'ceinture', 'chapeau', 'foulard',
   'montre', 'lunettes', 'broche', 'cheveux', 'gants', 'accessoire', 'chaussure', 'manteau', 'autre'];
 
-const FIGES = ['confirme', 'studio', 'studio_fini', 'fiches', 'fiches_pretes'];
+const FIGES = ['confirme', 'studio', 'studio_fini', 'fiches', 'fiches_pretes', 'rendu', 'verification', 'publication', 'termine'];
 const un = (v, liste, d) => (liste.indexOf(String(v || '')) >= 0 ? String(v) : d);
 const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 200);
 

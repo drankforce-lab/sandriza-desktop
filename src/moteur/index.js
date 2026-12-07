@@ -121,7 +121,8 @@ enregistrer(require('./domaines/achats'));
 enregistrer(require('./domaines/import'));
 enregistrer(require('./domaines/import-photos'));
 enregistrer(require('./domaines/import-photos-studio'));
-enregistrer(require('./domaines/import-photos-fiche'));    // (2026-12-07) lot 3 : la fiche construite et validée   // (2026-12-07) lot 2 : le Studio à sa demande, le contrôle de qualité   // (2026-12-07) l'importation de photos : dépôt, analyse, regroupement
+enregistrer(require('./domaines/import-photos-fiche'));
+enregistrer(require('./domaines/import-photos-publier'));  // (2026-12-07) lot 4 : rendu, vérification, création, revérification en ligne, résumé    // (2026-12-07) lot 3 : la fiche construite et validée   // (2026-12-07) lot 2 : le Studio à sa demande, le contrôle de qualité   // (2026-12-07) l'importation de photos : dépôt, analyse, regroupement
 enregistrer(require('./domaines/configuration'));
 enregistrer(require('./domaines/pages'));
 enregistrer(require('./domaines/catalogue'));

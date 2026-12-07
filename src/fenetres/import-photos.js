@@ -23,6 +23,11 @@
  *   d'après ses photos, la composition et l'entretien LUS sur l'étiquette (jamais
  *   devinés), et les contrôles « Avant de créer ». Rien n'est encore créé (lot 4).
  *
+ * LOT 4 (2026-12-07) : les étapes 5 à 7 — le RENDU dessiné par la boutique (ordinateur,
+ *   téléphone, carte), la VÉRIFICATION finale (huit colonnes, double approbation
+ *   facultative), la CRÉATION par produit:enregistrer, la page EN LIGNE relue sur .com
+ *   et .ca, et le RÉSUMÉ du lot.
+ *
  * ⚠ LA FENÊTRE NE DÉCIDE RIEN : tout est dans le moteur (src/moteur/domaines/import-photos.js).
  * ⚠ RIEN N'EST CRÉÉ dans la boutique : les photos vont dans la Photothèque, c'est tout.
  * ⚠ LISTES EN PAGES MESURÉES (data-pages), jamais de glissière.
@@ -198,6 +203,34 @@ textarea:focus{outline:none;border-color:var(--or)}
 .qs .q input[type=text],.qs .q select{max-width:16rem}
 .recap{display:flex;flex-direction:column;gap:.35rem}
 .recap .lot{font-size:.84rem}
+/* le rendu, la vérification, le résumé (lot 4) */
+.rd{flex:1;display:flex;min-height:0;margin:-1rem -1.2rem}
+.rd-g{flex:1;display:flex;flex-direction:column;gap:.5rem;padding:.7rem 1rem;min-width:0;min-height:0}
+.rd-scene{flex:1;min-height:0;display:flex;align-items:stretch;justify-content:center;background:#0a101a;border-radius:12px;padding:.8rem}
+.rd-scene iframe{border:none;background:#fff;border-radius:8px;height:100%;width:100%}
+.rd-scene.tel iframe{width:390px;border:8px solid #2a3240;border-radius:28px}
+.rd-scene.carte iframe{width:320px}
+.rd-d{flex:0 0 21rem;padding:.8rem;display:flex;flex-direction:column;gap:.45rem;border-left:1px solid var(--v08);background:rgba(0,0,0,.12);min-height:0}
+.vf{display:flex;flex-direction:column;gap:.15rem;flex:0 1 auto;min-height:0}
+.vf-l{display:grid;grid-template-columns:minmax(10rem,1.6fr) repeat(8,minmax(3.2rem,.7fr)) minmax(7rem,1fr);gap:.3rem;align-items:center;font-size:.8rem;padding:.35rem .4rem;border-bottom:1px solid var(--v05)}
+.vf-l.t{color:var(--tx2);font-weight:600;font-size:.74rem}
+.vf-l .c{text-align:center;font-weight:800}
+.vf-l .c.ok{color:var(--tx-ok)}.vf-l .c.att{color:var(--tx-att)}.vf-l .c.non{color:var(--tx-err)}.vf-l .c.na{color:var(--tx2);font-weight:400}
+.vf-l .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.verd{display:inline-block;padding:.08rem .55rem;border-radius:999px;font-weight:700;font-size:.74rem;border:1px solid var(--v10);white-space:nowrap}
+.verd.ok{color:var(--tx-ok)}.verd.att{color:var(--tx-att)}.verd.non{color:var(--tx-err)}
+.vf-p{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;min-height:0}
+.vf-p>div{background:var(--f-carte);border-radius:12px;padding:.7rem .85rem;display:flex;flex-direction:column;gap:.4rem;font-size:.8rem;min-height:0}
+.vf-p .h{font-weight:700;font-size:.86rem}
+.vf-p .ln{line-height:1.4}
+.tuiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem}
+.tuile{background:var(--f-carte);border-radius:12px;padding:.6rem .8rem}
+.tuile b{display:block;font-size:1.5rem}
+.tuile span{font-size:.78rem;color:var(--tx2)}
+.rs-l{display:flex;align-items:center;gap:.7rem;padding:.45rem .5rem;border-bottom:1px solid var(--v05);font-size:.8rem}
+.rs-l img,.rs-l .im0{width:2.2rem;height:2.9rem;border-radius:6px;object-fit:cover;background:var(--v05);flex:0 0 auto}
+.rs-l .n{flex:0 0 14rem;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-l .f{flex:1;color:var(--tx2);line-height:1.35;min-width:0}
 .fige{padding:.7rem .9rem;border-radius:10px;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.3);font-size:.86rem}
 `;
 
@@ -222,6 +255,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var VUE_ST = 'plan', ESTIME = null, SEL_QC = '', T_EST = 0;
   /* (lot 3) FI : la dernière réponse des fiches (etat par pièce, référentiel) ; SEL_F : la pièce ouverte ; VUE_F : questions | fiche. */
   var FI = null, SEL_F = '', VUE_F = 'fiche';
+  /* (lot 4) PU : la dernière réponse de publication (etat, moi, résumé) ; VUE_P : rendu | verif | resume ; SEL_R, ONG_R : le rendu regardé. */
+  var PU = null, VUE_P = '', SEL_R = '', ONG_R = 'ordi';
   var PROG = null;     /* { quoi, i, n } pendant le travail */
   var VIGN = {};       /* photo → vignette de cette session (la photo locale, avant que le stockage ne la serve) */
   var ETAT_PH = {};    /* photo ou fichier → { t: texte, c: ok|att|err } pendant le travail */
@@ -276,6 +311,27 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     fiches_a_valider:  '${T("Des fiches restent à valider.")}',
     aucune_fiche:      '${T("Aucune pièce n’est gardée pour la création.")}',
     composition_vide:  '${T("Aucune composition à confirmer.")}',
+    pas_verifie:       '${T("Lancez d’abord la vérification.")}',
+    approbation_requise: '${T("La double vérification est demandée : une seconde personne doit approuver avant la publication.")}',
+    meme_personne:     '${T("La personne qui a vérifié ne peut pas approuver elle-même : une seconde personne doit se connecter.")}',
+    fiche_bloquee:     '${T("Cette fiche a un contrôle bloquant : corrigez-la avant de la publier.")}',
+    deja_creee:        '${T("Cette pièce est déjà créée dans la boutique : modifiez-la depuis Produits.")}',
+    pas_publiee:       '${T("Cette pièce n’est pas encore créée.")}',
+    produit_introuvable: '${T("Le produit créé est introuvable dans la boutique.")}',
+    cabine_requise:    '${T("La cabine d’essayage exige son calque pour un vêtement avec photo de dos.")}',
+    cabine_injoignable:'${T("La cabine d’essayage ne répond pas.")}',
+    nom_requis:        '${T("Le nom est requis.")}',
+    prix_invalide:     '${T("Le prix est invalide.")}',
+    cout_requis:       '${T("Le coût est requis.")}',
+    poids_requis:      '${T("Le poids est requis.")}',
+    photo_requise:     '${T("Une photo est requise.")}',
+    tailles_couleurs_requises: '${T("Une taille et une couleur sont requises.")}',
+    composition_requise: '${T("La fiche nomme une fibre : la composition est exigée.")}',
+    composition_contredite: '${T("La fiche nomme une fibre absente de la composition.")}',
+    stock_requis:      '${T("Une quantité en stock est requise.")}',
+    emplacement_requis:'${T("Un emplacement d’entrepôt est requis.")}',
+    non_enregistre:    '${T("La boutique n’a pas enregistré le produit.")}',
+    sku_pris:          '${T("Ce SKU est déjà porté par un autre article.")}',
     budget:            '${T("Le plafond mensuel de dépense IA est atteint : Configuration › Clés et plafond de dépense IA.")}',
     cle_absente:       '${T("Clé d’écriture IA absente : Configuration › Clés et plafond de dépense IA.")}',
     ia_injoignable:    '${T("Le service d’analyse IA est injoignable.")}',
@@ -305,7 +361,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     ['${T("Vérification")}', '${T("Rien ne se publie sur un contrôle bloquant ; la page en ligne est revérifiée.")}'],
     ['${T("Création et résumé")}', '${T("Une ligne par produit : ce qui a été fait et ce qui reste.")}']
   ];
-  var ETQ_LOT = { confirme: '${T("confirmé")}', studio: '${T("Studio")}', studio_fini: '${T("Studio terminé")}', fiches: '${T("fiches en cours")}', fiches_pretes: '${T("fiches prêtes")}' };
+  var ETQ_LOT = { confirme: '${T("confirmé")}', studio: '${T("Studio")}', studio_fini: '${T("Studio terminé")}', fiches: '${T("fiches en cours")}', fiches_pretes: '${T("fiches prêtes")}',
+    rendu: '${T("rendu")}', verification: '${T("vérification")}', publication: '${T("publication")}', termine: '${T("terminé")}' };
   function opts(liste, v){ return liste.map(function(x){ return '<option value="' + esc(x[0]) + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join(''); }
   function dollars(n){ return (Math.round((Number(n) || 0) * 100) / 100).toFixed(2).replace('.', '${SEP_DEC()}') + ' $ US'; }
   function quand(t){ try { return new Date(t).toLocaleDateString(document.documentElement.lang === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
@@ -315,12 +372,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function tete(){
     document.getElementById('sous').textContent = LOT ? (LOT.nom + ' · ' + LOT.photos.length + ' ' + (LOT.photos.length > 1 ? '${T("photos")}' : '${T("photo")}')) : '';
     var et = LOT ? LOT.etape : '';
-    var cour = !LOT ? 0 : (et === 'fiches_pretes' ? 5 : (et === 'studio_fini' || et === 'fiches' ? 4 : (et === 'studio' ? (VUE_ST === 'qualite' ? 3 : 2) : (et === 'confirme' ? 2 : 1))));
+    var cour = !LOT ? 0 : et === 'termine' ? 7 : (et === 'verification' || et === 'publication') ? (VUE_P === 'resume' ? 7 : (VUE_P === 'rendu' ? 5 : 6)) : et === 'rendu' ? (VUE_P === 'verif' ? 6 : 5) : (et === 'fiches_pretes' ? 5 : (et === 'studio_fini' || et === 'fiches' ? 4 : (et === 'studio' ? (VUE_ST === 'qualite' ? 3 : 2) : (et === 'confirme' ? 2 : 1))));
     var h = '';
     ETAPES.forEach(function(e, i){
       var n = i + 1;
       var cl = n < cour ? 'fait' : (n === cour ? 'cour' : '');
-      h += '<span class="' + cl + '" title="' + esc(e[1]) + (n > 4 ? ' — ${T("à venir")}' : '') + '">' + n + (n === cour ? ' ' + esc(e[0]) : '') + (n < cour ? ' ✓' : '') + '</span>';
+      h += '<span class="' + cl + '" title="' + esc(e[1]) + '' + '">' + n + (n === cour ? ' ' + esc(e[0]) : '') + (n < cour ? ' ✓' : '') + '</span>';
     });
     document.getElementById('etapes').innerHTML = h;
   }
@@ -337,8 +394,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<button type="button" data-a="dossier">${T("Choisir un dossier")}</button></div></div>'
       + '</div><div class="acc-d"><div class="titre-c">${T("Le parcours, en 7 étapes")}</div>';
     ETAPES.forEach(function(e, i){
-      h += '<div class="etp' + (i > 3 ? ' avenir' : '') + '"><span class="n">' + (i + 1) + '</span><div><div class="t">' + esc(e[0])
-        + (i > 3 ? '<span class="bientot">${T("à venir")}</span>' : '') + '</div><div class="d">' + esc(e[1]) + '</div></div></div>';
+      h += '<div class="etp"><span class="n">' + (i + 1) + '</span><div><div class="t">' + esc(e[0])
+        + '</div><div class="d">' + esc(e[1]) + '</div></div></div>';
     });
     h += '</div></div>';
     if (LOTS.length) {
@@ -804,7 +861,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function vueFichesPretes(){
     var ids = ordreFiches(), crees = ids.filter(function(id){ return fiches()[id].creer !== false; });
     var h = '<div class="fige">${T("Fiches prêtes :")} <b>' + crees.length + ' ${T("pièce(s)")}</b>' + (ids.length > crees.length ? ', ' + (ids.length - crees.length) + ' ${T("laissée(s) de côté")}' : '')
-      + (LOT.coutFiches ? ' · ${T("rédaction")} ' + dollars(LOT.coutFiches) : '') + '. ${T("Rien n’est encore créé dans la boutique : le contrôle de rendu, la vérification et la création arrivent dans la prochaine mise à jour du module.")}</div>';
+      + (LOT.coutFiches ? ' · ${T("rédaction")} ' + dollars(LOT.coutFiches) : '') + '. ${T("Rien n’est encore créé dans la boutique : regardez d’abord chaque fiche telle que le client la verra, puis la vérification finale.")}</div>';
     h += '<div class="recap" data-pages="ip-recap">';
     crees.forEach(function(id){
       var f = fiches()[id], E = etatDe(id);
@@ -813,7 +870,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     });
     h += '</div>';
     corps.innerHTML = h;
-    pied.innerHTML = '<span class="msg" id="msg"></span><button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="f-rouvrir">${T("Rouvrir les fiches")}</button>';
+    pied.innerHTML = '<span class="msg" id="msg"></span><button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="f-rouvrir">${T("Rouvrir les fiches")}</button>'
+      + '<button type="button" class="prim" data-a="p-rendu">${T("Voir le rendu des fiches")}</button>';
   }
 
   function recevoirF(r, sansDessin){
@@ -862,6 +920,236 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       szConfirmer({ titre: '${T("Rédiger les fiches ?")}', texte: ids.length + ' ${T("fiche(s) rédigée(s) d’après leurs photos : nom, description, style, poids estimé, et — si une étiquette est photographiée — composition et entretien lus, à confirmer.")}',
         note: '${T("Coût estimé :")} ~' + dollars(ids.length * (FI.estimeParFiche || 0.03)) + '.', oui: '${T("Rédiger")}' })
         .then(function(oui){ if (oui) redigerListe(ids); else { VUE_F = 'fiche'; dessiner(); } });
+    });
+  }
+
+  // ══ LOT 4 : LE RENDU, LA VÉRIFICATION, LA CRÉATION, LE RÉSUMÉ ══
+  var COLS = [['photos', '${T("Photos")}'], ['qualite', '${T("Qualité image")}'], ['contenu', '${T("Contenu")}'], ['etiquetage', '${T("Étiquetage")}'],
+    ['prix_stock', '${T("Prix et stock")}'], ['rendu', '${T("Rendu")}'], ['doublon', '${T("Doublon")}'], ['cabine', '${T("Cabine")}']];
+  var CTRL_R = { carte: '${T("Photo dans la carte")}', photos: '${T("Photos")}', nom: '${T("Nom")}', prix: '${T("Prix")}', couleur: '${T("Couleur")}',
+    tailles: '${T("Tailles")}', description: '${T("Description")}', poids: '${T("Poids des images")}', partage: '${T("Partage et Google")}', anglais: '${T("Version anglaise")}' };
+  var ETAT_RS = { creee: ['ok', '${T("Créée")}'], en_ligne_a_voir: ['att', '${T("Créée · à revoir en ligne")}'], laissee: ['', '${T("Laissée de côté")}'],
+    refusee: ['non', '${T("Refusée à la création")}'], bloquee: ['non', '${T("Bloquée")}'], a_publier: ['att', '${T("À publier")}'] };
+  var SIGNE2 = { ok: '✓', att: '!', non: '✕', na: '—' };
+  function etatPU(id){ return (PU && PU.etat && PU.etat[id]) || etatDe(id); }
+  function gardeesP(){ return ordreFiches().filter(function(id){ return fiches()[id].creer !== false; }); }
+  function mesureR(c){
+    var v = c.v || {};
+    switch (c.cle) {
+      case 'carte': return v.quoi === 'illisible' ? '${T("La photo n’a pas pu être relue")}' : v.l + ' × ' + v.h + ' px · ' + (c.r === 'ok' ? '${T("3:4, comme ses voisines")}' : '${T("ne suit pas le 3:4 de la carte : elle sera recadrée")}');
+      case 'photos': return v.n + ' ${T("photo(s) illisible(s)")}';
+      case 'nom': return c.r === 'non' ? '${T("Aucun nom")}' : v.n + ' ${T("caractères")} · ' + (c.r === 'ok' ? '${T("tient sur 2 lignes")}' : '${T("risque de 3 lignes dans la carte")}');
+      case 'prix': return c.r === 'ok' ? prixTxt(v.prix) + ' $' : '${T("Aucun prix")}';
+      case 'couleur': return c.r === 'non' ? '${T("Aucune couleur")}' : (v.quoi === 'sans_teinte' ? '${T("La boutique ne connaît pas la teinte de")} « ' + esc(v.couleur) + ' » : ${T("pastille grise")}' : '${T("Pastille")} « ' + esc(v.couleur) + ' »');
+      case 'tailles': return c.r === 'non' ? '${T("Aucune taille")}' : (v.quoi === 'barrees' ? '${T("Affichée(s) épuisée(s) :")} ' + esc((v.tailles || []).join(', ')) : v.n + ' ${T("taille(s) en stock")}');
+      case 'description': return c.r === 'non' ? '${T("Aucune description")}' : v.n + ' ${T("caractères")} · ' + (c.r === 'ok' ? '${T("pliée après 3 lignes sur téléphone")}' : '${T("longue sur téléphone")}');
+      case 'poids': return v.ko + ' ${T("Ko la principale")} · ' + v.total + ' ${T("Ko en tout")}' + (c.r !== 'ok' ? ' · ${T("lente sur téléphone")}' : '');
+      case 'partage': return c.r === 'ok' ? '${T("Titre, prix et photo pour l’aperçu de lien")}' : '${T("La photo n’est pas en ligne : l’aperçu de lien serait vide")}';
+      case 'anglais': return '${T("Le nom et la description sont traduits par la boutique à la première visite en anglais : à relire une fois en ligne")}';
+      default: return '';
+    }
+  }
+  function detailTxt(d, f){
+    if (d.cle === 'qualite') return '${T("Une photo traitée a été acceptée malgré le contrôle de qualité")}';
+    if (d.cle === 'rendu_pas_vu') return '${T("Rendu pas encore regardé")}';
+    if (d.cle.indexOf('rendu_') === 0) { var k = d.cle.slice(6); return esc(CTRL_R[k] || k) + ' · ' + mesureR({ cle: k, r: d.r, v: d.v }); }
+    return esc(CTRL_F[d.cle] || d.cle) + ' · ' + mesureF({ cle: d.cle, r: d.r, v: d.v || {} }, f);
+  }
+  function chargerPU(){
+    return appeler('importphotos:publication', [LOT.id]).then(function(r){ recevoirP(r); });
+  }
+  function recevoirP(r, sansDessin){
+    if (!r || !r.ok) { if (r) dire(r.motif === 'fiche_bloquee' ? MOTIFS.fiche_bloquee : expliquer(r) + (r.detail && MOTIFS[r.motif] ? ' (' + esc(r.detail) + ')' : ''), 'err'); if (r && r.lot) { LOT = r.lot; PU = { etat: r.etat, ref: r.ref, moi: r.moi, resume: r.resume }; } if (!sansDessin) dessiner(); return false; }
+    LOT = r.lot; PU = { etat: r.etat, ref: r.ref, moi: r.moi, resume: r.resume };
+    FI = { etat: r.etat, ref: r.ref, estimeParFiche: (FI && FI.estimeParFiche) || 0.03 };
+    if (!sansDessin) dessiner();
+    return true;
+  }
+
+  function vueRendu(){
+    var ids = gardeesP();
+    if (ids.indexOf(SEL_R) < 0) SEL_R = ids[0] || '';
+    var f = fiches()[SEL_R];
+    var h = '<div class="rd"><div class="rd-g"><div class="fi-tabs">';
+    ids.forEach(function(id){ var ff = fiches()[id]; var vu = ff.rendu ? (ff.rendu.controles.some(function(c){ return c.r === 'non'; }) ? ['non', '✕'] : ['ok', '✓']) : ['', ''];
+      h += '<button type="button" class="' + (id === SEL_R ? 'sel' : '') + '" data-rsel="' + esc(id) + '">' + esc(nomPieceF(id)) + ' <span class="' + vu[0] + '">' + vu[1] + '</span></button>'; });
+    h += '<span style="flex:1"></span>';
+    [['ordi', '${T("Ordinateur")}'], ['tel', '${T("Téléphone")}'], ['carte', '${T("Carte dans la liste")}']].forEach(function(o){
+      h += '<button type="button" class="' + (ONG_R === o[0] ? 'sel' : '') + '" data-rong="' + o[0] + '">' + o[1] + '</button>';
+    });
+    h += '</div><div class="rd-scene ' + ONG_R + '"><iframe id="rd-cadre" sandbox="allow-same-origin" title="${T("Aperçu de la boutique")}"></iframe></div></div>';
+    h += '<div class="rd-d"><div class="titre-c">${T("Contrôle de rendu")}' + (f ? ' · ' + esc(f.nom) : '') + '</div><div data-pages="ip-rctl" style="display:flex;flex-direction:column;gap:.45rem;flex:1;min-height:0">';
+    if (f && f.rendu) f.rendu.controles.forEach(function(c){
+      h += '<div class="ctl"><span class="sg ' + c.r + '">' + SIGNE[c.r] + '</span><span><span class="lbc">' + esc(CTRL_R[c.cle] || c.cle) + '</span><br><span class="ms">' + mesureR(c) + '</span></span></div>';
+    });
+    else h += '<div class="ms" style="font-size:.8rem;color:var(--tx2)">${T("Mesure en cours…")}</div>';
+    h += '</div></div></div>';
+    corps.innerHTML = h;
+    var b = '<span class="msg" id="msg">${T("La page est dessinée par la vraie boutique, avec la fiche pas encore publiée : c’est ce que le client verra.")}</span>';
+    b += '<button type="button" data-a="accueil">${T("Lots")}</button>';
+    if (!gardeesP().some(function(id){ return fiches()[id].produitId; })) b += '<button type="button" data-a="f-rouvrir">${T("Retour aux fiches")}</button>';
+    b += '<button type="button" class="prim" data-a="p-verifier">${T("Passer à la vérification")}</button>';
+    pied.innerHTML = b;
+    if (f) peindreRendu(f);
+  }
+  var RD_V = 0;
+  function peindreRendu(f){
+    var v = ++RD_V, id = SEL_R;
+    appeler('importphotos:rendu', [LOT.id, id, ONG_R === 'carte' ? 'card' : 'detail']).then(function(r){
+      if (v !== RD_V) return;
+      var fr = document.getElementById('rd-cadre');
+      if (!fr) return;
+      if (!r || !r.ok) { fr.srcdoc = '<p style="font-family:system-ui;color:#b91c1c;padding:1rem">' + esc(expliquer(r)) + '</p>'; return; }
+      fr.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>body{margin:0;padding:16px;background:#fff;color:#1a1a1a;font-family:system-ui,sans-serif}' + (r.css || '') + '</style></head><body>' + (r.html || '') + '</body></html>';
+    });
+    if (!f.rendu) appeler('importphotos:renduControler', [LOT.id, id]).then(function(r){ if (v === RD_V && r && r.ok) { recevoirP(r, true); vueRendu(); } else if (r && !r.ok) dire(expliquer(r), 'err'); });
+  }
+
+  function vueVerif(){
+    var ids = gardeesP(), V = LOT.verif || {};
+    var h = barreProg() + '<div style="font-size:.84rem;color:var(--tx2)">${T("Un contrôle")} <b style="color:var(--tx-err)">${T("bloquant")}</b> ${T("empêche la publication de sa fiche. Un")} <b style="color:var(--tx-att)">${T("avertissement")}</b> ${T("se lit et s’accepte.")}</div>';
+    h += '<div class="vf"><div class="vf-l t"><span>${T("Fiche")}</span>' + COLS.map(function(c){ return '<span class="c" style="font-weight:600">' + c[1] + '</span>'; }).join('') + '<span>${T("Verdict")}</span></div><div data-pages="ip-verif" style="display:flex;flex-direction:column">';
+    ids.forEach(function(id){
+      var f = fiches()[id], vv = f.verif, pub = f.produitId;
+      h += '<div class="vf-l"><span class="n">' + esc(f.nom) + '</span>';
+      COLS.forEach(function(c){ var r = vv ? vv.cases[c[0]] : ''; h += '<span class="c ' + (r || 'na') + '" title="' + esc(c[1]) + '">' + (r ? SIGNE2[r] : '·') + '</span>'; });
+      var vd = pub ? ['ok', '${T("Créée")}'] : (!vv ? ['att', '${T("À vérifier")}'] : (vv.verdict === 'bloquee' ? ['non', '${T("Bloquée")}'] : (f.publication && !f.publication.ok ? ['non', '${T("Refusée")}'] : ['ok', '${T("Prête à publier")}'])));
+      h += '<span><span class="verd ' + vd[0] + '">' + vd[1] + '</span></span></div>';
+    });
+    h += '</div></div><div class="vf-p"><div><span class="h">${T("Ce qui bloque, et comment le régler")}</span><div data-pages="ip-vbloque" style="display:flex;flex-direction:column;gap:.35rem;flex:1;min-height:0">';
+    var rien = true;
+    ids.forEach(function(id){
+      var f = fiches()[id];
+      if (f.produitId) return;
+      if (f.publication && !f.publication.ok) { rien = false; h += '<div class="ln"><span class="sg non" style="color:var(--tx-err);font-weight:800">✕</span> <b>' + esc(f.nom) + '</b> · ' + esc(MOTIFS[f.publication.motif] || f.publication.motif) + (f.publication.detail ? ' (' + esc(f.publication.detail) + ')' : '') + '</div>'; }
+      ((f.verif && f.verif.details) || []).forEach(function(d){
+        rien = false;
+        h += '<div class="ln"><span style="font-weight:800;color:' + (d.r === 'non' ? 'var(--tx-err)' : 'var(--tx-att)') + '">' + SIGNE[d.r] + '</span> <b>' + esc(f.nom) + '</b> · ' + detailTxt(d, f)
+          + (d.r === 'non' ? ' <button type="button" class="lien" data-corriger="' + esc(id) + '">${T("Corriger la fiche")}</button>' : '') + '</div>';
+      });
+    });
+    if (rien) h += '<div class="ln" style="color:var(--tx-ok)">${T("Rien ne bloque.")}</div>';
+    h += '</div><label style="display:flex;align-items:center;gap:.45rem"><input type="checkbox" id="v-double"' + (V.double ? ' checked' : '') + (OCCUPE || !LOT.verif ? ' disabled' : '') + '> ${T("Exiger une seconde personne pour approuver (double vérification)")}</label>';
+    if (V.double) {
+      if (V.approuve) h += '<div class="ln" style="color:var(--tx-ok)">✓ ${T("Approuvé par")} ' + esc(V.approuve.nom) + ' · ' + quand(V.approuve.le) + '</div>';
+      else if (PU && PU.moi && V.par && PU.moi.id !== V.par.id) h += '<button type="button" class="prim" data-a="p-approuver">${T("Approuver la publication")}</button>';
+      else h += '<div class="ln" style="color:var(--tx-att)">${T("En attente d’une seconde personne : elle se connecte à l’application sur ce poste, ouvre ce lot et approuve.")}</div>';
+    }
+    h += '</div><div><span class="h">${T("Après la publication : vérifiée en ligne")}</span><span class="ln" style="color:var(--tx2)">${T("Chaque fiche créée est relue sur la vraie boutique (.com et .ca) : la page répond, porte le nom et le prix, l’aperçu de partage a sa photo, et chaque photo se charge depuis le stockage.")}</span><div data-pages="ip-vligne" style="display:flex;flex-direction:column;gap:.3rem;flex:1;min-height:0">';
+    ids.forEach(function(id){
+      var f = fiches()[id];
+      if (!f.produitId) return;
+      var e = f.enLigne;
+      if (!e) { h += '<div class="ln"><b>' + esc(f.nom) + '</b> · <span style="color:var(--tx2)">${T("pas encore relue")}</span></div>'; return; }
+      var t = Object.keys(e.domaines || {}).map(function(dm){ var x = e.domaines[dm]; var ok = x.page === 'ok' && x.nom === 'ok' && x.prix === 'ok' && x.partage === 'ok';
+        return '<span style="color:' + (ok ? 'var(--tx-ok)' : 'var(--tx-err)') + '">' + (ok ? '✓' : '✕') + ' ' + esc(dm) + '</span>' + (ok ? '' : ' (' + [x.page !== 'ok' ? '${T("page")} ' + x.status : '', x.page === 'ok' && x.nom !== 'ok' ? '${T("nom absent")}' : '', x.page === 'ok' && x.prix !== 'ok' ? '${T("prix absent")}' : '', x.page === 'ok' && x.partage !== 'ok' ? '${T("sans image de partage")}' : ''].filter(Boolean).join(', ') + ')'); }).join(' · ');
+      var ph = e.photos || { n: 0, rates: 0 };
+      h += '<div class="ln"><b>' + esc(f.nom) + '</b> · ' + t + ' · <span style="color:' + (ph.rates ? 'var(--tx-err)' : 'var(--tx-ok)') + '">' + (ph.n - ph.rates) + ' / ' + ph.n + ' ${T("photos")}</span>'
+        + ' <button type="button" class="lien" data-relire="' + esc(id) + '">${T("Relire")}</button></div>';
+    });
+    h += '</div></div></div>';
+    corps.innerHTML = h;
+    var pretes = ids.filter(function(id){ var f = fiches()[id]; return !f.produitId && f.verif && f.verif.verdict === 'prete'; });
+    var creees = ids.filter(function(id){ return fiches()[id].produitId; }).length;
+    var b = '<span class="msg" id="msg">' + (OCCUPE ? esc((PROG && PROG.quoi) || '') : (V.par ? '${T("Vérifié par")} ' + esc(V.par.nom) + ' · ' + quand(V.le) : '')) + '</span>';
+    if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
+    else {
+      b += '<button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="p-rendu">${T("Rendu")}</button>';
+      if (ids.some(function(id){ return !fiches()[id].produitId; })) b += '<button type="button" data-a="p-verifier">${T("Relancer les contrôles")}</button>';
+      if (pretes.length) b += '<button type="button" class="prim" data-a="p-publier"' + (V.double && !V.approuve ? ' disabled title="${T("Une seconde personne doit approuver")}"' : '') + '>${T("Publier")} ' + pretes.length + ' ${T("fiche(s) vérifiée(s)")}</button>';
+      else if (creees) b += '<button type="button" class="prim" data-a="p-resume">${T("Voir le résumé")}</button>';
+    }
+    pied.innerHTML = b;
+  }
+
+  function vueResume(){
+    var R = (PU && PU.resume) || { lignes: [], totaux: { creees: 0, aCompleter: 0, studio: 0, refaites: 0, originaux: 0, couts: {} } }, t = R.totaux;
+    var h = '<div class="tuiles"><div class="tuile"><b style="color:var(--tx-ok)">' + t.creees + '</b><span>${T("fiche(s) créée(s)")}</span></div>'
+      + '<div class="tuile"><b style="color:' + (t.aCompleter ? 'var(--tx-att)' : 'inherit') + '">' + t.aCompleter + '</b><span>${T("fiche(s) à compléter")}</span></div>'
+      + '<div class="tuile"><b>' + t.studio + '</b><span>${T("photo(s) passée(s) au Studio")}' + (t.refaites ? ', ' + t.refaites + ' ${T("refaite(s)")}' : '') + '</span></div>'
+      + '<div class="tuile"><b>' + t.originaux + '</b><span>${T("originaux gardés dans la Photothèque, sous le lot de cet import")}</span></div></div>';
+    h += '<div data-pages="ip-resume" style="display:flex;flex-direction:column;flex:1;min-height:0">';
+    R.lignes.forEach(function(l){
+      var e = ETAT_RS[l.etat] || ['', l.etat];
+      var faits = (l.faits || []).map(function(x){
+        if (x.c === 'studio') return x.n + ' ${T("photo(s) passée(s) au Studio")}';
+        if (x.c === 'categorie') return esc(libCat(x.v));
+        if (x.c === 'couleur') return esc(x.v);
+        if (x.c === 'composition') return '${T("composition confirmée sur l’étiquette")}';
+        if (x.c === 'tailles') return x.n + ' ${T("taille(s)")} · ' + x.q + ' ${T("en stock")}';
+        if (x.c === 'sans_cabine') return '${T("créée sans la cabine d’essayage")}';
+        if (x.c === 'sku') return esc(x.v);
+        return '';
+      }).filter(Boolean).join(' · ');
+      if (!l.produitId && l.motif) faits = esc(MOTIFS[l.motif] || l.motif) + (faits ? ' · ' + faits : '');
+      if (l.enLigne && l.enLigne.r === 'non') faits = '<span style="color:var(--tx-att)">${T("À revoir en ligne : la page ou une photo ne répond pas comme prévu")}</span> · ' + faits;
+      h += '<div class="rs-l">' + (l.image ? '<img src="' + esc(l.image) + '" alt="">' : '<span class="im0"></span>') + '<span class="n">' + esc(l.nom) + '</span>'
+        + '<span><span class="verd ' + e[0] + '">' + e[1] + '</span></span><span class="f">' + l.photos + ' ${T("photo(s)")} · ' + faits + '</span>'
+        + (l.produitId ? '<button type="button" data-produit="' + esc(l.produitId) + '">${T("Ouvrir le produit")}</button>' : (l.etat !== 'laissee' ? '<button type="button" data-corriger="' + esc(l.groupe) + '">${T("Compléter la fiche")}</button>' : ''))
+        + '</div>';
+    });
+    h += '</div>';
+    corps.innerHTML = h;
+    var c = t.couts || {};
+    var b = '<span class="msg" id="msg">${T("Coût du lot :")} ' + dollars(c.total || 0) + ' (${T("Studio")} ' + dollars(c.studio || 0) + ' · ${T("analyse")} ' + dollars(c.analyse || 0) + ' · ${T("rédaction")} ' + dollars(c.fiches || 0) + ')</span>';
+    b += '<button type="button" data-a="p-copier">${T("Copier le résumé")}</button>';
+    if (LOT.etape !== 'termine') b += '<button type="button" data-a="p-verif">${T("Vérification")}</button><button type="button" data-a="p-terminer">${T("Terminer le lot")}</button>';
+    b += '<button type="button" class="prim" data-a="accueil">${T("Nouveau lot")}</button>';
+    pied.innerHTML = b;
+  }
+  function texteResume(){
+    var R = (PU && PU.resume) || { lignes: [], totaux: {} };
+    var l = [LOT.nom];
+    R.lignes.forEach(function(x){ var e = ETAT_RS[x.etat] || ['', x.etat]; l.push('- ' + x.nom + ' : ' + e[1] + (x.produitId ? ' (' + x.produitId + ')' : '') + ' · ' + x.photos + ' ${T("photo(s)")}'); });
+    return l.join(String.fromCharCode(10));
+  }
+  function publierListe(ids){
+    OCCUPE = true; ARRET = false; PROG = { quoi: '${T("Création")}', i: 0, n: ids.length };
+    dessiner();
+    var arret = null;
+    (function une(k, sansCabine){
+      if (k >= ids.length || ARRET || arret) { finPublication(arret); return; }
+      PROG.quoi = '${T("Création")} · ' + nomPieceF(ids[k]); dessiner();
+      appeler('importphotos:publierUn', [LOT.id, ids[k], sansCabine ? { sansCabine: true } : {}]).then(function(r){
+        recevoirP(r, true);
+        if (r && !r.ok && r.cabine && !sansCabine) {
+          dessiner();
+          szConfirmer({ titre: '${T("Créer sans la cabine d’essayage ?")}', texte: nomPieceF(ids[k]) + ' : ${T("la cabine d’essayage exige le calque de ce vêtement (photo de dos). Vous pouvez le créer sans la cabine — la photo de dos reste sur la fiche — et générer le calque plus tard depuis Produits.")}', oui: '${T("Créer sans la cabine")}', non: '${T("Laisser à compléter")}' })
+            .then(function(oui){ if (oui) une(k, true); else { PROG.i = k + 1; une(k + 1, false); } });
+          return;
+        }
+        if (r && !r.ok && ['session', 'droit', 'approbation_requise', 'maj_en_cours', 'pas_verifie'].indexOf(r.motif) >= 0) arret = r;
+        else if (r && !r.ok) dire(nomPieceF(ids[k]) + ' : ' + expliquer(r), 'err');
+        PROG.i = k + 1;
+        une(k + 1, false);
+      });
+    })(0, false);
+  }
+  function finPublication(arret){
+    var creees = gardeesP().filter(function(id){ return fiches()[id].produitId && !fiches()[id].enLigne; });
+    if (arret || ARRET || !creees.length) { OCCUPE = false; PROG = null; dessiner(); if (arret) dire(expliquer(arret), 'err'); return; }
+    // la page en ligne : laissée le temps de paraître, puis relue
+    var reste = 20;
+    PROG = { quoi: '${T("Vérification en ligne dans")} ' + reste + ' s', i: 0, n: creees.length };
+    dessiner();
+    var tic = setInterval(function(){
+      reste--;
+      if (reste > 0) { PROG.quoi = '${T("Vérification en ligne dans")} ' + reste + ' s'; var m = document.getElementById('msg'); if (m) m.textContent = PROG.quoi; return; }
+      clearInterval(tic);
+      relireEnLigne(creees, function(){ OCCUPE = false; PROG = null; VUE_P = 'resume'; dessiner(); dire('${T("Publication terminée : voici le résumé.")}', 'bon'); });
+    }, 1000);
+  }
+  function relireEnLigne(ids, fin){
+    (function une(k){
+      if (k >= ids.length) { fin(); return; }
+      PROG = { quoi: '${T("Vérification en ligne")} · ' + nomPieceF(ids[k]), i: k, n: ids.length }; dessiner();
+      appeler('importphotos:enLigne', [LOT.id, ids[k]]).then(function(r){ recevoirP(r, true); une(k + 1); });
+    })(0);
+  }
+  function corriger(id){
+    appeler('importphotos:fichesRouvrir', [LOT.id]).then(function(r){
+      if (!recevoirF(r, true)) { dessiner(); return; }
+      PU = null; VUE_P = ''; VUE_F = 'fiche'; SEL_F = id; dessiner();
     });
   }
 
@@ -928,6 +1216,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dessiner(){
     tete();
     if (!LOT) vueAccueil();
+    else if (['rendu', 'verification', 'publication', 'termine'].indexOf(LOT.etape) >= 0 || (LOT.etape === 'fiches_pretes' && VUE_P === 'rendu')) {
+      if (!PU) { corps.innerHTML = ''; chargerPU(); return; }
+      if (!VUE_P) VUE_P = LOT.etape === 'termine' ? 'resume' : (LOT.etape === 'rendu' || LOT.etape === 'fiches_pretes' ? 'rendu' : 'verif');
+      if (VUE_P === 'resume') vueResume(); else if (VUE_P === 'verif') vueVerif(); else vueRendu();
+    }
     else if (LOT.etape === 'fiches_pretes' && !OCCUPE) vueFichesPretes();
     else if (LOT.etape === 'fiches' || LOT.etape === 'fiches_pretes') { if (!FI) { corps.innerHTML = ''; ouvrirFiches(); } else if (VUE_F === 'questions') vueQuestions(); else vueFiche(); }
     else if (LOT.etape === 'studio_fini' && !OCCUPE) vueFin();
@@ -940,7 +1233,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return appeler('importphotos:etat', [lotId || '']).then(function(r){
       if (!r.ok) { corps.innerHTML = ''; dire(expliquer(r), 'err'); return; }
       LOTS = r.lots || []; CATS = r.categories || [];
-      if (!r.lot || !LOT || r.lot.id !== LOT.id) { FI = null; SEL_F = ''; VUE_F = 'fiche'; }
+      if (!r.lot || !LOT || r.lot.id !== LOT.id) { FI = null; SEL_F = ''; VUE_F = 'fiche'; PU = null; VUE_P = ''; SEL_R = ''; }
+      else PU = null;
       LOT = r.lot || null;
       if (LOT && (LOT.etape === 'fiches' || LOT.etape === 'fiches_pretes')) FI = null;   // relu par fichesPlan (les contrôles)
       if (LOT && LOT.etape === 'studio' && VUE_ST === 'plan' && !OCCUPE) estimer();
@@ -1156,6 +1450,29 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       return;
     }
     if (a === 'fiches') { FI = null; ouvrirFiches(); return; }
+    if (a === 'p-rendu') { VUE_P = 'rendu'; if (!PU) chargerPU(); else dessiner(); return; }
+    if (a === 'p-verif') { VUE_P = 'verif'; dessiner(); return; }
+    if (a === 'p-resume') { VUE_P = 'resume'; dessiner(); return; }
+    if (a === 'p-verifier') {
+      OCCUPE = true; PROG = { quoi: '${T("Vérification des fiches…")}', i: 0, n: 1 }; dessiner();
+      appeler('importphotos:verifier', [LOT.id]).then(function(r){ OCCUPE = false; PROG = null; VUE_P = 'verif'; recevoirP(r); });
+      return;
+    }
+    if (a === 'p-approuver') { appeler('importphotos:approuver', [LOT.id]).then(function(r){ if (recevoirP(r)) dire('${T("Publication approuvée.")}', 'bon'); }); return; }
+    if (a === 'p-publier') {
+      var ids = gardeesP().filter(function(id){ var f = fiches()[id]; return !f.produitId && f.verif && f.verif.verdict === 'prete'; });
+      var avert = 0; ids.forEach(function(id){ avert += ((fiches()[id].verif.details) || []).filter(function(d){ return d.r === 'att'; }).length; });
+      szConfirmer({ titre: '${T("Publier les fiches ?")}', texte: ids.length + ' ${T("fiche(s) seront créées dans la boutique et mises en vente, puis relues en ligne.")}',
+        note: avert ? avert + ' ${T("avertissement(s) lu(s) et accepté(s).")}' : '', oui: '${T("Publier")}' })
+        .then(function(oui){ if (oui) publierListe(ids); });
+      return;
+    }
+    if (a === 'p-terminer') { appeler('importphotos:terminer', [LOT.id]).then(function(r){ if (recevoirP(r)) dire('${T("Lot terminé.")}', 'bon'); }); return; }
+    if (a === 'p-copier') {
+      try { navigator.clipboard.writeText(texteResume()).then(function(){ dire('${T("Résumé copié.")}', 'bon'); }, function(){ dire('${T("Le résumé n’a pas pu être copié.")}', 'err'); }); }
+      catch (e) { dire('${T("Le résumé n’a pas pu être copié.")}', 'err'); }
+      return;
+    }
     if (a === 'f-questions') { VUE_F = 'questions'; dessiner(); return; }
     if (a === 'f-fiche') { VUE_F = 'fiche'; dessiner(); return; }
     if (a === 'q-garder') { enregistrerQuestions(false); return; }
@@ -1188,6 +1505,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     if (a === 'f-rouvrir') { appeler('importphotos:fichesRouvrir', [LOT.id]).then(function(r){ if (recevoirF(r, true)) { VUE_F = 'fiche'; dessiner(); } }); return; }
     if (a === 'st-rouvrir') { appeler('importphotos:studioRouvrir', [LOT.id]).then(function(r){ if (r.ok) { LOT = r.lot; VUE_ST = 'qualite'; dessiner(); } else dire(expliquer(r), 'err'); }); return; }
+    var rs = b.getAttribute('data-rsel');
+    if (rs) { SEL_R = rs; dessiner(); return; }
+    var ro = b.getAttribute('data-rong');
+    if (ro) { ONG_R = ro; dessiner(); return; }
+    var co = b.getAttribute('data-corriger');
+    if (co) { corriger(co); return; }
+    var rl = b.getAttribute('data-relire');
+    if (rl) { OCCUPE = true; relireEnLigne([rl], function(){ OCCUPE = false; PROG = null; dessiner(); }); return; }
+    var pr = b.getAttribute('data-produit');
+    if (pr) { appeler('produits:ouvrir', [pr]).then(function(r){ if (!r || !r.ok) dire(expliquer(r), 'err'); }); return; }
     var fs = b.getAttribute('data-fsel');
     if (fs) { SEL_F = fs; dessiner(); return; }
     var qt = b.getAttribute('data-qt');
@@ -1245,6 +1572,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       var fe2 = fiches()[SEL_F];
       ficheModifier({ codes: ((fe2 && fe2.entretien && fe2.entretien.codes) || []).concat([t.value]) }); return;
     }
+    if (t.id === 'v-double') { appeler('importphotos:verifReglage', [LOT.id, { double: !!t.checked }]).then(function(r){ recevoirP(r); }); return; }
     if (t.id === 'st-fond') { studioChoisir({ fond: t.value }); return; }
     if (t.id === 'st-reprise') { studioChoisir({ reprise: !!t.checked }); return; }
     if ((id = t.getAttribute('data-stg'))) { studioChoisir({ photo: id, geste: t.value }); return; }

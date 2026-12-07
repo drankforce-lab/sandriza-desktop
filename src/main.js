@@ -5266,6 +5266,11 @@ const LIMITES_PONT = {
   // (2026-12-07) lot 3 : la fiche construite (rediger = Claude regarde jusqu'à 4 photos ; une seconde demande si une fibre est nommée)
   'importphotos:fichesPlan': 30000, 'importphotos:questions': 30000, 'importphotos:rediger': 240000, 'importphotos:ficheModifier': 30000,
   'importphotos:ficheValider': 30000, 'importphotos:fichesTerminer': 30000, 'importphotos:fichesRouvrir': 30000,
+  // (2026-12-07) lot 4 : le rendu (l'aperçu du site), ses mesures (relit chaque photo), la création (produit:enregistrer, cabine comprise),
+  // la page en ligne relue sur .com et .ca (deux pages + un HEAD par photo)
+  'importphotos:publication': 30000, 'importphotos:rendu': 60000, 'importphotos:renduControler': 120000, 'importphotos:verifier': 300000,
+  'importphotos:verifReglage': 15000, 'importphotos:approuver': 15000, 'importphotos:publierUn': 180000, 'importphotos:enLigne': 120000,
+  'importphotos:terminer': 15000,
   /* La seconde vie : une reprise traitée attend le serveur (crédit) ; les réglages, le verdict du nuage. */
   'secondevie:donnees': 15000, 'secondevie:traiter': 45000, 'secondevie:regler': 30000,
   /* Les rappels se lisent en local ; les ecritures passent par le nuage. */

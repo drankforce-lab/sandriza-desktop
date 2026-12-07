@@ -25,7 +25,7 @@ const FIB = require('../fibres');
 const CAB = require('../cabine');
 const IP = () => require('./import-photos').interne;
 
-const ETAPES_OK = ['studio_fini', 'fiches', 'fiches_pretes'];
+const ETAPES_OK = ['studio_fini', 'fiches', 'fiches_pretes', 'rendu', 'verification', 'publication', 'termine'];
 const CATS = Object.keys(CLES.CAT_LABELS || {});
 const ENTRETIEN = new Set((CLES.ENTRETIEN || []).map((c) => c.cle));
 const TONS = ['chaleureux', 'sobre', 'court'];
@@ -384,6 +384,7 @@ module.exports = {
     construire(ctx, lot);
     const f = lot.fiches[String(gid || '')];
     if (!f) return non('piece_introuvable');
+    if (f.produitId) return non('deja_creee');
     const r = await rediger(ctx, lot, f);
     if (!r.ok) return r;
     // relu APRÈS l'appel (de longues secondes) : une autre écriture du lot ne se perd pas
@@ -423,6 +424,7 @@ module.exports = {
     construire(ctx, lot);
     const f = lot.fiches[String(gid || '')];
     if (!f) return non('piece_introuvable');
+    if (f.produitId) return non('deja_creee');
     const ref = referentiel(ctx);
     const c = ch || {};
     const saisir = (k) => { f.saisi[k] = true; f.sources[k] = 'saisi'; };
@@ -487,8 +489,8 @@ module.exports = {
     if (!lot) return non('lot_introuvable');
     if (lot.etape !== 'fiches') return non('fiches_figees');
     construire(ctx, lot);
-    const gardees = Object.keys(lot.fiches).filter((k) => lot.fiches[k].creer !== false);
-    if (!gardees.length) return non('aucune_fiche');
+    const gardees = Object.keys(lot.fiches).filter((k) => lot.fiches[k].creer !== false && !lot.fiches[k].produitId);
+    if (!gardees.length && !Object.keys(lot.fiches).some((k) => lot.fiches[k].produitId)) return non('aucune_fiche');
     const reste = gardees.filter((k) => {
       const f = lot.fiches[k];
       return !f.validee || controler(ctx, lot, f).some((x) => x.r === 'non');
@@ -502,11 +504,12 @@ module.exports = {
   'importphotos:fichesRouvrir': (ctx, lotId) => IP().garde(ctx, async () => {
     const { o, lot } = relire(ctx, lotId);
     if (!lot) return non('lot_introuvable');
-    if (lot.etape !== 'fiches_pretes') return non('fiches_pas_pretes');
+    // (lot 4) aussi depuis le rendu, la vérification ou une publication en cours : une fiche DÉJÀ créée reste figée
+    if (['fiches_pretes', 'rendu', 'verification', 'publication'].indexOf(lot.etape) < 0) return non('fiches_pas_pretes');
     lot.etape = 'fiches';
     IP().ecrire(ctx, o);
     return reponse(ctx, lot);
   }),
 };
 // Pour le lot 4 (rendu, vérification, création) — non énumérables : ce ne sont pas des opérations.
-Object.defineProperty(module.exports, 'interne', { value: { versSaisie, controler, photosFiche, construire, referentiel, familleDe }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { versSaisie, controler, photosFiche, construire, referentiel, familleDe, etatFiches }, enumerable: false });
