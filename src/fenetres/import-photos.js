@@ -91,10 +91,22 @@ button.lien:hover:not(:disabled){background:transparent;text-decoration:underlin
 .etp .d{font-size:.76rem;color:var(--tx2);line-height:1.35}
 .etp.avenir{opacity:.55}
 .etp .bientot{font-size:.68rem;color:var(--tx-att);margin-left:.3rem;font-weight:600}
-.lots{display:flex;flex-direction:column;gap:.35rem;min-height:0;flex:1 1 auto}
-.lot{display:flex;align-items:center;gap:.6rem;padding:.4rem .6rem;border-radius:8px;background:var(--f-carte);border:1px solid var(--v05);font-size:.82rem}
-.lot .ln{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lot .le{color:var(--tx2);white-space:nowrap}
+/* les lots à reprendre : des cartes sous le dépôt, avec leur avancement (2026-12-07, sa demande) */
+.lots{flex:0 1 auto;max-height:9.6rem;min-height:0;display:flex;flex-wrap:wrap;align-content:flex-start;gap:.55rem}
+.lot{width:15.5rem;display:flex;flex-direction:column;gap:.35rem;padding:.55rem .7rem .6rem;border-radius:12px;background:var(--f-carte);border:1px solid var(--v08)}
+.lot:hover{border-color:rgba(201,169,126,.45)}
+.lot-h{display:flex;align-items:center;gap:.3rem}
+.lot .ln{flex:1;min-width:0;font-weight:600;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lot .lx{flex:0 0 auto;width:1.6rem;height:1.6rem;padding:0;border-color:transparent;background:transparent;color:var(--tx2);display:flex;align-items:center;justify-content:center}
+.lot .lx:hover:not(:disabled){color:var(--tx-err);background:var(--v08)}
+.lot .lx svg{width:.85rem;height:.85rem}
+.lot .le{font-size:.74rem;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lot-av{display:flex;gap:3px}
+.lot-av i{flex:1;height:4px;border-radius:2px;background:var(--v10)}
+.lot-av i.f{background:var(--or)}
+.lot-b{display:flex;align-items:center;gap:.5rem}
+.lot-b .lt{flex:1;min-width:0;font-size:.74rem;color:var(--or);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lot-b button{font-size:.78rem;padding:.2rem .7rem}
 /* le travail en cours */
 .prog{display:flex;align-items:center;gap:.8rem}
 .barre{flex:1;height:8px;border-radius:4px;background:var(--v08);overflow:hidden}
@@ -386,6 +398,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   ];
   var ETQ_LOT = { confirme: '${T("confirmé")}', studio: '${T("Studio")}', studio_fini: '${T("Studio terminé")}', fiches: '${T("fiches en cours")}', fiches_pretes: '${T("fiches prêtes")}',
     rendu: '${T("rendu")}', verification: '${T("vérification")}', publication: '${T("publication")}', termine: '${T("terminé")}' };
+  function etapeNum(et){
+    return et === 'termine' ? 7 : (et === 'verification' || et === 'publication') ? 6 : (et === 'rendu' || et === 'fiches_pretes') ? 5
+      : (et === 'studio_fini' || et === 'fiches') ? 4 : (et === 'studio' || et === 'confirme') ? 2 : 1;
+  }
   function opts(liste, v){ return liste.map(function(x){ return '<option value="' + esc(x[0]) + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join(''); }
   function dollars(n){ return (Math.round((Number(n) || 0) * 100) / 100).toFixed(2).replace('.', '${SEP_DEC()}') + ' $ US'; }
   function quand(t){ try { return new Date(t).toLocaleDateString(document.documentElement.lang === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
@@ -422,14 +438,20 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     });
     h += '</div></div>';
     if (LOTS.length) {
-      h += '<div class="titre-c">${T("Lots précédents")}</div><div class="lots" data-pages="ip-lots" style="flex:0 1 auto;max-height:12rem">';
+      var hl = '<div class="titre-c">${T("Reprendre un lot")}</div><div class="lots" data-pages="ip-lots">';
       LOTS.forEach(function(l){
-        h += '<div class="lot"><span class="ln">' + esc(l.nom) + '</span><span class="le">' + quand(l.cree) + ' · ' + l.photos + ' ${T("photos")} · '
-          + l.pieces + ' ${T("pièces")}' + (ETQ_LOT[l.etape] ? ' · ' + ETQ_LOT[l.etape] : '') + '</span>'
-          + '<button type="button" data-ouvrir="' + esc(l.id) + '">${T("Ouvrir")}</button>'
-          + '<button type="button" class="lien" data-oublier="' + esc(l.id) + '">${T("Oublier")}</button></div>';
+        var n = etapeNum(l.etape), av = '';
+        for (var k = 1; k <= 7; k++) av += '<i class="' + (k <= n ? 'f' : '') + '"></i>';
+        hl += '<div class="lot"><div class="lot-h"><span class="ln" title="' + esc(l.nom) + '">' + esc(l.nom) + '</span>'
+          + '<button type="button" class="lx" data-oublier="' + esc(l.id) + '" title="${T("Oublier ce lot")}" aria-label="${T("Oublier ce lot")}">'
+          + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'
+          + '<span class="le">' + quand(l.cree) + ' · ' + l.photos + ' ${T("photos")} · ' + l.pieces + ' ${T("pièces")}</span>'
+          + '<div class="lot-av" title="' + esc(ETAPES[n - 1][0]) + '">' + av + '</div>'
+          + '<div class="lot-b"><span class="lt">' + (l.etape === 'termine' ? '${T("Terminé")}' : '${T("Étape")} ' + n + ' · ' + esc(ETAPES[n - 1][0])) + '</span>'
+          + '<button type="button" data-ouvrir="' + esc(l.id) + '">' + (l.etape === 'termine' ? '${T("Ouvrir")}' : '${T("Reprendre")}') + '</button></div></div>';
       });
-      h += '</div>';
+      hl += '</div>';
+      h = h.replace('</div><div class="acc-d">', function(m){ return hl + m; });
     }
     corps.innerHTML = h;
     pied.innerHTML = '<span class="msg" id="msg">${T("Rien n’est créé dans la boutique, et rien n’entre dans la Photothèque avant votre tri.")}</span>';

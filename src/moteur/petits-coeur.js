@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.70': { d: '2026-12-07', t: 'Importation de photos : les lots à reprendre, sous le dépôt',
+      r: '🗂️ <strong>IMPORTATION DE PHOTOS</strong> : les lots précédents ne sont plus une longue rangée au bas de la fenêtre. Ils sont rangés <strong>sous la zone de dépôt</strong>, sous le titre <strong>Reprendre un lot</strong>, en cartes compactes : nom, date, photos et pièces, une <strong>barre des 7 étapes</strong> qui montre où le lot est rendu, et un bouton <strong>Reprendre</strong>. Le petit <strong>×</strong> de la carte oublie le lot (avec confirmation).' },
     '9.3.69': { d: '2026-12-07', t: 'Importation de photos : un regroupement plus épuré',
       r: '🧩 <strong>IMPORTATION DE PHOTOS</strong> : l’étape du regroupement montre maintenant les pièces en <strong>cartes compactes, côte à côte</strong> — plusieurs par écran au lieu d’une seule. Le nom, la catégorie et le genre restent discrets jusqu’au survol ; une pièce où l’analyse doute porte un <strong>trait ambre</strong> et son bouton <strong>C’est bon</strong>. Sur chaque photo : son numéro, ses alertes (coupée, floue…) et une pastille <strong>⇄</strong> pour la déplacer vers une autre pièce. Les flèches de pages se lisent : <strong>Pièces précédentes</strong> et <strong>Pièces suivantes</strong>.' },
     '9.3.68': { d: '2026-12-07', t: 'Importation de photos : le tri d’abord, l’import ensuite',
