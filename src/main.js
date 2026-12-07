@@ -1,5 +1,40 @@
 'use strict';
 
+/* ══ LES FICHIERS NOUVEAUX D'UN CORRECTIF (2026-12-07) ══════════════════════════════════════════════════════════════════
+   La substitution des correctifs (src/correctifs.js appliquer) n'agit qu'à la COMPILATION : elle remplace le contenu d'un
+   fichier de l'installation. Un fichier NOUVEAU (absent de l'app.asar installée) n'était donc JAMAIS TROUVÉ — la
+   résolution de Node échouait avant (« Cannot find module ») : la fenêtre Importation de photos du correctif n° 60
+   aurait empêché l'application de démarrer, et src/langue/panierrobot.js (n° 33) restait silencieusement absent.
+   ➡ Ici, TOUT EN HAUT (avant le premier require d'un fichier nouveau) : quand la résolution échoue, un chemin relatif ou
+   absolu qui désigne un fichier LIVRÉ PAR LE CORRECTIF ACTIF est rendu sous son NOM D'ORIGINE — la substitution le compile
+   alors avec le contenu du correctif, et ses propres require relatifs se résolvent depuis son dossier d'origine.
+   ⚠ L'amorce et correctifs.js ne se corrigent pas : c'est pourquoi ce crochet vit dans main.js, qui, lui, se corrige.
+   ⚠ Sans correctif actif (développement, version complète) : rien n'est posé. */
+(function correctifFichiersNouveaux() {
+  try {
+    const info = global.__szCorrectif || {};
+    const liste = Array.isArray(info.fichiers) ? info.fichiers : [];
+    if (!info.numero || !liste.length) return;
+    const pathM = require('path'), Module = require('module');
+    const racine = pathM.join(__dirname, '..');
+    const livres = new Set(liste.map((x) => String(x).replace(/\\/g, '/')));
+    const resoudre0 = Module._resolveFilename;
+    Module._resolveFilename = function (requete, parent, ...reste) {
+      try { return resoudre0.call(this, requete, parent, ...reste); }
+      catch (e) {
+        const r = String(requete || '');
+        if (!e || e.code !== 'MODULE_NOT_FOUND' || !(r.startsWith('.') || pathM.isAbsolute(r))) throw e;
+        const dep = pathM.isAbsolute(r) ? r : pathM.resolve(pathM.dirname((parent && parent.filename) || pathM.join(__dirname, 'x')), r);
+        for (const c of [dep, dep + '.js', dep + '.json', pathM.join(dep, 'index.js')]) {
+          const rel = pathM.relative(racine, c).replace(/\\/g, '/');
+          if (!rel.startsWith('..') && livres.has(rel)) return c;
+        }
+        throw e;
+      }
+    };
+  } catch (e) { /* jamais bloquant : sans crochet, l'application démarre comme avant */ }
+})();
+
 /*
  * Administration Sandriza — coquille de bureau
  * ================================================
