@@ -399,7 +399,8 @@ module.exports = {
   'importphotos:studioRouvrir': (ctx, lotId) => IP().garde(ctx, async () => {
     const { o, lot } = relire(ctx, lotId);
     if (!lot) return non('lot_introuvable');
-    if (lot.etape !== 'studio_fini') return non('lot_pas_fini');
+    // (lot 3) depuis les fiches aussi : les fiches restent, leurs photos suivent les nouveaux choix
+    if (['studio_fini', 'fiches'].indexOf(lot.etape) < 0) return non('lot_pas_fini');
     lot.etape = 'studio';
     IP().ecrire(ctx, o);
     return { ok: true, lot };

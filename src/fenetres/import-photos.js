@@ -18,6 +18,11 @@
  *   2 à 7 (Studio, contrôle de qualité, fiche, rendu, vérification, résumé) :
  *     les lots suivants. Montrées « à venir », jamais cliquables.
  *
+ * LOT 3 (2026-12-07) : l'étape 4, LA FICHE CONSTRUITE — les questions du lot (tailles,
+ *   stock, prix, coût, marque, entrepôt) posées une fois, une fiche par pièce rédigée
+ *   d'après ses photos, la composition et l'entretien LUS sur l'étiquette (jamais
+ *   devinés), et les contrôles « Avant de créer ». Rien n'est encore créé (lot 4).
+ *
  * ⚠ LA FENÊTRE NE DÉCIDE RIEN : tout est dans le moteur (src/moteur/domaines/import-photos.js).
  * ⚠ RIEN N'EST CRÉÉ dans la boutique : les photos vont dans la Photothèque, c'est tout.
  * ⚠ LISTES EN PAGES MESURÉES (data-pages), jamais de glissière.
@@ -148,6 +153,51 @@ button.lien:hover:not(:disabled){background:transparent;text-decoration:underlin
 .qc-act{display:flex;flex-direction:column;gap:.4rem;margin-top:auto}
 .qc-act .ligne{display:flex;gap:.4rem}
 .qc-act .ligne button{flex:1}
+/* la fiche construite (lot 3) */
+.fi{flex:1;display:flex;min-height:0;margin:-1rem -1.2rem}
+.fi-g{flex:0 0 16rem;padding:.8rem;display:flex;flex-direction:column;gap:.5rem;border-right:1px solid var(--v08);min-height:0}
+.fi-g .pr{aspect-ratio:3/4;max-height:20rem;border-radius:12px;background:#f4f2ec;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#7a7466;font-size:.8rem}
+.fi-g .pr img{width:100%;height:100%;object-fit:contain;display:block}
+.fi-mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem}
+.fi-mini button{padding:0;border-radius:6px;overflow:hidden;aspect-ratio:3/4;background:#f4f2ec;border:1px solid var(--v10)}
+.fi-mini button.sel{border:2px solid var(--or)}
+.fi-mini button.ex{opacity:.3}
+.fi-mini img{width:100%;height:100%;object-fit:cover;display:block}
+.fi-aide{font-size:.7rem;color:var(--tx2);line-height:1.3}
+.note{padding:.55rem .65rem;border-radius:10px;background:var(--f-carte);font-size:.8rem}
+.note .bar{height:7px;border-radius:4px;background:var(--v08);margin-top:.3rem;overflow:hidden}
+.note .bar i{display:block;height:100%;border-radius:4px}
+.fi-c{flex:1;padding:.7rem 1rem;display:flex;flex-direction:column;gap:.5rem;min-width:0;min-height:0;overflow:hidden}
+.fi-tabs{display:flex;gap:.3rem;flex-wrap:wrap}
+.fi-tabs button{font-size:.76rem;padding:.2rem .6rem}
+.fi-tabs button.sel{border-color:var(--or);background:rgba(201,169,126,.14)}
+.fi-tabs .ok{color:var(--tx-ok)}.fi-tabs .att{color:var(--tx-att)}.fi-tabs .non{color:var(--tx-err)}
+.fi-nom{display:flex;align-items:center;gap:.5rem}
+.fi-nom input{flex:1;font-size:1.05rem;font-weight:600}
+.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem .6rem}
+.fc{display:flex;flex-direction:column;gap:.12rem;font-size:.72rem;color:var(--tx2);min-width:0}
+.fc input,.fc select,.fc textarea{font-size:.84rem;width:100%;min-width:0}
+.fc.large{grid-column:span 2}
+.fc.tout{grid-column:1/-1}
+.fs{opacity:.85}.fs.att{color:var(--tx-att);opacity:1}
+textarea{font:inherit;color:var(--tx);background:var(--v05);border:1px solid var(--v16);border-radius:8px;padding:.35rem .5rem;resize:none}
+textarea:focus{outline:none;border-color:var(--or)}
+.chips{display:flex;flex-wrap:wrap;gap:.25rem}
+.chip{padding:.08rem .5rem;border-radius:999px;font-size:.74rem}
+.chip.on{background:rgba(201,169,126,.18);border-color:var(--or);color:var(--or);font-weight:600}
+.stk{display:flex;flex-wrap:wrap;gap:.3rem}
+.stk label{display:flex;align-items:center;gap:.2rem;font-size:.74rem}
+.stk input{width:3.4rem}
+.compo{display:flex;gap:.4rem;align-items:center}
+.compo input{flex:1}
+.fi-d{flex:0 0 18rem;padding:.8rem;display:flex;flex-direction:column;gap:.45rem;border-left:1px solid var(--v08);background:rgba(0,0,0,.12);min-height:0}
+.qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem 1.4rem;max-width:62rem}
+.qs .q{display:flex;flex-direction:column;gap:.3rem;font-size:.84rem}
+.qs .q .t{font-weight:600}
+.qs .q .d{font-size:.76rem;color:var(--tx2)}
+.qs .q input[type=text],.qs .q select{max-width:16rem}
+.recap{display:flex;flex-direction:column;gap:.35rem}
+.recap .lot{font-size:.84rem}
 .fige{padding:.7rem .9rem;border-radius:10px;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.3);font-size:.86rem}
 `;
 
@@ -170,6 +220,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var LOTS = [], LOT = null, CATS = [], OCCUPE = false, ARRET = false;
   /* (lot 2) VUE_ST : plan | qualite ; ESTIME : la dernière estimation du Studio ; SEL_QC : la photo regardée au contrôle. */
   var VUE_ST = 'plan', ESTIME = null, SEL_QC = '', T_EST = 0;
+  /* (lot 3) FI : la dernière réponse des fiches (etat par pièce, référentiel) ; SEL_F : la pièce ouverte ; VUE_F : questions | fiche. */
+  var FI = null, SEL_F = '', VUE_F = 'fiche';
   var PROG = null;     /* { quoi, i, n } pendant le travail */
   var VIGN = {};       /* photo → vignette de cette session (la photo locale, avant que le stockage ne la serve) */
   var ETAT_PH = {};    /* photo ou fichier → { t: texte, c: ok|att|err } pendant le travail */
@@ -217,6 +269,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     photo_format:      '${T("La photo d’origine n’a pas pu être relue.")}',
     estimation:        '${T("Le coût n’a pas pu être estimé.")}',
     depot:             '${T("Le résultat n’a pas pu être rangé dans la Photothèque.")}',
+    studio_pas_fini:   '${T("Terminez d’abord le Studio.")}',
+    fiches_figees:     '${T("Les fiches de ce lot sont prêtes : rouvrez-les pour les changer.")}',
+    fiches_pas_pretes: '${T("Les fiches de ce lot ne sont pas encore prêtes.")}',
+    fiche_incomplete:  '${T("Cette fiche a encore un contrôle bloquant.")}',
+    fiches_a_valider:  '${T("Des fiches restent à valider.")}',
+    aucune_fiche:      '${T("Aucune pièce n’est gardée pour la création.")}',
+    composition_vide:  '${T("Aucune composition à confirmer.")}',
     budget:            '${T("Le plafond mensuel de dépense IA est atteint : Configuration › Clés et plafond de dépense IA.")}',
     cle_absente:       '${T("Clé d’écriture IA absente : Configuration › Clés et plafond de dépense IA.")}',
     ia_injoignable:    '${T("Le service d’analyse IA est injoignable.")}',
@@ -246,6 +305,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     ['${T("Vérification")}', '${T("Rien ne se publie sur un contrôle bloquant ; la page en ligne est revérifiée.")}'],
     ['${T("Création et résumé")}', '${T("Une ligne par produit : ce qui a été fait et ce qui reste.")}']
   ];
+  var ETQ_LOT = { confirme: '${T("confirmé")}', studio: '${T("Studio")}', studio_fini: '${T("Studio terminé")}', fiches: '${T("fiches en cours")}', fiches_pretes: '${T("fiches prêtes")}' };
   function opts(liste, v){ return liste.map(function(x){ return '<option value="' + esc(x[0]) + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join(''); }
   function dollars(n){ return (Math.round((Number(n) || 0) * 100) / 100).toFixed(2).replace('.', '${SEP_DEC()}') + ' $ US'; }
   function quand(t){ try { return new Date(t).toLocaleDateString(document.documentElement.lang === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
@@ -255,12 +315,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function tete(){
     document.getElementById('sous').textContent = LOT ? (LOT.nom + ' · ' + LOT.photos.length + ' ' + (LOT.photos.length > 1 ? '${T("photos")}' : '${T("photo")}')) : '';
     var et = LOT ? LOT.etape : '';
-    var cour = !LOT ? 0 : (et === 'studio_fini' ? 4 : (et === 'studio' ? (VUE_ST === 'qualite' ? 3 : 2) : (et === 'confirme' ? 2 : 1)));
+    var cour = !LOT ? 0 : (et === 'fiches_pretes' ? 5 : (et === 'studio_fini' || et === 'fiches' ? 4 : (et === 'studio' ? (VUE_ST === 'qualite' ? 3 : 2) : (et === 'confirme' ? 2 : 1))));
     var h = '';
     ETAPES.forEach(function(e, i){
       var n = i + 1;
       var cl = n < cour ? 'fait' : (n === cour ? 'cour' : '');
-      h += '<span class="' + cl + '" title="' + esc(e[1]) + (n > 3 ? ' — ${T("à venir")}' : '') + '">' + n + (n === cour ? ' ' + esc(e[0]) : '') + (n < cour ? ' ✓' : '') + '</span>';
+      h += '<span class="' + cl + '" title="' + esc(e[1]) + (n > 4 ? ' — ${T("à venir")}' : '') + '">' + n + (n === cour ? ' ' + esc(e[0]) : '') + (n < cour ? ' ✓' : '') + '</span>';
     });
     document.getElementById('etapes').innerHTML = h;
   }
@@ -277,15 +337,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<button type="button" data-a="dossier">${T("Choisir un dossier")}</button></div></div>'
       + '</div><div class="acc-d"><div class="titre-c">${T("Le parcours, en 7 étapes")}</div>';
     ETAPES.forEach(function(e, i){
-      h += '<div class="etp' + (i > 2 ? ' avenir' : '') + '"><span class="n">' + (i + 1) + '</span><div><div class="t">' + esc(e[0])
-        + (i > 2 ? '<span class="bientot">${T("à venir")}</span>' : '') + '</div><div class="d">' + esc(e[1]) + '</div></div></div>';
+      h += '<div class="etp' + (i > 3 ? ' avenir' : '') + '"><span class="n">' + (i + 1) + '</span><div><div class="t">' + esc(e[0])
+        + (i > 3 ? '<span class="bientot">${T("à venir")}</span>' : '') + '</div><div class="d">' + esc(e[1]) + '</div></div></div>';
     });
     h += '</div></div>';
     if (LOTS.length) {
       h += '<div class="titre-c">${T("Lots précédents")}</div><div class="lots" data-pages="ip-lots" style="flex:0 1 auto;max-height:12rem">';
       LOTS.forEach(function(l){
         h += '<div class="lot"><span class="ln">' + esc(l.nom) + '</span><span class="le">' + quand(l.cree) + ' · ' + l.photos + ' ${T("photos")} · '
-          + l.pieces + ' ${T("pièces")}' + (l.etape === 'confirme' ? ' · ${T("confirmé")}' : '') + '</span>'
+          + l.pieces + ' ${T("pièces")}' + (ETQ_LOT[l.etape] ? ' · ' + ETQ_LOT[l.etape] : '') + '</span>'
           + '<button type="button" data-ouvrir="' + esc(l.id) + '">${T("Ouvrir")}</button>'
           + '<button type="button" class="lien" data-oublier="' + esc(l.id) + '">${T("Oublier")}</button></div>';
       });
@@ -371,7 +431,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       });
       h += '</div>';
       if (!fige && G.length > 1) {
-        h += '<div class="p-pied">${T("Même pièce que :")} <select data-fus="' + esc(g.id) + '"><option value="">—</option>'
+        h += '<div class="p-pied">${T("Même pièce que :")} <select data-fus="' + esc(g.id) + '" aria-label="${T("Même pièce que :")}"><option value="">—</option>'
           + G.filter(function(x){ return x.id !== g.id; }).map(function(x){ return '<option value="' + esc(x.id) + '">' + esc(nomPiece(x, G.indexOf(x))) + '</option>'; }).join('')
           + '</select></div>';
       }
@@ -551,8 +611,258 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function vueFin(){
     var L = aRegarder(), res = L.filter(function(p){ return p.studio.choix === 'resultat'; }).length;
     corps.innerHTML = '<div class="fige">${T("Studio terminé.")} <b>' + res + ' ${T("photo(s) traitée(s) retenue(s)")}</b>, ' + (L.length - res) + ' ${T("original(aux) gardé(s)")}'
-      + (LOT.coutStudio ? ' · ${T("coût du Studio")} ' + dollars(LOT.coutStudio) : '') + '. ${T("L’étape suivante — la fiche construite — arrive dans la prochaine mise à jour du module. Les photos retenues sont dans la Photothèque, sous le lot de cet import.")}</div>';
-    pied.innerHTML = '<span class="msg" id="msg"></span><button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="st-rouvrir">${T("Rouvrir le Studio")}</button>';
+      + (LOT.coutStudio ? ' · ${T("coût du Studio")} ' + dollars(LOT.coutStudio) : '') + '. ${T("Les photos retenues sont dans la Photothèque, sous le lot de cet import. Étape suivante : les fiches — on vous demande seulement ce qu’une photo ne peut pas savoir.")}</div>';
+    pied.innerHTML = '<span class="msg" id="msg"></span><button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="st-rouvrir">${T("Rouvrir le Studio")}</button>'
+      + '<button type="button" class="prim" data-a="fiches">${T("Construire les fiches")}</button>';
+  }
+
+
+  // ══ LOT 3 : LA FICHE CONSTRUITE ══
+  var CTRL_F = { photo: '${T("Photo principale")}', rangees: '${T("Photos déposées")}', vues: '${T("Dos et détails")}', nom: '${T("Nom")}',
+    categorie: '${T("Catégorie")}', description: '${T("Description")}', composition: '${T("Composition")}', entretien: '${T("Entretien")}',
+    prix: '${T("Prix et coût")}', tailles: '${T("Tailles")}', stock: '${T("Stock")}', entrepot: '${T("Entrepôt")}', couleur: '${T("Couleur")}',
+    poids: '${T("Poids")}', cabine: '${T("Cabine d’essayage")}', doublon: '${T("Doublon")}' };
+  var SRC_F = { photos: '${T("d’après les photos")}', etiquette: '${T("lu sur l’étiquette")}', lot: '${T("demandé pour le lot")}',
+    taille_unique: '${T("taille unique")}', estime: '${T("estimé, à vérifier")}', categorie: '${T("défaut de la catégorie")}', saisi: '${T("saisi")}' };
+  var TONS = [['chaleureux', '${T("Chaleureux")}'], ['sobre', '${T("Sobre")}'], ['court', '${T("Court")}']];
+  function anglais(){ return document.documentElement.lang === 'en'; }
+  function fiches(){ return (LOT && LOT.fiches) || {}; }
+  function ordreFiches(){ return (LOT.groupes || []).map(function(g){ return g.id; }).filter(function(id){ return fiches()[id]; }); }
+  function nomPieceF(id){ var g = (LOT.groupes || []).filter(function(x){ return x.id === id; })[0]; var f = fiches()[id]; return (f && f.nom) || (g && g.nom) || '${T("Pièce")}'; }
+  function etatDe(id){ return (FI && FI.etat && FI.etat[id]) || { controles: [], note: { pct: 0, bloquants: 0, avertissements: 0 }, photos: [], etiquettes: [] }; }
+  function famille(cat){ return cat === 'accessoires' ? 'accessoires' : (cat === 'chaussures' ? 'chaussures' : 'vetements'); }
+  function aRediger(){ return ordreFiches().filter(function(id){ var f = fiches()[id]; return f.creer !== false && !f.redigee; }); }
+  function prixTxt(n){ return n > 0 ? nb((Math.round(n * 100) / 100).toFixed(2)) : ''; }
+  function mesureF(c, f){
+    var v = c.v || {};
+    switch (c.cle) {
+      case 'photo':
+        if (v.quoi === 'aucune') return '${T("Aucune photo gardée pour cette pièce")}';
+        if (v.quoi === 'pas_rangee') return '${T("La photo n’est pas encore déposée dans le stockage : rouvrez la Photothèque, puis revenez.")}';
+        if (v.quoi === 'qc_refusee') return '${T("Refusée au contrôle de qualité, acceptée quand même")}';
+        return v.studio ? (v.qc === 'att' ? '${T("Traitée au Studio, à regarder")}' : '${T("Traitée au Studio, contrôle de qualité réussi")}') : '${T("Votre photo d’origine")}';
+      case 'rangees': return v.n + ' ${T("photo(s) pas encore déposée(s) : laissée(s) de côté")}';
+      case 'vues':
+        if (v.n <= 1) return '${T("Une seule photo : le client aime voir le dos et un détail")}';
+        return v.n + ' ${T("photos")}' + (v.dos ? ' · ${T("dos compris")}' : ' · ${T("sans photo de dos")}');
+      case 'nom': return v.quoi === 'vide' ? '${T("À écrire, ou à rédiger d’après les photos")}' : v.n + ' ${T("caractères")}';
+      case 'categorie': return c.r === 'ok' ? esc(libCat(v.cat)) : '${T("À choisir")}';
+      case 'description':
+        if (v.quoi === 'vide') return '${T("À rédiger")}';
+        if (v.quoi === 'fibre_sans_composition') return '${T("Nomme une fibre")} (« ' + esc((v.mots || []).join(', ')) + ' ») : ${T("la loi exige alors la composition confirmée")}';
+        if (v.quoi === 'fibre_contredite') return '${T("Nomme une fibre absente de la composition :")} ' + esc((v.mots || []).join(', '));
+        if (v.quoi === 'anglicismes') return '${T("Anglicisme :")} ' + esc((v.mots || []).join(', '));
+        if (v.quoi === 'courte') return v.n + ' ${T("mots : un peu courte")}';
+        return v.n + ' ${T("mots")}' + (v.redigee ? ' · ${T("rédigée d’après les photos, à relire")}' : '');
+      case 'composition':
+        if (v.quoi === 'a_confirmer') return '${T("Lue sur l’étiquette : un clic pour confirmer")}';
+        if (v.quoi === 'illisible') return '${T("Étiquette photographiée, mais composition illisible : à saisir")}';
+        if (v.quoi === 'sans_etiquette') return '${T("Aucune photo d’étiquette : à saisir si vous la connaissez — jamais devinée")}';
+        return v.source === 'etiquette' ? '${T("Lue sur l’étiquette, confirmée")}' : '${T("Saisie")}';
+      case 'entretien': return c.r === 'ok' ? v.n + ' ${T("consigne(s)")}' + (v.source === 'etiquette' ? ' · ${T("lues sur l’étiquette")}' : '') : '${T("Aucune consigne : ajoutez-les si vous les connaissez")}';
+      case 'prix':
+        if (c.r === 'non') return '${T("Une photo ne les connaît pas : à saisir")}' + (v.prix ? ' (${T("coût")})' : (v.cout ? ' (${T("prix")})' : ''));
+        if (v.quoi === 'sous_cout') return '${T("Le prix ne dépasse pas le coût")}';
+        return '${T("Marge")} ' + v.marge + ' %';
+      case 'tailles': return c.r === 'ok' ? esc((v.tailles || []).join(', ')) : (v.quoi === 'inconnues' ? '${T("Inconnues de la boutique :")} ' + esc((v.tailles || []).join(', ')) : '${T("À choisir")}');
+      case 'stock': return c.r === 'ok' ? v.n + ' ${T("pièce(s)")}' : '${T("Aucune quantité")}';
+      case 'entrepot': return c.r === 'ok' ? '' : '${T("À choisir : le stock de la boutique est rangé par entrepôt")}';
+      case 'couleur': return c.r === 'non' ? '${T("À choisir")}' : (v.quoi === 'nouvelle' ? '${T("Nouvelle couleur pour la boutique :")} ' + esc(v.couleur) : esc(v.couleur));
+      case 'poids': return c.r === 'non' ? '${T("À saisir")}' : v.g + ' g' + (SRC_F[v.source] && v.source !== 'saisi' ? ' · ' + SRC_F[v.source] : '');
+      case 'cabine': return '${T("Un vêtement avec photo de dos l’exige : le calque sera à générer à la création")}';
+      case 'doublon': return c.r === 'ok' ? '${T("Aucun produit semblable dans la boutique")}' : '${T("Semblable à")} « ' + esc(v.nom) + ' »' + (v.sku ? ' (' + esc(v.sku) + ')' : '');
+      default: return '';
+    }
+  }
+  function libCat(k){ var l = k; ((FI && FI.ref && FI.ref.categories) || []).forEach(function(c){ if (c.cle === k) l = c.libelle; }); return l; }
+  function srcF(f, k, vide){
+    if (vide) return '<span class="fs att">· ${T("à remplir")}</span>';
+    var s = f.sources && f.sources[k];
+    return s && SRC_F[s] ? '<span class="fs">· ' + SRC_F[s] + '</span>' : '';
+  }
+  function champF(lib, f, k, vide, inner, cl){ return '<label class="fc' + (cl ? ' ' + cl : '') + '"><span>' + lib + ' ' + srcF(f, k, vide) + '</span>' + inner + '</label>'; }
+
+  function vueQuestions(){
+    var q = LOT.questions || {}, ref = (FI && FI.ref) || { tailles: [], genres: [], entrepots: [] };
+    var fam = {}; ordreFiches().forEach(function(id){ fam[famille(fiches()[id].categorie)] = 1; });
+    var tailles = function(nom, choisies){
+      return '<div class="chips">' + ref.tailles.filter(function(t){ return t !== 'TU'; }).map(function(t){
+        var on = (choisies || []).indexOf(t) >= 0;
+        return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-qt="' + nom + '" data-v="' + esc(t) + '" aria-pressed="' + on + '">' + esc(t) + '</button>';
+      }).join('') + '</div>';
+    };
+    var h = barreProg() + '<div style="font-size:.86rem;color:var(--tx2);max-width:62rem">${T("Ce qu’une photo ne peut pas savoir vous est demandé une seule fois pour tout le lot. Chaque fiche reste ajustable ensuite ; un champ changé dans une fiche n’est plus jamais remplacé par ces réponses.")}</div>';
+    h += '<div class="qs">';
+    if (fam.vetements || !fam.chaussures) h += '<div class="q"><span class="t">${T("Tailles des vêtements")}</span>' + tailles('taillesVetements', q.taillesVetements) + '</div>';
+    if (fam.chaussures) h += '<div class="q"><span class="t">${T("Tailles des chaussures")}</span>' + tailles('taillesChaussures', q.taillesChaussures) + '</div>';
+    h += '<div class="q"><span class="t">${T("Quantité par taille")}</span><input type="text" inputmode="numeric" id="q-stock" aria-label="${T("Quantité par taille")}" value="' + (q.stock != null ? q.stock : '') + '" placeholder="${T("ex. 2")}"></div>';
+    if (fam.accessoires) h += '<div class="q"><span class="t">${T("Quantité par bijou ou accessoire")}</span><span class="d">${T("Taille unique")}</span><input type="text" inputmode="numeric" id="q-stockacc" aria-label="${T("Quantité par bijou ou accessoire")}" value="' + (q.stockAccessoires != null ? q.stockAccessoires : '') + '" placeholder="${T("ex. 1")}"></div>';
+    h += '<div class="q"><span class="t">${T("Prix de vente")}</span><span class="d">${T("Facultatif : le même pour tout le lot, sinon fiche par fiche")}</span><input type="text" inputmode="decimal" id="q-prix" aria-label="${T("Prix de vente")}" value="' + prixTxt(q.prix) + '" placeholder="${T("ex. 89,00")}"></div>';
+    h += '<div class="q"><span class="t">${T("Coût")}</span><span class="d">${T("Facultatif : le même pour tout le lot, sinon fiche par fiche")}</span><input type="text" inputmode="decimal" id="q-cout" aria-label="${T("Coût")}" value="' + prixTxt(q.cout) + '" placeholder="${T("ex. 32,00")}"></div>';
+    h += '<div class="q"><span class="t">${T("Marque")}</span><input type="text" id="q-marque" aria-label="${T("Marque")}" value="' + esc(q.marque || '') + '" maxlength="60"></div>';
+    h += '<div class="q"><span class="t">${T("Genre")}</span><select id="q-genre" aria-label="${T("Genre")}">' + opts(ref.genres.map(function(g){ return [g.cle, g.libelle]; }), q.genre || 'femme') + '</select></div>';
+    if (ref.entrepots.length) h += '<div class="q"><span class="t">${T("Entrepôt")}</span><select id="q-entrepot" aria-label="${T("Entrepôt")}"><option value="">—</option>' + opts(ref.entrepots.map(function(w){ return [w.id, w.nom]; }), q.entrepot || '') + '</select></div>';
+    h += '<div class="q"><span class="t">${T("Ton de la description")}</span><select id="q-ton" aria-label="${T("Ton de la description")}">' + opts(TONS, q.ton || 'chaleureux') + '</select></div>';
+    h += '</div>';
+    corps.innerHTML = h;
+    var n = aRediger().length, est = n * ((FI && FI.estimeParFiche) || 0.03);
+    var b = '<span class="msg" id="msg">' + (OCCUPE ? esc((PROG && PROG.quoi) || '') : (n ? n + ' ${T("fiche(s) à rédiger")} · ~' + dollars(est) : '')) + '</span>';
+    if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
+    else {
+      b += '<button type="button" data-a="accueil">${T("Lots")}</button>';
+      if (q.repondu) b += '<button type="button" data-a="f-fiche">${T("Retour aux fiches")}</button>';
+      b += '<button type="button" data-a="q-garder">${T("Enregistrer sans rédiger")}</button>';
+      b += '<button type="button" class="prim" data-a="q-rediger">' + (n ? '${T("Enregistrer et rédiger les fiches")} · ~' + dollars(est) : '${T("Enregistrer")}') + '</button>';
+    }
+    pied.innerHTML = b;
+  }
+  function lireQuestions(){
+    var q = LOT.questions || {}, val = function(id){ var e = document.getElementById(id); return e ? e.value : null; };
+    var tl = function(nom){ var l = []; document.querySelectorAll('[data-qt="' + nom + '"].on').forEach(function(x){ l.push(x.getAttribute('data-v')); }); return l; };
+    return { taillesVetements: document.querySelector('[data-qt="taillesVetements"]') ? tl('taillesVetements') : (q.taillesVetements || []),
+      taillesChaussures: document.querySelector('[data-qt="taillesChaussures"]') ? tl('taillesChaussures') : (q.taillesChaussures || []),
+      stock: val('q-stock'), stockAccessoires: val('q-stockacc'), prix: val('q-prix'), cout: val('q-cout'), marque: val('q-marque') || '',
+      genre: val('q-genre') || 'femme', entrepot: val('q-entrepot') || '', ton: val('q-ton') || 'chaleureux' };
+  }
+
+  function vueFiche(){
+    var ids = ordreFiches();
+    if (!ids.length) { corps.innerHTML = '<div class="fige">${T("Aucune pièce à construire.")}</div>'; pied.innerHTML = '<span class="msg" id="msg"></span><button type="button" data-a="accueil">${T("Lots")}</button>'; return; }
+    if (ids.indexOf(SEL_F) < 0) SEL_F = ids.filter(function(id){ return !fiches()[id].validee && fiches()[id].creer !== false; })[0] || ids[0];
+    var f = fiches()[SEL_F], E = etatDe(SEL_F), ref = FI.ref, fige = OCCUPE || f.creer === false;
+    var dis = fige ? ' disabled' : '';
+    var p0 = E.photos[0];
+    // à gauche : les photos et la qualité de la fiche
+    var h = '<div class="fi"><div class="fi-g"><div class="pr">' + (p0 && p0.url ? '<img src="' + esc(p0.url) + '" alt="">' : '${T("Aucune photo")}') + '</div>';
+    var toutes = LOT.photos.filter(function(p){ return p.groupe === SEL_F && p.role !== 'ecarter' && p.role !== 'etiquette'; });
+    var ex = f.exclues || [];
+    h += '<div class="fi-mini">';
+    toutes.forEach(function(p){
+      var s = p.studio || {}, u = (s.choix === 'resultat' && s.resultat && s.resultat.apercu) || VIGN[p.id] || p.apercu || '';
+      var princ = p0 && p0.id === p.id, exclue = ex.indexOf(p.id) >= 0;
+      h += '<button type="button" class="' + (princ ? 'sel' : '') + (exclue ? ' ex' : '') + '" data-fph="' + esc(p.id) + '"' + dis + ' title="' + esc(libDe(ROLES, p.role)) + '">' + (u ? '<img src="' + esc(u) + '" alt="">' : '') + '</button>';
+    });
+    E.etiquettes.forEach(function(p){ h += '<button type="button" disabled title="${T("Étiquette")}">' + (p.url ? '<img src="' + esc(p.url) + '" alt="">' : '') + '</button>'; });
+    h += '</div><div class="fi-aide">${T("Un clic : photo principale. Un second clic sur une photo : la laisser hors de la fiche (ou l’y remettre). L’étiquette ne s’affiche jamais sur la fiche.")}</div>';
+    var nt = E.note, coul = nt.bloquants ? 'var(--tx-err)' : (nt.avertissements ? 'var(--tx-att)' : 'var(--tx-ok)');
+    h += '<div class="note"><b>${T("Qualité de la fiche :")} <span style="color:' + coul + '">' + (f.creer === false ? '${T("pièce non créée")}' : (nt.bloquants ? nt.bloquants + ' ${T("à compléter")}' : (f.validee ? '${T("validée")}' : '${T("prête à valider")}'))) + '</span></b>'
+      + '<div class="bar"><i style="width:' + nt.pct + '%;background:' + coul + '"></i></div></div></div>';
+    // au centre : les pièces, puis les champs
+    h += '<div class="fi-c">' + barreProg() + '<div class="fi-tabs">';
+    ids.forEach(function(id){
+      var ff = fiches()[id], ee = etatDe(id), st = ff.creer === false ? ['', '${T("non créée")}'] : (ff.validee ? ['ok', '✓'] : (ee.note.bloquants ? ['non', String(ee.note.bloquants)] : ['att', '!']));
+      h += '<button type="button" class="' + (id === SEL_F ? 'sel' : '') + '" data-fsel="' + esc(id) + '">' + esc(nomPieceF(id)) + ' <span class="' + st[0] + '">' + st[1] + '</span></button>';
+    });
+    h += '</div>';
+    h += '<div class="fi-nom"><input type="text" data-ff="nom" value="' + esc(f.nom || '') + '" maxlength="70" placeholder="${T("Nom du produit")}" aria-label="${T("Nom du produit")}"' + dis + '>' + srcF(f, 'nom', !f.nom) + '</div>';
+    var couleurs = (ref.couleurs || []).slice(); if (f.couleurs[0] && couleurs.indexOf(f.couleurs[0]) < 0) couleurs.unshift(f.couleurs[0]);
+    h += '<div class="fgrid">';
+    h += champF('${T("Catégorie")}', f, 'categorie', !f.categorie, '<select data-ff="categorie" aria-label="${T("Catégorie")}"' + dis + '><option value="">—</option>' + opts(ref.categories.map(function(c){ return [c.cle, c.libelle]; }), f.categorie || '') + '</select>');
+    h += champF('${T("Couleur")}', f, 'couleurs', !f.couleurs.length, '<select data-ff="couleur" aria-label="${T("Couleur")}"' + dis + '><option value="">—</option>' + opts(couleurs.map(function(c){ return [c, c]; }), f.couleurs[0] || '') + '</select>');
+    h += champF('${T("Style")}', f, 'style', false, '<select data-ff="style" aria-label="${T("Style")}"' + dis + '><option value="">—</option>' + opts(ref.styles.map(function(x){ return [x.cle, x.libelle]; }), f.style || '') + '</select>');
+    h += champF('${T("Genre")}', f, 'genre', false, '<select data-ff="genre" aria-label="${T("Genre")}"' + dis + '>' + opts(ref.genres.map(function(x){ return [x.cle, x.libelle]; }), f.genre || 'femme') + '</select>');
+    h += champF('${T("Prix de vente")}', f, 'prix', !(f.prix > 0), '<input type="text" inputmode="decimal" data-ff="prix" aria-label="${T("Prix de vente")}" value="' + prixTxt(f.prix) + '" placeholder="${T("ex. 89,00")}"' + dis + '>');
+    h += champF('${T("Coût")}', f, 'cout', !(f.cout > 0), '<input type="text" inputmode="decimal" data-ff="cout" aria-label="${T("Coût")}" value="' + prixTxt(f.cout) + '" placeholder="${T("ex. 32,00")}"' + dis + '>');
+    h += champF('${T("Poids (g)")}', f, 'poidsG', !(f.poidsG > 0), '<input type="text" inputmode="decimal" data-ff="poidsG" aria-label="${T("Poids (g)")}" value="' + (f.poidsG > 0 ? nb(f.poidsG) : '') + '"' + dis + '>');
+    h += champF('${T("Marque")}', f, 'marque', false, '<input type="text" data-ff="marque" aria-label="${T("Marque")}" value="' + esc(f.marque || '') + '" maxlength="60"' + dis + '>');
+    var tl = famille(f.categorie) === 'accessoires' ? ['TU'] : ref.tailles.filter(function(t){ return t !== 'TU'; });
+    h += champF('${T("Tailles")}', f, 'tailles', !f.tailles.length, '<div class="chips">' + tl.map(function(t){ var on = f.tailles.indexOf(t) >= 0; return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-ftaille="' + esc(t) + '" aria-pressed="' + on + '"' + dis + '>' + esc(t) + '</button>'; }).join('') + '</div>', 'large');
+    h += champF('${T("Quantité par taille")}', f, 'stock', !f.tailles.some(function(t){ return Number(f.stock[t]) > 0; }), '<div class="stk">' + f.tailles.map(function(t){ return '<label>' + esc(t) + ' <input type="text" inputmode="numeric" data-fstock="' + esc(t) + '" aria-label="${T("Quantité")} ' + esc(t) + '" value="' + (f.stock[t] != null ? f.stock[t] : '') + '"' + dis + '></label>'; }).join('') + '</div>', 'large');
+    if (ref.entrepots.length) h += champF('${T("Entrepôt")}', f, 'entrepot', !f.entrepot, '<select data-ff="entrepot" aria-label="${T("Entrepôt")}"' + dis + '><option value="">—</option>' + opts(ref.entrepots.map(function(w){ return [w.id, w.nom]; }), f.entrepot || '') + '</select>', 'large');
+    h += champF('${T("Description")}', f, 'description', !f.description, '<textarea data-ff="description" aria-label="${T("Description")}" rows="4" maxlength="4000"' + dis + '>' + esc(f.description || '') + '</textarea>', 'tout');
+    var e = f.entretien || {};
+    if (famille(f.categorie) === 'vetements') {
+      h += champF('${T("Composition")}', { sources: { c: e.source } }, 'c', !e.composition, '<div class="compo"><input type="text" data-ff="composition" aria-label="${T("Composition")}" value="' + esc(e.composition || '') + '" maxlength="200" placeholder="${T("ex. 95 % viscose, 5 % élasthanne — telle qu’écrite sur l’étiquette")}"' + dis + '>'
+        + (e.composition && !e.confirmee ? '<button type="button" data-a="f-confirmer"' + dis + '>${T("Confirmer")}</button>' : (e.confirmee ? '<span class="fs" style="color:var(--tx-ok)">✓ ${T("confirmée")}</span>' : '')) + '</div>', 'tout');
+      var codes = e.codes || [];
+      var lib = {}; (ref.entretien || []).forEach(function(c){ lib[c.cle] = anglais() ? c.en : c.fr; });
+      h += champF('${T("Entretien")}', { sources: { c: e.source } }, 'c', false, '<div class="chips">' + codes.map(function(k){ return '<button type="button" class="chip on" data-fcode="' + esc(k) + '" title="${T("Retirer")}"' + dis + '>' + esc(lib[k] || k) + ' ✕</button>'; }).join('')
+        + '<select data-fcodeplus' + dis + ' aria-label="${T("Ajouter une consigne")}"><option value="">${T("+ Ajouter une consigne")}</option>' + opts((ref.entretien || []).filter(function(c){ return codes.indexOf(c.cle) < 0; }).map(function(c){ return [c.cle, lib[c.cle]]; }), '') + '</select></div>', 'tout');
+    }
+    h += '</div></div>';
+    // à droite : avant de créer
+    h += '<div class="fi-d"><div class="titre-c">${T("Avant de créer")}</div><div data-pages="ip-fctl" style="display:flex;flex-direction:column;gap:.45rem;flex:1;min-height:0">';
+    E.controles.forEach(function(c){
+      h += '<div class="ctl"><span class="sg ' + c.r + '">' + SIGNE[c.r] + '</span><span><span class="lbc">' + esc(CTRL_F[c.cle] || c.cle) + '</span><br><span class="ms">' + mesureF(c, f) + '</span></span></div>';
+    });
+    h += '</div></div></div>';
+    corps.innerHTML = h;
+    var toutesOk = ids.every(function(id){ var ff = fiches()[id]; return ff.creer === false || ff.validee; });
+    var b = '<span class="msg" id="msg">' + (OCCUPE ? esc((PROG && PROG.quoi) || '') : (LOT.coutFiches ? '${T("Rédaction")} ' + dollars(LOT.coutFiches) : '')) + '</span>';
+    if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
+    else {
+      b += '<button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="f-questions">${T("Questions du lot")}</button>';
+      if (f.creer !== false) b += '<button type="button" data-a="f-rediger">' + (f.redigee ? '${T("Rédiger de nouveau")}' : '${T("Rédiger")}') + ' · ~' + dollars((FI && FI.estimeParFiche) || 0.03) + '</button>';
+      b += '<button type="button" data-a="f-creer">' + (f.creer === false ? '${T("Créer cette pièce")}' : '${T("Ne pas créer cette pièce")}') + '</button>';
+      if (toutesOk) b += '<button type="button" class="prim" data-a="f-terminer">${T("Terminer les fiches")}</button>';
+      else if (f.creer !== false && !f.validee) b += '<button type="button" class="prim" data-a="f-valider"' + (E.note.bloquants ? ' disabled title="${T("Un contrôle bloquant reste à corriger")}"' : '') + '>${T("Valider la fiche")}</button>';
+      else b += '<button type="button" class="prim" data-a="f-suivante">${T("Fiche suivante")}</button>';
+    }
+    pied.innerHTML = b;
+  }
+
+  function vueFichesPretes(){
+    var ids = ordreFiches(), crees = ids.filter(function(id){ return fiches()[id].creer !== false; });
+    var h = '<div class="fige">${T("Fiches prêtes :")} <b>' + crees.length + ' ${T("pièce(s)")}</b>' + (ids.length > crees.length ? ', ' + (ids.length - crees.length) + ' ${T("laissée(s) de côté")}' : '')
+      + (LOT.coutFiches ? ' · ${T("rédaction")} ' + dollars(LOT.coutFiches) : '') + '. ${T("Rien n’est encore créé dans la boutique : le contrôle de rendu, la vérification et la création arrivent dans la prochaine mise à jour du module.")}</div>';
+    h += '<div class="recap" data-pages="ip-recap">';
+    crees.forEach(function(id){
+      var f = fiches()[id], E = etatDe(id);
+      h += '<div class="lot"><span class="ln"><b>' + esc(f.nom) + '</b> · ' + esc(libCat(f.categorie)) + ' · ' + esc((f.couleurs || []).join(', ')) + '</span>'
+        + '<span class="le">' + esc(f.tailles.join(', ')) + ' · ' + prixTxt(f.prix) + ' $ · ' + E.photos.length + ' ${T("photos")}' + (E.note.avertissements ? ' · <span style="color:var(--tx-att)">' + E.note.avertissements + ' ${T("avertissement(s)")}</span>' : '') + '</span></div>';
+    });
+    h += '</div>';
+    corps.innerHTML = h;
+    pied.innerHTML = '<span class="msg" id="msg"></span><button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="f-rouvrir">${T("Rouvrir les fiches")}</button>';
+  }
+
+  function recevoirF(r, sansDessin){
+    if (!r || !r.ok) { if (r) dire(r.motif === 'fiche_incomplete' ? MOTIFS.fiche_incomplete + ' (' + (r.controles || []).map(function(c){ return CTRL_F[c.cle] || c.cle; }).join(', ') + ')' : expliquer(r), 'err'); return false; }
+    LOT = r.lot; FI = { etat: r.etat, ref: r.ref, estimeParFiche: r.estimeParFiche };
+    if (!sansDessin) dessiner();
+    return true;
+  }
+  function ouvrirFiches(){
+    return appeler('importphotos:fichesPlan', [LOT.id]).then(function(r){
+      if (recevoirF(r, true)) { VUE_F = (LOT.questions && LOT.questions.repondu) || LOT.etape === 'fiches_pretes' ? 'fiche' : 'questions'; dessiner(); }
+    });
+  }
+  function ficheModifier(ch){
+    if (!LOT || !SEL_F) return Promise.resolve();
+    return appeler('importphotos:ficheModifier', [LOT.id, SEL_F, ch]).then(function(r){ recevoirF(r); });
+  }
+  function redigerListe(ids){
+    if (!ids.length) { VUE_F = 'fiche'; dessiner(); return; }
+    OCCUPE = true; ARRET = false; PROG = { quoi: '${T("Rédaction")}', i: 0, n: ids.length };
+    VUE_F = 'fiche'; SEL_F = ids[0]; dessiner();
+    var arret = null;
+    (function une(k){
+      if (k >= ids.length || ARRET || arret) {
+        OCCUPE = false; PROG = null; dessiner();
+        if (arret) dire(expliquer(arret), 'err'); else if (ARRET) dire('${T("Arrêté : les fiches restantes attendent.")}', 'att');
+        else dire('${T("Fiches rédigées : relisez-les, complétez ce qui manque, puis validez.")}', 'bon');
+        return;
+      }
+      SEL_F = ids[k]; PROG.quoi = '${T("Rédaction")} · ' + nomPieceF(ids[k]); dessiner();
+      appeler('importphotos:rediger', [LOT.id, ids[k]]).then(function(r){
+        if (r.ok) recevoirF(r, true);
+        else if (['budget', 'session', 'droit', 'cle_absente', 'maj_en_cours', 'ia_injoignable'].indexOf(r.motif) >= 0) arret = r;
+        else dire(nomPieceF(ids[k]) + ' : ' + expliquer(r), 'err');
+        PROG.i = k + 1;
+        une(k + 1);
+      });
+    })(0);
+  }
+  function enregistrerQuestions(rediger){
+    var q = lireQuestions();
+    return appeler('importphotos:questions', [LOT.id, q]).then(function(r){
+      if (!recevoirF(r, true)) return;
+      var ids = aRediger();
+      if (!rediger || !ids.length) { VUE_F = 'fiche'; dessiner(); dire('${T("Réponses enregistrées pour tout le lot.")}', 'bon'); return; }
+      szConfirmer({ titre: '${T("Rédiger les fiches ?")}', texte: ids.length + ' ${T("fiche(s) rédigée(s) d’après leurs photos : nom, description, style, poids estimé, et — si une étiquette est photographiée — composition et entretien lus, à confirmer.")}',
+        note: '${T("Coût estimé :")} ~' + dollars(ids.length * (FI.estimeParFiche || 0.03)) + '.', oui: '${T("Rédiger")}' })
+        .then(function(oui){ if (oui) redigerListe(ids); else { VUE_F = 'fiche'; dessiner(); } });
+    });
   }
 
   function estimer(){
@@ -618,6 +928,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dessiner(){
     tete();
     if (!LOT) vueAccueil();
+    else if (LOT.etape === 'fiches_pretes' && !OCCUPE) vueFichesPretes();
+    else if (LOT.etape === 'fiches' || LOT.etape === 'fiches_pretes') { if (!FI) { corps.innerHTML = ''; ouvrirFiches(); } else if (VUE_F === 'questions') vueQuestions(); else vueFiche(); }
     else if (LOT.etape === 'studio_fini' && !OCCUPE) vueFin();
     else if (LOT.etape === 'studio' || LOT.etape === 'studio_fini') { if (VUE_ST === 'qualite') vueQualite(); else vueStudio(); }
     else if (OCCUPE || !(LOT.groupes || []).length || LOT.etape === 'depot' || LOT.etape === 'analyse') vueTravail();
@@ -628,7 +940,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return appeler('importphotos:etat', [lotId || '']).then(function(r){
       if (!r.ok) { corps.innerHTML = ''; dire(expliquer(r), 'err'); return; }
       LOTS = r.lots || []; CATS = r.categories || [];
+      if (!r.lot || !LOT || r.lot.id !== LOT.id) { FI = null; SEL_F = ''; VUE_F = 'fiche'; }
       LOT = r.lot || null;
+      if (LOT && (LOT.etape === 'fiches' || LOT.etape === 'fiches_pretes')) FI = null;   // relu par fichesPlan (les contrôles)
       if (LOT && LOT.etape === 'studio' && VUE_ST === 'plan' && !OCCUPE) estimer();
       dessiner();
     });
@@ -841,7 +1155,49 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       });
       return;
     }
+    if (a === 'fiches') { FI = null; ouvrirFiches(); return; }
+    if (a === 'f-questions') { VUE_F = 'questions'; dessiner(); return; }
+    if (a === 'f-fiche') { VUE_F = 'fiche'; dessiner(); return; }
+    if (a === 'q-garder') { enregistrerQuestions(false); return; }
+    if (a === 'q-rediger') { enregistrerQuestions(true); return; }
+    if (a === 'f-rediger') {
+      var fr = fiches()[SEL_F];
+      if (fr && fr.redigee) szConfirmer({ titre: '${T("Rédiger de nouveau ?")}', texte: '${T("Le nom, la description, le style et le poids proposés seront remplacés — sauf ce que vous avez saisi vous-même.")}', oui: '${T("Rédiger")}' })
+        .then(function(oui){ if (oui) redigerListe([SEL_F]); });
+      else redigerListe([SEL_F]);
+      return;
+    }
+    if (a === 'f-confirmer') { ficheModifier({ confirmerComposition: true }); return; }
+    if (a === 'f-creer') { var fc = fiches()[SEL_F]; if (fc) ficheModifier({ creer: fc.creer === false }); return; }
+    if (a === 'f-valider') {
+      appeler('importphotos:ficheValider', [LOT.id, SEL_F]).then(function(r){
+        if (!recevoirF(r, true)) { dessiner(); return; }
+        var suivante = ordreFiches().filter(function(id){ var ff = fiches()[id]; return ff.creer !== false && !ff.validee; })[0];
+        if (suivante) SEL_F = suivante;
+        dessiner(); dire(suivante ? '${T("Fiche validée.")}' : '${T("Toutes les fiches sont validées.")}', 'bon');
+      });
+      return;
+    }
+    if (a === 'f-suivante') { var L = ordreFiches(), i = L.indexOf(SEL_F); SEL_F = L[(i + 1) % L.length]; dessiner(); return; }
+    if (a === 'f-terminer') {
+      appeler('importphotos:fichesTerminer', [LOT.id]).then(function(r){
+        if (recevoirF(r)) dire('${T("Fiches prêtes.")}', 'bon');
+        else if (r && r.motif === 'fiches_a_valider') dire(r.n + ' ${T("fiche(s) restent à valider.")}', 'att');
+      });
+      return;
+    }
+    if (a === 'f-rouvrir') { appeler('importphotos:fichesRouvrir', [LOT.id]).then(function(r){ if (recevoirF(r, true)) { VUE_F = 'fiche'; dessiner(); } }); return; }
     if (a === 'st-rouvrir') { appeler('importphotos:studioRouvrir', [LOT.id]).then(function(r){ if (r.ok) { LOT = r.lot; VUE_ST = 'qualite'; dessiner(); } else dire(expliquer(r), 'err'); }); return; }
+    var fs = b.getAttribute('data-fsel');
+    if (fs) { SEL_F = fs; dessiner(); return; }
+    var qt = b.getAttribute('data-qt');
+    if (qt) { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false'); return; }
+    var ft = b.getAttribute('data-ftaille');
+    if (ft) { var ff = fiches()[SEL_F]; if (!ff) return; var tl = ff.tailles.slice(), j = tl.indexOf(ft); if (j >= 0) tl.splice(j, 1); else tl.push(ft); ficheModifier({ tailles: tl }); return; }
+    var fp = b.getAttribute('data-fph');
+    if (fp) { var E0 = etatDe(SEL_F).photos[0]; ficheModifier(E0 && E0.id === fp ? { exclure: fp } : ((fiches()[SEL_F].exclues || []).indexOf(fp) >= 0 ? { exclure: fp } : { principale: fp })); return; }
+    var fk = b.getAttribute('data-fcode');
+    if (fk) { var fe = fiches()[SEL_F]; ficheModifier({ codes: ((fe && fe.entretien && fe.entretien.codes) || []).filter(function(k){ return k !== fk; }) }); return; }
     var qs = b.getAttribute('data-qcsel');
     if (qs) { SEL_QC = qs; dessiner(); return; }
     var qd = b.getAttribute('data-qc');
@@ -873,6 +1229,22 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   });
   document.addEventListener('change', function(ev){
     var t = ev.target, id;
+    if ((id = t.getAttribute('data-ff'))) {
+      var ch = {};
+      if (id === 'couleur') ch.couleur = t.value; else ch[id] = t.value;
+      if ((id === 'prix' || id === 'cout' || id === 'poidsG') && !String(t.value).trim()) ch[id] = null;
+      ficheModifier(ch); return;
+    }
+    if ((id = t.getAttribute('data-fstock'))) {
+      var fs2 = fiches()[SEL_F]; if (!fs2) return;
+      var st = {}; fs2.tailles.forEach(function(x){ st[x] = fs2.stock[x] != null ? fs2.stock[x] : ''; });
+      st[id] = t.value; ficheModifier({ stock: st }); return;
+    }
+    if (t.hasAttribute && t.hasAttribute('data-fcodeplus')) {
+      if (!t.value) return;
+      var fe2 = fiches()[SEL_F];
+      ficheModifier({ codes: ((fe2 && fe2.entretien && fe2.entretien.codes) || []).concat([t.value]) }); return;
+    }
     if (t.id === 'st-fond') { studioChoisir({ fond: t.value }); return; }
     if (t.id === 'st-reprise') { studioChoisir({ reprise: !!t.checked }); return; }
     if ((id = t.getAttribute('data-stg'))) { studioChoisir({ photo: id, geste: t.value }); return; }
