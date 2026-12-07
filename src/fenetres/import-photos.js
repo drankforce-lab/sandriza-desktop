@@ -126,7 +126,7 @@ function pageImportPhotos() {
   <span class="sous" id="sous"></span><span class="esp"></span><span class="etapes" id="etapes"></span></div>
 <div class="corps" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div>
 <div class="pied" id="pied"><span class="msg" id="msg"></span></div>
-<input type="file" id="f-photos" accept="image/jpeg,image/png,image/webp" multiple hidden>
+<input type="file" id="f-photos" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple hidden>
 <input type="file" id="f-dossier" webkitdirectory multiple hidden>
 <script>
 (function(){
@@ -162,6 +162,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     photo_introuvable: '${T("Cette photo n’est plus dans le lot.")}',
     piece_sans_photo:  '${T("Une pièce n’a plus aucune photo gardée : fusionnez-la ou rendez-lui une photo.")}',
     photo_sans_piece:  '${T("Une photo n’appartient à aucune pièce.")}',
+    heic_indisponible: '${T("Le lecteur HEIC n’est pas disponible dans cette version de l’application.")}',
+    heic_illisible:    '${T("HEIC illisible")}',
+    heic_lourd:        '${T("HEIC de plus de 40 Mo")}',
     budget:            '${T("Le plafond mensuel de dépense IA est atteint : Configuration › Clés et plafond de dépense IA.")}',
     cle_absente:       '${T("Clé d’écriture IA absente : Configuration › Clés et plafond de dépense IA.")}',
     ia_injoignable:    '${T("Le service d’analyse IA est injoignable.")}',
@@ -216,7 +219,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<p>${T("Une séance photo entière, dans le désordre. L’application les regarde une par une, reconnaît les pièces et les regroupe ; vous confirmez. Les photos sont rangées dans la Photothèque.")}</p>'
       + '<div class="depot" id="depot"><span class="ico-d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>'
       + '<div class="gros">${T("Glissez ici un dossier ou des photos")}</div>'
-      + '<div class="petit">${T("JPG, PNG, WebP · jusqu’à 300 photos par lot · originaux gardés dans la Photothèque")}</div>'
+      + '<div class="petit">${T("JPG, PNG, WebP, HEIC · jusqu’à 300 photos par lot · originaux gardés dans la Photothèque")}</div>'
       + '<div class="btns"><button type="button" class="prim" data-a="photos">${T("Choisir des photos")}</button>'
       + '<button type="button" data-a="dossier">${T("Choisir un dossier")}</button></div></div>'
       + '</div><div class="acc-d"><div class="titre-c">${T("Le parcours, en 7 étapes")}</div>';
@@ -391,18 +394,28 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function triNoms(a, b){ return String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: 'base' }); }
 
+  /* (2026-12-07, sa demande) LE HEIC DES IPHONE : Chromium ne le lit pas ; l application le décode (libheif) et rend un
+     JPEG, qui suit ensuite le chemin de toutes les photos. Le nom garde sa trace : IMG_0123.heic devient IMG_0123.jpg. */
+  function estHeic(f){ return /hei[cf]/i.test(f.type || '') || /[.]hei[cf]$/i.test(f.name || ''); }
+  function lirePhoto(f){
+    return lireFichier(f).then(function(d){
+      if (!d || !estHeic(f)) return { d: d, nom: f.name };
+      return appeler('importphotos:heic', [d]).then(function(r){
+        if (r && r.ok && r.image) return { d: r.image, nom: String(f.name).replace(/[.]hei[cf]$/i, '') + '.jpg' };
+        return { d: '', nom: f.name, motif: (r && r.motif) || 'heic_illisible' };
+      });
+    });
+  }
   function recevoir(fichiers){
     if (OCCUPE) return;
-    var heic = 0, lourds = 0;
+    var lourds = 0;
     var L = fichiers.filter(function(f){
-      if (/hei[cf]/i.test(f.type) || /[.]hei[cf]$/i.test(f.name)) { heic++; return false; }
-      if (!/^image[/](jpeg|png|webp)$/.test(f.type)) return false;
+      if (!estHeic(f) && !/^image[/](jpeg|png|webp)$/.test(f.type)) return false;
       if (f.size > MAX_OCTETS) { lourds++; return false; }
       return true;
     }).sort(triNoms);
-    if (heic) dire(heic + ' ${T("photo(s) HEIC laissée(s) de côté : exportez-les en JPG depuis le téléphone (Réglages › Appareil photo › Formats › Le plus compatible).")}', 'att');
     if (lourds) dire(lourds + ' ${T("photo(s) de plus de 40 Mo laissée(s) de côté.")}', 'att');
-    if (!L.length) { if (!heic && !lourds) dire('${T("Aucune photo JPG, PNG ou WebP dans ce dépôt.")}', 'att'); return; }
+    if (!L.length) { if (!lourds) dire('${T("Aucune photo JPG, PNG, WebP ou HEIC dans ce dépôt.")}', 'att'); return; }
     var place = 300 - (LOT && LOT.etape !== 'confirme' ? LOT.photos.length : 0);
     if (L.length > place) { dire('${T("300 photos au plus par lot : les suivantes sont laissées de côté.")}', 'att'); L = L.slice(0, Math.max(0, place)); }
     if (!L.length) return;
@@ -423,10 +436,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         if (k >= L.length || ARRET) { Object.keys(ETAT_PH).forEach(function(x){ if (x.indexOf('f:') === 0) delete ETAT_PH[x]; }); apresDepot(echecs); return; }
         var f = L[k];
         ETAT_PH['f:' + k] = { t: f.name + ' · ${T("dépôt…")}', c: 'att' };
-        lireFichier(f).then(function(d){
-          if (!d) { echecs++; ETAT_PH['f:' + k] = { t: f.name + ' · ${T("illisible")}', c: 'err' }; PROG.i = k + 1; dessiner(); un(k + 1); return; }
+        if (estHeic(f)) ETAT_PH['f:' + k] = { t: f.name + ' · ${T("lecture HEIC…")}', c: 'att' };
+        lirePhoto(f).then(function(lu){
+          var d = lu.d;
+          if (!d) { echecs++; ETAT_PH['f:' + k] = { t: f.name + ' · ' + (lu.motif ? (MOTIFS[lu.motif] || '${T("HEIC illisible")}') : '${T("illisible")}'), c: 'err' }; PROG.i = k + 1; dessiner(); un(k + 1); return; }
           return vignette(d).then(function(v){
-            return appeler('importphotos:ajouter', [LOT.id, f.name, d, f.size]).then(function(r2){
+            return appeler('importphotos:ajouter', [LOT.id, lu.nom, d, f.size]).then(function(r2){
               delete ETAT_PH['f:' + k];
               if (r2.ok && r2.photo) {
                 if (v) VIGN[r2.photo.id] = v;

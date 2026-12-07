@@ -182,7 +182,54 @@ function ranger(lot) {
   lot.groupes = (lot.groupes || []).filter((g) => n[g.id]);
 }
 
+/* ══ LE LECTEUR HEIC (2026-12-07, sa demande : « pour le HEIC ajoute un lecteur aussi pour pouvoir les lire ») ══
+   Chromium ne décode pas le HEIC/HEIF des iPhone. Le décodeur libheif (src/heic/libheif-bundle.js, WebAssembly, LGPL-3.0)
+   tourne ICI, dans le processus principal ; l'image décodée (orientation de l'appareil appliquée par libheif) est
+   ré-encodée en JPEG par Electron (nativeImage), ramenée à 3 000 px au plus. La fenêtre envoie ensuite ce JPEG comme
+   n'importe quelle photo. ⚠ Chargé à la PREMIÈRE photo HEIC seulement (2 Mo), puis gardé. */
+let _heif = null;
+function heif() { if (!_heif) _heif = require('../../heic/libheif-bundle.js')(); return _heif; }
+const HEIC_MAX_OCTETS = 40 * 1024 * 1024, HEIC_COTE = 3000;
+function decoderHeic(octets) {
+  let nativeImage = null;
+  try { nativeImage = require('electron').nativeImage; } catch (e) { nativeImage = null; }
+  if (!nativeImage || typeof nativeImage.createFromBitmap !== 'function') return Promise.resolve(non('heic_indisponible'));
+  const L = heif();
+  const images = new L.HeifDecoder().decode(octets);
+  if (!images || !images.length) return Promise.resolve(non('heic_illisible'));
+  const im = images[0];
+  const w = im.get_width(), h = im.get_height();
+  if (!(w > 0 && h > 0) || w * h > 80e6) return Promise.resolve(non('heic_illisible'));
+  const data = new Uint8ClampedArray(w * h * 4);
+  return new Promise((ok) => {
+    im.display({ data, width: w, height: h }, (r) => {
+      try {
+        if (!r) { ok(non('heic_illisible')); return; }
+        // RGBA → BGRA (l'ordre de nativeImage.createFromBitmap)
+        const b = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+        for (let i = 0; i < b.length; i += 4) { const t = b[i]; b[i] = b[i + 2]; b[i + 2] = t; }
+        let ni = nativeImage.createFromBitmap(b, { width: w, height: h });
+        const grand = Math.max(w, h);
+        if (grand > HEIC_COTE) ni = ni.resize(w >= h ? { width: HEIC_COTE, quality: 'best' } : { height: HEIC_COTE, quality: 'best' });
+        const jpg = ni.toJPEG(90);
+        if (!jpg || !jpg.length) { ok(non('heic_illisible')); return; }
+        const t = ni.getSize();
+        ok({ ok: true, image: 'data:image/jpeg;base64,' + jpg.toString('base64'), largeur: t.width, hauteur: t.height, octets: jpg.length });
+      } catch (e) { ok(non('heic_illisible', { detail: String((e && e.message) || e) })); }
+    });
+  });
+}
+
 module.exports = {
+  'importphotos:heic': (ctx, dataUrl) => garde(ctx, async () => {
+    const m = /^data:[^;,]*;base64,(.+)$/.exec(String(dataUrl || ''));
+    if (!m) return non('heic_illisible');
+    const octets = Buffer.from(m[1], 'base64');
+    if (octets.length > HEIC_MAX_OCTETS) return non('heic_lourd');
+    try { return await decoderHeic(octets); }
+    catch (e) { return non('heic_illisible', { detail: String((e && e.message) || e) }); }
+  }),
+
   'importphotos:etat': (ctx, lotId) => garde(ctx, async () => {
     const o = lire(ctx);
     const lot = lotId ? trouver(o, lotId) : null;

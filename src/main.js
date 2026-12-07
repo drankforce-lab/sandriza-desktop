@@ -5257,6 +5257,8 @@ const LIMITES_PONT = {
      envoie 4 photos au relais Claude (jusqu à 90 s chez lui) ; le regroupement relit tout le lot en texte. */
   'importphotos:etat': 15000, 'importphotos:nouveau': 15000, 'importphotos:ajouter': 120000, 'importphotos:analyser': 150000,
   'importphotos:regrouper': 150000, 'importphotos:modifier': 15000, 'importphotos:retirerLot': 15000,
+  // (2026-12-07) le lecteur HEIC : décodage libheif (WebAssembly) d une photo d iPhone de 12 Mpx, puis JPEG
+  'importphotos:heic': 60000,
   /* La seconde vie : une reprise traitée attend le serveur (crédit) ; les réglages, le verdict du nuage. */
   'secondevie:donnees': 15000, 'secondevie:traiter': 45000, 'secondevie:regler': 30000,
   /* Les rappels se lisent en local ; les ecritures passent par le nuage. */
