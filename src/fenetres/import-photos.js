@@ -10,7 +10,7 @@
  *
  * LE PARCOURS, EN 7 ÉTAPES — LOT 1 (cette version) : l'étape 1.
  *   1 Analyse et regroupement  — déposer une séance entière (photos ou dossier) ;
- *     chaque photo entre dans la Photothèque (lot « Import photos — date »), est
+ *     chaque photo est LUE et gardée sur le poste (pas encore dans la Photothèque), est
  *     regardée par l'IA (genre, catégorie, rôle face/dos/détail/portée/étiquette,
  *     mannequin, couleurs, étiquette lue), puis les photos sont REGROUPÉES par
  *     pièce. Elle corrige : rôle, pièce d'une photo, fusion, nom, catégorie ; puis
@@ -29,7 +29,8 @@
  *   et .ca, et le RÉSUMÉ du lot.
  *
  * ⚠ LA FENÊTRE NE DÉCIDE RIEN : tout est dans le moteur (src/moteur/domaines/import-photos.js).
- * ⚠ RIEN N'EST CRÉÉ dans la boutique : les photos vont dans la Photothèque, c'est tout.
+ * ⚠ LE TRI AVANT L'IMPORT (2026-12-07, sa demande) : rien n'entre dans la Photothèque avant la confirmation du
+ *   regroupement ; alors seulement les photos CHOISIES y sont importées (deposerListe), les écartées jamais.
  * ⚠ LISTES EN PAGES MESURÉES (data-pages), jamais de glissière.
  * ⚠ AUCUN CARACTÈRE accent grave NI ANTISLASH dans la portion de script.
  */
@@ -288,6 +289,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     heic_illisible:    '${T("HEIC illisible")}',
     heic_lourd:        '${T("HEIC de plus de 40 Mo")}',
     lot_pas_confirme:  '${T("Confirmez d’abord le regroupement.")}',
+    depot_incomplet:   '${T("Des photos choisies ne sont pas encore importées dans la Photothèque : importez-les d’abord.")}',
+    rien_a_importer:   '${T("Toutes les photos sont écartées : gardez-en au moins une.")}',
+    photo_ecartee:     '${T("Cette photo est écartée : elle n’est pas importée.")}',
+    lecture:           '${T("La photo n’a pas pu être gardée sur ce poste.")}',
     rien_a_faire:      '${T("Aucun traitement choisi pour cette photo.")}',
     studio_en_attente: '${T("Des photos attendent encore le Studio.")}',
     qualite_a_decider: '${T("Des photos attendent votre décision au contrôle de qualité.")}',
@@ -353,7 +358,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var GENRES = [['vetement', '${T("Vêtement")}'], ['bijou', '${T("Bijou")}'], ['accessoire', '${T("Accessoire")}'],
     ['chaussure', '${T("Chaussure")}'], ['autre', '${T("Autre")}']];
   var ETAPES = [
-    ['${T("Analyse et regroupement")}', '${T("Chaque photo reconnue (face, dos, détail, portée, bijou) et rangée avec sa pièce.")}'],
+    ['${T("Analyse et regroupement")}', '${T("Chaque photo reconnue (face, dos, détail, portée, bijou) et rangée avec sa pièce ; seules les photos choisies entrent dans la Photothèque.")}'],
     ['${T("Studio, à votre demande")}', '${T("Isoler du mannequin, fond blanc, mise à plat : coût affiché avant.")}'],
     ['${T("Contrôle de qualité")}', '${T("Restes de mannequin, bords, netteté, fond, couleur : refait si raté.")}'],
     ['${T("Fiche construite")}', '${T("Tout est proposé ; on vous demande seulement prix, coût, tailles, stock.")}'],
@@ -386,10 +391,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function vueAccueil(){
     var h = '<div class="acc"><div class="acc-g">'
       + '<h2>${T("Déposez vos photos : on s’occupe du reste")}</h2>'
-      + '<p>${T("Une séance photo entière, dans le désordre. L’application les regarde une par une, reconnaît les pièces et les regroupe ; vous confirmez. Les photos sont rangées dans la Photothèque.")}</p>'
+      + '<p>${T("Une séance photo entière, dans le désordre. L’application les regarde une par une, reconnaît les pièces et les regroupe ; vous faites le tri. Seules les photos choisies sont importées dans la Photothèque, une fois le regroupement confirmé.")}</p>'
       + '<div class="depot" id="depot"><span class="ico-d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>'
       + '<div class="gros">${T("Glissez ici un dossier ou des photos")}</div>'
-      + '<div class="petit">${T("JPG, PNG, WebP, HEIC · jusqu’à 300 photos par lot · originaux gardés dans la Photothèque")}</div>'
+      + '<div class="petit">${T("JPG, PNG, WebP, HEIC · jusqu’à 300 photos par lot · rien n’est importé avant le tri")}</div>'
       + '<div class="btns"><button type="button" class="prim" data-a="photos">${T("Choisir des photos")}</button>'
       + '<button type="button" data-a="dossier">${T("Choisir un dossier")}</button></div></div>'
       + '</div><div class="acc-d"><div class="titre-c">${T("Le parcours, en 7 étapes")}</div>';
@@ -409,7 +414,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       h += '</div>';
     }
     corps.innerHTML = h;
-    pied.innerHTML = '<span class="msg" id="msg">${T("Rien n’est créé dans la boutique à cette étape : les photos vont dans la Photothèque.")}</span>';
+    pied.innerHTML = '<span class="msg" id="msg">${T("Rien n’est créé dans la boutique, et rien n’entre dans la Photothèque avant votre tri.")}</span>';
   }
 
   // ── le travail : dépôt, analyse, regroupement ──
@@ -424,7 +429,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     h += '<div class="grille" data-pages="ip-grille">';
     (LOT ? LOT.photos : []).forEach(function(p){
-      var e = ETAT_PH[p.id] || (p.analyse ? { t: (p.analyse.piece || '${T("analysée")}'), c: 'ok' } : { t: '${T("importée")}', c: '' });
+      var e = ETAT_PH[p.id] || (p.role === 'ecarter' ? { t: '${T("écartée")}', c: '' } : p.analyse ? { t: (p.analyse.piece || '${T("analysée")}'), c: 'ok' } : { t: p.local ? '${T("lue")}' : '${T("importée")}', c: '' });
       h += '<div class="vg">' + imgDe(p) + '<span class="et ' + (e.c || '') + '" title="' + esc(e.t) + '">' + esc(p.ordre + ' · ' + e.t) + '</span></div>';
     });
     Object.keys(ETAT_PH).forEach(function(k){
@@ -449,7 +454,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var parG = {}; LOT.photos.forEach(function(p){ (parG[p.groupe] = parG[p.groupe] || []).push(p); });
     var doutes = G.filter(function(g){ return g.confiance < 80; }).length;
     var h = '';
-    if (fige) h += '<div class="fige">${T("Regroupement confirmé.")} <b>' + G.length + ' ${T("pièces")}</b> ${T("prêtes pour le Studio.")}</div>';
+    var aImp = LOT.photos.filter(function(p){ return p.local && p.role !== 'ecarter'; }).length;
+    var ecartees = LOT.photos.filter(function(p){ return p.role === 'ecarter'; }).length;
+    if (fige && aImp) h += '<div class="fige">${T("Regroupement confirmé.")} <b>' + aImp + ' ${T("photo(s) choisie(s)")}</b> ${T("à importer dans la Photothèque")}' + (ecartees ? ' · ' + ecartees + ' ${T("écartée(s), qui n’y entreront pas")}' : '') + '.</div>';
+    else if (fige) h += '<div class="fige">${T("Regroupement confirmé.")} <b>' + G.length + ' ${T("pièces")}</b> ${T("prêtes pour le Studio.")}</div>';
     else h += '<div style="font-size:.86rem;color:var(--tx2)">${T("Vérifiez chaque pièce : le rôle de chaque photo, la pièce à laquelle elle appartient, le nom et la catégorie. Les pièces encadrées en ambre sont celles où l’analyse doute.")}</div>';
     h += '<div class="pieces" data-pages="ip-pieces">';
     G.forEach(function(g, i){
@@ -500,7 +508,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + (doutes && !fige ? ' · <span style="color:var(--tx-att)">' + doutes + ' ${T("à vérifier")}</span>' : '')
       + (LOT.cout ? ' · ${T("analyse")} ' + dollars(LOT.cout) : '') + '</span>';
     b += '<button type="button" data-a="accueil">${T("Lots")}</button>';
-    if (fige) b += '<button type="button" data-a="rouvrir">${T("Rouvrir le regroupement")}</button><button type="button" class="prim" data-a="studio">${T("Passer au Studio")}</button>';
+    if (fige && aImp) b += '<button type="button" data-a="rouvrir">${T("Rouvrir le regroupement")}</button><button type="button" class="prim" data-a="deposer">${T("Importer les photos choisies")}</button>';
+    else if (fige) b += '<button type="button" data-a="rouvrir">${T("Rouvrir le regroupement")}</button><button type="button" class="prim" data-a="studio">${T("Passer au Studio")}</button>';
     else {
       b += '<button type="button" data-a="photos">${T("Ajouter des photos")}</button><button type="button" data-a="reregrouper">${T("Regrouper de nouveau")}</button>'
         + '<button type="button" class="prim" data-a="confirmer">${T("Confirmer le regroupement")}</button>';
@@ -1239,7 +1248,52 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (LOT && (LOT.etape === 'fiches' || LOT.etape === 'fiches_pretes')) FI = null;   // relu par fichesPlan (les contrôles)
       if (LOT && LOT.etape === 'studio' && VUE_ST === 'plan' && !OCCUPE) estimer();
       dessiner();
+      vignettesPoste();
     });
+  }
+  // les photos gardées sur le poste (pas encore importées) : leurs vignettes, relues par paquets de 60
+  function vignettesPoste(){
+    if (!LOT) return;
+    var ids = LOT.photos.filter(function(p){ return p.local && !VIGN[p.id]; }).map(function(p){ return p.id; }).slice(0, 60);
+    if (!ids.length) return;
+    var lotId = LOT.id;
+    appeler('importphotos:vignettes', [lotId, ids]).then(function(r){
+      if (!r || !r.ok || !LOT || LOT.id !== lotId) return;
+      var n = 0; Object.keys(r.vignettes || {}).forEach(function(id){ VIGN[id] = r.vignettes[id]; n++; });
+      if (n) { if (!OCCUPE) dessiner(); if (n === ids.length) vignettesPoste(); }
+    });
+  }
+  /* APRÈS LE TRI (2026-12-07, sa demande) : les photos CHOISIES entrent dans la Photothèque, une à la fois ;
+     chacune y prend son identité (id, adresse). Les écartées restent sur le poste, et partent avec le lot. */
+  function deposerListe(suite){
+    var L = LOT.photos.filter(function(p){ return p.local && p.role !== 'ecarter'; });
+    if (!L.length) { if (suite) suite(); else dessiner(); return; }
+    OCCUPE = true; ARRET = false; PROG = { quoi: '${T("Importation des photos choisies dans la Photothèque")}', i: 0, n: L.length };
+    dessiner();
+    var echecs = 0, arret = null;
+    (function une(k){
+      if (k >= L.length || ARRET || arret) {
+        OCCUPE = false; PROG = null; dessiner();
+        if (arret) dire(expliquer(arret), 'err');
+        else if (ARRET) dire('${T("Arrêté : relancez « Importer les photos choisies » pour continuer.")}', 'att');
+        else if (echecs) dire(echecs + ' ${T("photo(s) n’ont pas pu être importées : relancez « Importer les photos choisies ».")}', 'att');
+        else { dire(L.length + ' ${T("photo(s) choisie(s) importée(s) dans la Photothèque.")}', 'bon'); if (suite) suite(); }
+        return;
+      }
+      var id = L[k].id;
+      ETAT_PH[id] = { t: '${T("importation…")}', c: 'att' }; dessiner();
+      appeler('importphotos:deposer', [LOT.id, id]).then(function(r){
+        delete ETAT_PH[id];
+        if (r && r.ok && r.photo) {
+          if (VIGN[r.ancien]) { VIGN[r.photo.id] = VIGN[r.ancien]; if (r.photo.id !== r.ancien) delete VIGN[r.ancien]; }
+          LOT.photos.forEach(function(p, j){ if (p.id === r.ancien) LOT.photos[j] = r.photo; });
+        } else {
+          echecs++; ETAT_PH[id] = { t: '${T("importation ratée")}', c: 'err' };
+          if (r && ['droit', 'droit_photos', 'session', 'lot_pas_confirme'].indexOf(r.motif) >= 0) arret = r;
+        }
+        PROG.i = k + 1; une(k + 1);
+      });
+    })(0);
   }
 
   // ── lire les fichiers : photos ou dossier (glissés ou choisis), dans l ordre des noms ──
@@ -1317,24 +1371,24 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (!r.ok) { OCCUPE = false; dire(expliquer(r), 'err'); dessiner(); return; }
       LOT = r.lot;
       L.forEach(function(f, k){ ETAT_PH['f:' + k] = { t: f.name + ' · ${T("en attente")}', c: '' }; });
-      PROG = { quoi: '${T("Dépôt dans la Photothèque")}', i: 0, n: L.length };
+      PROG = { quoi: '${T("Lecture des photos")}', i: 0, n: L.length };
       dessiner();
       var echecs = 0;
       (function un(k){
         if (k >= L.length || ARRET) { Object.keys(ETAT_PH).forEach(function(x){ if (x.indexOf('f:') === 0) delete ETAT_PH[x]; }); apresDepot(echecs); return; }
         var f = L[k];
-        ETAT_PH['f:' + k] = { t: f.name + ' · ${T("dépôt…")}', c: 'att' };
+        ETAT_PH['f:' + k] = { t: f.name + ' · ${T("lecture…")}', c: 'att' };
         if (estHeic(f)) ETAT_PH['f:' + k] = { t: f.name + ' · ${T("lecture HEIC…")}', c: 'att' };
         lirePhoto(f).then(function(lu){
           var d = lu.d;
           if (!d) { echecs++; ETAT_PH['f:' + k] = { t: f.name + ' · ' + (lu.motif ? (MOTIFS[lu.motif] || '${T("HEIC illisible")}') : '${T("illisible")}'), c: 'err' }; PROG.i = k + 1; dessiner(); un(k + 1); return; }
           return vignette(d).then(function(v){
-            return appeler('importphotos:ajouter', [LOT.id, lu.nom, d, f.size]).then(function(r2){
+            return appeler('importphotos:ajouter', [LOT.id, lu.nom, d, f.size, v]).then(function(r2){
               delete ETAT_PH['f:' + k];
               if (r2.ok && r2.photo) {
                 if (v) VIGN[r2.photo.id] = v;
                 if (!r2.dejaDansLeLot) LOT.photos.push(r2.photo);
-              } else { echecs++; ETAT_PH['f:' + k] = { t: f.name + ' · ' + (r2.motif === 'droit_photos' ? MOTIFS.droit_photos : '${T("refusée")}'), c: 'err' }; if (r2.motif === 'droit' || r2.motif === 'droit_photos' || r2.motif === 'session') ARRET = true; }
+              } else { echecs++; ETAT_PH['f:' + k] = { t: f.name + ' · ' + (MOTIFS[r2.motif] && r2.motif !== 'echec' ? MOTIFS[r2.motif] : '${T("refusée")}'), c: 'err' }; if (r2.motif === 'droit' || r2.motif === 'droit_photos' || r2.motif === 'session') ARRET = true; }
               PROG.i = k + 1; dessiner(); un(k + 1);
             });
           });
@@ -1343,7 +1397,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     });
   }
   function apresDepot(echecs){
-    if (echecs) dire(echecs + ' ${T("photo(s) n’ont pas pu être déposées.")}', 'att');
+    if (echecs) dire(echecs + ' ${T("photo(s) n’ont pas pu être lues.")}', 'att');
     if (ARRET) { finir('${T("Arrêté.")}'); return; }
     analyser();
   }
@@ -1434,9 +1488,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         .then(function(oui){ if (oui) { OCCUPE = true; regrouper(null); } });
       return;
     }
-    if (a === 'confirmer') { modifier({ quoi: 'confirmer' }).then(function(r){ if (r && r.ok) dire('${T("Regroupement confirmé.")}', 'bon'); }); return; }
+    if (a === 'confirmer') { modifier({ quoi: 'confirmer' }).then(function(r){ if (r && r.ok) deposerListe(); }); return; }
+    if (a === 'deposer') { deposerListe(); return; }
     if (a === 'rouvrir') { modifier({ quoi: 'rouvrir' }); return; }
-    if (a === 'studio' || a === 'st-plan') { VUE_ST = 'plan'; if (LOT.etape === 'confirme') ouvrirStudio(); else { dessiner(); estimer(); } return; }
+    if (a === 'studio' || a === 'st-plan') { VUE_ST = 'plan'; if (LOT.etape === 'confirme' && LOT.photos.some(function(p){ return p.local && p.role !== 'ecarter'; })) deposerListe(ouvrirStudio); else if (LOT.etape === 'confirme') ouvrirStudio(); else { dessiner(); estimer(); } return; }
     if (a === 'qc') { VUE_ST = 'qualite'; dessiner(); return; }
     if (a === 'st-propose') { studioChoisir({ tous: 'propose' }); return; }
     if (a === 'st-aucun') { studioChoisir({ tous: 'aucun' }); return; }
@@ -1548,7 +1603,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var id;
     if ((id = b.getAttribute('data-ouvrir'))) { charger(id); return; }
     if ((id = b.getAttribute('data-oublier'))) {
-      szConfirmer({ titre: '${T("Oublier ce lot ?")}', texte: '${T("Le lot disparaît de cette liste. Ses photos restent dans la Photothèque.")}', oui: '${T("Oublier")}' })
+      szConfirmer({ titre: '${T("Oublier ce lot ?")}', texte: '${T("Le lot disparaît de cette liste. Ses photos déjà importées restent dans la Photothèque ; les autres sont effacées de ce poste.")}', oui: '${T("Oublier")}' })
         .then(function(oui){ if (!oui) return; appeler('importphotos:retirerLot', [id]).then(function(r){ if (!r.ok) dire(expliquer(r), 'err'); charger(); }); });
       return;
     }

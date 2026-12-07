@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.68': { d: '2026-12-07', t: 'Importation de photos : le tri d’abord, l’import ensuite',
+      r: '🗂️ <strong>IMPORTATION DE PHOTOS</strong> : rien n’entre plus dans la Photothèque avant votre tri. Les photos déposées sont <strong>lues et gardées sur ce poste</strong>, puis analysées et regroupées par pièce ; vous écartez celles qui ne servent pas. C’est seulement à <strong>Confirmer le regroupement</strong> que les <strong>photos choisies</strong> sont importées dans la Photothèque, une à une, sous le lot de cet import — une photo écartée n’y entre jamais, et une pièce dont toutes les photos sont écartées quitte le lot. Si l’import est interrompu, <strong>Importer les photos choisies</strong> le reprend ; le Studio attend qu’il soit terminé. Les photos non importées sont effacées du poste quand le lot est oublié ou terminé.' },
     '9.3.67': { d: '2026-12-07', t: 'Plus de notification Windows « Quoi de neuf »',
       r: '🔕 <strong>MISES À JOUR</strong> : après l’installation d’une nouvelle version, l’application n’envoie plus de notification Windows « Quoi de neuf dans … ». Les notes de chaque version restent dans <strong>Aide › Notes des mises à jour</strong>.' },
     '9.3.66': { d: '2026-12-07', t: 'Plus de notification Windows pour une nouvelle version',

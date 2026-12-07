@@ -19,6 +19,13 @@
    ⚠ RIEN N'EST CRÉÉ dans la boutique à ce stade : ni produit, ni fiche. Les photos sont dans la Photothèque.
    ⚠ L'ÉTAT DU LOT est gardé dans la mémoire de l'application (sz_import_photos), SANS aucune image : des adresses et des
      descriptions. Les images d'analyse vivent en mémoire vive le temps de la session (ctx.etat.__ipJpeg), sinon relues.
+   ⚠ LE TRI AVANT L'IMPORT (2026-12-07, sa capture du dépôt : « il ne faut pas les importer avant de faire le tri… les
+     analyser et ensuite ceux choisis on les importe ») : `ajouter` ne touche PLUS la Photothèque. La photo est LUE et
+     gardée sur le poste (dossier de l'application, import-photos/<lot>/), avec sa vignette ; l'analyse et le
+     regroupement la lisent là. C'est `deposer`, APRÈS la confirmation, qui importe dans la Photothèque les photos
+     CHOISIES — une photo écartée n'y entre jamais. À ce moment, la photo prend l'identité de la Photothèque (id, code,
+     adresse) : les étapes suivantes (Studio, fiches, publication) ne voient aucune différence. Le Studio refuse un lot
+     dont une photo choisie n'est pas encore importée (depot_incomplet). Les fichiers du poste partent avec le lot.
    ⚠ UNE DESCRIPTION N'EST JAMAIS UN FAIT : la catégorie et le rôle sont des PROPOSITIONS, montrées avec leur confiance,
      et c'est elle qui confirme. */
 const { non } = require('../outils');
@@ -32,6 +39,22 @@ const TYPES = ['robe', 'haut', 'bas', 'collier', 'bracelet', 'boucles', 'bague',
   'montre', 'lunettes', 'broche', 'cheveux', 'gants', 'accessoire', 'chaussure', 'manteau', 'autre'];
 
 const FIGES = ['confirme', 'studio', 'studio_fini', 'fiches', 'fiches_pretes', 'rendu', 'verification', 'publication', 'termine'];
+const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
+// le dossier d'attente du poste : les photos LUES, pas encore importées (le dossier de l'application ; hors Electron, le temporaire)
+function racineAttente(ctx) {
+  if (ctx && ctx.dossierImportPhotos) return ctx.dossierImportPhotos;
+  let base = '';
+  try { const e = require('electron'); base = e && e.app && e.app.getPath ? e.app.getPath('userData') : ''; } catch (e) { base = ''; }
+  return path.join(base || os.tmpdir(), 'import-photos');
+}
+const dossierLot = (ctx, lotId) => path.join(racineAttente(ctx), String(lotId || '').replace(/[^a-z0-9_]/gi, ''));
+function lireLocal(p) { try { return fs.readFileSync(p.fichier, 'utf8'); } catch (e) { return ''; } }
+function oublierLocal(p) {
+  try { if (p.fichier) fs.unlinkSync(p.fichier); } catch (e) {}
+  try { if (p.fichier) fs.unlinkSync(p.fichier + '.v'); } catch (e) {}
+}
+function oublierDossier(ctx, lotId) { try { fs.rmSync(dossierLot(ctx, lotId), { recursive: true, force: true }); } catch (e) {} }
+const aDeposer = (lot) => (lot.photos || []).filter((p) => p.local && p.role !== 'ecarter');
 const un = (v, liste, d) => (liste.indexOf(String(v || '')) >= 0 ? String(v) : d);
 const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 200);
 
@@ -56,7 +79,7 @@ function garderJpeg(ctx, id, j) {
 async function jpegDe(ctx, p) {
   const c = cache(ctx);
   if (c.has(p.id)) return c.get(p.id);
-  let s = String(p.src || p.apercu || '');
+  let s = p.local ? lireLocal(p) : String(p.src || p.apercu || '');
   if (!s) return '';
   if (!/^data:/.test(s)) {
     const r = await ctx.post('r2-upload.php', { session: (await ctx.jeton()) || null, action: 'fetch', url: s });
@@ -250,34 +273,78 @@ module.exports = {
     return { ok: true, lot };
   }),
 
-  'importphotos:ajouter': (ctx, lotId, nom, image, octets) => garde(ctx, async () => {
-    if (!(await ctx.droit('photos:edit'))) return non('droit_photos');
+  'importphotos:ajouter': (ctx, lotId, nom, image, octets, vign) => garde(ctx, async () => {
     const o = lire(ctx), lot = trouver(o, lotId);
     if (!lot) return non('lot_introuvable');
     if (FIGES.indexOf(lot.etape) >= 0) return non('lot_fige');
     if (lot.photos.length >= MAX_PHOTOS) return non('lot_plein');
     const brut = String(image || '');
-    if (brut.indexOf('data:image/') !== 0) return non('image_absente');
-    // le timbre du lot de la Photothèque, le temps de cette photo seulement
+    const m = /^data:image\/[a-z0-9.+-]+;base64,(.+)$/i.exec(brut);
+    if (!m) return non('image_absente');
+    // LUE, PAS IMPORTÉE : gardée sur le poste jusqu'au tri (voir l'en-tête)
+    const empreinte = crypto.createHash('sha256').update(Buffer.from(m[1], 'base64')).digest('hex');
+    const deja = lot.photos.find((p) => p.empreinte === empreinte);
+    if (deja) return { ok: true, photo: deja, dejaDansLeLot: true };
+    const id = 'ipl_' + ctx.maintenant().toString(36) + (++lot.seq).toString(36);
+    const dos = dossierLot(ctx, lot.id);
+    const fichier = path.join(dos, id + '.txt');
+    try {
+      fs.mkdirSync(dos, { recursive: true });
+      fs.writeFileSync(fichier, brut);
+      if (/^data:image\//.test(String(vign || ''))) fs.writeFileSync(fichier + '.v', String(vign));
+    } catch (e) { return non('lecture', { detail: String((e && e.message) || e).slice(0, 160) }); }
+    const ph = { id, code: '', nom: txt(nom, 120) || 'photo', apercu: '', ordre: lot.photos.length + 1,
+      analyse: null, groupe: null, role: '', doublon: false, local: true, fichier, empreinte, octets: parseInt(octets, 10) || 0 };
+    lot.photos.push(ph);
+    lot.etape = 'depot';
+    ecrire(ctx, o);
+    try { const j = await ctx.images.versJpeg(brut); if (j) garderJpeg(ctx, id, j); } catch (e) {}
+    return { ok: true, photo: ph, dejaDansLeLot: false };
+  }),
+
+  // les vignettes des photos gardées sur le poste (une fenêtre rouverte ne les a plus en mémoire)
+  'importphotos:vignettes': (ctx, lotId, ids) => garde(ctx, async () => {
+    const o = lire(ctx), lot = trouver(o, lotId);
+    if (!lot) return non('lot_introuvable');
+    const out = {};
+    (Array.isArray(ids) ? ids : []).slice(0, 60).forEach((id) => {
+      const p = lot.photos.find((x) => x.id === String(id)); if (!p || !p.local) return;
+      try { out[p.id] = fs.readFileSync(p.fichier + '.v', 'utf8'); } catch (e) {}
+    });
+    return { ok: true, vignettes: out };
+  }),
+
+  // APRÈS le tri : UNE photo choisie entre dans la Photothèque, sous le lot de cet import, et prend son identité
+  'importphotos:deposer': (ctx, lotId, photoId) => garde(ctx, async () => {
+    if (!(await ctx.droit('photos:edit'))) return non('droit_photos');
+    const o = lire(ctx), lot = trouver(o, lotId);
+    if (!lot) return non('lot_introuvable');
+    if (lot.etape !== 'confirme') return non('lot_pas_confirme');
+    const p = lot.photos.find((x) => x.id === String(photoId || ''));
+    if (!p) return non('photo_introuvable');
+    if (!p.local) return { ok: true, ancien: p.id, photo: p, deja: true };
+    if (p.role === 'ecarter') return non('photo_ecartee');
+    const brut = lireLocal(p);
+    if (!brut) return non('photo_absente');
     const avant = ctx.etat.lotCourant || null;
     ctx.etat.lotCourant = { id: lot.lotPhototheque, nom: lot.nom, source: 'Import photos', ts: lot.cree };
     let r;
-    try { r = await require('./photos').interne.importerUn(ctx, txt(nom, 120) || 'photo', brut, parseInt(octets, 10) || 0); }
+    try { r = await require('./photos').interne.importerUn(ctx, p.nom, brut, p.octets || 0); }
     finally { ctx.etat.lotCourant = avant; }
-    if (!r || !r.ok || !r.photo) return r || non('echec');
-    const ph = r.photo;
-    // relu APRÈS l'import (qui a pu prendre plusieurs secondes) : une autre écriture du lot ne se perd pas
+    if (!r || !r.ok || !r.photo) return r || non('import');
+    // relu APRÈS l'import (plusieurs secondes) : une autre écriture du lot ne se perd pas
     const o2 = lire(ctx), lot2 = trouver(o2, lotId);
     if (!lot2) return non('lot_introuvable');
-    const deja = lot2.photos.find((p) => p.id === ph.id);
-    if (!deja) {
-      lot2.photos.push({ id: ph.id, code: ph.code, nom: txt(nom, 120) || ph.nom, apercu: ph.apercu || '', ordre: lot2.photos.length + 1,
-        analyse: null, groupe: null, role: '', doublon: !!r.doublon });
-      lot2.etape = 'depot';
-      ecrire(ctx, o2);
-    }
-    try { const j = await ctx.images.versJpeg(brut); if (j) garderJpeg(ctx, ph.id, j); } catch (e) {}
-    return { ok: true, photo: lot2.photos.find((p) => p.id === ph.id), doublon: !!r.doublon, dejaDansLeLot: !!deja };
+    const q = lot2.photos.find((x) => x.id === p.id);
+    if (!q) return non('photo_introuvable');
+    const ancien = q.id, ph = r.photo;
+    const local = { fichier: q.fichier };
+    q.id = ph.id; q.code = ph.code || ''; q.apercu = ph.apercu || ''; q.doublon = !!r.doublon;
+    delete q.local; delete q.fichier;
+    ecrire(ctx, o2);
+    const c = cache(ctx); if (c.has(ancien)) { garderJpeg(ctx, q.id, c.get(ancien)); c.delete(ancien); }
+    oublierLocal(local);
+    return { ok: true, ancien, photo: q, doublon: !!r.doublon, reste: aDeposer(lot2).length };
   }),
 
   'importphotos:analyser': (ctx, lotId, ids) => garde(ctx, async () => {
@@ -390,12 +457,16 @@ module.exports = {
       const g = groupe(c.groupe); if (!g) return non('piece_introuvable');
       g.confiance = 100; g.raison = '';
     } else if (c.quoi === 'retirerPhoto') {
+      const p = photo(c.photo); if (p && p.local) oublierLocal(p);
       lot.photos = lot.photos.filter((p) => p.id !== String(c.photo || ''));
     } else if (c.quoi === 'confirmer') {
       ranger(lot);
+      if (!lot.photos.some((p) => p.role !== 'ecarter')) return non('rien_a_importer');
+      if (lot.photos.some((p) => !p.groupe && p.role !== 'ecarter')) return non('photo_sans_piece');
+      // (2026-12-07, le tri) une pièce dont TOUTES les photos sont écartées n'est pas choisie : elle quitte le lot
       const vides = lot.groupes.filter((g) => !lot.photos.some((p) => p.groupe === g.id && p.role !== 'ecarter'));
-      if (vides.length) return non('piece_sans_photo', { pieces: vides.map((g) => g.nom) });
-      if (lot.photos.some((p) => !p.groupe)) return non('photo_sans_piece');
+      lot.photos.forEach((p) => { if (vides.some((g) => g.id === p.groupe)) p.groupe = null; });
+      lot.groupes = lot.groupes.filter((g) => vides.indexOf(g) < 0);
       lot.etape = 'confirme'; lot.confirmeLe = ctx.maintenant();
     } else if (c.quoi === 'rouvrir') {
       lot.etape = 'regroupement';
@@ -411,8 +482,9 @@ module.exports = {
     o.lots = o.lots.filter((l) => l.id !== String(lotId || ''));
     if (o.lots.length === n) return non('lot_introuvable');
     ecrire(ctx, o);
+    oublierDossier(ctx, lotId);
     return { ok: true };
   }),
 };
 // Les outils du lot 1, pour le lot 2 (import-photos-studio.js) — non énumérables : ce ne sont pas des opérations.
-Object.defineProperty(module.exports, 'interne', { value: { lire, ecrire, trouver, garde, demander, jpegDe, garderJpeg, txt, un }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { lire, ecrire, trouver, garde, demander, jpegDe, garderJpeg, txt, un, aDeposer, oublierDossier }, enumerable: false });

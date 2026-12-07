@@ -264,6 +264,8 @@ module.exports = {
     const { o, lot } = relire(ctx, lotId);
     if (!lot) return non('lot_introuvable');
     if (['confirme', 'studio', 'studio_fini'].indexOf(lot.etape) < 0) return non('lot_pas_confirme');
+    // (2026-12-07) les photos choisies doivent d'abord être importées dans la Photothèque (importphotos:deposer)
+    if (IP().aDeposer(lot).length) return non('depot_incomplet', { n: IP().aDeposer(lot).length });
     planDe(lot);
     if (lot.etape === 'confirme') lot.etape = 'studio';
     IP().ecrire(ctx, o);

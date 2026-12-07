@@ -358,6 +358,7 @@ module.exports = {
     if (['verification', 'publication', 'termine'].indexOf(lot.etape) < 0) return non('pas_verifie');
     lot.etape = 'termine'; lot.termineLe = ctx.maintenant();
     IP().ecrire(ctx, o);
+    IP().oublierDossier(ctx, lot.id);   // les photos écartées gardées sur le poste ne servent plus
     return reponse(ctx, lot);
   }),
 };
