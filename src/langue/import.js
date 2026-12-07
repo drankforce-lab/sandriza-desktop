@@ -372,5 +372,7 @@ module.exports = {
   "Stock": "Stock",
   "Coût": "Cost",
   "Description": "Description",
-  "Mesures": "Measurements"
+  "Mesures": "Measurements",
+  // (2026-12-07, n° 58) mesures des nouveaux accessoires
+  'boîtier': 'case', 'verre': 'lens', 'pont': 'bridge', 'branche': 'temple',
 };

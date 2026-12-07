@@ -583,9 +583,17 @@ const MES_ACC = {
     collier: ['longueur', 'rallonge', 'pendentif', 'pendentifL'], bracelet: ['longueur', 'rallonge', 'largeur'],
     boucles: ['hauteur', 'largeur'], bague: ['diametre', 'largeur'], sac: ['largeur', 'hauteur', 'profondeur', 'anse'],
     ceinture: ['longueur', 'largeur'], chapeau: ['tour', 'bord'], foulard: ['longueur', 'largeur'],
+    // (2026-12-07, n° 58) + montre, lunettes, broche, cheveux, gants ; « accessoire » pour tout le reste
+    montre: ['boitier', 'longueur', 'largeur'], lunettes: ['verre', 'pont', 'branche'], broche: ['hauteur', 'largeur'],
+    cheveux: ['longueur', 'largeur'], gants: ['tour', 'longueur'], accessoire: ['longueur', 'largeur', 'hauteur'],
   };
 const typeAccessoire = (texte) => {
     const t = _normal(texte);
+    if (/watch(es)?|montres?/.test(t)) return 'montre';
+    if (/glasses|sunglass|eyewear|lunettes?/.test(t)) return 'lunettes';
+    if (/hair ?(clip|pin|band|tie|claw)|scrunchie|barrette|headband|chouchou|pince a cheveux|serre tete/.test(t)) return 'cheveux';
+    if (/brooch|broches?|epinglette/.test(t)) return 'broche';
+    if (/gloves?|mittens?|gants?|mitaines?/.test(t)) return 'gants';
     if (/earring|boucles? d ?oreille|\bstuds?\b|\bhoops?\b|creole|\bpuces?\b/.test(t)) return 'boucles';
     if (/necklace|collier|choker|sautoir|pendant|pendentif/.test(t)) return 'collier';
     if (/bracelet|bangle|\bjonc\b|anklet|cheville/.test(t)) return 'bracelet';
@@ -642,6 +650,15 @@ const lireMesuresAcc = (type, texte) => {
     } else if (type === 'ceinture' || type === 'foulard') {
       if (d3) { o.longueur = Math.max(_enCm(d3[1], d3[4]), _enCm(d3[2], d3[4])); o.largeur = Math.min(_enCm(d3[1], d3[4]), _enCm(d3[2], d3[4])); }
       else { const l = libres.sort((a, b) => b.cm - a.cm); if (l[0] && l[0].cm >= 40) o.longueur = l[0].cm; if (l[1] && l[1].cm < 20) o.largeur = l[1].cm; }
+    } else if (type === 'montre') {
+      // (n° 58) « case 38mm », « boîtier 36 mm »
+      const bt = /(?:case|boitier|bo[iî]tier|dial)[^0-9]{0,15}(\d+(?:[.,]\d+)?) ?(mm|cm)/i.exec(s);
+      if (bt) o.boitier = _enCm(bt[1], bt[2]);
+      const l = libres.find((x) => x.cm >= 12 && x.cm <= 30); if (l) o.longueur = l.cm;
+    } else if (type === 'broche') {
+      if (d3) { o.hauteur = _enCm(d3[1], d3[4]); o.largeur = _enCm(d3[2], d3[4]); }
+    } else if (type === 'cheveux' || type === 'accessoire') {
+      if (d3) { o.longueur = _enCm(d3[1], d3[4]); o.largeur = _enCm(d3[2], d3[4]); if (d3[3] && type === 'accessoire') o.hauteur = _enCm(d3[3], d3[4]); }
     } else if (type === 'chapeau') {
       const tr = /(?:circumference|tour de t[eê]te|head)[^0-9]{0,15}(\d+(?:[.,]\d+)?) ?(cm|in|inch|")/i.exec(s);
       if (tr) o.tour = _enCm(tr[1], tr[2]);

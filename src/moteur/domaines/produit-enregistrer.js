@@ -259,7 +259,9 @@ async function produitEnregistrer(ctx, id, saisie) {
     // (2026-12-03) les ACCESSOIRES, au millimètre — le miroir de pont.js (ImportFournisseur.MES_ACC)
     const ACC = { collier: ['longueur', 'rallonge', 'pendentif', 'pendentifL'], bracelet: ['longueur', 'rallonge', 'largeur'],
       boucles: ['hauteur', 'largeur'], bague: ['diametre', 'largeur'], sac: ['largeur', 'hauteur', 'profondeur', 'anse'],
-      ceinture: ['longueur', 'largeur'], chapeau: ['tour', 'bord'], foulard: ['longueur', 'largeur'] };
+      ceinture: ['longueur', 'largeur'], chapeau: ['tour', 'bord'], foulard: ['longueur', 'largeur'],
+      montre: ['boitier', 'longueur', 'largeur'], lunettes: ['verre', 'pont', 'branche'], broche: ['hauteur', 'largeur'],
+      cheveux: ['longueur', 'largeur'], gants: ['tour', 'longueur'], accessoire: ['longueur', 'largeur', 'hauteur'], };   // (n° 58)
     const VET = { haut: 1, bas: 1, robe: 1 };
     if (!m || typeof m !== 'object' || !(VET[m.type] || ACC[m.type])) return null;
     const acc = !VET[m.type];

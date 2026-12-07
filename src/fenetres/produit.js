@@ -1156,7 +1156,9 @@ function pageProduit(id, importId) {
       + '<option value="robe">${T("Robe ou combinaison")}</option>'
       + '<optgroup label="${T("Accessoires")}"><option value="collier">${T("Collier ou chaîne")}</option><option value="bracelet">${T("Bracelet")}</option>'
       + '<option value="boucles">${T("Boucles d’oreilles")}</option><option value="bague">${T("Bague")}</option><option value="sac">${T("Sac")}</option>'
-      + '<option value="ceinture">${T("Ceinture")}</option><option value="chapeau">${T("Chapeau ou tuque")}</option><option value="foulard">${T("Foulard ou écharpe")}</option></optgroup>'
+      + '<option value="ceinture">${T("Ceinture")}</option><option value="chapeau">${T("Chapeau ou tuque")}</option><option value="foulard">${T("Foulard ou écharpe")}</option>'
+      + '<option value="montre">${T("Montre")}</option><option value="lunettes">${T("Lunettes")}</option><option value="broche">${T("Broche ou épinglette")}</option>'
+      + '<option value="cheveux">${T("Accessoire pour cheveux")}</option><option value="gants">${T("Gants ou mitaines")}</option><option value="accessoire">${T("Autre accessoire")}</option></optgroup>'
       + '<option value="aucun">${T("Aucune mesure")}</option></select></div>'
       + '<div class="mv-ch"><label for="p-mesv-t">${T("Taille photographiée")}</label><select id="p-mesv-t"></select></div>'
       + '<span class="esp"></span><button type="button" id="p-mesv-photo"><span class="ic">📏</span> ${T("Mesurer sur une photo")}</button></div>'
@@ -2467,12 +2469,29 @@ function pageProduit(id, importId) {
           ['profondeur', '${T("Profondeur")}', '${T("le soufflet")}'], ['anse', '${T("Anse ou bandoulière")}', '${T("la hauteur de portée")}']],
     ceinture: [['longueur', '${T("Longueur")}', '${T("boucle comprise")}'], ['largeur', '${T("Largeur")}', '${T("de la bande")}']],
     chapeau: [['tour', '${T("Tour de tête")}', '${T("à l’intérieur, au bandeau")}'], ['bord', '${T("Largeur du bord")}', '${T("de la calotte au bord")}']],
-    foulard: [['longueur', '${T("Longueur")}', '${T("d’un bout à l’autre")}'], ['largeur', '${T("Largeur")}', '${T("d’un bord à l’autre")}']]
+    foulard: [['longueur', '${T("Longueur")}', '${T("d’un bout à l’autre")}'], ['largeur', '${T("Largeur")}', '${T("d’un bord à l’autre")}']],
+    /* (2026-12-07, n° 58, sa demande : « tous les types d accessoires ») montre, lunettes, broche, accessoire pour
+       cheveux, gants — et « Autre accessoire » pour tout le reste : plus jamais « Aucune mesure » faute de type. */
+    montre: [['boitier', '${T("Boîtier (diamètre)")}', '${T("sans la couronne")}'], ['longueur', '${T("Longueur du bracelet")}', '${T("fermoir compris")}'],
+             ['largeur', '${T("Largeur du bracelet")}', '${T("à l’attache")}']],
+    lunettes: [['verre', '${T("Largeur d’un verre")}', '${T("le chiffre gravé sur la branche")}'], ['pont', '${T("Pont")}', '${T("entre les deux verres")}'],
+               ['branche', '${T("Branche")}', '${T("de la charnière au bout")}']],
+    broche: [['hauteur', '${T("Hauteur")}', '${T("au plus haut")}'], ['largeur', '${T("Largeur")}', '${T("au plus large")}']],
+    cheveux: [['longueur', '${T("Longueur")}', '${T("d’un bout à l’autre")}'], ['largeur', '${T("Largeur")}', '${T("au plus large")}']],
+    gants: [['tour', '${T("Tour de main")}', '${T("aux jointures, pouce exclu")}'], ['longueur', '${T("Longueur")}', '${T("du poignet au bout du majeur")}']],
+    accessoire: [['longueur', '${T("Longueur")}', '${T("au plus long")}'], ['largeur', '${T("Largeur")}', '${T("au plus large")}'],
+                 ['hauteur', '${T("Hauteur")}', '${T("au plus haut")}']]
   };
-  var MV_ACC = { collier: 1, bracelet: 1, boucles: 1, bague: 1, sac: 1, ceinture: 1, chapeau: 1, foulard: 1 };
+  var MV_ACC = { collier: 1, bracelet: 1, boucles: 1, bague: 1, sac: 1, ceinture: 1, chapeau: 1, foulard: 1,
+    montre: 1, lunettes: 1, broche: 1, cheveux: 1, gants: 1, accessoire: 1 };
   // Le type d un accessoire d après son nom (sans antislash : ce script vit dans une chaîne)
   function mvTypeAcc(n){
     n = String(n || '').toLowerCase();
+    if (/montre|watch/.test(n)) return 'montre';
+    if (/lunette|glasses|sunglass/.test(n)) return 'lunettes';
+    if (/broche|brooch|épinglette|epinglette/.test(n)) return 'broche';
+    if (/barrette|pince|chouchou|scrunchie|serre-tête|serre-tete|headband|bandeau|élastique à cheveux|cheveux|hair/.test(n)) return 'cheveux';
+    if (/(^| )(gants?|mitaines?)( |$)|glove|mitten/.test(n)) return 'gants';
     if (/boucle|earring|puces|stud|créole|creole|dormeuse/.test(n)) return 'boucles';
     if (/collier|necklace|choker|sautoir|pendentif|pendant/.test(n)) return 'collier';
     if (/bracelet|bangle|jonc|cheville|anklet/.test(n)) return 'bracelet';
@@ -2490,7 +2509,7 @@ function pageProduit(id, importId) {
     var c = String(val('p-cat') || '').toLowerCase();
     if (/robe|combin/.test(c)) return 'robe';
     if (/pantalon|jean|jupe|short|legging/.test(c)) return 'bas';
-    if (/accessoire|bijou|sac/.test(c)) return mvTypeAcc(val('p-nom'));
+    if (/accessoire|bijou|sac/.test(c)) return mvTypeAcc(val('p-nom')) || 'accessoire';   // (n° 58) jamais sans mesures
     if (/chaussure/.test(c)) return '';
     return 'haut';
   }
@@ -2574,7 +2593,16 @@ function pageProduit(id, importId) {
     bijou2: 'Retirer avant la douche, la baignade et le sport.',
     bijou3: 'Ranger séparément, à l’abri de l’air et de l’humidité.',
     bijou4: 'Essuyer avec un chiffon doux et sec.',
-    bijou5: 'Hypoallergénique.'
+    bijou5: 'Hypoallergénique.',
+    cuir1: 'Éviter la pluie et l’humidité.',
+    cuir2: 'Tenir loin de la chaleur et du soleil direct.',
+    cuir3: 'Nourrir le cuir avec un produit adapté.',
+    cuir4: 'Ranger rembourré, dans son sac à poussière.',
+    lun1: 'Nettoyer les verres avec le chiffon fourni.',
+    lun2: 'Ranger dans leur étui.',
+    lun3: 'Ne pas laisser au soleil dans une voiture.',
+    lun4: 'Ne pas utiliser de produits ménagers sur les verres.',
+    acc1: 'Éviter le contact avec l’eau.'
   };
   var ENT_BIJOU = [
     { l: '${T("Éviter l’eau, le parfum et les crèmes")}', d: SZ_DONNEES.bijou1 },
@@ -2583,24 +2611,59 @@ function pageProduit(id, importId) {
     { l: '${T("Essuyer avec un chiffon doux")}', d: SZ_DONNEES.bijou4 },
     { l: '${T("Hypoallergénique")}', d: SZ_DONNEES.bijou5 }
   ];
-  function estAccessoire(){ return /accessoir|bijou/.test(String(val('p-cat') || '')); }
+  /* (2026-12-07, n° 58, sa demande : « s adapte correctement à tous les types d accessoires ») LES CONSIGNES SUIVENT
+     LE TYPE : un bijou (collier, bracelet, boucles, bague, montre, broche), un article en CUIR (sac, ceinture), des
+     LUNETTES, un accessoire quelconque. Un accessoire TEXTILE (foulard, chapeau, gants) a une étiquette de lavage :
+     il garde la grille des vêtements. */
+  var ENT_FAMILLES = {
+    bijou: { t: '${T("Consignes d’un bijou :")}', c: ENT_BIJOU },
+    cuir: { t: '${T("Consignes d’un article en cuir :")}', c: [
+      { l: '${T("Éviter la pluie et l’humidité")}', d: SZ_DONNEES.cuir1 },
+      { l: '${T("Loin de la chaleur et du soleil")}', d: SZ_DONNEES.cuir2 },
+      { l: '${T("Nourrir le cuir")}', d: SZ_DONNEES.cuir3 },
+      { l: '${T("Ranger dans son sac à poussière")}', d: SZ_DONNEES.cuir4 },
+      { l: '${T("Essuyer avec un chiffon doux")}', d: SZ_DONNEES.bijou4 } ] },
+    lunettes: { t: '${T("Consignes de lunettes :")}', c: [
+      { l: '${T("Nettoyer avec le chiffon fourni")}', d: SZ_DONNEES.lun1 },
+      { l: '${T("Ranger dans l’étui")}', d: SZ_DONNEES.lun2 },
+      { l: '${T("Pas au soleil dans une voiture")}', d: SZ_DONNEES.lun3 },
+      { l: '${T("Pas de produits ménagers")}', d: SZ_DONNEES.lun4 } ] },
+    accessoire: { t: '${T("Consignes d’un accessoire :")}', c: [
+      { l: '${T("Éviter l’eau")}', d: SZ_DONNEES.acc1 },
+      { l: '${T("Ranger à l’abri de l’humidité")}', d: SZ_DONNEES.bijou3 },
+      { l: '${T("Essuyer avec un chiffon doux")}', d: SZ_DONNEES.bijou4 },
+      { l: '${T("Hypoallergénique")}', d: SZ_DONNEES.bijou5 } ] }
+  };
+  var ENT_FAM_TYPE = { collier: 'bijou', bracelet: 'bijou', boucles: 'bijou', bague: 'bijou', montre: 'bijou', broche: 'bijou',
+    sac: 'cuir', ceinture: 'cuir', lunettes: 'lunettes', cheveux: 'accessoire', accessoire: 'accessoire',
+    foulard: 'textile', chapeau: 'textile', gants: 'textile' };
+  function estAccessoire(){ return /accessoir|bijou/.test(String(val('p-cat') || '')) || !!MV_ACC[mvType()]; }
+  // La famille d entretien : '' pour un vêtement (et un accessoire textile), sinon bijou | cuir | lunettes | accessoire.
+  function entFamille(){
+    if (!estAccessoire()) return '';
+    var ty = mvType();
+    var f = ENT_FAM_TYPE[ty] || ENT_FAM_TYPE[mvTypeAcc(val('p-nom'))] || (/bijou/.test(String(val('p-cat') || '')) ? 'bijou' : 'accessoire');
+    return f === 'textile' ? '' : f;
+  }
   function entBijou(zm, z){
-    var acc = estAccessoire();
+    var acc = estAccessoire(), fam = entFamille();
     var h2 = document.querySelector('#p-ent-carte h2'); if (h2) h2.textContent = acc ? '${T("Matériaux et entretien")}' : '${T("Composition et entretien")}';
     var lb = document.querySelector('label[for="p-compo"]');
     if (lb && lb.firstChild) lb.firstChild.nodeValue = acc ? '${T("Matériaux")} ' : '${T("Composition")} ';
-    var cc = document.getElementById('p-compo'); if (cc) cc.placeholder = acc ? '${T("Ex : acier inoxydable plaqué or 18 K, zircon")}' : '${T("Ex : 95 % polyester, 5 % élasthanne")}';
-    var cmx = document.getElementById('p-compo-mixte'); if (cmx && cmx.parentNode) cmx.parentNode.hidden = acc;
-    var ta = document.getElementById('p-ent-autre'); if (ta) ta.classList.toggle('bijou', acc);
-    if (!acc) return false;
-    var txt = String(val('p-ent-autre') || '');
+    var ex = { bijou: '${T("Ex : acier inoxydable plaqué or 18 K, zircon")}', cuir: '${T("Ex : cuir de vachette, doublure 100 % coton")}',
+      lunettes: '${T("Ex : monture en acétate, verres polarisés UV400")}', accessoire: '${T("Ex : alliage, résine, acétate")}' };
+    var cc = document.getElementById('p-compo'); if (cc) cc.placeholder = fam ? ex[fam] : '${T("Ex : 95 % polyester, 5 % élasthanne")}';
+    var cmx = document.getElementById('p-compo-mixte'); if (cmx && cmx.parentNode) cmx.parentNode.hidden = !!fam;
+    var ta = document.getElementById('p-ent-autre'); if (ta) ta.classList.toggle('bijou', !!fam);
+    if (!fam) return false;
+    var F = ENT_FAMILLES[fam], txt = String(val('p-ent-autre') || '');
     if (zm) {
-      zm.innerHTML = '<span class="aide">${T("Consignes d’un bijou :")}</span><span class="ent-seg">' + ENT_BIJOU.map(function(c, i){
+      zm.innerHTML = '<span class="aide">' + F.t + '</span><span class="ent-seg">' + F.c.map(function(c, i){
         return '<button type="button" data-ent-bijou="' + i + '"' + (txt.indexOf(c.d) >= 0 ? ' class="on"' : '') + '>' + c.l + '</button>';
       }).join('') + '</span>';
       zm.querySelectorAll('[data-ent-bijou]').forEach(function(b){
         b.onclick = function(){
-          var ph = ENT_BIJOU[+b.getAttribute('data-ent-bijou')].d, t = String(val('p-ent-autre') || '');
+          var ph = F.c[+b.getAttribute('data-ent-bijou')].d, t = String(val('p-ent-autre') || '');
           t = t.indexOf(ph) >= 0 ? t.replace(ph, '').replace(/ {2,}/g, ' ').trim() : (t ? t.trim() + ' ' : '') + ph;
           poser('p-ent-autre', t.slice(0, 400));
           dessinerEntretien(); majFicheBientot();
@@ -2617,7 +2680,7 @@ function pageProduit(id, importId) {
     var z = document.getElementById('p-mesv-table'); if (!z) return;
     var sel = document.getElementById('p-mesv-type');
     var ty = mvType();
-    if (sel) { sel.value = ty || 'aucun'; sel.onchange = function(){ MESV.type = sel.value; dessinerMesures(); }; }
+    if (sel) { sel.value = ty || 'aucun'; sel.onchange = function(){ MESV.type = sel.value; dessinerMesures(); dessinerEntretien(); }; }
     var bp = document.getElementById('p-mesv-photo'); if (bp) { bp.onclick = mvOutilPhoto; bp.hidden = !!MV_ACC[ty]; }
     var acc = !!MV_ACC[ty];
     var h2 = document.querySelector('#p-mesv-carte h2'); if (h2) h2.textContent = acc ? '${T("Mesures de l’accessoire")}' : '${T("Mesures du vêtement")}';

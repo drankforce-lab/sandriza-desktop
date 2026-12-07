@@ -1884,7 +1884,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function libMesure(k){
     if (!ML_ACC) ML_ACC = { longueur: '${T("longueur")}', rallonge: '${T("rallonge")}', pendentif: '${T("pendentif")}', pendentifL: '${T("pendentif (largeur)")}',
       largeur: '${T("largeur")}', hauteur: '${T("hauteur")}', diametre: '${T("diamètre intérieur")}', profondeur: '${T("profondeur")}', anse: '${T("anse")}',
-      tour: '${T("tour de tête")}', bord: '${T("bord")}' };
+      tour: '${T("tour de tête")}', bord: '${T("bord")}',
+      boitier: '${T("boîtier")}', verre: '${T("verre")}', pont: '${T("pont")}', branche: '${T("branche")}' };   // (n° 58)
     return ML_ACC[k] || esc(k);
   }
   function corpsA(x, fi, qx, cats, photos){
