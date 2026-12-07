@@ -5218,6 +5218,10 @@ const LIMITES_PONT = {
   'import:retirer': 30000, 'import:prefill': 15000, 'import:ouvrir': 15000, 'import:ouvrirFournisseur': 15000,
   /* (8.33.2) le taux de la Banque du Canada et la traduction attendent le réseau. */
   'import:estimer': 30000, 'import:traduire': 45000, 'import:promos': 45000,
+  /* (2026-12-07) L importation de photos : une photo est compressée PUIS déposée (comme photos:importer) ; l analyse
+     envoie 4 photos au relais Claude (jusqu à 90 s chez lui) ; le regroupement relit tout le lot en texte. */
+  'importphotos:etat': 15000, 'importphotos:nouveau': 15000, 'importphotos:ajouter': 120000, 'importphotos:analyser': 150000,
+  'importphotos:regrouper': 150000, 'importphotos:modifier': 15000, 'importphotos:retirerLot': 15000,
   /* La seconde vie : une reprise traitée attend le serveur (crédit) ; les réglages, le verdict du nuage. */
   'secondevie:donnees': 15000, 'secondevie:traiter': 45000, 'secondevie:regler': 30000,
   /* Les rappels se lisent en local ; les ecritures passent par le nuage. */
@@ -5737,7 +5741,7 @@ const PAYANTS = new Set([
   'promo:lot', 'atelier:apercu3d', 'produit:mesureMasque', 'chaines:traiter', 'liquidation:lot',
   'produit:grosPlanZone', 'produit:grosPlan', 'generations:lancer3d',
   'atelier:modele3dLancer', 'atelier:renduTnb', 'atelier:rendrePhoto', 'produit:photoIa', 'fibres:analyser',
-  'cabine:essayer',
+  'cabine:essayer', 'importphotos:analyser', 'importphotos:regrouper',
 ]);
 const payantsEnCours = new Map();   // wc.id -> nombre d opérations payantes en vol
 const fermerApres = new Map();      // wc.id -> () => fermer, quand la personne a demandé à fermer pendant ce temps
@@ -6652,6 +6656,7 @@ const PAGES_ANCRABLES = () => ({
   'reappro': ['Prévision de réapprovisionnement', () => pageAnalyse('reappro')],
   'rentabilite': ['Rentabilité par produit', () => pageAnalyse('rentabilite')],
   'import-fournisseur': ['Import de produits fournisseurs', () => pageImport()],
+  'import-photos': ['Importation de photos', () => pageImportPhotos()],
   'encan-rapports': ['Rapports d’encan', () => pageEncanRapports('')],
   'encan': ['Encan en direct', () => pageEncan()],
   'maintenance': ['Mode usage exclusif', () => pageMaintenance()],
@@ -9557,6 +9562,7 @@ const { pageEncanRapports } = require('./fenetres/encan-rapports');
 const { pageQuestions } = require('./fenetres/questions');
 const { pageAnalyse } = require('./fenetres/analyse');
 const { pageImport } = require('./fenetres/import');
+const { pageImportPhotos } = require('./fenetres/import-photos');
 const { pageSecondeVie } = require('./fenetres/secondevie');
 const { pageLiens } = require('./fenetres/liens');
 const { pageComptable } = require('./fenetres/comptable');
@@ -9816,6 +9822,7 @@ const actionApp = (nom, arg) => {
     case 'reappro': _ouvrirAncre('reappro'); break;
     // (8.33.0) L'import de produits depuis le site d'un fournisseur.
     case 'import-fournisseur': _ouvrirAncre('import-fournisseur'); break;
+    case 'import-photos': _ouvrirAncre('import-photos'); break;
     case 'rentabilite': _ouvrirAncre('rentabilite'); break;
     /* (2026-11-22, sa capture : « quand on entre dans Rapport d'encan, plus moyen de sortir ») Ancrés, les rapports
        remplaçaient la console de l'encan dans la fenêtre principale. Ils s'ouvrent dans LEUR fenêtre : la console reste. */
@@ -10228,6 +10235,8 @@ const _MODULES_OUVRABLES = ['generations', 'verrous', 'journaux', 'securite', 'i
   'calendrier', 'ramassages', 'produits', 'reglages',
   // Produits (Épuré, 2026-11-18) : « Importer d’un fournisseur », comme dans la maquette.
   'import-fournisseur',
+  // (2026-12-07) L importation de photos : dépôt, analyse et regroupement d une séance photo.
+  'import-photos',
   // Les onglets de l Infolettre (2026-11-22) : Abonnes, Campagnes et chaines, Relance, ouverts depuis elle.
   'abonnes', 'campagnes', 'relance',
   // Les grandes occasions (2026-11-28) : « Changer les dates » ouvre les Thèmes d occasion ; l annonce ouvre les Campagnes.

@@ -61,6 +61,7 @@ module.exports = {
   'Prévision de réapprovisionnement': 'Restock forecast',
   'Rentabilité par produit': 'Profitability by product',
   'Import de produits fournisseurs': 'Supplier product import',
+  'Importation de photos': 'Photo import',
   'Seconde vie': 'Second life',
   'Écran de l’encan': 'Auction screen',
   'Notes des mises à jour': 'Release notes',

@@ -180,6 +180,10 @@ const MODELE = () => [
       /* (8.33.0, sa demande du 2026-11-17) L'IMPORT DE PRODUITS depuis le site d'un fournisseur, né natif : la lecture
          du site ne peut se faire que par la coquille (CORS) — aucune section web. Qui AJOUTE des produits l'emploie. */
       { label: 'Import de produits fournisseurs', perm: 'products:add', app: 'import-fournisseur', minApp: '8.33.0' },
+      /* (2026-12-07, sa demande : « un module complet pour l'importation de photos… un game changer ») UNE SÉANCE PHOTO
+         ENTIÈRE déposée d'un coup : analysée, regroupée par pièce, confirmée — puis Studio, qualité et fiches (lots suivants).
+         Née native : aucune section web. Qui AJOUTE des produits l'emploie. */
+      { label: 'Importation de photos', perm: 'products:add', app: 'import-photos', minApp: '9.3.0' },
       /* (8.29.0, sa demande du 2026-11-05) L'ANALYSE DES PRODUITS, née native : une seule fenêtre, deux portes.
          La prévision (droit de l'inventaire) ; la rentabilité montre les coûts d'achat (droit de modifier les produits,
          ou la comptabilité — le pont tranche). */

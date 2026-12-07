@@ -1,0 +1,368 @@
+'use strict';
+/* ══ IMPORTATION DE PHOTOS (2026-12-07, sa demande : « un module complet pour l'importation de photos, qui analyse mes
+   photos, me demande de choisir — photo 1 et 2 c'est une pièce face/dos, photo 3 c'est un bijou —, puis une création de
+   fiche automatisée… un game changer ») ═════════════════════════════════════════════════════════════════════════════
+   LOT 1 — le dépôt, l'analyse et le regroupement :
+     · importphotos:nouveau     un lot (son nom, sa date) — les photos déposées y sont rangées dans la Photothèque,
+                                 sous le lot « Import photos — <date> » (le même timbre que lot:ouvrir) ;
+     · importphotos:ajouter     UNE photo : importée dans la Photothèque (dédoublonnée au contenu), notée dans le lot ;
+     · importphotos:analyser    jusqu'à 4 photos d'un coup, regardées par Claude : quel genre de pièce, quelle catégorie,
+                                 quel rôle (face, dos, détail, portée, étiquette), sur mannequin ou non, couleurs, et ce
+                                 qu'une étiquette dit (composition, taille) ;
+     · importphotos:regrouper   les descriptions relues ENSEMBLE (texte seul, aucune image : bon marché) → les pièces,
+                                 chacune avec ses photos et leur rôle, et une confiance ; repli sans IA : les photos
+                                 qui se suivent et décrivent la même pièce ;
+     · importphotos:modifier    ce qu'elle corrige : un rôle, une photo changée de pièce, deux pièces fusionnées, une
+                                 pièce scindée, son nom ou sa catégorie ; « confirmer » fige le regroupement ;
+     · importphotos:etat        les lots (les 20 derniers) et le lot ouvert ;
+     · importphotos:retirerLot  le lot oublié — ses photos RESTENT dans la Photothèque.
+   ⚠ RIEN N'EST CRÉÉ dans la boutique à ce stade : ni produit, ni fiche. Les photos sont dans la Photothèque.
+   ⚠ L'ÉTAT DU LOT est gardé dans la mémoire de l'application (sz_import_photos), SANS aucune image : des adresses et des
+     descriptions. Les images d'analyse vivent en mémoire vive le temps de la session (ctx.etat.__ipJpeg), sinon relues.
+   ⚠ UNE DESCRIPTION N'EST JAMAIS UN FAIT : la catégorie et le rôle sont des PROPOSITIONS, montrées avec leur confiance,
+     et c'est elle qui confirme. */
+const { non } = require('../outils');
+const CLES = require('../cles.json');
+
+const CLE = 'sz_import_photos', MAX_LOTS = 20, MAX_PHOTOS = 300, MODELE = 'claude-sonnet-5';
+const GENRES = ['vetement', 'bijou', 'accessoire', 'chaussure', 'etiquette', 'autre'];
+const ROLES = ['face', 'dos', 'detail', 'porte', 'etiquette', 'plat', 'ecarter'];
+const CATS = Object.keys(CLES.CAT_LABELS || {});
+const TYPES = ['robe', 'haut', 'bas', 'collier', 'bracelet', 'boucles', 'bague', 'sac', 'ceinture', 'chapeau', 'foulard',
+  'montre', 'lunettes', 'broche', 'cheveux', 'gants', 'accessoire', 'chaussure', 'manteau', 'autre'];
+
+const un = (v, liste, d) => (liste.indexOf(String(v || '')) >= 0 ? String(v) : d);
+const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 200);
+
+function lire(ctx) {
+  try { const o = JSON.parse(ctx.magasin.get(CLE) || 'null'); if (o && Array.isArray(o.lots)) return o; } catch (e) {}
+  return { lots: [] };
+}
+function ecrire(ctx, o) {
+  o.lots = o.lots.slice(0, MAX_LOTS);
+  ctx.magasin.set(CLE, JSON.stringify(o));
+}
+const trouver = (o, id) => o.lots.find((l) => l.id === String(id || '')) || null;
+const resume = (l) => ({ id: l.id, nom: l.nom, cree: l.cree, etape: l.etape, photos: l.photos.length,
+  pieces: (l.groupes || []).length, analysees: l.photos.filter((p) => p.analyse).length, cout: l.cout || 0 });
+
+// la mémoire vive des images d'analyse : photo → JPEG 1 280 px, 80 au plus (le reste se relit au stockage)
+function cache(ctx) { return ctx.etat.__ipJpeg || (ctx.etat.__ipJpeg = new Map()); }
+function garderJpeg(ctx, id, j) {
+  const c = cache(ctx); c.delete(id); c.set(id, j);
+  while (c.size > 80) c.delete(c.keys().next().value);
+}
+async function jpegDe(ctx, p) {
+  const c = cache(ctx);
+  if (c.has(p.id)) return c.get(p.id);
+  let s = String(p.src || p.apercu || '');
+  if (!s) return '';
+  if (!/^data:/.test(s)) {
+    const r = await ctx.post('r2-upload.php', { session: (await ctx.jeton()) || null, action: 'fetch', url: s });
+    const j = r && r.json;
+    if (!j || !j.ok || !j.dataUrl) return '';
+    s = j.dataUrl;
+  }
+  const out = await ctx.images.versJpeg(s);
+  if (out) garderJpeg(ctx, p.id, out);
+  return out || '';
+}
+
+async function garde(ctx, f) {
+  if (!(await ctx.session())) return non('session');
+  if (!(await ctx.droit('products:add'))) return non('droit');
+  try { return (await f()) || { ok: true }; } catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+}
+
+async function demander(ctx, corps) {
+  let r;
+  try { r = await ctx.post('ia-texte-proxy.php', Object.assign({ modele: MODELE, json: true }, corps)); }
+  catch (e) { return { ok: false, motif: 'ia_injoignable' }; }
+  const rep = r && !r.illisible ? r.json : null;
+  if (!rep) return { ok: false, motif: 'ia_injoignable' };
+  if (!rep.ok) {
+    if (rep.motif === 'budget') return { ok: false, motif: 'budget' };
+    if (rep.motif === 'cle_absente' || /cl[ée].*(absente|manquante)/i.test(String(rep.error || ''))) return { ok: false, motif: 'cle_absente' };
+    return { ok: false, motif: 'ia', detail: txt(rep.error || rep.motif, 300) };
+  }
+  return { ok: true, s: rep.structure || {}, cout: Number(rep.cout) || 0 };
+}
+
+const COULEURS = Object.keys(CLES.COLOR_MAP || {});
+const CONSIGNE_ANALYSE = (n) => `Tu aides une boutique de mode québécoise à ranger une séance photo de produits. `
+  + `Voici ${n} photo${n > 1 ? 's' : ''}, numérotée${n > 1 ? 's' : ''} de 1 à ${n} dans l'ordre reçu. Pour CHACUNE, décris ce que tu vois, `
+  + `sans rien inventer. Champs :\n`
+  + `- genre : ${GENRES.join(' | ')} (« etiquette » = la photo montre surtout une étiquette ou un carton de prix) ;\n`
+  + `- categorie : ${CATS.join(' | ')} (la catégorie de boutique de la pièce ; null pour une étiquette seule) ;\n`
+  + `- type : ${TYPES.join(' | ')} (haut = chemisier, chandail, t-shirt, veste légère ; bas = pantalon, jean, jupe, short) ;\n`
+  + `- piece : la pièce en 2 à 5 mots, en français (« robe midi portefeuille », « collier chaîne à pendentif ») ;\n`
+  + `- role : ${ROLES.filter((r) => r !== 'ecarter').join(' | ')} (face = vue de devant entière ; dos = vue de derrière ; detail = gros plan `
+  + `d'une partie ; porte = portée par une personne ; plat = posée à plat ; etiquette = étiquette) ;\n`
+  + `- mannequin : true si la pièce est sur un mannequin de vitrine (buste, mannequin entier) ;\n`
+  + `- fond : blanc | uni | encombre ;\n`
+  + `- couleurs : 1 à 3 couleurs de la pièce, choisies d'abord dans cette liste : ${COULEURS.slice(0, 160).join(', ')} ;\n`
+  + `- motif : uni | raye | carreaux | fleuri | imprime | texture | autre ;\n`
+  + `- signature : ce qui distingue CETTE pièce d'une autre de même type (col, boutons, longueur, détails), 15 mots au plus ;\n`
+  + `- etiquette : seulement si une étiquette est lisible : {"texte": ce qui est écrit (120 caractères au plus), "composition": `
+  + `[{"fibre": "coton", "pct": 95}], "taille": "M" ou null, "marque": … ou null} ; sinon null ;\n`
+  + `- nette : false si la photo est floue ; eclairage : bon | sombre | surexpose ; coupee : true si la pièce sort du cadre.\n`
+  + `Réponds par {"photos": [{"n": 1, "genre": …, "categorie": …, "type": …, "piece": …, "role": …, "mannequin": …, "fond": …, `
+  + `"couleurs": […], "motif": …, "signature": …, "etiquette": …, "nette": …, "eclairage": …, "coupee": …}, …]}.`;
+
+function nettoyerAnalyse(a) {
+  const x = a || {};
+  const et = x.etiquette && typeof x.etiquette === 'object' ? {
+    texte: txt(x.etiquette.texte, 160),
+    composition: (Array.isArray(x.etiquette.composition) ? x.etiquette.composition : []).slice(0, 6)
+      .map((c) => ({ fibre: txt(c && c.fibre, 30).toLowerCase(), pct: Math.max(0, Math.min(100, Math.round(Number(c && c.pct) || 0))) }))
+      .filter((c) => c.fibre),
+    taille: txt(x.etiquette.taille, 12) || null, marque: txt(x.etiquette.marque, 40) || null } : null;
+  const genre = un(x.genre, GENRES, 'autre');
+  return {
+    genre, categorie: un(x.categorie, CATS, null), type: un(x.type, TYPES, 'autre'), piece: txt(x.piece, 60),
+    role: genre === 'etiquette' ? 'etiquette' : un(x.role, ROLES, 'face'), mannequin: !!x.mannequin,
+    fond: un(x.fond, ['blanc', 'uni', 'encombre'], 'uni'),
+    couleurs: (Array.isArray(x.couleurs) ? x.couleurs : []).slice(0, 3).map((c) => txt(c, 30).toLowerCase()).filter(Boolean),
+    motif: txt(x.motif, 20), signature: txt(x.signature, 140), etiquette: et,
+    nette: x.nette !== false, eclairage: un(x.eclairage, ['bon', 'sombre', 'surexpose'], 'bon'), coupee: !!x.coupee,
+  };
+}
+
+/* LE REPLI SANS IA : une étiquette rejoint la pièce qui la précède ; une photo rejoint la précédente si elles décrivent la
+   même pièce (même type et première couleur), sinon elle en commence une. Confiance modeste : c'est un repli. */
+function regrouperSimple(photos) {
+  const G = [];
+  let cour = null;
+  photos.forEach((p) => {
+    const a = p.analyse || {};
+    const meme = cour && (a.genre === 'etiquette' || (a.type === cour.type && (a.couleurs || [])[0] === cour.couleur));
+    if (!meme) {
+      cour = { photos: [], type: a.type || 'autre', couleur: (a.couleurs || [])[0] || '', nom: a.piece || '', genre: a.genre,
+        categorie: a.categorie || null, confiance: 55, raison: 'Photos qui se suivent et décrivent la même pièce.' };
+      G.push(cour);
+    }
+    cour.photos.push({ id: p.id, role: a.role || 'face' });
+  });
+  return G;
+}
+
+function poserGroupes(lot, bruts) {
+  const vus = {};
+  const parId = {}; lot.photos.forEach((p) => { parId[p.id] = p; });
+  let k = 0;
+  const groupes = [];
+  bruts.forEach((g) => {
+    const ph = (g.photos || []).filter((x) => parId[x.id] && !vus[x.id]);
+    if (!ph.length) return;
+    const id = 'g' + (++k);
+    ph.forEach((x) => { vus[x.id] = 1; parId[x.id].groupe = id; parId[x.id].role = un(x.role, ROLES, 'face'); });
+    const a0 = (parId[ph[0].id].analyse) || {};
+    const genre = un(g.genre, GENRES, a0.genre || 'autre');
+    groupes.push({ id, nom: txt(g.nom || a0.piece, 70), genre: genre === 'etiquette' ? 'autre' : genre,
+      categorie: un(g.categorie, CATS, a0.categorie || null), type: un(g.type, TYPES, a0.type || 'autre'),
+      couleur: txt(g.couleur || (a0.couleurs || [])[0], 30), confiance: Math.max(0, Math.min(100, Math.round(Number(g.confiance) || 0))),
+      raison: txt(g.raison, 200) });
+  });
+  // une photo oubliée par la réponse : sa propre pièce, à confirmer
+  lot.photos.forEach((p) => {
+    if (vus[p.id]) return;
+    const a = p.analyse || {};
+    const id = 'g' + (++k);
+    p.groupe = id; p.role = a.role || 'face';
+    groupes.push({ id, nom: a.piece || p.nom, genre: a.genre === 'etiquette' ? 'autre' : (a.genre || 'autre'), categorie: a.categorie || null,
+      type: a.type || 'autre', couleur: (a.couleurs || [])[0] || '', confiance: 30, raison: 'Photo restée seule : à rattacher ou à garder telle quelle.' });
+  });
+  lot.groupes = groupes;
+  lot.seq = k;
+}
+
+// les photos d'une pièce, dans l'ordre du lot ; une pièce vidée disparaît
+function ranger(lot) {
+  const n = {}; lot.photos.forEach((p) => { if (p.groupe) n[p.groupe] = (n[p.groupe] || 0) + 1; });
+  lot.groupes = (lot.groupes || []).filter((g) => n[g.id]);
+}
+
+module.exports = {
+  'importphotos:etat': (ctx, lotId) => garde(ctx, async () => {
+    const o = lire(ctx);
+    const lot = lotId ? trouver(o, lotId) : null;
+    return { ok: true, lots: o.lots.map(resume), lot, categories: CATS.map((c) => ({ cle: c, libelle: CLES.CAT_LABELS[c] })),
+      couleurs: COULEURS.map((c) => ({ cle: c, hex: CLES.COLOR_MAP[c] })) };
+  }),
+
+  'importphotos:nouveau': (ctx, nom) => garde(ctx, async () => {
+    const o = lire(ctx), t = ctx.maintenant();
+    const d = new Date(t);
+    const date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const suffixe = Math.floor(((ctx.aleatoire || Math.random)()) * 1296).toString(36);
+    const lot = { id: 'ip_' + t.toString(36) + suffixe, nom: txt(nom, 60) || ('Import photos — ' + date), cree: t, etape: 'depot',
+      photos: [], groupes: [], cout: 0, seq: 0, lotPhototheque: 'lot_' + t.toString(36) };
+    o.lots.unshift(lot);
+    ecrire(ctx, o);
+    return { ok: true, lot };
+  }),
+
+  'importphotos:ajouter': (ctx, lotId, nom, image, octets) => garde(ctx, async () => {
+    if (!(await ctx.droit('photos:edit'))) return non('droit_photos');
+    const o = lire(ctx), lot = trouver(o, lotId);
+    if (!lot) return non('lot_introuvable');
+    if (lot.etape === 'confirme') return non('lot_fige');
+    if (lot.photos.length >= MAX_PHOTOS) return non('lot_plein');
+    const brut = String(image || '');
+    if (brut.indexOf('data:image/') !== 0) return non('image_absente');
+    // le timbre du lot de la Photothèque, le temps de cette photo seulement
+    const avant = ctx.etat.lotCourant || null;
+    ctx.etat.lotCourant = { id: lot.lotPhototheque, nom: lot.nom, source: 'Import photos', ts: lot.cree };
+    let r;
+    try { r = await require('./photos').interne.importerUn(ctx, txt(nom, 120) || 'photo', brut, parseInt(octets, 10) || 0); }
+    finally { ctx.etat.lotCourant = avant; }
+    if (!r || !r.ok || !r.photo) return r || non('echec');
+    const ph = r.photo;
+    // relu APRÈS l'import (qui a pu prendre plusieurs secondes) : une autre écriture du lot ne se perd pas
+    const o2 = lire(ctx), lot2 = trouver(o2, lotId);
+    if (!lot2) return non('lot_introuvable');
+    const deja = lot2.photos.find((p) => p.id === ph.id);
+    if (!deja) {
+      lot2.photos.push({ id: ph.id, code: ph.code, nom: txt(nom, 120) || ph.nom, apercu: ph.apercu || '', ordre: lot2.photos.length + 1,
+        analyse: null, groupe: null, role: '', doublon: !!r.doublon });
+      lot2.etape = 'depot';
+      ecrire(ctx, o2);
+    }
+    try { const j = await ctx.images.versJpeg(brut); if (j) garderJpeg(ctx, ph.id, j); } catch (e) {}
+    return { ok: true, photo: lot2.photos.find((p) => p.id === ph.id), doublon: !!r.doublon, dejaDansLeLot: !!deja };
+  }),
+
+  'importphotos:analyser': (ctx, lotId, ids) => garde(ctx, async () => {
+    const o = lire(ctx), lot = trouver(o, lotId);
+    if (!lot) return non('lot_introuvable');
+    const voulues = (Array.isArray(ids) ? ids : []).slice(0, 4).map(String);
+    const ph = voulues.map((id) => lot.photos.find((p) => p.id === id)).filter(Boolean);
+    if (!ph.length) return non('rien_a_analyser');
+    const images = [];
+    const lisibles = [];
+    for (const p of ph) {
+      let j = '';
+      try { j = await jpegDe(ctx, p); } catch (e) { j = ''; }
+      if (j) { images.push(j); lisibles.push(p); }
+    }
+    if (!lisibles.length) return non('photo_illisible');
+    const r = await demander(ctx, { consigne: CONSIGNE_ANALYSE(lisibles.length), images, plafondJetons: 400 * lisibles.length + 300, geste: 'import-photos:analyse' });
+    if (!r.ok) return r;
+    const liste = Array.isArray(r.s.photos) ? r.s.photos : [];
+    const o2 = lire(ctx), lot2 = trouver(o2, lotId);
+    if (!lot2) return non('lot_introuvable');
+    const faites = [];
+    lisibles.forEach((p, i) => {
+      const a = liste.find((x) => Number(x && x.n) === i + 1) || liste[i];
+      const cible = lot2.photos.find((q) => q.id === p.id);
+      if (!cible || !a) return;
+      cible.analyse = nettoyerAnalyse(a);
+      cible.role = cible.analyse.role;
+      faites.push(cible);
+    });
+    lot2.cout = Math.round(((lot2.cout || 0) + r.cout) * 10000) / 10000;
+    lot2.etape = 'analyse';
+    ecrire(ctx, o2);
+    return { ok: true, photos: faites, illisibles: ph.length - lisibles.length, cout: r.cout };
+  }),
+
+  'importphotos:regrouper': (ctx, lotId) => garde(ctx, async () => {
+    const o = lire(ctx), lot = trouver(o, lotId);
+    if (!lot) return non('lot_introuvable');
+    if (lot.etape === 'confirme') return non('lot_fige');
+    const ph = lot.photos.filter((p) => p.analyse);
+    if (!ph.length) return non('rien_a_regrouper');
+    const lignes = ph.map((p) => {
+      const a = p.analyse;
+      return `${p.id} · n°${p.ordre} · ${a.genre} · ${a.type} · ${a.piece} · rôle ${a.role} · ${(a.couleurs || []).join('/')} · ${a.motif}`
+        + `${a.mannequin ? ' · mannequin' : ''} · ${a.signature}${a.etiquette ? ' · étiquette : ' + a.etiquette.texte : ''}`;
+    });
+    const consigne = `Une séance photo de produits d'une boutique de mode, photos décrites une par une (dans l'ordre de la prise). `
+      + `Regroupe-les par PIÈCE VENDUE : toutes les vues d'un même article (face, dos, détails, portée, son étiquette) vont ensemble. `
+      + `Deux articles de même type mais de couleur ou de détails différents sont DEUX pièces. Une photo d'étiquette rejoint la pièce `
+      + `qu'elle décrit (souvent celle photographiée juste avant ou juste après). Une même pièce est le plus souvent photographiée `
+      + `d'affilée. Donne à chaque pièce un nom court en français (2 à 5 mots), son genre (${GENRES.filter((g) => g !== 'etiquette').join(' | ')}), `
+      + `sa catégorie (${CATS.join(' | ')}), son type (${TYPES.join(' | ')}), sa couleur principale, le rôle de chaque photo `
+      + `(${ROLES.join(' | ')} ; « ecarter » pour une photo ratée ou en double), une confiance de 0 à 100 dans le regroupement, et en `
+      + `une phrase la raison s'il y a un doute.\nPhotos :\n${lignes.join('\n')}\n`
+      + `Réponds par {"groupes": [{"photos": [{"id": …, "role": …}], "nom": …, "genre": …, "categorie": …, "type": …, "couleur": …, `
+      + `"confiance": …, "raison": …}]}. Chaque photo dans un seul groupe.`;
+    const r = await demander(ctx, { consigne, plafondJetons: Math.min(4000, 300 + ph.length * 60), geste: 'import-photos:regroupement' });
+    const o2 = lire(ctx), lot2 = trouver(o2, lotId);
+    if (!lot2) return non('lot_introuvable');
+    let parIa = false;
+    if (r.ok && Array.isArray(r.s.groupes) && r.s.groupes.length) {
+      poserGroupes(lot2, r.s.groupes); parIa = true;
+      lot2.cout = Math.round(((lot2.cout || 0) + r.cout) * 10000) / 10000;
+    } else {
+      poserGroupes(lot2, regrouperSimple(lot2.photos.filter((p) => p.analyse)));
+    }
+    lot2.etape = 'regroupement';
+    ecrire(ctx, o2);
+    return { ok: true, lot: lot2, parIa, motifIa: r.ok ? '' : r.motif };
+  }),
+
+  'importphotos:modifier': (ctx, lotId, ch) => garde(ctx, async () => {
+    const o = lire(ctx), lot = trouver(o, lotId);
+    if (!lot) return non('lot_introuvable');
+    const c = ch || {};
+    const photo = (id) => lot.photos.find((p) => p.id === String(id || '')) || null;
+    const groupe = (id) => (lot.groupes || []).find((g) => g.id === String(id || '')) || null;
+    if (lot.etape === 'confirme' && c.quoi !== 'rouvrir') return non('lot_fige');
+    if (c.quoi === 'role') {
+      const p = photo(c.photo); if (!p) return non('photo_introuvable');
+      p.role = un(c.role, ROLES, p.role);
+    } else if (c.quoi === 'deplacer') {
+      const p = photo(c.photo); if (!p) return non('photo_introuvable');
+      if (c.groupe === 'nouveau') {
+        const a = p.analyse || {};
+        const id = 'g' + (++lot.seq);
+        lot.groupes.push({ id, nom: a.piece || p.nom, genre: a.genre === 'etiquette' ? 'autre' : (a.genre || 'autre'), categorie: a.categorie || null,
+          type: a.type || 'autre', couleur: (a.couleurs || [])[0] || '', confiance: 100, raison: '' });
+        p.groupe = id;
+      } else {
+        if (!groupe(c.groupe)) return non('piece_introuvable');
+        p.groupe = String(c.groupe);
+      }
+    } else if (c.quoi === 'fusionner') {
+      const a = groupe(c.dans), b = groupe(c.depuis);
+      if (!a || !b || a === b) return non('piece_introuvable');
+      lot.photos.forEach((p) => { if (p.groupe === b.id) p.groupe = a.id; });
+      a.confiance = 100; a.raison = '';
+    } else if (c.quoi === 'piece') {
+      const g = groupe(c.groupe); if (!g) return non('piece_introuvable');
+      const v = c.champs || {};
+      if (v.nom != null) g.nom = txt(v.nom, 70);
+      if (v.categorie !== undefined) g.categorie = un(v.categorie, CATS, null);
+      if (v.genre != null) g.genre = un(v.genre, GENRES, g.genre);
+      if (v.type != null) g.type = un(v.type, TYPES, g.type);
+      if (v.couleur != null) g.couleur = txt(v.couleur, 30);
+      g.confiance = 100; g.raison = '';
+    } else if (c.quoi === 'ok') {
+      const g = groupe(c.groupe); if (!g) return non('piece_introuvable');
+      g.confiance = 100; g.raison = '';
+    } else if (c.quoi === 'retirerPhoto') {
+      lot.photos = lot.photos.filter((p) => p.id !== String(c.photo || ''));
+    } else if (c.quoi === 'confirmer') {
+      ranger(lot);
+      const vides = lot.groupes.filter((g) => !lot.photos.some((p) => p.groupe === g.id && p.role !== 'ecarter'));
+      if (vides.length) return non('piece_sans_photo', { pieces: vides.map((g) => g.nom) });
+      if (lot.photos.some((p) => !p.groupe)) return non('photo_sans_piece');
+      lot.etape = 'confirme'; lot.confirmeLe = ctx.maintenant();
+    } else if (c.quoi === 'rouvrir') {
+      lot.etape = 'regroupement';
+    } else return non('changement_inconnu');
+    ranger(lot);
+    ecrire(ctx, o);
+    return { ok: true, lot };
+  }),
+
+  'importphotos:retirerLot': (ctx, lotId) => garde(ctx, async () => {
+    const o = lire(ctx);
+    const n = o.lots.length;
+    o.lots = o.lots.filter((l) => l.id !== String(lotId || ''));
+    if (o.lots.length === n) return non('lot_introuvable');
+    ecrire(ctx, o);
+    return { ok: true };
+  }),
+};

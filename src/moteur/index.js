@@ -119,6 +119,7 @@ enregistrer(require('./domaines/profil'));
 enregistrer(require('./domaines/gestion'));
 enregistrer(require('./domaines/achats'));
 enregistrer(require('./domaines/import'));
+enregistrer(require('./domaines/import-photos'));   // (2026-12-07) l'importation de photos : dépôt, analyse, regroupement
 enregistrer(require('./domaines/configuration'));
 enregistrer(require('./domaines/pages'));
 enregistrer(require('./domaines/catalogue'));
