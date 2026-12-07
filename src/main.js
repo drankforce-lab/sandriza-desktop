@@ -3364,7 +3364,7 @@ const _installEtape = (i, pct, detail) => {
   } catch (e) {}
 };
 // Revérifie chaque fichier du correctif n° `numero` ; fait avancer la barre de `de` à `a` % pendant l'étape `i`.
-const _installVerifier = async (numero, i, de, a, rapporter) => {
+const _installVerifier = async (numero, i, de, a, rapporter, vite) => {
   const etape = typeof rapporter === 'function' ? rapporter : _installEtape;
   const C = require('./correctifs');
   const base = (global.__szCorrectif || {}).base;
@@ -3379,6 +3379,7 @@ const _installVerifier = async (numero, i, de, a, rapporter) => {
     let bon = false;
     try { bon = C.sha256(fs.readFileSync(path.join(d, 'fichiers', f.chemin))) === f.sha256; } catch (e) {}
     if (bon) bons++; else cnxDire('mise à jour : fichier ALTÉRÉ ' + f.chemin);
+    if (vite) continue;   // contrôle silencieux, sans barre ni pas
     etape(i, de + (a - de) * (k + 1) / n, TM('Fichier {0} sur {1}', k + 1, n) + ' — ' + String(f.chemin).split('/').pop());
     await _installPause(pas);
   }
@@ -3445,6 +3446,19 @@ const installationFinir = async (surPorte) => {
   // Sans « vu » (ce code arrive lui-même par correctif) : c'est le démarrage qui active ce correctif-là — on le montre.
   if (!m && (!info.numero || dejaVu)) return;
   const version = versionVue();
+  /* (2026-12-07, sa remarque : « si on fait l'installation directement de l'installation et que l'application redémarre,
+     il réinstalle à nouveau la mise à jour ») Après « Installer et redémarrer » (marque `m`), la fenêtre d'installation a
+     DÉJÀ montré la barre et ses quatre étapes : la porte ne rejoue plus « Installation de la mise à jour » de 0 à 100 %,
+     elle dit seulement « installée » (fichiers revérifiés en silence). Le grand passage reste pour le correctif activé
+     par un simple redémarrage (sans marque), qui n'a encore rien montré. */
+  if (surPorte && m) {
+    const v = await _installVerifier(info.numero, 0, 0, 100, () => {}, true);
+    montrerPorte(v.ok ? TM('Mise à jour {0} installée', version) : TM('Fichiers endommagés : installation annulée. Rien n’a été changé.'),
+      TP('Ouverture de l’administration'), 100);
+    cnxDire('mise à jour : ' + version + ' — ' + v.n + ' fichier(s) actif(s) ' + (v.ok ? 'vérifiés' : 'ALTÉRÉS') + ' (porte, après la fenêtre d’installation)');
+    await _installPause(1500);
+    return;
+  }
   if (surPorte) {
     const titre = TM('Installation de la mise à jour {0}', version);
     montrerPorte(titre, TM('Vérification des fichiers activés'), 0);

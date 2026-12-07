@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.56': { d: '2026-12-07', t: 'Mise à jour : plus de seconde installation au redémarrage',
+      r: '🔄 <strong>MISE À JOUR</strong> : après « Installer et redémarrer », l’écran de démarrage rejouait toute l’installation (« Installation de la mise à jour », barre de 0 à 100 %), comme si elle recommençait. Il affiche maintenant seulement « Mise à jour installée » avant la connexion, les fichiers étant revérifiés sans rien montrer. Une mise à jour activée par une simple fermeture et réouverture garde son affichage complet, puisque c’est la première fois qu’elle se montre.' },
     '9.3.55': { d: '2026-12-07', t: 'Affichage : Mode jour ou nuit, en deux choix',
       r: '🌓 <strong>AFFICHAGE</strong> : la case « Thème sombre » du menu Affichage devient une section <strong>Mode</strong> à deux choix, <strong>Jour</strong> et <strong>Nuit</strong>, comme Densité. La coche montre d’un coup d’œil le mode en cours, et un clic sur le mode déjà actif ne change rien.' },
     '9.3.54': { d: '2026-12-07', t: 'Publication : la liste se met à jour dès la fin de l’envoi',
