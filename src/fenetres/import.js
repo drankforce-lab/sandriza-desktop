@@ -380,6 +380,23 @@ html.jour .mk{background:rgba(255,255,255,.9)}
 .marques b{font-weight:700}
 .marques .qui{color:var(--tx2);font-size:.76rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}
 .marques .avm{color:var(--tx2);font-size:.76rem}
+.lot-dem .ld-ch{display:inline-flex;align-items:center;gap:.4rem;font-size:.8rem;white-space:nowrap}
+.lot-dem #lot-q{width:5.5rem}
+.bilan{flex:0 0 auto;display:flex;flex-direction:column;gap:.4rem;padding:.55rem .75rem;border:1px solid var(--v16);border-radius:12px;background:var(--f-carte);font-size:.8rem}
+.bilan .bl-t{display:flex;align-items:center;gap:.8rem}
+.bilan .bl-t span{color:var(--tx2)}
+.bilan .esp{flex:1 1 auto}
+.bilan .bl-c{max-height:38vh;overflow:auto}
+.bilan table.bl{width:100%;border-collapse:collapse}
+.bilan .bl th{text-align:left;font-weight:600;color:var(--tx2);padding:.3rem .5rem;border-bottom:1px solid var(--v16);position:sticky;top:0;background:var(--f-carte)}
+.bilan .bl td{padding:.35rem .5rem;border-bottom:1px solid var(--v16);vertical-align:top}
+.bilan .bl-n{max-width:22rem}
+.bilan .bl-d{color:var(--tx2)}
+.bilan .bl-e{display:inline-block;padding:.05rem .5rem;border-radius:999px;font-weight:600;white-space:nowrap}
+.bilan .bl-e{background:var(--v05);border:1px solid var(--v10)}
+.bilan .bl-e.bon{color:var(--tx-ok)}
+.bilan .bl-e.att{color:var(--tx-att)}
+.bilan .bl-e.err{color:var(--tx-err)}
 .res-t .lien{margin-left:auto}
 /* (2026-12-03, sa demande) LES PROMOTIONS DU FOURNISSEUR — une ligne sous son en-tête. */
 .promos{flex:0 0 auto;display:flex;align-items:center;gap:.4rem;flex-wrap:nowrap;overflow:hidden;font-size:.76rem;color:var(--tx2);min-height:1.7rem}
@@ -603,6 +620,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var PRECO = false;
   var MARQ = (function(){ try { var o = JSON.parse(lu('sz-import-marques', '{}')); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } })();
   var PREP_LOT = null;   /* { i, n, faits, rates, arret } pendant « Préparer les fiches marquées » */
+  /* (2026-12-07, sa demande : « un résumé de tout ce qui a été fait par fiche à la fin, mais que tout soit automatisé »)
+     LOT_DEM : le petit formulaire posé AVANT l import (sa règle : « tu dois me demander de le spécifier avant l import »)
+     — la quantité par variante et, s il y a des entrepôts, l emplacement. BILAN : une ligne par produit, à la fin. */
+  var LOT_DEM = null, BILAN = null;
   function garderMarques(){ ecrit('sz-import-marques', JSON.stringify(MARQ)); }
   /* (2026-12-03, sa demande) DVUE : le volet du détail (fiche | quantités). SELC : les fiches cochées pour le panier
      chez le fournisseur. PROMOS : ce que son site affiche (lu par la coquille, chiffré par le pont), gardé 6 h. */
@@ -803,7 +824,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<button type="button" class="prim" data-a="chercher"' + (off ? ' disabled' : '') + '>${T("Chercher")}</button>'
       + '<div class="onglets" role="tablist">' + ong('chercher', '${T("Recherche")}', null) + ong('attente', '${T("À compléter")}', nA)
       + ong('creees', '${T("Créés")}', nC) + ong('historique', '${T("Historique")}', null) + '</div></div>';
-    h += bandeMarques();
+    h += bandeMarques() + vueBilan();
     h += '<div class="zone">' + (ONGLET === 'chercher' ? vueChercher(f) : (ONGLET === 'historique' ? vueHistorique(f) : vueFiches(f, ONGLET))) + '</div>';
     return h;
   }
@@ -1369,15 +1390,25 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var fs = {}; Object.keys(MARQ).forEach(function(u){ fs[MARQ[u].fid] = 1; });
     var noms = Object.keys(fs).map(function(id){ var f = fournisseur(id); return f ? f.nom : '?'; });
     if (PREP_LOT) {
-      return '<div class="marques" role="status"><b>' + '${T("Préparation : {0} sur {1}")}'.replace('{0}', String(Math.min(PREP_LOT.i, PREP_LOT.n))).replace('{1}', String(PREP_LOT.n)) + '</b>'
+      return '<div class="marques" role="status"><b>' + '${T("Import : {0} sur {1}")}'.replace('{0}', String(Math.min(PREP_LOT.i, PREP_LOT.n))).replace('{1}', String(PREP_LOT.n)) + '</b>'
         + '<span class="qui" id="mq-avance">' + esc(PREP_LOT.texte || '') + '</span>'
         + '<button type="button" data-a="arreterLot"' + (PREP_LOT.arret ? ' disabled' : '') + '>${T("Arrêter après celui-ci")}</button></div>';
+    }
+    if (LOT_DEM) {
+      var ents = ENTREPOTS || [];
+      return '<div class="marques lot-dem" role="group" aria-label="${T("Avant l’import")}"><b>' + (n === 1 ? '${T("Importer 1 produit")}' : '${T("Importer {0} produits")}'.replace('{0}', String(n))) + '</b>'
+        + '<label class="ld-ch">${T("Quantité par variante")} <input type="number" id="lot-q" min="1" max="9999" step="1" inputmode="numeric" value="' + esc(LOT_DEM.q || '') + '" placeholder="0"></label>'
+        + (ents.length ? '<label class="ld-ch">${T("Emplacement")} <select id="lot-loc"><option value="">${T("Choisir…")}</option>'
+          + ents.map(function(w){ return '<option value="' + esc(w.id) + '"' + (LOT_DEM.loc === w.id ? ' selected' : '') + '>' + esc(w.nom) + '</option>'; }).join('') + '</select></label>' : '')
+        + '<span class="qui">${T("Chaque produit est lu, préparé et créé tout seul ; un résumé suit.")}</span>'
+        + '<button type="button" data-a="lotAnnuler">${T("Annuler")}</button>'
+        + '<button type="button" class="prim" data-a="lotLancer">${T("Lancer l’import")}</button></div>';
     }
     return '<div class="marques"><b>' + (n === 1 ? '${T("1 produit marqué")}' : '${T("{0} produits marqués")}'.replace('{0}', String(n))) + '</b>'
       + '<span class="qui" title="' + esc(noms.join(', ')) + '">' + esc(noms.join(' · ')) + '</span>'
       + '<button type="button" data-a="viderMarques">${T("Tout démarquer")}</button>'
       + '<button type="button" class="prim" data-a="preparerMarques"' + (OCCUPE ? ' disabled' : '') + '>'
-      + (n === 1 ? '${T("Préparer la fiche")}' : '${T("Préparer les {0} fiches")}'.replace('{0}', String(n))) + '</button></div>';
+      + (n === 1 ? '${T("Importer le produit")}' : '${T("Importer les {0} produits")}'.replace('{0}', String(n))) + '</button></div>';
   }
   function marquer(i, on){
     var f = fournisseur(); var r = RES[f && f.id]; if (!f || !r) return;
@@ -1396,32 +1427,110 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     garderMarques(); dessiner();
   }
   /* Les marqués, un après l autre (le site du fournisseur n est pas pressé) : chacun est lu chez SON fournisseur et
-     devient une fiche « À compléter », dans la catégorie choisie au moment de le marquer. */
-  function preparerMarques(){
+     devient une fiche, dans la catégorie choisie au moment de le marquer.
+     (2026-12-07, sa demande) TOUT S ENCHAÎNE : la quantité demandée avant l import est posée sur chaque variante
+     disponible, l emplacement aussi ; une fiche complète est CRÉÉE aussitôt (photos, photothèque, produit). Ce qui
+     manque à une fiche la laisse « À compléter », et le résumé dit quoi. */
+  function demanderLot(){
+    if (OCCUPE || PREP_LOT || !nMarq()) return;
+    chargerEntrepots();
+    LOT_DEM = { q: lu('sz-import-lot-q', ''), loc: lu('sz-import-lot-loc', '') };
+    dessiner();
+    var q = document.getElementById('lot-q'); if (q) { q.focus(); q.select(); }
+  }
+  function lancerLot(){
+    var qi = document.getElementById('lot-q'), li = document.getElementById('lot-loc');
+    var q = Math.min(9999, parseInt(qi && qi.value, 10) || 0), loc = (li && li.value) || '';
+    if (!(q > 0)) { dire('${T("Indiquez la quantité à commander par variante avant de lancer l’import.")}', 'att'); if (qi) qi.focus(); return; }
+    if (li && !loc) { dire('${T("Choisissez l’emplacement des produits avant de lancer l’import.")}', 'att'); li.focus(); return; }
+    ecrit('sz-import-lot-q', String(q)); if (loc) ecrit('sz-import-lot-loc', loc);
+    LOT_DEM = null;
+    preparerMarques({ q: q, loc: loc });
+  }
+  function preparerMarques(reg){
     if (OCCUPE || PREP_LOT) return;
+    if (!reg) { demanderLot(); return; }
     if (!P.importFournisseur) { dire('${T("Cette version de l’application ne sait pas lire un site : mettez-la à jour.")}', 'err'); return; }
     var l = Object.keys(MARQ); if (!l.length) return;
-    OCCUPE = true; PREP_LOT = { i: 0, n: l.length, faits: 0, rates: 0, arret: false, texte: '' }; dessiner();
+    OCCUPE = true; BILAN = null; PREP_LOT = { i: 0, n: l.length, faits: 0, rates: 0, arret: false, texte: '' }; dessiner();
+    var bil = [];
     function fin(){
-      var lot = PREP_LOT; OCCUPE = false; PREP_LOT = null; garderMarques(); dessiner();
-      dire('${T("Fiches préparées : {0}. Échecs : {1}. Complétez-les dans l’onglet À compléter de chaque fournisseur.")}'.replace('{0}', String(lot.faits)).replace('{1}', String(lot.rates)), lot.rates ? 'att' : 'bon');
+      var lot = PREP_LOT; OCCUPE = false; PREP_LOT = null; garderMarques();
+      var reste = l.length - bil.length;
+      if (reste > 0) bil.push({ etat: 'arret', nom: szPl(reste, '${T("{0} produit")}', '${T("{0} produits")}').split('{0}').join(reste), four: '', texte: '${T("Pas importés : l’import a été arrêté. Ils restent marqués.")}' });
+      BILAN = bil; dessiner(); charger();
+      var nC = bil.filter(function(b){ return b.etat === 'cree'; }).length, nA = bil.filter(function(b){ return b.etat === 'completer'; }).length,
+        nE = bil.filter(function(b){ return b.etat === 'echec'; }).length;
+      dire('${T("Import terminé : {0} créés, {1} à compléter, {2} non importés.")}'.replace('{0}', String(nC)).replace('{1}', String(nA)).replace('{2}', String(nE)), (nA || nE) ? 'att' : 'bon');
     }
+    function echec(m, f, u, texte){ PREP_LOT.rates++; bil.push({ etat: 'echec', nom: (m && m.c && m.c.titre) || u, four: f ? f.nom : '', url: u, texte: texte }); }
     function suivant(){
       if (!PREP_LOT || PREP_LOT.arret || PREP_LOT.i >= l.length) { fin(); return; }
       var u = l[PREP_LOT.i++], m = MARQ[u], f = m && fournisseur(m.fid);
       PREP_LOT.texte = (f ? f.nom + ' — ' : '') + ((m && m.c && m.c.titre) || '');
       dessiner();
-      if (!m || !f || !f.configure) { PREP_LOT.rates++; suivant(); return; }
+      if (!m || !f || !f.configure) { echec(m, f, u, '${T("Le site du fournisseur n’est pas configuré.")}'); suivant(); return; }
       var r = RES[f.id], cands = (r && r.nom === m.nom) ? liste(r.candidats) : [m.c];
+      var etape = function(t){ PREP_LOT.texte = (f.nom + ' — ') + ((m.c && m.c.titre) || '') + ' · ' + t; var e = document.getElementById('mq-avance'); if (e) e.textContent = PREP_LOT.texte; };
+      etape('${T("lecture chez le fournisseur…")}');
       lireFiche(f, m.c).then(function(e){
-        if (!e || !e.ok) { PREP_LOT.rates++; dire(expliquer(e), 'err'); suivant(); return; }
+        if (!e || !e.ok) { echec(m, f, u, expliquer(e)); suivant(); return; }
+        etape('${T("préparation de la fiche…")}');
         return appeler('import:preparer', [{ fournisseurId: f.id, recherche: m.nom, categorie: m.cat || CAT[f.id] || '', enLigne: EN_LIGNE, precommande: PRECO, brut: e.fiche, candidats: cands }]).then(function(p){
-          if (!p || !p.ok) { PREP_LOT.rates++; dire(expliquer(p), 'err'); suivant(); return; }
-          remplacer(p.fiche); PREP[u] = p.fiche.id; delete MARQ[u]; PREP_LOT.faits++; garderMarques(); suivant();
+          if (!p || !p.ok) { echec(m, f, u, expliquer(p)); suivant(); return; }
+          remplacer(p.fiche); PREP[u] = p.fiche.id; delete MARQ[u]; PREP_LOT.faits++; garderMarques();
+          return completerEtCreer(p.fiche, reg, etape).then(function(b){ b.four = f.nom; b.url = u; bil.push(b); suivant(); });
         });
-      }, function(){ PREP_LOT.rates++; suivant(); });
+      }, function(){ echec(m, f, u, '${T("La lecture a échoué.")}'); suivant(); });
     }
     suivant();
+  }
+  /* Une fiche préparée : quantités et emplacement posés, puis créée si rien ne manque. Rend la ligne du résumé. */
+  function completerEtCreer(x0, reg, etape){
+    var V = ((x0.fiche || {}).variantes) || [], c = {};
+    V.forEach(function(v){ if (v.dispo) c[v.id] = reg.q; });   // comme « Partout (disponibles) »
+    var ch = { commande: c }; if (reg.loc) ch.emplacement = reg.loc;
+    return appeler('import:modifier', [x0.id, ch]).then(function(rr){
+      if (rr && rr.ok) remplacer(rr.fiche);
+      var x = fiche(x0.id) || x0, k = calculQte(x), nom = (x.fiche && x.fiche.nom) || '';
+      var manque = aRegler(x, k);
+      if (!V.length) manque = manque.filter(function(t){ return t !== '${T("les quantités (le stock)")}'; }).concat(['${T("les quantités (ce fournisseur ne publie pas ses variantes)")}']);
+      if (manque.length) return { etat: 'completer', nom: nom, id: x.id, texte: '${T("Il manque :")} ' + manque.join(', ') + '.' };
+      if (!CTX.peutCreer) return { etat: 'completer', nom: nom, id: x.id, texte: '${T("Fiche prête : la création de produits ne vous est pas permise.")}' };
+      etape('${T("création du produit…")}');
+      return creerProduit(x, etape).then(function(o){
+        if (!o.ok) return { etat: o.complete ? 'completer' : 'echec', nom: nom, id: x.id, texte: o.m };
+        delete SELC[x.id];
+        return { etat: 'cree', nom: nom, id: x.id, pid: o.pid, texte: o.d ? detailCree(o.d, k) : o.m, att: o.ton === 'att' };
+      });
+    }).then(null, function(){ return { etat: 'echec', nom: (x0.fiche && x0.fiche.nom) || '', id: x0.id, texte: '${T("La création a échoué.")}' }; });
+  }
+  function detailCree(d, k){
+    var t = [argent(d.prix)];
+    if (d.couleurs) t.push(szPl(d.couleurs, '${T("{0} couleur")}', '${T("{0} couleurs")}').split('{0}').join(d.couleurs));
+    if (d.tailles) t.push(szPl(d.tailles, '${T("{0} taille")}', '${T("{0} tailles")}').split('{0}').join(d.tailles));
+    t.push('${T("{0} en stock")}'.replace('{0}', String(k.q)));
+    if (d.voulues) t.push('${T("photothèque {0}/{1}")}'.replace('{0}', String(d.copiees || 0)).replace('{1}', String(d.voulues)));
+    if (k.q < k.qteMin) t.push('${T("sous le minimum du fournisseur ({0})")}'.replace('{0}', String(k.qteMin)));
+    return t.join(' · ');
+  }
+  /* LE RÉSUMÉ, une ligne par produit : créé (et ce qui a été posé), à compléter (et ce qui manque), non importé
+     (et pourquoi). Il reste affiché jusqu à « Fermer ». */
+  function vueBilan(){
+    if (!BILAN || !BILAN.length) return '';
+    var n = function(e){ return BILAN.filter(function(b){ return b.etat === e; }).length; };
+    var LIB = { cree: '${T("Créé")}', completer: '${T("À compléter")}', echec: '${T("Non importé")}', arret: '${T("Arrêté")}' };
+    var TON = { cree: 'bon', completer: 'att', echec: 'err', arret: 'att' };
+    return '<div class="bilan" role="region" aria-label="${T("Résumé de l’import")}"><div class="bl-t"><b>${T("Résumé de l’import")}</b>'
+      + '<span>' + '${T("{0} créés · {1} à compléter · {2} non importés")}'.replace('{0}', String(n('cree'))).replace('{1}', String(n('completer'))).replace('{2}', String(n('echec'))) + '</span>'
+      + '<span class="esp"></span><button type="button" data-a="bilanFermer">${T("Fermer")}</button></div>'
+      + '<div class="bl-c"><table class="bl"><thead><tr><th>${T("Produit")}</th><th>${T("Fournisseur")}</th><th>${T("Résultat")}</th><th>${T("Détail")}</th></tr></thead><tbody>'
+      + BILAN.map(function(b){
+          var x = b.id ? fiche(b.id) : null;
+          var lien = (b.etat === 'completer' && x) ? '<button type="button" class="lien" data-bl="' + esc(b.id) + '">' + esc(b.nom || '—') + '</button>'
+            : (b.etat === 'cree' && b.pid) ? '<button type="button" class="lien" data-blp="' + esc(b.pid) + '">' + esc(b.nom || '—') + '</button>' : esc(b.nom || '—');
+          return '<tr><td class="bl-n">' + lien + '</td><td>' + esc(b.four || '') + '</td><td><span class="bl-e ' + TON[b.etat] + (b.att ? ' att' : '') + '">' + LIB[b.etat] + '</span></td><td class="bl-d">' + esc(b.texte || '') + '</td></tr>';
+        }).join('') + '</tbody></table></div></div>';
   }
   /* (2026-12-03) La même carte, en RANGÉE : photo, titre, ressemblance (et l alerte de quantité), puis les trois
      chiffres en colonnes et le geste. */
@@ -1989,7 +2098,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
             }
             var im = rr.import || {};
             var ok = !im.photosVoulues || im.photosCopiees === im.photosVoulues;
-            return { ok: true, ton: ok ? 'bon' : 'att', m: ('${T("Produit créé : « {0} ».")}').replace('{0}', p.name)
+            return { ok: true, ton: ok ? 'bon' : 'att', pid: rr.id || '',
+              d: { prix: p.price, couleurs: (p.colors || []).length, tailles: (p.sizes || []).length, voulues: im.photosVoulues || 0, copiees: im.photosCopiees || 0 },
+              m: ('${T("Produit créé : « {0} ».")}').replace('{0}', p.name)
               + (ok ? '' : ' ' + ('${T("Photothèque incomplète : {0} sur {1}.")}').replace('{0}', String(im.photosCopiees || 0)).replace('{1}', String(im.photosVoulues || 0))) };
           });
         });
@@ -2010,17 +2121,21 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function creerLot(){
     var f = fournisseur(); if (!f || CREE_EN || !P.importFournisseur) return;
     var l = pretsLot(f); if (!l.length) return;
-    CREE_EN = true; dessiner();
-    var i = 0, faits = 0, rates = 0, der = null;
+    CREE_EN = true; BILAN = null; dessiner();
+    var i = 0, faits = 0, rates = 0, bil = [];
     var suivant = function(){
       if (i >= l.length) {
-        CREE_EN = false;
-        dire('${T("Produits créés : {0}. Non créés : {1}.")}'.replace('{0}', String(faits)).replace('{1}', String(rates)) + (rates && der ? ' ' + der : ''), rates ? 'att' : 'bon');
+        CREE_EN = false; BILAN = bil;
+        dire('${T("Produits créés : {0}. Non créés : {1}.")}'.replace('{0}', String(faits)).replace('{1}', String(rates)), rates ? 'att' : 'bon');
         charger(); return;
       }
-      var x = l[i++];
+      var x = l[i++], k = calculQte(x), nom = (x.fiche && x.fiche.nom) || '';
       dire('${T("Création {0} sur {1}…")}'.replace('{0}', String(i)).replace('{1}', String(l.length)));
-      creerProduit(x, function(){}).then(function(o){ if (o.ok) { faits++; delete SELC[x.id]; } else { rates++; der = o.m; } suivant(); });
+      creerProduit(x, function(){}).then(function(o){
+        if (o.ok) { faits++; delete SELC[x.id]; bil.push({ etat: 'cree', nom: nom, four: f.nom, id: x.id, pid: o.pid, texte: o.d ? detailCree(o.d, k) : o.m, att: o.ton === 'att' }); }
+        else { rates++; bil.push({ etat: o.complete ? 'completer' : 'echec', nom: nom, four: f.nom, id: x.id, texte: o.m }); }
+        suivant();
+      });
     };
     suivant();
   }
@@ -2078,6 +2193,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var dvb = t.closest('[data-dv]'); if (dvb) { DVUE = dvb.getAttribute('data-dv') === 'qte' ? 'qte' : 'fiche'; garderNom(fiche(SEL)); dessiner(); return; }
     var mq = t.closest('[data-mq]'); if (mq) { if (!mq.disabled) marquer(parseInt(mq.getAttribute('data-mq'), 10) || 0, !!mq.checked); return; }
     var pr = t.closest('[data-prep]'); if (pr && !pr.disabled) { preparer(parseInt(pr.getAttribute('data-prep'), 10) || 0); return; }
+    var bl = t.closest('[data-bl]'); if (bl) { var bx = fiche(bl.getAttribute('data-bl')); if (bx) { FID = bx.fournisseurId; SEL = bx.id; ONGLET = 'attente'; OUVERT = true; DVUE = 'fiche'; dessiner(); } return; }
+    var blp = t.closest('[data-blp]'); if (blp) { appeler('produits:ouvrir', [blp.getAttribute('data-blp')]).then(function(r){ if (!r || !r.ok) dire(expliquer(r), 'err'); }); return; }
     var vo = t.closest('[data-voir]'); if (vo) { SEL = vo.getAttribute('data-voir'); ONGLET = 'attente'; OUVERT = true; DVUE = 'fiche'; dessiner(); return; }
     var a = t.closest('[data-a]'); if (!a || a.disabled) return;
     var k = a.getAttribute('data-a');
@@ -2098,6 +2215,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (k === 'pcTout') { var fq = fournisseur(); var on = !!a.checked; FICHES.forEach(function(x){ if (fq && x.fournisseurId === fq.id && x.fiche && x.statut !== 'creee' === (ONGLET !== 'creees')) { if (on) SELC[x.id] = 1; else delete SELC[x.id]; } }); dessiner(); }
     else if (k === 'viderMarques') { MARQ = {}; garderMarques(); dessiner(); }
     else if (k === 'preparerMarques') preparerMarques();
+    else if (k === 'lotLancer') lancerLot();
+    else if (k === 'lotAnnuler') { LOT_DEM = null; dessiner(); }
+    else if (k === 'bilanFermer') { BILAN = null; dessiner(); }
     else if (k === 'creerDirect') creerDirect();
     else if (k === 'creerLot') creerLot();
     else if (k === 'promosTout') { PROMO_OUV = !PROMO_OUV; redessinerBandes(); }
@@ -2115,6 +2235,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   corps.addEventListener('keydown', function(ev){
     var t = ev.target; if (!t) return;
     if (t.id === 'o-nom' && ev.key === 'Enter') { ev.preventDefault(); chercher(); return; }
+    if (t.id === 'lot-q' && ev.key === 'Enter') { ev.preventDefault(); lancerLot(); return; }
+    if (LOT_DEM && ev.key === 'Escape') { LOT_DEM = null; dessiner(); return; }
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
     var fo = t.closest && t.closest('[data-f]'); if (fo) { ev.preventDefault(); choisirFournisseur(fo.getAttribute('data-f')); return; }
     if (t.classList && t.classList.contains('tr-l')) { ev.preventDefault(); basculerRangee(t); return; }
