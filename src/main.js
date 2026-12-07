@@ -3271,12 +3271,9 @@ const annoncerCorrectif = (c) => {
   _correctifPret = { numero: c.numero, version: String(c.version || ''), note: String(c.note || (_correctifPret && _correctifPret.note) || '') };
   try { majEcheanceNoter('correctif', c.numero); } catch (e) {}
   majEtat({ etape: 'disponible', version: _correctifPret.version, correctif: true });
-  try {
-    const n = new Notification({ title: TP('Nouvelle version {0} disponible', _correctifPret.version),
-      body: (_correctifPret.note ? _correctifPret.note.slice(0, 180) + ' — ' : '') + TP('Cliquez pour l’installer.'), silent: true });
-    n.on('click', () => { try { if (mainWindow && !mainWindow.isDestroyed()) { mainWindow.show(); mainWindow.focus(); } } catch (e) {} proposerCorrectif(); });
-    n.show();
-  } catch (e) {}
+  /* (2026-12-07, sa demande : « retire ça aussi ») Plus de notification Windows « Nouvelle version … disponible » :
+     elle restait dans le centre de notifications une fois la mise à jour faite. La barre d'état l'annonce déjà,
+     et son clic propose l'installation. */
 };
 /* ══ « QUOI DE NEUF » APRÈS UN CORRECTIF (2026-12-03, piste F7 de la revue) ══
    Les notes 9.3.x existaient, mais on ne les voyait qu'en allant les chercher. Au démarrage, si la version AFFICHÉE
