@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.67': { d: '2026-12-07', t: 'Plus de notification Windows « Quoi de neuf »',
+      r: '🔕 <strong>MISES À JOUR</strong> : après l’installation d’une nouvelle version, l’application n’envoie plus de notification Windows « Quoi de neuf dans … ». Les notes de chaque version restent dans <strong>Aide › Notes des mises à jour</strong>.' },
     '9.3.66': { d: '2026-12-07', t: 'Plus de notification Windows pour une nouvelle version',
       r: '🔕 <strong>MISES À JOUR</strong> : une nouvelle version n’envoie plus de notification Windows (« Nouvelle version … disponible ») — elle restait dans le centre de notifications même une fois la mise à jour faite. La barre d’état l’annonce toujours, à gauche de votre nom, et son clic propose de l’installer.' },
     '9.3.65': { d: '2026-12-07', t: 'Importation de photos : le rendu, la vérification, la création et le résumé',

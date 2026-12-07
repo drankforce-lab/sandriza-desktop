@@ -3293,18 +3293,8 @@ const annoncerNouveautes = () => {
     try { avant = String(JSON.parse(fs.readFileSync(f, 'utf8')).vue || ''); } catch (e) {}
     if (avant === vue) return;
     try { fs.writeFileSync(f, JSON.stringify({ vue, le: new Date().toISOString() })); } catch (e) {}
-    if (!avant || _cmpVersion(vue, avant) <= 0) return;
-    const ma = /^(\d+\.\d+)\.(\d+)/.exec(avant), mv = /^(\d+\.\d+)\.(\d+)/.exec(vue);
-    const nb = (ma && mv && ma[1] === mv[1]) ? Number(mv[2]) - Number(ma[2]) : 0;
-    const corps = (nb > 1 ? TP('{0} nouveautés installées depuis la version {1}.', nb, avant) : TP('Installée depuis la version {0}.', avant))
-      + ' ' + TP('Cliquez pour lire les notes.');
-    const n = new Notification({ title: TP('Quoi de neuf dans {0}', vue), body: corps, silent: true,
-      icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined });
-    n.on('click', () => { try { if (mainWindow && !mainWindow.isDestroyed()) { mainWindow.show(); mainWindow.focus(); } } catch (e) {} try { actionApp('notes'); } catch (e) {} });
-    _notifsVivantes.add(n);
-    const lacher = () => _notifsVivantes.delete(n);
-    n.on('click', lacher); n.on('close', lacher); n.on('failed', lacher);
-    n.show();
+    /* (2026-12-07, sa demande, après la notification « Nouvelle version … disponible ») Plus de notification Windows
+       « Quoi de neuf dans … » : la version vue est seulement retenue. Les notes restent dans Aide › Notes des mises à jour. */
   } catch (e) {}
 };
 /* ══ L'AVIS HEBDOMADAIRE DE LA DÉMARQUE (2026-12-03, piste F3 de la revue) ══
