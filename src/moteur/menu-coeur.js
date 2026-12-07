@@ -691,7 +691,13 @@ const MODELE = () => [
          connexion : le serveur ne sert les modules d'administration qu'aux
          sessions actives. (Il fut un temps une icône coincée entre la version et
          les boutons de fenêtre — retirée le 2026-08-12 : « ça ne fait pas beau ».) */
-      { label: 'Thème sombre', run: 'Admin._toggleUiTheme()', coche: sombreActif() },
+      /* (2026-12-07, sa demande : « ajoute mon mode nuit et jour ici ») La case « Thème sombre » devient une section
+         « Mode » à deux choix, comme Densité : on voit d'un coup d'œil lequel est actif. Chaque choix ne bascule que
+         s'il n'est pas déjà le mode en cours (voir modeJourNuit ; en natif : natif-sombre:jour|nuit, menu-natif.js). */
+      { label: 'Mode', sub: [
+        { label: 'Jour', coche: !sombreActif(), run: "AppBar.modeJourNuit('jour')" },
+        { label: 'Nuit', coche: sombreActif(), run: "AppBar.modeJourNuit('nuit')" },
+      ] },
       /* ⚠ LA BARRE D'ÉTAT SE MASQUE, ET ELLE EST RANGÉE ICI (#120) — avec le
          thème et le jeu de couleurs, parce que c'est la même famille : ce qui
          décide de l'allure du poste et se règle une fois.

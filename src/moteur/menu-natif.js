@@ -6,7 +6,7 @@
 
    Les entrées que le site confiait à SA page (run, section) sont TRADUITES en actions de la coquille :
      · « Déconnexion » → natif-deconnexion (la confirmation native, puis session:fermer) ;
-     · le thème sombre → natif-sombre ; position, taille, teinte, densité → natif-regler:clé:valeur (menu:set) ;
+     · le thème sombre → natif-sombre (Mode › Jour / Nuit → natif-sombre:jour|nuit) ; position, taille, teinte, densité → natif-regler:clé:valeur (menu:set) ;
      · les sections hôtes (conciliation bancaire, liens d'installation) → leur action native (bankrec, liens).
    ⚠ SÉCURITÉ : le FILTRE PAR LES DROITS est celui du site (modeleFiltre), inchangé — rien n'est ajouté au modèle.
    ⚠ ÉPURÉ (sa règle du 2026-12-01) : une entrée sans équivalent natif est RETIRÉE, jamais laissée muette. */
@@ -25,6 +25,9 @@ function traduire(items) {
     const r = String(it.run || '');
     if (r === 'Admin._confirmLogout()') return Object.assign(base, { app: 'natif-deconnexion' });
     if (r === 'Admin._toggleUiTheme()') return Object.assign(base, { app: 'natif-sombre' });
+    // (2026-12-07) Affichage › Mode : Jour / Nuit — un choix explicite, pas une bascule
+    const jn = r.match(/^AppBar\.modeJourNuit\('(jour|nuit)'\)$/);
+    if (jn) return Object.assign(base, { app: 'natif-sombre:' + jn[1] });
     const m = r.match(/^AppBar\.regler\('([a-z]+)',\s*'?([\w.]+)'?\)$/);
     if (m && REGLABLES.has(m[1])) return Object.assign(base, { app: 'natif-regler:' + m[1] + ':' + m[2] });
     return null;   // sans équivalent natif : retirée

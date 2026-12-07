@@ -240,7 +240,9 @@ const MENU_APP_EN = {
   'Tableau de bord': 'Dashboard',
   'Taille par défaut': 'Default size',
   'Thème et apparence': 'Theme and appearance',
-  'Thème sombre': 'Dark theme',
+  'Mode': 'Mode',
+  'Jour': 'Day',
+  'Nuit': 'Night',
   'Transferts de stock': 'Stock transfers',
   // (2026-10-27) « purchase orders », jamais « orders » seul : c est la commande d un CLIENT.
   'Bons de commande fournisseurs': 'Purchase orders',

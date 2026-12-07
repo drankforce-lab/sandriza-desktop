@@ -5938,8 +5938,9 @@ const actionNatif = async (nom) => {
     if (oui) { try { await fermerSessionNatif('menu Déconnexion'); } catch (e) {} }
     return;
   }
-  if (nom === 'natif-sombre') {
-    const v = !reglages.get('sombre');
+  if (nom === 'natif-sombre' || nom === 'natif-sombre:jour' || nom === 'natif-sombre:nuit') {
+    // (2026-12-07) Affichage › Mode : « :jour » / « :nuit » POSENT le mode ; sans suffixe, l'ancienne bascule
+    const v = nom === 'natif-sombre' ? !reglages.get('sombre') : nom === 'natif-sombre:nuit';
     try { reglages.set('sombre', v); } catch (e) {}
     try { _modele.sombre = v; } catch (e) {}
     appliquerThemePartout(); menuNatifEnvoyer(); return;

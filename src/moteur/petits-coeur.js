@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.55': { d: '2026-12-07', t: 'Affichage : Mode jour ou nuit, en deux choix',
+      r: '🌓 <strong>AFFICHAGE</strong> : la case « Thème sombre » du menu Affichage devient une section <strong>Mode</strong> à deux choix, <strong>Jour</strong> et <strong>Nuit</strong>, comme Densité. La coche montre d’un coup d’œil le mode en cours, et un clic sur le mode déjà actif ne change rien.' },
     '9.3.54': { d: '2026-12-07', t: 'Publication : la liste se met à jour dès la fin de l’envoi',
       r: '🚀 <strong>PUBLICATION</strong> : dès qu’une publication est terminée, les éléments publiés disparaissent de la liste « À publier » sans attendre la nouvelle analyse de la boutique (une trentaine de secondes). Pendant cette analyse, le bouton « Publier » reste grisé et affiche « Mise à jour de la liste… » : on ne peut plus republier par erreur ce qui vient de partir.' },
     '9.3.53': { d: '2026-12-04', t: 'Démarrage : l’attente dit pourquoi quand Internet est coupé',

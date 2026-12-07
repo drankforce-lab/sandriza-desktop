@@ -42,7 +42,7 @@ acte('super-administrateur : un menu complet (' + mSup.menus.length + ' menus, '
 acte('ÉPURÉ : aucune entrée ne demande la page (run / section / tab)', eSup.concat(eGer).every((it) => !it.run && !it.section && !it.tab && it.app));
 const deco = eSup.filter((it) => /D[ée]connexion/.test(it.label));
 acte('« Déconnexion » est présente, et native', deco.length >= 1 && deco.every((it) => it.app === 'natif-deconnexion'));
-acte('les réglages d’affichage sont natifs (menu:set)', eSup.some((it) => /^natif-regler:mode:/.test(it.app)) && eSup.some((it) => it.app === 'natif-sombre'));
+acte('les réglages d’affichage sont natifs (menu:set)', eSup.some((it) => /^natif-regler:mode:/.test(it.app)) && eSup.some((it) => it.app === 'natif-sombre:jour') && eSup.some((it) => it.app === 'natif-sombre:nuit'));   // (2026-12-07) Affichage › Mode : Jour / Nuit
 acte('les sections hôtes ont leur action native (conciliation bancaire)', eSup.some((it) => it.app === 'bankrec'));
 // SÉCURITÉ : rien d'ajouté au filtre du site ; le gérant voit moins
 const creerMC = require('../src/moteur/menu-coeur');
