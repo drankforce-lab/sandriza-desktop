@@ -5259,6 +5259,10 @@ const LIMITES_PONT = {
   'importphotos:regrouper': 150000, 'importphotos:modifier': 15000, 'importphotos:retirerLot': 15000,
   // (2026-12-07) le lecteur HEIC : décodage libheif (WebAssembly) d une photo d iPhone de 12 Mpx, puis JPEG
   'importphotos:heic': 60000,
+  /* (2026-12-07, lot 2) Le Studio d une photo : jusqu à DEUX générations The New Black (une reprise au palier supérieur), le
+     détourage, le rangement et le contrôle de qualité (Claude regarde l avant et l après) — 15 minutes au plus. */
+  'importphotos:studioUn': 900000, 'importphotos:studioEstimer': 45000, 'importphotos:studioPlan': 30000,
+  'importphotos:studioChoisir': 30000, 'importphotos:qualiteDecider': 45000, 'importphotos:studioTerminer': 30000, 'importphotos:studioRouvrir': 30000,
   /* La seconde vie : une reprise traitée attend le serveur (crédit) ; les réglages, le verdict du nuage. */
   'secondevie:donnees': 15000, 'secondevie:traiter': 45000, 'secondevie:regler': 30000,
   /* Les rappels se lisent en local ; les ecritures passent par le nuage. */
@@ -5778,7 +5782,7 @@ const PAYANTS = new Set([
   'promo:lot', 'atelier:apercu3d', 'produit:mesureMasque', 'chaines:traiter', 'liquidation:lot',
   'produit:grosPlanZone', 'produit:grosPlan', 'generations:lancer3d',
   'atelier:modele3dLancer', 'atelier:renduTnb', 'atelier:rendrePhoto', 'produit:photoIa', 'fibres:analyser',
-  'cabine:essayer', 'importphotos:analyser', 'importphotos:regrouper',
+  'cabine:essayer', 'importphotos:analyser', 'importphotos:regrouper', 'importphotos:studioUn',
 ]);
 const payantsEnCours = new Map();   // wc.id -> nombre d opérations payantes en vol
 const fermerApres = new Map();      // wc.id -> () => fermer, quand la personne a demandé à fermer pendant ce temps

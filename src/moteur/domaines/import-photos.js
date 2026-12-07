@@ -31,6 +31,7 @@ const CATS = Object.keys(CLES.CAT_LABELS || {});
 const TYPES = ['robe', 'haut', 'bas', 'collier', 'bracelet', 'boucles', 'bague', 'sac', 'ceinture', 'chapeau', 'foulard',
   'montre', 'lunettes', 'broche', 'cheveux', 'gants', 'accessoire', 'chaussure', 'manteau', 'autre'];
 
+const FIGES = ['confirme', 'studio', 'studio_fini'];
 const un = (v, liste, d) => (liste.indexOf(String(v || '')) >= 0 ? String(v) : d);
 const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 200);
 
@@ -253,7 +254,7 @@ module.exports = {
     if (!(await ctx.droit('photos:edit'))) return non('droit_photos');
     const o = lire(ctx), lot = trouver(o, lotId);
     if (!lot) return non('lot_introuvable');
-    if (lot.etape === 'confirme') return non('lot_fige');
+    if (FIGES.indexOf(lot.etape) >= 0) return non('lot_fige');
     if (lot.photos.length >= MAX_PHOTOS) return non('lot_plein');
     const brut = String(image || '');
     if (brut.indexOf('data:image/') !== 0) return non('image_absente');
@@ -316,7 +317,7 @@ module.exports = {
   'importphotos:regrouper': (ctx, lotId) => garde(ctx, async () => {
     const o = lire(ctx), lot = trouver(o, lotId);
     if (!lot) return non('lot_introuvable');
-    if (lot.etape === 'confirme') return non('lot_fige');
+    if (FIGES.indexOf(lot.etape) >= 0) return non('lot_fige');
     const ph = lot.photos.filter((p) => p.analyse);
     if (!ph.length) return non('rien_a_regrouper');
     const lignes = ph.map((p) => {
@@ -355,7 +356,7 @@ module.exports = {
     const c = ch || {};
     const photo = (id) => lot.photos.find((p) => p.id === String(id || '')) || null;
     const groupe = (id) => (lot.groupes || []).find((g) => g.id === String(id || '')) || null;
-    if (lot.etape === 'confirme' && c.quoi !== 'rouvrir') return non('lot_fige');
+    if (FIGES.indexOf(lot.etape) >= 0 && c.quoi !== 'rouvrir') return non('lot_fige');
     if (c.quoi === 'role') {
       const p = photo(c.photo); if (!p) return non('photo_introuvable');
       p.role = un(c.role, ROLES, p.role);
@@ -413,3 +414,5 @@ module.exports = {
     return { ok: true };
   }),
 };
+// Les outils du lot 1, pour le lot 2 (import-photos-studio.js) — non énumérables : ce ne sont pas des opérations.
+Object.defineProperty(module.exports, 'interne', { value: { lire, ecrire, trouver, garde, demander, jpegDe, garderJpeg, txt, un }, enumerable: false });

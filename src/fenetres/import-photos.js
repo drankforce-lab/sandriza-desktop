@@ -115,6 +115,39 @@ button.lien:hover:not(:disabled){background:transparent;text-decoration:underlin
 .badge.att{color:var(--tx-att)}
 .p-pied{display:flex;align-items:center;gap:.5rem;font-size:.78rem;color:var(--tx2)}
 .p-pied select{font-size:.76rem}
+/* le Studio (lot 2) */
+.st-opts{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;font-size:.82rem;color:var(--tx2)}
+.st-opts label{display:flex;align-items:center;gap:.35rem}
+.st-ph{width:9.4rem;display:flex;flex-direction:column;gap:.25rem;font-size:.72rem}
+.st-ph .im{width:9.4rem;height:11.4rem;border-radius:8px;background:var(--v05);object-fit:cover;display:block}
+.st-ph select{width:100%;font-size:.74rem;padding:.15rem .3rem}
+.st-ph .rs{color:var(--tx2);line-height:1.3}
+.st-ph .rs.prop{color:var(--or)}
+.etat-st{font-weight:700;font-size:.72rem}
+.etat-st.ok{color:var(--tx-ok)}.etat-st.att{color:var(--tx-att)}.etat-st.non{color:var(--tx-err)}
+.qc{flex:1;display:flex;min-height:0;gap:0;margin:-1rem -1.2rem}
+.qc-l{flex:0 0 15.5rem;padding:.8rem;display:flex;flex-direction:column;gap:.4rem;border-right:1px solid var(--v08);min-height:0}
+.qc-it{display:flex;gap:.55rem;align-items:center;padding:.4rem;border-radius:10px;border:1px solid var(--v05);background:transparent;width:100%;text-align:left}
+.qc-it.sel{border-color:var(--or);background:rgba(201,169,126,.12)}
+.qc-it img,.qc-it .im0{width:2.2rem;height:2.8rem;border-radius:6px;object-fit:cover;background:var(--v05);flex:0 0 auto}
+.qc-it .n{font-size:.8rem;line-height:1.3;white-space:normal}
+.qc-c{flex:1;padding:.8rem 1rem;display:flex;flex-direction:column;gap:.6rem;min-width:0;min-height:0}
+.qc-c h2{margin:0;font-size:1.05rem}
+.qc-c .tr{font-size:.8rem;color:var(--tx2)}
+.qc-av{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;min-height:0}
+.qc-av>div{display:flex;flex-direction:column;gap:.3rem;min-height:0}
+.qc-av .lb{font-size:.74rem;color:var(--tx2)}
+.qc-av .cadre{flex:1;min-height:0;border-radius:12px;background:#8a8f98;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.qc-av .cadre.blanc{background:#fff}
+.qc-av img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.qc-r{flex:0 0 20rem;padding:.8rem;display:flex;flex-direction:column;gap:.5rem;border-left:1px solid var(--v08);background:rgba(0,0,0,.12);min-height:0}
+.ctl{display:flex;gap:.55rem;font-size:.8rem;line-height:1.35}
+.ctl .sg{flex:0 0 1rem;font-weight:800}
+.ctl .sg.ok{color:var(--tx-ok)}.ctl .sg.att{color:var(--tx-att)}.ctl .sg.non{color:var(--tx-err)}
+.ctl .lbc{font-weight:600}.ctl .ms{color:var(--tx2)}
+.qc-act{display:flex;flex-direction:column;gap:.4rem;margin-top:auto}
+.qc-act .ligne{display:flex;gap:.4rem}
+.qc-act .ligne button{flex:1}
 .fige{padding:.7rem .9rem;border-radius:10px;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.3);font-size:.86rem}
 `;
 
@@ -135,6 +168,8 @@ function pageImportPhotos() {
 ${JS_ACTIVITE()}${JS_DIRE()}
   var corps = document.getElementById('corps'), pied = document.getElementById('pied');
   var LOTS = [], LOT = null, CATS = [], OCCUPE = false, ARRET = false;
+  /* (lot 2) VUE_ST : plan | qualite ; ESTIME : la dernière estimation du Studio ; SEL_QC : la photo regardée au contrôle. */
+  var VUE_ST = 'plan', ESTIME = null, SEL_QC = '', T_EST = 0;
   var PROG = null;     /* { quoi, i, n } pendant le travail */
   var VIGN = {};       /* photo → vignette de cette session (la photo locale, avant que le stockage ne la serve) */
   var ETAT_PH = {};    /* photo ou fichier → { t: texte, c: ok|att|err } pendant le travail */
@@ -165,6 +200,23 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     heic_indisponible: '${T("Le lecteur HEIC n’est pas disponible dans cette version de l’application.")}',
     heic_illisible:    '${T("HEIC illisible")}',
     heic_lourd:        '${T("HEIC de plus de 40 Mo")}',
+    lot_pas_confirme:  '${T("Confirmez d’abord le regroupement.")}',
+    rien_a_faire:      '${T("Aucun traitement choisi pour cette photo.")}',
+    studio_en_attente: '${T("Des photos attendent encore le Studio.")}',
+    qualite_a_decider: '${T("Des photos attendent votre décision au contrôle de qualité.")}',
+    rien_a_accepter:   '${T("Aucun résultat à accepter.")}',
+    lot_pas_fini:      '${T("Le Studio de ce lot n’est pas terminé.")}',
+    plafond:           '${T("Le plafond de dépense des images est atteint : Configuration › Clés et plafond de dépense IA.")}',
+    prix_change:       '${T("Le prix du Studio a changé depuis l’estimation : vérifiez le nouveau montant, puis relancez.")}',
+    detourage:         '${T("Le détourage a échoué.")}',
+    tnb_delai:         '${T("Le Studio n’a pas rendu l’image à temps.")}',
+    tnb_echec:         '${T("Le Studio a refusé ou raté le traitement.")}',
+    tnb_injoignable:   '${T("Le Studio est injoignable.")}',
+    interrompu:        '${T("Traitement interrompu.")}',
+    photo_absente:     '${T("La photo d’origine est introuvable dans la Photothèque.")}',
+    photo_format:      '${T("La photo d’origine n’a pas pu être relue.")}',
+    estimation:        '${T("Le coût n’a pas pu être estimé.")}',
+    depot:             '${T("Le résultat n’a pas pu être rangé dans la Photothèque.")}',
     budget:            '${T("Le plafond mensuel de dépense IA est atteint : Configuration › Clés et plafond de dépense IA.")}',
     cle_absente:       '${T("Clé d’écriture IA absente : Configuration › Clés et plafond de dépense IA.")}',
     ia_injoignable:    '${T("Le service d’analyse IA est injoignable.")}',
@@ -202,12 +254,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   // ── la tête : le lot et les 7 étapes ──
   function tete(){
     document.getElementById('sous').textContent = LOT ? (LOT.nom + ' · ' + LOT.photos.length + ' ' + (LOT.photos.length > 1 ? '${T("photos")}' : '${T("photo")}')) : '';
-    var cour = LOT ? (LOT.etape === 'confirme' ? 2 : 1) : 0;
+    var et = LOT ? LOT.etape : '';
+    var cour = !LOT ? 0 : (et === 'studio_fini' ? 4 : (et === 'studio' ? (VUE_ST === 'qualite' ? 3 : 2) : (et === 'confirme' ? 2 : 1)));
     var h = '';
     ETAPES.forEach(function(e, i){
       var n = i + 1;
       var cl = n < cour ? 'fait' : (n === cour ? 'cour' : '');
-      h += '<span class="' + cl + '" title="' + esc(e[1]) + (n > 1 ? ' — ${T("à venir")}' : '') + '">' + n + (n === cour || n === 1 ? ' ' + esc(e[0]) : '') + (n < cour ? ' ✓' : '') + '</span>';
+      h += '<span class="' + cl + '" title="' + esc(e[1]) + (n > 3 ? ' — ${T("à venir")}' : '') + '">' + n + (n === cour ? ' ' + esc(e[0]) : '') + (n < cour ? ' ✓' : '') + '</span>';
     });
     document.getElementById('etapes').innerHTML = h;
   }
@@ -224,8 +277,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<button type="button" data-a="dossier">${T("Choisir un dossier")}</button></div></div>'
       + '</div><div class="acc-d"><div class="titre-c">${T("Le parcours, en 7 étapes")}</div>';
     ETAPES.forEach(function(e, i){
-      h += '<div class="etp' + (i ? ' avenir' : '') + '"><span class="n">' + (i + 1) + '</span><div><div class="t">' + esc(e[0])
-        + (i ? '<span class="bientot">${T("à venir")}</span>' : '') + '</div><div class="d">' + esc(e[1]) + '</div></div></div>';
+      h += '<div class="etp' + (i > 2 ? ' avenir' : '') + '"><span class="n">' + (i + 1) + '</span><div><div class="t">' + esc(e[0])
+        + (i > 2 ? '<span class="bientot">${T("à venir")}</span>' : '') + '</div><div class="d">' + esc(e[1]) + '</div></div></div>';
     });
     h += '</div></div>';
     if (LOTS.length) {
@@ -279,7 +332,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var parG = {}; LOT.photos.forEach(function(p){ (parG[p.groupe] = parG[p.groupe] || []).push(p); });
     var doutes = G.filter(function(g){ return g.confiance < 80; }).length;
     var h = '';
-    if (fige) h += '<div class="fige">${T("Regroupement confirmé.")} <b>' + G.length + ' ${T("pièces")}</b> ${T("prêtes pour la suite. Les étapes suivantes (Studio, contrôle de qualité, fiche construite) arrivent dans la prochaine mise à jour du module.")}</div>';
+    if (fige) h += '<div class="fige">${T("Regroupement confirmé.")} <b>' + G.length + ' ${T("pièces")}</b> ${T("prêtes pour le Studio.")}</div>';
     else h += '<div style="font-size:.86rem;color:var(--tx2)">${T("Vérifiez chaque pièce : le rôle de chaque photo, la pièce à laquelle elle appartient, le nom et la catégorie. Les pièces encadrées en ambre sont celles où l’analyse doute.")}</div>';
     h += '<div class="pieces" data-pages="ip-pieces">';
     G.forEach(function(g, i){
@@ -330,7 +383,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + (doutes && !fige ? ' · <span style="color:var(--tx-att)">' + doutes + ' ${T("à vérifier")}</span>' : '')
       + (LOT.cout ? ' · ${T("analyse")} ' + dollars(LOT.cout) : '') + '</span>';
     b += '<button type="button" data-a="accueil">${T("Lots")}</button>';
-    if (fige) b += '<button type="button" data-a="rouvrir">${T("Rouvrir le regroupement")}</button>';
+    if (fige) b += '<button type="button" data-a="rouvrir">${T("Rouvrir le regroupement")}</button><button type="button" class="prim" data-a="studio">${T("Passer au Studio")}</button>';
     else {
       b += '<button type="button" data-a="photos">${T("Ajouter des photos")}</button><button type="button" data-a="reregrouper">${T("Regrouper de nouveau")}</button>'
         + '<button type="button" class="prim" data-a="confirmer">${T("Confirmer le regroupement")}</button>';
@@ -338,9 +391,235 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     pied.innerHTML = b;
   }
 
+  // ══ LOT 2 : LE STUDIO, À SA DEMANDE, ET LE CONTRÔLE DE QUALITÉ ══
+  var GESTES = [['aucun', '${T("Aucun traitement")}'], ['detourage', '${T("Fond uni")}'], ['fantome', '${T("Isoler du mannequin")}'], ['plat', '${T("Mise à plat")}']];
+  var PALIERS = [['standard', '${T("Standard (1K)")}'], ['pro', '${T("Pro (2K)")}'], ['ultra', '${T("Ultra (4K)")}']];
+  var RAISONS = {
+    mannequin: '${T("Sur mannequin : isoler le vêtement")}', fond_charge: '${T("Fond chargé : le rendre uni")}',
+    deja_fond_blanc: '${T("Déjà sur fond blanc")}', fond_uni: '${T("Fond déjà uni")}', deja_plat: '${T("Déjà à plat")}',
+    objet_fond: '${T("Fond à uniformiser")}', role_detail: '${T("Photo de détail : gardée telle quelle")}',
+    role_porte: '${T("Photo portée : gardée telle quelle")}', role_etiquette: '${T("Étiquette : gardée telle quelle")}',
+    role_ecarter: '${T("Écartée")}'
+  };
+  var CTRL = { resolution: '${T("Résolution")}', fond: '${T("Fond")}', cadrage: '${T("Cadrage")}', nettete: '${T("Netteté")}',
+    couleur: '${T("Couleur fidèle")}', mannequin: '${T("Restes du mannequin")}', forme: '${T("Forme conservée")}', bords: '${T("Bords")}',
+    details: '${T("Détails")}', couleurVue: '${T("Couleur, au regard")}', regard: '${T("Regard de l’IA")}', pixels: '${T("Mesure de l’image")}' };
+  var SIGNE = { ok: '✓', att: '!', non: '✕' };
+  function libDe(liste, v){ var l = v; liste.forEach(function(x){ if (x[0] === v) l = x[1]; }); return l; }
+  function nb(n){ return String(n).replace('.', '${SEP_DEC()}'); }
+  function mesure(c){
+    var v = c.v || {};
+    switch (c.cle) {
+      case 'resolution': return v.l + ' × ' + v.h + ' px' + (c.r !== 'ok' ? ' · ${T("1 500 px conseillés pour le zoom")}' : '');
+      case 'fond': return v.transparent ? '${T("Transparent")}' : nb(v.pct) + ' % ${T("uniforme")}';
+      case 'cadrage': return v.vide ? '${T("Aucune pièce trouvée sur l’image")}' : (v.coupe ? '${T("La pièce touche le bord : elle est coupée")}' : '${T("La pièce occupe")} ' + v.h + ' % ${T("de la hauteur")}');
+      case 'nettete': return c.r === 'ok' ? '${T("Aussi nette que l’original")}' : '${T("Moins nette que l’original")} (' + Math.round(v.ratio * 100) + ' %)';
+      case 'couleur': return v.teinte == null ? '${T("Couleur reprise de l’original")}' : '${T("Écart de teinte")} ' + v.teinte + '°';
+      case 'mannequin': return c.r === 'ok' ? '${T("Aucun reste détecté")}' : '${T("Reste visible")}' + (v.ou ? ' : ' + esc(v.ou) : '');
+      case 'forme': return v.manque ? '${T("Partie manquante")}' + (v.ou ? ' : ' + esc(v.ou) : '') : (v.invente ? '${T("Élément ajouté qui n’existe pas")}' + (v.ou ? ' : ' + esc(v.ou) : '') : '${T("Silhouette conservée à")} ' + v.pct + ' %');
+      case 'bords': return c.r === 'ok' ? '${T("Nets, sans halo")}' : '${T("Halo ou reste de l’ancien fond")}';
+      case 'details': return c.r === 'ok' ? '${T("Détails conservés")}' : '${T("Des détails ont disparu ou sont flous")}';
+      case 'couleurVue': return '${T("La couleur ou le motif paraît changé")}';
+      case 'regard': return '${T("Non vérifié : l’IA n’a pas répondu")}';
+      default: return '${T("Image illisible pour la mesure")}';
+    }
+  }
+  function etatSt(p){
+    var s = p.studio || {};
+    if (s.etat === 'cours') return ['att', '${T("en cours…")}'];
+    if (s.etat === 'echec') return s.choix === 'original' ? ['ok', '${T("original gardé")}'] : ['non', '${T("échec")}'];
+    if (s.etat !== 'fait') return null;
+    if (s.choix === 'original') return ['ok', '${T("original gardé")}'];
+    if (s.choix === 'resultat') return ['ok', s.qc && s.qc.verdict !== 'ok' ? '${T("acceptée")}' : '${T("réussie")}' + (s.repris ? ' · ${T("refaite")}' : '')];
+    var v = s.qc ? s.qc.verdict : 'att';
+    return v === 'non' ? ['non', '${T("à refaire")}'] : ['att', '${T("à regarder")}'];
+  }
+  function nomPhoto(p){
+    var g = (LOT.groupes || []).filter(function(x){ return x.id === p.groupe; })[0];
+    return (g ? g.nom : '') + ' · ' + libDe(ROLES, p.role);
+  }
+  function traitables(){ return LOT.photos.filter(function(p){ return p.role !== 'ecarter' && p.studio && p.studio.geste !== 'aucun'; }); }
+  function aFaire(){ return LOT.photos.filter(function(p){ return p.role !== 'ecarter' && p.studio && p.studio.etat === 'a_faire'; }); }
+  function aRegarder(){ return LOT.photos.filter(function(p){ return p.studio && (p.studio.etat === 'fait' || p.studio.etat === 'echec'); }); }
+  function barreProg(){
+    if (!PROG) return '';
+    var pc = PROG.n ? Math.round(100 * PROG.i / PROG.n) : 0;
+    return '<div class="prog"><span class="pt">' + esc(PROG.quoi) + ' · ' + PROG.i + ' / ' + PROG.n + '</span><div class="barre"><i style="width:' + pc + '%"></i></div></div>';
+  }
+
+  function vueStudio(){
+    var G = LOT.groupes || [], st = LOT.studio || {};
+    var parG = {}; LOT.photos.forEach(function(p){ if (p.role !== 'ecarter') (parG[p.groupe] = parG[p.groupe] || []).push(p); });
+    var h = barreProg();
+    h += '<div style="font-size:.86rem;color:var(--tx2)">${T("Pour chaque photo, choisissez le traitement. Une proposition est faite d’après l’analyse ; le coût est affiché avant, et rien ne part sans votre accord. Chaque résultat passe ensuite au contrôle de qualité.")}</div>';
+    h += '<div class="st-opts"><label>${T("Fond :")} <select id="st-fond"' + (OCCUPE ? ' disabled' : '') + '>' + opts([['blanc', '${T("Blanc")}'], ['clair', '${T("Clair, comme le Studio")}']], st.fond || 'blanc') + '</select></label>'
+      + '<label><input type="checkbox" id="st-reprise"' + (st.reprise !== false ? ' checked' : '') + (OCCUPE ? ' disabled' : '') + '> ${T("Refaire une fois, au palier supérieur, une photo refusée au contrôle")}</label>'
+      + '<span style="flex:1"></span><button type="button" data-a="st-propose"' + (OCCUPE ? ' disabled' : '') + '>${T("Reprendre les propositions")}</button>'
+      + '<button type="button" data-a="st-aucun"' + (OCCUPE ? ' disabled' : '') + '>${T("Aucun traitement")}</button></div>';
+    h += '<div class="pieces" data-pages="ip-studio">';
+    G.forEach(function(g, i){
+      var ph = parG[g.id] || [];
+      if (!ph.length) return;
+      h += '<div class="piece"><div class="p-tete"><span class="p-num">' + (i + 1) + '</span><b>' + esc(g.nom) + '</b><span class="badge">' + esc(libDe(GENRES, g.genre)) + '</span></div><div class="p-photos">';
+      ph.forEach(function(p){
+        var s = p.studio || {}, e = etatSt(p), fige = OCCUPE || s.etat === 'fait' || s.etat === 'cours';
+        var u = (s.resultat && s.resultat.apercu) || VIGN[p.id] || p.apercu || '';
+        h += '<div class="st-ph">' + (u ? '<img class="im" src="' + esc(u) + '" alt="" loading="lazy">' : '<span class="im"></span>')
+          + '<span class="n">n° ' + p.ordre + ' · ' + esc(libDe(ROLES, p.role)) + '</span>'
+          + '<select data-stg="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Traitement")}">' + opts(GESTES, s.geste) + '</select>'
+          + (s.geste === 'fantome' ? '<select data-stp="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Qualité")}">' + opts(PALIERS, s.palier || 'standard') + '</select>' : '')
+          + '<span class="rs' + (s.geste === s.propose && s.geste !== 'aucun' ? ' prop' : '') + '">' + (s.geste === s.propose ? '${T("Proposé")} · ' : '') + esc(RAISONS[s.raison] || '') + '</span>'
+          + (e ? '<span class="etat-st ' + e[0] + '">' + esc(e[1]) + '</span>' : '')
+          + (s.etat === 'echec' && s.choix !== 'original' ? '<span class="rs" style="color:var(--tx-err)">' + esc(MOTIFS[s.motif] || s.detail || s.motif || '') + '</span>' : '')
+          + '</div>';
+      });
+      h += '</div></div>';
+    });
+    h += '</div>';
+    corps.innerHTML = h;
+    var n = aFaire().length, b = '<span class="msg" id="msg">';
+    if (OCCUPE) b += esc((PROG && PROG.quoi) || '');
+    else if (n && ESTIME) {
+      b += n + ' ${T("photo(s) à traiter")} · <b>' + dollars(ESTIME.total) + '</b>' + (ESTIME.max > ESTIME.total + 0.0001 ? ' (${T("jusqu’à")} ' + dollars(ESTIME.max) + ' ${T("avec les reprises")})' : '')
+        + ' · ${T("contrôle IA")} ~' + dollars(ESTIME.ia)
+        + (ESTIME.budget && ESTIME.budget.actif && ESTIME.budget.restant != null ? ' · ${T("budget images restant")} ' + dollars(ESTIME.budget.restant) : '');
+    } else if (n) b += '${T("Estimation du coût…")}';
+    else b += aRegarder().length ? '${T("Tout est traité : passez au contrôle de qualité.")}' : '${T("Aucun traitement demandé.")}';
+    b += '</span>';
+    if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
+    else {
+      b += '<button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="rouvrir">${T("Rouvrir le regroupement")}</button>';
+      if (aRegarder().length) b += '<button type="button" data-a="qc">${T("Contrôle de qualité")}</button>';
+      if (n) b += '<button type="button" class="prim" data-a="st-lancer"' + (ESTIME ? '' : ' disabled') + '>${T("Lancer le Studio")}' + (ESTIME ? ' · ' + dollars(ESTIME.total) : '') + '</button>';
+      else b += '<button type="button" class="prim" data-a="st-terminer">' + (traitables().length ? '${T("Terminer le Studio")}' : '${T("Continuer sans Studio")}') + '</button>';
+    }
+    pied.innerHTML = b;
+  }
+
+  function vueQualite(){
+    var L = aRegarder();
+    if (!L.length) { VUE_ST = 'plan'; vueStudio(); return; }
+    if (!L.some(function(p){ return p.id === SEL_QC; })) {
+      var att = L.filter(function(p){ return !p.studio.choix; })[0];
+      SEL_QC = (att || L[0]).id;
+    }
+    var sel = L.filter(function(p){ return p.id === SEL_QC; })[0], s = sel.studio;
+    var h = '<div class="qc"><div class="qc-l" data-pages="ip-qc">';
+    L.forEach(function(p){
+      var e = etatSt(p) || ['att', ''];
+      var u = (p.studio.resultat && p.studio.resultat.apercu) || VIGN[p.id] || p.apercu || '';
+      h += '<button type="button" class="qc-it' + (p.id === SEL_QC ? ' sel' : '') + '" data-qcsel="' + esc(p.id) + '">' + (u ? '<img src="' + esc(u) + '" alt="">' : '<span class="im0"></span>')
+        + '<span class="n">' + esc(nomPhoto(p)) + '<br><span class="etat-st ' + e[0] + '">' + esc(e[1]) + '</span></span></button>';
+    });
+    h += '</div><div class="qc-c">' + barreProg() + '<h2>' + esc(nomPhoto(sel)) + '</h2><div class="tr">' + esc(libDe(GESTES, s.geste))
+      + (s.geste === 'fantome' ? ' · ' + esc(libDe(PALIERS, s.palierFait || s.palier)) : '') + (s.repris ? ' · ${T("refaite automatiquement après un premier refus")}' : '') + '</div>'
+      + '<div class="qc-av"><div><span class="lb">${T("Avant (votre photo)")}</span><div class="cadre">' + ((VIGN[sel.id] || sel.apercu) ? '<img src="' + esc(VIGN[sel.id] || sel.apercu) + '" alt="">' : '') + '</div></div>'
+      + '<div><span class="lb">${T("Après (Studio)")}</span><div class="cadre blanc">' + (s.resultat && s.resultat.apercu ? '<img src="' + esc(s.resultat.apercu) + '" alt="">' : '<span style="color:#5a6574;font-size:.85rem">' + (s.choix === 'original' ? '${T("Original gardé")}' : esc(MOTIFS[s.motif] || s.detail || '${T("Aucun résultat")}')) + '</span>') + '</div></div></div></div>';
+    h += '<div class="qc-r"><div class="titre-c">${T("Contrôles automatiques")}</div>';
+    ((s.qc && s.qc.controles) || []).forEach(function(c){
+      h += '<div class="ctl"><span class="sg ' + c.r + '">' + SIGNE[c.r] + '</span><span><span class="lbc">' + esc(CTRL[c.cle] || c.cle) + '</span><br><span class="ms">' + mesure(c) + '</span></span></div>';
+    });
+    if (s.qc && s.qc.resume) h += '<div class="ms" style="font-size:.8rem;color:var(--tx2)">« ' + esc(s.qc.resume) + ' »</div>';
+    if (s.repriseRatee) h += '<div style="font-size:.78rem;color:var(--tx-att)">${T("La reprise automatique a échoué :")} ' + esc(MOTIFS[s.repriseRatee] || s.repriseRatee) + '</div>';
+    h += '<div class="qc-act">';
+    if (!OCCUPE) {
+      var v = s.qc ? s.qc.verdict : '';
+      var i = ['standard', 'pro', 'ultra'].indexOf(s.palierFait || s.palier || 'standard');
+      var sup = s.geste === 'fantome' && i < 2 ? ['standard', 'pro', 'ultra'][i + 1] : '';
+      if (s.resultat && s.choix !== 'resultat') h += '<button type="button" class="prim" data-qc="accepter">' + (v === 'non' ? '${T("Accepter quand même")}' : '${T("Accepter")}') + '</button>';
+      if (s.choix === 'resultat') h += '<button type="button" data-qc="annuler">${T("Revenir sur ma décision")}</button>';
+      h += '<div class="ligne">';
+      if (sup) h += '<button type="button" data-qc="refaire" data-palier="' + sup + '">${T("Refaire en")} ' + esc(libDe(PALIERS, sup).split(' ')[0]) + '</button>';
+      else h += '<button type="button" data-qc="refaire">${T("Refaire")}</button>';
+      if (s.choix !== 'original') h += '<button type="button" data-qc="original">${T("Garder l’original")}</button>';
+      h += '</div>';
+    }
+    h += '</div></div></div>';
+    corps.innerHTML = h;
+    var n = L.filter(function(p){ return !p.studio.choix; }).length;
+    var b = '<span class="msg" id="msg">' + L.length + ' ${T("photo(s) traitée(s)")} · ' + (n ? '<span style="color:var(--tx-att)">' + n + ' ${T("à décider")}</span>' : '${T("toutes décidées")}')
+      + (LOT.coutStudio ? ' · ${T("Studio")} ' + dollars(LOT.coutStudio) : '') + '</span>';
+    if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
+    else {
+      b += '<button type="button" data-a="st-plan">${T("Retour au Studio")}</button>';
+      if (aFaire().length) b += '<button type="button" data-a="st-plan">${T("Photos encore à traiter")} (' + aFaire().length + ')</button>';
+      b += '<button type="button" class="prim" data-a="st-terminer"' + (n || aFaire().length ? ' disabled' : '') + '>${T("Terminer le Studio")}</button>';
+    }
+    pied.innerHTML = b;
+  }
+
+  function vueFin(){
+    var L = aRegarder(), res = L.filter(function(p){ return p.studio.choix === 'resultat'; }).length;
+    corps.innerHTML = '<div class="fige">${T("Studio terminé.")} <b>' + res + ' ${T("photo(s) traitée(s) retenue(s)")}</b>, ' + (L.length - res) + ' ${T("original(aux) gardé(s)")}'
+      + (LOT.coutStudio ? ' · ${T("coût du Studio")} ' + dollars(LOT.coutStudio) : '') + '. ${T("L’étape suivante — la fiche construite — arrive dans la prochaine mise à jour du module. Les photos retenues sont dans la Photothèque, sous le lot de cet import.")}</div>';
+    pied.innerHTML = '<span class="msg" id="msg"></span><button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="st-rouvrir">${T("Rouvrir le Studio")}</button>';
+  }
+
+  function estimer(){
+    clearTimeout(T_EST);
+    T_EST = setTimeout(function(){
+      if (!LOT || !aFaire().length) { ESTIME = null; return; }
+      appeler('importphotos:studioEstimer', [LOT.id]).then(function(r){
+        if (r.ok) { ESTIME = r; LOT = r.lot; } else { ESTIME = null; dire(expliquer(r), 'err'); }
+        if (!OCCUPE) dessiner();
+      });
+    }, 250);
+  }
+  function studioChoisir(ch){
+    return appeler('importphotos:studioChoisir', [LOT.id, ch]).then(function(r){
+      if (r.ok) { LOT = r.lot; ESTIME = null; dessiner(); estimer(); } else dire(expliquer(r), 'err');
+    });
+  }
+  function ouvrirStudio(){
+    return appeler('importphotos:studioPlan', [LOT.id]).then(function(r){
+      if (!r.ok) { dire(expliquer(r), 'err'); return; }
+      LOT = r.lot; VUE_ST = aRegarder().some(function(p){ return !p.studio.choix; }) && !aFaire().length ? 'qualite' : 'plan';
+      dessiner(); estimer();
+    });
+  }
+  function majPhoto(np){ LOT.photos.forEach(function(p, j){ if (p.id === np.id) LOT.photos[j] = np; }); }
+  function lancerStudio(liste, palier){
+    OCCUPE = true; ARRET = false;
+    PROG = { quoi: '${T("Studio")}', i: 0, n: liste.length };
+    dessiner();
+    var arret = null;
+    (function une(k){
+      if (k >= liste.length || ARRET || arret) {
+        OCCUPE = false; PROG = null; VUE_ST = aRegarder().length ? 'qualite' : 'plan';
+        charger(LOT.id).then(function(){ estimer(); });
+        if (arret) dire(expliquer(arret), 'err'); else if (ARRET) dire('${T("Arrêté : les photos restantes attendent.")}', 'att');
+        else dire('${T("Studio terminé : regardez le contrôle de qualité.")}', 'bon');
+        return;
+      }
+      var p = liste[k];
+      PROG.quoi = '${T("Studio")} · ' + nomPhoto(p);
+      p.studio.etat = 'cours'; SEL_QC = p.id;
+      dessiner();
+      appeler('importphotos:studioUn', [LOT.id, p.id, palier || '']).then(function(r){
+        if (r.photo) majPhoto(r.photo);
+        if (!r.ok && ['budget', 'plafond', 'prix_change', 'session', 'droit', 'droit_photos', 'cle_absente', 'maj_en_cours'].indexOf(r.motif) >= 0) arret = r;
+        PROG.i = k + 1;
+        une(k + 1);
+      });
+    })(0);
+  }
+  function confirmerLancement(){
+    var L = aFaire();
+    if (!L.length || !ESTIME) return;
+    var det = [];
+    (ESTIME.lignes || []).forEach(function(l){ det.push(l.n + ' × ' + libDe(GESTES, l.geste) + (l.palier && l.geste === 'fantome' ? ' (' + libDe(PALIERS, l.palier) + ')' : '') + ' — ' + dollars(l.unite) + ' ${T("chacune")}'); });
+    szConfirmer({ titre: '${T("Lancer le Studio ?")}', texte: L.length + ' ${T("photo(s) seront traitées, puis contrôlées une à une.")}',
+      liste: det, listeTitre: '${T("Le détail")}',
+      note: '${T("Coût estimé :")} ' + dollars(ESTIME.total) + (ESTIME.max > ESTIME.total + 0.0001 ? ' · ${T("jusqu’à")} ' + dollars(ESTIME.max) + ' ${T("si des reprises sont nécessaires")}' : '') + ' · ${T("contrôle IA")} ~' + dollars(ESTIME.ia) + '.',
+      oui: '${T("Lancer")}' })
+      .then(function(oui){ if (oui) lancerStudio(L, ''); });
+  }
+
   function dessiner(){
     tete();
     if (!LOT) vueAccueil();
+    else if (LOT.etape === 'studio_fini' && !OCCUPE) vueFin();
+    else if (LOT.etape === 'studio' || LOT.etape === 'studio_fini') { if (VUE_ST === 'qualite') vueQualite(); else vueStudio(); }
     else if (OCCUPE || !(LOT.groupes || []).length || LOT.etape === 'depot' || LOT.etape === 'analyse') vueTravail();
     else vueRegroupement();
   }
@@ -350,6 +629,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (!r.ok) { corps.innerHTML = ''; dire(expliquer(r), 'err'); return; }
       LOTS = r.lots || []; CATS = r.categories || [];
       LOT = r.lot || null;
+      if (LOT && LOT.etape === 'studio' && VUE_ST === 'plan' && !OCCUPE) estimer();
       dessiner();
     });
   }
@@ -548,6 +828,40 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     if (a === 'confirmer') { modifier({ quoi: 'confirmer' }).then(function(r){ if (r && r.ok) dire('${T("Regroupement confirmé.")}', 'bon'); }); return; }
     if (a === 'rouvrir') { modifier({ quoi: 'rouvrir' }); return; }
+    if (a === 'studio' || a === 'st-plan') { VUE_ST = 'plan'; if (LOT.etape === 'confirme') ouvrirStudio(); else { dessiner(); estimer(); } return; }
+    if (a === 'qc') { VUE_ST = 'qualite'; dessiner(); return; }
+    if (a === 'st-propose') { studioChoisir({ tous: 'propose' }); return; }
+    if (a === 'st-aucun') { studioChoisir({ tous: 'aucun' }); return; }
+    if (a === 'st-lancer') { confirmerLancement(); return; }
+    if (a === 'st-terminer') {
+      appeler('importphotos:studioTerminer', [LOT.id]).then(function(r){
+        if (r.ok) { LOT = r.lot; dessiner(); dire('${T("Studio terminé.")}', 'bon'); }
+        else if (r.motif === 'qualite_a_decider') { VUE_ST = 'qualite'; dessiner(); dire(r.n + ' ${T("photo(s) attendent votre décision au contrôle de qualité.")}', 'att'); }
+        else dire(expliquer(r), 'err');
+      });
+      return;
+    }
+    if (a === 'st-rouvrir') { appeler('importphotos:studioRouvrir', [LOT.id]).then(function(r){ if (r.ok) { LOT = r.lot; VUE_ST = 'qualite'; dessiner(); } else dire(expliquer(r), 'err'); }); return; }
+    var qs = b.getAttribute('data-qcsel');
+    if (qs) { SEL_QC = qs; dessiner(); return; }
+    var qd = b.getAttribute('data-qc');
+    if (qd && SEL_QC) {
+      if (qd === 'refaire') {
+        var pr = LOT.photos.filter(function(p){ return p.id === SEL_QC; })[0];
+        var pal = b.getAttribute('data-palier') || '';
+        szConfirmer({ titre: '${T("Refaire cette photo ?")}', texte: '${T("Le résultat actuel sera remplacé, et la photo traitée de nouveau (payant).")}' + (pal ? ' ${T("Qualité :")} ' + libDe(PALIERS, pal) + '.' : ''), oui: '${T("Refaire")}' })
+          .then(function(oui){ if (oui && pr) lancerStudio([pr], pal); });
+        return;
+      }
+      appeler('importphotos:qualiteDecider', [LOT.id, SEL_QC, qd]).then(function(r){
+        if (r.ok) {
+          majPhoto(r.photo);
+          if (qd !== 'annuler') { var suivante = aRegarder().filter(function(p){ return !p.studio.choix; })[0]; if (suivante) SEL_QC = suivante.id; }
+          dessiner();
+        } else dire(expliquer(r), 'err');
+      });
+      return;
+    }
     var id;
     if ((id = b.getAttribute('data-ouvrir'))) { charger(id); return; }
     if ((id = b.getAttribute('data-oublier'))) {
@@ -559,6 +873,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   });
   document.addEventListener('change', function(ev){
     var t = ev.target, id;
+    if (t.id === 'st-fond') { studioChoisir({ fond: t.value }); return; }
+    if (t.id === 'st-reprise') { studioChoisir({ reprise: !!t.checked }); return; }
+    if ((id = t.getAttribute('data-stg'))) { studioChoisir({ photo: id, geste: t.value }); return; }
+    if ((id = t.getAttribute('data-stp'))) { studioChoisir({ photo: id, palier: t.value }); return; }
     if ((id = t.getAttribute('data-role'))) { modifier({ quoi: 'role', photo: id, role: t.value }); return; }
     if ((id = t.getAttribute('data-dep'))) { modifier({ quoi: 'deplacer', photo: id, groupe: t.value }); return; }
     if ((id = t.getAttribute('data-fus'))) { if (t.value) modifier({ quoi: 'fusionner', dans: t.value, depuis: id }); return; }
