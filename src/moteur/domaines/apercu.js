@@ -40,49 +40,28 @@ const inst = (ctx) => E.instance(ctx, 'apercu', [], (env) => require('../apercu-
   };
 });
 
-/* ══ LE VOLET « L'ENSEMBLE » (2026-12-07) ══ La page produit de la boutique montre, pour une fiche d'ensemble, un volet
-   OUVERT avec la photo de face, le nom et le type de chaque pièce (shop.js szEnsembleVoletHtml). L'aperçu de l'éditeur
-   (_pfApercuHtml) ne le dessine pas : il est ajouté ici, avec le MÊME balisage et les règles de vitrine.css
-   (.pdp-ensemble, .pdp-volet ; le préfixe html.sz-vitrine retiré). Une photo pas encore en ligne est relue pour être vue.
-   Seulement quand la fiche est vraiment un ensemble : 2 ou 3 pièces, chacune nommée et avec sa photo de face. */
+/* ══ LE VOLET « L'ENSEMBLE » (2026-12-07) ══ La page produit d'une fiche d'ensemble montre un volet « L'ensemble » :
+   il est DESSINÉ PAR LE SITE (admin.js _pfApercuHtml → shop.js szEnsembleVoletHtml, copiés dans apercu-coeur.js), avec
+   les règles de vitrine.css que produitApercu garde. Ici, seulement ce que la page ne peut pas faire : une photo de pièce
+   qui n'est encore qu'au stockage local (le lot d'une importation) est relue en data:image pour être vue. */
 const PE = require('../produits-ecriture');
-const ENS_TYPE = { haut: ['Haut', 'Top'], bas: ['Bas', 'Bottom'], robe: ['Robe', 'Dress'], jupe: ['Jupe', 'Skirt'],
-  pantalon: ['Pantalon', 'Pants'], veste: ['Veste', 'Jacket'], manteau: ['Manteau', 'Coat'], accessoire: ['Accessoire', 'Accessory'] };
-const escH = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-async function voletEnsemble(ctx, e) {
-  const pieces = (e && Array.isArray(e.pieces) ? e.pieces : []).filter((x) => x && String(x.nom || '').trim());
-  if (pieces.length < 2 || pieces.length > 3 || !pieces.every((x) => x.face)) return null;
-  let en = false;
-  try { en = String(ctx.magasin.get('elg_lang') || '') === 'en'; } catch (er) { en = false; }
-  let lis = '';
-  for (const x of pieces) {
-    let src = String(x.face || '');
-    if (!/^(https:\/\/|data:image\/)/.test(src)) { try { src = String(await PE.relireObjet(ctx, src) || ''); } catch (er) { src = ''; } }
-    if (!/^(https:\/\/|data:image\/)/.test(src)) src = '';
-    const nom = String(x.nom).trim(), ty = ENS_TYPE[x.type] ? ENS_TYPE[x.type][en ? 1 : 0] : '';
-    lis += '<li>' + (src ? '<img src="' + escH(src) + '" alt="' + escH(nom) + '" width="300" height="400">' : '<span class="sz-ens-vide"></span>')
-      + '<span class="sz-ens-t"><strong>' + escH(nom) + '</strong>' + (ty ? '<small>' + ty + '</small>' : '') + '</span></li>';
+async function ensemblePourApercu(ctx, e) {
+  if (!e || !Array.isArray(e.pieces)) return null;
+  const pieces = [];
+  for (const x of e.pieces.slice(0, 3)) {
+    let face = String((x && x.face) || '');
+    if (face && !/^(https:\/\/|data:image\/)/.test(face)) { try { face = String(await PE.relireObjet(ctx, face) || ''); } catch (er) { face = ''; } }
+    pieces.push({ nom: String((x && x.nom) || ''), type: String((x && x.type) || ''), face, dos: String((x && x.dos) || '') });
   }
-  const html = '<div class="ip-ens-apercu" style="padding:0 1rem 1rem"><details class="pdp-volet pdp-ensemble" open><summary>'
-    + (en ? 'The set · ' + pieces.length + ' pieces' : 'L’ensemble · ' + pieces.length + ' pièces') + '</summary><ul class="sz-ens-liste">' + lis
-    + '</ul><p class="sz-ens-note">' + (en ? 'Sold as a complete set only — one size for the whole set.' : 'Vendu en ensemble complet seulement — une taille pour tout l’ensemble.')
-    + '</p></details></div>';
-  const st = ctx.etat.__stylesSite || { regles: [] };
-  let css = '';
-  (st.regles || []).forEach((x) => { const sel = String(x.sel || ''); if (sel.indexOf('.pdp-ensemble') >= 0 || sel.indexOf('.pdp-volet') >= 0) css += ' ' + String(x.txt || '').replace(/html\.sz-vitrine\s+/g, ''); });
-  return { html, css };
+  return { pieces };
 }
 
 module.exports = {
   'produit:apercu': async (ctx, d, onglet) => {
     if (!(await ctx.session())) return non('session');
     await stylesSite(ctx);
-    const r = await (await E.preparer(ctx, inst(ctx))).Pont.produitApercu(d, onglet);
-    if (r && r.ok && onglet === 'detail' && d && d.ensemble) {
-      const v = await voletEnsemble(ctx, d.ensemble);
-      if (v) return Object.assign({}, r, { html: String(r.html || '') + v.html, css: String(r.css || '') + v.css });
-    }
-    return r;
+    const d2 = (d && typeof d === 'object' && d.ensemble && onglet === 'detail') ? Object.assign({}, d, { ensemble: await ensemblePourApercu(ctx, d.ensemble) }) : d;
+    return (await E.preparer(ctx, inst(ctx))).Pont.produitApercu(d2, onglet);
   },
 };
-Object.defineProperty(module.exports, 'interne', { value: { voletEnsemble }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { ensemblePourApercu }, enumerable: false });

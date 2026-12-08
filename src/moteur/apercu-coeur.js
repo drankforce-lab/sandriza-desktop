@@ -1,7 +1,28 @@
 'use strict';
 /* GÉNÉRÉ par tools/coeur-generer.js (tools/coeurs/apercu.js) depuis i18n.js, currency.js, promo.js, shop.js, admin.js, pont.js, data.js — NE PAS MODIFIER À LA MAIN. */
 module.exports = function creer(env) {
-const { localStorage, sessionStorage, Staff, Toast, window, document, getComputedStyle, t, App, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
+const { localStorage, sessionStorage, Staff, Toast, document, getComputedStyle, t, App, fetch, navigator, crypto, Date, Math, Intl, console, setTimeout } = env;
+const window = (() => {
+const SZ_ENS_TYPE = { haut: ['Haut', 'Top'], bas: ['Bas', 'Bottom'], robe: ['Robe', 'Dress'], jupe: ['Jupe', 'Skirt'],
+  pantalon: ['Pantalon', 'Pants'], veste: ['Veste', 'Jacket'], manteau: ['Manteau', 'Coat'], accessoire: ['Accessoire', 'Accessory'] };
+function szEnsembleVoletHtml(p, en, apercu) {
+  const e = p && p.ensemble;
+  const pieces = (e && Array.isArray(e.pieces) ? e.pieces : []).filter((x) => x && x.nom);
+  if (pieces.length < 2) return '';
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const sur = (u) => (apercu ? /^(https:\/\/|data:image\/)/ : /^https:\/\//).test(String(u || '')) ? String(u) : '';
+  const titre = en ? `The set · ${pieces.length} pieces` : `L’ensemble · ${pieces.length} pièces`;
+  return `<details class="pdp-volet pdp-ensemble" open><summary>${titre}</summary><ul class="sz-ens-liste">`
+    + pieces.map((x) => {
+      const ty = SZ_ENS_TYPE[x.type] ? SZ_ENS_TYPE[x.type][en ? 1 : 0] : '';
+      const im = sur(x.face);
+      return `<li>${im ? `<img src="${esc(im)}" alt="${esc(x.nom)}" width="300" height="400" loading="lazy" decoding="async">` : '<span class="sz-ens-vide"></span>'}`
+        + `<span class="sz-ens-t"><strong>${esc(x.nom)}</strong>${ty ? `<small>${ty}</small>` : ''}</span></li>`;
+    }).join('')
+    + `</ul><p class="sz-ens-note">${en ? 'Sold as a complete set only — one size for the whole set.' : 'Vendu en ensemble complet seulement — une taille pour tout l’ensemble.'}</p></details>`;
+}
+return Object.assign(env.window || {}, { SZ_ENS_TYPE, szEnsembleVoletHtml });
+})();
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;
@@ -1591,6 +1612,13 @@ return { renderProductCard, adjustColor };
 const Admin = (() => {
 const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
 const _pfState = { sizes: [], colors: [] };
+const _pfEnsembleApercu = (data) => {
+    if (!data || !data.ensemble || typeof window === 'undefined' || typeof window.szEnsembleVoletHtml !== 'function') return '';
+    const en = typeof Lang !== 'undefined' && Lang.isEN && Lang.isEN();
+    let h = '';
+    try { h = window.szEnsembleVoletHtml(data, en, true) || ''; } catch (e) { h = ''; }
+    return h ? `<div class="pf-prev-ensemble" style="padding:0 1.25rem 1rem">${h}</div>` : '';
+  };
 const _pfApercuHtml = (data, sizes, colors, tab) => {
     const adj = (hex, amt) => { try { return Shop.adjustColor(hex, amt); } catch(e) { return hex; } };
     const _pfState = { sizes: sizes || [], colors: colors || [] };
@@ -1626,6 +1654,7 @@ const _pfApercuHtml = (data, sizes, colors, tab) => {
               ${_pfState.colors.length ? `<div style="margin-bottom:0.75rem"><div class="pf-detail-label">Couleur</div><div style="display:flex;gap:0.35rem;flex-wrap:wrap">${_pfState.colors.map(c=>`<span class="pf-color-pill">${c}</span>`).join('')}</div></div>` : ''}
               <button style="width:100%;padding:0.85rem;background:var(--c-text);color:#fff;border:none;border-radius:var(--radius);font-weight:600;cursor:default;font-size:0.95rem">Ajouter au panier</button>
             </div>
+            ${_pfEnsembleApercu(data)}
           </div>
         </div>`;
     }
@@ -1657,6 +1686,10 @@ const produitApercu = (d, onglet) => {
       sizes: Array.isArray(x.sizes) ? x.sizes : [],
       colors: Array.isArray(x.colors) ? x.colors : [],
       stock: {}, featured: false, _preview: true,
+      // (2026-12-07) une fiche d'ensemble : 2 ou 3 pièces, que la page produit montre dans son volet « L'ensemble »
+      ensemble: (x.ensemble && Array.isArray(x.ensemble.pieces) && x.ensemble.pieces.length >= 2)
+        ? { pieces: x.ensemble.pieces.slice(0, 3).map((pc) => ({ nom: String((pc && pc.nom) || '').trim(), type: String((pc && pc.type) || ''),
+          face: String((pc && pc.face) || ''), dos: String((pc && pc.dos) || '') })) } : null,
     };
     let html = '';
     try { html = Admin._pfApercuHtml(data, data.sizes, data.colors, onglet === 'detail' ? 'detail' : 'card'); }
@@ -1666,14 +1699,15 @@ const produitApercu = (d, onglet) => {
     let css = '';
     try {
       const garde = ['.product-card', '.pf-prev', '.pf-stat', '.pf-size-pill',
-        '.pf-color-pill', '.pf-detail-label', '.badge'];
+        '.pf-color-pill', '.pf-detail-label', '.badge', '.pdp-ensemble', '.pdp-volet'];
       for (const feuille of document.styleSheets) {
         let regles = null;
         try { regles = feuille.cssRules; } catch (e) { continue; }
         if (!regles) continue;
         for (const r of regles) {
           const sel = r.selectorText || '';
-          if (sel && garde.some((g) => sel.indexOf(g) >= 0)) css += r.cssText + ' ';
+          // le volet de l'ensemble vient de vitrine.css (html.sz-vitrine …) : l'aperçu n'a pas cette classe, le préfixe tombe
+          if (sel && garde.some((g) => sel.indexOf(g) >= 0)) css += (/\.pdp-(ensemble|volet)/.test(sel) ? r.cssText.replace(/html\.sz-vitrine\s+/g, '') : r.cssText) + ' ';
         }
       }
       const rac = getComputedStyle(document.documentElement);
