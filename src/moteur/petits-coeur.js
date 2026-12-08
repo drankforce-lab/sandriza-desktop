@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.79': { d: '2026-12-07', t: 'Importation de photos : la Vérification connaît les ensembles',
+      r: '👗 <strong>VÉRIFICATION</strong> : dans le tableau, une fiche vendue en ensemble porte l’étiquette <strong>Ensemble · N</strong>. Après la publication, la relecture en ligne vérifie aussi <strong>la photo de face et de dos de chaque pièce</strong> (« ensemble 3 / 3 photos des pièces »), et prévient si la boutique a créé la fiche <strong>en pièce simple</strong> sans garder l’ensemble. Au <strong>Rendu</strong>, une pièce sans photo de face ne bloque plus la publication : c’est un avertissement, la fiche sera créée en pièce simple, sans volet.' },
     '9.3.78': { d: '2026-12-07', t: 'Importation de photos : le Rendu montre l’ensemble',
       r: '👗 <strong>RENDU</strong> : pour un ensemble, l’aperçu <strong>Ordinateur</strong> et <strong>Téléphone</strong> montre maintenant le volet <strong>« L’ensemble · N pièces »</strong> tel que la boutique l’affiche, avec la photo de face et le type de chaque pièce. Un nouveau contrôle <strong>Volet de l’ensemble</strong> signale une pièce sans photo de face (case vide dans le volet), une photo illisible, ou une photo qui sera recadrée en 3:4.' },
     '9.3.77': { d: '2026-12-07', t: 'Importation de photos : les ensembles, du Studio à la Fiche',
