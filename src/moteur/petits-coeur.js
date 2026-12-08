@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.78': { d: '2026-12-07', t: 'Importation de photos : le Rendu montre l’ensemble',
+      r: '👗 <strong>RENDU</strong> : pour un ensemble, l’aperçu <strong>Ordinateur</strong> et <strong>Téléphone</strong> montre maintenant le volet <strong>« L’ensemble · N pièces »</strong> tel que la boutique l’affiche, avec la photo de face et le type de chaque pièce. Un nouveau contrôle <strong>Volet de l’ensemble</strong> signale une pièce sans photo de face (case vide dans le volet), une photo illisible, ou une photo qui sera recadrée en 3:4.' },
     '9.3.77': { d: '2026-12-07', t: 'Importation de photos : les ensembles, du Studio à la Fiche',
       r: '👗 <strong>STUDIO</strong> : les photos d’un ensemble sont rangées par pièce, chacune porte son étiquette (« Ensemble complet », « Haut », « Jupe »…), et une pièce sans photo seule est signalée. Une photo de l’ensemble porté est isolée du mannequin ou détourée, jamais mise à plat, et le contrôle vérifie que toutes les pièces y sont. 🧾 <strong>FICHE</strong> : une bande <strong>Ensemble · N pièces</strong> permet de nommer et de typer chaque pièce, et de choisir sa <strong>photo de face</strong> et sa <strong>photo de dos</strong>. <strong>Vendre en pièce simple</strong> ou <strong>Vendre en ensemble</strong> se change en un clic, et la rédaction présente l’ensemble et décrit chaque pièce.' },
     '9.3.76': { d: '2026-12-07', t: 'Importation de photos : les ensembles détectés, des listes lisibles, et un tableau de bord vivant',
