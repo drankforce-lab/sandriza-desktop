@@ -121,10 +121,10 @@ button.lien:hover:not(:disabled){background:transparent;text-decoration:underlin
 .pieces{flex:1 1 auto;min-height:0;display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:.7rem}
 .piece{flex:0 1 auto;min-width:17rem;max-width:100%;background:var(--f-carte);border:1px solid var(--v08);border-radius:12px;padding:.55rem .65rem .6rem;display:flex;flex-direction:column;gap:.4rem}
 .piece.doute{border-color:rgba(251,191,36,.45);box-shadow:inset 3px 0 0 rgba(251,191,36,.7)}
-.piece .fant{background:transparent;border-color:transparent}
-.piece .fant:hover:not(:disabled){border-color:var(--v16);background:var(--v05)}
-.piece .fant:focus{border-color:var(--or);background:var(--v05)}
-.piece .fant:disabled{opacity:1;color:var(--tx)}
+.fant{background:transparent;border-color:transparent}
+.fant:hover:not(:disabled){border-color:var(--v16);background:var(--v05)}
+.fant:focus{border-color:var(--or);background:var(--v05)}
+.fant:disabled{opacity:1;color:var(--tx)}
 .p-tete{display:flex;align-items:center;gap:.35rem}
 .p-num{flex:0 0 auto;min-width:1.4rem;height:1.4rem;border-radius:50%;background:rgba(201,169,126,.16);color:var(--or);font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center}
 .p-tete input{flex:1 1 0;width:0;min-width:0;font-weight:600;font-size:.95rem;padding:.15rem .35rem}
@@ -157,13 +157,19 @@ button.lien:hover:not(:disabled){background:transparent;text-decoration:underlin
 .sz-pages[data-pour="ip-pieces"] button.pgf[data-szpg="-1"]::after{content:" ${T("Pièces précédentes")}"}
 .sz-pages[data-pour="ip-pieces"] button.pgf[data-szpg="1"]::before{content:"${T("Pièces suivantes")} "}
 /* le Studio (lot 2) */
-.st-opts{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;font-size:.82rem;color:var(--tx2)}
+/* (2026-12-07, sa demande « plus épurée aussi ») : la même langue que le regroupement — une barre d options
+   discrète, des cartes compactes, l état et la proposition POSÉS SUR la photo, la raison au survol. */
+.st-opts{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .9rem;font-size:.8rem;color:var(--tx2)}
 .st-opts label{display:flex;align-items:center;gap:.35rem}
-.st-ph{width:9.4rem;display:flex;flex-direction:column;gap:.25rem;font-size:.72rem}
-.st-ph .im{width:9.4rem;height:11.4rem;border-radius:8px;background:var(--v05);object-fit:cover;display:block}
-.st-ph select{width:100%;font-size:.74rem;padding:.15rem .3rem}
-.st-ph .rs{color:var(--tx2);line-height:1.3}
-.st-ph .rs.prop{color:var(--or)}
+.st-opts select{font-size:.8rem;padding:.1rem .3rem}
+.st-ph{width:7.4rem;display:flex;flex-direction:column;gap:.2rem;font-size:.72rem}
+.st-ph .ph-im{position:relative;width:7.4rem;height:9.4rem}
+.st-ph .im{width:7.4rem;height:9.4rem;border-radius:8px;background:var(--v05);object-fit:cover;display:block}
+.st-ph.sans .im{opacity:.5}
+.st-ph select{width:100%;font-size:.76rem;padding:.1rem .3rem;text-align:center}
+.st-ph .pr{position:absolute;top:.3rem;right:.3rem;padding:0 .4rem;border-radius:6px;background:rgba(201,169,126,.92);color:#1a1208;font-size:.62rem;font-weight:700}
+.st-ph .ph-bd span.ok{color:#86efac}.st-ph .ph-bd span.non{color:#fca5a5}
+.piece .p-cpt{flex:0 0 auto;font-size:.72rem;color:var(--tx2);white-space:nowrap}
 .etat-st{font-weight:700;font-size:.72rem}
 .etat-st.ok{color:var(--tx-ok)}.etat-st.att{color:var(--tx-att)}.etat-st.non{color:var(--tx-err)}
 .qc{flex:1;display:flex;min-height:0;gap:0;margin:-1rem -1.2rem}
@@ -626,26 +632,30 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var G = LOT.groupes || [], st = LOT.studio || {};
     var parG = {}; LOT.photos.forEach(function(p){ if (p.role !== 'ecarter') (parG[p.groupe] = parG[p.groupe] || []).push(p); });
     var h = barreProg();
-    h += '<div style="font-size:.86rem;color:var(--tx2)">${T("Pour chaque photo, choisissez le traitement. Une proposition est faite d’après l’analyse ; le coût est affiché avant, et rien ne part sans votre accord. Chaque résultat passe ensuite au contrôle de qualité.")}</div>';
-    h += '<div class="st-opts"><label>${T("Fond :")} <select id="st-fond"' + (OCCUPE ? ' disabled' : '') + '>' + opts([['blanc', '${T("Blanc")}'], ['clair', '${T("Clair, comme le Studio")}']], st.fond || 'blanc') + '</select></label>'
-      + '<label><input type="checkbox" id="st-reprise"' + (st.reprise !== false ? ' checked' : '') + (OCCUPE ? ' disabled' : '') + '> ${T("Refaire une fois, au palier supérieur, une photo refusée au contrôle")}</label>'
-      + '<span style="flex:1"></span><button type="button" data-a="st-propose"' + (OCCUPE ? ' disabled' : '') + '>${T("Reprendre les propositions")}</button>'
-      + '<button type="button" data-a="st-aucun"' + (OCCUPE ? ' disabled' : '') + '>${T("Aucun traitement")}</button></div>';
+    var dis = OCCUPE ? ' disabled' : '';
+    h += '<div class="st-opts"><span style="flex:1;min-width:16rem">${T("Choisissez le traitement de chaque photo. Le coût s’affiche avant, et chaque résultat passe au contrôle de qualité.")}</span>'
+      + '<label>${T("Fond :")} <select class="fant" id="st-fond"' + dis + '>' + opts([['blanc', '${T("Blanc")}'], ['clair', '${T("Clair, comme le Studio")}']], st.fond || 'blanc') + '</select></label>'
+      + '<label title="${T("Refaire une fois, au palier supérieur, une photo refusée au contrôle")}"><input type="checkbox" id="st-reprise"' + (st.reprise !== false ? ' checked' : '') + dis + '> ${T("Refaire si refusée")}</label>'
+      + '<button type="button" class="lien" data-a="st-propose"' + dis + '>${T("Reprendre les propositions")}</button>'
+      + '<button type="button" class="lien" data-a="st-aucun"' + dis + '>${T("Aucun traitement")}</button></div>';
     h += '<div class="pieces" data-pages="ip-studio">';
     G.forEach(function(g, i){
       var ph = parG[g.id] || [];
       if (!ph.length) return;
-      h += '<div class="piece"><div class="p-tete"><span class="p-num">' + (i + 1) + '</span><b>' + esc(g.nom) + '</b><span class="badge">' + esc(libDe(GENRES, g.genre)) + '</span></div><div class="p-photos">';
+      var nT = ph.filter(function(p){ return p.studio && p.studio.geste && p.studio.geste !== 'aucun'; }).length;
+      h += '<div class="piece"><div class="p-tete"><span class="p-num">' + (i + 1) + '</span><span class="nom-p" style="flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + esc(g.nom) + '">' + esc(g.nom) + '</span>'
+        + '<span class="p-cpt">' + (nT ? nT + ' ${T("à traiter")}' : '${T("telle quelle")}') + '</span></div><div class="p-photos">';
       ph.forEach(function(p){
         var s = p.studio || {}, e = etatSt(p), fige = OCCUPE || s.etat === 'fait' || s.etat === 'cours';
         var u = (s.resultat && s.resultat.apercu) || VIGN[p.id] || p.apercu || '';
-        h += '<div class="st-ph">' + (u ? '<img class="im" src="' + esc(u) + '" alt="" loading="lazy">' : '<span class="im"></span>')
-          + '<span class="n">n° ' + p.ordre + ' · ' + esc(libDe(ROLES, p.role)) + '</span>'
-          + '<select data-stg="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Traitement")}">' + opts(GESTES, s.geste) + '</select>'
-          + (s.geste === 'fantome' ? '<select data-stp="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Qualité")}">' + opts(PALIERS, s.palier || 'standard') + '</select>' : '')
-          + '<span class="rs' + (s.geste === s.propose && s.geste !== 'aucun' ? ' prop' : '') + '">' + (s.geste === s.propose ? '${T("Proposé")} · ' : '') + esc(RAISONS[s.raison] || '') + '</span>'
-          + (e ? '<span class="etat-st ' + e[0] + '">' + esc(e[1]) + '</span>' : '')
-          + (s.etat === 'echec' && s.choix !== 'original' ? '<span class="rs" style="color:var(--tx-err)">' + esc(MOTIFS[s.motif] || s.detail || s.motif || '') + '</span>' : '')
+        var echec = s.etat === 'echec' && s.choix !== 'original' ? (MOTIFS[s.motif] || s.detail || s.motif || '') : '';
+        var titre = 'n° ' + p.ordre + ' · ' + libDe(ROLES, p.role) + (RAISONS[s.raison] ? ' — ' + RAISONS[s.raison] : '') + (echec ? ' — ' + echec : '');
+        h += '<div class="st-ph' + (s.geste === 'aucun' ? ' sans' : '') + '"><div class="ph-im" title="' + esc(titre) + '">' + (u ? '<img class="im" src="' + esc(u) + '" alt="" loading="lazy">' : '<span class="im"></span>')
+          + '<span class="ph-n">' + p.ordre + '</span>'
+          + (s.geste === s.propose && s.geste !== 'aucun' && !e ? '<span class="pr">${T("Proposé")}</span>' : '')
+          + (e ? '<span class="ph-bd"><span class="' + e[0] + '">' + esc(e[1]) + '</span></span>' : '') + '</div>'
+          + '<select class="fant" data-stg="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Traitement")}">' + opts(GESTES, s.geste) + '</select>'
+          + (s.geste === 'fantome' ? '<select class="fant" data-stp="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Qualité")}">' + opts(PALIERS, s.palier || 'standard') + '</select>' : '')
           + '</div>';
       });
       h += '</div></div>';

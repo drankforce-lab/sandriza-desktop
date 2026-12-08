@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.72': { d: '2026-12-07', t: 'Importation de photos : un Studio plus épuré',
+      r: '✨ <strong>IMPORTATION DE PHOTOS</strong> : l’étape <strong>Studio</strong> prend l’allure du regroupement — cartes compactes, côte à côte. Les options (fond, refaire si refusée, reprendre les propositions, aucun traitement) tiennent sur une ligne discrète. Sur chaque photo : son numéro, l’étiquette <strong>Proposé</strong> quand le traitement vient de l’analyse, et son état (en cours, réussie, échec) ; la raison de la proposition s’affiche au survol. Une photo gardée telle quelle est estompée, et chaque pièce dit combien de photos elle fait traiter.' },
     '9.3.71': { d: '2026-12-07', t: 'Importation de photos : montants et dates dans la langue choisie',
       r: '🌐 <strong>IMPORTATION DE PHOTOS</strong> : les coûts (analyse, Studio, rédaction) et les prix s’écrivent maintenant comme partout ailleurs dans l’application — milliers groupés, et le symbole <strong>$</strong> du bon côté en anglais. Les dates des lots suivent la langue choisie. Les contrôles de traduction de l’application sont de nouveau tous au vert.' },
     '9.3.70': { d: '2026-12-07', t: 'Importation de photos : les lots à reprendre, sous le dépôt',
