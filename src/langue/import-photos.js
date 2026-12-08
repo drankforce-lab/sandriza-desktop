@@ -664,5 +664,8 @@ module.exports = {
   "photos des pièces": "piece photos",
   "sans photo de face :": "no front photo:",
   "créée en pièce simple : la boutique n’a pas gardé l’ensemble": "created as a single piece: the shop did not keep the set",
-  "Pour un ensemble : la photo de chaque pièce aussi.": "For a set: each piece’s photo too."
+  "Pour un ensemble : la photo de chaque pièce aussi.": "For a set: each piece’s photo too.",
+  "dont": "including",
+  "en ensemble": "as a set",
+  "Ensemble :": "Set:"
 };

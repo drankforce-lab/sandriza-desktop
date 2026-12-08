@@ -1300,7 +1300,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
 
   function vueResume(){
     var R = (PU && PU.resume) || { lignes: [], totaux: { creees: 0, aCompleter: 0, studio: 0, refaites: 0, originaux: 0, couts: {} } }, t = R.totaux;
-    var h = '<div class="tuiles"><div class="tuile"><b style="color:var(--tx-ok)">' + t.creees + '</b><span>${T("fiche(s) créée(s)")}</span></div>'
+    var h = '<div class="tuiles"><div class="tuile"><b style="color:var(--tx-ok)">' + t.creees + '</b><span>${T("fiche(s) créée(s)")}' + (t.ensembles ? ', ${T("dont")} ' + t.ensembles + ' ${T("en ensemble")}' : '') + '</span></div>'
       + '<div class="tuile"><b style="color:' + (t.aCompleter ? 'var(--tx-att)' : 'inherit') + '">' + t.aCompleter + '</b><span>${T("fiche(s) à compléter")}</span></div>'
       + '<div class="tuile"><b>' + t.studio + '</b><span>${T("photo(s) passée(s) au Studio")}' + (t.refaites ? ', ' + t.refaites + ' ${T("refaite(s)")}' : '') + '</span></div>'
       + '<div class="tuile"><b>' + t.originaux + '</b><span>${T("originaux gardés dans la Photothèque, sous le lot de cet import")}</span></div></div>';
@@ -1315,11 +1315,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         if (x.c === 'tailles') return x.n + ' ${T("taille(s)")} · ' + x.q + ' ${T("en stock")}';
         if (x.c === 'sans_cabine') return '${T("créée sans la cabine d’essayage")}';
         if (x.c === 'sku') return esc(x.v);
+        if (x.c === 'ensemble') return '<span style="color:var(--tx)">${T("Ensemble :")} ' + esc((x.pieces || []).join(' + ')) + '</span>';
+        if (x.c === 'ens_simple') return '<span style="color:var(--tx-att)">' + (x.quoi === 'perdu' ? '${T("créée en pièce simple : la boutique n’a pas gardé l’ensemble")}'
+          : '${T("Pas de photo de face pour")} ' + esc((x.sans || []).join(', ')) + ' : ${T("créée en pièce simple, sans volet")}') + '</span>';
         return '';
       }).filter(Boolean).join(' · ');
       if (!l.produitId && l.motif) faits = esc(MOTIFS[l.motif] || l.motif) + (faits ? ' · ' + faits : '');
       if (l.enLigne && l.enLigne.r === 'non') faits = '<span style="color:var(--tx-att)">${T("À revoir en ligne : la page ou une photo ne répond pas comme prévu")}</span> · ' + faits;
-      h += '<div class="rs-l">' + (l.image ? '<img src="' + esc(l.image) + '" alt="">' : '<span class="im0"></span>') + '<span class="n">' + esc(l.nom) + '</span>'
+      h += '<div class="rs-l">' + (l.image ? '<img src="' + esc(l.image) + '" alt="">' : '<span class="im0"></span>') + '<span class="n" title="' + esc(l.nom) + '">' + (l.ensemble ? '<span class="vf-ens">${T("Ensemble")} · ' + l.ensemble + '</span>' : '') + esc(l.nom) + '</span>'
         + '<span><span class="verd ' + e[0] + '">' + e[1] + '</span></span><span class="f">' + l.photos + ' ${T("photo(s)")} · ' + faits + '</span>'
         + (l.produitId ? '<button type="button" data-produit="' + esc(l.produitId) + '">${T("Ouvrir le produit")}</button>' : (l.etat !== 'laissee' ? '<button type="button" data-corriger="' + esc(l.groupe) + '">${T("Compléter la fiche")}</button>' : ''))
         + '</div>';
@@ -1336,7 +1339,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function texteResume(){
     var R = (PU && PU.resume) || { lignes: [], totaux: {} };
     var l = [LOT.nom];
-    R.lignes.forEach(function(x){ var e = ETAT_RS[x.etat] || ['', x.etat]; l.push('- ' + x.nom + ' : ' + e[1] + (x.produitId ? ' (' + x.produitId + ')' : '') + ' · ' + x.photos + ' ${T("photo(s)")}'); });
+    R.lignes.forEach(function(x){ var e = ETAT_RS[x.etat] || ['', x.etat]; var en = (x.faits || []).filter(function(y){ return y.c === 'ensemble'; })[0];
+      l.push('- ' + x.nom + ' : ' + e[1] + (x.produitId ? ' (' + x.produitId + ')' : '') + ' · ' + x.photos + ' ${T("photo(s)")}' + (en ? ' · ${T("Ensemble :")} ' + (en.pieces || []).join(' + ') : '')); });
     return l.join(String.fromCharCode(10));
   }
   function publierListe(ids){

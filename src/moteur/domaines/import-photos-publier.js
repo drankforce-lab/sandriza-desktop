@@ -271,12 +271,21 @@ function resumeDe(ctx, lot) {
     if ((f.tailles || []).length) faits.push({ c: 'tailles', n: f.tailles.length, q: (f.tailles || []).reduce((x, t) => x + (Number(f.stock[t]) || 0), 0) });
     if (f.publication && f.publication.sansCabine) faits.push({ c: 'sans_cabine' });
     if (f.sku) faits.push({ c: 'sku', v: f.sku });
-    lignes.push({ groupe: k, nom: f.nom || '', etat, produitId: f.produitId || '', photos: ph.length, studio: g, image: (ph[0] && ph[0].url) || '',
+    // (2026-12-07) l'ensemble : vendu en ensemble (ses pièces), ou parti en pièce simple (pourquoi)
+    const ens = FI().ensembleDe(lot, f, true);
+    let ensN = 0;
+    if (ens && ens.pieces.length >= 2) {
+      const pe = f.publication && f.publication.ensemble;
+      const perdu = !!(f.produitId && pe && pe.enregistre < pe.voulu);
+      if (ens.pieces.every((x) => x.faceId) && !perdu) { ensN = ens.pieces.length; faits.unshift({ c: 'ensemble', pieces: ens.pieces.map((x) => x.nom) }); }
+      else faits.unshift({ c: 'ens_simple', quoi: perdu ? 'perdu' : 'sans_face', sans: ens.pieces.filter((x) => !x.faceId).map((x) => x.nom) });
+    }
+    lignes.push({ groupe: k, nom: f.nom || '', etat, ensemble: ensN, produitId: f.produitId || '', photos: ph.length, studio: g, image: (ph[0] && ph[0].url) || '',
       motif: (f.publication && f.publication.motif) || '', detail: (f.publication && f.publication.detail) || '', faits,
       enLigne: f.enLigne || null, verif: v ? { cases: v.cases, details: v.details } : null });
   });
   const cout = (n) => Math.round((Number(n) || 0) * 100) / 100;
-  return { lignes, totaux: { creees: lignes.filter((l) => l.produitId).length, aCompleter: lignes.filter((l) => !l.produitId && l.etat !== 'laissee').length,
+  return { lignes, totaux: { creees: lignes.filter((l) => l.produitId).length, ensembles: lignes.filter((l) => l.produitId && l.ensemble).length, aCompleter: lignes.filter((l) => !l.produitId && l.etat !== 'laissee').length,
     laissees: lignes.filter((l) => l.etat === 'laissee').length, studio, refaites, originaux: lot.photos.length,
     couts: { studio: cout(lot.coutStudio), fiches: cout(lot.coutFiches), analyse: cout((lot.cout || 0) - (lot.coutStudio || 0) - (lot.coutFiches || 0)), total: cout(lot.cout) } } };
 }
