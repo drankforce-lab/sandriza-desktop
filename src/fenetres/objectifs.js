@@ -298,7 +298,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var enCours = L.filter(function(o){ return o.statut !== 'avenir' && o.fin >= auj; });
     var avenir = L.filter(function(o){ return o.statut === 'avenir'; });
     var finis = L.filter(function(o){ return o.fin < auj; }).sort(function(a, b){ return String(b.fin).localeCompare(String(a.fin)); });
-    elSous.textContent = enCours.length ? '${T("{0} en cours").split("{0}").join("' + enCours.length + '")}' : '';
+    elSous.textContent = enCours.length ? '${T("{0} en cours")}'.split('{0}').join(enCours.length) : '';
     var h = '';
     if (!D.peutEcrire) h += '<p class="avis">${T("Lecture seule : votre rôle ne permet pas de créer ni de modifier les objectifs.")}</p>';
     if (FORM) h += formulaire();

@@ -111,11 +111,14 @@ ${JS_MESURES()}
   function fermer(){ try { window.close(); } catch (e) {} }
 
   /* L'état de DÉPART : ce qu'on peut chercher, et un exemple de chaque à cliquer (il remplit le champ). */
+  /* Les exemples à cliquer sont des DONNÉES : ce qu on tape dans le champ, tel que la boutique le connaît. */
+  var SZ_DONNEES = { commande: 'SZ-', client: 'Tremblay', produit: 'robe', fonction: 'taxes' };
+  function exBtn(v, lib){ return '<button type="button" data-ex="' + v + '">' + v + (v === SZ_DONNEES.commande ? '…' : '') + '</button><span>' + lib + '</span>'; }
   var AIDE = '<div class="aide"><h3>${T("Cherchez dans toute l’administration")}</h3><div class="ex">'
-    + '<button type="button" data-ex="SZ-">SZ-…</button><span>${T("un numéro de commande")}</span>'
-    + '<button type="button" data-ex="Tremblay">Tremblay</button><span>${T("un client, par son nom ou son courriel")}</span>'
-    + '<button type="button" data-ex="robe">robe</button><span>${T("un produit, ou son SKU")}</span>'
-    + '<button type="button" data-ex="taxes">taxes</button><span>${T("une fonction du menu ou un réglage")}</span>'
+    + exBtn(SZ_DONNEES.commande, '${T("un numéro de commande")}')
+    + exBtn(SZ_DONNEES.client, '${T("un client, par son nom ou son courriel")}')
+    + exBtn(SZ_DONNEES.produit, '${T("un produit, ou son SKU")}')
+    + exBtn(SZ_DONNEES.fonction, '${T("une fonction du menu ou un réglage")}')
     + '</div></div>';
   res.addEventListener('click', function(ev){
     var b = ev.target.closest && ev.target.closest('[data-ex]'); if (!b) return;

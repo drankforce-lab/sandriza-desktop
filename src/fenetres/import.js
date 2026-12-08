@@ -2160,7 +2160,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (OUVERT && SEL === id) { garderNom(fiche(SEL)); OUVERT = false; }
     else { if (OUVERT) garderNom(fiche(SEL)); SEL = id; OUVERT = true; DVUE = 'fiche'; }
     dessiner();
-    var n = corps.querySelector('[data-tid="' + CSS.escape(id) + '"] .tr-l'); if (n) { try { n.focus(); } catch (e) {} }
+    var n = corps.querySelector('[data-tid="' + CSS.escape(id) + '"]'); n = n && n.querySelector('.tr-l'); if (n) { try { n.focus(); } catch (e) {} }
   }
   /* (2026-12-04, maquette C) Un fournisseur qui a des fiches en attente s ouvre sur « À compléter » ; sinon sur la recherche. */
   function ongletDe(id){ return fichesDe(id, 'attente').length ? 'attente' : 'chercher'; }

@@ -107,8 +107,16 @@ const aTraduire = (t) => {
     'div', 'span', 'p', 'li', 'ul', 'ol', 'table', 'tr', 'td', 'th', 'tbody', 'thead',
     'form', 'img', 'svg', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'section', 'header',
     'footer', 'nav', 'main', 'canvas', 'video', 'audio', 'iframe', 'details', 'summary']);
-  if (parts.length > 1 && parts.every((p) => UNE_PART.test(p))
-      && (parts.some((p) => /[[.#]/.test(p)) || parts.every((p) => BALISES.has(p)))) return false;
+  /* ⚠ (2026-12-07) ET LES COMBINATEURS DE DESCENDANCE. `[data-ctx-ligne], [data-ligne], [data-id], tbody tr, li, .ligne`
+     et `:is(.vign,.vg) img`, posés au SOCLE, comptaient dans CHAQUE fenêtre — 280 « textes à traduire » d un coup,
+     et le banc rouge sur toutes les fenêtres pour deux sélecteurs que personne ne lit. Une part peut porter
+     plusieurs mots séparés d espaces (`tbody tr`) : CHAQUE mot doit être une part de sélecteur, et la condition du
+     signe (ou des balises nommées) reste entière. Une pseudo-classe fonctionnelle en tête (`:is(`, `:where(`,
+     `:not(`, `:has(`) ne commence jamais une phrase. */
+  if (/^:(?:is|where|not|has)\([^)]*\)(?:\s+[\w.#\-\[\]=]+)*$/.test(t)) return false;
+  const mots = (p) => p.split(/\s+/);
+  if (parts.length > 1 && parts.every((p) => mots(p).every((x) => UNE_PART.test(x)))
+      && (parts.some((p) => /[[.#]/.test(p)) || parts.every((p) => mots(p).every((x) => BALISES.has(x))))) return false;
   return true;
 };
 
@@ -164,7 +172,10 @@ const _clesNues = (nom) => {
   }
   return _sansBalises.get(nom);
 };
-const _aBord1 = (nom, t) => [t, t + ' ', ' ' + t, ' ' + t + ' '].some((v) => LANGUE.aUneDecision(nom, v)) || _clesNues(nom).has(t);
+/* Une balise retirée laisse une espace avant le point qui la suivait (« <b>test.sandriza.com</b>. Une » arrive en
+   « test.sandriza.com . Une ») : on compare aussi sans elle. */
+const _aBord1 = (nom, t) => [t, t + ' ', ' ' + t, ' ' + t + ' '].some((v) => LANGUE.aUneDecision(nom, v)) || _clesNues(nom).has(t)
+  || _clesNues(nom).has(t.replace(/ ([.,;:!?])/g, '$1'));
 /* La ponctuation de bord vient du code qui colle la phrase à une donnée : « (mise en service le » +
    date + « ) ». On essaie la phrase telle quelle, puis débarrassée de sa ponctuation de bord. */
 const _aBord = (nom, t) => {
@@ -174,7 +185,10 @@ const _aBord = (nom, t) => {
 };
 /* Ce qui ne se traduit PAS, nommé un par un (liste FERMÉE — un filtre large rétrécit le banc en
    silence) : les unités, le format de papier A4, la marque, une route interne (#page/…). */
-const _INTRADUISIBLE = /^(?:\(?(?:kg|g|cm|mm|km|po|Ko|Mo|Go|A4)[.)]*|Sandriza|SANDRIZA|#[a-z]+\/?)$/;
+/* (2026-12-07) + les marques de paiement (Square, Afterpay, Google Pay, Apple Pay), deux sigles qui s écrivent pareil
+   dans les deux langues (UTC, SMS), un nom de domaine (squareup.com/ca) et une combinaison de touches (Ctrl+K,
+   Ctrl + ↵) — chacun nommé, aucun « mot en majuscules » en bloc. */
+const _INTRADUISIBLE = /^(?:\(?(?:kg|g|cm|mm|km|po|Ko|Mo|Go|A4)[.)]*|Sandriza|SANDRIZA|#[a-z]+\/?|Square|Afterpay|Google Pay|Apple Pay|UTC|SMS|[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[\w-]*)?|Ctrl ?\+ ?\S{1,6})$/;
 const _decideParMorceaux = (nom, t) => {
   if (_aBord(nom, t) || _INTRADUISIBLE.test(t)) return true;
   const m = t.split(/\s+/).filter(Boolean);

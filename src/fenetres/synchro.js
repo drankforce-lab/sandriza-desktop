@@ -461,7 +461,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var FMT = { liv_minimums: { '*': 'argent', kg: 'kg' }, tax_rules: { rate: 'fraction' }, nl_offer: { discountValue: 'pct' }, promo_bar_cfg: { intervalSec: 's' },
     paliers_cfg: { anticipeHeures: 'h' }, support_cfg: { retentionMonths: 'mois' }, cabine_reglages: { debut: 'date', fin: 'date' }, bs_reglages: { delaiInscriptionJ: 'j', renouvAvantJ: 'j', graceJ: 'j', reflexionJ: 'j', avisPrelevementJ: 'j' },
     marque_jeu: { '(valeur)': { 'nouveau': '${T("Nouveaux logos")}', 'ancien': '${T("Anciens logos")}' } }, cabine_mannequin: { '(valeur)': { 'ferme': '${T("Cabine fermée")}', '': '${T("Mannequin par défaut")}' } }, launched: { '(valeur)': { '1': '${T("Boutique lancée")}', '0': '${T("Pas encore lancée")}' } } };
-  var ENT = ${JSON.stringify(ENT_LIB)};
+  /* Les consignes d entretien : déjà dans la langue de la page (entretienLib), donc une DONNÉE — pas une phrase à traduire. */
+  var SZ_DONNEES = ${JSON.stringify(ENT_LIB)};
+  var ENT = SZ_DONNEES;
   var CLES = { promo_bar_cfg: '${T("Barre promotionnelle")}', promos: '${T("Promotions")}', theme: '${T("Thème")}', apparence: '${T("Apparence")}', store_theme: '${T("Thème de la boutique")}',
     footer_cfg: '${T("Pied de page")}', nav_cfg: '${T("Navigation")}', hp_blocks_v2: '${T("Page d’accueil")}', homepage: '${T("Page d’accueil")}', custom_pages: '${T("Pages")}',
     collections: '${T("Collections")}', ship_cfg: '${T("Livraison")}', intl_ship: '${T("Livraison internationale")}', tax_rules: '${T("Taxes")}', seo: '${T("Référencement")}',

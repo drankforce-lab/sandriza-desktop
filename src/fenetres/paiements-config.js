@@ -299,7 +299,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     h.push('<div class="rangee"><div class="carte" id="maint"></div>');
 
     // ── Tarifs (informatif) ────────────────────────────────────────────────
-    h.push('<div class="carte"><h2>${T("Tarifs Square — Canada")} <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--tx3)">· squareup.com/ca</span></h2><div class="tarifs">');
+    h.push('<div class="carte"><h2>${T("Tarifs Square — Canada")} <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--tx3)">· ' + 'squareup.com/ca' + '</span></h2><div class="tarifs">');
     TARIFS.forEach(function(t){
       h.push('<div class="tarif"><div class="t">' + esc(t[0]) + '</div><div class="r">' + esc(t[1])
         + '</div><div class="n">' + esc(t[2]) + '</div></div>');

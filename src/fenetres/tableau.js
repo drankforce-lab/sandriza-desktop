@@ -864,7 +864,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<circle cx="18" cy="18" r="15" class="pl" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - p)).toFixed(2) + '" transform="rotate(-90 18 18)"></circle></svg>'
       + '<span class="n">' + fait + '<small>/' + total + '</small></span>'
       /* (2026-11-22, sa remarque : « ça porte à confusion, c'est quoi parties aujourd'hui ») La ligne dit ce que compte l'anneau. */
-      + '<span class="t"><b>' + (reste ? '${T("{0} à préparer").split("{0}").join("' + reste + '")}' : '${T("Tout est parti")}') + '</b><span>'
+      + '<span class="t"><b>' + (reste ? '${T("{0} à préparer")}'.split('{0}').join(reste) : '${T("Tout est parti")}') + '</b><span>'
       + (fait > 1 ? '${T("{0} expédiées sur {1} aujourd’hui")}' : '${T("{0} expédiée sur {1} aujourd’hui")}').split('{0}').join(fait).split('{1}').join(total) + '</span></span></div>';
   }
   function courbe(v){

@@ -189,6 +189,10 @@ const PAS_DU_TEXTE = [
      un appel `var(--…)`, ou une suite `propriete:valeur;` repetee. */
   /var\(--/,                                   // une valeur CSS
   /^(?:[a-z-]+\s*:[^;:]*;\s*){2,}$/i,          // plusieurs declarations de style
+  /* ⚠ (2026-12-07) ET UNE REGLE ENTIERE. `body{margin:0;…;font-family:system-ui,sans-serif}` (import-photos, la
+     page de l apercu posee dans un srcdoc) : « sans » de `sans-serif` est un mot du lexique. Un selecteur suivi
+     d accolades qui portent des `propriete:valeur` ne s ecrit dans aucune phrase. */
+  /^[\w.#\s,:>*-]*\{(?:\s*[a-z-]+\s*:[^{};]*;?)+\s*\}$/i,  // une regle de style
 ];
 
 /* ⚠ UNE ADRESSE N EST PAS DU TEXTE, mais la phrase qui l entoure, si. Meme

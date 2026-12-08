@@ -1364,7 +1364,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     var verifie = v && v.ok;
     var payTx = rb.complet ? '${T("remboursée")}'
       : (c.attentePaiement || (v && !v.ok)) ? '${T("paiement en attente")}'
-      : (c.paiementSquare ? '${T("payée")} · Square' + (c.afterpay ? ' · Afterpay' : '') + (verifie ? ' ${T("vérifié")}' : '') : '${T("aucun paiement Square")}');
+      : (c.paiementSquare ? '${T("payée")}' + ' · Square' + (c.afterpay ? ' · Afterpay' : '') + (verifie ? ' ${T("vérifié")}' : '') : '${T("aucun paiement Square")}');
     var enAttente = ['pending', 'confirmed', 'preparing', 'verification'].indexOf(c.statut) >= 0;
     var jours = Math.floor((Date.now() - new Date(c.creeLe).getTime()) / 86400000);
     var depuis = !enAttente ? '' : (!(jours >= 1) ? '${T("depuis aujourd’hui")}' : (jours === 1 ? '${T("depuis hier")}' : '${T("depuis {0} jours")}'.split('{0}').join(jours)));
