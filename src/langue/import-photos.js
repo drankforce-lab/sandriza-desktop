@@ -646,5 +646,13 @@ module.exports = {
   "pièces gardées": "pieces kept",
   "une pièce a disparu": "a piece is missing",
   "aucune photo seule, la fiche d’ensemble en demande une. Ajoutez-la au regroupement.": "no photo on its own; the set listing needs one. Add it in the grouping step.",
-  "Ensemble complet": "Whole set"
+  "Ensemble complet": "Whole set",
+  "vendu en ensemble seulement · une taille pour tout l’ensemble": "sold as a set only · one size for the whole set",
+  "Vendre en pièce simple": "Sell as a single item",
+  "Aucune photo seule pour cette pièce": "No photo of this piece on its own",
+  "Photo de face": "Front photo",
+  "Photo de dos": "Back photo",
+  "— à choisir": "— to choose",
+  "— aucune": "— none",
+  "Repérée comme un ensemble, vendue ici en pièce simple.": "Spotted as a set, sold here as a single item."
 };

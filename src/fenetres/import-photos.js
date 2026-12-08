@@ -258,6 +258,18 @@ select.fant{color:var(--tx)}
 .fi-top{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .fi-top select{flex:0 1 20rem;min-width:12rem;font-size:.88rem}
 .fi-top .esp{flex:1}
+/* (2026-12-07) L'ENSEMBLE À L'ÉTAPE FICHE : une rangée par pièce — sa photo de face, son nom, son type, ses photos */
+.fi-ens{display:flex;flex-direction:column;gap:.35rem;padding:.5rem .6rem;border-radius:10px;background:rgba(201,169,126,.07);border:1px solid rgba(201,169,126,.28)}
+.fi-ens .t{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;font-size:.8rem;color:var(--tx2)}
+.fi-ens .t b{color:var(--or);font-size:.86rem}
+.fi-ens .t .esp{flex:1}
+.fi-ens .pc{display:grid;grid-template-columns:2.6rem minmax(8rem,1.3fr) minmax(6.5rem,.8fr) minmax(9rem,1fr) minmax(9rem,1fr);align-items:center;gap:.4rem}
+.fi-ens .pc .mi{width:2.6rem;height:3.4rem;border-radius:6px;overflow:hidden;background:var(--v05);display:flex;align-items:center;justify-content:center;font-size:1rem;color:var(--tx-att)}
+.fi-ens .pc .mi img{width:100%;height:100%;object-fit:cover;display:block}
+.fi-ens .pc input{min-width:0;font-size:.88rem;padding:.25rem .45rem;min-height:2rem}
+.fi-ens .pc select{min-width:0;width:100%}
+.fi-ens .pc label{display:flex;flex-direction:column;gap:.1rem;font-size:.7rem;color:var(--tx2);min-width:0}
+.fi-ens-non{display:flex;align-items:center;gap:.5rem;font-size:.82rem;color:var(--tx2)}
 .fi-nom{display:flex;align-items:center;gap:.5rem}
 .fi-nom input{flex:1;min-width:0;font-size:1.2rem;font-weight:600;padding:.25rem .4rem}
 .fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem .7rem}
@@ -983,6 +995,29 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       + '<button type="button" class="lien" data-a="f-questions">${T("Questions du lot")}</button>'
       + (OCCUPE ? '' : '<button type="button" class="lien" data-a="f-creer">' + (f.creer === false ? '${T("Créer cette pièce")}' : '${T("Ne pas créer cette pièce")}') + '</button>') + '</div>';
     h += '<div class="fi-nom"><input type="text" class="fant" data-ff="nom" value="' + esc(f.nom || '') + '" maxlength="70" placeholder="${T("Nom du produit")}" aria-label="${T("Nom du produit")}"' + dis + '>' + srcF(f, 'nom', !f.nom) + '</div>';
+    // (2026-12-07) L'ENSEMBLE : vendu en ensemble seulement, une taille pour tout l'ensemble ; chaque pièce, sa photo de face
+    if (E.ensembleDispo && E.ensemble) {
+      var EP = E.ensemble.pieces, CH = E.choixPhotos || [];
+      var optPh = function(sel, vide){
+        return (vide ? '<option value="">' + vide + '</option>' : '') + CH.map(function(q){
+          var quoi = q.piece > 0 && EP[q.piece - 1] ? libPiece(EP, q.piece - 1) : '${T("Ensemble")}';
+          return '<option value="' + esc(q.id) + '"' + (q.id === sel ? ' selected' : '') + '>n° ' + q.ordre + ' · ' + esc(libDe(ROLES, q.role)) + ' · ' + esc(quoi) + '</option>';
+        }).join('');
+      };
+      h += '<div class="fi-ens"><div class="t"><b>${T("Ensemble")} · ' + EP.length + ' ${T("pièces")}</b><span>${T("vendu en ensemble seulement · une taille pour tout l’ensemble")}</span><span class="esp"></span>'
+        + (fige ? '' : '<button type="button" class="lien" data-fens="0">${T("Vendre en pièce simple")}</button>') + '</div>';
+      EP.forEach(function(x, k){
+        var u = ''; CH.forEach(function(q){ if (q.id === x.faceId) u = q.url; });
+        h += '<div class="pc"><span class="mi" title="' + (x.faceId ? '' : '${T("Aucune photo seule pour cette pièce")}') + '">' + (u ? '<img src="' + esc(u) + '" alt="">' : '!') + '</span>'
+          + '<input type="text" data-fensnom="' + k + '" value="' + esc(x.nom) + '" maxlength="50" aria-label="${T("Nom de la pièce de l’ensemble")}"' + dis + '>'
+          + '<select data-fenstype="' + k + '" aria-label="${T("Type de la pièce de l’ensemble")}"' + dis + '>' + opts(ENS_T, x.type) + '</select>'
+          + '<label>${T("Photo de face")}<select data-fensface="' + k + '"' + dis + '>' + optPh(x.faceId, x.faceId ? '' : '${T("— à choisir")}') + '</select></label>'
+          + '<label>${T("Photo de dos")}<select data-fensdos="' + k + '"' + dis + '>' + optPh(x.dosId, '${T("— aucune")}') + '</select></label></div>';
+      });
+      h += '</div>';
+    } else if (E.ensembleDispo) {
+      h += '<div class="fi-ens-non">${T("Repérée comme un ensemble, vendue ici en pièce simple.")}' + (fige ? '' : '<button type="button" class="lien" data-fens="1">${T("Vendre en ensemble")}</button>') + '</div>';
+    }
     var couleurs = (ref.couleurs || []).slice(); if (f.couleurs[0] && couleurs.indexOf(f.couleurs[0]) < 0) couleurs.unshift(f.couleurs[0]);
     h += '<div class="fgrid">';
     h += champF('${T("Catégorie")}', f, 'categorie', !f.categorie, '<select data-ff="categorie" aria-label="${T("Catégorie")}"' + dis + '><option value="">—</option>' + opts(ref.categories.map(function(c){ return [c.cle, c.libelle]; }), f.categorie || '') + '</select>');
@@ -1752,6 +1787,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (qt) { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false'); return; }
     var ft = b.getAttribute('data-ftaille');
     if (ft) { var ff = fiches()[SEL_F]; if (!ff) return; var tl = ff.tailles.slice(), j = tl.indexOf(ft); if (j >= 0) tl.splice(j, 1); else tl.push(ft); ficheModifier({ tailles: tl }); return; }
+    var fen = b.getAttribute('data-fens');
+    if (fen) { ficheModifier({ ensemble: fen === '1' }); return; }
     var fp = b.getAttribute('data-fph');
     if (fp) { var E0 = etatDe(SEL_F).photos[0]; ficheModifier(E0 && E0.id === fp ? { exclure: fp } : ((fiches()[SEL_F].exclues || []).indexOf(fp) >= 0 ? { exclure: fp } : { principale: fp })); return; }
     var fk = b.getAttribute('data-fcode');
@@ -1799,6 +1836,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       if ((id === 'prix' || id === 'cout' || id === 'poidsG') && !String(t.value).trim()) ch[id] = null;
       ficheModifier(ch); return;
     }
+    if ((id = t.getAttribute('data-fensnom'))) { var nv = String(t.value || '').trim(); if (nv) ficheModifier({ ensPiece: { i: Number(id), nom: nv } }); return; }
+    if ((id = t.getAttribute('data-fenstype'))) { ficheModifier({ ensPiece: { i: Number(id), type: t.value } }); return; }
+    if ((id = t.getAttribute('data-fensface'))) { ficheModifier({ ensPiece: { i: Number(id), face: t.value } }); return; }
+    if ((id = t.getAttribute('data-fensdos'))) { ficheModifier({ ensPiece: { i: Number(id), dos: t.value } }); return; }
     if ((id = t.getAttribute('data-fstock'))) {
       var fs2 = fiches()[SEL_F]; if (!fs2) return;
       var st = {}; fs2.tailles.forEach(function(x){ st[x] = fs2.stock[x] != null ? fs2.stock[x] : ''; });

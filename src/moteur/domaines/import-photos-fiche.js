@@ -139,17 +139,25 @@ function construire(ctx, lot) {
 function ensembleSaisie(lot, f) {
   const e = ensembleDe(lot, f);
   // une pièce sans sa photo seule : la fiche part en pièce simple (le contrôle « Ensemble » l'a dit avant)
-  return (e && e.pieces.every((x) => x.face)) ? { ensemble: e } : {};
+  return (e && e.pieces.every((x) => x.face)) ? { ensemble: { pieces: e.pieces.map((x) => ({ nom: x.nom, type: x.type, face: x.face, dos: x.dos })) } } : {};
 }
-function ensembleDe(lot, f) {
+/* (2026-12-07, l'étape Fiche) Ce que la fiche a retouché passe AVANT le regroupement : le nom et le type d'une pièce,
+   la photo de face ou de dos choisie pour elle (f.ensPieces[i]) ; « vendre en pièce simple » (f.sansEnsemble). */
+function ensembleDe(lot, f, avecIds) {
   const g = (lot.groupes || []).find((x) => x.id === f.groupe);
-  if (!g || !g.ensemble || !Array.isArray(g.ensemble.pieces)) return null;
-  const ph = photosDe(lot, f.groupe).filter((p) => p.role !== 'etiquette');
+  if (!g || !g.ensemble || !Array.isArray(g.ensemble.pieces) || f.sansEnsemble) return null;
+  const ex = new Set(f.exclues || []);
+  const ph = photosDe(lot, f.groupe).filter((p) => p.role !== 'etiquette' && !ex.has(p.id));
+  const parId = (id) => ph.find((p) => p.id === id) || null;
+  const R = f.ensPieces || [];
   const pieces = g.ensemble.pieces.map((x, i) => {
+    const r = R[i] || {};
     const siennes = ph.filter((p) => p.piece === i + 1);
-    const face = ['face', 'plat', 'porte', 'detail'].map((r) => siennes.find((p) => p.role === r)).find(Boolean);
-    const dos = siennes.find((p) => p.role === 'dos');
-    return { nom: x.nom, type: x.type, face: face ? urlRetenue(face) : '', dos: dos ? urlRetenue(dos) : '' };
+    const face = (r.face && parId(r.face)) || ['face', 'plat', 'porte', 'detail'].map((q) => siennes.find((p) => p.role === q)).find(Boolean) || null;
+    const dos = r.dos === '' ? null : ((r.dos && parId(r.dos)) || siennes.find((p) => p.role === 'dos') || null);
+    const o = { nom: r.nom || x.nom, type: r.type || x.type, face: face ? urlRetenue(face) : '', dos: dos ? urlRetenue(dos) : '' };
+    if (avecIds) { o.faceId = face ? face.id : ''; o.dosId = dos ? dos.id : ''; }
+    return o;
   });
   return { pieces };
 }
@@ -194,9 +202,9 @@ function controler(ctx, lot, f) {
   else if (vet && !dos) c('vues', 'att', { n: ph.length, dos: false });
   else c('vues', 'ok', { n: ph.length, dos });
   // 2 bis. l'ensemble : chaque pièce a besoin de sa photo seule (la règle de la fiche d'ensemble)
-  const ens = ensembleDe(lot, f);
+  const ens = ensembleDe(lot, f, true);
   if (ens) {
-    const sans = ens.pieces.filter((x) => !x.face).map((x) => x.nom);
+    const sans = ens.pieces.filter((x) => !x.faceId).map((x) => x.nom);
     c('ensemble', sans.length ? 'att' : 'ok', { n: ens.pieces.length, noms: ens.pieces.map((x) => x.nom), sans });
   }
   // 3. le nom et la catégorie
@@ -280,14 +288,22 @@ function etatFiches(ctx, lot) {
   Object.keys(lot.fiches || {}).forEach((k) => {
     const f = lot.fiches[k];
     const C = controler(ctx, lot, f);
-    out[k] = { controles: C, note: noteDe(C), photos: photosFiche(lot, f), etiquettes: etiquettesDe(lot, k).map((p) => ({ id: p.id, url: p.apercu || '' })) };
+    const g = (lot.groupes || []).find((x) => x.id === k);
+    out[k] = { controles: C, note: noteDe(C), photos: photosFiche(lot, f), etiquettes: etiquettesDe(lot, k).map((p) => ({ id: p.id, url: p.apercu || '' })),
+      // (2026-12-07) l'ensemble de la fiche : ses pièces, la photo de chacune, et toutes les photos où la choisir
+      ensembleDispo: !!(g && g.ensemble), ensemble: ensembleDe(lot, f, true),
+      choixPhotos: (g && g.ensemble) ? photosDe(lot, k).filter((p) => p.role !== 'etiquette').map((p) => ({ id: p.id, url: urlRetenue(p), role: p.role, piece: p.piece || 0, ordre: p.ordre })) : [] };
   });
   return out;
 }
 
 // ── LA RÉDACTION (Claude, d'après les photos) ──
 const CONSIGNE = (o) => `Tu prépares la fiche d'un produit pour ${o.marque}, une boutique de mode québécoise. `
-  + `Voici ${o.n} photo${o.n > 1 ? 's' : ''} de LA MÊME pièce, numérotée${o.n > 1 ? 's' : ''} de 1 à ${o.n} : ${o.roles}. `
+  + `Voici ${o.n} photo${o.n > 1 ? 's' : ''} ${o.ensemble ? 'du MÊME ensemble' : 'de LA MÊME pièce'}, numérotée${o.n > 1 ? 's' : ''} de 1 à ${o.n} : ${o.roles}. `
+  + (o.ensemble ? `Cette fiche vend un ENSEMBLE de ${o.ensemble.length} pièces, vendues ensemble seulement, une taille pour tout l'ensemble : `
+    + `${o.ensemble.join(' + ')}. Le nom présente l'ENSEMBLE (« Ensemble Alizé », « Duo Tadoussac ») ; la description présente chaque `
+    + `pièce, puis la façon de les porter ensemble ; poidsGrammes = le poids de l'ensemble complet.
+` : '')
   + `Catégorie : ${o.categorie}. Couleur : ${o.couleur || 'à voir sur la photo'}.\n`
   + `Propose, en français québécois soigné :\n`
   + `- nom : un NOM DE PRODUIT ORIGINAL, à la manière de la boutique (« Chemise Walla », « Robe Alizé », « Veste Tadoussac ») : `
@@ -317,7 +333,11 @@ async function rediger(ctx, lot, f) {
   const ph = photosFiche(lot, f).filter((p) => p.url);
   const vues = [];
   const prendre = (p) => { if (p && vues.length < 4 && !vues.some((v) => v.id === p.id)) vues.push(p); };
-  prendre(ph[0]); prendre(ph.find((p) => p.role === 'dos')); prendre(ph.find((p) => p.role === 'detail'));
+  // (2026-12-07) un ensemble : l'ensemble complet, puis la face de chaque pièce — Claude voit chacune avant de la décrire
+  const ensR = ensembleDe(lot, f, true);
+  prendre(ph[0]);
+  if (ensR) ensR.pieces.forEach((x) => prendre(ph.find((p) => p.id === x.faceId)));
+  prendre(ph.find((p) => p.role === 'dos')); prendre(ph.find((p) => p.role === 'detail'));
   const et = etiquettesDe(lot, f.groupe)[0] || null;
   if (vues.length >= 4 && et) vues.pop();
   const images = [], roles = [];
@@ -339,7 +359,8 @@ async function rediger(ctx, lot, f) {
     categorie: CLES.CAT_LABELS[f.categorie] || f.categorie || 'à voir', couleur: (f.couleurs || [])[0] || '',
     ton: TONS_DESC[(lot.questions || {}).ton] || TONS_DESC.chaleureux || 'un ton chaleureux',
     styles: ref.styles.map((s) => s.cle + ' (' + s.libelle + ')').join(', ') || 'aucune',
-    etiquette: nEt, codes: Array.from(ENTRETIEN).join(', ') };
+    etiquette: nEt, codes: Array.from(ENTRETIEN).join(', '),
+    ensemble: ensR ? ensR.pieces.map((x) => x.nom) : null };
   const consigne = CONSIGNE(o);
   let cout = 0;
   const une = async (txt) => {
@@ -490,6 +511,21 @@ module.exports = {
       if (f.principale === id) f.principale = '';
     }
     if (c.creer != null) f.creer = !!c.creer;
+    // (2026-12-07) l'ensemble, à l'étape Fiche : vendu en ensemble ou en pièce simple ; une pièce renommée, retypée, sa photo
+    if (c.ensemble != null) f.sansEnsemble = !c.ensemble;
+    if (c.ensPiece && typeof c.ensPiece === 'object') {
+      const g = (lot.groupes || []).find((x) => x.id === f.groupe);
+      const i = parseInt(c.ensPiece.i, 10);
+      if (!g || !g.ensemble || !(i >= 0 && i < g.ensemble.pieces.length)) return non('piece_introuvable');
+      const R = f.ensPieces = Array.isArray(f.ensPieces) ? f.ensPieces : [];
+      const r = R[i] = Object.assign({}, R[i] || {});
+      const v = c.ensPiece;
+      if (v.nom != null) r.nom = IP().txt(v.nom, 50);
+      if (v.type != null) r.type = IP().un(v.type, IP().ENS_TYPES, r.type || g.ensemble.pieces[i].type);
+      const sienne = (id) => photosDe(lot, f.groupe).some((p) => p.id === id && p.role !== 'etiquette');
+      if (v.face != null) { if (v.face && !sienne(String(v.face))) return non('photo_introuvable'); r.face = String(v.face); }
+      if (v.dos != null) { if (v.dos && !sienne(String(v.dos))) return non('photo_introuvable'); r.dos = String(v.dos); }
+    }
     f.validee = false;
     appliquerQuestions(ctx, lot, f);
     IP().ecrire(ctx, o);
