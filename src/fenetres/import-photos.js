@@ -226,10 +226,11 @@ button.lien:hover:not(:disabled){background:transparent;text-decoration:underlin
 .fi-c{flex:1;padding:.7rem 1rem;display:flex;flex-direction:column;gap:.5rem;min-width:0;min-height:0;overflow:hidden}
 /* (2026-12-07, « rends-la plus épurée aussi ») : navigation nommée entre les pièces au lieu d une rangée d onglets,
    le nom en titre, des champs plus calmes (fond transparent, bordure qui s éclaire au survol). */
-.fi-tabs{display:flex;gap:.3rem;flex-wrap:wrap}
-.fi-tabs button{font-size:.76rem;padding:.2rem .6rem}
-.fi-tabs button.sel{border-color:var(--or);background:rgba(201,169,126,.14)}
-.fi-tabs .ok{color:var(--tx-ok)}.fi-tabs .att{color:var(--tx-att)}.fi-tabs .non{color:var(--tx-err)}
+/* un sélecteur segmenté (la vue du rendu) */
+.seg{display:inline-flex;border:1px solid var(--v16);border-radius:9px;overflow:hidden}
+.fi-top .seg button{border:0;border-radius:0;background:transparent;color:var(--tx2);font-size:.78rem;padding:.25rem .7rem}
+.fi-top .seg button+button{border-left:1px solid var(--v16)}
+.fi-top .seg button.sel{background:rgba(201,169,126,.18);color:var(--or);font-weight:600}
 .fi-top{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .fi-top select{flex:0 1 16rem;min-width:8rem;font-size:.8rem}
 .fi-top .esp{flex:1}
@@ -1068,22 +1069,33 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var ids = gardeesP();
     if (ids.indexOf(SEL_R) < 0) SEL_R = ids[0] || '';
     var f = fiches()[SEL_R];
-    var h = '<div class="rd"><div class="rd-g"><div class="fi-tabs">';
-    ids.forEach(function(id){ var ff = fiches()[id]; var vu = ff.rendu ? (ff.rendu.controles.some(function(c){ return c.r === 'non'; }) ? ['non', '✕'] : ['ok', '✓']) : ['', ''];
-      h += '<button type="button" class="' + (id === SEL_R ? 'sel' : '') + '" data-rsel="' + esc(id) + '">' + esc(nomPieceF(id)) + ' <span class="' + vu[0] + '">' + vu[1] + '</span></button>'; });
-    h += '<span style="flex:1"></span>';
+    /* (2026-12-07, « rends-la plus épurée aussi ») : la même navigation que la fiche et le contrôle de qualité, la vue en
+       sélecteur segmenté, et à droite le verdict puis seulement les contrôles à revoir. */
+    var iR = ids.indexOf(SEL_R), precR = ids[iR - 1], suivR = ids[iR + 1];
+    var vuR = function(id){ var ff = fiches()[id]; return ff.rendu ? (ff.rendu.controles.some(function(c){ return c.r === 'non'; }) ? '${T("à revoir")}' : '✓') : '…'; };
+    var h = '<div class="rd"><div class="rd-g"><div class="fi-top qc-nav"><button type="button"' + (precR ? ' data-rsel="' + esc(precR) + '"' : ' disabled') + '>‹ ${T("Précédente")}</button>'
+      + '<select class="fant" data-rselliste aria-label="${T("Pièce")}">' + ids.map(function(id, j){ return '<option value="' + esc(id) + '"' + (id === SEL_R ? ' selected' : '') + '>' + (j + 1) + ' · ' + esc(nomPieceF(id)) + ' — ' + vuR(id) + '</option>'; }).join('') + '</select>'
+      + '<span>' + (iR + 1) + ' / ' + ids.length + '</span><button type="button"' + (suivR ? ' data-rsel="' + esc(suivR) + '"' : ' disabled') + '>${T("Suivante")} ›</button><span class="esp"></span>'
+      + '<span class="seg" role="group" aria-label="${T("Aperçu")}">';
     [['ordi', '${T("Ordinateur")}'], ['tel', '${T("Téléphone")}'], ['carte', '${T("Carte dans la liste")}']].forEach(function(o){
-      h += '<button type="button" class="' + (ONG_R === o[0] ? 'sel' : '') + '" data-rong="' + o[0] + '">' + o[1] + '</button>';
+      h += '<button type="button" class="' + (ONG_R === o[0] ? 'sel' : '') + '" data-rong="' + o[0] + '" aria-pressed="' + (ONG_R === o[0]) + '">' + o[1] + '</button>';
     });
-    h += '</div><div class="rd-scene ' + ONG_R + '"><iframe id="rd-cadre" sandbox="allow-same-origin" title="${T("Aperçu de la boutique")}"></iframe></div></div>';
-    h += '<div class="rd-d"><div class="titre-c">${T("Contrôle de rendu")}' + (f ? ' · ' + esc(f.nom) : '') + '</div><div data-pages="ip-rctl" style="display:flex;flex-direction:column;gap:.45rem;flex:1;min-height:0">';
-    if (f && f.rendu) f.rendu.controles.forEach(function(c){
-      h += '<div class="ctl"><span class="sg ' + c.r + '">' + SIGNE[c.r] + '</span><span><span class="lbc">' + esc(CTRL_R[c.cle] || c.cle) + '</span><br><span class="ms">' + mesureR(c) + '</span></span></div>';
-    });
+    h += '</span></div><div class="rd-scene ' + ONG_R + '"><iframe id="rd-cadre" sandbox="allow-same-origin" title="${T("Aperçu de la boutique")}"></iframe></div></div>';
+    var CR = (f && f.rendu && f.rendu.controles) || [];
+    var okR = CR.filter(function(c){ return c.r === 'ok'; }), autresR = CR.filter(function(c){ return c.r !== 'ok'; });
+    var ctlR = function(c){ return '<div class="ctl"><span class="sg ' + c.r + '">' + SIGNE[c.r] + '</span><span><span class="lbc">' + esc(CTRL_R[c.cle] || c.cle) + '</span><br><span class="ms">' + mesureR(c) + '</span></span></div>'; };
+    var nonR = autresR.filter(function(c){ return c.r === 'non'; }).length;
+    h += '<div class="rd-d"><div class="titre-c">${T("Contrôle de rendu")}</div>';
+    if (f && f.rendu) h += '<div class="verdict ' + (nonR ? 'non' : (autresR.length ? 'att' : 'ok')) + '">' + (nonR ? nonR + ' ${T("à revoir")}' : (autresR.length ? autresR.length + ' ${T("avertissement(s)")}' : '${T("Tout est en ordre")}')) + '<span class="cpt">' + okR.length + ' / ' + CR.length + '</span></div>';
+    h += '<div data-pages="ip-rctl" style="display:flex;flex-direction:column;gap:.45rem;flex:1;min-height:0">';
+    if (f && f.rendu) {
+      autresR.forEach(function(c){ h += ctlR(c); });
+      if (okR.length) h += '<details class="qc-ok"' + (autresR.length ? '' : ' open') + '><summary>✓ ' + okR.map(function(c){ return esc(CTRL_R[c.cle] || c.cle); }).join(' · ') + '</summary>' + okR.map(ctlR).join('') + '</details>';
+    }
     else h += '<div class="ms" style="font-size:.8rem;color:var(--tx2)">${T("Mesure en cours…")}</div>';
     h += '</div></div></div>';
     corps.innerHTML = h;
-    var b = '<span class="msg" id="msg">${T("La page est dessinée par la vraie boutique, avec la fiche pas encore publiée : c’est ce que le client verra.")}</span>';
+    var b = '<span class="msg" id="msg">${T("Dessinée par la vraie boutique : c’est ce que le client verra.")}</span>';
     b += '<button type="button" data-a="accueil">${T("Lots")}</button>';
     if (!gardeesP().some(function(id){ return fiches()[id].produitId; })) b += '<button type="button" data-a="f-rouvrir">${T("Retour aux fiches")}</button>';
     b += '<button type="button" class="prim" data-a="p-verifier">${T("Passer à la vérification")}</button>';
@@ -1701,6 +1713,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   document.addEventListener('change', function(ev){
     var t = ev.target, id;
     if (t.hasAttribute && t.hasAttribute('data-fselliste')) { SEL_F = t.value; dessiner(); return; }
+    if (t.hasAttribute && t.hasAttribute('data-rselliste')) { SEL_R = t.value; dessiner(); return; }
     if ((id = t.getAttribute('data-ff'))) {
       var ch = {};
       if (id === 'couleur') ch.couleur = t.value; else ch[id] = t.value;
