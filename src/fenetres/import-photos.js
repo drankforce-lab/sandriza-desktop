@@ -1136,7 +1136,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var COLS = [['photos', '${T("Photos")}'], ['qualite', '${T("Qualité image")}'], ['contenu', '${T("Contenu")}'], ['etiquetage', '${T("Étiquetage")}'],
     ['prix_stock', '${T("Prix et stock")}'], ['rendu', '${T("Rendu")}'], ['doublon', '${T("Doublon")}'], ['cabine', '${T("Cabine")}']];
   var CTRL_R = { carte: '${T("Photo dans la carte")}', photos: '${T("Photos")}', nom: '${T("Nom")}', prix: '${T("Prix")}', couleur: '${T("Couleur")}',
-    tailles: '${T("Tailles")}', description: '${T("Description")}', poids: '${T("Poids des images")}', partage: '${T("Partage et Google")}', anglais: '${T("Version anglaise")}' };
+    tailles: '${T("Tailles")}', description: '${T("Description")}', poids: '${T("Poids des images")}', partage: '${T("Partage et Google")}', anglais: '${T("Version anglaise")}', ensemble: '${T("Volet de l’ensemble")}' };
   var ETAT_RS = { creee: ['ok', '${T("Créée")}'], en_ligne_a_voir: ['att', '${T("Créée · à revoir en ligne")}'], laissee: ['', '${T("Laissée de côté")}'],
     refusee: ['non', '${T("Refusée à la création")}'], bloquee: ['non', '${T("Bloquée")}'], a_publier: ['att', '${T("À publier")}'] };
   var SIGNE2 = { ok: '✓', att: '!', non: '✕', na: '—' };
@@ -1154,6 +1154,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       case 'description': return c.r === 'non' ? '${T("Aucune description")}' : v.n + ' ${T("caractères")} · ' + (c.r === 'ok' ? '${T("pliée après 3 lignes sur téléphone")}' : '${T("longue sur téléphone")}');
       case 'poids': return v.ko + ' ${T("Ko la principale")} · ' + v.total + ' ${T("Ko en tout")}' + (c.r !== 'ok' ? ' · ${T("lente sur téléphone")}' : '');
       case 'partage': return c.r === 'ok' ? '${T("Titre, prix et photo pour l’aperçu de lien")}' : '${T("La photo n’est pas en ligne : l’aperçu de lien serait vide")}';
+      case 'ensemble':
+        if ((v.sans || []).length) return '${T("Case vide dans le volet, pas de photo de face :")} ' + esc(v.sans.join(', '));
+        if ((v.illisibles || []).length) return '${T("Photo de face illisible :")} ' + esc(v.illisibles.join(', '));
+        if ((v.recadrees || []).length) return '${T("Recadrée en 3:4 dans le volet :")} ' + esc(v.recadrees.join(', '));
+        return v.n + ' ${T("pièces montrées, chacune avec sa photo de face")}';
       case 'anglais': return '${T("Le nom et la description sont traduits par la boutique à la première visite en anglais : à relire une fois en ligne")}';
       default: return '';
     }

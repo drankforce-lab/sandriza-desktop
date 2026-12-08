@@ -654,5 +654,10 @@ module.exports = {
   "Photo de dos": "Back photo",
   "— à choisir": "— to choose",
   "— aucune": "— none",
-  "Repérée comme un ensemble, vendue ici en pièce simple.": "Spotted as a set, sold here as a single item."
+  "Repérée comme un ensemble, vendue ici en pièce simple.": "Spotted as a set, sold here as a single item.",
+  "Volet de l’ensemble": "Set panel",
+  "Case vide dans le volet, pas de photo de face :": "Empty slot in the panel, no front photo:",
+  "Photo de face illisible :": "Unreadable front photo:",
+  "Recadrée en 3:4 dans le volet :": "Cropped to 3:4 in the panel:",
+  "pièces montrées, chacune avec sa photo de face": "pieces shown, each with its front photo"
 };

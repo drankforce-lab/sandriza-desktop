@@ -575,4 +575,4 @@ module.exports = {
   }),
 };
 // Pour le lot 4 (rendu, vérification, création) — non énumérables : ce ne sont pas des opérations.
-Object.defineProperty(module.exports, 'interne', { value: { versSaisie, controler, photosFiche, construire, referentiel, familleDe, etatFiches }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { versSaisie, controler, photosFiche, construire, referentiel, familleDe, etatFiches, ensembleDe }, enumerable: false });

@@ -119,9 +119,51 @@ async function controlerRendu(ctx, lot, f) {
   }
   // 8. l'aperçu de partage (et Google) : une image EN LIGNE, un nom, un prix
   if (!/^https:\/\//.test(String(s.image || ''))) c('partage', 'non', { quoi: 'image_locale' }); else c('partage', 'ok');
+  // 8b. l'ensemble (2026-12-07) : le volet « L'ensemble » de la page produit montre la photo de face de chaque pièce,
+  //     recadrée en 3:4 ; une pièce sans photo de face y laisse une case vide.
+  const ens = FI().ensembleDe(lot, f, true);
+  if (ens) {
+    const sans = [], recadrees = [], illis = [];
+    for (const x of ens.pieces) {
+      if (!x.faceId || !x.face) { sans.push(x.nom); continue; }
+      const m = await mesurerPhoto(ctx, x.face);
+      if (m.err) illis.push(x.nom);
+      else { const ra = m.h / m.l; if (ra < 1.15 || ra > 1.5) recadrees.push(x.nom); }
+    }
+    const v = { n: ens.pieces.length, sans, illisibles: illis, recadrees };
+    c('ensemble', (sans.length || illis.length) ? 'non' : (recadrees.length ? 'att' : 'ok'), v);
+  }
   // 9. l'anglais : la boutique traduit le nom et la description à la première visite en anglais
   c('anglais', 'att', { quoi: 'auto' });
   return C;
+}
+
+/* Le volet « L'ensemble » de la page produit (2026-12-07) : le MÊME balisage que shop.js szEnsembleVoletHtml, et les
+   règles de la vitrine (vitrine.css, .pdp-ensemble / .pdp-volet) relues avec les autres feuilles du site. Les photos du
+   lot ne sont pas encore toutes en ligne : elles sont relues ici pour que l'aperçu les montre. */
+const ENS_TYPE = { haut: ['Haut', 'Top'], bas: ['Bas', 'Bottom'], robe: ['Robe', 'Dress'], jupe: ['Jupe', 'Skirt'],
+  pantalon: ['Pantalon', 'Pants'], veste: ['Veste', 'Jacket'], manteau: ['Manteau', 'Coat'], accessoire: ['Accessoire', 'Accessory'] };
+const escH = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function voletEnsemble(ctx, lot, f) {
+  const e = FI().ensembleDe(lot, f, true);
+  const pieces = (e ? e.pieces : []).filter((x) => x && x.nom);
+  if (pieces.length < 2) return null;
+  let en = false;
+  try { en = String(ctx.magasin.get('elg_lang') || '') === 'en'; } catch (er) { en = false; }
+  let lis = '';
+  for (const x of pieces) {
+    let src = '';
+    if (x.face) { try { src = /^https:\/\//.test(x.face) ? x.face : String(await PE.relireObjet(ctx, x.face) || ''); } catch (er) { src = ''; } }
+    if (src && !/^(https:\/\/|data:image\/)/.test(src)) src = '';
+    lis += '<li>' + (src ? '<img src="' + escH(src) + '" alt="' + escH(x.nom) + '" width="300" height="400">' : '<span class="sz-ens-vide"></span>')
+      + '<span class="sz-ens-t"><strong>' + escH(x.nom) + '</strong>' + (ENS_TYPE[x.type] ? '<small>' + ENS_TYPE[x.type][en ? 1 : 0] + '</small>' : '') + '</span></li>';
+  }
+  const html = '<div class="ip-ens-apercu" style="padding:0 1rem 1rem"><details class="pdp-volet pdp-ensemble" open><summary>' + (en ? 'The set · ' + pieces.length + ' pieces' : 'L’ensemble · ' + pieces.length + ' pièces') + '</summary><ul class="sz-ens-liste">'
+    + lis + '</ul><p class="sz-ens-note">' + (en ? 'Sold as a complete set only — one size for the whole set.' : 'Vendu en ensemble complet seulement — une taille pour tout l’ensemble.') + '</p></details></div>';
+  const st = ctx.etat.__stylesSite || { regles: [] };
+  let css = '';
+  (st.regles || []).forEach((x) => { const sel = String(x.sel || ''); if (sel.indexOf('.pdp-ensemble') >= 0 || sel.indexOf('.pdp-volet') >= 0) css += ' ' + String(x.txt || '').replace(/html\.sz-vitrine\s+/g, ''); });
+  return { html, css };
 }
 
 // ── LA VÉRIFICATION : huit colonnes, la pire case de chaque ──
@@ -242,7 +284,8 @@ module.exports = {
     const r = await require('./apercu')['produit:apercu'](ctx, saisieApercu(lot, f), onglet === 'detail' ? 'detail' : 'card');
     if (!r || !r.ok) return r || non('echec');
     if (lot.etape === 'fiches_pretes') { lot.etape = 'rendu'; IP().ecrire(ctx, o); }
-    return { ok: true, html: r.html, css: r.css };
+    const ens = onglet === 'detail' ? await voletEnsemble(ctx, lot, f) : null;
+    return { ok: true, html: r.html + (ens ? ens.html : ''), css: r.css + (ens ? ens.css : '') };
   }),
 
   'importphotos:renduControler': (ctx, lotId, gid) => IP().garde(ctx, async () => {
@@ -362,4 +405,4 @@ module.exports = {
     return reponse(ctx, lot);
   }),
 };
-Object.defineProperty(module.exports, 'interne', { value: { controlerRendu, verifierFiche, verifierEnLigne, resumeDe }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { controlerRendu, verifierFiche, verifierEnLigne, resumeDe, voletEnsemble }, enumerable: false });
