@@ -64,7 +64,9 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 function nomsTraduits() {
   return {
     noel: T('Noël'), apres: T('Soldes d’après Noël'), valentin: T('Saint-Valentin'), paques: T('Pâques'),
-    fete: T('Fête nationale'), halloween: T('Halloween'), black: T('Vendredi fou'), cyber: T('Cyber lundi')
+    fete: T('Fête nationale'), halloween: T('Halloween'), black: T('Vendredi fou'), cyber: T('Cyber lundi'),
+    hiver: T('Le Grand Tri (janvier)'), printemps: T('L’Éclosion (printemps)'), proches: T('Pour les nôtres (fêtes des mères et des pères)'),
+    ete: T('L’Escapade (été)'), rentree: T('Le Nouveau Chapitre (rentrée)'), automne: T('L’Automne enchanteur (octobre)')
   };
 }
 

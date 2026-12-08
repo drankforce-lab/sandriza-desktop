@@ -53,7 +53,7 @@ const Pont = (() => {
 const _session = env._session;
 const _droit = env._droit;
 const _non = env._non;
-const OCC_IDS = ['noel', 'apres', 'valentin', 'paques', 'fete', 'halloween', 'black', 'cyber'];
+const OCC_IDS = ['noel', 'apres', 'valentin', 'paques', 'fete', 'halloween', 'black', 'cyber', 'hiver', 'printemps', 'proches', 'ete', 'rentree', 'automne'];
 const _occCfgLu = () => { try { const m = JSON.parse(localStorage.getItem('elg_occasions_cfg') || 'null'); return (m && typeof m === 'object') ? m : {}; } catch (e) { return {}; } };
 const _occMmjj = (s) => {
     s = String(s || '');
@@ -272,6 +272,8 @@ const grandesOccasionsAnnoncer = async (id) => {
       return r && r.ok ? { ok: true, id: r.id, nom } : (r || _non('echec'));
     } catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e).slice(0, 200) }; }
   };
+const l = Array.isArray(ligne && ligne.ensemble) ? ligne.ensemble : ((p && p.ensemble && Array.isArray(p.ensemble.pieces)) ? p.ensemble.pieces : []);
+const n = l.filter((x) => x && x.nom).map((x) => String(x.nom).slice(0, 60)).slice(0, 3);
 return { occasionsDonnees, occasionsEcrire, grandesOccasionsDonnees, grandesOccasionsChercher, grandesOccasionsEcrire, grandesOccasionsRapport, grandesOccasionsAnnoncer };
 })();
 return { Promo, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["config-appearance:edit","newsletter","promotions","promotions:edit"] };

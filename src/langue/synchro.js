@@ -337,6 +337,8 @@ module.exports = {
   "Nouveautés": "New arrivals",
   "Soldes": "Sale",
   "Printemps": "Spring",
+  "Rentrée": "Back to school",
+  "Fêtes des mères et des pères": "Mother’s and Father’s Day",
   "Été": "Summer",
   "Automne": "Autumn",
   "Hiver": "Winter",
