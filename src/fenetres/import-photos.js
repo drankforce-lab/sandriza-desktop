@@ -211,7 +211,7 @@ button.lien:hover:not(:disabled){background:transparent;text-decoration:underlin
 .qc-act .prim{padding:.5rem .8rem}
 /* la fiche construite (lot 3) */
 .fi{flex:1;display:flex;min-height:0;margin:-1rem -1.2rem}
-.fi-g{flex:0 0 16rem;padding:.8rem;display:flex;flex-direction:column;gap:.5rem;border-right:1px solid var(--v08);min-height:0}
+.fi-g{flex:0 0 15rem;padding:.8rem;display:flex;flex-direction:column;gap:.45rem;border-right:1px solid var(--v08);min-height:0}
 .fi-g .pr{aspect-ratio:3/4;max-height:20rem;border-radius:12px;background:#f4f2ec;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#7a7466;font-size:.8rem}
 .fi-g .pr img{width:100%;height:100%;object-fit:contain;display:block}
 .fi-mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem}
@@ -219,20 +219,26 @@ button.lien:hover:not(:disabled){background:transparent;text-decoration:underlin
 .fi-mini button.sel{border:2px solid var(--or)}
 .fi-mini button.ex{opacity:.3}
 .fi-mini img{width:100%;height:100%;object-fit:cover;display:block}
-.fi-aide{font-size:.7rem;color:var(--tx2);line-height:1.3}
+.fi-aide{font-size:.68rem;color:var(--tx3,var(--tx2));line-height:1.3}
 .note{padding:.55rem .65rem;border-radius:10px;background:var(--f-carte);font-size:.8rem}
 .note .bar{height:7px;border-radius:4px;background:var(--v08);margin-top:.3rem;overflow:hidden}
 .note .bar i{display:block;height:100%;border-radius:4px}
 .fi-c{flex:1;padding:.7rem 1rem;display:flex;flex-direction:column;gap:.5rem;min-width:0;min-height:0;overflow:hidden}
+/* (2026-12-07, « rends-la plus épurée aussi ») : navigation nommée entre les pièces au lieu d une rangée d onglets,
+   le nom en titre, des champs plus calmes (fond transparent, bordure qui s éclaire au survol). */
 .fi-tabs{display:flex;gap:.3rem;flex-wrap:wrap}
 .fi-tabs button{font-size:.76rem;padding:.2rem .6rem}
 .fi-tabs button.sel{border-color:var(--or);background:rgba(201,169,126,.14)}
 .fi-tabs .ok{color:var(--tx-ok)}.fi-tabs .att{color:var(--tx-att)}.fi-tabs .non{color:var(--tx-err)}
+.fi-top{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.fi-top select{flex:0 1 16rem;min-width:8rem;font-size:.8rem}
+.fi-top .esp{flex:1}
 .fi-nom{display:flex;align-items:center;gap:.5rem}
-.fi-nom input{flex:1;font-size:1.05rem;font-weight:600}
-.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem .6rem}
-.fc{display:flex;flex-direction:column;gap:.12rem;font-size:.72rem;color:var(--tx2);min-width:0}
-.fc input,.fc select,.fc textarea{font-size:.84rem;width:100%;min-width:0}
+.fi-nom input{flex:1;min-width:0;font-size:1.2rem;font-weight:600;padding:.25rem .4rem}
+.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem .7rem}
+.fc{display:flex;flex-direction:column;gap:.15rem;font-size:.7rem;color:var(--tx2);min-width:0}
+.fc input,.fc select,.fc textarea{font-size:.84rem;width:100%;min-width:0;background:transparent;border-color:var(--v10)}
+.fc input:hover:not(:disabled),.fc select:hover:not(:disabled),.fc textarea:hover:not(:disabled){border-color:var(--v16)}
 .fc.large{grid-column:span 2}
 .fc.tout{grid-column:1/-1}
 .fs{opacity:.85}.fs.att{color:var(--tx-att);opacity:1}
@@ -891,14 +897,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var nt = E.note, coul = nt.bloquants ? 'var(--tx-err)' : (nt.avertissements ? 'var(--tx-att)' : 'var(--tx-ok)');
     h += '<div class="note"><b>${T("Qualité de la fiche :")} <span style="color:' + coul + '">' + (f.creer === false ? '${T("pièce non créée")}' : (nt.bloquants ? nt.bloquants + ' ${T("à compléter")}' : (f.validee ? '${T("validée")}' : '${T("prête à valider")}'))) + '</span></b>'
       + '<div class="bar"><i style="width:' + nt.pct + '%;background:' + coul + '"></i></div></div></div>';
-    // au centre : les pièces, puis les champs
-    h += '<div class="fi-c">' + barreProg() + '<div class="fi-tabs">';
-    ids.forEach(function(id){
-      var ff = fiches()[id], ee = etatDe(id), st = ff.creer === false ? ['', '${T("non créée")}'] : (ff.validee ? ['ok', '✓'] : (ee.note.bloquants ? ['non', String(ee.note.bloquants)] : ['att', '!']));
-      h += '<button type="button" class="' + (id === SEL_F ? 'sel' : '') + '" data-fsel="' + esc(id) + '">' + esc(nomPieceF(id)) + ' <span class="' + st[0] + '">' + st[1] + '</span></button>';
-    });
-    h += '</div>';
-    h += '<div class="fi-nom"><input type="text" data-ff="nom" value="' + esc(f.nom || '') + '" maxlength="70" placeholder="${T("Nom du produit")}" aria-label="${T("Nom du produit")}"' + dis + '>' + srcF(f, 'nom', !f.nom) + '</div>';
+    // au centre : la navigation entre les pièces, puis les champs
+    var iF = ids.indexOf(SEL_F), precF = ids[iF - 1], suivF = ids[iF + 1];
+    var marque = function(id){ var ff = fiches()[id], ee = etatDe(id); return ff.creer === false ? '${T("non créée")}' : (ff.validee ? '✓' : (ee.note.bloquants ? '${T("à compléter")}' : '${T("à valider")}')); };
+    h += '<div class="fi-c">' + barreProg() + '<div class="fi-top qc-nav"><button type="button"' + (precF ? ' data-fsel="' + esc(precF) + '"' : ' disabled') + '>‹ ${T("Précédente")}</button>'
+      + '<select class="fant" data-fselliste aria-label="${T("Pièce")}">' + ids.map(function(id, j){ return '<option value="' + esc(id) + '"' + (id === SEL_F ? ' selected' : '') + '>' + (j + 1) + ' · ' + esc(nomPieceF(id)) + ' — ' + marque(id) + '</option>'; }).join('') + '</select>'
+      + '<span>' + (iF + 1) + ' / ' + ids.length + '</span>'
+      + '<button type="button"' + (suivF ? ' data-fsel="' + esc(suivF) + '"' : ' disabled') + '>${T("Suivante")} ›</button><span class="esp"></span>'
+      + '<button type="button" class="lien" data-a="f-questions">${T("Questions du lot")}</button>'
+      + (OCCUPE ? '' : '<button type="button" class="lien" data-a="f-creer">' + (f.creer === false ? '${T("Créer cette pièce")}' : '${T("Ne pas créer cette pièce")}') + '</button>') + '</div>';
+    h += '<div class="fi-nom"><input type="text" class="fant" data-ff="nom" value="' + esc(f.nom || '') + '" maxlength="70" placeholder="${T("Nom du produit")}" aria-label="${T("Nom du produit")}"' + dis + '>' + srcF(f, 'nom', !f.nom) + '</div>';
     var couleurs = (ref.couleurs || []).slice(); if (f.couleurs[0] && couleurs.indexOf(f.couleurs[0]) < 0) couleurs.unshift(f.couleurs[0]);
     h += '<div class="fgrid">';
     h += champF('${T("Catégorie")}', f, 'categorie', !f.categorie, '<select data-ff="categorie" aria-label="${T("Catégorie")}"' + dis + '><option value="">—</option>' + opts(ref.categories.map(function(c){ return [c.cle, c.libelle]; }), f.categorie || '') + '</select>');
@@ -925,19 +933,22 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     }
     h += '</div></div>';
     // à droite : avant de créer
-    h += '<div class="fi-d"><div class="titre-c">${T("Avant de créer")}</div><div data-pages="ip-fctl" style="display:flex;flex-direction:column;gap:.45rem;flex:1;min-height:0">';
-    E.controles.forEach(function(c){
-      h += '<div class="ctl"><span class="sg ' + c.r + '">' + SIGNE[c.r] + '</span><span><span class="lbc">' + esc(CTRL_F[c.cle] || c.cle) + '</span><br><span class="ms">' + mesureF(c, f) + '</span></span></div>';
-    });
+    var okF = E.controles.filter(function(c){ return c.r === 'ok'; }), autresF = E.controles.filter(function(c){ return c.r !== 'ok'; });
+    var ctlF = function(c){ return '<div class="ctl"><span class="sg ' + c.r + '">' + SIGNE[c.r] + '</span><span><span class="lbc">' + esc(CTRL_F[c.cle] || c.cle) + '</span><br><span class="ms">' + mesureF(c, f) + '</span></span></div>'; };
+    var vF = f.creer === false ? '' : (nt.bloquants ? 'non' : (nt.avertissements ? 'att' : 'ok'));
+    h += '<div class="fi-d"><div class="titre-c">${T("Avant de créer")}</div>'
+      + (E.controles.length ? '<div class="verdict ' + vF + '">' + (nt.bloquants ? nt.bloquants + ' ${T("à compléter")}' : (nt.avertissements ? nt.avertissements + ' ${T("avertissement(s)")}' : '${T("Tout est en ordre")}')) + '<span class="cpt">' + okF.length + ' / ' + E.controles.length + '</span></div>' : '')
+      + '<div data-pages="ip-fctl" style="display:flex;flex-direction:column;gap:.45rem;flex:1;min-height:0">';
+    autresF.forEach(function(c){ h += ctlF(c); });
+    if (okF.length) h += '<details class="qc-ok"' + (autresF.length ? '' : ' open') + '><summary>✓ ' + okF.map(function(c){ return esc(CTRL_F[c.cle] || c.cle); }).join(' · ') + '</summary>' + okF.map(ctlF).join('') + '</details>';
     h += '</div></div></div>';
     corps.innerHTML = h;
     var toutesOk = ids.every(function(id){ var ff = fiches()[id]; return ff.creer === false || ff.validee; });
     var b = '<span class="msg" id="msg">' + (OCCUPE ? esc((PROG && PROG.quoi) || '') : (LOT.coutFiches ? '${T("Rédaction")} ' + dollars(LOT.coutFiches) : '')) + '</span>';
     if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
     else {
-      b += '<button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="f-questions">${T("Questions du lot")}</button>';
+      b += '<button type="button" data-a="accueil">${T("Lots")}</button>';
       if (f.creer !== false) b += '<button type="button" data-a="f-rediger">' + (f.redigee ? '${T("Rédiger de nouveau")}' : '${T("Rédiger")}') + ' · ~' + dollars((FI && FI.estimeParFiche) || 0.03) + '</button>';
-      b += '<button type="button" data-a="f-creer">' + (f.creer === false ? '${T("Créer cette pièce")}' : '${T("Ne pas créer cette pièce")}') + '</button>';
       if (toutesOk) b += '<button type="button" class="prim" data-a="f-terminer">${T("Terminer les fiches")}</button>';
       else if (f.creer !== false && !f.validee) b += '<button type="button" class="prim" data-a="f-valider"' + (E.note.bloquants ? ' disabled title="${T("Un contrôle bloquant reste à corriger")}"' : '') + '>${T("Valider la fiche")}</button>';
       else b += '<button type="button" class="prim" data-a="f-suivante">${T("Fiche suivante")}</button>';
@@ -1689,6 +1700,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   });
   document.addEventListener('change', function(ev){
     var t = ev.target, id;
+    if (t.hasAttribute && t.hasAttribute('data-fselliste')) { SEL_F = t.value; dessiner(); return; }
     if ((id = t.getAttribute('data-ff'))) {
       var ch = {};
       if (id === 'couleur') ch.couleur = t.value; else ch[id] = t.value;

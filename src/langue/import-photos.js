@@ -112,6 +112,8 @@ module.exports = {
   "+ Nouvelle pièce": "+ New item",
   "Même pièce que :": "Same item as:",
   "Fusionner avec…": "Merge with…",
+  "à valider": "to validate",
+  "Tout est en ordre": "All in order",
   "Précédente": "Previous",
   "Suivante": "Next",
   "Avant": "Before",
