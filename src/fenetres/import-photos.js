@@ -173,6 +173,44 @@ select.fant{color:var(--tx)}
 .st-pc{font-size:.78rem;font-weight:600;color:var(--or);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-sug{width:0;min-width:calc(100% - 1.4rem);margin-left:1.4rem;font-size:.8rem;color:var(--tx-att);display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
 .p-pied button{font-size:.82rem;padding:.15rem .6rem;border-color:rgba(251,191,36,.5);color:var(--tx-att)}
+/* (2026-12-08) LE REGROUPEMENT EN RANGÉES, À GLISSER-DÉPOSER (sa maquette, piste C) — limité à .rg : le Studio garde ses cartes */
+.pieces.rg{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:.6rem}
+.rg .piece{min-width:0;display:grid;grid-template-columns:minmax(14rem,22rem) minmax(0,1fr) auto;align-items:center;gap:.4rem 1.2rem;padding:.7rem 1rem;box-shadow:none}
+.rg .piece.doute{border-color:rgba(251,191,36,.45);box-shadow:none}
+.rg .piece.cible{border-color:var(--or);background:rgba(201,169,126,.08)}
+.rg-g{display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.rg .p-tete input{font-size:1rem}
+.rg .p-meta{margin:0 0 0 1.75rem;gap:.1rem .3rem}
+.rg .p-meta select{flex:0 1 auto;min-width:0;width:auto;font-size:.84rem;color:var(--tx2)}
+.rg-etat{margin-left:1.75rem;display:flex;align-items:baseline;gap:.45rem;font-size:.8rem;min-width:0}
+.rg-etat b{font-weight:700;white-space:nowrap}.rg-etat b.ok{color:var(--tx-ok)}.rg-etat b.att{color:var(--tx-att)}
+.rg-etat span{color:var(--tx-att);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rg-lien{margin-left:1.75rem;font-size:.78rem;color:var(--tx-att)}
+.rg-lien button.lien{font-size:.78rem;padding:0}
+.rg .p-photos{gap:.55rem;align-items:flex-start;min-height:7.2rem}
+.rg .ph{width:5.6rem;cursor:grab}
+.rg .ph:active{cursor:grabbing}
+.rg .ph.tire{opacity:.35}
+.rg .ph-im{width:5.6rem;height:7.2rem}
+.rg .ph .im{width:5.6rem;height:7.2rem;border-radius:8px;border:1px solid var(--v10);box-sizing:border-box;-webkit-user-drag:element}
+.rg .ph.alerte .im{border-color:rgba(251,191,36,.6)}
+.rg .ph-n{top:.25rem;left:.25rem}
+.rg .ph-al{position:absolute;top:.25rem;right:.25rem;width:1.05rem;height:1.05rem;border-radius:50%;background:rgba(251,191,36,.92);color:#1a1208;font-size:.68rem;font-weight:800;display:flex;align-items:center;justify-content:center}
+.rg .ph-dep{opacity:0;width:1.5rem;height:1.5rem;top:auto;bottom:1.75rem;right:.25rem}
+.rg .ph:hover .ph-dep,.rg .ph-dep:focus-within{opacity:1}
+.rg .ph select.ph-role{position:absolute;left:.3rem;right:.3rem;bottom:.3rem;width:auto;min-height:0;height:1.35rem;padding:0 .3rem;border:0;border-radius:6px;
+  background:rgba(10,14,22,.8);color:#e8e6e1;font-size:.7rem;text-align:center;text-align-last:center;cursor:pointer;appearance:none;-webkit-appearance:none}
+.rg .ph select.ph-role:hover:not(:disabled),.rg .ph select.ph-role:focus{background:rgba(201,169,126,.95);color:#1a1208}
+.rg .ph select.ph-role:disabled{opacity:1;cursor:default}
+.rg .ph select[data-piece]{font-size:.74rem;min-height:1.6rem;padding:.1rem .2rem}
+.rg-d{display:flex;align-items:center}
+.rg .rg-ok{font-size:.82rem;padding:.25rem .9rem;border-color:rgba(251,191,36,.55);color:var(--tx-att);white-space:nowrap}
+.rg .p-ens{grid-column:1 / -1;margin-left:1.75rem;min-width:0;width:auto}
+.rg-zones{display:flex;gap:.6rem;flex:0 0 auto}
+.rg-zone{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:3.4rem;border:1.5px dashed var(--v16);border-radius:12px;font-size:.86rem;color:var(--tx2)}
+.rg-zone.ec{flex:0 0 16rem;color:var(--tx-err);border-color:rgba(248,113,113,.35)}
+.rg-zone.cible{border-color:var(--or);color:var(--or);background:rgba(201,169,126,.08)}
+.rg-zone.ec.cible{border-color:var(--tx-err);color:var(--tx-err);background:rgba(248,113,113,.08)}
 /* les flèches de pages des pièces : nommées, et visibles (sa remarque : « pas évident ») */
 .sz-pages[data-pour="ip-pieces"]{gap:.4rem}
 .sz-pages[data-pour="ip-pieces"] button.pgf{font-size:.82rem;padding:.3rem .8rem;border-color:rgba(201,169,126,.55);color:var(--or);font-weight:600}
@@ -571,20 +609,64 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var ecartees = LOT.photos.filter(function(p){ return p.role === 'ecarter'; }).length;
     if (fige && aImp) h += '<div class="fige">${T("Regroupement confirmé.")} <b>' + aImp + ' ${T("photo(s) choisie(s)")}</b> ${T("à importer dans la Photothèque")}' + (ecartees ? ' · ' + ecartees + ' ${T("écartée(s), qui n’y entreront pas")}' : '') + '.</div>';
     else if (fige) h += '<div class="fige">${T("Regroupement confirmé.")} <b>' + G.length + ' ${T("pièces")}</b> ${T("prêtes pour le Studio.")}</div>';
-    else h += '<div style="display:flex;align-items:center;gap:.6rem;font-size:.84rem;color:var(--tx2)"><span style="flex:1">${T("Vérifiez le rôle de chaque photo et sa pièce. Un trait ambre signale un doute de l’analyse.")}</span>'
+    else h += '<div style="display:flex;align-items:center;gap:.6rem;font-size:.84rem;color:var(--tx2)"><span style="flex:1">${T("Glissez une photo d’une pièce à l’autre. Déposez-la sur « Nouvelle pièce » pour la séparer, sur « Écarter » pour l’écarter.")}</span>'
       + (doutes ? '<span class="conf att">' + doutes + ' ${T("à vérifier")}</span>' : '') + '</div>';
-    h += '<div class="pieces" data-pages="ip-pieces">';
+    /* (2026-12-08, sa demande, avec la maquette « piste C ») : des RANGÉES — le nom, la catégorie et la confiance à
+       gauche, les photos au centre avec leur rôle POSÉ sur la vignette, « C’est bon » à droite ; on GLISSE une photo
+       d’une pièce à l’autre, sur « Nouvelle pièce » ou sur « Écarter ». Le menu de déplacement reste au survol (clavier). */
+    h += '<div class="pieces rg" data-pages="ip-pieces">';
     G.forEach(function(g, i){
       var ph = parG[g.id] || [];
       var doute = g.confiance < 80;
       var fant = ' class="fant"' + (fige ? ' disabled' : '');
-      h += '<div class="piece' + (doute && !fige ? ' doute' : '') + '" data-g="' + esc(g.id) + '"><div class="p-tete"><span class="p-num">' + (i + 1) + '</span>'
-        + '<input type="text"' + fant + ' data-gnom="' + esc(g.id) + '" value="' + esc(g.nom) + '" maxlength="70" title="' + esc(g.nom) + '" aria-label="${T("Nom de la pièce")}">'
-        + '<span class="conf ' + (doute ? 'att' : 'ok') + '" title="${T("Confiance du regroupement")}">' + g.confiance + ' %</span></div>'
+      var ens = g.ensemble && g.ensemble.pieces ? g.ensemble.pieces : null;
+      var sug = !ens && !fige && ph.some(function(p){ return p.analyse && p.analyse.ensemble === 'coordonne'; });
+      var ensOui = !ens && !fige && g.genre === 'vetement';
+      h += '<div class="piece' + (doute && !fige ? ' doute' : '') + '" data-g="' + esc(g.id) + '"' + (fige ? '' : ' data-drop="' + esc(g.id) + '"') + '>'
+        + '<div class="rg-g"><div class="p-tete"><span class="p-num">' + (i + 1) + '</span>'
+        + '<input type="text"' + fant + ' data-gnom="' + esc(g.id) + '" value="' + esc(g.nom) + '" maxlength="70" title="' + esc(g.nom) + '" aria-label="${T("Nom de la pièce")}"></div>'
         + '<div class="p-meta"><select' + fant + ' data-gcat="' + esc(g.id) + '" aria-label="${T("Catégorie")}" title="${T("Catégorie")}"><option value="">${T("Catégorie ?")}</option>'
         + opts(CATS.map(function(c){ return [c.cle, c.libelle]; }), g.categorie || '') + '</select>'
-        + '<select' + fant + ' data-ggenre="' + esc(g.id) + '" aria-label="${T("Genre")}" title="${T("Genre")}">' + opts(GENRES, g.genre) + '</select></div>';
-      var ens = g.ensemble && g.ensemble.pieces ? g.ensemble.pieces : null;
+        + '<select' + fant + ' data-ggenre="' + esc(g.id) + '" aria-label="${T("Genre")}" title="${T("Genre")}">' + opts(GENRES, g.genre) + '</select></div>'
+        + '<div class="rg-etat"><b class="' + (doute ? 'att' : 'ok') + '" title="${T("Confiance du regroupement")}">' + g.confiance + ' %</b>'
+        + (doute && g.raison && !fige ? '<span title="' + esc(g.raison) + '">' + esc(g.raison) + '</span>' : '') + '</div>'
+        + (sug ? '<div class="rg-lien">${T("Ensemble repéré sur une photo.")} <button type="button" class="lien" data-ensoui="' + esc(g.id) + '">${T("Vendre en ensemble")}</button></div>'
+          : (ensOui ? '<div class="rg-lien"><button type="button" class="lien" data-ensoui="' + esc(g.id) + '" title="${T("Deux ou trois pièces assorties, vendues dans une seule fiche")}">${T("Vendre en ensemble")}</button></div>' : ''))
+        + '</div>';
+      h += '<div class="p-photos">';
+      ph.forEach(function(p){
+        var a = p.analyse || {};
+        var bd = [], info = [];
+        if (a.nette === false) bd.push('${T("floue")}');
+        if (a.eclairage === 'sombre') bd.push('${T("sombre")}');
+        if (a.eclairage === 'surexpose') bd.push('${T("surexposée")}');
+        if (a.coupee) bd.push('${T("coupée")}');
+        if (a.ensemble === 'tenue') bd.push('${T("plusieurs pièces")}');
+        if (a.ensemble === 'coordonne' && !ens) bd.push('${T("ensemble")}');
+        if (a.etiquette && (a.etiquette.composition || []).length) info.push('${T("composition lue")}');
+        if (p.doublon) info.push('${T("déjà dans la Photothèque")}');
+        if ((a.autres || []).length) info.push(a.autres.join(' + '));
+        if ((a.couleurs || []).length) info.push(a.couleurs.join(', '));
+        if (a.mannequin) info.push('${T("mannequin")}');
+        if (a.fond === 'encombre') info.push('${T("fond chargé")}');
+        if (a.signature) info.push(a.signature);
+        if (a.etiquette && a.etiquette.texte) info.push(a.etiquette.texte);
+        var tip = 'n° ' + p.ordre + (bd.length ? ' · ' + bd.join(', ') : '') + (info.length ? ' · ' + info.join(' · ') : '');
+        h += '<div class="ph' + (p.role === 'ecarter' ? ' ecarte' : '') + (bd.length ? ' alerte' : '') + '" data-ph="' + esc(p.id) + '"' + (fige ? '' : ' draggable="true"') + '>'
+          + '<div class="ph-im" title="' + esc(tip) + '">' + imgDe(p) + '<span class="ph-n">' + p.ordre + '</span>'
+          + (bd.length ? '<span class="ph-al" aria-label="' + esc(bd.join(', ')) + '">!</span>' : '');
+        if (!fige) {
+          h += '<label class="ph-dep" title="${T("Déplacer vers une autre pièce")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg>'
+            + '<select data-dep="' + esc(p.id) + '" aria-label="${T("Déplacer vers une autre pièce")}">'
+            + G.map(function(x, j){ return '<option value="' + esc(x.id) + '"' + (x.id === g.id ? ' selected' : '') + '>' + esc(nomPiece(x, j)) + '</option>'; }).join('')
+            + '<option value="nouveau">${T("+ Nouvelle pièce")}</option></select></label>';
+        }
+        h += '<select' + (fige ? ' disabled' : '') + ' class="ph-role" data-role="' + esc(p.id) + '" aria-label="${T("Rôle de la photo")}">' + opts(ROLES, p.role) + '</select></div>'
+          + (ens ? '<select' + fant + ' data-piece="' + esc(p.id) + '" aria-label="${T("Pièce montrée par la photo")}" title="${T("Pièce montrée par la photo")}">'
+              + opts([['0', '${T("Ensemble")}']].concat(ens.map(function(x, k){ return [String(k + 1), libPiece(ens, k)]; })), String(p.piece || 0)) + '</select>' : '')
+          + '</div>';
+      });
+      h += '</div><div class="rg-d">' + (doute && !fige ? '<button type="button" class="rg-ok" data-gok="' + esc(g.id) + '">${T("C’est bon")}</button>' : '') + '</div>';
       if (ens) {
         h += '<div class="p-ens"><span class="ens-t">${T("Ensemble")} · ' + ens.length + ' ${T("pièces")}</span>'
           + ens.map(function(x, k){
@@ -596,57 +678,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
           + (!fige && ens.length < 3 ? '<button type="button" class="lien" data-ensplus="' + esc(g.id) + '">${T("+ Une pièce")}</button>' : '')
           + (!fige ? '<button type="button" class="lien" data-enssep="' + esc(g.id) + '" title="${T("Chaque pièce devient un article vendu seul, avec les photos qui la montrent")}">${T("Vendre séparément")}</button>' : '')
           + '</div>';
-      } else if (!fige && ph.some(function(p){ return p.analyse && p.analyse.ensemble === 'coordonne'; })) {
-        h += '<div class="p-sug">${T("Ensemble coordonné repéré sur une photo.")}<button type="button" class="lien" data-ensoui="' + esc(g.id) + '">${T("Vendre en ensemble")}</button></div>';
-      }
-      if (doute && g.raison && !fige) h += '<div class="raison">' + esc(g.raison) + '</div>';
-      h += '<div class="p-photos">';
-      ph.forEach(function(p){
-        var a = p.analyse || {};
-        var bd = [], info = [];
-        if (a.nette === false) bd.push(['${T("floue")}', 'att']);
-        if (a.eclairage === 'sombre') bd.push(['${T("sombre")}', 'att']);
-        if (a.eclairage === 'surexpose') bd.push(['${T("surexposée")}', 'att']);
-        if (a.coupee) bd.push(['${T("coupée")}', 'att']);
-        if (a.etiquette && (a.etiquette.composition || []).length) bd.push(['${T("composition lue")}', '']);
-        if (p.doublon) bd.push(['${T("déjà dans la Photothèque")}', '']);
-        if (a.ensemble === 'tenue') bd.push(['${T("plusieurs pièces")}', 'att']);
-        if (a.ensemble === 'coordonne' && !ens) bd.push(['${T("ensemble")}', 'att']);
-        if ((a.autres || []).length) info.push(a.autres.join(' + '));
-        if ((a.couleurs || []).length) info.push(a.couleurs.join(', '));
-        if (a.mannequin) info.push('${T("mannequin")}');
-        if (a.fond === 'encombre') info.push('${T("fond chargé")}');
-        if (a.signature) info.push(a.signature);
-        if (a.etiquette && a.etiquette.texte) info.push(a.etiquette.texte);
-        h += '<div class="ph' + (p.role === 'ecarter' ? ' ecarte' : '') + '"><div class="ph-im" title="' + esc('n° ' + p.ordre + (info.length ? ' · ' + info.join(' · ') : '')) + '">' + imgDe(p)
-          + '<span class="ph-n">' + p.ordre + '</span>';
-        if (!fige) {
-          h += '<label class="ph-dep" title="${T("Déplacer vers une autre pièce")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg>'
-            + '<select data-dep="' + esc(p.id) + '" aria-label="${T("Déplacer vers une autre pièce")}">'
-            + G.map(function(x, j){ return '<option value="' + esc(x.id) + '"' + (x.id === g.id ? ' selected' : '') + '>' + esc(nomPiece(x, j)) + '</option>'; }).join('')
-            + '<option value="nouveau">${T("+ Nouvelle pièce")}</option></select></label>';
-        }
-        h += (bd.length ? '<span class="ph-bd">' + bd.map(function(b){ return '<span class="' + b[1] + '">' + esc(b[0]) + '</span>'; }).join('') + '</span>' : '') + '</div>'
-          + '<select' + fant + ' data-role="' + esc(p.id) + '" aria-label="${T("Rôle de la photo")}">' + opts(ROLES, p.role) + '</select>'
-          + (ens ? '<select' + fant + ' data-piece="' + esc(p.id) + '" aria-label="${T("Pièce montrée par la photo")}" title="${T("Pièce montrée par la photo")}">'
-              + opts([['0', '${T("Ensemble")}']].concat(ens.map(function(x, k){ return [String(k + 1), libPiece(ens, k)]; })), String(p.piece || 0)) + '</select>' : '')
-          + '</div>';
-      });
-      h += '</div>';
-      var ensOui = !ens && g.genre === 'vetement';
-      if (!fige && (G.length > 1 || doute || ensOui)) {
-        h += '<div class="p-pied">';
-        if (G.length > 1) h += '<select class="fant" data-fus="' + esc(g.id) + '" aria-label="${T("Même pièce que :")}"><option value="">${T("Fusionner avec…")}</option>'
-          + G.filter(function(x){ return x.id !== g.id; }).map(function(x){ return '<option value="' + esc(x.id) + '">' + esc(nomPiece(x, G.indexOf(x))) + '</option>'; }).join('')
-          + '</select>';
-        else h += '<span style="flex:1"></span>';
-        if (ensOui) h += '<button type="button" class="lien" data-ensoui="' + esc(g.id) + '" title="${T("Deux ou trois pièces assorties, vendues dans une seule fiche")}">${T("Vendre en ensemble")}</button>';
-        if (doute) h += '<button type="button" data-gok="' + esc(g.id) + '">${T("C’est bon")}</button>';
-        h += '</div>';
       }
       h += '</div>';
     });
     h += '</div>';
+    if (!fige) h += '<div class="rg-zones"><div class="rg-zone" data-drop="nouveau">${T("+ Nouvelle pièce — déposez une photo ici")}</div>'
+      + '<div class="rg-zone ec" data-drop="ecarter">${T("Écarter")}</div></div>';
     corps.innerHTML = h;
     var b = '<span class="msg" id="msg">' + G.length + ' ${T("pièces")} · ' + LOT.photos.length + ' ${T("photos")}'
       + (doutes && !fige ? ' · <span style="color:var(--tx-att)">' + doutes + ' ${T("à vérifier")}</span>' : '')
@@ -1845,6 +1882,42 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if ((id = b.getAttribute('data-enssep'))) { modifier({ quoi: 'separer', groupe: id }); return; }
     if ((id = b.getAttribute('data-ensplus'))) { modifier({ quoi: 'ensemblePiece', groupe: id, ajouter: true }); return; }
     if ((id = b.getAttribute('data-ensmoins'))) { var em = id.split('|'); modifier({ quoi: 'ensemblePiece', groupe: em[0], i: Number(em[1]), retirer: true }); return; }
+  });
+  /* (2026-12-08) le glisser-déposer du regroupement : une photo (.ph[data-ph]) vers une pièce, « Nouvelle pièce » ou « Écarter ».
+     Mêmes ordres que les menus : deplacer (groupe | nouveau) et role = ecarter. */
+  var TIRE = null;
+  function cibleDe(el){ return el && el.closest ? el.closest('[data-drop]') : null; }
+  function sansCible(){ Array.prototype.forEach.call(document.querySelectorAll('[data-drop].cible'), function(x){ x.classList.remove('cible'); }); }
+  document.addEventListener('dragstart', function(ev){
+    var ph = ev.target && ev.target.closest ? ev.target.closest('.rg .ph[data-ph]') : null;
+    if (!ph || OCCUPE) return;
+    TIRE = ph.getAttribute('data-ph');
+    try { ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', TIRE); } catch (e) {}
+    ph.classList.add('tire');
+  });
+  document.addEventListener('dragend', function(){
+    TIRE = null; sansCible();
+    Array.prototype.forEach.call(document.querySelectorAll('.ph.tire'), function(x){ x.classList.remove('tire'); });
+  });
+  document.addEventListener('dragover', function(ev){
+    if (!TIRE) return;
+    var c = cibleDe(ev.target); if (!c) return;
+    ev.preventDefault();
+    try { ev.dataTransfer.dropEffect = 'move'; } catch (e) {}
+    if (!c.classList.contains('cible')) { sansCible(); c.classList.add('cible'); }
+  });
+  document.addEventListener('dragleave', function(ev){
+    var c = cibleDe(ev.target); if (c && !c.contains(ev.relatedTarget)) c.classList.remove('cible');
+  });
+  document.addEventListener('drop', function(ev){
+    var c = cibleDe(ev.target), id = TIRE;
+    if (!c || !id) return;
+    ev.preventDefault(); sansCible(); TIRE = null;
+    var ou = c.getAttribute('data-drop'), p = LOT && LOT.photos.filter(function(x){ return x.id === id; })[0];
+    if (!p) return;
+    if (ou === 'ecarter') { if (p.role !== 'ecarter') modifier({ quoi: 'role', photo: id, role: 'ecarter' }); return; }
+    if (ou === p.groupe) return;
+    modifier({ quoi: 'deplacer', photo: id, groupe: ou });
   });
   document.addEventListener('change', function(ev){
     var t = ev.target, id;

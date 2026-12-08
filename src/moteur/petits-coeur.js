@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.88': { d: '2026-12-08', t: 'Importation de photos : le regroupement en rangées, à glisser-déposer',
+      r: '🖐️ <strong>IMPORTATION DE PHOTOS — REGROUPEMENT</strong> : chaque pièce tient sur <strong>une rangée</strong> — son nom, sa catégorie et la confiance à gauche, ses photos au centre avec leur rôle (Face, Dos, Étiquette…) <strong>posé sur la vignette</strong>, « C’est bon » à droite. On <strong>glisse une photo</strong> d’une pièce à l’autre, sur <strong>« Nouvelle pièce »</strong> pour la séparer ou sur <strong>« Écarter »</strong>. Un point ambre sur une photo signale un défaut (coupée, floue…), détaillé au survol.' },
     '9.3.87': { d: '2026-12-08', t: 'Tableau de bord : plus de compteur « relu il y a… »',
       r: '🧘 <strong>TABLEAU DE BORD</strong> : le petit anneau qui tournait en haut à droite avec « relu il y a N s » est <strong>retiré</strong>. Le tableau se met toujours à jour tout seul toutes les 12 secondes, sans rien afficher.' },
     '9.3.86': { d: '2026-12-08', t: 'Thèmes d’occasion : dix occasions dans l’année',
