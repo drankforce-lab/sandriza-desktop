@@ -120,7 +120,8 @@ async function controlerRendu(ctx, lot, f) {
   // 8. l'aperçu de partage (et Google) : une image EN LIGNE, un nom, un prix
   if (!/^https:\/\//.test(String(s.image || ''))) c('partage', 'non', { quoi: 'image_locale' }); else c('partage', 'ok');
   // 8b. l'ensemble (2026-12-07) : le volet « L'ensemble » de la page produit montre la photo de face de chaque pièce,
-  //     recadrée en 3:4 ; une pièce sans photo de face y laisse une case vide.
+  //     recadrée en 3:4. Une pièce sans photo de face : la fiche est créée en PIÈCE SIMPLE, sans volet (versSaisie) —
+  //     un avertissement, pas un blocage ; une photo illisible, elle, casserait le volet.
   const ens = FI().ensembleDe(lot, f, true);
   if (ens) {
     const sans = [], recadrees = [], illis = [];
@@ -131,7 +132,7 @@ async function controlerRendu(ctx, lot, f) {
       else { const ra = m.h / m.l; if (ra < 1.15 || ra > 1.5) recadrees.push(x.nom); }
     }
     const v = { n: ens.pieces.length, sans, illisibles: illis, recadrees };
-    c('ensemble', (sans.length || illis.length) ? 'non' : (recadrees.length ? 'att' : 'ok'), v);
+    c('ensemble', illis.length ? 'non' : ((sans.length || recadrees.length) ? 'att' : 'ok'), v);
   }
   // 9. l'anglais : la boutique traduit le nom et la description à la première visite en anglais
   c('anglais', 'att', { quoi: 'auto' });
@@ -147,7 +148,7 @@ const escH = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '
 async function voletEnsemble(ctx, lot, f) {
   const e = FI().ensembleDe(lot, f, true);
   const pieces = (e ? e.pieces : []).filter((x) => x && x.nom);
-  if (pieces.length < 2) return null;
+  if (pieces.length < 2 || !pieces.every((x) => x.faceId)) return null;
   let en = false;
   try { en = String(ctx.magasin.get('elg_lang') || '') === 'en'; } catch (er) { en = false; }
   let lis = '';
@@ -228,7 +229,24 @@ async function verifierEnLigne(ctx, p) {
   let rates = 0;
   for (const u of urls) { const r = await lire(u, { method: 'HEAD' }); if (r.status !== 200) rates++; }
   res.photos = { n: urls.length, rates, r: urls.length && !rates ? 'ok' : 'non' };
-  const tout = Object.keys(res.domaines).every((k) => ['page', 'nom', 'prix', 'partage'].every((x) => res.domaines[k][x] === 'ok')) && res.photos.r === 'ok';
+  // (2026-12-07) un ensemble : la photo de face (et de dos) de CHAQUE pièce, celles que montre le volet « L'ensemble »
+  const ens = p.ensemble && Array.isArray(p.ensemble.pieces) ? p.ensemble.pieces : [];
+  if (ens.length) {
+    let n = 0, ratesE = 0;
+    const sansFace = [];
+    for (const x of ens) {
+      if (!/^https:\/\//.test(String(x.face || ''))) sansFace.push(String(x.nom || ''));
+      for (const u of [x.face, x.dos]) {
+        if (!/^https:\/\//.test(String(u || ''))) continue;
+        n++;
+        const r = await lire(u, { method: 'HEAD' });
+        if (r.status !== 200) ratesE++;
+      }
+    }
+    res.ensemble = { pieces: ens.length, n, rates: ratesE, sansFace, r: !ratesE && !sansFace.length ? 'ok' : 'non' };
+  }
+  const tout = Object.keys(res.domaines).every((k) => ['page', 'nom', 'prix', 'partage'].every((x) => res.domaines[k][x] === 'ok')) && res.photos.r === 'ok'
+    && (!res.ensemble || res.ensemble.r === 'ok');
   res.r = tout ? 'ok' : 'non';
   return res;
 }
@@ -369,6 +387,13 @@ module.exports = {
     if (r && r.ok && r.id) {
       f3.produitId = String(r.id); f3.sku = saisie.sku;
       f3.publication = { ok: true, le: ctx.maintenant(), sansCabine: !!o2.sansCabine };
+      // (2026-12-07) l'ensemble voulu : relu dans la fiche enregistrée (produit-enregistrer peut le refuser en silence)
+      if (s.ensemble && Array.isArray(s.ensemble.pieces)) {
+        let pr = null;
+        try { pr = D.produit(ctx.magasin, f3.produitId); } catch (e) { pr = null; }
+        const eu = pr && pr.ensemble && Array.isArray(pr.ensemble.pieces) ? pr.ensemble.pieces.length : 0;
+        f3.publication.ensemble = { voulu: s.ensemble.pieces.length, enregistre: eu };
+      }
       lot3.etape = 'publication';
     } else {
       f3.publication = { ok: false, le: ctx.maintenant(), motif: (r && r.motif) || 'echec', detail: String((r && (r.detail || (r.mots || []).join(', '))) || '').slice(0, 200) };

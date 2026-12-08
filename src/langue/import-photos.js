@@ -656,8 +656,13 @@ module.exports = {
   "— aucune": "— none",
   "Repérée comme un ensemble, vendue ici en pièce simple.": "Spotted as a set, sold here as a single item.",
   "Volet de l’ensemble": "Set panel",
-  "Case vide dans le volet, pas de photo de face :": "Empty slot in the panel, no front photo:",
+  "Pas de photo de face pour": "No front photo for",
+  "créée en pièce simple, sans volet": "created as a single piece, without the set panel",
   "Photo de face illisible :": "Unreadable front photo:",
   "Recadrée en 3:4 dans le volet :": "Cropped to 3:4 in the panel:",
-  "pièces montrées, chacune avec sa photo de face": "pieces shown, each with its front photo"
+  "pièces montrées, chacune avec sa photo de face": "pieces shown, each with its front photo",
+  "photos des pièces": "piece photos",
+  "sans photo de face :": "no front photo:",
+  "créée en pièce simple : la boutique n’a pas gardé l’ensemble": "created as a single piece: the shop did not keep the set",
+  "Pour un ensemble : la photo de chaque pièce aussi.": "For a set: each piece’s photo too."
 };
