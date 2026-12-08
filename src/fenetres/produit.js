@@ -5344,7 +5344,8 @@ function pageProduit(id, importId) {
       price: argentNombre(val('p-prix')) || 0, salePrice: argentNombre(val('p-solde')) || null,
       description: val('p-desc'), brand: val('p-marque'), tag: val('p-etiq'),
       active: coché('p-actif'), image: IMAGE || null,
-      sizes: tailles(), colors: couleurs()
+      sizes: tailles(), colors: couleurs(),
+      ensemble: ensPourEnvoi()   // (2026-12-07) la page produit montre le volet « L'ensemble »
     };
   }
   function ouvrirApercu(){

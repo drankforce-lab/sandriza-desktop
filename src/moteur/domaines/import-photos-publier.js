@@ -59,7 +59,8 @@ async function moi(ctx) {
 function saisieApercu(lot, f) {
   const s = FI().versSaisie(lot, f);
   return { name: s.name, category: s.category, price: s.price || 0, salePrice: null, description: s.description, brand: s.brand,
-    tag: '', active: true, image: s.image || null, sizes: s.sizes, colors: s.colors };
+    tag: '', active: true, image: s.image || null, sizes: s.sizes, colors: s.colors,
+    ensemble: s.ensemble || null };   // (2026-12-07) produit:apercu dessine le volet « L'ensemble » de la page produit
 }
 
 /* La mesure d'une image, dans la page d'images (une vraie fonction, envoyée par toString). */
@@ -137,34 +138,6 @@ async function controlerRendu(ctx, lot, f) {
   // 9. l'anglais : la boutique traduit le nom et la description à la première visite en anglais
   c('anglais', 'att', { quoi: 'auto' });
   return C;
-}
-
-/* Le volet « L'ensemble » de la page produit (2026-12-07) : le MÊME balisage que shop.js szEnsembleVoletHtml, et les
-   règles de la vitrine (vitrine.css, .pdp-ensemble / .pdp-volet) relues avec les autres feuilles du site. Les photos du
-   lot ne sont pas encore toutes en ligne : elles sont relues ici pour que l'aperçu les montre. */
-const ENS_TYPE = { haut: ['Haut', 'Top'], bas: ['Bas', 'Bottom'], robe: ['Robe', 'Dress'], jupe: ['Jupe', 'Skirt'],
-  pantalon: ['Pantalon', 'Pants'], veste: ['Veste', 'Jacket'], manteau: ['Manteau', 'Coat'], accessoire: ['Accessoire', 'Accessory'] };
-const escH = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-async function voletEnsemble(ctx, lot, f) {
-  const e = FI().ensembleDe(lot, f, true);
-  const pieces = (e ? e.pieces : []).filter((x) => x && x.nom);
-  if (pieces.length < 2 || !pieces.every((x) => x.faceId)) return null;
-  let en = false;
-  try { en = String(ctx.magasin.get('elg_lang') || '') === 'en'; } catch (er) { en = false; }
-  let lis = '';
-  for (const x of pieces) {
-    let src = '';
-    if (x.face) { try { src = /^https:\/\//.test(x.face) ? x.face : String(await PE.relireObjet(ctx, x.face) || ''); } catch (er) { src = ''; } }
-    if (src && !/^(https:\/\/|data:image\/)/.test(src)) src = '';
-    lis += '<li>' + (src ? '<img src="' + escH(src) + '" alt="' + escH(x.nom) + '" width="300" height="400">' : '<span class="sz-ens-vide"></span>')
-      + '<span class="sz-ens-t"><strong>' + escH(x.nom) + '</strong>' + (ENS_TYPE[x.type] ? '<small>' + ENS_TYPE[x.type][en ? 1 : 0] + '</small>' : '') + '</span></li>';
-  }
-  const html = '<div class="ip-ens-apercu" style="padding:0 1rem 1rem"><details class="pdp-volet pdp-ensemble" open><summary>' + (en ? 'The set · ' + pieces.length + ' pieces' : 'L’ensemble · ' + pieces.length + ' pièces') + '</summary><ul class="sz-ens-liste">'
-    + lis + '</ul><p class="sz-ens-note">' + (en ? 'Sold as a complete set only — one size for the whole set.' : 'Vendu en ensemble complet seulement — une taille pour tout l’ensemble.') + '</p></details></div>';
-  const st = ctx.etat.__stylesSite || { regles: [] };
-  let css = '';
-  (st.regles || []).forEach((x) => { const sel = String(x.sel || ''); if (sel.indexOf('.pdp-ensemble') >= 0 || sel.indexOf('.pdp-volet') >= 0) css += ' ' + String(x.txt || '').replace(/html\.sz-vitrine\s+/g, ''); });
-  return { html, css };
 }
 
 // ── LA VÉRIFICATION : huit colonnes, la pire case de chaque ──
@@ -311,8 +284,7 @@ module.exports = {
     const r = await require('./apercu')['produit:apercu'](ctx, saisieApercu(lot, f), onglet === 'detail' ? 'detail' : 'card');
     if (!r || !r.ok) return r || non('echec');
     if (lot.etape === 'fiches_pretes') { lot.etape = 'rendu'; IP().ecrire(ctx, o); }
-    const ens = onglet === 'detail' ? await voletEnsemble(ctx, lot, f) : null;
-    return { ok: true, html: r.html + (ens ? ens.html : ''), css: r.css + (ens ? ens.css : '') };
+    return { ok: true, html: r.html, css: r.css };
   }),
 
   'importphotos:renduControler': (ctx, lotId, gid) => IP().garde(ctx, async () => {
@@ -439,4 +411,4 @@ module.exports = {
     return reponse(ctx, lot);
   }),
 };
-Object.defineProperty(module.exports, 'interne', { value: { controlerRendu, verifierFiche, verifierEnLigne, resumeDe, voletEnsemble }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { controlerRendu, verifierFiche, verifierEnLigne, resumeDe }, enumerable: false });
