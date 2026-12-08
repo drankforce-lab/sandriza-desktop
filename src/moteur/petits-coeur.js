@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.75': { d: '2026-12-07', t: 'Vérifier les mises à jour : les correctifs aussi, et la vraie version',
+      r: '🔄 <strong>MISES À JOUR</strong> : <strong>Système › Vérifier les mises à jour…</strong> ne cherchait que les versions complètes, et répondait « Vous êtes à jour — 9.3.0 » même avec des dizaines de correctifs installés, dans la boîte grise de Windows. Elle cherche maintenant <strong>aussi les correctifs</strong> : s’il y en a un, elle propose tout de suite <strong>Installer et redémarrer</strong> ; sinon, elle répond dans la boîte de l’application avec la <strong>version réelle</strong> (par exemple 9.3.75).' },
     '9.3.74': { d: '2026-12-07', t: 'Démarrage : plus de fausse alerte de coupure Internet',
       r: '🌐 <strong>DÉMARRAGE</strong> : quand l’ouverture prenait plus de 5 secondes, l’écran d’attente annonçait une <strong>coupure Internet</strong> — même quand Internet fonctionnait et que c’était seulement le chargement de vos données qui durait. Maintenant, après 5 secondes, il dit calmement <strong>« Chargement de vos données depuis le serveur… »</strong>. La coupure n’est annoncée que si Windows se dit vraiment hors ligne, et après 15 secondes l’écran précise que le serveur tarde. La durée de chaque étape du démarrage est notée au journal de connexion, pour trouver ce qui ralentit.' },
     '9.3.73': { d: '2026-12-07', t: 'Importation de photos : un contrôle de qualité plus épuré',
