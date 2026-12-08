@@ -12,11 +12,20 @@ function szEnsembleVoletHtml(p, en, apercu) {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sur = (u) => (apercu ? /^(https:\/\/|data:image\/)/ : /^https:\/\//).test(String(u || '')) ? String(u) : '';
   const titre = en ? `The set · ${pieces.length} pieces` : `L’ensemble · ${pieces.length} pièces`;
-  return `<details class="pdp-volet pdp-ensemble" open><summary>${titre}</summary><ul class="sz-ens-liste">`
+  return `<details class="pdp-volet pdp-ensemble" id="pdp-ensemble" open><summary>${titre}</summary><ul class="sz-ens-liste">`
     + pieces.map((x) => {
       const ty = SZ_ENS_TYPE[x.type] ? SZ_ENS_TYPE[x.type][en ? 1 : 0] : '';
       const im = sur(x.face);
-      return `<li>${im ? `<img src="${esc(im)}" alt="${esc(x.nom)}" width="300" height="400" loading="lazy" decoding="async">` : '<span class="sz-ens-vide"></span>'}`
+      const dos = im ? sur(x.dos) : '';
+      const face = im ? `<img src="${esc(im)}" alt="${esc(x.nom)}" width="300" height="400" loading="lazy" decoding="async">` : '<span class="sz-ens-vide"></span>';
+      /* (2026-12-08) LE DOS DE LA PIÈCE : un clic (ou un toucher) retourne la photo ; un second la remet de face. Sans
+         fonction globale (onclick en ligne) : le même balisage sert à l'aperçu de l'application. */
+      const photo = dos
+        ? `<button type="button" class="sz-ens-photo" aria-pressed="false" aria-label="${esc(x.nom)} — ${en ? 'show the back' : 'voir le dos'}" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')==='true'?'false':'true')">${face}`
+          + `<img class="sz-ens-dos" src="${esc(dos)}" alt="${esc(x.nom)} — ${en ? 'back' : 'dos'}" width="300" height="400" loading="lazy" decoding="async">`
+          + `<span class="sz-ens-bascule" aria-hidden="true"><span class="sz-ens-vd">${en ? 'Back' : 'Voir le dos'}</span><span class="sz-ens-vf">${en ? 'Front' : 'Voir la face'}</span></span></button>`
+        : face;
+      return `<li>${photo}`
         + `<span class="sz-ens-t"><strong>${esc(x.nom)}</strong>${ty ? `<small>${ty}</small>` : ''}</span></li>`;
     }).join('')
     + `</ul><p class="sz-ens-note">${en ? 'Sold as a complete set only — one size for the whole set.' : 'Vendu en ensemble complet seulement — une taille pour tout l’ensemble.'}</p></details>`;
@@ -1457,6 +1466,7 @@ const etiquettesHtml = (p, o) => {
     if (!p._preview && totalStock === 0) _etq.push(DB.precoActive(p) && p.sku
       ? `<span class="vt-etiq vt-etiq-preco">${_isEN ? 'Pre-order' : 'Précommande'}</span>`
       : `<span class="vt-etiq vt-etiq-epuise">${t('Épuisé')}</span>`);
+    if (szEnsembleN(p)) _etq.push(`<span class="vt-etiq vt-etiq-ens">${szEnsembleEtiq(p, _isEN)}</span>`);   // (2026-12-08) fiche d'ensemble
     // (2026-10-30, sa demande) l'article gardé pour un look n'a PLUS d'étiquette « Agencement » : une petite icône
     // discrète dans le coin bas droit de la photo (renderProductCard, .pc-look-ico).
     return _etq.length ? `<div class="vt-etiquettes vt-etiq-photo">${_etq.join('')}</div>` : '';
