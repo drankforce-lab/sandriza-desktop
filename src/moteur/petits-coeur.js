@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.81': { d: '2026-12-07', t: 'Aperçu boutique : le volet de l’ensemble dans la fenêtre Produit',
+      r: '👗 <strong>APERÇU BOUTIQUE</strong> : dans la fenêtre <strong>Produit</strong>, l’onglet <strong>Page produit</strong> de l’aperçu montre maintenant le volet <strong>« L’ensemble · N pièces »</strong> d’une fiche d’ensemble, tel que la boutique l’affiche : la photo de face, le nom et le type de chaque pièce, et « Vendu en ensemble complet seulement ». Il suit la saisie en cours, avant même d’enregistrer. Le volet n’apparaît que si chaque pièce a son nom et sa photo de face.' },
     '9.3.80': { d: '2026-12-07', t: 'Importation de photos : le Résumé connaît les ensembles',
       r: '👗 <strong>RÉSUMÉ DU LOT</strong> : la tuile des fiches créées précise <strong>« dont N en ensemble »</strong> ; chaque ensemble porte l’étiquette <strong>Ensemble · N</strong> et liste ses pièces (« Ensemble : Haut sans manches + Jupe midi »). Une fiche repérée comme ensemble mais créée en pièce simple dit pourquoi : une pièce sans photo de face, ou la boutique qui n’a pas gardé l’ensemble. <strong>Copier le résumé</strong> inclut aussi les pièces.' },
     '9.3.79': { d: '2026-12-07', t: 'Importation de photos : la Vérification connaît les ensembles',
