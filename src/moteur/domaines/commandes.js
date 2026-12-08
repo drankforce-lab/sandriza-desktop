@@ -419,6 +419,13 @@ async function restaurer(ctx, cid) {
   return { ok: true, rapport };
 }
 
+/* (2026-12-08) LES PIÈCES D'UN ENSEMBLE : celles FIGÉES sur la ligne à l'achat (items[].ensemble) ; à défaut (commande
+   passée avant le 2026-12-08), celles de la fiche. Rien sous deux pièces. */
+function piecesEnsemble(ligne, p) {
+  const l = Array.isArray(ligne && ligne.ensemble) ? ligne.ensemble : ((p && p.ensemble && Array.isArray(p.ensemble.pieces)) ? p.ensemble.pieces : []);
+  const n = l.filter((x) => x && x.nom).map((x) => String(x.nom).slice(0, 60)).slice(0, 3);
+  return n.length >= 2 ? n : [];
+}
 module.exports = {
   'commandes:contexte': async (ctx) => {
     if (!(await ctx.session())) return non('session');
@@ -572,6 +579,7 @@ module.exports = {
       },
       articles: (o.items || []).map((i) => ({
         nom: i.name || '', taille: i.size || '', couleur: i.color || '',
+        ensemble: piecesEnsemble(i, prods[i.productId]),
         image: String(i.image || ((prods[i.productId] || {}).image) || ''),
         qte: i.quantity || 1, montant: (i.subtotal != null ? i.subtotal : (i.price || 0) * (i.quantity || 1)),
         rembourseQte: refundedQtys[i.productId + '-' + i.size + '-' + i.color] || 0,
@@ -640,6 +648,7 @@ module.exports = {
       return {
         rang: i, cle: [a.productId || '', a.size || '', a.color || ''].join('|'), nom: a.name || '', sku,
         taille: a.size || '', couleur: a.color || '', image: httpsOk(a.image) || httpsOk(p && p.image),
+        ensemble: piecesEnsemble(a, p),
         quantite: Math.max(0, (parseInt(a.quantity, 10) || 1) - (rembourse[a.productId + '-' + a.size + '-' + a.color] || 0)),
         precommande: (Array.isArray(o.precommande) ? o.precommande : [])
           .filter((x) => x && String(x.productId) === String(a.productId) && String(x.cle) === (a.size || '') + '-' + (a.color || ''))

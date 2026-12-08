@@ -418,6 +418,7 @@ html.jour .cm-c{box-shadow:0 10px 24px -16px rgba(20,30,50,.22)}
 .cm-art.dense .r{height:55px}
 .cm-art.dense .ph{width:40px;height:40px}
 .cm-art .nm>span{display:flex;align-items:center;gap:6px;overflow:hidden}
+.cm-ens{display:block;font-size:11.5px;font-weight:600;color:var(--tx2);margin:2px 0}
 .cm-pa{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--ep-neutre-f);color:var(--ep-neutre-t);white-space:nowrap}
 .cm-pa i{width:8px;height:8px;border-radius:50%;flex:none;box-shadow:0 0 0 1px var(--v12)}
 .cm-tot b.v{color:var(--tx-or,var(--tx))}
@@ -1383,7 +1384,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
           var pas = (a.taille && a.taille !== '—' ? '<span class="cm-pa">' + esc(a.taille) + '</span>' : '')
             + (a.couleur && a.couleur !== '—' ? '<span class="cm-pa">' + (cmTeinte(a.couleur) ? '<i style="background:' + cmTeinte(a.couleur) + '"></i>' : '') + esc(a.couleur) + '</span>' : '');
           return '<div class="l r"><span class="ph">' + (a.image ? '<img src="' + esc(a.image) + '" alt="">' : esc(String(a.nom || '?').trim().charAt(0).toUpperCase() || '?')) + '</span>'
-            + '<span class="nm"' + (a.sku ? ' title="' + esc(a.sku) + '"' : '') + '><b>' + esc(a.nom) + '</b><span>' + pas
+            + '<span class="nm"' + (a.sku ? ' title="' + esc(a.sku) + '"' : '') + '><b>' + esc(a.nom) + '</b>'
+            + ((a.ensemble || []).length >= 2 ? '<span class="cm-ens">' + esc('${T("Ensemble · {0} pièces : {1}")}'.replace('{0}', String(a.ensemble.length)).replace('{1}', a.ensemble.join(' + '))) + '</span>' : '')
+            + '<span>' + pas
             + (a.rembourseQte > 0 ? '<span class="rb">' + a.rembourseQte + ' ' + szPl(a.rembourseQte, '${T("unité remboursée")}', '${T("unités remboursées")}') + '</span>' : '') + '</span></span>'
             + '<span class="q">' + a.qte + '</span>'
             + '<span class="m">' + argent(a.montant) + (a.qte > 1 ? '<small>' + argent(a.montant / a.qte) + ' ${T("/ unité")}</small>' : '') + '</span></div>';
@@ -1564,6 +1567,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
           return '<tr><td><div class="rf-prod"><span class="rf-av" aria-hidden="true">'
             + esc(String(a.nom || '?').trim().charAt(0).toUpperCase() || '?') + '</span><div>'
             + '<div class="rf-nom">' + esc(a.nom) + '</div>'
+            + ((a.ensemble || []).length >= 2 ? '<div class="rf-sous"><span>' + esc('${T("Ensemble · {0} pièces : {1}")}'.replace('{0}', String(a.ensemble.length)).replace('{1}', a.ensemble.join(' + '))) + '</span></div>' : '')
             + '<div class="rf-sous"><span>' + esc(a.taille) + ' / ' + esc(a.couleur) + '</span>'
             + (a.rembourseQte > 0 ? '<span class="rf-pill ambre">' + a.rembourseQte + ' ' + szPl(a.rembourseQte, '${T("unité remboursée")}', '${T("unités remboursées")}') + '</span>' : '')
             + '</div></div></div></td>'

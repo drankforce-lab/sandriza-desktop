@@ -571,4 +571,5 @@ module.exports = {
   'Les frais de service retenus seront remboursés au client via Square.': 'The withheld service fees will be refunded to the customer through Square.',
   'Suppression en cours…': 'Deleting…',
   'Suppression déjà en cours pour cette commande.': 'This order is already being deleted.',
+  'Ensemble · {0} pièces : {1}': 'Set · {0} pieces: {1}',
 };

@@ -438,4 +438,5 @@ module.exports = {
   'Commande marquée vérifiée.': 'Order marked as verified.',
   'Vérification retirée.': 'Verification removed.',
   'Le serveur ne répond pas.': 'The server is not responding.',
+  'Ensemble · {0} pièces : {1}': 'Set · {0} pieces: {1}',
 };

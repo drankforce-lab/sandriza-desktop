@@ -151,6 +151,7 @@ html.jour .retour.att{color:#7a4b00}
 .lg .vg .rf-av{width:3.4rem!important;height:3.4rem!important;border-radius:10px!important;font-size:1rem}
 .lg .vg img{width:100%;height:100%;object-fit:cover}
 .lg .nm{font-weight:700;font-size:.98rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
+.lg .ens{font-size:.78rem;font-weight:600;color:var(--tx2);margin-top:.12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lg .sk{font:600 .76rem/1.3 ui-monospace,Consolas,monospace;color:var(--tx2);margin-top:.12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lg .cp{font-variant-numeric:tabular-nums;font-size:1.3rem;font-weight:800;white-space:nowrap}
 .lg .cp small{font-size:.86rem;color:var(--tx2);font-weight:600}
@@ -650,11 +651,16 @@ function pageCommande(id) {
     var i = v.restants.findIndex(function(a){ return a.cle === cle; });
     return i < 0 ? -1 : Math.floor(i / Math.max(1, PAR_PAGE || mesurerParPage()));
   }
+  function ensTxt(a){
+    var n = (a && a.ensemble) || [];
+    return n.length >= 2 ? '${T("Ensemble · {0} pièces : {1}")}'.replace('{0}', String(n.length)).replace('{1}', n.join(' + ')) : '';
+  }
   function ligneHtml(a){
     var v = COMPTES[a.cle] || 0;
     return '<div class="lg' + (FLASH === a.cle ? ' flash' : '') + '" data-cle="' + esc(a.cle) + '" data-reste="' + esc(a.cle) + '">'
       + '<div class="vg">' + szVignette(a.image, a.nom, '', a.nom) + '</div>'
       + '<div style="min-width:0"><div class="nm">' + esc(a.nom) + '</div>'
+      + (ensTxt(a) ? '<div class="ens">' + esc(ensTxt(a)) + '</div>' : '')
       + '<div class="sk">' + esc([a.sku, a.couleur, a.taille].filter(Boolean).join(' · '))
       + (a.precommande > 0 ? ' · <b>' + esc('${T("{0} en précommande")}'.replace('{0}', String(a.precommande))) + '</b>' : '') + '</div></div>'
       + '<div class="cp">' + v + ' <small>/ ' + a.quantite + '</small></div>'
@@ -663,7 +669,7 @@ function pageCommande(id) {
       + '</div>';
   }
   function valideHtml(a){
-    return '<div class="vl' + (ARRIVE === a.cle ? ' arrive' : '') + '" data-valide="' + esc(a.cle) + '" title="' + esc(a.nom + ' — ' + [a.sku, a.couleur, a.taille].filter(Boolean).join(' · ')) + '">'
+    return '<div class="vl' + (ARRIVE === a.cle ? ' arrive' : '') + '" data-valide="' + esc(a.cle) + '" title="' + esc(a.nom + ' — ' + [a.sku, a.couleur, a.taille].filter(Boolean).join(' · ') + (ensTxt(a) ? ' — ' + ensTxt(a) : '')) + '">'
       + '<span class="mv">' + szVignette(a.image, a.nom, '', a.nom) + '</span>'
       + '<span class="nm">' + esc(a.nom) + '</span><span class="ok" aria-hidden="true">✓</span>'
       + '<span class="q">×' + a.quantite + '</span>'
@@ -709,7 +715,7 @@ function pageCommande(id) {
     var v = COMPTES[a.cle] || 0, ok = v >= a.quantite;
     return '<div class="lg' + (ok ? ' ok' : '') + (FLASH === a.cle ? ' flash' : '') + '" data-cle="' + esc(a.cle) + '"' + (ok ? '' : ' data-reste="' + esc(a.cle) + '"') + '>'
       + '<div class="vg">' + szVignette(a.image, a.nom, '', a.nom) + '</div>'
-      + '<div style="min-width:0"><div class="nm">' + esc(a.nom) + '</div><div class="pl">'
+      + '<div style="min-width:0"><div class="nm">' + esc(a.nom) + '</div>' + (ensTxt(a) ? '<div class="ens">' + esc(ensTxt(a)) + '</div>' : '') + '<div class="pl">'
       + (a.taille ? '<span>' + esc('${T("Taille {0}")}'.split('{0}').join(a.taille)) + '</span>' : '')
       + (a.couleur ? '<span>' + esc(a.couleur) + '</span>' : '')
       + (a.sku ? '<span>' + esc(a.sku) + '</span>' : '')
