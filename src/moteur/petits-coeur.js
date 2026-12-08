@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.87': { d: '2026-12-08', t: 'Tableau de bord : plus de compteur « relu il y a… »',
+      r: '🧘 <strong>TABLEAU DE BORD</strong> : le petit anneau qui tournait en haut à droite avec « relu il y a N s » est <strong>retiré</strong>. Le tableau se met toujours à jour tout seul toutes les 12 secondes, sans rien afficher.' },
     '9.3.86': { d: '2026-12-08', t: 'Thèmes d’occasion : dix occasions dans l’année',
       r: '🗓️ <strong>THÈMES D’OCCASION</strong> : la fenêtre <strong>Thèmes d’occasion</strong> connaît les six nouvelles occasions du calendrier de la boutique — <strong>Le Grand Tri</strong> (janvier), <strong>L’Éclosion</strong> (printemps), <strong>Pour les nôtres</strong> (fêtes des mères et des pères), <strong>L’Escapade</strong> (été), <strong>Le Nouveau Chapitre</strong> (rentrée) et <strong>L’Automne enchanteur</strong> (octobre). Chacune peut être <strong>coupée</strong> ou ses <strong>dates décalées</strong>, comme Noël ou la Saint-Valentin. Sur la boutique, chaque occasion habille le site et propose ses deux <strong>catégories intelligentes</strong> sous la bannière d’accueil.' },
     '9.3.85': { d: '2026-12-08', t: 'Expédition : le poids et le contenu d’un ensemble',

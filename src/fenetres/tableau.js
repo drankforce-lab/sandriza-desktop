@@ -457,7 +457,6 @@ function pageTableau() {
 <title>${T("Tableau de bord — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.tableau}</span><h1>${T("Tableau de bord")}</h1>
-  <span class="tb-relu" id="tb-relu" hidden title="${T("Le tableau de bord se relit seul toutes les 12 secondes")}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" class="fd"></circle><circle cx="10" cy="10" r="7.5" class="pl" transform="rotate(-90 10 10)"></circle></svg><span></span></span>
   <span class="sous" id="sous"></span><span id="tb-mx-slot"></span></div>
 <div class="corps" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
@@ -1034,16 +1033,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       PREVB[k] = h;
     });
   }
-  // le témoin « relu il y a N s » : un anneau qui se vide en 12 s, plein à chaque relecture réussie
-  function relu(){
-    var b = document.getElementById('tb-relu'); if (!b) return;
-    if (!LU || !D) { b.hidden = true; return; }
-    b.hidden = false;
-    var s = Math.max(0, Math.floor((Date.now() - LU) / 1000)), pl = b.querySelector('.pl'), tx = b.querySelector('span');
-    if (pl) { pl.style.transition = s === 0 ? 'none' : ''; pl.setAttribute('stroke-dashoffset', (47.1 * Math.min(s, 12) / 12).toFixed(1)); }
-    if (tx) tx.textContent = s < 2 ? '${T("à jour à l’instant")}' : (s < 60 ? '${T("relu il y a {0} s")}'.split('{0}').join(s) : '${T("relu il y a {0} min")}'.split('{0}').join(Math.floor(s / 60)));
-  }
-  setInterval(relu, 1000);
+  // (2026-12-08) le témoin « relu il y a N s » est RETIRÉ à sa demande : « cela est agressant, tu n’as pas besoin de l’afficher ».
+  // Le tableau se relit toujours seul toutes les 12 s ; on ne le montre plus.
   function tmAjuste(){
     var z = corps.querySelector('.tm-liste'); if (!z) return;
     var ls = z.querySelectorAll('.tm-l'), plus = z.querySelector('.tm-plus');
