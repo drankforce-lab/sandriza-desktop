@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.84': { d: '2026-12-08', t: 'Commandes : les pièces d’un ensemble',
+      r: '📦 <strong>ENSEMBLES DANS LES COMMANDES</strong> : un article vendu en ensemble nomme ses pièces (<strong>« Ensemble · 2 pièces : Blazer + Pantalon »</strong>) dans la fenêtre <strong>Préparation</strong> (à scanner et validés), dans le détail de la fenêtre <strong>Commandes</strong>, et sur le <strong>bon de prélèvement</strong> et le <strong>bordereau</strong> imprimés : rien n’est oublié au moment d’emballer. Les pièces viennent de la commande (figées à l’achat) ; pour une commande plus ancienne, de la fiche.' },
     '9.3.83': { d: '2026-12-08', t: 'Boutique : la vraie page produit d’un ensemble',
       r: '👗 <strong>PAGE PRODUIT D’UN ENSEMBLE</strong> : une étiquette <strong>« Ensemble · N pièces »</strong> sous le nom de la fiche (elle ouvre le volet) et sur sa carte dans la boutique ; le choix de taille s’intitule <strong>« Taille de l’ensemble »</strong> ; dans le volet, un clic sur la photo d’une pièce montre <strong>son dos</strong> ; le panier nomme les pièces de l’ensemble. L’aperçu de la fenêtre <strong>Produit</strong> montre aussi le dos des pièces.' },
     '9.3.82': { d: '2026-12-07', t: 'Aperçu boutique : le volet de l’ensemble dessiné par le site',
