@@ -281,4 +281,6 @@ module.exports = {
   'Prix coté': 'Quoted price',
   'Suivi': 'Tracking',
   'L’étiquette est prête à imprimer.': 'The label is ready to print.',
+  '{0} vêtements dans le colis, dont {1} en ensemble': '{0} garments in the parcel, {1} of them in a set',
+  'Un ensemble sans poids compte le poids par défaut de chacune de ses pièces.': 'A set with no weight counts the default weight of each of its pieces.',
 };

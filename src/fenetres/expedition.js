@@ -291,7 +291,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
 
     h += '<div class="carte"><h2>${T("Commande")} <span class="note">— ' + esc(c.numero)
       + ' · ' + c.articles + ' '
-      + (c.articles > 1 ? '${T("articles")}' : '${T("article")}') + '</span></h2>'
+      + (c.articles > 1 ? '${T("articles")}' : '${T("article")}')
+      // (2026-12-08) un ensemble : le nombre de vêtements dans le colis
+      + ((CMD.contenu && CMD.contenu.ensembles > 0) ? ' · ' + '${T("{0} vêtements dans le colis, dont {1} en ensemble")}'.replace('{0}', String(CMD.contenu.pieces)).replace('{1}', String(CMD.contenu.ensembles)) : '')
+      + '</span></h2>'
       + '<div class="adresse"><div class="nom">' + esc(d.nom || '${T("Destinataire")}') + '</div>'
       + '<div class="det">' + esc(d.rue) + '<br>' + esc(d.ville) + ', ' + esc(d.province)
       + ' ' + esc(d.codePostal) + (d.tel ? ' · ' + esc(d.tel) : '') + '</div></div>';
@@ -351,6 +354,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     h += pw.estime
       ? '<div class="avis jaune"><span class="ic">⚠</span> ${T("Certains articles n’ont pas de poids configuré — estimés au poids par défaut de leur catégorie (300 g à défaut).")}'
+        + (pw.ensEstime ? ' ${T("Un ensemble sans poids compte le poids par défaut de chacune de ses pièces.")}' : '')
         + ' ${T("Vérifiez avant de commander : c’est le poids qui fixe le prix. Les poids par catégorie se règlent dans Configuration › Livraison.")}</div>'
       : '<div class="avis vert"><span class="ic">✅</span> ${T("Poids calculé depuis les articles de la commande")}'
         + (pw.remboursements ? '${T(" (remboursements déduits)")}' : '') + '.</div>';

@@ -30,8 +30,18 @@ function szEnsembleVoletHtml(p, en, apercu) {
     }).join('')
     + `</ul><p class="sz-ens-note">${en ? 'Sold as a complete set only — one size for the whole set.' : 'Vendu en ensemble complet seulement — une taille pour tout l’ensemble.'}</p></details>`;
 }
-return Object.assign(env.window || {}, { SZ_ENS_TYPE, szEnsembleVoletHtml });
+function szEnsembleN(p) {
+  const e = p && p.ensemble;
+  const n = (e && Array.isArray(e.pieces) ? e.pieces : []).filter((x) => x && x.nom).length;
+  return n >= 2 ? n : 0;
+}
+function szEnsembleEtiq(p, en) {
+  const n = szEnsembleN(p);
+  return n ? (en ? `Set · ${n} pieces` : `Ensemble · ${n} pièces`) : '';
+}
+return Object.assign(env.window || {}, { SZ_ENS_TYPE, szEnsembleVoletHtml, szEnsembleN, szEnsembleEtiq });
 })();
+const { szEnsembleN, szEnsembleEtiq } = window;
 const _lsSetOrig = env.turso._lsSetOrig;
 const TursoDB = (() => {
 const { call, _reliableCall, setLocalOnly, refusLisible } = env.turso;

@@ -58,16 +58,19 @@ function poidsNet(mg, o) {
   const remb = liste(mg, 'elg_refunds').filter((r) => r.orderId === o.id && r.type !== 'fees_refund');
   const rq = {};
   remb.forEach((r) => (r.items || []).forEach((ri) => { const k = ri.productId + '-' + ri.size + '-' + ri.color; rq[k] = (rq[k] || 0) + ri.qty; }));
-  let poids = 0, estime = false;
+  let poids = 0, estime = false, ensEstime = false, pieces = 0, ensembles = 0;
   (o.items || []).forEach((item) => {
     const k = item.productId + '-' + item.size + '-' + item.color;
     const net = Math.max(0, (item.quantity || 1) - (rq[k] || 0));
     if (net === 0) return;
     const p = D.produit(mg, item.productId);
+    // (2026-12-08) un ensemble : ses pièces comptent chacune (vêtements dans le colis)
+    const nPc = Array.isArray(item.ensemble) && item.ensemble.length >= 2 ? item.ensemble.length : D.piecesEnsemble(p).length;
+    if (nPc >= 2) { ensembles += net; pieces += net * nPc; } else pieces += net;
     if (p && p.weight > 0) poids += net * p.weight;
-    else { estime = true; poids += net * D.poidsDefaut(mg, p); }
+    else { estime = true; if (nPc >= 2) ensEstime = true; poids += net * D.poidsDefaut(mg, p); }
   });
-  return { poids: parseFloat(poids.toFixed(3)), estime, remboursements: remb.length };
+  return { poids: parseFloat(poids.toFixed(3)), estime, ensEstime, pieces, ensembles, remboursements: remb.length };
 }
 const expLire = async (ctx) => (await ctx.droit('shipping')) || (await ctx.droit('shipping:edit')) || (await ctx.droit('orders'));
 // Le coût RÉEL d'une cotation (tarifs-livraison.php, « reel ») : une panne rend null, jamais une erreur.
@@ -379,7 +382,8 @@ module.exports = {
         rue: a.street || '', ville: a.city || '', province: a.province || '', codePostal: a.postalCode || '', pays: a.country || 'CA',
         tel: (o.shipping && o.shipping.phone) || '',
       },
-      poids: { calcule: pw.poids, estime: !!pw.estime, remboursements: pw.remboursements },
+      poids: { calcule: pw.poids, estime: !!pw.estime, ensEstime: !!pw.ensEstime, remboursements: pw.remboursements },
+      contenu: { pieces: pw.pieces || 0, ensembles: pw.ensembles || 0 },
     };
   },
   // Tous les transporteurs actifs, pour CETTE commande et ce poids, du moins cher au plus cher. Rien n'est facturé.

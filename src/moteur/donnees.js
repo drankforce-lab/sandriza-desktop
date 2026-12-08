@@ -112,11 +112,17 @@ const couleurHex = (mg, nom) => {
 
 /* (2026-12-03, F4) admin.js _poidsDefaut : le poids de repli d un article sans poids — celui de SA categorie
    (ship_cfg.poidsCategories, en kg, reglé dans Livraison), 300 g a defaut. */
+/* (2026-12-08) UN ENSEMBLE sans poids pèse ses PIÈCES : le poids par défaut de la catégorie de chacune (d'après son type),
+   pas celui d'un seul vêtement. ⚠ Même règle dans admin.js _poidsDefaut et cart.js _poidsPanier. */
+const ENS_CATEGORIE = { haut: 'hauts', bas: 'pantalons', pantalon: 'pantalons', jupe: 'jupes', robe: 'robes', veste: 'manteaux', manteau: 'manteaux', accessoire: 'accessoires' };
+const piecesEnsemble = (p) => ((p && p.ensemble && Array.isArray(p.ensemble.pieces)) ? p.ensemble.pieces.filter((x) => x && x.nom) : []);
 const poidsDefaut = (mg, p) => {
   let t = {}; try { t = (JSON.parse(mg.get('elg_shipping_cfg')) || {}).poidsCategories || {}; } catch (e) { t = {}; }
-  const v = parseFloat(t[p && p.category]);
-  return (isFinite(v) && v > 0) ? v : 0.3;
+  const un = (cat) => { const v = parseFloat(t[cat]); return (isFinite(v) && v > 0) ? v : 0.3; };
+  const pcs = piecesEnsemble(p);
+  if (pcs.length >= 2) return pcs.reduce((s, x) => s + un(ENS_CATEGORIE[x.type] || (p && p.category)), 0);
+  return un(p && p.category);
 };
 
-module.exports = { poidsDefaut, liste, stockPropre, produits, produit, categoriesInventaire, prochainSku, politiqueRetours, INV_DEFAUTS, invMeta, guidesTailles,
+module.exports = { poidsDefaut, piecesEnsemble, liste, stockPropre, produits, produit, categoriesInventaire, prochainSku, politiqueRetours, INV_DEFAUTS, invMeta, guidesTailles,
   entrepots, fournisseurs, seuilStockDefaut, nomsCouleurs, couleurHex };

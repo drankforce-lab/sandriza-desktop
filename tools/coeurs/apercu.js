@@ -8,7 +8,7 @@ module.exports = {
   db: ['productRef', 'productRefById', 'precoActive', 'updateProductLocal', 'getInvMeta', 'isHot', 'ETATS_SECONDE_MAIN'],
   globaux: ['_logEchec'],
   // (2026-12-07) le volet « L'ensemble » de la page produit (shop.js, hors du module Shop) : _pfApercuHtml l'appelle
-  fenetre: [{ fichier: 'shop.js', nom: 'SZ_ENS_TYPE' }, { fichier: 'shop.js', nom: 'szEnsembleVoletHtml' }],
+  fenetre: [{ fichier: 'shop.js', nom: 'SZ_ENS_TYPE' }, { fichier: 'shop.js', nom: 'szEnsembleVoletHtml' }, { fichier: 'shop.js', nom: 'szEnsembleN', nu: true }, { fichier: 'shop.js', nom: 'szEnsembleEtiq', nu: true }],
   modules: [
     // la langue (i18n.js : le dictionnaire du site, la langue retenue elg_lang) — window.t du site = Lang.t
     { fichier: 'i18n.js', global: 'Lang', coeurs: ['t', 'isEN', 'autoTranslate'] },

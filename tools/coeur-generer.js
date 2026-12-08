@@ -71,6 +71,9 @@ function generer(nom, site) {
        perdait les champs RELIÉS à l'état (site-env : avis, jetons, vœux — des accesseurs non énumérables). */
     + (desc.fenetre ? 'const window = (() => {\n' + desc.fenetre.map((f) => require('./extraire-def')(lire(f.fichier), f.nom, f.fichier, '')).join('\n')
       + '\nreturn Object.assign(env.window || {}, { ' + desc.fenetre.map((f) => f.nom).join(', ') + ' });\n})();\n' : '')
+    /* (2026-12-08) les noms de « fenetre » que le code copié appelle NUS (ex. szEnsembleN dans la carte de shop.js) :
+       déclarés aussi dans le module (option nu: true) — sans quoi la carte levait une ReferenceError (aperçu carte en échec au n° 83). */
+    + ((desc.fenetre && desc.fenetre.some((f) => f.nu)) ? 'const { ' + desc.fenetre.filter((f) => f.nu).map((f) => f.nom).join(', ') + ' } = window;\n' : '')
     // data.js _lsSetOrig : global du site (staff.js, cfgVersion…) — visible de TOUS les modules générés, pas du seul TursoDB
     + 'const _lsSetOrig = env.turso._lsSetOrig;\n';
   if (desc.staff) {
