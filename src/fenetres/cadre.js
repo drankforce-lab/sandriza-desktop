@@ -336,9 +336,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      dit ici pourquoi l attente dure ; un texte vide remet la phrase d origine. */
   var ATT_TEXTE = (document.querySelector('#attente .att-texte') || {}).textContent || '';
   // appelée par main.js (executeJavaScript) : le préchargement ne se corrige pas par correctif
-  window.szAttente = function(t){
+  // (2026-12-07) neutre : un chargement qui dure s affiche sans la couleur d alerte
+  window.szAttente = function(t, neutre){
     var e = document.querySelector('#attente .att-texte'); if (!e) return;
-    e.textContent = t ? String(t) : ATT_TEXTE; e.classList.toggle('att-lent', !!t);
+    e.textContent = t ? String(t) : ATT_TEXTE; e.classList.toggle('att-lent', !!t && !neutre);
   };
   document.getElementById('b-mesurer').addEventListener('click', function(){ var c = document.getElementById('corps'), a = document.getElementById('attente'); if (c) c.hidden = false; if (a) a.hidden = true; mesurerZone(true); });
   // La recherche partout (2026-10-27) : le bouton pour qui ne connaît pas encore Ctrl+K.

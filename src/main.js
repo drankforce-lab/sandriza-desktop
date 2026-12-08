@@ -6187,7 +6187,8 @@ const cadreEtatPousser = () => { try { const wc = _vivant(vueCadre); if (wc) wc.
 const versCadre = (canal, valeur) => { try { const wc = _vivant(vueCadre); if (wc) wc.send(canal, valeur); } catch (e) {} };
 
 // (2026-12-04) le texte de l écran d attente du cadre (vide : la phrase d origine)
-const attenteCadre = (t) => { try { const wc = _vivant(vueCadre); if (wc) wc.executeJavaScript('window.szAttente && window.szAttente(' + JSON.stringify(String(t || '')) + ')').catch(() => {}); } catch (e) {} };
+// (2026-12-07) neutre : le texte s affiche sans la couleur d alerte (un chargement qui dure, pas une panne)
+const attenteCadre = (t, neutre) => { try { const wc = _vivant(vueCadre); if (wc) wc.executeJavaScript('window.szAttente && window.szAttente(' + JSON.stringify(String(t || '')) + ',' + (neutre ? 'true' : 'false') + ')').catch(() => {}); } catch (e) {} };
 async function moteurSessionNative() {
   if (!natifAllume()) return;
   let qui = ''; try { const s = ctxMoteur().identite().getSession && ctxMoteur().identite().getSession(); qui = String((s && (s.token || s.id)) || ''); } catch (e) { qui = ''; }
@@ -6200,15 +6201,31 @@ async function moteurSessionNative() {
   /* (2026-12-04, sa capture : figé sur « Préparation de votre tableau de bord… » pendant une coupure Internet de 20 s) Si la
      vérification et la mémoire tardent plus de 5 s, l écran d attente du cadre DIT pourquoi ; et il le redit à la reprise. */
   const TC = require('./langue').tr('cadre');
-  let _lent = false;
+  /* (2026-12-07, son signalement : « plusieurs fois au démarrage » le message de coupure Internet) Son journal le montrait :
+     Internet répondait (soldes Twilio, fal, Claude : ok), c est le CHARGEMENT qui prenait ~8 s. Le message accusait une
+     coupure qui n existait pas. Désormais : à 5 s, un texte NEUTRE (« chargement de vos données ») ; la coupure n est
+     annoncée que si Windows se dit hors ligne ; à 15 s, « le serveur tarde ». Et chaque étape est chronométrée au journal. */
+  const _enLigne = () => { try { return require('electron').net.isOnline(); } catch (e) { return true; } };
+  const T_COUPE = 'Le serveur ne répond pas encore : la connexion Internet semble interrompue. Nouvel essai en cours…';
+  let _lent = false, _coupe = false;
+  const _t0 = Date.now();
   const _tLent = setTimeout(() => {
-    _lent = true; cnxDire('démarrage : le serveur tarde (plus de 5 s) — avis affiché sur l’écran d’attente');
-    attenteCadre(TC('Le serveur ne répond pas encore : la connexion Internet semble interrompue. Nouvel essai en cours…'));
+    _lent = true;
+    const hors = !_enLigne();
+    cnxDire('démarrage : chargement de plus de 5 s — ' + (hors ? 'Windows se dit HORS LIGNE' : 'en ligne, le serveur est lent'));
+    if (hors) { _coupe = true; attenteCadre(TC(T_COUPE)); } else attenteCadre(TC('Chargement de vos données depuis le serveur…'), true);
   }, 5000);
-  const _finLent = () => { clearTimeout(_tLent); if (_lent) { _lent = false; attenteCadre(TC('Connexion rétablie — ouverture du tableau de bord…')); } };
+  const _tTres = setTimeout(() => {
+    const hors = !_enLigne();
+    cnxDire('démarrage : toujours en attente après 15 s — ' + (hors ? 'hors ligne' : 'en ligne'));
+    if (hors) _coupe = true;
+    attenteCadre(TC(hors ? T_COUPE : 'Le serveur Sandriza tarde à répondre. Encore un instant…'));
+  }, 15000);
+  const _finLent = () => { clearTimeout(_tLent); clearTimeout(_tTres); if (_lent) { _lent = false; attenteCadre(_coupe ? TC('Connexion rétablie — ouverture du tableau de bord…') : '', true); } };
   const jetonPoste = _jetonPosteNatif();
   if (jetonPoste) {
     let r = null;
+    const _tv = Date.now();
     try {
       const rep = await Promise.race([
         session.defaultSession.fetch(new URL('turso-proxy.php', appUrl()).href, { method: 'POST', cache: 'no-store',
@@ -6216,17 +6233,19 @@ async function moteurSessionNative() {
         new Promise((ok) => setTimeout(() => ok(null), 8000))]);
       if (rep) { try { r = await rep.json(); } catch (e) { r = null; } }
     } catch (e) { r = null; }
+    cnxDire('démarrage : vérification de la session ' + (Date.now() - _tv) + ' ms — ' + (r ? (r.valid === false ? 'expirée' : 'réponse reçue') : 'pas de réponse'));
     if (r && r.ok && r.valid === false) {
       cnxDire('session : expirée au serveur avant l’ouverture — retour à la connexion, rien n’est ouvert');
       _natifSessionChargee = '';
-      clearTimeout(_tLent); if (_lent) attenteCadre('');
+      clearTimeout(_tLent); clearTimeout(_tTres); if (_lent) attenteCadre('');
       try { await fermerSessionNatif('expirée à l’ouverture'); } catch (e) {}
       return;
     }
   }
+  const _tm = Date.now();
   try {
     const r = await executerOpSite0('memoire:charger', [{ prive: true }], null);
-    cnxDire('mode natif : mémoire chargée — ' + JSON.stringify(r && r.ok === false ? r : { ok: true }).slice(0, 160));
+    cnxDire('mode natif : mémoire chargée en ' + (Date.now() - _tm) + ' ms (démarrage : ' + (Date.now() - _t0) + ' ms) — ' + JSON.stringify(r && r.ok === false ? r : { ok: true }).slice(0, 160));
   } catch (e) { cnxDire('mode natif : mémoire NON chargée — ' + ((e && e.message) || e)); }
   _finLent();
   try { menuNatifEnvoyer(); } catch (e) {}

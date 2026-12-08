@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.74': { d: '2026-12-07', t: 'Démarrage : plus de fausse alerte de coupure Internet',
+      r: '🌐 <strong>DÉMARRAGE</strong> : quand l’ouverture prenait plus de 5 secondes, l’écran d’attente annonçait une <strong>coupure Internet</strong> — même quand Internet fonctionnait et que c’était seulement le chargement de vos données qui durait. Maintenant, après 5 secondes, il dit calmement <strong>« Chargement de vos données depuis le serveur… »</strong>. La coupure n’est annoncée que si Windows se dit vraiment hors ligne, et après 15 secondes l’écran précise que le serveur tarde. La durée de chaque étape du démarrage est notée au journal de connexion, pour trouver ce qui ralentit.' },
     '9.3.73': { d: '2026-12-07', t: 'Importation de photos : un contrôle de qualité plus épuré',
       r: '🔍 <strong>IMPORTATION DE PHOTOS</strong> : le <strong>contrôle de qualité</strong> du Studio s’allège. À gauche, une liste mince : une vignette, le nom, et un point de couleur pour l’état. Au centre, l’avant et l’après en grand, avec <strong>‹ Précédente</strong> et <strong>Suivante ›</strong> pour passer d’une photo à l’autre. À droite, le verdict en tête (« 7 / 8 contrôles réussis »), puis seulement les contrôles qui demandent votre attention ; ceux qui ont réussi se replient sur une ligne, à ouvrir au besoin.' },
     '9.3.72': { d: '2026-12-07', t: 'Importation de photos : un Studio plus épuré',

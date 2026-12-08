@@ -98,4 +98,6 @@ module.exports = {
   // 2026-12-04 : le serveur tarde au démarrage
   "Le serveur ne répond pas encore : la connexion Internet semble interrompue. Nouvel essai en cours…": "The server is not responding yet: the Internet connection seems to be down. Retrying…",
   "Connexion rétablie — ouverture du tableau de bord…": "Connection restored — opening the dashboard…",
+  "Chargement de vos données depuis le serveur…": "Loading your data from the server…",
+  "Le serveur Sandriza tarde à répondre. Encore un instant…": "The Sandriza server is slow to respond. Just a moment more…",
 };
