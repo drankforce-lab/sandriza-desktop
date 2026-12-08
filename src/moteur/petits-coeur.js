@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.73': { d: '2026-12-07', t: 'Importation de photos : un contrôle de qualité plus épuré',
+      r: '🔍 <strong>IMPORTATION DE PHOTOS</strong> : le <strong>contrôle de qualité</strong> du Studio s’allège. À gauche, une liste mince : une vignette, le nom, et un point de couleur pour l’état. Au centre, l’avant et l’après en grand, avec <strong>‹ Précédente</strong> et <strong>Suivante ›</strong> pour passer d’une photo à l’autre. À droite, le verdict en tête (« 7 / 8 contrôles réussis »), puis seulement les contrôles qui demandent votre attention ; ceux qui ont réussi se replient sur une ligne, à ouvrir au besoin.' },
     '9.3.72': { d: '2026-12-07', t: 'Importation de photos : un Studio plus épuré',
       r: '✨ <strong>IMPORTATION DE PHOTOS</strong> : l’étape <strong>Studio</strong> prend l’allure du regroupement — cartes compactes, côte à côte. Les options (fond, refaire si refusée, reprendre les propositions, aucun traitement) tiennent sur une ligne discrète. Sur chaque photo : son numéro, l’étiquette <strong>Proposé</strong> quand le traitement vient de l’analyse, et son état (en cours, réussie, échec) ; la raison de la proposition s’affiche au survol. Une photo gardée telle quelle est estompée, et chaque pièce dit combien de photos elle fait traiter.' },
     '9.3.71': { d: '2026-12-07', t: 'Importation de photos : montants et dates dans la langue choisie',

@@ -173,28 +173,42 @@ button.lien:hover:not(:disabled){background:transparent;text-decoration:underlin
 .etat-st{font-weight:700;font-size:.72rem}
 .etat-st.ok{color:var(--tx-ok)}.etat-st.att{color:var(--tx-att)}.etat-st.non{color:var(--tx-err)}
 .qc{flex:1;display:flex;min-height:0;gap:0;margin:-1rem -1.2rem}
-.qc-l{flex:0 0 15.5rem;padding:.8rem;display:flex;flex-direction:column;gap:.4rem;border-right:1px solid var(--v08);min-height:0}
-.qc-it{display:flex;gap:.55rem;align-items:center;padding:.4rem;border-radius:10px;border:1px solid var(--v05);background:transparent;width:100%;text-align:left}
-.qc-it.sel{border-color:var(--or);background:rgba(201,169,126,.12)}
-.qc-it img,.qc-it .im0{width:2.2rem;height:2.8rem;border-radius:6px;object-fit:cover;background:var(--v05);flex:0 0 auto}
-.qc-it .n{font-size:.8rem;line-height:1.3;white-space:normal}
-.qc-c{flex:1;padding:.8rem 1rem;display:flex;flex-direction:column;gap:.6rem;min-width:0;min-height:0}
-.qc-c h2{margin:0;font-size:1.05rem}
-.qc-c .tr{font-size:.8rem;color:var(--tx2)}
-.qc-av{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;min-height:0}
-.qc-av>div{display:flex;flex-direction:column;gap:.3rem;min-height:0}
-.qc-av .lb{font-size:.74rem;color:var(--tx2)}
-.qc-av .cadre{flex:1;min-height:0;border-radius:12px;background:#8a8f98;display:flex;align-items:center;justify-content:center;overflow:hidden}
+/* (2026-12-07, « épure aussi le contrôle de qualité ») : une liste mince, l avant/après en grand avec sa navigation
+   nommée, et à droite seulement ce qui demande une décision — les contrôles réussis se replient. */
+.qc-l{flex:0 0 13.5rem;padding:.7rem .6rem;display:flex;flex-direction:column;gap:.25rem;border-right:1px solid var(--v08);min-height:0}
+.qc-it{display:flex;gap:.5rem;align-items:center;padding:.3rem .4rem;border-radius:9px;border:1px solid transparent;background:transparent;width:100%;text-align:left}
+.qc-it:hover:not(:disabled){background:var(--v05)}
+.qc-it.sel{border-color:rgba(201,169,126,.6);background:rgba(201,169,126,.1)}
+.qc-it img,.qc-it .im0{width:1.9rem;height:2.4rem;border-radius:5px;object-fit:cover;background:var(--v05);flex:0 0 auto}
+.qc-it .n{flex:1;min-width:0;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qc-it .pt{flex:0 0 auto;width:.5rem;height:.5rem;border-radius:50%}
+.pt.ok{background:var(--tx-ok)}.pt.att{background:var(--tx-att)}.pt.non{background:var(--tx-err)}
+.qc-c{flex:1;padding:.8rem 1rem;display:flex;flex-direction:column;gap:.55rem;min-width:0;min-height:0}
+.qc-t{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.qc-t h2{margin:0;font-size:1.05rem;flex:1 1 12rem;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qc-t .tr{font-size:.78rem;color:var(--tx2)}
+.qc-nav{display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--tx2)}
+.qc-nav button{font-size:.78rem;padding:.2rem .65rem;border-color:rgba(201,169,126,.5);color:var(--or)}
+.qc-av{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;min-height:0}
+.qc-av .cadre{position:relative;min-height:0;border-radius:12px;background:#8a8f98;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .qc-av .cadre.blanc{background:#fff}
+.qc-av .lb{position:absolute;top:.5rem;left:.5rem;padding:.05rem .5rem;border-radius:6px;background:rgba(10,14,22,.75);color:#e8e6e1;font-size:.72rem;font-weight:600}
 .qc-av img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-.qc-r{flex:0 0 20rem;padding:.8rem;display:flex;flex-direction:column;gap:.5rem;border-left:1px solid var(--v08);background:rgba(0,0,0,.12);min-height:0}
+.qc-r{flex:0 0 18rem;padding:.8rem;display:flex;flex-direction:column;gap:.55rem;border-left:1px solid var(--v08);background:rgba(0,0,0,.12);min-height:0}
+.verdict{display:flex;align-items:center;gap:.5rem;padding:.55rem .7rem;border-radius:10px;background:var(--v05);font-weight:700;font-size:.9rem}
+.verdict.ok{color:var(--tx-ok);background:rgba(74,222,128,.1)}.verdict.att{color:var(--tx-att);background:rgba(251,191,36,.1)}.verdict.non{color:var(--tx-err);background:rgba(248,113,113,.1)}
+.verdict .cpt{margin-left:auto;font-weight:500;font-size:.76rem;color:var(--tx2)}
 .ctl{display:flex;gap:.55rem;font-size:.8rem;line-height:1.35}
 .ctl .sg{flex:0 0 1rem;font-weight:800}
 .ctl .sg.ok{color:var(--tx-ok)}.ctl .sg.att{color:var(--tx-att)}.ctl .sg.non{color:var(--tx-err)}
 .ctl .lbc{font-weight:600}.ctl .ms{color:var(--tx2)}
+.qc-ok{font-size:.78rem;color:var(--tx2)}
+.qc-ok summary{cursor:pointer;color:var(--tx-ok);padding:.15rem 0}
+.qc-ok .ctl{margin-top:.35rem}
 .qc-act{display:flex;flex-direction:column;gap:.4rem;margin-top:auto}
 .qc-act .ligne{display:flex;gap:.4rem}
 .qc-act .ligne button{flex:1}
+.qc-act .prim{padding:.5rem .8rem}
 /* la fiche construite (lot 3) */
 .fi{flex:1;display:flex;min-height:0;margin:-1rem -1.2rem}
 .fi-g{flex:0 0 16rem;padding:.8rem;display:flex;flex-direction:column;gap:.5rem;border-right:1px solid var(--v08);min-height:0}
@@ -693,26 +707,31 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     L.forEach(function(p){
       var e = etatSt(p) || ['att', ''];
       var u = (p.studio.resultat && p.studio.resultat.apercu) || VIGN[p.id] || p.apercu || '';
-      h += '<button type="button" class="qc-it' + (p.id === SEL_QC ? ' sel' : '') + '" data-qcsel="' + esc(p.id) + '">' + (u ? '<img src="' + esc(u) + '" alt="">' : '<span class="im0"></span>')
-        + '<span class="n">' + esc(nomPhoto(p)) + '<br><span class="etat-st ' + e[0] + '">' + esc(e[1]) + '</span></span></button>';
+      h += '<button type="button" class="qc-it' + (p.id === SEL_QC ? ' sel' : '') + '" data-qcsel="' + esc(p.id) + '" title="' + esc(nomPhoto(p) + ' — ' + e[1]) + '">' + (u ? '<img src="' + esc(u) + '" alt="">' : '<span class="im0"></span>')
+        + '<span class="n">' + p.ordre + ' · ' + esc(nomPhoto(p)) + '</span><span class="pt ' + e[0] + '" aria-label="' + esc(e[1]) + '"></span></button>';
     });
-    h += '</div><div class="qc-c">' + barreProg() + '<h2>' + esc(nomPhoto(sel)) + '</h2><div class="tr">' + esc(libDe(GESTES, s.geste))
-      + (s.geste === 'fantome' ? ' · ' + esc(libDe(PALIERS, s.palierFait || s.palier)) : '') + (s.repris ? ' · ${T("refaite automatiquement après un premier refus")}' : '') + '</div>'
-      + '<div class="qc-av"><div><span class="lb">${T("Avant (votre photo)")}</span><div class="cadre">' + ((VIGN[sel.id] || sel.apercu) ? '<img src="' + esc(VIGN[sel.id] || sel.apercu) + '" alt="">' : '') + '</div></div>'
-      + '<div><span class="lb">${T("Après (Studio)")}</span><div class="cadre blanc">' + (s.resultat && s.resultat.apercu ? '<img src="' + esc(s.resultat.apercu) + '" alt="">' : '<span style="color:#5a6574;font-size:.85rem">' + (s.choix === 'original' ? '${T("Original gardé")}' : esc(MOTIFS[s.motif] || s.detail || '${T("Aucun résultat")}')) + '</span>') + '</div></div></div></div>';
-    h += '<div class="qc-r"><div class="titre-c">${T("Contrôles automatiques")}</div>';
-    ((s.qc && s.qc.controles) || []).forEach(function(c){
-      h += '<div class="ctl"><span class="sg ' + c.r + '">' + SIGNE[c.r] + '</span><span><span class="lbc">' + esc(CTRL[c.cle] || c.cle) + '</span><br><span class="ms">' + mesure(c) + '</span></span></div>';
-    });
+    var iSel = L.indexOf(sel), prec = L[iSel - 1], suiv = L[iSel + 1];
+    h += '</div><div class="qc-c">' + barreProg() + '<div class="qc-t"><h2 title="' + esc(nomPhoto(sel)) + '">' + esc(nomPhoto(sel)) + '</h2>'
+      + '<span class="tr">' + esc(libDe(GESTES, s.geste)) + (s.geste === 'fantome' ? ' · ' + esc(libDe(PALIERS, s.palierFait || s.palier)) : '') + (s.repris ? ' · ${T("refaite automatiquement après un premier refus")}' : '') + '</span>'
+      + '<span class="qc-nav"><button type="button"' + (prec ? ' data-qcsel="' + esc(prec.id) + '"' : ' disabled') + '>‹ ${T("Précédente")}</button>' + (iSel + 1) + ' / ' + L.length
+      + '<button type="button"' + (suiv ? ' data-qcsel="' + esc(suiv.id) + '"' : ' disabled') + '>${T("Suivante")} ›</button></span></div>'
+      + '<div class="qc-av"><div class="cadre"><span class="lb">${T("Avant")}</span>' + ((VIGN[sel.id] || sel.apercu) ? '<img src="' + esc(VIGN[sel.id] || sel.apercu) + '" alt="${T("Avant (votre photo)")}">' : '') + '</div>'
+      + '<div class="cadre blanc"><span class="lb">${T("Après")}</span>' + (s.resultat && s.resultat.apercu ? '<img src="' + esc(s.resultat.apercu) + '" alt="${T("Après (Studio)")}">' : '<span style="color:#5a6574;font-size:.85rem">' + (s.choix === 'original' ? '${T("Original gardé")}' : esc(MOTIFS[s.motif] || s.detail || '${T("Aucun résultat")}')) + '</span>') + '</div></div></div>';
+    var C = (s.qc && s.qc.controles) || [], eS = etatSt(sel) || ['att', ''];
+    var bons = C.filter(function(c){ return c.r === 'ok'; }), autres = C.filter(function(c){ return c.r !== 'ok'; });
+    var ctl = function(c){ return '<div class="ctl"><span class="sg ' + c.r + '">' + SIGNE[c.r] + '</span><span><span class="lbc">' + esc(CTRL[c.cle] || c.cle) + '</span><br><span class="ms">' + mesure(c) + '</span></span></div>'; };
+    h += '<div class="qc-r"><div class="verdict ' + eS[0] + '">' + esc(eS[1]) + (C.length ? '<span class="cpt">' + bons.length + ' / ' + C.length + ' ${T("contrôles réussis")}</span>' : '') + '</div>';
+    autres.forEach(function(c){ h += ctl(c); });
     if (s.qc && s.qc.resume) h += '<div class="ms" style="font-size:.8rem;color:var(--tx2)">« ' + esc(s.qc.resume) + ' »</div>';
     if (s.repriseRatee) h += '<div style="font-size:.78rem;color:var(--tx-att)">${T("La reprise automatique a échoué :")} ' + esc(MOTIFS[s.repriseRatee] || s.repriseRatee) + '</div>';
+    if (bons.length) h += '<details class="qc-ok"' + (autres.length ? '' : ' open') + '><summary>✓ ' + bons.map(function(c){ return esc(CTRL[c.cle] || c.cle); }).join(' · ') + '</summary>' + bons.map(ctl).join('') + '</details>';
     h += '<div class="qc-act">';
     if (!OCCUPE) {
       var v = s.qc ? s.qc.verdict : '';
       var i = ['standard', 'pro', 'ultra'].indexOf(s.palierFait || s.palier || 'standard');
       var sup = s.geste === 'fantome' && i < 2 ? ['standard', 'pro', 'ultra'][i + 1] : '';
       if (s.resultat && s.choix !== 'resultat') h += '<button type="button" class="prim" data-qc="accepter">' + (v === 'non' ? '${T("Accepter quand même")}' : '${T("Accepter")}') + '</button>';
-      if (s.choix === 'resultat') h += '<button type="button" data-qc="annuler">${T("Revenir sur ma décision")}</button>';
+      if (s.choix === 'resultat') h += '<button type="button" class="lien" data-qc="annuler">${T("Revenir sur ma décision")}</button>';
       h += '<div class="ligne">';
       if (sup) h += '<button type="button" data-qc="refaire" data-palier="' + sup + '">${T("Refaire en")} ' + esc(libDe(PALIERS, sup).split(' ')[0]) + '</button>';
       else h += '<button type="button" data-qc="refaire">${T("Refaire")}</button>';
