@@ -44,26 +44,30 @@ function lancer({ app, dialog, fenetre, journal, relancer, demander, annoncer })
     if (t.unref) t.unref();
   }
   let enCours = false;
+  /* (2026-12-07, sa capture : « Vérifier les mises à jour » répondait « à jour, 9.3.0 » avec 72 correctifs posés) chercher
+     RÉPOND maintenant, pour que la vérification manuelle cherche AUSSI les correctifs : { nouveau: n } | { aJour, attente } |
+     { erreur } | { occupe }. */
   const chercher = async () => {
-    if (enCours) return; enCours = true;
+    if (enCours) return { occupe: true }; enCours = true;
     try {
       const url = ORIGINE + '/correctifs/' + encodeURIComponent(info.canal) + '/' + encodeURIComponent(info.base) + '/';
       const r = await fetch(url + 'dernier.json', { cache: 'no-store' });
-      if (!r.ok) return;
+      if (!r.ok) return { erreur: 'http ' + r.status };
       const n = Number((await r.json()).numero) || 0;
       const e = C.lireEtat(userData, info.base);
-      if (!n || (e.actif && n <= e.actif) || (e.enAttente && n <= e.enAttente) || (e.refuses || []).includes(n)) return;
+      const attente = (e.enAttente && (!e.actif || e.enAttente > e.actif)) ? e.enAttente : 0;
+      if (!n || (e.actif && n <= e.actif) || (e.enAttente && n <= e.enAttente) || (e.refuses || []).includes(n)) return { aJour: true, attente };
       const lire = async (f) => { const x = await fetch(url + f, { cache: 'no-store' }); return x.ok ? x.text() : ''; };
       const [texte, sig] = [await lire('paquet-' + n + '.json'), await lire('paquet-' + n + '.sig')];
       const v = C.verifier(texte, sig, { base: info.base, canal: info.canal }, cle);
-      if (!v.ok || v.paquet.numero !== n) { dire('correctif ' + n + ' REFUSÉ : ' + (v.motif || 'numéro') + (v.detail ? ' (' + v.detail + ')' : '')); return; }
+      if (!v.ok || v.paquet.numero !== n) { dire('correctif ' + n + ' REFUSÉ : ' + (v.motif || 'numéro') + (v.detail ? ' (' + v.detail + ')' : '')); return { erreur: 'refusé' }; }
       const i = C.installer(userData, v.paquet);
-      if (!i.ok) { dire('correctif ' + n + ' non installé : ' + i.motif); return; }
+      if (!i.ok) { dire('correctif ' + n + ' non installé : ' + i.motif); return { erreur: 'non installé' }; }
       dire('correctif ' + n + ' vérifié et mis de côté — appliqué au prochain démarrage (rien ne change pendant que l’application tourne)');
       /* (2026-12-02, sa demande : « affiché dans l'espace à gauche de broubob dans la barre comme les mises à jour, une
          notification, et si on clique on peut l'installer ») plus de boîte qui s'impose : main.js l'annonce dans la barre
          d'état et par une notification ; le clic propose le redémarrage. */
-      if (typeof annoncer === 'function') { annoncer({ numero: n, version: versionDe(info.base, n), note: String(v.paquet.note || '') }); return; }
+      if (typeof annoncer === 'function') { annoncer({ numero: n, version: versionDe(info.base, n), note: String(v.paquet.note || '') }); return { nouveau: n }; }
       const w = fenetre ? fenetre() : null;
       // (2026-12-02, sa remarque : « il vient d'arriver » — longtemps après l'installation) la boîte DEVANT, pas derrière la fenêtre
       try { if (w && !w.isDestroyed()) { if (w.isMinimized && w.isMinimized()) w.restore(); w.show(); w.focus(); } } catch (e) {}
@@ -89,7 +93,8 @@ function lancer({ app, dialog, fenetre, journal, relancer, demander, annoncer })
       /* ⚠ (2026-12-02, il a dû forcer l'arrêt) app.quit() seul ne quitte PAS : le X de l'application CACHE (icône de veille),
          et la relance ne partait jamais. main.js passe `relancer` — la vraie sortie (quitterVraiment), comme la bascule de boutique. */
       if (maintenant) { if (typeof relancer === 'function') relancer(); else { app.relaunch(); app.quit(); } }
-    } catch (e) { dire('recherche : ' + ((e && e.message) || e)); }
+      return { nouveau: n };
+    } catch (e) { dire('recherche : ' + ((e && e.message) || e)); return { erreur: String((e && e.message) || e) }; }
     finally { enCours = false; }
   };
   // un correctif déjà mis de côté (« Plus tard », ou arrivé juste avant de fermer) : annoncé de nouveau à ce démarrage

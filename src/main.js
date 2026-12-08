@@ -9292,6 +9292,20 @@ const demarrerVeilleMaj = () => {
   }, VEILLE_MAJ_MS);
 };
 
+let _canalCorrectifs = null;   // { chercher } du canal des correctifs — la vérification manuelle le consulte aussi
+/* (2026-12-07, sa capture : « Vous êtes à jour. Version installée : 9.3.0. » alors que 72 correctifs étaient posés — et dans
+   la boîte grise de Windows) La vérification MANUELLE cherche aussi les CORRECTIFS, nomme la version AFFICHÉE (9.3.N) et
+   répond dans la boîte de l application. Un correctif trouvé (ou déjà prêt) : la même proposition que la barre d état. */
+const _majVerifCorrectifs = async () => {
+  let rc = null;
+  try { if (_canalCorrectifs && _canalCorrectifs.chercher) rc = await _canalCorrectifs.chercher(); } catch (e) { rc = { erreur: String(e) }; }
+  if (_correctifPret) { _correctifDemande = false; await proposerCorrectif(); return; }
+  const ko = rc && rc.erreur;
+  await dialogueApp(null, { genre: 'choix', titre: ko ? TP('Vérification incomplète') : TP('Vous êtes à jour.'),
+    texte: TP('Version installée : {0}.', versionVue()),
+    note: ko ? TP('Le serveur des mises à jour n’a pas répondu ; un nouvel essai se fait seul dans quelques minutes.') : '',
+    boutons: [{ id: 'ok', lib: 'OK', prim: true }] });
+};
 const checkForUpdates = async (manual) => {
   /* L'application d'ESSAI du mode natif (src/essai.js) ne se met jamais à jour : le flux est celui de l'application normale,
      qui s'installerait par-dessus. Une nouvelle version d'essai se reconstruit (Construire, case essai_natif). */
@@ -9333,14 +9347,7 @@ const checkForUpdates = async (manual) => {
       _updBusy = false; _veilleEnCours = false;
       try { updater.autoDownload = true; } catch {}
       if (manual || _majEtape === 'verif') majEtat(null);
-      if (manual) {
-        dialog.showMessageBox(mainWindow, {
-          type: 'info',
-          title: 'Mise à jour',
-          message: 'Vous êtes à jour.',
-          detail: 'Version installée : ' + app.getVersion() + '.',
-        });
-      }
+      if (manual) await _majVerifCorrectifs();
       return;
     }
     if (!manual) {
@@ -11420,7 +11427,7 @@ if (!app.requestSingleInstanceLock()) {
     setTimeout(() => { installationFinir().catch(() => {}); }, 45000);
     // (2026-12-03, F3) la démarque de la semaine : quand la session a eu le temps de s'ouvrir
     setTimeout(annoncerDemarque, 4 * 60000);
-    try { require('./correctifs-canal')({ app, dialog, fenetre: () => mainWindow, relancer: () => { app.relaunch(); quitterVraiment(); }, demander: (o) => dialogueApp(null, o), annoncer: (c) => annoncerCorrectif(c), journal: (m) => { try { cnxDire(m); } catch (e) { console.log(m); } } }); } catch (e) {}
+    try { _canalCorrectifs = require('./correctifs-canal')({ app, dialog, fenetre: () => mainWindow, relancer: () => { app.relaunch(); quitterVraiment(); }, demander: (o) => dialogueApp(null, o), annoncer: (c) => annoncerCorrectif(c), journal: (m) => { try { cnxDire(m); } catch (e) { console.log(m); } } }); } catch (e) {}
     // L'application répond aux liens sandriza:// (avis internes). Sans effet si déjà inscrite.
     try { if (!app.isDefaultProtocolClient('sandriza')) app.setAsDefaultProtocolClient('sandriza'); } catch (e) {}
     // Lancée PAR un lien (Windows, premier démarrage) : le lien est sur la ligne de commande.
