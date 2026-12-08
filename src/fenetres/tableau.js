@@ -428,6 +428,27 @@ html.jour .tm-b.auj i{background:var(--sz-btn-prim,#8a5a2b)}
   font-size:11.5px;font-weight:800;background:var(--v10);color:inherit;font-variant-numeric:tabular-nums}
 .tm-pill.tm-cpt.a b{background:rgba(245,158,11,.22)}
 .tm-a .t{font-size:12px;color:var(--tx2);line-height:1.45}
+/* ══ LE TABLEAU VIVANT (2026-12-07, sa demande : « le tableau de bord manque d'animation », maquette validée : la MÊME
+   page, cinq mouvements). Les chiffres défilent et brillent quand ils changent ; un témoin dit quand il s'est relu ; une
+   commande neuve glisse dans « À préparer maintenant » ; l'anneau et les barres se remplissent. Rien ne bouge pour
+   qui a demandé à Windows de réduire les animations. */
+.tb-relu{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--tx2);margin-left:auto;margin-right:12px;white-space:nowrap}
+.tb-relu[hidden]{display:none}
+.tb-relu svg{width:15px;height:15px;flex:none}
+.tb-relu .fd{fill:none;stroke:var(--v10);stroke-width:3}
+.tb-relu .pl{fill:none;stroke:var(--tx-ok);stroke-width:3;stroke-linecap:round;stroke-dasharray:47.1;transition:stroke-dashoffset 1s linear}
+.tb-relu:not([hidden])+.sous{margin-left:0}
+@keyframes tm-eclat{0%{color:var(--or);text-shadow:0 0 14px rgba(var(--or-rgb),.85);transform:scale(1.08)}100%{text-shadow:0 0 0 rgba(var(--or-rgb),0);transform:none}}
+.tm-n{display:inline-block}
+.tm-n.tm-eclat{animation:tm-eclat 1.5s ease-out}
+@keyframes tm-arrive{0%{opacity:0;transform:translateY(-10px);background:rgba(var(--or-rgb),.26)}55%{opacity:1;transform:none;background:rgba(var(--or-rgb),.14)}100%{background:transparent}}
+.tm-l.neuve{animation:tm-arrive 1.6s ease-out}
+@keyframes tm-pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.1);opacity:1}100%{transform:none}}
+.tm-att button.neuve{animation:tm-pop .55s ease-out}
+.tm-b i{transition:height .9s cubic-bezier(.2,.7,.2,1)}
+@keyframes tm-lueur{0%,100%{box-shadow:0 0 0 0 rgba(var(--or-rgb),0)}50%{box-shadow:0 0 14px 2px rgba(var(--or-rgb),.45)}}
+.tm-b.auj.hausse i{animation:tm-lueur 1.6s ease-out}
+@media (prefers-reduced-motion:reduce){.tm-n.tm-eclat,.tm-l.neuve,.tm-att button.neuve,.tm-b.auj.hausse i{animation:none}.tm-b i,.tb-relu .pl{transition:none}}
 `;
 
 /** Page complète de la fenêtre native « Tableau de bord ». */
@@ -436,6 +457,7 @@ function pageTableau() {
 <title>${T("Tableau de bord — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.tableau}</span><h1>${T("Tableau de bord")}</h1>
+  <span class="tb-relu" id="tb-relu" hidden title="${T("Le tableau de bord se relit seul toutes les 12 secondes")}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" class="fd"></circle><circle cx="10" cy="10" r="7.5" class="pl" transform="rotate(-90 10 10)"></circle></svg><span></span></span>
   <span class="sous" id="sous"></span><span id="tb-mx-slot"></span></div>
 <div class="corps" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
@@ -819,10 +841,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   /* ══ « À FAIRE AUJOURD'HUI » (2026-11-22) ══ Lu dans la page principale (tableau:attention) : chaque point a son compte
      et l'écran qui le règle. Une coquille sans ce cœur (ou un site plus ancien) : la bande ne paraît pas. */
-  var ATT = null, ATT_T = 0;
+  var ATT = null, ATT_T = 0, ATT_NEUFS = {};
   function chargerAttention(){
     if (!MAQ()) return;
-    appeler('tableau:attention').then(function(r){ var n = (r && r.ok) ? r : null; var avant = JSON.stringify(ATT), apres = JSON.stringify(n); ATT = n; if (avant !== apres && MAQ()) dessiner(); });
+    appeler('tableau:attention').then(function(r){ var n = (r && r.ok) ? r : null; var avant = JSON.stringify(ATT), apres = JSON.stringify(n);
+      // (2026-12-07) un point qui n était pas là à la lecture précédente entre en rebondissant (une fois)
+      var vus = {}; ((ATT && ATT.points) || []).forEach(function(p){ vus[p.cle] = 1; });
+      ATT_NEUFS = {}; if (ATT) ((n && n.points) || []).forEach(function(p){ if (!vus[p.cle]) ATT_NEUFS[p.cle] = 1; });
+      ATT = n; if (avant !== apres && MAQ()) dessiner(); });
   }
   var ATT_TXT = {
     retard:     ['${T("commande payée en retard d’envoi")}', '${T("commandes payées en retard d’envoi")}'],
@@ -843,7 +869,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!l.length) return h + '<span class="calme">${T("Rien d’urgent : tout est à jour.")}</span></div>';
     return h + l.map(function(p){
       var t = ATT_TXT[p.cle] || [p.cle, p.cle];
-      return '<button type="button" class="' + esc(p.ton || '') + '" data-ouvre="' + esc(p.cible) + '"><b>' + esc(String(p.n)) + '</b>' + esc(p.n > 1 ? t[1] : t[0])
+      return '<button type="button" class="' + esc(p.ton || '') + (ATT_NEUFS[p.cle] ? ' neuve' : '') + '" data-ouvre="' + esc(p.cible) + '"><b>' + esc(String(p.n)) + '</b>' + esc(p.n > 1 ? t[1] : t[0])
         + (p.montant ? ' <small>· ' + esc(szArgent(p.montant)) + '</small>' : '') + '</button>';
     }).join('') + '</div>';
   }
@@ -885,7 +911,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + (D.peutPreparer && aFaire ? '<button type="button" class="prim" id="tm-file"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>${T("Lancer la préparation")} (' + aFaire + ')</button>' : '')
       + '</header>';
     var ecartTxt = (typeof k.ecartCommandes === 'number') ? ((k.ecartCommandes >= 0 ? '+' : '') + k.ecartCommandes + ' % ${T("sur hier")}') : '';
-    var tuile = function(l, v, sous, cible, extra){ return '<button type="button" class="tm-k" data-ouvre="' + cible + '"><span class="l">' + l + '</span><span class="v">' + v + (extra && extra.tend || '') + '</span>' + (extra && extra.courbe || '<span class="s">' + esc(sous) + '</span>') + '</button>'; };
+    var tuile = function(l, v, sous, cible, extra){ return '<button type="button" class="tm-k" data-ouvre="' + cible + '"><span class="l">' + l + '</span><span class="v"><span class="tm-n" data-n="' + esc(cible + ':' + l) + '">' + v + '</span>' + (extra && extra.tend || '') + '</span>' + (extra && extra.courbe || '<span class="s">' + esc(sous) + '</span>') + '</button>'; };
     // (2026-11-20, idée 2 qu'il a cochée) La tuile « Commandes reçues » : pastille de tendance sur hier + mini-courbe des 7 jours.
     var c7k = D7 && D7.vivant && D7.vivant.courbe, serie = (c7k && c7k.actuel) ? c7k.actuel.slice(-7) : [];
     var tend = (typeof k.ecartCommandes === 'number' && k.ecartCommandes !== 0)
@@ -898,13 +924,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '</div>' + bandeAttention() + bandeObjectif();
     var fil = (V.fil || []).filter(function(c){ return ['pending', 'confirmed', 'preparing', 'verification'].indexOf(c.statut) >= 0; });
     h += '<div class="tm-mil"><section class="tm-c l2"><div class="tm-ct"><h2>${T("À préparer maintenant")}</h2>'
-      + '<span class="tm-pill tm-cpt' + (aFaire ? ' a' : '') + '"><b>' + aFaire + '</b>' + (aFaire > 1 ? '${T("commandes")}' : '${T("commande")}') + '</span>'
+      + '<span class="tm-pill tm-cpt' + (aFaire ? ' a' : '') + '"><b class="tm-n" data-n="afaire">' + aFaire + '</b>' + (aFaire > 1 ? '${T("commandes")}' : '${T("commande")}') + '</span>'
       // (2026-11-18, sa capture : « il manque un lien pour voir toutes les commandes »)
       + '<button type="button" class="tm-tout" data-ouvre="orders">${T("Voir toutes les commandes")} →</button></div><div class="tm-liste">'
       + (fil.length ? fil.map(function(c){
           var att = c.statut === 'pending';
           // (2026-11-22, sa demande : « pas besoin de me mettre les articles ») Le client seul.
-          return '<div class="tm-l" data-cmd="' + esc(c.oid) + '"><b>' + esc(c.numero) + '</b><span class="cl"><span>' + esc(c.client) + '</span></span>'
+          return '<div class="tm-l' + (NEUVES[c.oid] ? ' neuve' : '') + '" data-cmd="' + esc(c.oid) + '"><b>' + esc(c.numero) + '</b><span class="cl"><span>' + esc(c.client) + '</span></span>'
             + '<span class="stt' + (att ? ' a' : '') + '">' + esc(att ? '${T("Paiement en attente")}' : szTd(c.statutLibelle || '')) + '</span>'
             + '<span class="mt">' + fmt(c.total) + '</span>'
             + (D.peutPreparer && !att ? '<button type="button" class="prep" data-prep="' + esc(c.oid) + '">${T("Préparer")}</button>' : '<span></span>') + '</div>';
@@ -929,7 +955,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     } else if (c7 && c7.actuel && c7.actuel.length) {
       var vals = c7.actuel.slice(-7), et = (c7.etiquettes || []).slice(-7), max = Math.max.apply(null, vals.concat([1]));
       h += vals.map(function(v, i){
-        return '<div class="tm-b' + (i === vals.length - 1 ? ' auj' : '') + '"><span class="v">' + v + '</span><i style="height:' + Math.max(2, Math.round(v / max * 100)) + '%"></i><span class="j">' + esc(String(et[i] == null ? '' : et[i])) + '</span></div>';
+        return '<div class="tm-b' + (i === vals.length - 1 ? ' auj' : '') + '"><span class="v tm-n" data-n="b7:' + i + '">' + v + '</span><i style="height:' + Math.max(2, Math.round(v / max * 100)) + '%"></i><span class="j">' + esc(String(et[i] == null ? '' : et[i])) + '</span></div>';
       }).join('');
     } else h += '<div class="st">${T("Chargement…")}</div>';
     h += '</div></section></div>';
@@ -956,6 +982,68 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sz-theme'] });
     if (window.ResizeObserver) new ResizeObserver(function(){ if (MAQ()) tmAjuste(); }).observe(corps);
   } catch (e) {}
+  /* ══ LE TABLEAU VIVANT (2026-12-07) ══ Après chaque dessin : ce qui a CHANGÉ depuis le dessin précédent bouge, le reste
+     reste immobile (poser ne remplace que ce qui a changé). Au premier dessin, tout part de zéro. */
+  var PREVN = null, PREVB = {}, PREV_ANN = null, LU = 0;
+  var CALME = false; try { CALME = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  function defiler(el, de, a){
+    if (CALME || de === a) { el.textContent = a; return; }
+    var t0 = 0, D0 = 900;
+    el._anim = (el._anim || 0) + 1; var moi = el._anim;
+    function pas(t){
+      if (el._anim !== moi) return;
+      if (!t0) t0 = t;
+      var u = Math.min(1, (t - t0) / D0), e = 1 - Math.pow(1 - u, 3);
+      el.textContent = String(Math.round(de + (a - de) * e));
+      if (u < 1) requestAnimationFrame(pas);
+    }
+    el.textContent = String(de); requestAnimationFrame(pas);
+  }
+  function rejouer(el, de, a, prop){
+    // une transition CSS qui part de « de » : l élément neuf est posé sur l ancienne valeur, puis relâché vers la nouvelle
+    if (CALME || de == null || de === a) return;
+    el.style.transition = 'none'; prop(de); void el.getBoundingClientRect(); el.style.transition = ''; prop(a);
+  }
+  function animer(){
+    var premier = PREVN === null; if (premier) PREVN = {};
+    Array.prototype.forEach.call(corps.querySelectorAll('[data-n]'), function(el){
+      var k = el.getAttribute('data-n'), t = String(el.textContent || '').trim();
+      if (!/^[0-9]+$/.test(t)) { delete PREVN[k]; return; }
+      var n = Number(t), avant = PREVN[k]; PREVN[k] = n;
+      if (el._n === n) return; el._n = n;
+      if (avant == null) { if (premier && n) defiler(el, 0, n); return; }
+      if (avant !== n) {
+        defiler(el, avant, n);
+        if (!CALME) { el.classList.remove('tm-eclat'); void el.offsetWidth; el.classList.add('tm-eclat'); }
+      }
+    });
+    var an = corps.querySelector('.tm-anneau .pl');
+    if (an && !an._vu) {
+      an._vu = true;
+      var cible = an.getAttribute('stroke-dashoffset');
+      rejouer(an, PREV_ANN == null ? '94.25' : PREV_ANN, cible, function(v){ an.setAttribute('stroke-dashoffset', v); });
+      PREV_ANN = cible;
+    }
+    var bs = corps.querySelectorAll('.tm-barres .tm-b i');
+    Array.prototype.forEach.call(bs, function(el, i){
+      if (el._vu) return; el._vu = true;
+      var k = (ACT90 ? '90:' : '7:') + i, h = el.style.height, avant = PREVB[k];
+      if (avant == null) el.style.transitionDelay = (ACT90 ? i * 6 : i * 60) + 'ms';
+      rejouer(el, avant == null ? '0%' : avant, h, function(v){ el.style.height = v; });
+      if (avant != null && i === bs.length - 1 && parseFloat(h) > parseFloat(avant) && !CALME) el.parentNode.classList.add('hausse');
+      PREVB[k] = h;
+    });
+  }
+  // le témoin « relu il y a N s » : un anneau qui se vide en 12 s, plein à chaque relecture réussie
+  function relu(){
+    var b = document.getElementById('tb-relu'); if (!b) return;
+    if (!LU || !D) { b.hidden = true; return; }
+    b.hidden = false;
+    var s = Math.max(0, Math.floor((Date.now() - LU) / 1000)), pl = b.querySelector('.pl'), tx = b.querySelector('span');
+    if (pl) { pl.style.transition = s === 0 ? 'none' : ''; pl.setAttribute('stroke-dashoffset', (47.1 * Math.min(s, 12) / 12).toFixed(1)); }
+    if (tx) tx.textContent = s < 2 ? '${T("à jour à l’instant")}' : (s < 60 ? '${T("relu il y a {0} s")}'.split('{0}').join(s) : '${T("relu il y a {0} min")}'.split('{0}').join(Math.floor(s / 60)));
+  }
+  setInterval(relu, 1000);
   function tmAjuste(){
     var z = corps.querySelector('.tm-liste'); if (!z) return;
     var ls = z.querySelectorAll('.tm-l'), plus = z.querySelector('.tm-plus');
@@ -970,7 +1058,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!D) { corps.innerHTML = '<div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div>'; return; }
     var V = D.vivant;
     if (!V) { vide('${T("Tableau de bord indisponible")}', '${T("Le site n’a pas encore cette version du tableau de bord.")}'); return; }
-    if (MAQ()) { barre(); poser(corps, vueMaquette()); setTimeout(tmAjuste, 0); appliquerVerrous(); return; }
+    if (MAQ()) { barre(); poser(corps, vueMaquette()); animer(); setTimeout(tmAjuste, 0); appliquerVerrous(); return; }
     var e = V.etapes || {}, pc = V.parcours || {}, iv = V.inventaire || {}, pr = V.produits || {}, k = V.kpi || {};
     var h = barre() + alertesEtiquettes() + '<div class="grille">';
 
@@ -1205,7 +1293,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (pe) { PERIODE = pe.getAttribute('data-periode'); charger(); return; }
     var ap = t.closest('[data-act-per]');
     if (ap) {
-      ACT90 = ap.getAttribute('data-act-per') === '90'; dessiner();
+      ACT90 = ap.getAttribute('data-act-per') === '90'; PREVB = {}; dessiner();
       if (ACT90 && !D90) appeler('tableau:lire', ['all', '90j', false]).then(function(r){ if (r && r.ok) { D90 = r; if (ACT90) dessiner(); } });
       return;
     }
@@ -1329,6 +1417,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         return;
       }
       ESSAIS = 0;
+      LU = Date.now();
       var fil = (r.vivant && r.vivant.fil) || [];
       NEUVES = {};
       if (VUS) fil.forEach(function(c){ if (c.oid && !VUS[c.oid]) NEUVES[c.oid] = true; });

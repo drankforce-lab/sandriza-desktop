@@ -38,6 +38,20 @@ const CATS = Object.keys(CLES.CAT_LABELS || {});
 const TYPES = ['robe', 'haut', 'bas', 'collier', 'bracelet', 'boucles', 'bague', 'sac', 'ceinture', 'chapeau', 'foulard',
   'montre', 'lunettes', 'broche', 'cheveux', 'gants', 'accessoire', 'chaussure', 'manteau', 'autre'];
 
+/* LES ENSEMBLES (2026-12-07, sa demande : « que tu sois en mesure de détecter les ensembles »). Deux cas, que l'analyse
+   distingue : l'ENSEMBLE COORDONNÉ (2 ou 3 pièces assorties, vendues ENSEMBLE — la fiche d'ensemble du 2026-12-04, ses
+   types ci-dessous, ceux de produit-enregistrer) et la photo de TENUE (des pièces différentes portées ensemble : c'est
+   une photo, pas un article). Chaque photo d'un ensemble dit la pièce qu'elle montre SEULE (1, 2, 3) ou 0, l'ensemble. */
+const ENS_TYPES = ['haut', 'bas', 'robe', 'jupe', 'pantalon', 'veste', 'manteau', 'accessoire'];
+const ENS_NOMS = { haut: 'Haut', bas: 'Bas', robe: 'Robe', jupe: 'Jupe', pantalon: 'Pantalon', veste: 'Veste', manteau: 'Manteau', accessoire: 'Accessoire' };
+function ensembleNet(e) {
+  const l = (e && Array.isArray(e.pieces)) ? e.pieces : [];
+  const pieces = l.slice(0, 3).map((x, i) => {
+    const type = un(x && x.type, ENS_TYPES, i ? 'bas' : 'haut');
+    return { nom: txt(x && x.nom, 50) || ENS_NOMS[type], type };
+  });
+  return pieces.length >= 2 ? { pieces } : null;
+}
 const FIGES = ['confirme', 'studio', 'studio_fini', 'fiches', 'fiches_pretes', 'rendu', 'verification', 'publication', 'termine'];
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
 // le dossier d'attente du poste : les photos LUES, pas encore importées (le dossier de l'application ; hors Electron, le temporaire)
@@ -129,9 +143,14 @@ const CONSIGNE_ANALYSE = (n) => `Tu aides une boutique de mode québécoise à r
   + `- signature : ce qui distingue CETTE pièce d'une autre de même type (col, boutons, longueur, détails), 15 mots au plus ;\n`
   + `- etiquette : seulement si une étiquette est lisible : {"texte": ce qui est écrit (120 caractères au plus), "composition": `
   + `[{"fibre": "coton", "pct": 95}], "taille": "M" ou null, "marque": … ou null} ; sinon null ;\n`
+  + `- ensemble : "coordonne" si la photo montre un ENSEMBLE COORDONNÉ — 2 ou 3 pièces assorties (même tissu, même motif `
+  + `ou même couleur travaillée), pensées pour être vendues ensemble (ex. un haut et une jupe dans le même lin) ; "tenue" si elle `
+  + `montre plusieurs pièces DIFFÉRENTES portées ou posées ensemble sans être assorties (ex. chemisier, jean et collier) ; null si `
+  + `une seule pièce ;\n`
+  + `- autres : seulement si ensemble n'est pas null — les pièces visibles, chacune en 2 à 4 mots, 3 au plus ; sinon [] ;\n`
   + `- nette : false si la photo est floue ; eclairage : bon | sombre | surexpose ; coupee : true si la pièce sort du cadre.\n`
   + `Réponds par {"photos": [{"n": 1, "genre": …, "categorie": …, "type": …, "piece": …, "role": …, "mannequin": …, "fond": …, `
-  + `"couleurs": […], "motif": …, "signature": …, "etiquette": …, "nette": …, "eclairage": …, "coupee": …}, …]}.`;
+  + `"couleurs": […], "motif": …, "signature": …, "etiquette": …, "ensemble": …, "autres": […], "nette": …, "eclairage": …, "coupee": …}, …]}.`;
 
 function nettoyerAnalyse(a) {
   const x = a || {};
@@ -148,12 +167,25 @@ function nettoyerAnalyse(a) {
     fond: un(x.fond, ['blanc', 'uni', 'encombre'], 'uni'),
     couleurs: (Array.isArray(x.couleurs) ? x.couleurs : []).slice(0, 3).map((c) => txt(c, 30).toLowerCase()).filter(Boolean),
     motif: txt(x.motif, 20), signature: txt(x.signature, 140), etiquette: et,
+    ensemble: un(x.ensemble, ['coordonne', 'tenue'], null),
+    autres: (Array.isArray(x.autres) ? x.autres : []).slice(0, 3).map((t) => txt(t, 40)).filter(Boolean),
     nette: x.nette !== false, eclairage: un(x.eclairage, ['bon', 'sombre', 'surexpose'], 'bon'), coupee: !!x.coupee,
   };
 }
 
 /* LE REPLI SANS IA : une étiquette rejoint la pièce qui la précède ; une photo rejoint la précédente si elles décrivent la
    même pièce (même type et première couleur), sinon elle en commence une. Confiance modeste : c'est un repli. */
+function typeDevine(t) {
+  const x = String(t || '').toLowerCase();
+  if (/jupe/.test(x)) return 'jupe';
+  if (/pantalon|jean|short/.test(x)) return 'pantalon';
+  if (/robe/.test(x)) return 'robe';
+  if (/manteau/.test(x)) return 'manteau';
+  if (/veste|blazer|gilet/.test(x)) return 'veste';
+  if (/collier|bracelet|sac|ceinture|foulard|chapeau|boucle|bague/.test(x)) return 'accessoire';
+  if (/bas/.test(x)) return 'bas';
+  return 'haut';
+}
 function regrouperSimple(photos) {
   const G = [];
   let cour = null;
@@ -165,7 +197,12 @@ function regrouperSimple(photos) {
         categorie: a.categorie || null, confiance: 55, raison: 'Photos qui se suivent et décrivent la même pièce.' };
       G.push(cour);
     }
-    cour.photos.push({ id: p.id, role: a.role || 'face' });
+    // (2026-12-07) le repli voit aussi un ensemble coordonné, d'après ce que l'analyse a nommé sur la photo
+    if (a.ensemble === 'coordonne' && (a.autres || []).length >= 2 && !cour.ensemble) {
+      cour.ensemble = { pieces: a.autres.map((t) => ({ nom: t, type: typeDevine(t) })) };
+      cour.raison = 'Ensemble coordonné vu sur la photo : à confirmer.';
+    }
+    cour.photos.push({ id: p.id, role: a.role || 'face', piece: 0 });
   });
   return G;
 }
@@ -179,20 +216,26 @@ function poserGroupes(lot, bruts) {
     const ph = (g.photos || []).filter((x) => parId[x.id] && !vus[x.id]);
     if (!ph.length) return;
     const id = 'g' + (++k);
-    ph.forEach((x) => { vus[x.id] = 1; parId[x.id].groupe = id; parId[x.id].role = un(x.role, ROLES, 'face'); });
+    const ens = ensembleNet(g.ensemble);
+    ph.forEach((x) => {
+      const q = parId[x.id];
+      vus[x.id] = 1; q.groupe = id; q.role = un(x.role, ROLES, 'face');
+      const n = parseInt(x.piece, 10);
+      if (ens) q.piece = (n >= 1 && n <= ens.pieces.length) ? n : 0; else delete q.piece;
+    });
     const a0 = (parId[ph[0].id].analyse) || {};
     const genre = un(g.genre, GENRES, a0.genre || 'autre');
     groupes.push({ id, nom: txt(g.nom || a0.piece, 70), genre: genre === 'etiquette' ? 'autre' : genre,
       categorie: un(g.categorie, CATS, a0.categorie || null), type: un(g.type, TYPES, a0.type || 'autre'),
       couleur: txt(g.couleur || (a0.couleurs || [])[0], 30), confiance: Math.max(0, Math.min(100, Math.round(Number(g.confiance) || 0))),
-      raison: txt(g.raison, 200) });
+      raison: txt(g.raison, 200), ensemble: ens });
   });
   // une photo oubliée par la réponse : sa propre pièce, à confirmer
   lot.photos.forEach((p) => {
     if (vus[p.id]) return;
     const a = p.analyse || {};
     const id = 'g' + (++k);
-    p.groupe = id; p.role = a.role || 'face';
+    p.groupe = id; p.role = a.role || 'face'; delete p.piece;
     groupes.push({ id, nom: a.piece || p.nom, genre: a.genre === 'etiquette' ? 'autre' : (a.genre || 'autre'), categorie: a.categorie || null,
       type: a.type || 'autre', couleur: (a.couleurs || [])[0] || '', confiance: 30, raison: 'Photo restée seule : à rattacher ou à garder telle quelle.' });
   });
@@ -390,7 +433,9 @@ module.exports = {
     const lignes = ph.map((p) => {
       const a = p.analyse;
       return `${p.id} · n°${p.ordre} · ${a.genre} · ${a.type} · ${a.piece} · rôle ${a.role} · ${(a.couleurs || []).join('/')} · ${a.motif}`
-        + `${a.mannequin ? ' · mannequin' : ''} · ${a.signature}${a.etiquette ? ' · étiquette : ' + a.etiquette.texte : ''}`;
+        + `${a.mannequin ? ' · mannequin' : ''} · ${a.signature}${a.etiquette ? ' · étiquette : ' + a.etiquette.texte : ''}`
+        + `${a.ensemble === 'coordonne' ? ' · ENSEMBLE COORDONNÉ : ' + (a.autres || []).join(' + ') : ''}`
+        + `${a.ensemble === 'tenue' ? ' · TENUE (plusieurs pièces) : ' + (a.autres || []).join(' + ') : ''}`;
     });
     const consigne = `Une séance photo de produits d'une boutique de mode, photos décrites une par une (dans l'ordre de la prise). `
       + `Regroupe-les par PIÈCE VENDUE : toutes les vues d'un même article (face, dos, détails, portée, son étiquette) vont ensemble. `
@@ -399,9 +444,15 @@ module.exports = {
       + `d'affilée. Donne à chaque pièce un nom court en français (2 à 5 mots), son genre (${GENRES.filter((g) => g !== 'etiquette').join(' | ')}), `
       + `sa catégorie (${CATS.join(' | ')}), son type (${TYPES.join(' | ')}), sa couleur principale, le rôle de chaque photo `
       + `(${ROLES.join(' | ')} ; « ecarter » pour une photo ratée ou en double), une confiance de 0 à 100 dans le regroupement, et en `
-      + `une phrase la raison s'il y a un doute.\nPhotos :\n${lignes.join('\n')}\n`
-      + `Réponds par {"groupes": [{"photos": [{"id": …, "role": …}], "nom": …, "genre": …, "categorie": …, "type": …, "couleur": …, `
-      + `"confiance": …, "raison": …}]}. Chaque photo dans un seul groupe.`;
+      + `une phrase la raison s'il y a un doute.\n`
+      + `LES ENSEMBLES : un ENSEMBLE COORDONNÉ (2 ou 3 pièces assorties, pensées pour être vendues ensemble) est UNE pièce vendue : `
+      + `donne-lui "ensemble": {"pieces": [{"nom": …, "type": ${ENS_TYPES.join(' | ')}}]} (2 ou 3 pièces, du haut vers le bas), et pour `
+      + `chaque photo de ce groupe "piece" = le numéro (1, 2 ou 3) de la pièce qu'elle montre SEULE, ou 0 si elle montre l'ensemble `
+      + `complet. Si chaque morceau a sa propre étiquette de prix, ce sont des pièces vendues séparément : pas d'ensemble. Une photo de `
+      + `TENUE (pièces différentes, non assorties, portées ensemble) rejoint la pièce qu'elle met le plus en valeur, et "raison" nomme `
+      + `les autres pièces visibles. Sans ensemble : "ensemble": null.\nPhotos :\n${lignes.join('\n')}\n`
+      + `Réponds par {"groupes": [{"photos": [{"id": …, "role": …, "piece": …}], "nom": …, "genre": …, "categorie": …, "type": …, "couleur": …, `
+      + `"confiance": …, "raison": …, "ensemble": …}]}. Chaque photo dans un seul groupe.`;
     const r = await demander(ctx, { consigne, plafondJetons: Math.min(4000, 300 + ph.length * 60), geste: 'import-photos:regroupement' });
     const o2 = lire(ctx), lot2 = trouver(o2, lotId);
     if (!lot2) return non('lot_introuvable');
@@ -439,10 +490,11 @@ module.exports = {
         if (!groupe(c.groupe)) return non('piece_introuvable');
         p.groupe = String(c.groupe);
       }
+      delete p.piece;
     } else if (c.quoi === 'fusionner') {
       const a = groupe(c.dans), b = groupe(c.depuis);
       if (!a || !b || a === b) return non('piece_introuvable');
-      lot.photos.forEach((p) => { if (p.groupe === b.id) p.groupe = a.id; });
+      lot.photos.forEach((p) => { if (p.groupe === b.id) { p.groupe = a.id; if (a.ensemble) p.piece = 0; else delete p.piece; } });
       a.confiance = 100; a.raison = '';
     } else if (c.quoi === 'piece') {
       const g = groupe(c.groupe); if (!g) return non('piece_introuvable');
@@ -453,6 +505,47 @@ module.exports = {
       if (v.type != null) g.type = un(v.type, TYPES, g.type);
       if (v.couleur != null) g.couleur = txt(v.couleur, 30);
       g.confiance = 100; g.raison = '';
+    } else if (c.quoi === 'ensemble') {
+      // vendre en ensemble (ou plus) : 2 pièces par défaut, haut et bas, à renommer
+      const g = groupe(c.groupe); if (!g) return non('piece_introuvable');
+      if (c.actif) {
+        g.ensemble = g.ensemble || ensembleNet({ pieces: [{ type: 'haut' }, { type: 'bas' }] });
+        lot.photos.forEach((p) => { if (p.groupe === g.id && !(p.piece >= 0)) p.piece = 0; });
+      } else {
+        g.ensemble = null;
+        lot.photos.forEach((p) => { if (p.groupe === g.id) delete p.piece; });
+      }
+      g.confiance = 100; g.raison = '';
+    } else if (c.quoi === 'ensemblePiece') {
+      const g = groupe(c.groupe); if (!g || !g.ensemble) return non('piece_introuvable');
+      const i = parseInt(c.i, 10), x = g.ensemble.pieces[i];
+      if (c.ajouter) { if (g.ensemble.pieces.length < 3) g.ensemble.pieces.push({ nom: ENS_NOMS.accessoire, type: 'accessoire' }); }
+      else if (c.retirer) {
+        if (!x || g.ensemble.pieces.length <= 2) return non('ensemble_pieces');
+        g.ensemble.pieces.splice(i, 1);
+        lot.photos.forEach((p) => { if (p.groupe === g.id && p.piece > 0) { if (p.piece === i + 1) p.piece = 0; else if (p.piece > i + 1) p.piece -= 1; } });
+      } else {
+        if (!x) return non('piece_introuvable');
+        if (c.nom != null) x.nom = txt(c.nom, 50) || ENS_NOMS[x.type];
+        if (c.type != null) x.type = un(c.type, ENS_TYPES, x.type);
+      }
+    } else if (c.quoi === 'photoPiece') {
+      const p = photo(c.photo); if (!p) return non('photo_introuvable');
+      const g = groupe(p.groupe); if (!g || !g.ensemble) return non('piece_introuvable');
+      const n = parseInt(c.piece, 10);
+      p.piece = (n >= 1 && n <= g.ensemble.pieces.length) ? n : 0;
+    } else if (c.quoi === 'separer') {
+      // l'ensemble défait : chaque pièce devient une pièce vendue seule, avec les photos qui la montrent
+      const g = groupe(c.groupe); if (!g || !g.ensemble) return non('piece_introuvable');
+      const ids = [g.id];
+      g.ensemble.pieces.forEach((x, i) => {
+        if (!i) { g.nom = x.nom; return; }
+        const id = 'g' + (++lot.seq);
+        lot.groupes.push({ id, nom: x.nom, genre: g.genre, categorie: g.categorie, type: g.type, couleur: g.couleur, confiance: 100, raison: '', ensemble: null });
+        ids.push(id);
+      });
+      lot.photos.forEach((p) => { if (p.groupe !== g.id) return; if (p.piece > 1 && ids[p.piece - 1]) p.groupe = ids[p.piece - 1]; delete p.piece; });
+      g.ensemble = null; g.confiance = 100; g.raison = '';
     } else if (c.quoi === 'ok') {
       const g = groupe(c.groupe); if (!g) return non('piece_introuvable');
       g.confiance = 100; g.raison = '';
@@ -487,4 +580,4 @@ module.exports = {
   }),
 };
 // Les outils du lot 1, pour le lot 2 (import-photos-studio.js) — non énumérables : ce ne sont pas des opérations.
-Object.defineProperty(module.exports, 'interne', { value: { lire, ecrire, trouver, garde, demander, jpegDe, garderJpeg, txt, un, aDeposer, oublierDossier }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { ENS_TYPES, lire, ecrire, trouver, garde, demander, jpegDe, garderJpeg, txt, un, aDeposer, oublierDossier }, enumerable: false });

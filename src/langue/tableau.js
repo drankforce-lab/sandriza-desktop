@@ -318,16 +318,16 @@ module.exports = {
   'Solde The New Black indisponible :': 'The New Black balance unavailable:',
   'Crédits du compte The New Black, lus chez The New Black — forfait {0} : {1} crédits par mois, cumul de {2} au plus': 'The New Black account credits, read from The New Black — {0} plan: {1} credits a month, up to {2} accumulated',
   // Refonte de la préparation, deux jeux de clés des transporteurs (2026-10-19).
-  "Préparation déjà ouverte": "Preparation already open",
-  "Ouverture en cours…": "Opening…",
-  "Une préparation est déjà en cours d’ouverture…": "A preparation is already opening…",
-  "L’ouverture a échoué.": "Opening failed.",
+  'Préparation déjà ouverte': 'Preparation already open',
+  'Ouverture en cours…': 'Opening…',
+  'Une préparation est déjà en cours d’ouverture…': 'A preparation is already opening…',
+  'L’ouverture a échoué.': 'Opening failed.',
   /* (2026-10-19) Décisions pour banc-langue-fenetres : les fragments de code, sélecteurs, polices et noms
      de services se rendent à l’identique ; les textes d’interface sont traduits. */
-  "The New Black": "The New Black",
-  "étiquette dont le prix a changé chez le transporteur": "label whose price changed at the carrier",
-  "étiquettes dont le prix a changé chez le transporteur": "labels whose price changed at the carrier",
-  "Vu": "Seen",
+  'The New Black': 'The New Black',
+  'étiquette dont le prix a changé chez le transporteur': 'label whose price changed at the carrier',
+  'étiquettes dont le prix a changé chez le transporteur': 'labels whose price changed at the carrier',
+  'Vu': 'Seen',
   'Bonjour, voici le bilan du jour': 'Hello, here is today’s summary',
   'Bon après-midi, voici le bilan du jour': 'Good afternoon, here is today’s summary',
   'Bonsoir, voici le bilan du jour': 'Good evening, here is today’s summary',
@@ -393,4 +393,8 @@ module.exports = {
   'Date': 'Date',
   'Suppression en cours…': 'Deleting…',
   'Suppression déjà en cours pour cette commande.': 'This order is already being deleted.',
+  'Le tableau de bord se relit seul toutes les 12 secondes': 'The dashboard refreshes itself every 12 seconds',
+  'à jour à l’instant': 'just updated',
+  'relu il y a {0} s': 'refreshed {0} s ago',
+  'relu il y a {0} min': 'refreshed {0} min ago'
 };

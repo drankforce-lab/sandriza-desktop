@@ -34,7 +34,7 @@ const ETAPES = ['fiches_pretes', 'rendu', 'verification', 'publication', 'termin
 const DOMAINES = ['https://www.sandriza.com', 'https://www.sandriza.ca'];
 const UA_ROBOT = 'Mozilla/5.0 (compatible; Slackbot-LinkExpanding 1.0; +https://www.sandriza.com) Sandriza-verification';
 const COLONNES = {
-  photos: ['photo', 'rangees', 'vues'], qualite: ['qualite'], contenu: ['nom', 'categorie', 'description', 'couleur'],
+  photos: ['photo', 'rangees', 'vues', 'ensemble'], qualite: ['qualite'], contenu: ['nom', 'categorie', 'description', 'couleur'],
   etiquetage: ['composition', 'entretien'], prix_stock: ['prix', 'tailles', 'stock', 'entrepot', 'poids'],
   rendu: ['rendu'], doublon: ['doublon'], cabine: ['cabine'],
 };

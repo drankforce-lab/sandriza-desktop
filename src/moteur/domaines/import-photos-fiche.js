@@ -134,6 +134,26 @@ function construire(ctx, lot) {
   Object.keys(lot.fiches).forEach((k) => { if (!vus[k]) delete lot.fiches[k]; });
 }
 
+/* (2026-12-07) L'ENSEMBLE d'une pièce : chaque morceau prend sa photo de face (la vue qui le montre SEUL : face, plat ou
+   portée) et son dos s'il y en a un — la forme de la fiche d'ensemble (produit-enregistrer, ensembleNormaliser). */
+function ensembleSaisie(lot, f) {
+  const e = ensembleDe(lot, f);
+  // une pièce sans sa photo seule : la fiche part en pièce simple (le contrôle « Ensemble » l'a dit avant)
+  return (e && e.pieces.every((x) => x.face)) ? { ensemble: e } : {};
+}
+function ensembleDe(lot, f) {
+  const g = (lot.groupes || []).find((x) => x.id === f.groupe);
+  if (!g || !g.ensemble || !Array.isArray(g.ensemble.pieces)) return null;
+  const ph = photosDe(lot, f.groupe).filter((p) => p.role !== 'etiquette');
+  const pieces = g.ensemble.pieces.map((x, i) => {
+    const siennes = ph.filter((p) => p.piece === i + 1);
+    const face = ['face', 'plat', 'porte', 'detail'].map((r) => siennes.find((p) => p.role === r)).find(Boolean);
+    const dos = siennes.find((p) => p.role === 'dos');
+    return { nom: x.nom, type: x.type, face: face ? urlRetenue(face) : '', dos: dos ? urlRetenue(dos) : '' };
+  });
+  return { pieces };
+}
+
 // ── la fiche, telle que produit:enregistrer l'attend (le lot 4 l'envoie ; ici elle sert aux contrôles) ──
 function versSaisie(lot, f) {
   const ph = photosFiche(lot, f).filter((p) => p.url);
@@ -148,6 +168,7 @@ function versSaisie(lot, f) {
     stock, stockLoc, category: f.categorie || '', description: String(f.description || ''), brand: f.marque || '', genre: f.genre || '',
     style: f.style || '', photoDos: dos ? dos.url : '',
     entretien: { codes: (e.codes || []).slice(), autre: e.autre || '', composition: e.confirmee ? (e.composition || '') : '' },
+    ...ensembleSaisie(lot, f),
   };
 }
 
@@ -172,6 +193,12 @@ function controler(ctx, lot, f) {
   if (ph.length <= 1) c('vues', 'att', { n: ph.length, dos });
   else if (vet && !dos) c('vues', 'att', { n: ph.length, dos: false });
   else c('vues', 'ok', { n: ph.length, dos });
+  // 2 bis. l'ensemble : chaque pièce a besoin de sa photo seule (la règle de la fiche d'ensemble)
+  const ens = ensembleDe(lot, f);
+  if (ens) {
+    const sans = ens.pieces.filter((x) => !x.face).map((x) => x.nom);
+    c('ensemble', sans.length ? 'att' : 'ok', { n: ens.pieces.length, noms: ens.pieces.map((x) => x.nom), sans });
+  }
   // 3. le nom et la catégorie
   if (!String(f.nom || '').trim()) c('nom', 'non', { quoi: 'vide' });
   else c('nom', 'ok', { n: String(f.nom).trim().length });
