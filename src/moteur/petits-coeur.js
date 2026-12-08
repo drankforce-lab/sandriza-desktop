@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.89': { d: '2026-12-08', t: 'Importation de photos : des rangées toutes de la même hauteur',
+      r: '📏 <strong>REGROUPEMENT</strong> : toutes les rangées ont <strong>la même hauteur</strong>. La pièce d’un ensemble que montre une photo se choisit <strong>sur la vignette</strong>, sous son rôle ; le détail de l’ensemble s’ouvre d’un clic sur <strong>« Ensemble · 2 pièces »</strong> sous le nom. La ligne « 55 % … » est retirée : le contour ambre et « C’est bon » suffisent.' },
     '9.3.88': { d: '2026-12-08', t: 'Importation de photos : le regroupement en rangées, à glisser-déposer',
       r: '🖐️ <strong>IMPORTATION DE PHOTOS — REGROUPEMENT</strong> : chaque pièce tient sur <strong>une rangée</strong> — son nom, sa catégorie et la confiance à gauche, ses photos au centre avec leur rôle (Face, Dos, Étiquette…) <strong>posé sur la vignette</strong>, « C’est bon » à droite. On <strong>glisse une photo</strong> d’une pièce à l’autre, sur <strong>« Nouvelle pièce »</strong> pour la séparer ou sur <strong>« Écarter »</strong>. Un point ambre sur une photo signale un défaut (coupée, floue…), détaillé au survol.' },
     '9.3.87': { d: '2026-12-08', t: 'Tableau de bord : plus de compteur « relu il y a… »',

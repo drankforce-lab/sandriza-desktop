@@ -175,7 +175,7 @@ select.fant{color:var(--tx)}
 .p-pied button{font-size:.82rem;padding:.15rem .6rem;border-color:rgba(251,191,36,.5);color:var(--tx-att)}
 /* (2026-12-08) LE REGROUPEMENT EN RANGÉES, À GLISSER-DÉPOSER (sa maquette, piste C) — limité à .rg : le Studio garde ses cartes */
 .pieces.rg{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:.6rem}
-.rg .piece{min-width:0;display:grid;grid-template-columns:minmax(14rem,22rem) minmax(0,1fr) auto;align-items:center;gap:.4rem 1.2rem;padding:.7rem 1rem;box-shadow:none}
+.rg .piece{min-width:0;flex:0 0 auto;height:8.8rem;box-sizing:border-box;display:grid;grid-template-columns:minmax(14rem,22rem) minmax(0,1fr) auto;align-items:center;gap:0 1.2rem;padding:.7rem 1rem;box-shadow:none}
 .rg .piece.doute{border-color:rgba(251,191,36,.45);box-shadow:none}
 .rg .piece.cible{border-color:var(--or);background:rgba(201,169,126,.08)}
 .rg-g{display:flex;flex-direction:column;gap:.15rem;min-width:0}
@@ -187,7 +187,7 @@ select.fant{color:var(--tx)}
 .rg-etat span{color:var(--tx-att);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .rg-lien{margin-left:1.75rem;font-size:.78rem;color:var(--tx-att)}
 .rg-lien button.lien{font-size:.78rem;padding:0}
-.rg .p-photos{gap:.55rem;align-items:flex-start;min-height:7.2rem}
+.rg .p-photos{gap:.55rem;align-items:flex-start;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;height:7.4rem}
 .rg .ph{width:5.6rem;cursor:grab}
 .rg .ph:active{cursor:grabbing}
 .rg .ph.tire{opacity:.35}
@@ -202,10 +202,18 @@ select.fant{color:var(--tx)}
   background:rgba(10,14,22,.8);color:#e8e6e1;font-size:.7rem;text-align:center;text-align-last:center;cursor:pointer;appearance:none;-webkit-appearance:none}
 .rg .ph select.ph-role:hover:not(:disabled),.rg .ph select.ph-role:focus{background:rgba(201,169,126,.95);color:#1a1208}
 .rg .ph select.ph-role:disabled{opacity:1;cursor:default}
-.rg .ph select[data-piece]{font-size:.74rem;min-height:1.6rem;padding:.1rem .2rem}
+.rg .ph{flex:0 0 auto}
+.rg .ph select.ph-role.haut{bottom:1.75rem}
+.rg .ph select.ph-pc{color:#f3d9ae}
 .rg-d{display:flex;align-items:center}
 .rg .rg-ok{font-size:.82rem;padding:.25rem .9rem;border-color:rgba(251,191,36,.55);color:var(--tx-att);white-space:nowrap}
-.rg .p-ens{grid-column:1 / -1;margin-left:1.75rem;min-width:0;width:auto}
+.rg-ens{position:relative;display:inline-block;max-width:100%}
+.rg-ens summary{cursor:pointer;color:var(--or);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;list-style:none}
+.rg-ens summary::-webkit-details-marker{display:none}
+.rg-ens summary::after{content:' ▾';font-size:.7rem}
+.rg-ens[open] summary::after{content:' ▴'}
+.rg .rg-ens .p-ens{position:absolute;z-index:6;top:calc(100% + .3rem);left:0;width:30rem;max-width:70vw;margin:0;min-width:0;background:var(--f-carte);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.rg .rg-ens .p-ens .ens-p input{width:10rem}
 .rg-zones{display:flex;gap:.6rem;flex:0 0 auto}
 .rg-zone{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:3.4rem;border:1.5px dashed var(--v16);border-radius:12px;font-size:.86rem;color:var(--tx2)}
 .rg-zone.ec{flex:0 0 16rem;color:var(--tx-err);border-color:rgba(248,113,113,.35)}
@@ -383,7 +391,7 @@ function pageImportPhotos() {
   var P = window.szPont;
 ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var corps = document.getElementById('corps'), pied = document.getElementById('pied');
-  var LOTS = [], LOT = null, CATS = [], OCCUPE = false, ARRET = false;
+  var LOTS = [], LOT = null, CATS = [], OCCUPE = false, ARRET = false, ENS_OUVERT = {};
   /* (lot 2) VUE_ST : plan | qualite ; ESTIME : la dernière estimation du Studio ; SEL_QC : la photo regardée au contrôle. */
   var VUE_ST = 'plan', ESTIME = null, SEL_QC = '', T_EST = 0;
   /* (lot 3) FI : la dernière réponse des fiches (etat par pièce, référentiel) ; SEL_F : la pièce ouverte ; VUE_F : questions | fiche. */
@@ -622,14 +630,26 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       var ens = g.ensemble && g.ensemble.pieces ? g.ensemble.pieces : null;
       var sug = !ens && !fige && ph.some(function(p){ return p.analyse && p.analyse.ensemble === 'coordonne'; });
       var ensOui = !ens && !fige && g.genre === 'vetement';
+      var ensH = '';
+      if (ens) {
+        ensH = '<details class="rg-ens" data-ensouvre="' + esc(g.id) + '"' + (ENS_OUVERT[g.id] ? ' open' : '') + '><summary>${T("Ensemble")} · ' + ens.length + ' ${T("pièces")} : ' + esc(ens.map(function(x){ return x.nom; }).join(' + ')) + '</summary><div class="p-ens">'
+          + ens.map(function(x, k){
+              var cle = esc(g.id + '|' + k);
+              return '<span class="ens-p"><input type="text"' + fant + ' data-ensnom="' + cle + '" value="' + esc(x.nom) + '" maxlength="50" aria-label="${T("Nom de la pièce de l’ensemble")}">'
+                + '<select' + fant + ' data-enstype="' + cle + '" aria-label="${T("Type de la pièce de l’ensemble")}">' + opts(ENS_T, x.type) + '</select>'
+                + (!fige && ens.length > 2 ? '<button type="button" class="lien" data-ensmoins="' + cle + '" title="${T("Retirer cette pièce de l’ensemble")}" aria-label="${T("Retirer cette pièce de l’ensemble")}">×</button>' : '') + '</span>';
+            }).join('')
+          + (!fige && ens.length < 3 ? '<button type="button" class="lien" data-ensplus="' + esc(g.id) + '">${T("+ Une pièce")}</button>' : '')
+          + (!fige ? '<button type="button" class="lien" data-enssep="' + esc(g.id) + '" title="${T("Chaque pièce devient un article vendu seul, avec les photos qui la montrent")}">${T("Vendre séparément")}</button>' : '')
+          + '</div></details>';
+      }
       h += '<div class="piece' + (doute && !fige ? ' doute' : '') + '" data-g="' + esc(g.id) + '"' + (fige ? '' : ' data-drop="' + esc(g.id) + '"') + '>'
         + '<div class="rg-g"><div class="p-tete"><span class="p-num">' + (i + 1) + '</span>'
         + '<input type="text"' + fant + ' data-gnom="' + esc(g.id) + '" value="' + esc(g.nom) + '" maxlength="70" title="' + esc(g.nom) + '" aria-label="${T("Nom de la pièce")}"></div>'
         + '<div class="p-meta"><select' + fant + ' data-gcat="' + esc(g.id) + '" aria-label="${T("Catégorie")}" title="${T("Catégorie")}"><option value="">${T("Catégorie ?")}</option>'
         + opts(CATS.map(function(c){ return [c.cle, c.libelle]; }), g.categorie || '') + '</select>'
         + '<select' + fant + ' data-ggenre="' + esc(g.id) + '" aria-label="${T("Genre")}" title="${T("Genre")}">' + opts(GENRES, g.genre) + '</select></div>'
-        + '<div class="rg-etat"><b class="' + (doute ? 'att' : 'ok') + '" title="${T("Confiance du regroupement")}">' + g.confiance + ' %</b>'
-        + (doute && g.raison && !fige ? '<span title="' + esc(g.raison) + '">' + esc(g.raison) + '</span>' : '') + '</div>'
+        + (ens ? '<div class="rg-lien">' + ensH + '</div>' : '')
         + (sug ? '<div class="rg-lien">${T("Ensemble repéré sur une photo.")} <button type="button" class="lien" data-ensoui="' + esc(g.id) + '">${T("Vendre en ensemble")}</button></div>'
           : (ensOui ? '<div class="rg-lien"><button type="button" class="lien" data-ensoui="' + esc(g.id) + '" title="${T("Deux ou trois pièces assorties, vendues dans une seule fiche")}">${T("Vendre en ensemble")}</button></div>' : ''))
         + '</div>';
@@ -661,24 +681,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
             + G.map(function(x, j){ return '<option value="' + esc(x.id) + '"' + (x.id === g.id ? ' selected' : '') + '>' + esc(nomPiece(x, j)) + '</option>'; }).join('')
             + '<option value="nouveau">${T("+ Nouvelle pièce")}</option></select></label>';
         }
-        h += '<select' + (fige ? ' disabled' : '') + ' class="ph-role" data-role="' + esc(p.id) + '" aria-label="${T("Rôle de la photo")}">' + opts(ROLES, p.role) + '</select></div>'
-          + (ens ? '<select' + fant + ' data-piece="' + esc(p.id) + '" aria-label="${T("Pièce montrée par la photo")}" title="${T("Pièce montrée par la photo")}">'
+        h += '<select' + (fige ? ' disabled' : '') + ' class="ph-role' + (ens ? ' haut' : '') + '" data-role="' + esc(p.id) + '" aria-label="${T("Rôle de la photo")}">' + opts(ROLES, p.role) + '</select>'
+          + (ens ? '<select' + (fige ? ' disabled' : '') + ' class="ph-role ph-pc" data-piece="' + esc(p.id) + '" aria-label="${T("Pièce montrée par la photo")}" title="${T("Pièce montrée par la photo")}">'
               + opts([['0', '${T("Ensemble")}']].concat(ens.map(function(x, k){ return [String(k + 1), libPiece(ens, k)]; })), String(p.piece || 0)) + '</select>' : '')
-          + '</div>';
+          + '</div></div>';
       });
       h += '</div><div class="rg-d">' + (doute && !fige ? '<button type="button" class="rg-ok" data-gok="' + esc(g.id) + '">${T("C’est bon")}</button>' : '') + '</div>';
-      if (ens) {
-        h += '<div class="p-ens"><span class="ens-t">${T("Ensemble")} · ' + ens.length + ' ${T("pièces")}</span>'
-          + ens.map(function(x, k){
-              var cle = esc(g.id + '|' + k);
-              return '<span class="ens-p"><input type="text"' + fant + ' data-ensnom="' + cle + '" value="' + esc(x.nom) + '" maxlength="50" aria-label="${T("Nom de la pièce de l’ensemble")}">'
-                + '<select' + fant + ' data-enstype="' + cle + '" aria-label="${T("Type de la pièce de l’ensemble")}">' + opts(ENS_T, x.type) + '</select>'
-                + (!fige && ens.length > 2 ? '<button type="button" class="lien" data-ensmoins="' + cle + '" title="${T("Retirer cette pièce de l’ensemble")}" aria-label="${T("Retirer cette pièce de l’ensemble")}">×</button>' : '') + '</span>';
-            }).join('')
-          + (!fige && ens.length < 3 ? '<button type="button" class="lien" data-ensplus="' + esc(g.id) + '">${T("+ Une pièce")}</button>' : '')
-          + (!fige ? '<button type="button" class="lien" data-enssep="' + esc(g.id) + '" title="${T("Chaque pièce devient un article vendu seul, avec les photos qui la montrent")}">${T("Vendre séparément")}</button>' : '')
-          + '</div>';
-      }
       h += '</div>';
     });
     h += '</div>';
@@ -1886,6 +1894,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   /* (2026-12-08) le glisser-déposer du regroupement : une photo (.ph[data-ph]) vers une pièce, « Nouvelle pièce » ou « Écarter ».
      Mêmes ordres que les menus : deplacer (groupe | nouveau) et role = ecarter. */
   var TIRE = null;
+  document.addEventListener('toggle', function(ev){ var d = ev.target; if (d && d.getAttribute && d.getAttribute('data-ensouvre')) ENS_OUVERT[d.getAttribute('data-ensouvre')] = d.open; }, true);
   function cibleDe(el){ return el && el.closest ? el.closest('[data-drop]') : null; }
   function sansCible(){ Array.prototype.forEach.call(document.querySelectorAll('[data-drop].cible'), function(x){ x.classList.remove('cible'); }); }
   document.addEventListener('dragstart', function(ev){
