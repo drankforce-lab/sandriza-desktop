@@ -35,7 +35,7 @@
  * ⚠ AUCUN CARACTÈRE accent grave NI ANTISLASH dans la portion de script.
  */
 
-const { JS_ACTIVITE, JS_DIRE, CSS_JOUR, ICO, TETE, SEP_DEC } = require('./socle.js');
+const { JS_ACTIVITE, JS_DIRE, JS_MESURES, CSS_JOUR, ICO, TETE, SEP_DEC, LIEU } = require('./socle.js');
 const T = require('../langue').tr('import-photos');
 
 const CSS = `
@@ -279,7 +279,7 @@ function pageImportPhotos() {
 (function(){
   'use strict';
   var P = window.szPont;
-${JS_ACTIVITE()}${JS_DIRE()}
+${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var corps = document.getElementById('corps'), pied = document.getElementById('pied');
   var LOTS = [], LOT = null, CATS = [], OCCUPE = false, ARRET = false;
   /* (lot 2) VUE_ST : plan | qualite ; ESTIME : la dernière estimation du Studio ; SEL_QC : la photo regardée au contrôle. */
@@ -403,8 +403,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       : (et === 'studio_fini' || et === 'fiches') ? 4 : (et === 'studio' || et === 'confirme') ? 2 : 1;
   }
   function opts(liste, v){ return liste.map(function(x){ return '<option value="' + esc(x[0]) + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join(''); }
-  function dollars(n){ return (Math.round((Number(n) || 0) * 100) / 100).toFixed(2).replace('.', '${SEP_DEC()}') + ' $ US'; }
-  function quand(t){ try { return new Date(t).toLocaleDateString(document.documentElement.lang === 'en' ? 'en-CA' : 'fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  // Un coût d IA, en dollars AMÉRICAINS : le nombre et le côté du symbole suivent la langue (socle, JS_MESURES).
+  function dollars(n){ return szArgentSymbole(szArgentNombre(Number(n) || 0, 2)) + ' US'; }
+  function quand(t){ try { return new Date(t).toLocaleDateString('${LIEU()}', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
   function imgDe(p){ var u = VIGN[p.id] || p.apercu || ''; return u ? '<img class="im" src="' + esc(u) + '" alt="" loading="lazy">' : '<span class="im"></span>'; }
 
   // ── la tête : le lot et les 7 étapes ──
@@ -923,7 +924,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     crees.forEach(function(id){
       var f = fiches()[id], E = etatDe(id);
       h += '<div class="lot"><span class="ln"><b>' + esc(f.nom) + '</b> · ' + esc(libCat(f.categorie)) + ' · ' + esc((f.couleurs || []).join(', ')) + '</span>'
-        + '<span class="le">' + esc(f.tailles.join(', ')) + ' · ' + prixTxt(f.prix) + ' $ · ' + E.photos.length + ' ${T("photos")}' + (E.note.avertissements ? ' · <span style="color:var(--tx-att)">' + E.note.avertissements + ' ${T("avertissement(s)")}</span>' : '') + '</span></div>';
+        + '<span class="le">' + esc(f.tailles.join(', ')) + ' · ' + (f.prix > 0 ? szArgentSymbole(szArgentNombre(f.prix, 2)) : '') + ' · ' + E.photos.length + ' ${T("photos")}' + (E.note.avertissements ? ' · <span style="color:var(--tx-att)">' + E.note.avertissements + ' ${T("avertissement(s)")}</span>' : '') + '</span></div>';
     });
     h += '</div>';
     corps.innerHTML = h;
@@ -996,7 +997,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       case 'carte': return v.quoi === 'illisible' ? '${T("La photo n’a pas pu être relue")}' : v.l + ' × ' + v.h + ' px · ' + (c.r === 'ok' ? '${T("3:4, comme ses voisines")}' : '${T("ne suit pas le 3:4 de la carte : elle sera recadrée")}');
       case 'photos': return v.n + ' ${T("photo(s) illisible(s)")}';
       case 'nom': return c.r === 'non' ? '${T("Aucun nom")}' : v.n + ' ${T("caractères")} · ' + (c.r === 'ok' ? '${T("tient sur 2 lignes")}' : '${T("risque de 3 lignes dans la carte")}');
-      case 'prix': return c.r === 'ok' ? prixTxt(v.prix) + ' $' : '${T("Aucun prix")}';
+      case 'prix': return c.r === 'ok' ? szArgentSymbole(szArgentNombre(v.prix, 2)) : '${T("Aucun prix")}';
       case 'couleur': return c.r === 'non' ? '${T("Aucune couleur")}' : (v.quoi === 'sans_teinte' ? '${T("La boutique ne connaît pas la teinte de")} « ' + esc(v.couleur) + ' » : ${T("pastille grise")}' : '${T("Pastille")} « ' + esc(v.couleur) + ' »');
       case 'tailles': return c.r === 'non' ? '${T("Aucune taille")}' : (v.quoi === 'barrees' ? '${T("Affichée(s) épuisée(s) :")} ' + esc((v.tailles || []).join(', ')) : v.n + ' ${T("taille(s) en stock")}');
       case 'description': return c.r === 'non' ? '${T("Aucune description")}' : v.n + ' ${T("caractères")} · ' + (c.r === 'ok' ? '${T("pliée après 3 lignes sur téléphone")}' : '${T("longue sur téléphone")}');

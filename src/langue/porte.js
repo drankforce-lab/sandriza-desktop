@@ -36,12 +36,6 @@ module.exports = {
   'Administration {0} · version {1}': '{0} Administration · version {1}',
   // (2026-12-02) les correctifs annoncés comme les mises à jour
   'Nouvelle version {0} disponible': 'New version {0} available',
-  'Cliquez pour l’installer.': 'Click to install it.',
-  // (2026-12-03) « Quoi de neuf » après un correctif
-  'Quoi de neuf dans {0}': 'What’s new in {0}',
-  '{0} nouveautés installées depuis la version {1}.': '{0} updates installed since version {1}.',
-  'Installée depuis la version {0}.': 'Installed since version {0}.',
-  'Cliquez pour lire les notes.': 'Click to read the notes.',
   // (2026-12-03, F3) la démarque de la semaine
   'Démarque : {0} pièces dorment': 'Markdown: {0} items are sitting',
   'Démarque : 1 pièce dort': 'Markdown: 1 item is sitting',

@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.71': { d: '2026-12-07', t: 'Importation de photos : montants et dates dans la langue choisie',
+      r: '🌐 <strong>IMPORTATION DE PHOTOS</strong> : les coûts (analyse, Studio, rédaction) et les prix s’écrivent maintenant comme partout ailleurs dans l’application — milliers groupés, et le symbole <strong>$</strong> du bon côté en anglais. Les dates des lots suivent la langue choisie. Les contrôles de traduction de l’application sont de nouveau tous au vert.' },
     '9.3.70': { d: '2026-12-07', t: 'Importation de photos : les lots à reprendre, sous le dépôt',
       r: '🗂️ <strong>IMPORTATION DE PHOTOS</strong> : les lots précédents ne sont plus une longue rangée au bas de la fenêtre. Ils sont rangés <strong>sous la zone de dépôt</strong>, sous le titre <strong>Reprendre un lot</strong>, en cartes compactes : nom, date, photos et pièces, une <strong>barre des 7 étapes</strong> qui montre où le lot est rendu, et un bouton <strong>Reprendre</strong>. Le petit <strong>×</strong> de la carte oublie le lot (avec confirmation).' },
     '9.3.69': { d: '2026-12-07', t: 'Importation de photos : un regroupement plus épuré',
