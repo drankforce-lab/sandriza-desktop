@@ -38,6 +38,13 @@ const MODELE_QC = 'claude-sonnet-5';
 function proposer(p, g) {
   const a = p.analyse || {}, genre = (g && g.genre) || a.genre || 'autre';
   if (['ecarter', 'etiquette', 'detail', 'porte'].indexOf(p.role) >= 0) return { geste: 'aucun', raison: 'role_' + (p.role || 'autre') };
+  /* (2026-12-07) L'ENSEMBLE COMPLET sur une photo : jamais « à plat » (deux pièces ne se posent pas en une) ; sur
+     mannequin, on l'isole avec TOUTES ses pièces — le contrôle de qualité compte qu'aucune n'a disparu. */
+  if (g && g.ensemble && !(p.piece > 0)) {
+    if (a.mannequin) return { geste: 'fantome', raison: 'ensemble_mannequin' };
+    if (a.fond === 'encombre') return { geste: 'detourage', raison: 'ensemble_fond' };
+    return { geste: 'aucun', raison: a.fond === 'blanc' ? 'deja_fond_blanc' : 'fond_uni' };
+  }
   if (genre === 'vetement') {
     if (a.mannequin) return { geste: 'fantome', raison: 'mannequin' };
     if (a.fond === 'encombre') return { geste: 'detourage', raison: 'fond_charge' };
@@ -150,9 +157,21 @@ const BUTS = {
   plat: 'présenter le vêtement à plat, propre et défroissé, sur un fond uni',
   detourage: 'garder la pièce TELLE QUELLE et remplacer seulement le fond par un fond uni',
 };
-async function regardIA(ctx, avant, apres, geste) {
+/* (2026-12-07) Ce que la photo doit montrer quand elle appartient à un ENSEMBLE : toutes ses pièces (photo de l'ensemble)
+   ou la seule pièce qu'elle présente. null hors ensemble. */
+function vueEnsemble(lot, p) {
+  const g = (lot.groupes || []).find((x) => x.id === p.groupe);
+  if (!g || !g.ensemble || !Array.isArray(g.ensemble.pieces)) return null;
+  const noms = g.ensemble.pieces.map((x) => x.nom);
+  return p.piece > 0 ? { seule: noms[p.piece - 1] || '', total: noms.length, noms } : { seule: '', total: noms.length, noms };
+}
+async function regardIA(ctx, avant, apres, geste, ens) {
   const consigne = `Contrôle de qualité d'une photo produit pour une boutique de mode en ligne. Image 1 : la photo d'ORIGINE. `
     + `Image 2 : le RÉSULTAT d'un traitement dont le but était de ${BUTS[geste] || BUTS.detourage}. Compare-les attentivement. `
+    + (ens && !ens.seule ? `La photo montre un ENSEMBLE de ${ens.total} pièces vendues ensemble (${ens.noms.join(', ')}) : le résultat doit les `
+      + `garder TOUTES, entières. Champ supplémentaire : piecesPresentes (le nombre de ces pièces visibles sur le RÉSULTAT) ; s'il en `
+      + `manque une, partieManquante = true et « ou » la nomme. ` : '')
+    + (ens && ens.seule ? `La photo présente « ${ens.seule} », une pièce d'un ensemble : seule cette pièce compte. ` : '')
     + `Champs : restesMannequin (true si une partie d'un mannequin, d'un buste, d'un support, d'un cintre, d'une main ou d'une `
     + `personne reste visible sur le résultat), ou (où se trouve le défaut principal, 6 mots au plus, sinon ""), `
     + `partieManquante (true s'il manque une partie de la pièce : manche, bretelle, col, bas coupé, fermoir…), ajoutInvente `
@@ -168,11 +187,12 @@ async function regardIA(ctx, avant, apres, geste) {
   return { ok: true, cout: r.cout, v: {
     restesMannequin: !!s.restesMannequin, ou: IP().txt(s.ou, 60), partieManquante: !!s.partieManquante, ajoutInvente: !!s.ajoutInvente,
     formeConservee: Math.max(0, Math.min(100, Math.round(Number(s.formeConservee) || 0))), bordsPropres: s.bordsPropres !== false,
-    couleurFidele: s.couleurFidele !== false, detailsPerdus: !!s.detailsPerdus, resume: IP().txt(s.resume, 200) } };
+    couleurFidele: s.couleurFidele !== false, detailsPerdus: !!s.detailsPerdus, resume: IP().txt(s.resume, 200),
+    piecesPresentes: (ens && !ens.seule && s.piecesPresentes != null) ? Math.max(0, Math.round(Number(s.piecesPresentes) || 0)) : null } };
 }
 
 /* Les contrôles, en chiffres. r : ok | att | non. */
-function juger(px, teinte, vu) {
+function juger(px, teinte, vu, ens) {
   const C = [];
   const pose = (cle, r, v) => C.push({ cle, r, v: v || {} });
   if (px && !px.err) {
@@ -196,6 +216,8 @@ function juger(px, teinte, vu) {
     pose('mannequin', v.restesMannequin ? 'non' : 'ok', { ou: v.restesMannequin ? v.ou : '' });
     pose('forme', (v.partieManquante || v.ajoutInvente) ? 'non' : (v.formeConservee < 85 ? 'att' : 'ok'),
       { pct: v.formeConservee, manque: v.partieManquante, invente: v.ajoutInvente, ou: (v.partieManquante || v.ajoutInvente) ? v.ou : '' });
+    // l'ensemble complet : chaque pièce doit être restée (une pièce perdue refuse la photo)
+    if (ens && !ens.seule && v.piecesPresentes != null) pose('ensemble', v.piecesPresentes < ens.total ? 'non' : 'ok', { n: Math.min(v.piecesPresentes, ens.total), total: ens.total });
     pose('bords', v.bordsPropres ? 'ok' : 'att', {});
     pose('details', v.detailsPerdus ? 'att' : 'ok', {});
     if (!v.couleurFidele && !C.some((c) => c.cle === 'couleur' && c.r !== 'ok')) pose('couleurVue', 'att', {});
@@ -248,9 +270,9 @@ async function traiterPhoto(ctx, lot, p, palierForce) {
   try { teinte = await ST['studio:teinte'](ctx, { image: fini, reference: original }); } catch (e) { teinte = null; }
   try {
     const a1 = await IP().jpegDe(ctx, p), a2 = await ctx.images.versJpeg(fini);
-    vu = (a1 && a2) ? await regardIA(ctx, a1, a2, geste) : { ok: false, motif: 'photo_illisible' };
+    vu = (a1 && a2) ? await regardIA(ctx, a1, a2, geste, vueEnsemble(lot, p)) : { ok: false, motif: 'photo_illisible' };
   } catch (e) { vu = { ok: false, motif: 'echec' }; }
-  const qc = juger(px, teinte, vu);
+  const qc = juger(px, teinte, vu, vueEnsemble(lot, p));
   return { ok: true, resultat, qc, palier, cout, coutIA: (vu && vu.ok && vu.cout) || 0, vignette: '' };
 }
 

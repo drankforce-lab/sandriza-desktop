@@ -639,5 +639,12 @@ module.exports = {
   "Tout l’ensemble": "Whole set",
   "Sans photo seule :": "No photo on its own:",
   "sera créée comme une pièce simple": "will be created as a single item",
-  "pièces vendues ensemble :": "pieces sold together:"
+  "pièces vendues ensemble :": "pieces sold together:",
+  "Ensemble sur mannequin : isoler toutes ses pièces": "Set on a mannequin: isolate all its pieces",
+  "Ensemble, fond chargé : le rendre uni": "Set, busy background: make it plain",
+  "Pièces de l’ensemble": "Set pieces",
+  "pièces gardées": "pieces kept",
+  "une pièce a disparu": "a piece is missing",
+  "aucune photo seule, la fiche d’ensemble en demande une. Ajoutez-la au regroupement.": "no photo on its own; the set listing needs one. Add it in the grouping step.",
+  "Ensemble complet": "Whole set"
 };

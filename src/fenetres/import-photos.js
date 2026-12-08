@@ -166,6 +166,11 @@ select.fant{color:var(--tx)}
 .p-ens .ens-p input{width:11rem;font-size:.86rem;padding:.2rem .4rem;min-height:2rem}
 .p-ens .ens-p select{min-width:7rem}
 .p-ens .ens-p button.lien{padding:.1rem .3rem;font-size:.9rem;color:var(--tx2)}
+.st-ens{margin-left:0;min-width:100%}
+.st-ens .ens-t{flex:0 0 auto}
+.st-ens .ens-l{font-size:.84rem;color:var(--tx)}
+.st-ens .ens-m{flex:1 0 100%;font-size:.8rem;color:var(--tx-att)}
+.st-pc{font-size:.78rem;font-weight:600;color:var(--or);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-sug{width:0;min-width:calc(100% - 1.4rem);margin-left:1.4rem;font-size:.8rem;color:var(--tx-att);display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
 .p-pied button{font-size:.82rem;padding:.15rem .6rem;border-color:rgba(251,191,36,.5);color:var(--tx-att)}
 /* les flèches de pages des pièces : nommées, et visibles (sa remarque : « pas évident ») */
@@ -181,9 +186,9 @@ select.fant{color:var(--tx)}
 .st-opts label{display:flex;align-items:center;gap:.35rem}
 .st-opts select{font-size:.86rem;padding:.2rem .45rem}
 /* (2026-12-07) assez larges pour que « Isoler du mannequin » se lise en entier dans sa liste */
-.st-ph{width:9rem;display:flex;flex-direction:column;gap:.2rem;font-size:.74rem}
-.st-ph .ph-im{position:relative;width:9rem;height:11.4rem}
-.st-ph .im{width:9rem;height:11.4rem;border-radius:8px;background:var(--v05);object-fit:cover;display:block}
+.st-ph{width:10.2rem;display:flex;flex-direction:column;gap:.2rem;font-size:.74rem}
+.st-ph .ph-im{position:relative;width:10.2rem;height:12.6rem}
+.st-ph .im{width:10.2rem;height:12.6rem;border-radius:8px;background:var(--v05);object-fit:cover;display:block}
 .st-ph.sans .im{opacity:.5}
 .st-ph select{width:100%;font-size:.82rem;min-height:1.9rem;padding:.2rem .35rem;text-align:center}
 .st-ph .pr{position:absolute;top:.3rem;right:.3rem;padding:0 .4rem;border-radius:6px;background:rgba(201,169,126,.92);color:#1a1208;font-size:.62rem;font-weight:700}
@@ -651,11 +656,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     deja_fond_blanc: '${T("Déjà sur fond blanc")}', fond_uni: '${T("Fond déjà uni")}', deja_plat: '${T("Déjà à plat")}',
     objet_fond: '${T("Fond à uniformiser")}', role_detail: '${T("Photo de détail : gardée telle quelle")}',
     role_porte: '${T("Photo portée : gardée telle quelle")}', role_etiquette: '${T("Étiquette : gardée telle quelle")}',
-    role_ecarter: '${T("Écartée")}'
+    role_ecarter: '${T("Écartée")}',
+    ensemble_mannequin: '${T("Ensemble sur mannequin : isoler toutes ses pièces")}', ensemble_fond: '${T("Ensemble, fond chargé : le rendre uni")}'
   };
   var CTRL = { resolution: '${T("Résolution")}', fond: '${T("Fond")}', cadrage: '${T("Cadrage")}', nettete: '${T("Netteté")}',
     couleur: '${T("Couleur fidèle")}', mannequin: '${T("Restes du mannequin")}', forme: '${T("Forme conservée")}', bords: '${T("Bords")}',
-    details: '${T("Détails")}', couleurVue: '${T("Couleur, au regard")}', regard: '${T("Regard de l’IA")}', pixels: '${T("Mesure de l’image")}' };
+    details: '${T("Détails")}', couleurVue: '${T("Couleur, au regard")}', regard: '${T("Regard de l’IA")}', pixels: '${T("Mesure de l’image")}',
+    ensemble: '${T("Pièces de l’ensemble")}' };
   var SIGNE = { ok: '✓', att: '!', non: '✕' };
   function libDe(liste, v){ var l = v; liste.forEach(function(x){ if (x[0] === v) l = x[1]; }); return l; }
   function nb(n){ return String(n).replace('.', '${SEP_DEC()}'); }
@@ -669,6 +676,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       case 'couleur': return v.teinte == null ? '${T("Couleur reprise de l’original")}' : '${T("Écart de teinte")} ' + v.teinte + '°';
       case 'mannequin': return c.r === 'ok' ? '${T("Aucun reste détecté")}' : '${T("Reste visible")}' + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'forme': return v.manque ? '${T("Partie manquante")}' + (v.ou ? ' : ' + esc(v.ou) : '') : (v.invente ? '${T("Élément ajouté qui n’existe pas")}' + (v.ou ? ' : ' + esc(v.ou) : '') : '${T("Silhouette conservée à")} ' + v.pct + ' %');
+      case 'ensemble': return v.n + ' / ' + v.total + ' ${T("pièces gardées")}' + (c.r === 'non' ? ' — ${T("une pièce a disparu")}' : '');
       case 'bords': return c.r === 'ok' ? '${T("Nets, sans halo")}' : '${T("Halo ou reste de l’ancien fond")}';
       case 'details': return c.r === 'ok' ? '${T("Détails conservés")}' : '${T("Des détails ont disparu ou sont flous")}';
       case 'couleurVue': return '${T("La couleur ou le motif paraît changé")}';
@@ -688,7 +696,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   }
   function nomPhoto(p){
     var g = (LOT.groupes || []).filter(function(x){ return x.id === p.groupe; })[0];
-    return (g ? g.nom : '') + ' · ' + libDe(ROLES, p.role);
+    var ens = g && g.ensemble && g.ensemble.pieces;
+    return (g ? g.nom : '') + ' · ' + libDe(ROLES, p.role) + (ens ? ' · ' + (p.piece > 0 ? libPiece(ens, p.piece - 1) : '${T("Ensemble")}') : '');
   }
   function traitables(){ return LOT.photos.filter(function(p){ return p.role !== 'ecarter' && p.studio && p.studio.geste !== 'aucun'; }); }
   function aFaire(){ return LOT.photos.filter(function(p){ return p.role !== 'ecarter' && p.studio && p.studio.etat === 'a_faire'; }); }
@@ -714,8 +723,20 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       var ph = parG[g.id] || [];
       if (!ph.length) return;
       var nT = ph.filter(function(p){ return p.studio && p.studio.geste && p.studio.geste !== 'aucun'; }).length;
+      /* (2026-12-07) L'ENSEMBLE AU STUDIO : ses photos rangées — l'ensemble complet d'abord, puis chaque pièce —, chacune
+         nommée sous l'image ; une pièce sans photo seule est signalée (la fiche d'ensemble en exige une). */
+      var ens = g.ensemble && g.ensemble.pieces ? g.ensemble.pieces : null;
+      if (ens) ph = ph.slice().sort(function(a, b){ return ((a.piece || 0) - (b.piece || 0)) || (a.ordre - b.ordre); });
       h += '<div class="piece"><div class="p-tete"><span class="p-num">' + (i + 1) + '</span><span class="nom-p" style="flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + esc(g.nom) + '">' + esc(g.nom) + '</span>'
-        + '<span class="p-cpt">' + (nT ? nT + ' ${T("à traiter")}' : '${T("telle quelle")}') + '</span></div><div class="p-photos">';
+        + '<span class="p-cpt">' + (nT ? nT + ' ${T("à traiter")}' : '${T("telle quelle")}') + '</span></div>';
+      if (ens) {
+        var sansSeule = ens.filter(function(x, k){ return !ph.some(function(p){ return p.piece === k + 1 && p.role !== 'etiquette'; }); });
+        h += '<div class="p-ens st-ens"><span class="ens-t">${T("Ensemble")} · ' + ens.length + ' ${T("pièces")}</span>'
+          + '<span class="ens-l">' + esc(ens.map(function(x){ return x.nom; }).join(' + ')) + '</span>'
+          + (sansSeule.length ? '<span class="ens-m">' + esc(sansSeule.map(function(x){ return x.nom; }).join(', ')) + ' : ${T("aucune photo seule, la fiche d’ensemble en demande une. Ajoutez-la au regroupement.")}</span>' : '')
+          + '</div>';
+      }
+      h += '<div class="p-photos">';
       ph.forEach(function(p){
         var s = p.studio || {}, e = etatSt(p), fige = OCCUPE || s.etat === 'fait' || s.etat === 'cours';
         var u = (s.resultat && s.resultat.apercu) || VIGN[p.id] || p.apercu || '';
@@ -725,6 +746,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
           + '<span class="ph-n">' + p.ordre + '</span>'
           + (s.geste === s.propose && s.geste !== 'aucun' && !e ? '<span class="pr">${T("Proposé")}</span>' : '')
           + (e ? '<span class="ph-bd"><span class="' + e[0] + '">' + esc(e[1]) + '</span></span>' : '') + '</div>'
+          + (ens ? '<span class="st-pc">' + esc(p.piece > 0 ? libPiece(ens, p.piece - 1) : '${T("Ensemble complet")}') + '</span>' : '')
           + '<select class="fant" data-stg="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Traitement")}">' + opts(GESTES, s.geste) + '</select>'
           + (s.geste === 'fantome' ? '<select class="fant" data-stp="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Qualité")}">' + opts(PALIERS, s.palier || 'standard') + '</select>' : '')
           + '</div>';
