@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.83': { d: '2026-12-08', t: 'Boutique : la vraie page produit d’un ensemble',
+      r: '👗 <strong>PAGE PRODUIT D’UN ENSEMBLE</strong> : une étiquette <strong>« Ensemble · N pièces »</strong> sous le nom de la fiche (elle ouvre le volet) et sur sa carte dans la boutique ; le choix de taille s’intitule <strong>« Taille de l’ensemble »</strong> ; dans le volet, un clic sur la photo d’une pièce montre <strong>son dos</strong> ; le panier nomme les pièces de l’ensemble. L’aperçu de la fenêtre <strong>Produit</strong> montre aussi le dos des pièces.' },
     '9.3.82': { d: '2026-12-07', t: 'Aperçu boutique : le volet de l’ensemble dessiné par le site',
       r: '👗 <strong>APERÇU BOUTIQUE</strong> : le volet <strong>« L’ensemble · N pièces »</strong> de l’aperçu (fenêtre <strong>Produit</strong>, onglet Page produit, et étape <strong>Rendu</strong> de l’importation) est maintenant dessiné <strong>par le site lui-même</strong>, avec la même fonction que la vraie page produit de la boutique : ce que vous voyez dans l’aperçu est exactement ce que le client verra. Une photo de pièce pas encore déposée s’y voit aussi.' },
     '9.3.81': { d: '2026-12-07', t: 'Aperçu boutique : le volet de l’ensemble dans la fenêtre Produit',
