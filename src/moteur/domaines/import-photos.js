@@ -71,6 +71,8 @@ function oublierDossier(ctx, lotId) { try { fs.rmSync(dossierLot(ctx, lotId), { 
 const aDeposer = (lot) => (lot.photos || []).filter((p) => p.local && p.role !== 'ecarter');
 const un = (v, liste, d) => (liste.indexOf(String(v || '')) >= 0 ? String(v) : d);
 const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n || 200);
+// (2026-12-08, sa demande) le nom d'une pièce commence par une MAJUSCULE (« Veste à capuche zippée »)
+const maj = (v) => { const t = String(v == null ? '' : v); return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; };
 
 function lire(ctx) {
   try { const o = JSON.parse(ctx.magasin.get(CLE) || 'null'); if (o && Array.isArray(o.lots)) return o; } catch (e) {}
@@ -225,7 +227,7 @@ function poserGroupes(lot, bruts) {
     });
     const a0 = (parId[ph[0].id].analyse) || {};
     const genre = un(g.genre, GENRES, a0.genre || 'autre');
-    groupes.push({ id, nom: txt(g.nom || a0.piece, 70), genre: genre === 'etiquette' ? 'autre' : genre,
+    groupes.push({ id, nom: maj(txt(g.nom || a0.piece, 70)), genre: genre === 'etiquette' ? 'autre' : genre,
       categorie: un(g.categorie, CATS, a0.categorie || null), type: un(g.type, TYPES, a0.type || 'autre'),
       couleur: txt(g.couleur || (a0.couleurs || [])[0], 30), confiance: Math.max(0, Math.min(100, Math.round(Number(g.confiance) || 0))),
       raison: txt(g.raison, 200), ensemble: ens });
@@ -236,7 +238,7 @@ function poserGroupes(lot, bruts) {
     const a = p.analyse || {};
     const id = 'g' + (++k);
     p.groupe = id; p.role = a.role || 'face'; delete p.piece;
-    groupes.push({ id, nom: a.piece || p.nom, genre: a.genre === 'etiquette' ? 'autre' : (a.genre || 'autre'), categorie: a.categorie || null,
+    groupes.push({ id, nom: maj(a.piece || p.nom), genre: a.genre === 'etiquette' ? 'autre' : (a.genre || 'autre'), categorie: a.categorie || null,
       type: a.type || 'autre', couleur: (a.couleurs || [])[0] || '', confiance: 30, raison: 'Photo restée seule : à rattacher ou à garder telle quelle.' });
   });
   lot.groupes = groupes;
@@ -441,7 +443,7 @@ module.exports = {
       + `Regroupe-les par PIÈCE VENDUE : toutes les vues d'un même article (face, dos, détails, portée, son étiquette) vont ensemble. `
       + `Deux articles de même type mais de couleur ou de détails différents sont DEUX pièces. Une photo d'étiquette rejoint la pièce `
       + `qu'elle décrit (souvent celle photographiée juste avant ou juste après). Une même pièce est le plus souvent photographiée `
-      + `d'affilée. Donne à chaque pièce un nom court en français (2 à 5 mots), son genre (${GENRES.filter((g) => g !== 'etiquette').join(' | ')}), `
+      + `d'affilée. Donne à chaque pièce un NOM DE VENTE original et accrocheur en français (3 à 6 mots), qui donne envie de l'acheter et la distingue des autres, commençant par une majuscule — p. ex. « Veste Caramel Douceur à capuche » plutôt que « veste à capuche zippée » ; n'y mets ni matière ni détail qu'on ne voit pas sur les photos, ni marque. Puis son genre (${GENRES.filter((g) => g !== 'etiquette').join(' | ')}), `
       + `sa catégorie (${CATS.join(' | ')}), son type (${TYPES.join(' | ')}), sa couleur principale, le rôle de chaque photo `
       + `(${ROLES.join(' | ')} ; « ecarter » pour une photo ratée ou en double), une confiance de 0 à 100 dans le regroupement, et en `
       + `une phrase la raison s'il y a un doute.\n`
@@ -483,7 +485,7 @@ module.exports = {
       if (c.groupe === 'nouveau') {
         const a = p.analyse || {};
         const id = 'g' + (++lot.seq);
-        lot.groupes.push({ id, nom: a.piece || p.nom, genre: a.genre === 'etiquette' ? 'autre' : (a.genre || 'autre'), categorie: a.categorie || null,
+        lot.groupes.push({ id, nom: maj(a.piece || p.nom), genre: a.genre === 'etiquette' ? 'autre' : (a.genre || 'autre'), categorie: a.categorie || null,
           type: a.type || 'autre', couleur: (a.couleurs || [])[0] || '', confiance: 100, raison: '' });
         p.groupe = id;
       } else {
@@ -539,9 +541,9 @@ module.exports = {
       const g = groupe(c.groupe); if (!g || !g.ensemble) return non('piece_introuvable');
       const ids = [g.id];
       g.ensemble.pieces.forEach((x, i) => {
-        if (!i) { g.nom = x.nom; return; }
+        if (!i) { g.nom = maj(x.nom); return; }
         const id = 'g' + (++lot.seq);
-        lot.groupes.push({ id, nom: x.nom, genre: g.genre, categorie: g.categorie, type: g.type, couleur: g.couleur, confiance: 100, raison: '', ensemble: null });
+        lot.groupes.push({ id, nom: maj(x.nom), genre: g.genre, categorie: g.categorie, type: g.type, couleur: g.couleur, confiance: 100, raison: '', ensemble: null });
         ids.push(id);
       });
       lot.photos.forEach((p) => { if (p.groupe !== g.id) return; if (p.piece > 1 && ids[p.piece - 1]) p.groupe = ids[p.piece - 1]; delete p.piece; });

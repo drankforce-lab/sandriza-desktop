@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.90': { d: '2026-12-08', t: 'Importation de photos : des noms qui donnent envie',
+      r: '✨ <strong>REGROUPEMENT</strong> : chaque pièce reçoit un <strong>nom de vente original</strong>, proposé par l’analyse (p. ex. « Veste Caramel Douceur à capuche »), qui commence toujours par une <strong>majuscule</strong>. Pour un lot déjà regroupé : « Regrouper de nouveau ». Le texte de la colonne de gauche s’affiche <strong>en entier</strong> (colonne plus large, l’ensemble sur deux lignes).' },
     '9.3.89': { d: '2026-12-08', t: 'Importation de photos : des rangées toutes de la même hauteur',
       r: '📏 <strong>REGROUPEMENT</strong> : toutes les rangées ont <strong>la même hauteur</strong>. La pièce d’un ensemble que montre une photo se choisit <strong>sur la vignette</strong>, sous son rôle ; le détail de l’ensemble s’ouvre d’un clic sur <strong>« Ensemble · 2 pièces »</strong> sous le nom. La ligne « 55 % … » est retirée : le contour ambre et « C’est bon » suffisent.' },
     '9.3.88': { d: '2026-12-08', t: 'Importation de photos : le regroupement en rangées, à glisser-déposer',

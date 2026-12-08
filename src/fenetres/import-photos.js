@@ -175,7 +175,7 @@ select.fant{color:var(--tx)}
 .p-pied button{font-size:.82rem;padding:.15rem .6rem;border-color:rgba(251,191,36,.5);color:var(--tx-att)}
 /* (2026-12-08) LE REGROUPEMENT EN RANGÉES, À GLISSER-DÉPOSER (sa maquette, piste C) — limité à .rg : le Studio garde ses cartes */
 .pieces.rg{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:.6rem}
-.rg .piece{min-width:0;flex:0 0 auto;height:8.8rem;box-sizing:border-box;display:grid;grid-template-columns:minmax(14rem,22rem) minmax(0,1fr) auto;align-items:center;gap:0 1.2rem;padding:.7rem 1rem;box-shadow:none}
+.rg .piece{min-width:0;flex:0 0 auto;height:8.8rem;box-sizing:border-box;display:grid;grid-template-columns:minmax(16rem,30rem) minmax(0,1fr) auto;align-items:center;gap:0 1.2rem;padding:.7rem 1rem;box-shadow:none}
 .rg .piece.doute{border-color:rgba(251,191,36,.45);box-shadow:none}
 .rg .piece.cible{border-color:var(--or);background:rgba(201,169,126,.08)}
 .rg-g{display:flex;flex-direction:column;gap:.15rem;min-width:0}
@@ -208,7 +208,7 @@ select.fant{color:var(--tx)}
 .rg-d{display:flex;align-items:center}
 .rg .rg-ok{font-size:.82rem;padding:.25rem .9rem;border-color:rgba(251,191,36,.55);color:var(--tx-att);white-space:nowrap}
 .rg-ens{position:relative;display:inline-block;max-width:100%}
-.rg-ens summary{cursor:pointer;color:var(--or);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;list-style:none}
+.rg-ens summary{cursor:pointer;color:var(--or);font-weight:600;white-space:normal;line-height:1.3;list-style:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rg-ens summary::-webkit-details-marker{display:none}
 .rg-ens summary::after{content:' ▾';font-size:.7rem}
 .rg-ens[open] summary::after{content:' ▴'}
@@ -607,7 +607,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     pied.innerHTML = b;
   }
 
-  function nomPiece(g, i){ return '${T("Pièce")} ' + (i + 1) + (g.nom ? ' · ' + g.nom : ''); }
+  function majNom(t){ t = String(t || ''); return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
+  function nomPiece(g, i){ return '${T("Pièce")} ' + (i + 1) + (g.nom ? ' · ' + majNom(g.nom) : ''); }
   function vueRegroupement(){
     var G = LOT.groupes || [], fige = LOT.etape === 'confirme';
     var parG = {}; LOT.photos.forEach(function(p){ (parG[p.groupe] = parG[p.groupe] || []).push(p); });
@@ -645,7 +646,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       }
       h += '<div class="piece' + (doute && !fige ? ' doute' : '') + '" data-g="' + esc(g.id) + '"' + (fige ? '' : ' data-drop="' + esc(g.id) + '"') + '>'
         + '<div class="rg-g"><div class="p-tete"><span class="p-num">' + (i + 1) + '</span>'
-        + '<input type="text"' + fant + ' data-gnom="' + esc(g.id) + '" value="' + esc(g.nom) + '" maxlength="70" title="' + esc(g.nom) + '" aria-label="${T("Nom de la pièce")}"></div>'
+        + '<input type="text"' + fant + ' data-gnom="' + esc(g.id) + '" value="' + esc(majNom(g.nom)) + '" maxlength="70" title="' + esc(majNom(g.nom)) + '" aria-label="${T("Nom de la pièce")}"></div>'
         + '<div class="p-meta"><select' + fant + ' data-gcat="' + esc(g.id) + '" aria-label="${T("Catégorie")}" title="${T("Catégorie")}"><option value="">${T("Catégorie ?")}</option>'
         + opts(CATS.map(function(c){ return [c.cle, c.libelle]; }), g.categorie || '') + '</select>'
         + '<select' + fant + ' data-ggenre="' + esc(g.id) + '" aria-label="${T("Genre")}" title="${T("Genre")}">' + opts(GENRES, g.genre) + '</select></div>'
