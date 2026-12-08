@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.85': { d: '2026-12-08', t: 'Expédition : le poids et le contenu d’un ensemble',
+      r: '🚚 <strong>EXPÉDITION D’UN ENSEMBLE</strong> : un ensemble sans poids configuré ne compte plus comme un seul vêtement : il pèse <strong>le poids par défaut de chacune de ses pièces</strong> (d’après la catégorie de chaque pièce). La fenêtre <strong>Expédier</strong> dit aussi combien de vêtements contient le colis (« 4 vêtements dans le colis, dont 1 en ensemble »). 🛠️ <strong>Réparé</strong> : l’aperçu « carte » de la fenêtre <strong>Produit</strong> échouait depuis la 9.3.83.' },
     '9.3.84': { d: '2026-12-08', t: 'Commandes : les pièces d’un ensemble',
       r: '📦 <strong>ENSEMBLES DANS LES COMMANDES</strong> : un article vendu en ensemble nomme ses pièces (<strong>« Ensemble · 2 pièces : Blazer + Pantalon »</strong>) dans la fenêtre <strong>Préparation</strong> (à scanner et validés), dans le détail de la fenêtre <strong>Commandes</strong>, et sur le <strong>bon de prélèvement</strong> et le <strong>bordereau</strong> imprimés : rien n’est oublié au moment d’emballer. Les pièces viennent de la commande (figées à l’achat) ; pour une commande plus ancienne, de la fiche.' },
     '9.3.83': { d: '2026-12-08', t: 'Boutique : la vraie page produit d’un ensemble',
