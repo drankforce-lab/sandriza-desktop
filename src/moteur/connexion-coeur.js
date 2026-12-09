@@ -564,8 +564,9 @@ const resterConnecte = () => {
   };
 const fermerMaintenant = () => {
     if (!getSession()) return { ok: false, motif: 'session' };
-    logoutNow();
-    return { ok: true };
+    /* (2026-12-09) La PROMESSE remonte jusqu'à la coquille (session:fermer, attendue 6 s au plus) : elle ne referme plus
+       la session elle-même pendant que l'entrée « Déconnexion » part au journal d'audit (voir logout). */
+    return Promise.resolve(logoutNow()).then(() => ({ ok: true }), () => ({ ok: true }));
   };
 const noterActivite = () => {
     if (!getSession()) return { ok: false };
@@ -702,7 +703,7 @@ const logoutNow = () => {
     clearTimeout(_idleWarnTimer); clearTimeout(_idleLogoutTimer); clearInterval(_idleCountdownInterval);
     _idleModalOpen = false;
     _hideIdleModal();
-    logout();
+    return logout();
   };
 const _idleAutoLogout = async () => {
     clearTimeout(_idleWarnTimer); clearTimeout(_idleLogoutTimer);
@@ -715,6 +716,7 @@ const _idleAutoLogout = async () => {
     // toute façon, ceci ne fait que supprimer l'attente.
     try { if (typeof closeModal === 'function') closeModal(); } catch (e) {}
     await addLog('logout', 'Déconnexion automatique — inactivité (aucune réponse au décompte de ' + Math.round(_idleLogoutMs() / 1000) + ' s)');
+    if (_dernierEnvoiLog) { try { await Promise.race([_dernierEnvoiLog, new Promise((ok) => setTimeout(ok, 5000))]); } catch (e) {} }
     clearSession();
     window.location.hash = '#secure-login';
     App.render();
@@ -826,6 +828,7 @@ const getLogs = () => {
     } catch { return []; }
   };
 const saveLogs  = (logs) => { TursoDB.setLocalOnly(LOGS_KEY, JSON.stringify(logs)); };
+let _dernierEnvoiLog = null;
 const addLog = async (type, action, extra = {}) => {
     const ipInfo = await _fetchIP();
     const sess   = getSession();
@@ -857,7 +860,7 @@ const addLog = async (type, action, extra = {}) => {
     // voir audit_append_server dans turso-proxy.php. On garde uniquement le
     // miroir local ici, pour l'affichage immédiat.
     if (getSession()?.token || _getPendingToken()) {
-      TursoDB.configListUpsert('audit_logs', entry, 'prepend').catch(() => {});
+      _dernierEnvoiLog = Promise.resolve(TursoDB.configListUpsert('audit_logs', entry, 'prepend')).catch(() => {});
     }
     const logs = getLogs();
     logs.unshift(entry);
@@ -1255,6 +1258,11 @@ const loginParCle = async (identifier) => {
   };
 const logout = async () => {
     await addLog('logout', 'Déconnexion');
+    /* ⚠ (2026-12-09, sa capture en se déconnectant : « Sauvegarde dans le nuage échouée (liste : audit_logs) ») L'entrée
+       « Déconnexion » partait SANS être attendue : la session était effacée puis révoquée pendant l'envoi, et le serveur
+       refusait l'écriture (HTTP 401, deux fois au journal de connexion). ➡ On attend l'envoi, 5 s au plus, AVANT de
+       fermer la session. */
+    if (_dernierEnvoiLog) { try { await Promise.race([_dernierEnvoiLog, new Promise((ok) => setTimeout(ok, 5000))]); } catch (e) {} }
     const sess = getSession();
     clearSession();
     if (sess?.token) { try { await TursoDB.sessionRevoke(sess.token); } catch {} }

@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.92': { d: '2026-12-09', t: 'Déconnexion sans fausse alerte',
+      r: '🚪 <strong>DÉCONNEXION</strong> : plus d’alerte « Sauvegarde dans le nuage échouée (liste : audit_logs) » en vous déconnectant. L’entrée « Déconnexion » du journal d’audit est maintenant envoyée <strong>avant</strong> la fermeture de la session (elle partait après, et le serveur la refusait). Même chose pour la déconnexion automatique par inactivité.' },
     '9.3.91': { d: '2026-12-09', t: 'Menu du profil et connexion par Windows Hello',
       r: '👤 <strong>MENU DU PROFIL</strong> : « Voir profil », « Déconnexion » et « Quitter » répondent de nouveau au clic (Windows prenait le clic pour une prise de la barre de titre) et retrouvent leur apparence de menu. 🔐 <strong>WINDOWS HELLO</strong> : la connexion par clé ne demande plus que la clé de <strong>ce poste</strong> — Windows passe directement au visage, à l’empreinte ou au NIP, sans boîte « clé de sécurité » à confirmer. (La première connexion après ce correctif peut encore la montrer une fois, le temps que le poste retienne sa clé.)' },
     '9.3.90': { d: '2026-12-08', t: 'Importation de photos : des noms qui donnent envie',

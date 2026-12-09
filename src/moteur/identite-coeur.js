@@ -301,6 +301,7 @@ const getLogs = () => {
     } catch { return []; }
   };
 const saveLogs  = (logs) => { TursoDB.setLocalOnly(LOGS_KEY, JSON.stringify(logs)); };
+let _dernierEnvoiLog = null;
 const addLog = async (type, action, extra = {}) => {
     const ipInfo = await _fetchIP();
     const sess   = getSession();
@@ -332,7 +333,7 @@ const addLog = async (type, action, extra = {}) => {
     // voir audit_append_server dans turso-proxy.php. On garde uniquement le
     // miroir local ici, pour l'affichage immédiat.
     if (getSession()?.token || _getPendingToken()) {
-      TursoDB.configListUpsert('audit_logs', entry, 'prepend').catch(() => {});
+      _dernierEnvoiLog = Promise.resolve(TursoDB.configListUpsert('audit_logs', entry, 'prepend')).catch(() => {});
     }
     const logs = getLogs();
     logs.unshift(entry);
