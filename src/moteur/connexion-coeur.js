@@ -1066,6 +1066,12 @@ const _clePosteIdNoter = (id) => {
     const a = _clePosteIds().filter(x => x !== id).concat([String(id)]);
     try { _lsSetOrig(_CLE_POSTE_IDS, JSON.stringify(a.slice(-40))); } catch (e) {}
   };
+const _clesDuPosteDabord = (liste) => {
+    const tout = Array.isArray(liste) ? liste : [];
+    const ids = _clePosteIds();
+    const ici = tout.filter(c => c && ids.includes(String(c.id)));
+    return ici.length ? ici : tout;
+  };
 const _cleIci = (u) => {
     if (!u) return false;
     const ids = _clePosteIds();
@@ -1135,7 +1141,7 @@ const verifyMFAParCle = async () => {
     if (!o || !o.ok || !o.publicKey) return { ok: false, error: o && o.motif === 'sans_cle' ? 'Aucune clé d’identification pour ce compte — utilisez le code.' : 'Le serveur n’a pas ouvert la vérification.' };
     const pk = o.publicKey;
     pk.challenge = _b64uVersOctets(pk.challenge);
-    pk.allowCredentials = (pk.allowCredentials || []).map(c => Object.assign({}, c, { id: _b64uVersOctets(c.id) }));
+    pk.allowCredentials = _clesDuPosteDabord(pk.allowCredentials).map(c => Object.assign({}, c, { id: _b64uVersOctets(c.id) }));
     let as;
     try { as = await navigator.credentials.get({ publicKey: pk }); }
     catch (e) { return { ok: false, annule: true, error: _cleMotif(e) }; }
@@ -1206,7 +1212,7 @@ const loginParCle = async (identifier) => {
     if (!o || !o.ok || !o.publicKey) return { ok: false, error: 'Le serveur n’a pas ouvert la vérification.' };
     const pk = o.publicKey;
     pk.challenge = _b64uVersOctets(pk.challenge);
-    pk.allowCredentials = (pk.allowCredentials || []).map(c => Object.assign({}, c, { id: _b64uVersOctets(c.id) }));
+    pk.allowCredentials = _clesDuPosteDabord(pk.allowCredentials).map(c => Object.assign({}, c, { id: _b64uVersOctets(c.id) }));
     let as;
     try { as = await navigator.credentials.get({ publicKey: pk }); }
     catch (e) { return { ok: false, annule: true, error: _cleMotif(e) }; }
