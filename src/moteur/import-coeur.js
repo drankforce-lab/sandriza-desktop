@@ -1536,8 +1536,6 @@ const importOuvrirFournisseur = (id) => {
     if (!_impFournisseur(id)) return _non('fournisseur_introuvable');
     return _ouvrirFenetre('fournisseur', String(id || ''));
   };
-const l = Array.isArray(ligne && ligne.ensemble) ? ligne.ensemble : ((p && p.ensemble && Array.isArray(p.ensemble.pieces)) ? p.ensemble.pieces : []);
-const n = l.filter((x) => x && x.nom).map((x) => String(x.nom).slice(0, 60)).slice(0, 3);
 return { importContexte, importFiches, importPreparer, importModifier, importRetirer, importPrefill, importOuvrir, importOuvrirFournisseur, importEstimer, importTraduire, importPromos, importDecrirePhoto, importDepuisFichier };
 })();
 return { Shop, Fibres, Admin, ImportFournisseur, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["inventory","inventory:add","photos","products","products:add","suppliers:add","suppliers:edit"] };

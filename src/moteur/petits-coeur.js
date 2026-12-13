@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.97': { d: '2026-12-13', t: 'Import de produits fournisseurs : la fenêtre s’ouvre de nouveau',
+      r: '🛠 La fenêtre <strong>Import de produits fournisseurs</strong> affichait « Erreur imprévue … code : erreur » et restait vide : une ligne recopiée au mauvais endroit dans le moteur de l’application faisait échouer <strong>toutes</strong> ses opérations (et celles des Occasions). Les onglets <strong>« Par photo »</strong> (recherche chez tous vos fournisseurs) et <strong>« Depuis un fichier »</strong> (Excel, CSV, PDF) sont de nouveau accessibles.' },
     '9.3.96': { d: '2026-12-13', t: 'Couleur des boutons de fenêtre et alignement de l’import',
       r: '🎨 Les boutons <strong>_ □ ✕</strong> ne restent plus <strong>noirs</strong> après un changement de thème ou de mode jour/nuit : leur couleur était relevée au milieu du fondu et jamais corrigée ensuite. 📐 <strong>IMPORT DE PRODUITS FOURNISSEURS</strong> : la recherche, la catégorie, « Chercher » et les onglets sont alignés sur une même ligne ; la case et les intitulés de l’en-tête du tableau aussi.' },
     '9.3.95': { d: '2026-12-13', t: 'Recherche par photo : les photos des sites modernes enfin comparées',
