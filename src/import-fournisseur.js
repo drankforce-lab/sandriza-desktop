@@ -1801,15 +1801,19 @@ function lignesDePdf(pages) {
   return out.slice(0, MAX_LIGNES).map((x, i) => Object.assign({ n: i + 1, couleur: '', taille: '', url: '', imageUrl: '' }, x));
 }
 
-/** Une image d'un fichier → data: JPEG réduite (≤ 800 px) ; null si illisible. */
+/** Une image d'un fichier → { data: data: JPEG entre 400 et 800 px, px: son côté d'origine } ; null si illisible.
+    ⚠ UNE MINIATURE D'EXCEL EST AGRANDIE À 400 px : la création télécharge la photo et refuse sous 200 px (preparerImage).
+    Le résumé dit « photo basse résolution » sous 400 px d'origine. */
 function imageFichier(buf, type) {
   let img = null;
   try { img = require('electron').nativeImage.createFromBuffer(buf); } catch (e) { img = null; }
-  if (!img || img.isEmpty()) return (buf.length < 1.5 * 1024 * 1024 && /png|jpe?g/.test(type || '')) ? 'data:' + type + ';base64,' + buf.toString('base64') : null;
-  let { width: l, height: h } = img.getSize();
+  if (!img || img.isEmpty()) return (buf.length < 1.5 * 1024 * 1024 && /png|jpe?g/.test(type || '')) ? { data: 'data:' + type + ';base64,' + buf.toString('base64'), px: 0 } : null;
+  const { width: l, height: h } = img.getSize();
   if (l < 24 || h < 24) return null;
-  if (Math.max(l, h) > 800) { const k = 800 / Math.max(l, h); img = img.resize({ width: Math.round(l * k), height: Math.round(h * k), quality: 'best' }); }
-  return 'data:image/jpeg;base64,' + img.toJPEG(85).toString('base64');
+  const px = Math.max(l, h);
+  const k = px > 800 ? 800 / px : (px < 400 ? 400 / px : 1);
+  if (k !== 1) img = img.resize({ width: Math.round(l * k), height: Math.round(h * k), quality: 'best' });
+  return { data: 'data:image/jpeg;base64,' + img.toJPEG(88).toString('base64'), px };
 }
 function bufDeData(s) {
   const m = /^data:([\w/+.-]+);base64,([A-Za-z0-9+/=\s]+)$/.exec(String(s || ''));
@@ -1840,8 +1844,8 @@ function lireFichier(o) {
     const im = l._img; delete l._img;
     l.image = '';
     if (!im || n >= MAX_IMAGES_FICHIER) return;
-    if (im.dataUrl) { const b = bufDeData(im.dataUrl); l.image = b ? (imageFichier(b.buf, b.type) || '') : ''; }
-    else if (im.data) l.image = imageFichier(im.data, im.type) || '';
+    const r = im.dataUrl ? (() => { const b = bufDeData(im.dataUrl); return b ? imageFichier(b.buf, b.type) : null; })() : (im.data ? imageFichier(im.data, im.type) : null);
+    if (r) { l.image = r.data; l.photoPx = r.px; }
     if (l.image) n++;
   });
   return { ok: true, lignes, avecPhotos: n };

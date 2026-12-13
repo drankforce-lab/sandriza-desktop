@@ -14,7 +14,7 @@ module.exports = {
     { fichier: 'fibres.js', global: 'Fibres', coeurs: ['MOTS_FIBRES', 'resumeComposition'] },
     { fichier: 'admin.js', global: 'Admin', coeurs: ['CAT_LABELS'] },
     { fichier: 'importfournisseur.js', global: 'ImportFournisseur', coeurs: ['FAMILLES', 'MAJORATION_DEFAUT', 'configDe', 'ecrireCoeur', 'estimer', 'familleDe', 'getFiche', 'getFiches', 'langueDe', 'manquants', 'normaliser', 'prefill', 'retirerCoeur', 'validerConfig', 'descPropre', 'tailleStandard', 'poidsTexte', 'variantesDe', 'lignesCouleurs', 'couleursDe'] },
-    { fichier: 'pont.js', global: 'Pont', ouverture: '(() => {', coeurs: ['importContexte', 'importFiches', 'importPreparer', 'importModifier', 'importRetirer', 'importPrefill', 'importOuvrir', 'importOuvrirFournisseur', 'importEstimer', 'importTraduire', 'importPromos', 'importDecrirePhoto'],
+    { fichier: 'pont.js', global: 'Pont', ouverture: '(() => {', coeurs: ['importContexte', 'importFiches', 'importPreparer', 'importModifier', 'importRetirer', 'importPrefill', 'importOuvrir', 'importOuvrirFournisseur', 'importEstimer', 'importTraduire', 'importPromos', 'importDecrirePhoto', 'importDepuisFichier'],
       exclure: ['_session', '_droit', '_non', '_ouvrirFenetre'] },
   ],
 };

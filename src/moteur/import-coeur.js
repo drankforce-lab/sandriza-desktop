@@ -1393,6 +1393,55 @@ const importPreparer = async (o) => {
     const r = await ImportFournisseur.ecrireCoeur(e);
     return r.ok ? { ok: true, fiche: _impLigne(r.fiche) } : r;
   };
+const importDepuisFichier = async (o) => {
+    const g = _impGarde(true); if (g) return g;
+    const d = (o && typeof o === 'object') ? o : {};
+    const f = _impFournisseur(d.fournisseurId);
+    if (!f) return _non('fournisseur_introuvable');
+    const cfg = ImportFournisseur.configDe(f);
+    const labels = (typeof Admin !== 'undefined' && Admin.CAT_LABELS) || {};
+    const cat = String(d.categorie || '');
+    if (cat && !(cat in labels)) return _non('categorie_invalide');
+    if (cat && cfg && cfg.type !== 'mixte' && ImportFournisseur.familleDe(cat) !== cfg.type) return _non('categorie_hors_famille');
+    const l = (d.ligne && typeof d.ligne === 'object') ? d.ligne : {};
+    const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+    const nom = txt(l.nom, 160) || txt(l.ref, 60);
+    if (nom.length < 2) return _non('nom_requis');
+    const img = String(l.image || '');
+    let url = '';
+    if (img) {
+      if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img) || img.length > 3000000) return _non('photo_invalide');
+      try { url = String((await TursoDB.uploadObject(img, 'products')) || ''); } catch (e) { url = ''; }
+      if (!/^https:\/\//.test(url)) return _non('photo_envoi');
+    } else if (/^https:\/\/[^\s"'<>]+$/.test(String(l.imageUrl || ''))) url = String(l.imageUrl).slice(0, 1000);
+    const liste = (v) => txt(v, 200).split(/\s*[,;/|]\s*/).map((x) => x.slice(0, 40)).filter(Boolean).slice(0, 12);
+    const tailles = liste(l.taille), couleurs = liste(l.couleur);
+    const prix = Number(l.prix) > 0 && Number(l.prix) < 100000 ? Math.round(Number(l.prix) * 100) / 100 : null;
+    const dv = (txt(l.devise, 3).toUpperCase() || 'CAD').replace(/[^A-Z]/g, '') || 'CAD';
+    const variantes = [];
+    (tailles.length ? tailles : ['']).forEach((t, i) => (couleurs.length ? couleurs : ['']).forEach((c, j) => {
+      variantes.push({ id: 'fichier-' + i + '-' + j, taille: t, couleur: c, prix, dispo: true });
+    }));
+    const ctx = _impCtx(f);
+    if (dv !== 'CAD') ctx.taux = await _impTaux(dv);
+    const fiche = ImportFournisseur.normaliser({ titre: nom, description: txt(l.description, 3000), sku: txt(l.ref, 60), prix, devise: dv,
+      images: url ? [url] : [], tailles, couleurs, variantes, plateforme: 'fichier' }, ctx);
+    if (fiche.langue && fiche.langue !== 'fr') {
+      const tr = await _impTraduire([fiche.nom, fiche.description.slice(0, 3000)], 'fr');
+      if (tr[0]) {
+        fiche.nomOriginal = fiche.nom; fiche.nom = tr[0].slice(0, 160); fiche.traduit = fiche.langue;
+        if (tr[1]) { fiche.descriptionOriginal = fiche.description; fiche.description = tr[1]; }
+      }
+    }
+    await _impRediger(fiche, cat);
+    _impCreerTailles(fiche);
+    fiche.photos = (fiche.images || []).slice(0, 6);
+    const e = { id: '', fournisseurId: String(f.id), fournisseurNom: String(f.name || ''), recherche: txt(d.fichier, 120) || nom,
+      categorie: cat, enLigne: !!d.enLigne, precommande: !!d.precommande, statut: 'a_verifier', motif: '', candidats: [], choisi: '',
+      fiche, par: _impQui() };
+    const r = await ImportFournisseur.ecrireCoeur(e);
+    return r.ok ? { ok: true, fiche: _impLigne(r.fiche) } : r;
+  };
 const importModifier = async (id, ch) => {
     const g = _impGarde(true); if (g) return g;
     const e = ImportFournisseur.getFiche(id);
@@ -1489,7 +1538,7 @@ const importOuvrirFournisseur = (id) => {
   };
 const l = Array.isArray(ligne && ligne.ensemble) ? ligne.ensemble : ((p && p.ensemble && Array.isArray(p.ensemble.pieces)) ? p.ensemble.pieces : []);
 const n = l.filter((x) => x && x.nom).map((x) => String(x.nom).slice(0, 60)).slice(0, 3);
-return { importContexte, importFiches, importPreparer, importModifier, importRetirer, importPrefill, importOuvrir, importOuvrirFournisseur, importEstimer, importTraduire, importPromos, importDecrirePhoto };
+return { importContexte, importFiches, importPreparer, importModifier, importRetirer, importPrefill, importOuvrir, importOuvrirFournisseur, importEstimer, importTraduire, importPromos, importDecrirePhoto, importDepuisFichier };
 })();
 return { Shop, Fibres, Admin, ImportFournisseur, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["inventory","inventory:add","photos","products","products:add","suppliers:add","suppliers:edit"] };
 };

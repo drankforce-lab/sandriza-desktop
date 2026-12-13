@@ -3758,7 +3758,7 @@ const OPS_PONT = new Set([
   'fournisseur:contexte', 'fournisseur:lire', 'fournisseur:enregistrer',
   // (8.33.0) L'import de produits depuis le site d'un fournisseur (la lecture du site passe par import:* de la coquille).
   'import:contexte', 'import:fiches', 'import:preparer', 'import:modifier', 'import:retirer', 'import:prefill',
-  'import:ouvrir', 'import:ouvrirFournisseur', 'import:estimer', 'import:traduire', 'import:promos', 'import:decrirePhoto',
+  'import:ouvrir', 'import:ouvrirFournisseur', 'import:estimer', 'import:traduire', 'import:promos', 'import:decrirePhoto', 'import:depuisFichier',
   'collection:contexte', 'collection:decrire', 'collection:lire', 'collection:enregistrer',
   'produit:contexte', 'produit:sku', 'produit:nip', 'produit:nipExige',
   // Le contour du vêtement pour les mesures (fal, evf-sam ; payant, journalisé au relais).
@@ -5239,7 +5239,7 @@ const LIMITES_PONT = {
   'import:contexte': 15000, 'import:fiches': 15000, 'import:preparer': 30000, 'import:modifier': 30000,
   'import:retirer': 30000, 'import:prefill': 15000, 'import:ouvrir': 15000, 'import:ouvrirFournisseur': 15000,
   /* (8.33.2) le taux de la Banque du Canada et la traduction attendent le réseau. */
-  'import:estimer': 30000, 'import:traduire': 45000, 'import:promos': 45000, 'import:decrirePhoto': 60000,
+  'import:estimer': 30000, 'import:traduire': 45000, 'import:promos': 45000, 'import:decrirePhoto': 60000, 'import:depuisFichier': 90000,
   /* (2026-12-07) L importation de photos : une photo est compressée PUIS déposée (comme photos:importer) ; l analyse
      envoie 4 photos au relais Claude (jusqu à 90 s chez lui) ; le regroupement relit tout le lot en texte. */
   'importphotos:etat': 15000, 'importphotos:nouveau': 15000, 'importphotos:ajouter': 60000, 'importphotos:vignettes': 30000, 'importphotos:deposer': 120000, 'importphotos:analyser': 150000,

@@ -621,6 +621,7 @@ table.fi tr.off td{opacity:.5}
 .fi-ct small{color:var(--tx2)}
 .fi-non{color:var(--tx-att);font-size:.76rem}
 .fi-ok{color:var(--tx-ok);font-size:.74rem;font-weight:600}
+.fi-seul{display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--tx2);padding-bottom:.45rem}
 `;
 
 /** Page de la fenêtre. */
@@ -676,7 +677,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var OUVERT = false, PREMIER = true, PAN_OUV = false, PROMO_OUV = false;
   var PROMOS = (function(){ try { var o = JSON.parse(lu('sz-import-promos', '{}')); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } })();
   function garderPromos(){ ecrit('sz-import-promos', JSON.stringify(PROMOS)); }
-  function nMarq(){ return Object.keys(MARQ).length; }
+  /* (2026-12-13) MARQ_F : les lignes d un fichier à créer avec LE FICHIER SEUL (introuvables en ligne) — clé → { fid, cat, q,
+     ligne, fichier, x }. En mémoire seulement : leur photo est en data: (le pont la dépose dans R2 à la préparation). */
+  var MARQ_F = {};
+  function nMarq(){ return Object.keys(MARQ).length + Object.keys(MARQ_F).length; }
 
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
@@ -713,6 +717,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     panier_vide:       '${T("Aucune quantité à commander : remplissez l’onglet Quantités des fiches cochées.")}',
     panier_impossible: '${T("Le panier de ce site ne se remplit pas par un lien.")}',
     echec:             '${T("L’opération a échoué.")}',
+    photo_envoi:       '${T("La photo du fichier n’a pas pu être déposée dans le stockage : réessayez.")}',
     photo_invalide:    '${T("Cette photo n’a pas pu être lue.")}',
     ia_refus:          '${T("Le service d’analyse des photos a refusé la demande.")}',
     ia_reseau:         '${T("Le service d’analyse des photos ne répond pas.")}',
@@ -1441,7 +1446,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function bandeMarques(){
     var n = nMarq(); if (!n && !PREP_LOT) return '';
-    var fs = {}; Object.keys(MARQ).forEach(function(u){ fs[MARQ[u].fid] = 1; });
+    var fs = {}; Object.keys(MARQ).forEach(function(u){ fs[MARQ[u].fid] = 1; }); Object.keys(MARQ_F).forEach(function(u){ fs[MARQ_F[u].fid] = 1; });
     var noms = Object.keys(fs).map(function(id){ var f = fournisseur(id); return f ? f.nom : '?'; });
     if (PREP_LOT) {
       return '<div class="marques" role="status"><b>' + '${T("Import : {0} sur {1}")}'.replace('{0}', String(Math.min(PREP_LOT.i, PREP_LOT.n))).replace('{1}', String(PREP_LOT.n)) + '</b>'
@@ -1455,7 +1460,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + (ents.length ? '<label class="ld-ch">${T("Emplacement")} <select id="lot-loc"><option value="">${T("Choisir…")}</option>'
           + ents.map(function(w){ return '<option value="' + esc(w.id) + '"' + (LOT_DEM.loc === w.id ? ' selected' : '') + '>' + esc(w.nom) + '</option>'; }).join('') + '</select></label>' : '')
         + '<span class="qui">${T("Chaque produit est lu, préparé et créé tout seul ; un résumé suit.")}'
-        + (Object.keys(MARQ).some(function(u){ return MARQ[u].q > 0; }) ? ' ${T("Les quantités lues dans le fichier sont gardées pour leurs produits.")}' : '') + '</span>'
+        + (Object.keys(MARQ).some(function(u){ return MARQ[u].q > 0; }) || Object.keys(MARQ_F).some(function(u){ return MARQ_F[u].q > 0; }) ? ' ${T("Les quantités lues dans le fichier sont gardées pour leurs produits.")}' : '') + '</span>'
         + '<button type="button" data-a="lotAnnuler">${T("Annuler")}</button>'
         + '<button type="button" class="prim" data-a="lotLancer">${T("Lancer l’import")}</button></div>';
     }
@@ -1506,7 +1511,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (OCCUPE || PREP_LOT) return;
     if (!reg) { demanderLot(); return; }
     if (!P.importFournisseur) { dire('${T("Cette version de l’application ne sait pas lire un site : mettez-la à jour.")}', 'err'); return; }
-    var l = Object.keys(MARQ); if (!l.length) return;
+    var l = Object.keys(MARQ).concat(Object.keys(MARQ_F)); if (!l.length) return;
     OCCUPE = true; BILAN = null; PREP_LOT = { i: 0, n: l.length, faits: 0, rates: 0, arret: false, texte: '' }; dessiner();
     var bil = [];
     function fin(){
@@ -1521,7 +1526,23 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     function echec(m, f, u, texte){ PREP_LOT.rates++; bil.push({ etat: 'echec', nom: (m && m.c && m.c.titre) || u, four: f ? f.nom : '', url: u, texte: texte }); }
     function suivant(){
       if (!PREP_LOT || PREP_LOT.arret || PREP_LOT.i >= l.length) { fin(); return; }
-      var u = l[PREP_LOT.i++], m = MARQ[u], f = m && fournisseur(m.fid);
+      var u = l[PREP_LOT.i++];
+      /* (2026-12-13) une ligne du fichier, introuvable en ligne : la fiche est faite avec le fichier seul */
+      if (MARQ_F[u]) {
+        var mf = MARQ_F[u], ff = fournisseur(mf.fid), nmf = mf.ligne.nom || mf.ligne.ref || '';
+        var etf = function(t){ PREP_LOT.texte = (ff ? ff.nom + ' — ' : '') + nmf + ' · ' + t; var e = document.getElementById('mq-avance'); if (e) e.textContent = PREP_LOT.texte; };
+        PREP_LOT.texte = (ff ? ff.nom + ' — ' : '') + nmf; dessiner();
+        etf('${T("fiche faite avec le fichier…")}');
+        appeler('import:depuisFichier', [{ fournisseurId: mf.fid, categorie: mf.cat, enLigne: EN_LIGNE, precommande: PRECO, ligne: mf.ligne, fichier: mf.fichier }]).then(function(pf){
+          if (!pf || !pf.ok) { PREP_LOT.rates++; bil.push({ etat: 'echec', nom: nmf, four: ff ? ff.nom : '', texte: expliquer(pf) }); suivant(); return; }
+          remplacer(pf.fiche); delete MARQ_F[u]; if (mf.x) mf.x.prepId = pf.fiche.id; PREP_LOT.faits++;
+          return completerEtCreer(pf.fiche, (mf.q > 0 ? Object.assign({}, reg, { q: mf.q }) : reg), etf).then(function(b){
+            b.four = (ff ? ff.nom : '') + ' · ${T("depuis le fichier")}'; bil.push(b); suivant();
+          });
+        }, function(){ PREP_LOT.rates++; bil.push({ etat: 'echec', nom: nmf, four: ff ? ff.nom : '', texte: '${T("La préparation a échoué.")}' }); suivant(); });
+        return;
+      }
+      var m = MARQ[u], f = m && fournisseur(m.fid);
       PREP_LOT.texte = (f ? f.nom + ' — ' : '') + ((m && m.c && m.c.titre) || '');
       dessiner();
       if (!m || !f || !f.configure) { echec(m, f, u, '${T("Le site du fournisseur n’est pas configuré.")}'); suivant(); return; }
@@ -1671,7 +1692,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      les fournisseurs (référence, puis nom, puis photo) ; « Générer les fiches » passe les lignes trouvées à l import
      automatique (MARQ → quantités demandées avant → créées → résumé). Une quantité lue dans le fichier est gardée. */
   var PH = { image: '', desc: null, mots: '', cat: '', fids: null, res: [], etat: '', enCours: false, fait: false, gen: 0 };
-  var FI = { nom: '', lignes: [], fid: '', cat: '', etat: '', enCours: false, arret: false, lecture: false, gen: 0 };
+  var FI = { nom: '', lignes: [], fid: '', cat: '', etat: '', enCours: false, arret: false, lecture: false, gen: 0, src: '', seul: false };
+  /* Une ligne sans produit trouvé en ligne, qui sera faite avec le fichier seul (si on l a demandé). */
+  function parFichier(x){ return FI.seul && !!FI.src && x.sel && !x.prepId && x.choix == null && ['', 'introuvable', 'erreur'].indexOf(x.etat) >= 0 && (x.nom || x.ref); }
+  function catFichier(f, cat){ return (f && f.configure) ? catPour(f, cat) : String(cat || ''); }
   function configures(){ return ((CTX && CTX.fournisseurs) || []).filter(function(f){ return f.configure; }); }
   /* La catégorie, si elle va avec ce que vend ce fournisseur (sinon la seule qu il ait, sinon rien). */
   function catPour(f, cat){
@@ -1876,7 +1900,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<label class="ph-ch">${T("Chercher chez")}<select id="fi-four"' + (FI.enCours ? ' disabled' : '') + '><option value="">${T("Tous les fournisseurs")}</option>'
       + fs.map(function(f){ return '<option value="' + esc(f.id) + '"' + (f.id === FI.fid ? ' selected' : '') + '>' + esc(f.nom) + '</option>'; }).join('') + '</select></label>'
       + '<label class="ph-ch">${T("Catégorie par défaut")}<select id="fi-cat"' + (FI.enCours ? ' disabled' : '') + '><option value="">${T("Devinée par le nom")}</option>'
-      + cats.map(function(c){ return '<option value="' + esc(c.cle) + '"' + (c.cle === FI.cat ? ' selected' : '') + '>' + esc(c.libelle) + '</option>'; }).join('') + '</select></label></div>';
+      + cats.map(function(c){ return '<option value="' + esc(c.cle) + '"' + (c.cle === FI.cat ? ' selected' : '') + '>' + esc(c.libelle) + '</option>'; }).join('') + '</select></label>'
+      + '<label class="ph-ch">${T("Fournisseur de ce fichier")}<select id="fi-src"' + (FI.enCours ? ' disabled' : '') + '><option value="">${T("Choisir…")}</option>'
+      + ((CTX && CTX.fournisseurs) || []).map(function(f){ return '<option value="' + esc(f.id) + '"' + (f.id === FI.src ? ' selected' : '') + '>' + esc(f.nom) + '</option>'; }).join('') + '</select></label>'
+      + '<label class="fi-seul" title="${T("Une ligne introuvable chez vos fournisseurs en ligne devient une fiche faite avec le nom, la référence, le prix et la photo du fichier.")}"><input type="checkbox" id="fi-seul"' + (FI.seul ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + '> ${T("Créer aussi les introuvables avec les données du fichier")}</label></div>';
     if (FI.lecture) return h + '<div class="avance" id="fi-avance">' + esc(FI.etat || '${T("Lecture du fichier…")}') + '</div>';
     if (!FI.lignes.length) {
       if (FI.nom) return h + '<div class="vide">${T("Aucun produit reconnu dans ce fichier. Il faut une colonne de noms ou de références ; un PDF numérisé (une simple image de page) ne se lit pas.")}</div>';
@@ -1887,7 +1914,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     var L = FI.lignes, n = function(e){ return L.filter(function(x){ return x.sel && x.etat === e; }).length; };
     var nSel = L.filter(function(x){ return x.sel; }).length;
-    var nPret = L.filter(function(x){ return x.sel && x.choix != null && x.cands[x.choix] && !PREP[x.cands[x.choix].url]; }).length;
+    var nPret = L.filter(function(x){ return (x.sel && x.choix != null && x.cands[x.choix] && !PREP[x.cands[x.choix].url]) || parFichier(x); }).length;
     h += '<div class="fi-t"><b>' + '${T("Résumé : {0} produits lus")}'.replace('{0}', String(L.length)) + '</b>'
       + '<span>' + '${T("{0} cochés · {1} trouvés · {2} à choisir · {3} introuvables")}'.replace('{0}', String(nSel)).replace('{1}', String(n('trouve')))
         .replace('{2}', String(n('choisir'))).replace('{3}', String(n('introuvable'))) + '</span>'
@@ -1909,7 +1936,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function ligneFichier(x, i){
     var res = '', ch = x.choix != null ? x.cands[x.choix] : null;
-    if (ch && PREP[ch.url]) res = '<span class="fi-ok">${T("✓ Fiche préparée")}</span> <button type="button" class="lien" data-bl="' + esc(PREP[ch.url]) + '">${T("voir")}</button>';
+    if (x.prepId) res = '<span class="fi-ok">${T("✓ Fiche préparée avec le fichier")}</span> <button type="button" class="lien" data-bl="' + esc(x.prepId) + '">${T("voir")}</button>';
+    else if (parFichier(x)) res = '<span class="fi-ok">${T("Sera faite avec les données du fichier")}</span>';
+    else if (ch && PREP[ch.url]) res = '<span class="fi-ok">${T("✓ Fiche préparée")}</span> <button type="button" class="lien" data-bl="' + esc(PREP[ch.url]) + '">${T("voir")}</button>';
     else if (x.etat === 'cherche') res = '<span class="lec">${T("Recherche…")}</span>';
     else if (x.etat === 'introuvable') res = '<span class="fi-non">${T("Introuvable chez vos fournisseurs")}</span>';
     else if (x.etat === 'erreur') res = '<span class="fi-non">' + esc(x.motif || '') + '</span>';
@@ -1920,7 +1949,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return '<tr class="' + (x.sel ? '' : 'off') + '"><td><input type="checkbox" data-fsel="' + i + '"' + (x.sel ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Retenir cette ligne")}"></td>'
       + '<td class="fi-im">' + ((x.image || x.imageUrl) ? img(x.image || x.imageUrl) : '<span class="vide-img"></span>') + '</td>'
       + '<td class="fi-n"><input data-fnom="' + i + '" value="' + esc(x.nom) + '" aria-label="${T("Nom du produit")}"' + (FI.enCours ? ' disabled' : '') + '>'
-      + '<small>' + (x.ref ? '${T("Réf.")} ' + esc(x.ref) + ' · ' : '') + lieu + (x.couleur ? ' · ' + esc(x.couleur) : '') + (x.taille ? ' · ' + esc(x.taille) : '') + '</small></td>'
+      + '<small>' + (x.ref ? '${T("Réf.")} ' + esc(x.ref) + ' · ' : '') + lieu + (x.couleur ? ' · ' + esc(x.couleur) : '') + (x.taille ? ' · ' + esc(x.taille) : '') + (x.image && x.photoPx && x.photoPx < 400 ? ' · <span class="fi-non">' + '${T("photo basse résolution ({0} px)")}'.replace('{0}', String(x.photoPx)) + '</span>' : '') + '</small></td>'
       + '<td class="fi-p">' + (x.prix != null ? esc(szArgentNombre(x.prix, 2)) + (x.devise ? ' ' + esc(x.devise) : '') : '—') + '</td>'
       + '<td class="fi-p">' + (x.qte != null ? String(x.qte) : '—') + '</td>'
       + '<td><select data-fcat="' + i + '" aria-label="${T("Catégorie")}"' + (FI.enCours ? ' disabled' : '') + '><option value="">' + (FI.cat ? esc(catLib(FI.cat)) : '—') + '</option>'
@@ -2122,6 +2151,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       MARQ[c.url] = { fid: f.id, nom: x.nom || x.ref, cat: cat, q: x.qte || 0, c: { url: c.url, titre: c.titre, image: c.image, prix: c.prix, score: c.score } };
       nAj++;
     });
+    var nF = 0, ffs = FI.src ? fournisseur(FI.src) : null;
+    if (FI.seul && !ffs && FI.lignes.some(function(x){ return x.sel && x.choix == null; })) dire('${T("Choisissez le fournisseur de ce fichier pour créer les lignes introuvables.")}', 'att');
+    FI.lignes.forEach(function(x){
+      if (!ffs || !parFichier(x)) return;
+      var cat = catFichier(ffs, x.cat || FI.cat || '');
+      if (!cat) { sansCat++; return; }
+      MARQ_F['fichier:' + FI.gen + ':' + x.n] = { fid: ffs.id, cat: cat, q: x.qte || 0, fichier: FI.nom, x: x,
+        ligne: { nom: x.nom, ref: x.ref, prix: x.prix, devise: x.devise, couleur: x.couleur, taille: x.taille, image: x.image || '', imageUrl: x.imageUrl || '' } };
+      nF++;
+    });
+    nAj += nF;
     garderMarques();
     if (sansCat) dire('${T("{0} lignes sans catégorie qui convienne à leur fournisseur n’ont pas été retenues : choisissez leur catégorie.")}'.replace('{0}', String(sansCat)), 'att');
     if (nAj) demanderLot(); else dessiner();
@@ -2748,7 +2788,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (k === 'qTout') qteToutes(parseInt((document.getElementById('q-tout') || {}).value, 10) || 0);
     else if (k === 'qVider') qteToutes(0);
     else if (k === 'pcTout') { var fq = fournisseur(); var on = !!a.checked; FICHES.forEach(function(x){ if (fq && x.fournisseurId === fq.id && x.fiche && x.statut !== 'creee' === (ONGLET !== 'creees')) { if (on) SELC[x.id] = 1; else delete SELC[x.id]; } }); dessiner(); }
-    else if (k === 'viderMarques') { MARQ = {}; garderMarques(); dessiner(); }
+    else if (k === 'viderMarques') { MARQ = {}; MARQ_F = {}; garderMarques(); dessiner(); }
     else if (k === 'preparerMarques') preparerMarques();
     else if (k === 'lotLancer') lancerLot();
     else if (k === 'lotAnnuler') { LOT_DEM = null; dessiner(); }
@@ -2796,8 +2836,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (t.id === 'fi-fic') { var ff0 = t.files && t.files[0]; t.value = ''; if (ff0) fiLire(ff0); return; }
     if (t.id === 'ph-mots') { PH.mots = String(t.value || '').trim(); return; }
     if (t.id === 'ph-cat') { PH.cat = t.value; return; }
-    if (t.id === 'fi-four') { FI.fid = t.value; return; }
+    if (t.id === 'fi-four') { FI.fid = t.value; if (t.value && !FI.src) FI.src = t.value; dessiner(); return; }
     if (t.id === 'fi-cat') { FI.cat = t.value; dessiner(); return; }
+    if (t.id === 'fi-src') { FI.src = t.value; dessiner(); return; }
+    if (t.id === 'fi-seul') { FI.seul = !!t.checked; dessiner(); return; }
     if (t.hasAttribute && t.hasAttribute('data-fcat')) { var fz = FI.lignes[parseInt(t.getAttribute('data-fcat'), 10)]; if (fz) fz.cat = t.value; return; }
     if (t.hasAttribute && t.hasAttribute('data-fnom')) {
       var fw = FI.lignes[parseInt(t.getAttribute('data-fnom'), 10)], nv = String(t.value || '').trim();

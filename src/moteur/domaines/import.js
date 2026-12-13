@@ -51,4 +51,6 @@ module.exports = {
   'import:promos': porte('importPromos'),
   // (2026-12-13) la recherche par photo : la photo décrite par l'IA de vision du site (groq-proxy.php)
   'import:decrirePhoto': porte('importDecrirePhoto'),
+  // (2026-12-13) une ligne d'un fichier, introuvable en ligne : fiche faite avec le fichier seul (photo déposée dans R2)
+  'import:depuisFichier': porte('importDepuisFichier'),
 };
