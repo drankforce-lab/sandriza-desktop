@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.96': { d: '2026-12-13', t: 'Couleur des boutons de fenêtre et alignement de l’import',
+      r: '🎨 Les boutons <strong>_ □ ✕</strong> ne restent plus <strong>noirs</strong> après un changement de thème ou de mode jour/nuit : leur couleur était relevée au milieu du fondu et jamais corrigée ensuite. 📐 <strong>IMPORT DE PRODUITS FOURNISSEURS</strong> : la recherche, la catégorie, « Chercher » et les onglets sont alignés sur une même ligne ; la case et les intitulés de l’en-tête du tableau aussi.' },
     '9.3.95': { d: '2026-12-13', t: 'Recherche par photo : les photos des sites modernes enfin comparées',
       r: '📷 La <strong>recherche par photo</strong> compare maintenant les photos des fournisseurs dont le site dessine ses produits en JavaScript (Everful) : leurs résultats n’avaient <strong>aucune photo</strong>, et leurs images en <strong>WebP</strong> n’étaient pas lues — le classement ne venait que des noms. Essai réel : la bonne pièce sort première sur 8, depuis une miniature d’Excel.' },
     '9.3.94': { d: '2026-12-13', t: 'Import depuis un fichier : aussi les produits introuvables en ligne',

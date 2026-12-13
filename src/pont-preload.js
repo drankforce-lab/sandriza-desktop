@@ -426,20 +426,31 @@ try {
   /* (2026-11-18, sa capture : bande _ □ ✕ restée blanche sur une fenêtre voilée par une boîte de dialogue) La bande prend
      la couleur RÉELLEMENT peinte en haut à droite : on empile les fonds des éléments sous ce point (voile compris, avec
      sa transparence) et on l'envoie à la coquille. Refaite à chaque changement de la page (boîte ouverte, thème…). */
+  /* ⚠⚠ (2026-12-13, sa capture : bande _ □ ✕ NOIRE « au changement » de thème) Pendant la transition du fond, Chromium rend
+     la couleur intermédiaire en « oklab(0.21 -0.01 -0.03) » (interpolation entre rgb() et color-mix) : des valeurs de 0 à 1,
+     parfois négatives, que la lecture par expression régulière prenait pour du 0-255 → du NOIR, et la transition finie ne
+     touche pas au DOM : rien ne renvoyait la bonne couleur. ➡ On ne déchiffre plus le texte : le navigateur PEINT la couleur
+     sur un canevas d'un pixel et on relit les octets sRGB (toutes notations : rgb, color(), oklab, lab, oklch…). */
+  let _szCx = null;
+  const _szRgba = (css) => {
+    try {
+      if (!_szCx) { const cv = document.createElement('canvas'); cv.width = cv.height = 1; _szCx = cv.getContext('2d', { willReadFrequently: true }); }
+      _szCx.clearRect(0, 0, 1, 1);
+      _szCx.fillStyle = 'rgba(0,0,0,0)'; _szCx.fillStyle = String(css || '');
+      _szCx.fillRect(0, 0, 1, 1);
+      const d = _szCx.getImageData(0, 0, 1, 1).data;
+      return [d[0], d[1], d[2], d[3] / 255];
+    } catch (e) { return null; }
+  };
   const _szCouleurCoin = () => {
     try {
       const pile = document.elementsFromPoint(Math.max(0, innerWidth - 8), 8) || [];
       let c = [255, 255, 255];
       for (let i = pile.length - 1; i >= 0; i--) {
-        const bg = getComputedStyle(pile[i]).backgroundColor || '';
-        const m = bg.match(/[\d.]+/g);
-        if (!m || m.length < 3) continue;
-        /* ⚠ (2026-11-20, la bande _ □ ✕ NOIRE partout) Un fond fait de color-mix() se rend « color(srgb 0.09 0.12 0.16) » :
-           des valeurs de 0 à 1, lues ici comme du 0-255 → du NOIR envoyé à la coquille. On remet à l'échelle. */
-        const k255 = bg.indexOf('color(') === 0 ? 255 : 1;
-        const a = m.length > 3 ? parseFloat(m[3]) : 1;
-        if (!(a > 0)) continue;
-        c = c.map((v, k) => v * (1 - a) + parseFloat(m[k]) * k255 * a);
+        const p = _szRgba(getComputedStyle(pile[i]).backgroundColor || '');
+        if (!p || !(p[3] > 0)) continue;
+        const a = p[3];
+        c = c.map((v, k) => v * (1 - a) + p[k] * a);
       }
       const hex = '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
       const clair = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) > 140;
@@ -461,6 +472,9 @@ try {
   window.addEventListener('DOMContentLoaded', () => {
     _szWco();
     _szBande();
+    // (2026-12-13) La fin d'une transition de fond ne touche pas au DOM : sans ceci la bande garde la couleur du milieu.
+    document.addEventListener('transitionend', _szBande, true);
+    document.addEventListener('transitioncancel', _szBande, true);
     try { new MutationObserver(_szBande).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'data-sz-teinte', 'data-sz-theme'] }); } catch (e) {}
     try { const o = navigator.windowControlsOverlay; if (o && o.addEventListener) o.addEventListener('geometrychange', _szWco); } catch (e) {}
     document.addEventListener('mouseover', (ev) => {

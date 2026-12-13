@@ -10735,14 +10735,52 @@ const _hexOuRien = (v) => {
   return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(s) ? s : '';
 };
 // (2026-11-18) Une fenêtre à part SANS CADRE envoie la couleur réellement peinte sous ses boutons (voile compris).
+/* ⚠⚠ (2026-12-13, sa capture : bande _ □ ✕ NOIRE « au changement » de thème) Le préchargement lit la couleur du coin par
+   expression régulière ; pendant le FONDU du thème, Chromium rend la couleur intermédiaire en « oklab(0.21 -0.01 -0.03) »
+   (0 à 1, parfois négatif) → lue en 0-255, du NOIR ; et la fin du fondu ne touche pas au DOM : la bande restait noire.
+   Le préchargement ne se corrige pas par correctif signé (il est corrigé pour la prochaine version complète) : la coquille
+   RELIT donc elle-même la couleur dans la page — le navigateur la peint sur un canevas d'un pixel, on lit les octets sRGB,
+   quelle que soit la notation — tout de suite, puis après la fin du fondu. */
+const JS_COIN_BANDE = `(() => { try {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  const rgba = (css) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = 'rgba(0,0,0,0)'; cx.fillStyle = String(css || '');
+    cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const pile = document.elementsFromPoint(Math.max(0, innerWidth - 8), 8) || [];
+  let c = [255, 255, 255];
+  for (let i = pile.length - 1; i >= 0; i--) {
+    const p = rgba(getComputedStyle(pile[i]).backgroundColor || '');
+    if (!(p[3] > 0)) continue;
+    c = c.map((v, k) => v * (1 - p[3]) + p[k] * p[3]);
+  }
+  const hex = '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  return [hex, (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) > 140 ? '#1f2533' : '#e8ecf2'];
+} catch (e) { return null; } })()`;
+const _bandePoser = (w, color, symbol) => {
+  const c = _hexOuRien(color); if (!c) return;
+  const o = { color: c, symbolColor: _hexOuRien(symbol) || '#1f2533', height: 44 };
+  w._szBandeReelle = { o, sig: _bandeSig() };
+  _overlay(w, o);
+};
+// Si la page ne répond pas, on garde la couleur envoyée par le préchargement (repli : l'ancien comportement).
+const _bandeRelire = (w, repliC, repliS) => {
+  const repli = () => { if (repliC && w && !w.isDestroyed()) _bandePoser(w, repliC, repliS); };
+  try {
+    if (!w || w.isDestroyed() || w.webContents.isDestroyed()) return;
+    w.webContents.executeJavaScript(JS_COIN_BANDE, true).then((r) => {
+      if (!w || w.isDestroyed()) return;
+      if (Array.isArray(r)) _bandePoser(w, r[0], r[1]); else repli();
+    }).catch(repli);
+  } catch (_) { repli(); }
+};
 ipcMain.on('fenetre:bande', (e, color, symbol) => {
   try {
     const w = BrowserWindow.fromWebContents(e.sender);
     if (!w || w.isDestroyed() || !w._szWco || w === mainWindow) return;
-    const c = _hexOuRien(color); if (!c) return;
-    const o = { color: c, symbolColor: _hexOuRien(symbol) || '#1f2533', height: 44 };
-    w._szBandeReelle = { o, sig: _bandeSig() };
-    _overlay(w, o);
+    _bandeRelire(w, color, symbol);
+    // Les fondus des fenêtres durent au plus ~0,3 s : une seconde lecture après coup rattrape la couleur d'arrivée.
+    clearTimeout(w._szBandeRelT);
+    w._szBandeRelT = setTimeout(() => _bandeRelire(w), 450);
   } catch (_) {}
 });
 ipcMain.on('chrome:titlebar', (e, color, symbol) => {

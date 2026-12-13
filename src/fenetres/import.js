@@ -577,6 +577,23 @@ html[data-sz-theme="epure"] .pill.pret{background:var(--ep-neutre-f);color:var(-
 .c-lot{display:flex;align-items:center;gap:.8rem;padding:.4rem .4rem .4rem .8rem;border:1px solid var(--v16);border-radius:12px;background:var(--f-carte);font-size:.82rem}
 .c-lot .esp{flex:1 1 auto}
 .c-lot .mute{color:var(--tx2)}
+/* ══ (2026-12-13, sa capture : « corrige l'alignement ici, c'est pas beau ») LA BARRE DE RECHERCHE SUR UNE SEULE LIGNE DROITE.
+   En Épuré, les règles COMMUNES des onglets (socle : .onglets{padding-bottom:0!important}, boutons de 36 px tirés de -1 px
+   vers le bas, bordures en !important) gagnaient sur celles d'ici : le bloc d'onglets ne se centrait plus sur le champ et
+   la catégorie. Ici, tout mesure 2,5 rem, centré ; les onglets sont un sélecteur segmenté dans TOUS les thèmes ; le bouton
+   Chercher perd son halo (il débordait sous la ligne et la faisait paraître de travers). ══ */
+.c-barre{align-items:center}
+.c-barre>.q,.c-barre>select,.c-barre>button,.c-barre>.onglets{margin-top:0!important;margin-bottom:0!important;align-self:center}
+html .c-barre .onglets{height:2.5rem!important;box-sizing:border-box;padding:3px!important;border:1px solid var(--v10)!important;
+  border-radius:10px!important;background:var(--v05)!important;align-items:stretch;gap:2px}
+html .c-barre .onglets button{height:auto!important;min-height:0!important;margin:0!important;padding:0 .8rem!important;border:0!important;
+  border-radius:7px!important;display:flex;align-items:center;line-height:1;white-space:nowrap}
+html .c-barre .onglets button.actif{background:var(--v10)!important;color:var(--tx)!important}
+html.jour .c-barre .onglets button.actif{background:#ffffff!important;color:#1d2433!important;box-shadow:0 1px 2px rgba(15,23,42,.1)}
+html .c-barre button.prim:not(:disabled){box-shadow:none!important}
+/* L'en-tête du tableau : la case et les intitulés sur le même axe ; un intitulé trop long se coupe au lieu de toucher le voisin. */
+.tbh>span{display:flex;align-items:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.tbh .pc,.tr-l .pc{display:block}
 @media (max-width:1180px){.tbh,.tr-l{grid-template-columns:1.5rem 2.8rem minmax(0,1fr) 6.4rem 6rem 3.6rem 5.2rem 5rem 8rem}.c-coul{display:none}.c-tete .site{display:none}}
 /* (2026-12-13) PAR PHOTO et DEPUIS UN FICHIER */
 .ph-haut{flex:0 0 auto;display:flex;gap:1rem;align-items:stretch;flex-wrap:wrap}
