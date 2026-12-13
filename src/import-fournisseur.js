@@ -532,6 +532,23 @@ function liensProduits(html, base) {
   const rx = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
   let m;
   const h = String(html || '').replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ');
+  /* (2026-12-13, essai réel de la recherche par photo chez Everful : 8 résultats, AUCUNE photo — la comparaison ne
+     comparait rien) une carte à « lien étiré » met sa photo AVANT le lien, hors de lui. La photo d'un lien qui n'en
+     porte pas : parmi les images placées entre le lien produit précédent et lui, celle dont le texte alternatif
+     ressemble le plus au titre (les vignettes des variantes de la carte précédente ont l'alt de l'AUTRE produit). */
+  let finPrec = 0;
+  const photoAvant = (debut, titre) => {
+    if (!titre) return '';
+    const rxi = /<img\b[^>]*>/gi, zone = h.slice(Math.max(finPrec, debut - 15000), debut);
+    let mi, meilleure = '', sMax = 0;
+    while ((mi = rxi.exec(zone))) {
+      const at = attributs(mi[0]), src = at['data-src'] || at.src || '';
+      if (!src || /^data:|\.svg(\?|$)/i.test(src)) continue;
+      const sc = similarite(titre, at.alt || '');
+      if (sc > sMax) { sMax = sc; meilleure = src; }
+    }
+    return sMax >= 0.5 ? meilleure : '';
+  };
   while ((m = rx.exec(h)) && out.length < 80) {
     const a = attributs(m[1]);
     const u = urlSure(a.href, base);
@@ -550,7 +567,9 @@ function liensProduits(html, base) {
     const pm = /(?:(?:CA|US|C)?\s?\$\s?(\d[\d,]*(?:\.\d{1,2})?)|(\d[\d\s]*(?:,\d{1,2})?)\s?\$)/.exec(titre);
     const prixV = pm ? prixNombre(pm[1] || pm[2]) : null;
     titre = titre.replace(/\s*(?:(?:CA|US|C)?\s?\$\s?\d[\d\s.,]*|\d[\d\s.,]*\s?\$)(?:\s*(?:CAD|USD))?/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
-    const image = ia['data-src'] || ia.src || (ia.srcset ? String(ia.srcset).split(',').pop().trim().split(/\s+/)[0] : '');
+    let image = ia['data-src'] || ia.src || (ia.srcset ? String(ia.srcset).split(',').pop().trim().split(/\s+/)[0] : '');
+    if (!image) image = photoAvant(m.index, titre);
+    finPrec = m.index + m[0].length;
     if (vus.has(k)) {
       // le même produit lié deux fois (photo puis titre) : on complète ce qui manquait
       const d = out.find((x) => x.cle === k);
@@ -1881,9 +1900,45 @@ function dHash(px, l, h) {
   return bits;
 }
 /** L'empreinte d'une image (Buffer) : { hist, part, hash } — ou null. */
-function empreinte(buf) {
+/* (2026-12-13, essai réel : les photos d'Everful sont en WebP, et nativeImage ne lit que PNG/JPEG — chaque
+   comparaison donnait « aucune empreinte ») le format d'après les OCTETS, puis un décodage de REPLI dans une page
+   cachée et locale (data:, aucune adresse chargée), comme la page d'images du moteur. Créée au premier besoin,
+   détruite après une minute sans usage : aucun processus ne reste derrière une recherche. */
+function typeOctets(buf) {
+  if (!buf || buf.length < 12) return '';
+  if (buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+  if (buf.toString('latin1', 0, 4) === 'GIF8') return 'image/gif';
+  if (buf.toString('latin1', 4, 12) === 'ftypavif') return 'image/avif';
+  if (buf[0] === 0x42 && buf[1] === 0x4d) return 'image/bmp';
+  return '';
+}
+let _pageDec = null, _pageDecPrete = null, _pageDecFin = null;
+async function decoderParPage(buf, cote) {
+  const type = typeOctets(buf);
+  if (!type || buf.length > MAX_IMAGE) return null;
+  try {
+    const { BrowserWindow, nativeImage } = require('electron');
+    if (!_pageDec || _pageDec.isDestroyed()) {
+      _pageDec = new BrowserWindow({ show: false, width: 64, height: 64, webPreferences: { sandbox: true, contextIsolation: true, backgroundThrottling: false } });
+      _pageDecPrete = _pageDec.loadURL('data:text/html;charset=utf-8,<!doctype html><meta charset=utf-8><title>decodage</title>');
+    }
+    await _pageDecPrete;
+    clearTimeout(_pageDecFin);
+    _pageDecFin = setTimeout(() => { try { if (_pageDec && !_pageDec.isDestroyed()) _pageDec.destroy(); } catch (e) {} _pageDec = null; }, 60000);
+    const src = 'data:' + type + ';base64,' + buf.toString('base64');
+    const png = await _pageDec.webContents.executeJavaScript('new Promise(function(ok){var i=new Image();i.onload=function(){'
+      + 'var k=Math.min(1,' + Number(cote) + '/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement("canvas");'
+      + 'c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));'
+      + 'c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok(c.toDataURL("image/png"));};'
+      + 'i.onerror=function(){ok("");};i.src=' + JSON.stringify(src) + ';})', true);
+    const im = png ? nativeImage.createFromDataURL(png) : null;
+    return (im && !im.isEmpty()) ? im : null;
+  } catch (e) { return null; }
+}
+async function empreinte(buf) {
   let img = null;
   try { img = require('electron').nativeImage.createFromBuffer(buf); } catch (e) { img = null; }
+  if (!img || img.isEmpty()) img = await decoderParPage(buf, 128);
   if (!img || img.isEmpty()) return null;
   const a = img.resize({ width: 32, height: 32, quality: 'good' }), b = img.resize({ width: 9, height: 8, quality: 'good' });
   const e = empreinteBitmap(a.toBitmap(), 32, 32);
@@ -1910,7 +1965,7 @@ async function empreinteUrl(url) {
       const type = String(r.headers.get('content-type') || '').toLowerCase();
       if (r.ok && urlSure(r.url || u.href) && /^image\//.test(type)) {
         const buf = Buffer.from(await r.arrayBuffer());
-        if (buf.length <= MAX_IMAGE) e = empreinte(buf);
+        if (buf.length <= MAX_IMAGE) e = await empreinte(buf);
       }
     } catch (er) { e = null; }
   }
@@ -1926,7 +1981,7 @@ async function comparerPhotos(o) {
   const d = o || {};
   const b = bufDeData(d.photo);
   if (!b) return { ok: false, motif: 'photo_invalide' };
-  const ref = empreinte(b.buf);
+  const ref = await empreinte(b.buf);
   if (!ref) return { ok: false, motif: 'photo_invalide' };
   const urls = (Array.isArray(d.urls) ? d.urls : []).slice(0, 40).map((u) => String(u || '').slice(0, 1000));
   const scores = [];
@@ -1941,5 +1996,5 @@ module.exports = {
   // Les pièces pures, pour le banc.
   _purs: { texteDeHtml, decoder, attributs, urlSure, memeSite, domaineDe, similarite, imageGrande, imagesUniques, jsonLd,
     analyserProduitHtml, shopifyVersFiche, wooVersFiche, liensProduits, adresseRecherche, prixNombre, composition, origineDe, paliersDe, seuilsLivraison, codesPromo, phrasesOffres, liensPanier, valeurCorrespond, scoreBoutonAjout, selecteurSage, _scriptRobot, iconesDe,
-    dezipper, lireXlsx, lireCsv, lignesDeGrille, lignesDePdf, lignesTexte, entete, nombre, deviseDe, empreinteBitmap, dHash, ressemblance },
+    typeOctets, decoderParPage, dezipper, lireXlsx, lireCsv, lignesDeGrille, lignesDePdf, lignesTexte, entete, nombre, deviseDe, empreinteBitmap, dHash, ressemblance },
 };

@@ -107,6 +107,14 @@ ver('site sans variantes : variantes bâties des listes (2 × 2)', sansVar.varia
 /* (2026-12-13) La recherche par photo et la lecture des fichiers de produits (Excel, CSV, PDF). Le classeur est bâti
    ici, octet par octet (un zip « deflate » : un en-tête, une photo ancrée en ligne 4 SANS préfixe xdr:, comme l'écrit
    openpyxl — la 1re version cherchait « <xdr:twoCellAnchor » et ne trouvait aucune photo). */
+/* (2026-12-13, essai réel chez Everful) une carte à « lien étiré » : la photo est AVANT le lien, et les vignettes des
+   variantes de la carte précédente (alt de l'autre produit) ne doivent pas être prises. */
+const etire = C.liensProduits('<div><img src="https://cdn.x.com/480/a.webp" alt="Robe satin noire longue"><a href="/products/robe-satin">Robe satin noire longue</a>'
+  + '<img src="https://cdn.x.com/120/a-rouge.webp" alt="Robe satin noire longue - Rouge"><img src="/_next/like.svg" alt="like"></div>'
+  + '<div><img src="https://cdn.x.com/480/b.webp" alt="Jupe plissée verte"><a href="/products/jupe-plissee">Jupe plissée verte</a></div>'
+  + '<div><img src="https://cdn.x.com/480/c.webp" alt="Bannière soldes"><a href="/products/foulard">Foulard laine</a></div>', 'https://x.com/search?q=robe');
+ver('lien étiré : la photo AVANT le lien, la bonne pour chaque carte, aucune photo prise au hasard',
+  etire.length === 3 && /480\/a\.webp/.test(etire[0].image) && /480\/b\.webp/.test(etire[1].image) && etire[2].image === '');
 const zipDe = (fichiers) => {
   const zlib = require('zlib'); const locs = [], cent = []; let off = 0;
   Object.keys(fichiers).forEach((nom) => {
