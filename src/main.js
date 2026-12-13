@@ -3758,7 +3758,7 @@ const OPS_PONT = new Set([
   'fournisseur:contexte', 'fournisseur:lire', 'fournisseur:enregistrer',
   // (8.33.0) L'import de produits depuis le site d'un fournisseur (la lecture du site passe par import:* de la coquille).
   'import:contexte', 'import:fiches', 'import:preparer', 'import:modifier', 'import:retirer', 'import:prefill',
-  'import:ouvrir', 'import:ouvrirFournisseur', 'import:estimer', 'import:traduire', 'import:promos',
+  'import:ouvrir', 'import:ouvrirFournisseur', 'import:estimer', 'import:traduire', 'import:promos', 'import:decrirePhoto',
   'collection:contexte', 'collection:decrire', 'collection:lire', 'collection:enregistrer',
   'produit:contexte', 'produit:sku', 'produit:nip', 'produit:nipExige',
   // Le contour du vêtement pour les mesures (fal, evf-sam ; payant, journalisé au relais).
@@ -5239,7 +5239,7 @@ const LIMITES_PONT = {
   'import:contexte': 15000, 'import:fiches': 15000, 'import:preparer': 30000, 'import:modifier': 30000,
   'import:retirer': 30000, 'import:prefill': 15000, 'import:ouvrir': 15000, 'import:ouvrirFournisseur': 15000,
   /* (8.33.2) le taux de la Banque du Canada et la traduction attendent le réseau. */
-  'import:estimer': 30000, 'import:traduire': 45000, 'import:promos': 45000,
+  'import:estimer': 30000, 'import:traduire': 45000, 'import:promos': 45000, 'import:decrirePhoto': 60000,
   /* (2026-12-07) L importation de photos : une photo est compressée PUIS déposée (comme photos:importer) ; l analyse
      envoie 4 photos au relais Claude (jusqu à 90 s chez lui) ; le regroupement relit tout le lot en texte. */
   'importphotos:etat': 15000, 'importphotos:nouveau': 15000, 'importphotos:ajouter': 60000, 'importphotos:vignettes': 30000, 'importphotos:deposer': 120000, 'importphotos:analyser': 150000,
@@ -5633,6 +5633,26 @@ ipcMain.handle('pont:appeler', (e, op, args) => {
   if (String(op || '') === 'import:lirePromotions') return _deVitrine(e) ? { ok: false, motif: 'droit' } : importPromotions((args || [])[0]);
   if (String(op || '') === 'import:panierFournisseur') return _deVitrine(e) ? { ok: false, motif: 'droit' } : importPanier((args || [])[0]);
   if (String(op || '') === 'import:logo') return _deVitrine(e) ? { ok: false, motif: 'droit' } : Collecteur.logo({ site: String(_imp((args || [])[0]).site || '').slice(0, 300) }).catch(() => ({ ok: false, motif: 'echec' }));
+  /* (2026-12-13) La recherche par photo (ressemblance calculée ICI : une page ne lit pas les pixels d'une image d'un
+     autre domaine) et la lecture d'un fichier de produits (Excel, CSV ; un PDF arrive déjà lu par pdf.js). Bornés ici. */
+  if (String(op || '') === 'import:comparerPhotos') {
+    if (_deVitrine(e)) return { ok: false, motif: 'droit' };
+    const d = _imp((args || [])[0]);
+    const photo = String(d.photo || '');
+    if (photo.length > 3 * 1024 * 1024) return { ok: false, motif: 'photo_invalide' };
+    return Collecteur.comparerPhotos({ photo, urls: (Array.isArray(d.urls) ? d.urls : []).slice(0, 40) }).catch(() => ({ ok: false, motif: 'echec' }));
+  }
+  if (String(op || '') === 'import:lireFichier') {
+    if (_deVitrine(e)) return { ok: false, motif: 'droit' };
+    const d = _imp((args || [])[0]);
+    const data = typeof d.data === 'string' ? d.data : '';
+    if (data.length > 36 * 1024 * 1024) return { ok: false, motif: 'fichier_trop_lourd' };
+    const pages = Array.isArray(d.pages) ? d.pages.slice(0, 60).map((p) => ({ l: Number(p && p.l) || 0, h: Number(p && p.h) || 0,
+      textes: (Array.isArray(p && p.textes) ? p.textes : []).slice(0, 4000).map((t) => ({ t: String((t && t.t) || '').slice(0, 300), x: +t.x || 0, y: +t.y || 0, h: +t.h || 0, l: +t.l || 0 })),
+      images: (Array.isArray(p && p.images) ? p.images : []).slice(0, 60).map((i) => ({ x: +i.x || 0, y: +i.y || 0, l: +i.l || 0, h: +i.h || 0, data: String((i && i.data) || '').slice(0, 2 * 1024 * 1024) })) })) : null;
+    try { return Collecteur.lireFichier({ nom: String(d.nom || '').slice(0, 200), data: pages ? '' : data, pages }); }
+    catch (er) { return { ok: false, motif: 'fichier_illisible', detail: String((er && er.message) || er).slice(0, 200) }; }
+  }
   // Les ventes de l'encan ne partent QUE du processus principal (src/encan-vente.js) : aucune page ne les déclenche.
   if (/^encan:/.test(String(op || ''))) return { ok: false, motif: 'droit' };
   /* (2026-10-25, audit F2) LES ÉCRANS TOURNÉS VERS LE PUBLIC (affichage client, écran filmé de l encan) ne

@@ -104,6 +104,53 @@ ver('script injecté bien formé', (() => { try { new Function(C._scriptRobot({ 
 const sansVar = C.analyserProduitHtml('<html><head><title>Robe</title></head><body><h1>Robe Lina</h1><select name="size"><option>Choisir</option><option>S</option><option>M</option></select>'
   + '<select name="color"><option>Noir</option><option>Rouge</option></select></body></html>', 'https://x.com/p/robe');
 ver('site sans variantes : variantes bâties des listes (2 × 2)', sansVar.variantes.length === 4 && sansVar.variantes[3].taille === 'M' && sansVar.variantes[3].couleur === 'Rouge');
+/* (2026-12-13) La recherche par photo et la lecture des fichiers de produits (Excel, CSV, PDF). Le classeur est bâti
+   ici, octet par octet (un zip « deflate » : un en-tête, une photo ancrée en ligne 4 SANS préfixe xdr:, comme l'écrit
+   openpyxl — la 1re version cherchait « <xdr:twoCellAnchor » et ne trouvait aucune photo). */
+const zipDe = (fichiers) => {
+  const zlib = require('zlib'); const locs = [], cent = []; let off = 0;
+  Object.keys(fichiers).forEach((nom) => {
+    const brut = Buffer.from(fichiers[nom]), d = zlib.deflateRawSync(brut), n = Buffer.from(nom);
+    const l = Buffer.alloc(30); l.writeUInt32LE(0x04034b50, 0); l.writeUInt16LE(8, 8); l.writeUInt32LE(d.length, 18); l.writeUInt32LE(brut.length, 22); l.writeUInt16LE(n.length, 26);
+    const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(8, 10); c.writeUInt32LE(d.length, 20); c.writeUInt32LE(brut.length, 24); c.writeUInt16LE(n.length, 28); c.writeUInt32LE(off, 42);
+    locs.push(l, n, d); cent.push(c, n); off += 30 + n.length + d.length;
+  });
+  const cd = Buffer.concat(cent), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(cent.length / 2, 8); e.writeUInt16LE(cent.length / 2, 10); e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(off, 16);
+  return Buffer.concat([...locs, cd, e]);
+};
+const cellule = (ref, v) => '<c r="' + ref + '" t="inlineStr"><is><t>' + v + '</t></is></c>';
+const xlsx = zipDe({
+  '[Content_Types].xml': '<Types/>',
+  'xl/workbook.xml': '<workbook><sheets><sheet name="Liste" sheetId="1" r:id="rId1"/></sheets></workbook>',
+  'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+  'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1">' + cellule('A1', 'Catalogue printemps') + '</row>'
+    + '<row r="3">' + cellule('A3', 'Photo') + cellule('B3', 'Item No.') + cellule('C3', 'Product Name') + cellule('D3', 'Unit Price (USD)') + cellule('E3', 'MOQ') + '</row>'
+    + '<row r="4">' + cellule('B4', 'KH33E5893') + cellule('C4', 'Pendant necklace &amp; chain') + '<c r="D4"><v>6.92</v></c><c r="E4"><v>10</v></c></row>'
+    + '<row r="5">' + cellule('B5', 'AB-1002') + cellule('C5', 'Wool scarf') + cellule('D5', '$4.50') + '</row>'
+    + '<row r="6">' + cellule('C6', 'Total') + '<c r="D6"><v>11.42</v></c></row></sheetData><drawing r:id="rId1"/></worksheet>',
+  'xl/worksheets/_rels/sheet1.xml.rels': '<Relationships><Relationship Id="rId1" Target="/xl/drawings/drawing1.xml"/></Relationships>',
+  'xl/drawings/drawing1.xml': '<wsDr><oneCellAnchor><from><col>0</col><row>3</row></from><pic><blipFill><a:blip r:embed="rId1"/></blipFill></pic></oneCellAnchor></wsDr>',
+  'xl/drawings/_rels/drawing1.xml.rels': '<Relationships><Relationship Id="rId1" Target="../media/image1.png"/></Relationships>',
+  'xl/media/image1.png': 'PNG',
+});
+const gx = C.lireXlsx(xlsx), lx = gx.ok ? C.lignesDeGrille(gx.grille, gx.images) : [];
+ver('Excel : en-tête trouvé sous un titre, 2 produits (la ligne Total écartée)', lx.length === 2 && lx[0].nom === 'Pendant necklace & chain' && lx[1].ref === 'AB-1002');
+ver('Excel : prix, devise de l’en-tête, quantité', lx[0] && lx[0].prix === 6.92 && lx[0].devise === 'USD' && lx[0].qte === 10 && lx[1].prix === 4.5);
+ver('Excel : la photo ancrée va à SA ligne (sans préfixe xdr:)', lx[0] && lx[0]._img && lx[0]._img.chemin === 'xl/media/image1.png' && !lx[1]._img);
+const lc = C.lignesDeGrille(C.lireCsv('Nom;Prix;Qté\r\nRobe Lina;29,99 $;5\r\n"Jupe ""satin""; longue";12.5;\r\n').grille, {});
+ver('CSV : point-virgule, guillemets doublés, virgule décimale', lc.length === 2 && lc[0].prix === 29.99 && lc[0].qte === 5 && lc[1].nom === 'Jupe "satin"; longue');
+const Tx = (t, x, y) => ({ t, x, y, h: 10, l: t.length * 5 });
+const lp2 = C.lignesDePdf([{ l: 600, h: 800, textes: [Tx('Pendant necklace', 50, 260), Tx('Item #KH33E5893', 50, 275), Tx('USD 6.92', 50, 290), Tx('Wool scarf', 330, 260), Tx('$4.50 / MOQ 30 pcs', 330, 290)],
+  images: [{ x: 50, y: 60, l: 180, h: 180 }, { x: 330, y: 60, l: 180, h: 180 }] },
+  { l: 600, h: 800, textes: [Tx('Ref', 40, 50), Tx('Price', 400, 50), Tx('A-100', 40, 70), Tx('Robe satin noire', 120, 70), Tx('29,99 $', 400, 70)], images: [] }]);
+ver('PDF catalogue : chaque texte à SA photo (nom, référence, prix, quantité)', lp2.length === 3 && lp2[0].ref === 'KH33E5893' && lp2[0].prix === 6.92 && lp2[1].nom === 'Wool scarf' && lp2[1].qte === 30);
+ver('PDF tableau : une rangée entière (colonnes éloignées) = un produit', lp2[2] && lp2[2].nom === 'Robe satin noire' && lp2[2].ref === 'A-100' && lp2[2].prix === 29.99);
+const bmp = (f) => { const px = Buffer.alloc(32 * 32 * 4); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const c = f(x, y), i = (y * 32 + x) * 4; px[i] = c[2]; px[i + 1] = c[1]; px[i + 2] = c[0]; px[i + 3] = 255; } return px; };
+const emp = (px) => ({ hist: C.empreinteBitmap(px, 32, 32).hist, hash: C.dHash(px, 32, 32) });
+const robeR = emp(bmp((x, y) => (x > 8 && x < 24 && y > 6 && y < 28 ? [200, 30, 40] : [255, 255, 255])));
+const robeR2 = emp(bmp((x, y) => (x > 4 && x < 28 && y > 2 && y < 30 ? [185, 40, 50] : [248, 248, 248])));
+const robeB = emp(bmp((x, y) => (x > 8 && x < 24 && y > 6 && y < 28 ? [30, 60, 200] : [255, 255, 255])));
+ver('photos : le même produit rouge (fond écarté) ressemble plus qu’un produit bleu', C.ressemblance(robeR, robeR2) >= 0.8 && C.ressemblance(robeR, robeB) <= 0.5);
 echecs2.forEach((n) => console.log('  ✗ ' + n));
 if (echecs2.length) rouges.push('promotions/panier');
 

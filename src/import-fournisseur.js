@@ -1432,9 +1432,510 @@ async function detecter(o) {
   }
 }
 
+/* ══ RECHERCHE PAR PHOTO ET LECTURE DE FICHIERS (2026-12-13, sa demande : « une fonction qui rechercherait par photo à
+   travers tous les fournisseurs enregistrés dans l'importateur, et une fonction pour lire les informations photo et nom
+   de produit à partir d'un fichier Excel ou PDF, faire un résumé des fiches à créer et les générer automatiquement ») ══
+
+   ⚠ LA RESSEMBLANCE DE DEUX PHOTOS SE CALCULE ICI, PAS DANS LA FENÊTRE : les photos des fournisseurs viennent d'autres
+     domaines, et une page ne peut pas lire les pixels d'une image étrangère (canevas « sali »). Ici, on la télécharge
+     (mêmes règles que les photos de fiche : aucune adresse locale, une à la fois par site) et on la réduit à une
+     EMPREINTE : la répartition des couleurs du sujet (le fond clair écarté) et la forme en 64 bits (dHash).
+     Deux photos différentes du même produit (autre angle, autre mannequin) gardent surtout les couleurs : elles
+     pèsent le plus. L'empreinte ne garde rien de la photo.
+   ⚠ UN FICHIER NE CRÉE RIEN : il donne des LIGNES (nom, référence, prix, quantité, photo), que la fenêtre montre en
+     résumé ; chaque ligne est ensuite cherchée chez les fournisseurs, et c'est la fiche lue chez le fournisseur qui
+     devient le produit, par la seule porte de création qui existe (import:preparer → fiche Produit).
+   ⚠ PUR et sans dépendance : le .xlsx est un zip (zlib de Node), le CSV du texte ; le PDF est lu par pdf.js DANS LA
+     FENÊTRE (texte, positions, images découpées) et seul le regroupement en produits se fait ici (lignesDePdf). */
+
+const MAX_FICHIER = 25 * 1024 * 1024;
+const MAX_LIGNES = 500;
+const MAX_IMAGES_FICHIER = 300;
+
+/* ── Le zip (un .xlsx) : le répertoire central, puis chaque entrée (stockée ou « deflate »). ── */
+function dezipper(buf) {
+  const zlib = require('zlib');
+  const b = Buffer.isBuffer(buf) ? buf : Buffer.from(buf);
+  let fin = -1;
+  for (let i = b.length - 22; i >= Math.max(0, b.length - 70000); i--) { if (b.readUInt32LE(i) === 0x06054b50) { fin = i; break; } }
+  if (fin < 0) return null;
+  const n = b.readUInt16LE(fin + 10), debut = b.readUInt32LE(fin + 16);
+  const out = new Map();
+  let p = debut;
+  for (let k = 0; k < n && p + 46 <= b.length; k++) {
+    if (b.readUInt32LE(p) !== 0x02014b50) break;
+    const meth = b.readUInt16LE(p + 10), taille = b.readUInt32LE(p + 20), brute = b.readUInt32LE(p + 24);
+    const ln = b.readUInt16LE(p + 28), lx = b.readUInt16LE(p + 30), lc = b.readUInt16LE(p + 32), loc = b.readUInt32LE(p + 42);
+    const nom = b.slice(p + 46, p + 46 + ln).toString('utf8');
+    p += 46 + ln + lx + lc;
+    if (brute > MAX_FICHIER * 4 || loc + 30 > b.length || b.readUInt32LE(loc) !== 0x04034b50) continue;
+    const d0 = loc + 30 + b.readUInt16LE(loc + 26) + b.readUInt16LE(loc + 28);
+    const brut = b.slice(d0, d0 + taille);
+    try { out.set(nom, meth === 0 ? brut : (meth === 8 ? zlib.inflateRawSync(brut) : null)); } catch (e) { /* entrée illisible : ignorée */ }
+  }
+  return out;
+}
+function xmlDecoder(s) {
+  return String(s || '').replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(parseInt(d, 10)))
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+}
+/** Le texte d'un élément riche (<si>, <is>) : tous ses <t>, bout à bout (les annotations phonétiques <rPh> écartées). */
+function texteRiche(x) {
+  const s = String(x || '').replace(/<rPh\b[\s\S]*?<\/rPh>/g, '');
+  let t = '', m; const rx = /<(?:\w+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?t>/g;
+  while ((m = rx.exec(s))) t += m[1];
+  return xmlDecoder(t);
+}
+function relsDe(xml) {
+  const o = {}; let m; const rx = /<Relationship\b([^>]*)\/?>/g;
+  while ((m = rx.exec(String(xml || '')))) {
+    const a = m[1], id = /\bId="([^"]+)"/.exec(a), t = /\bTarget="([^"]+)"/.exec(a);
+    if (id && t) o[id[1]] = xmlDecoder(t[1]);
+  }
+  return o;
+}
+/** Un chemin relatif d'une relation (« ../media/image1.png » depuis « xl/drawings/ ») → chemin dans le zip. */
+function cheminRel(dossier, cible) {
+  if (/^\//.test(cible)) return cible.slice(1);
+  const p = (dossier ? dossier.split('/') : []).filter(Boolean);
+  cible.split('/').forEach((x) => { if (x === '..') p.pop(); else if (x && x !== '.') p.push(x); });
+  return p.join('/');
+}
+function dossierDe(chemin) { return chemin.split('/').slice(0, -1).join('/'); }
+function relsChemin(chemin) { return dossierDe(chemin) + '/_rels/' + chemin.split('/').pop() + '.rels'; }
+function colIndex(ref) { const m = /^([A-Z]+)/.exec(String(ref || '')); if (!m) return -1; let n = 0; for (const c of m[1]) n = n * 26 + (c.charCodeAt(0) - 64); return n - 1; }
+function typeImage(chemin) {
+  const e = String(chemin || '').split('.').pop().toLowerCase();
+  return ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' })[e] || '';
+}
+
+/** Un classeur .xlsx → { grille: [[texte]], images: { ligne (0-based) : [{ data(Buffer), type }] } } de sa PREMIÈRE feuille. */
+function lireXlsx(buf) {
+  const z = dezipper(buf);
+  if (!z || !z.has('[Content_Types].xml')) return { ok: false, motif: 'fichier_illisible' };
+  const txt = (p) => (z.has(p) && z.get(p) ? z.get(p).toString('utf8') : '');
+  // Les chaînes partagées
+  const partagees = [];
+  { let m; const rx = /<si\b[^>]*>([\s\S]*?)<\/si>/g; const s = txt('xl/sharedStrings.xml'); while ((m = rx.exec(s))) partagees.push(texteRiche(m[1])); }
+  // La première feuille (ordre du classeur), par sa relation
+  const wbRels = relsDe(txt('xl/_rels/workbook.xml.rels'));
+  let feuille = '';
+  { const m = /<sheet\b[^>]*\br:id="([^"]+)"/.exec(txt('xl/workbook.xml')) || /<sheet\b[^>]*\bid="([^"]+)"/.exec(txt('xl/workbook.xml'));
+    if (m && wbRels[m[1]]) feuille = cheminRel('xl', wbRels[m[1]]); }
+  if (!feuille || !z.has(feuille)) feuille = [...z.keys()].filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0] || '';
+  if (!feuille) return { ok: false, motif: 'fichier_vide' };
+  const sx = txt(feuille);
+  const grille = [];
+  const cellImg = {};   // ligne → [index d'image de cellule (« placée dans la cellule ») ou id DISPIMG]
+  let m; const rxL = /<row\b([^>]*)>([\s\S]*?)<\/row>/g;
+  let rang = 0;
+  while ((m = rxL.exec(sx)) && grille.length < MAX_LIGNES + 40) {
+    const rr = /\br="(\d+)"/.exec(m[1]); const r = rr ? parseInt(rr[1], 10) - 1 : rang;
+    rang = r + 1;
+    const ligne = [];
+    let c; const rxC = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+    while ((c = rxC.exec(m[2]))) {
+      const a = c[1], corpsC = c[2] || '';
+      const ref = /\br="([A-Z]+)\d+"/.exec(a); const k = ref ? colIndex(ref[1]) : ligne.length;
+      if (k < 0 || k > 60) continue;
+      const t = (/\bt="(\w+)"/.exec(a) || [])[1] || '';
+      const v = /<v>([\s\S]*?)<\/v>/.exec(corpsC);
+      let val = '';
+      if (t === 's') val = partagees[parseInt(v && v[1], 10)] || '';
+      else if (t === 'inlineStr') val = texteRiche((/<is>([\s\S]*?)<\/is>/.exec(corpsC) || [])[1] || '');
+      else val = v ? xmlDecoder(v[1]) : '';
+      const vm = /\bvm="(\d+)"/.exec(a);
+      if (vm) (cellImg[r] = cellImg[r] || []).push({ vm: parseInt(vm[1], 10) });
+      const f = /<f\b[^>]*>([\s\S]*?)<\/f>/.exec(corpsC);
+      const di = f && /DISPIMG\(\s*(?:&quot;|")([^"&]+)(?:&quot;|")/.exec(f[1]);
+      if (di) { (cellImg[r] = cellImg[r] || []).push({ id: di[1] }); val = ''; }
+      if (/^#VALUE!|^#REF!/.test(val)) val = '';
+      ligne[k] = String(val).trim();
+    }
+    grille[r] = ligne;
+  }
+  for (let i = 0; i < grille.length; i++) if (!grille[i]) grille[i] = [];
+  const images = {};
+  const ajouter = (r, chemin) => {
+    if (!z.has(chemin) || !z.get(chemin)) return;
+    const type = typeImage(chemin); if (!type) return;
+    (images[r] = images[r] || []).push({ data: z.get(chemin), type, chemin });
+  };
+  // 1. Les images FLOTTANTES ancrées sur une cellule (le dessin de la feuille)
+  const fRels = relsDe(txt(relsChemin(feuille)));
+  Object.keys(fRels).forEach((id) => {
+    if (!/drawings\/drawing\d+\.xml$/.test(fRels[id])) return;
+    const dessin = cheminRel(dossierDe(feuille), fRels[id]);
+    const dx = txt(dessin), dRels = relsDe(txt(relsChemin(dessin)));
+    let a; const rxA = /<(?:\w+:)?(twoCellAnchor|oneCellAnchor)\b[\s\S]*?<\/(?:\w+:)?\1>/g;
+    while ((a = rxA.exec(dx))) {
+      const de = /<(?:\w+:)?from>[\s\S]*?<(?:\w+:)?row>(\d+)<\/(?:\w+:)?row>/.exec(a[0]);
+      const jusque = /<(?:\w+:)?to>[\s\S]*?<(?:\w+:)?row>(\d+)<\/(?:\w+:)?row>/.exec(a[0]);
+      const bl = /<(?:\w+:)?blip\b[^>]*\br:embed="([^"]+)"/.exec(a[0]);
+      if (!de || !bl || !dRels[bl[1]]) continue;
+      // Une photo qui déborde sur la ligne suivante appartient à la ligne où elle occupe le plus de place : son départ
+      // (la marge du haut la fait souvent commencer à la ligne d'avant quand elle est centrée) — on prend le milieu.
+      const r0 = parseInt(de[1], 10), r1 = jusque ? parseInt(jusque[1], 10) : r0;
+      ajouter(r1 > r0 + 1 ? Math.round((r0 + r1) / 2) : r0, cheminRel(dossierDe(dessin), dRels[bl[1]]));
+    }
+  });
+  // 2. Les images PLACÉES DANS LA CELLULE (Excel 365) : vm → valeur riche → relation → média
+  if (Object.keys(cellImg).length) {
+    const rv = []; { let x; const rx = /<rv\b[^>]*>([\s\S]*?)<\/rv>/g; const s = txt('xl/richData/rdrichvalue.xml'); while ((x = rx.exec(s))) { const v = /<v>(\d+)<\/v>/.exec(x[1]); rv.push(v ? parseInt(v[1], 10) : -1); } }
+    const rels = []; { let x; const rx = /<rel\b[^>]*\br:id="([^"]+)"/g; const s = txt('xl/richData/richValueRel.xml'); while ((x = rx.exec(s))) rels.push(x[1]); }
+    const rvRels = relsDe(txt('xl/richData/_rels/richValueRel.xml.rels'));
+    // 3. Et celles de WPS (=DISPIMG("ID_…")), très courantes chez les fournisseurs chinois
+    const wps = {}; {
+      const s = txt('xl/cellimages.xml'), wr = relsDe(txt('xl/_rels/cellimages.xml.rels'));
+      let x; const rx = /<(?:\w+:)?cellImage\b[\s\S]*?<\/(?:\w+:)?cellImage>/g;
+      while ((x = rx.exec(s))) { const nm = /\bname="([^"]+)"/.exec(x[0]), bl = /r:embed="([^"]+)"/.exec(x[0]); if (nm && bl && wr[bl[1]]) wps[nm[1]] = cheminRel('xl', wr[bl[1]]); }
+    }
+    Object.keys(cellImg).forEach((r) => cellImg[r].forEach((ci) => {
+      if (ci.id) { if (wps[ci.id]) ajouter(+r, wps[ci.id]); return; }
+      const iRel = rv[ci.vm - 1]; const rid = iRel >= 0 ? rels[iRel] : null;
+      if (rid && rvRels[rid]) ajouter(+r, cheminRel('xl/richData', rvRels[rid]));
+    }));
+  }
+  return { ok: true, grille, images };
+}
+
+/** Un texte CSV (séparateur deviné : « ; », « , » ou tabulation ; guillemets doublés) → grille. */
+function lireCsv(texte) {
+  const s = String(texte || '').replace(/^﻿/, '');
+  const l1 = s.split(/\r?\n/).slice(0, 5).join('\n');
+  const sep = [';', '\t', ','].map((c) => [c, (l1.match(new RegExp(c === '\t' ? '\t' : '\\' + c, 'g')) || []).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const grille = []; let ligne = [], champ = '', q = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === '"') { if (s[i + 1] === '"') { champ += '"'; i++; } else q = false; } else champ += c; continue; }
+    if (c === '"' && champ === '') { q = true; continue; }
+    if (c === sep) { ligne.push(champ.trim()); champ = ''; continue; }
+    if (c === '\n' || c === '\r') { if (c === '\r' && s[i + 1] === '\n') i++; ligne.push(champ.trim()); grille.push(ligne); ligne = []; champ = ''; if (grille.length > MAX_LIGNES + 40) break; continue; }
+    champ += c;
+  }
+  if (champ !== '' || ligne.length) { ligne.push(champ.trim()); grille.push(ligne); }
+  return { ok: true, grille, images: {} };
+}
+/** Les octets d'un CSV : UTF-8, sinon windows-1252 (Excel sous Windows écrit en ANSI). */
+function texteCsv(buf) {
+  const u = buf.toString('utf8');
+  if (u.indexOf('�') < 0) return u;
+  try { return new TextDecoder('windows-1252').decode(buf); } catch (e) { return buf.toString('latin1'); }
+}
+
+/* ── Les colonnes : on reconnaît l'en-tête par ses mots (français, anglais, quelques mots chinois courants). ── */
+const ROLES = [
+  ['image', /^(image|images|photo|photos|picture|pic|img|visuel|图片|照片)\b|^(image|photo)\s*(url|lien|link)?$/i],
+  ['url', /^(url|lien|link|product\s*(url|link)|page|lien\s*produit|链接)/i],
+  ['ref', /^(r[ée]f(\.|[ée]rence)?|sku|code|item\s*(no|n[o°]|#|number|code)|article\s*(no|n[o°]|#)|style\s*(no|#)?|mod[eè]le|model(\s*no)?|n[o°]\s*(d['’]?article)?|#|货号|款号|编号)\b/i],
+  ['nom', /^(nom|name|product(\s*name)?|produit|titre|title|description|desc|article|d[ée]signation|libell[ée]|item(\s*name)?|品名|名称|产品)\b/i],
+  ['prix', /^(prix|price|unit\s*price|co[uû]t|cost|fob|wholesale|tarif|montant|amount|pv|prix\s*unitaire|单价|价格)\b/i],
+  ['qte', /^(qt[ée]?|qty|quantit[ée]s?|quantity|pcs|pieces|pi[eè]ces|moq|units?|nombre|数量)\b/i],
+  ['couleur', /^(couleurs?|colou?rs?|coloris|颜色)\b/i],
+  ['taille', /^(tailles?|sizes?|pointure|grandeur|尺码|尺寸)\b/i],
+  ['devise', /^(devise|currency|monnaie)\b/i],
+];
+function roleDe(texte) {
+  const t = String(texte || '').trim().replace(/\s+/g, ' ');
+  if (!t || t.length > 40) return '';
+  for (const [r, rx] of ROLES) if (rx.test(t)) return r;
+  return '';
+}
+/** La ligne d'en-tête parmi les 15 premières : celle qui reconnaît le plus de colonnes (dont un nom ou une référence). */
+function entete(grille) {
+  let best = { i: -1, n: 0, roles: {} };
+  for (let i = 0; i < Math.min(15, grille.length); i++) {
+    const roles = {}; let n = 0;
+    (grille[i] || []).forEach((v, k) => { const r = roleDe(v); if (r && !(r in roles)) { roles[r] = k; n++; } });
+    if (n > best.n && ('nom' in roles || 'ref' in roles)) best = { i, n, roles };
+  }
+  return best.n >= 2 ? best : null;
+}
+const RX_DEVISE = /(US\$|USD|CA\$|CAD|C\$|EUR|€|RMB|CNY|¥|£|GBP|\$)/i;
+function deviseDe(s) {
+  const m = RX_DEVISE.exec(String(s || '')); if (!m) return '';
+  const d = m[1].toUpperCase();
+  const DEV = { 'US$': 'USD', 'CA$': 'CAD', 'C$': 'CAD', '€': 'EUR', RMB: 'CNY', '¥': 'CNY', '£': 'GBP', $: '' };
+  return d in DEV ? DEV[d] : d;
+}
+function nombre(s) {
+  const t = String(s == null ? '' : s).replace(/[^\d.,-]/g, '');
+  if (!t) return null;
+  let x = t;
+  if (/,\d{1,2}$/.test(x) && x.indexOf('.') < 0) x = x.replace(/\./g, '').replace(',', '.');
+  else x = x.replace(/,/g, '');
+  const n = parseFloat(x);
+  return isFinite(n) && n >= 0 && n < 1e6 ? Math.round(n * 100) / 100 : null;
+}
+const RX_URL = /https?:\/\/[^\s"'<>]+/i;
+/** La grille (et ses images par ligne) → les lignes de produits. */
+function lignesDeGrille(grille, images) {
+  const imgs = images || {};
+  const e = entete(grille);
+  let roles = e ? e.roles : null, debut = e ? e.i + 1 : 0;
+  if (!roles) {
+    // Sans en-tête : la colonne au texte le plus long est le nom, celle qui ressemble à un prix est le prix.
+    const score = {};
+    grille.slice(0, 40).forEach((l) => (l || []).forEach((v, k) => {
+      const s = score[k] = score[k] || { lettres: 0, prix: 0, url: 0 };
+      if (/[A-Za-zÀ-ÿ一-鿿]{3}/.test(v) && !RX_URL.test(v)) s.lettres += Math.min(60, v.length);
+      if (/^\s*[$€¥£]?\s*\d+([.,]\d{1,2})?\s*(\$|€|usd|cad)?\s*$/i.test(v)) s.prix++;
+      if (RX_URL.test(v)) s.url++;
+    }));
+    const ks = Object.keys(score).map(Number);
+    const nomK = ks.sort((a, b) => score[b].lettres - score[a].lettres)[0];
+    if (nomK == null || !score[nomK].lettres) return [];
+    roles = { nom: nomK };
+    const pk = ks.filter((k) => k !== nomK).sort((a, b) => score[b].prix - score[a].prix)[0];
+    if (pk != null && score[pk].prix) roles.prix = pk;
+    const uk = ks.sort((a, b) => score[b].url - score[a].url)[0];
+    if (uk != null && score[uk].url) roles.url = uk;
+  }
+  const devEnTete = e ? deviseDe((grille[e.i] || [])[roles.prix]) : '';
+  const out = [];
+  for (let i = debut; i < grille.length && out.length < MAX_LIGNES; i++) {
+    const l = grille[i] || [];
+    const val = (r) => (r in roles ? String(l[roles[r]] || '').trim() : '');
+    let nom = val('nom'), ref = val('ref');
+    const im = imgs[i] || [];
+    if (!nom && !ref && !im.length) continue;
+    if (/^(total|sous-total|subtotal|grand total|合计)\b/i.test(nom || ref)) continue;
+    const urlP = (RX_URL.exec(val('url')) || [])[0] || '';
+    const urlI = (RX_URL.exec(val('image')) || [])[0] || '';
+    const pr = val('prix');
+    out.push({
+      n: out.length + 1, ligne: i + 1,
+      nom: nom.replace(/\s+/g, ' ').slice(0, 160), ref: ref.replace(/\s+/g, ' ').slice(0, 60),
+      prix: nombre(pr), devise: deviseDe(val('devise')) || deviseDe(pr) || devEnTete || '',
+      qte: (() => { const q = nombre(val('qte')); return q != null && q >= 1 ? Math.min(9999, Math.round(q)) : null; })(),
+      couleur: val('couleur').slice(0, 60), taille: val('taille').slice(0, 60),
+      url: urlP.slice(0, 1000), imageUrl: urlI.slice(0, 1000), _img: im[0] || null,
+    });
+  }
+  return out;
+}
+
+/* ── LE PDF (lu par pdf.js dans la fenêtre) : des pages de textes et d'images positionnés → des produits. ──
+   Un catalogue de fournisseur met une photo, et son nom / sa référence / son prix SOUS elle ou À CÔTÉ (tableau).
+   Chaque ligne de texte va à l'image la plus proche ; une page sans image est lue comme un tableau (une ligne qui
+   porte un prix et des lettres = un produit). Les images répétées sur 3 pages au même endroit (logo, pied) sont
+   écartées, comme les toutes petites et celles qui couvrent la page (un fond). */
+const RX_PRIX_T = /(?:US\$|USD|CA\$|CAD|C\$|EUR|€|\$|¥|RMB|£)\s?\d{1,5}(?:[.,]\d{1,2})?|\d{1,5}(?:[.,]\d{1,2})?\s?(?:\$|€|USD|CAD|EUR|RMB|¥)/i;
+const RX_REF_T = /(?:\b(?:r[ée]f(?:[ée]rence)?|sku|item(?:\s*(?:no|#))?|style(?:\s*(?:no|#))?|code|mod[eè]le|model|art(?:icle)?(?:\s*(?:no|#))?)\s*[:#.]?\s*|#)([A-Z0-9][A-Z0-9._/-]{2,24})/i;
+const RX_REF_SEUL = /\b(?=[A-Z0-9-]*\d)(?=[A-Z0-9-]*[A-Z])[A-Z0-9][A-Z0-9-]{3,20}\b/;
+const RX_QTE_T = /(?:qt[ée]?|qty|quantit[ée]|moq|min(?:imum)?)\s*[:x]?\s*(\d{1,5})|(\d{1,5})\s*(?:pcs|pi[eè]ces|pieces|units?)\b/i;
+function lignesTexte(textes, parRangee) {
+  const l = (textes || []).filter((t) => t && String(t.t || '').trim()).map((t) => ({ t: String(t.t), x: +t.x || 0, y: +t.y || 0, h: Math.max(4, +t.h || 10), l: +t.l || 0 }))
+    .sort((a, b) => a.y - b.y || a.x - b.x);
+  const out = [];
+  l.forEach((t) => {
+    const d = out[out.length - 1];
+    // Même ligne : même hauteur, et pas un trou de plus de 4 fois la taille du caractère (deux colonnes restent deux lignes)
+    if (d && Math.abs(d.y - t.y) <= Math.min(d.h, t.h) * 0.5 && (parRangee || t.x - (d.x + d.l) < t.h * 4)) {
+      d.t += (t.x - (d.x + d.l) > t.h * 0.15 ? ' ' : '') + t.t; d.l = Math.max(d.l, t.x + t.l - d.x); d.h = Math.max(d.h, t.h);
+    } else out.push(Object.assign({}, t));
+  });
+  return out.map((x) => Object.assign(x, { t: x.t.replace(/\s+/g, ' ').trim() })).filter((x) => x.t);
+}
+function produitDeLignes(ls) {
+  const tout = ls.map((x) => x.t).join(' \n ');
+  const px = RX_PRIX_T.exec(tout);
+  const rf = RX_REF_T.exec(tout) || RX_REF_SEUL.exec(tout);
+  const qt = RX_QTE_T.exec(tout);
+  let nom = '';
+  for (const x of ls) {
+    let t = x.t.replace(RX_PRIX_T, ' ').replace(RX_REF_T, ' ').replace(RX_QTE_T, ' ').replace(/\b(prix|price|unit price|fob)\s*[:]?/ig, ' ')
+      .replace(/\s+/g, ' ').replace(/^[\s:•·,;-]+|[\s:•·,;-]+$/g, '').trim();
+    if (rf && rf[1] === undefined) t = t.replace(rf[0], '').trim();
+    if ((t.match(/[A-Za-zÀ-ÿ一-鿿]/g) || []).length >= 3) { nom = t; break; }
+  }
+  return {
+    nom: nom.slice(0, 160), ref: rf ? String(rf[1] || rf[0]).slice(0, 60) : '',
+    prix: px ? nombre(px[0]) : null, devise: px ? deviseDe(px[0]) : '',
+    qte: qt ? Math.min(9999, parseInt(qt[1] || qt[2], 10) || 0) || null : null,
+  };
+}
+function lignesDePdf(pages) {
+  const P = (Array.isArray(pages) ? pages : []).slice(0, 60);
+  // Les images répétées (logo, bandeau) : même taille, même place, sur 3 pages ou plus
+  const cles = {};
+  const cleImg = (im) => [Math.round(im.x / 8), Math.round(im.y / 8), Math.round(im.l / 8), Math.round(im.h / 8)].join(',');
+  P.forEach((p) => (p.images || []).forEach((im) => { cles[cleImg(im)] = (cles[cleImg(im)] || 0) + 1; }));
+  const out = [];
+  P.forEach((p, ip) => {
+    const L = +p.l || 600, H = +p.h || 800;
+    const imgs = (p.images || []).filter((im) => im && im.l >= 40 && im.h >= 40 && im.l * im.h < L * H * 0.6 && !((cles[cleImg(im)] || 0) >= 3 && P.length >= 3));
+    const ls = lignesTexte(p.textes);
+    if (!imgs.length) {
+      // Un tableau : une RANGÉE (toutes colonnes) qui porte un prix ET des lettres est un produit
+      lignesTexte(p.textes, true).forEach((x) => {
+        if (!RX_PRIX_T.test(x.t)) return;
+        const pr = produitDeLignes([x]);
+        if (pr.nom) out.push(Object.assign({ page: ip + 1, _img: null }, pr));
+      });
+      return;
+    }
+    // Chaque ligne de texte va à l'image la plus proche (dessous ou à droite), à distance raisonnable
+    const groupes = imgs.map(() => []);
+    ls.forEach((x) => {
+      let best = -1, bd = Infinity;
+      imgs.forEach((im, k) => {
+        const cx = x.x + x.l / 2, cy = x.y;
+        let d = Infinity;
+        const dessous = cy >= im.y + im.h * 0.6 && cy <= im.y + im.h + Math.max(im.h * 0.9, 90) && cx >= im.x - im.l * 0.35 && cx <= im.x + im.l * 1.35;
+        const cote = cy >= im.y - 6 && cy <= im.y + im.h + 6 && x.x >= im.x + im.l * 0.8 && x.x <= im.x + im.l + Math.max(L * 0.6, im.l * 4);
+        if (dessous) d = (cy - (im.y + im.h)) + Math.abs(cx - (im.x + im.l / 2)) * 0.3;
+        else if (cote) d = (x.x - (im.x + im.l)) * 0.5 + Math.abs(cy - im.y) * 0.2;
+        if (d < bd) { bd = d; best = k; }
+      });
+      if (best >= 0) groupes[best].push(x);
+    });
+    imgs.forEach((im, k) => {
+      const g = groupes[k].sort((a, b) => a.y - b.y || a.x - b.x);
+      const pr = produitDeLignes(g);
+      if (!pr.nom && !pr.ref) return;
+      out.push(Object.assign({ page: ip + 1, _img: im.data ? { dataUrl: String(im.data) } : null }, pr));
+    });
+  });
+  return out.slice(0, MAX_LIGNES).map((x, i) => Object.assign({ n: i + 1, couleur: '', taille: '', url: '', imageUrl: '' }, x));
+}
+
+/** Une image d'un fichier → data: JPEG réduite (≤ 800 px) ; null si illisible. */
+function imageFichier(buf, type) {
+  let img = null;
+  try { img = require('electron').nativeImage.createFromBuffer(buf); } catch (e) { img = null; }
+  if (!img || img.isEmpty()) return (buf.length < 1.5 * 1024 * 1024 && /png|jpe?g/.test(type || '')) ? 'data:' + type + ';base64,' + buf.toString('base64') : null;
+  let { width: l, height: h } = img.getSize();
+  if (l < 24 || h < 24) return null;
+  if (Math.max(l, h) > 800) { const k = 800 / Math.max(l, h); img = img.resize({ width: Math.round(l * k), height: Math.round(h * k), quality: 'best' }); }
+  return 'data:image/jpeg;base64,' + img.toJPEG(85).toString('base64');
+}
+function bufDeData(s) {
+  const m = /^data:([\w/+.-]+);base64,([A-Za-z0-9+/=\s]+)$/.exec(String(s || ''));
+  return m ? { type: m[1].toLowerCase(), buf: Buffer.from(m[2], 'base64') } : null;
+}
+/**
+ * Lire un fichier de produits. `o` : { nom, data (data:…;base64) } pour .xlsx / .csv ; { nom, pages } pour un PDF
+ * déjà lu par la fenêtre. Rend { ok, lignes: [{ n, nom, ref, prix, devise, qte, couleur, taille, url, imageUrl, image }], colonnes }.
+ */
+function lireFichier(o) {
+  const d = o || {};
+  const nom = String(d.nom || '').toLowerCase();
+  let lignes = [];
+  if (Array.isArray(d.pages)) lignes = lignesDePdf(d.pages);
+  else {
+    const b = bufDeData(d.data);
+    if (!b) return { ok: false, motif: 'fichier_illisible' };
+    if (b.buf.length > MAX_FICHIER) return { ok: false, motif: 'fichier_trop_lourd' };
+    let g;
+    if (/\.xlsx$|\.xlsm$/.test(nom) || b.buf.readUInt32LE(0) === 0x04034b50) g = lireXlsx(b.buf);
+    else if (/\.xls$/.test(nom) || b.buf.readUInt32LE(0) === 0xe011cfd0) return { ok: false, motif: 'xls_ancien' };
+    else g = lireCsv(texteCsv(b.buf));
+    if (!g.ok) return g;
+    lignes = lignesDeGrille(g.grille, g.images);
+  }
+  let n = 0;
+  lignes.forEach((l) => {
+    const im = l._img; delete l._img;
+    l.image = '';
+    if (!im || n >= MAX_IMAGES_FICHIER) return;
+    if (im.dataUrl) { const b = bufDeData(im.dataUrl); l.image = b ? (imageFichier(b.buf, b.type) || '') : ''; }
+    else if (im.data) l.image = imageFichier(im.data, im.type) || '';
+    if (l.image) n++;
+  });
+  return { ok: true, lignes, avecPhotos: n };
+}
+
+/* ── L'EMPREINTE D'UNE PHOTO, et la ressemblance de deux empreintes (0 à 1) ── */
+const HUES = 12;
+function empreinteBitmap(px, l, h) {
+  // px : BGRA (nativeImage.toBitmap). Le fond = la couleur des coins, ou un blanc / gris très clair.
+  const at = (x, y) => { const i = (y * l + x) * 4; return [px[i + 2], px[i + 1], px[i]]; };
+  const coins = [at(0, 0), at(l - 1, 0), at(0, h - 1), at(l - 1, h - 1)];
+  const fond = [0, 1, 2].map((c) => coins.reduce((s, x) => s + x[c], 0) / 4);
+  const hist = new Array(HUES + 4).fill(0);
+  let n = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) {
+    const [r, g, b] = at(x, y);
+    const dFond = Math.abs(r - fond[0]) + Math.abs(g - fond[1]) + Math.abs(b - fond[2]);
+    if (dFond < 36 || (r > 238 && g > 238 && b > 238)) continue;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), v = mx / 255, s = mx ? (mx - mn) / mx : 0;
+    if (s < 0.18 || v < 0.16) { hist[HUES + Math.min(3, Math.floor(v * 4))] += 1; n++; continue; }
+    let hu;
+    if (mx === r) hu = ((g - b) / (mx - mn)) % 6; else if (mx === g) hu = (b - r) / (mx - mn) + 2; else hu = (r - g) / (mx - mn) + 4;
+    hu = ((hu * 60) + 360) % 360;
+    hist[Math.floor(hu / (360 / HUES)) % HUES] += 1; n++;
+  }
+  return { hist: n ? hist.map((x) => x / n) : null, part: n / (l * h) };
+}
+function dHash(px, l, h) {
+  // px : BGRA 9 × 8 → 64 bits (chaque pixel comparé à son voisin de droite)
+  const gris = (x, y) => { const i = (y * l + x) * 4; return px[i + 2] * 0.299 + px[i + 1] * 0.587 + px[i] * 0.114; };
+  const bits = [];
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits.push(gris(x, y) > gris(x + 1, y) ? 1 : 0);
+  return bits;
+}
+/** L'empreinte d'une image (Buffer) : { hist, part, hash } — ou null. */
+function empreinte(buf) {
+  let img = null;
+  try { img = require('electron').nativeImage.createFromBuffer(buf); } catch (e) { img = null; }
+  if (!img || img.isEmpty()) return null;
+  const a = img.resize({ width: 32, height: 32, quality: 'good' }), b = img.resize({ width: 9, height: 8, quality: 'good' });
+  const e = empreinteBitmap(a.toBitmap(), 32, 32);
+  return { hist: e.hist, part: e.part, hash: dHash(b.toBitmap(), 9, 8) };
+}
+function ressemblance(a, b) {
+  if (!a || !b) return null;
+  let couleurs = 0;
+  if (a.hist && b.hist) for (let i = 0; i < a.hist.length; i++) couleurs += Math.min(a.hist[i], b.hist[i]);
+  let diff = 0; for (let i = 0; i < 64; i++) if (a.hash[i] !== b.hash[i]) diff++;
+  const forme = Math.max(0, 1 - diff / 32);   // deux images sans rapport diffèrent d'environ 32 bits sur 64
+  return Math.round((0.7 * couleurs + 0.3 * forme) * 100) / 100;
+}
+const _empreintes = new Map();
+async function empreinteUrl(url) {
+  const k = String(url || '');
+  if (_empreintes.has(k)) return _empreintes.get(k);
+  const u = urlSure(k);
+  let e = null;
+  if (u) {
+    try {
+      await attendreTour(u.hostname);
+      const r = await fetch(u.href, { redirect: 'follow', signal: AbortSignal.timeout(15000), headers: { 'User-Agent': AGENT, Accept: 'image/jpeg,image/png;q=0.9' } });
+      const type = String(r.headers.get('content-type') || '').toLowerCase();
+      if (r.ok && urlSure(r.url || u.href) && /^image\//.test(type)) {
+        const buf = Buffer.from(await r.arrayBuffer());
+        if (buf.length <= MAX_IMAGE) e = empreinte(buf);
+      }
+    } catch (er) { e = null; }
+  }
+  _empreintes.set(k, e);
+  if (_empreintes.size > 600) _empreintes.delete(_empreintes.keys().next().value);
+  return e;
+}
+/**
+ * Comparer une photo (data:) à des photos de fournisseurs (adresses). Rend { ok, scores: [{ url, score|null }] }.
+ * Une à la fois par site (attendreTour) ; 40 adresses au plus par appel.
+ */
+async function comparerPhotos(o) {
+  const d = o || {};
+  const b = bufDeData(d.photo);
+  if (!b) return { ok: false, motif: 'photo_invalide' };
+  const ref = empreinte(b.buf);
+  if (!ref) return { ok: false, motif: 'photo_invalide' };
+  const urls = (Array.isArray(d.urls) ? d.urls : []).slice(0, 40).map((u) => String(u || '').slice(0, 1000));
+  const scores = [];
+  for (const u of urls) scores.push({ url: u, score: ressemblance(ref, await empreinteUrl(u)) });
+  return { ok: true, scores };
+}
+
 module.exports = {
   chercher, extraire, telechargerImages, detecter, rendre, promotions, liensPanier, remplirPanierRobot, logo,
+  // (2026-12-13) la recherche par photo et la lecture des fichiers de produits
+  comparerPhotos, lireFichier,
   // Les pièces pures, pour le banc.
   _purs: { texteDeHtml, decoder, attributs, urlSure, memeSite, domaineDe, similarite, imageGrande, imagesUniques, jsonLd,
-    analyserProduitHtml, shopifyVersFiche, wooVersFiche, liensProduits, adresseRecherche, prixNombre, composition, origineDe, paliersDe, seuilsLivraison, codesPromo, phrasesOffres, liensPanier, valeurCorrespond, scoreBoutonAjout, selecteurSage, _scriptRobot, iconesDe },
+    analyserProduitHtml, shopifyVersFiche, wooVersFiche, liensProduits, adresseRecherche, prixNombre, composition, origineDe, paliersDe, seuilsLivraison, codesPromo, phrasesOffres, liensPanier, valeurCorrespond, scoreBoutonAjout, selecteurSage, _scriptRobot, iconesDe,
+    dezipper, lireXlsx, lireCsv, lignesDeGrille, lignesDePdf, lignesTexte, entete, nombre, deviseDe, empreinteBitmap, dHash, ressemblance },
 };

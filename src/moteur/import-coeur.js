@@ -1221,6 +1221,40 @@ const importTraduire = async (o) => {
     }
     return { ok: true, traductions: await _impTraduire(textes, d.vers) };
   };
+const importDecrirePhoto = async (o) => {
+    const g = _impGarde(false); if (g) return g;
+    const img = String((o && o.image) || '');
+    if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img) || img.length > 1500000) return _non('photo_invalide');
+    const labels = (typeof Admin !== 'undefined' && Admin.CAT_LABELS) || {};
+    const cats = Object.keys(labels);
+    const consigne = 'Tu regardes la photo d’un produit vendu par une boutique de mode féminine (vêtement, chaussure, bijou ou accessoire). '
+      + 'Réponds UNIQUEMENT par un objet JSON, sans texte autour : {"produit":"ce que c’est, en français, 8 mots au plus",'
+      + '"motsEn":"3 à 5 mots-clés ANGLAIS pour trouver ce produit sur le site d’un grossiste (type, matière, détail distinctif — pas la couleur)",'
+      + '"motsFr":"les mêmes mots-clés en français","categorie":"' + cats.join('|') + '","couleurs":["1 à 3 couleurs en français"]}. '
+      + 'N’invente pas de marque. Si un champ n’est pas visible, mets "".';
+    let raw = '';
+    try {
+      const res = await fetch('groq-proxy.php', { // la clé reste au serveur
+        method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ model: 'qwen/qwen3.8-27b', max_tokens: 700, temperature: 0,
+          messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: img } }, { type: 'text', text: consigne }] }] }),
+      });
+      if (!res.ok) return _non('ia_refus');
+      const j = await res.json();
+      const c = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      raw = typeof c === 'string' ? c : Array.isArray(c) ? c.map((x) => (x && x.text) || '').join(' ') : '';
+    } catch (e) { return _non('ia_reseau'); }
+    let j = null;
+    try { const m = /\{[\s\S]*\}/.exec(String(raw || '').replace(/<think>[\s\S]*?<\/think>/g, '')); j = m ? JSON.parse(m[0]) : null; } catch (e) { j = null; }
+    if (!j || typeof j !== 'object') return _non('ia_illisible');
+    const mot = (s, n) => String(s || '').replace(/[^\p{L}\p{N} '’-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+    const cat = String(j.categorie || '').trim().toLowerCase();
+    const r = { ok: true, produit: mot(j.produit, 80), motsEn: mot(j.motsEn, 80), motsFr: mot(j.motsFr, 80),
+      categorie: cats.indexOf(cat) >= 0 ? cat : '',
+      couleurs: (Array.isArray(j.couleurs) ? j.couleurs : []).slice(0, 3).map((x) => mot(x, 20).toLowerCase()).filter(Boolean) };
+    if (!r.motsEn && !r.motsFr) return _non('ia_illisible');
+    return r;
+  };
 const importPromos = async (o) => {
     const g = _impGarde(false); if (g) return g;
     const d = (o && typeof o === 'object') ? o : {};
@@ -1453,7 +1487,9 @@ const importOuvrirFournisseur = (id) => {
     if (!_impFournisseur(id)) return _non('fournisseur_introuvable');
     return _ouvrirFenetre('fournisseur', String(id || ''));
   };
-return { importContexte, importFiches, importPreparer, importModifier, importRetirer, importPrefill, importOuvrir, importOuvrirFournisseur, importEstimer, importTraduire, importPromos };
+const l = Array.isArray(ligne && ligne.ensemble) ? ligne.ensemble : ((p && p.ensemble && Array.isArray(p.ensemble.pieces)) ? p.ensemble.pieces : []);
+const n = l.filter((x) => x && x.nom).map((x) => String(x.nom).slice(0, 60)).slice(0, 3);
+return { importContexte, importFiches, importPreparer, importModifier, importRetirer, importPrefill, importOuvrir, importOuvrirFournisseur, importEstimer, importTraduire, importPromos, importDecrirePhoto };
 })();
 return { Shop, Fibres, Admin, ImportFournisseur, Pont, TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ["inventory","inventory:add","photos","products","products:add","suppliers:add","suppliers:edit"] };
 };

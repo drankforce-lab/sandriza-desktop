@@ -49,4 +49,6 @@ module.exports = {
   'import:traduire': porte('importTraduire'),
   // (2026-12-03) les promotions du fournisseur, relues par l'IA du site — oubliées au moteur : « n'ont pas pu être lues » en natif
   'import:promos': porte('importPromos'),
+  // (2026-12-13) la recherche par photo : la photo décrite par l'IA de vision du site (groq-proxy.php)
+  'import:decrirePhoto': porte('importDecrirePhoto'),
 };

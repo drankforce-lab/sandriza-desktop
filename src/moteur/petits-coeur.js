@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.93': { d: '2026-12-13', t: 'Import fournisseurs : par photo et depuis un fichier',
+      r: '📷 <strong>RECHERCHE PAR PHOTO</strong> (fenêtre Import de produits fournisseurs, onglet « Par photo ») : glissez, collez (Ctrl+V) ou choisissez la photo d’un produit — elle est analysée, cherchée chez <strong>tous vos fournisseurs</strong> configurés, et chaque résultat est classé selon sa <strong>ressemblance avec votre photo</strong> (couleurs et forme). Cochez ceux qui vous intéressent : « Importer » les crée. 📄 <strong>DEPUIS UN FICHIER</strong> (onglet « Depuis un fichier ») : la liste de prix ou le catalogue du fournisseur en <strong>Excel, CSV ou PDF</strong> est lu — nom, référence, prix, quantité et <strong>photo</strong> de chaque produit — et présenté en <strong>résumé des fiches à créer</strong>. « Chercher chez les fournisseurs » retrouve chaque produit (par sa référence, son nom et sa photo) ; « Générer les fiches » les prépare et les crée <strong>automatiquement</strong>, quantités du fichier comprises, avec un résumé à la fin.' },
     '9.3.92': { d: '2026-12-09', t: 'Déconnexion sans fausse alerte',
       r: '🚪 <strong>DÉCONNEXION</strong> : plus d’alerte « Sauvegarde dans le nuage échouée (liste : audit_logs) » en vous déconnectant. L’entrée « Déconnexion » du journal d’audit est maintenant envoyée <strong>avant</strong> la fermeture de la session (elle partait après, et le serveur la refusait). Même chose pour la déconnexion automatique par inactivité.' },
     '9.3.91': { d: '2026-12-09', t: 'Menu du profil et connexion par Windows Hello',
