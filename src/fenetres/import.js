@@ -612,10 +612,17 @@ html .c-barre button.prim:not(:disabled){box-shadow:none!important}
 .ph-fo{display:flex;align-items:center;gap:.35rem}
 .ph-act{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
 .ph-four{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--or)}
-.fi-haut{flex:0 0 auto;display:flex;gap:.8rem;align-items:flex-end;flex-wrap:wrap}
-.fi-zone{flex:1 1 18rem;display:flex;flex-direction:column;gap:.2rem;padding:.7rem .9rem;border:1.5px dashed var(--v16);border-radius:12px;cursor:pointer;font-size:.74rem;color:var(--tx2)}
+/* (2026-12-20, « toute pognée ») UNE barre : le fichier, puis les trois choix sur la même ligne, à la même hauteur ;
+   la case en dessous. Le texte d aide ne se répète plus une fois le fichier choisi (infobulle). */
+.fi-haut{flex:0 0 auto;display:grid;grid-template-columns:minmax(15rem,1.5fr) repeat(3,minmax(9rem,1fr));gap:.5rem .8rem;align-items:end}
+.fi-zone{display:flex;align-items:center;gap:.65rem;min-width:0;min-height:2.55rem;padding:.4rem .8rem;border:1.5px dashed var(--v16);border-radius:10px;cursor:pointer;font-size:.72rem;color:var(--tx2)}
+.fi-zone.plein{border-style:solid;border-width:1px}
 .fi-zone:hover{border-color:var(--or)}
-.fi-zone b{color:var(--tx);font-size:.88rem}
+.fi-zt{display:flex;flex-direction:column;min-width:0;gap:.05rem}
+.fi-zt b{color:var(--tx);font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi-zt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi-ext{flex:0 0 auto;padding:.2rem .42rem;border-radius:6px;background:var(--v08);color:var(--tx);font-size:.64rem;font-weight:700;letter-spacing:.05em}
+@media (max-width:980px){.fi-haut{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fi-t{flex:0 0 auto;display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;font-size:.8rem;color:var(--tx2)}
 .fi-t b{color:var(--tx)}
 .fi-t .esp{flex:1 1 auto}
@@ -640,7 +647,8 @@ table.fi-tab tr.off td{opacity:.5}
 .fi-ct small{color:var(--tx2)}
 .fi-non{color:var(--tx-att);font-size:.76rem}
 .fi-ok{color:var(--tx-ok);font-size:.74rem;font-weight:600}
-.fi-seul{display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--tx2);padding-bottom:.45rem}
+.fi-seul{grid-column:1/-1;display:flex;align-items:center;gap:.45rem;font-size:.78rem;color:var(--tx2)}
+.fi-im .bas{display:inline-block;vertical-align:middle}
 `;
 
 /** Page de la fenêtre. */
@@ -1913,8 +1921,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* ── DEPUIS UN FICHIER ── */
   function vueFichier(){
     var fs = configures(), cats = (CTX && CTX.categories) || [];
-    var h = '<div class="fi-haut"><label class="fi-zone" id="fi-zone"><b>' + (FI.nom ? esc(FI.nom) + ' — ${T("choisir un autre fichier")}' : '${T("Choisir le fichier du fournisseur")}') + '</b>'
-      + '<small>${T("Excel (.xlsx), CSV ou PDF : le nom, la référence, le prix, la quantité et la photo de chaque produit")}</small>'
+    var aide = '${T("Excel (.xlsx), CSV ou PDF : le nom, la référence, le prix, la quantité et la photo de chaque produit")}';
+    var ext = (/[.]([a-z0-9]{2,4})$/i.exec(FI.nom || '') || [])[1];
+    var h = '<div class="fi-haut"><label class="fi-zone' + (FI.nom ? ' plein' : '') + '" id="fi-zone"' + (FI.nom ? ' title="' + esc(aide) + '"' : '') + '>'
+      + (ext ? '<span class="fi-ext">' + esc(ext.toUpperCase()) + '</span>' : '')
+      + '<span class="fi-zt"><b>' + (FI.nom ? esc(FI.nom) : '${T("Choisir le fichier du fournisseur")}') + '</b>'
+      + '<small>' + (FI.nom ? '${T("Cliquez ou glissez un autre fichier")}' : aide) + '</small></span>'
       + '<input type="file" id="fi-fic" accept=".xlsx,.xlsm,.csv,.txt,.pdf" hidden' + (FI.enCours || FI.lecture ? ' disabled' : '') + '></label>'
       + '<label class="ph-ch">${T("Chercher chez")}<select id="fi-four"' + (FI.enCours ? ' disabled' : '') + '><option value="">${T("Tous les fournisseurs")}</option>'
       + fs.map(function(f){ return '<option value="' + esc(f.id) + '"' + (f.id === FI.fid ? ' selected' : '') + '>' + esc(f.nom) + '</option>'; }).join('') + '</select></label>'
@@ -1934,9 +1946,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var L = FI.lignes, n = function(e){ return L.filter(function(x){ return x.sel && x.etat === e; }).length; };
     var nSel = L.filter(function(x){ return x.sel; }).length;
     var nPret = L.filter(function(x){ return (x.sel && x.choix != null && x.cands[x.choix] && !PREP[x.cands[x.choix].url]) || parFichier(x); }).length;
+    var nBas = L.filter(function(x){ return x.image && x.photoPx && x.photoPx < 400; }).length;
     h += '<div class="fi-t"><b>' + '${T("Résumé : {0} produits lus")}'.replace('{0}', String(L.length)) + '</b>'
       + '<span>' + '${T("{0} cochés · {1} trouvés · {2} à choisir · {3} introuvables")}'.replace('{0}', String(nSel)).replace('{1}', String(n('trouve')))
         .replace('{2}', String(n('choisir'))).replace('{3}', String(n('introuvable'))) + '</span>'
+      + (nBas ? '<span class="fi-non" title="${T("Les photos du fichier sont petites : celles trouvées chez le fournisseur les remplaceront.")}">' + '${T("{0} photos en basse résolution")}'.replace('{0}', String(nBas)) + '</span>' : '')
       + '<span class="avance" id="fi-avance">' + esc(FI.etat) + '</span><span class="esp"></span>'
       + (FI.enCours ? '<button type="button" data-a="fiArret"' + (FI.arret ? ' disabled' : '') + '>${T("Arrêter après celui-ci")}</button>'
         : '<button type="button" data-a="fiChercher"' + (nSel ? '' : ' disabled') + '>${T("Chercher chez les fournisseurs")}</button>'
@@ -1966,9 +1980,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else res = '<span class="lec">—</span>';
     var lieu = x.page ? '${T("page {0}")}'.replace('{0}', String(x.page)) : '${T("ligne {0}")}'.replace('{0}', String(x.ligne || x.n));
     return '<tr class="' + (x.sel ? '' : 'off') + '"><td><input type="checkbox" data-fsel="' + i + '"' + (x.sel ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Retenir cette ligne")}"></td>'
-      + '<td class="fi-im">' + ((x.image || x.imageUrl) ? img(x.image || x.imageUrl) : '<span class="vide-img"></span>') + '</td>'
+      + '<td class="fi-im">' + ((x.image || x.imageUrl) ? (x.image && x.photoPx && x.photoPx < 400
+          ? '<span class="bas" title="' + esc('${T("photo basse résolution ({0} px)")}'.replace('{0}', String(x.photoPx))) + '">' + img(x.image) + '</span>'
+          : img(x.image || x.imageUrl)) : '<span class="vide-img"></span>') + '</td>'
       + '<td class="fi-n"><input data-fnom="' + i + '" value="' + esc(x.nom) + '" aria-label="${T("Nom du produit")}"' + (FI.enCours ? ' disabled' : '') + '>'
-      + '<small>' + (x.ref ? '${T("Réf.")} ' + esc(x.ref) + ' · ' : '') + lieu + (x.couleur ? ' · ' + esc(x.couleur) : '') + (x.taille ? ' · ' + esc(x.taille) : '') + (x.image && x.photoPx && x.photoPx < 400 ? ' · <span class="fi-non">' + '${T("photo basse résolution ({0} px)")}'.replace('{0}', String(x.photoPx)) + '</span>' : '') + '</small></td>'
+      + '<small>' + (x.ref ? '${T("Réf.")} ' + esc(x.ref) + ' · ' : '') + lieu + (x.couleur ? ' · ' + esc(x.couleur) : '') + (x.taille ? ' · ' + esc(x.taille) : '') + '</small></td>'
       + '<td class="fi-p">' + (x.prix != null ? esc(szArgentNombre(x.prix, 2)) + (x.devise ? ' ' + esc(x.devise) : '') : '—') + '</td>'
       + '<td class="fi-p">' + (x.qte != null ? String(x.qte) : '—') + '</td>'
       + '<td><select data-fcat="' + i + '" aria-label="${T("Catégorie")}"' + (FI.enCours ? ' disabled' : '') + '><option value="">' + (FI.cat ? esc(catLib(FI.cat)) : '—') + '</option>'
@@ -2851,8 +2867,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var t = ev.target; if (!t) return;
     if (t.hasAttribute && t.hasAttribute('data-champ')) { var ch = {}; ch[t.getAttribute('data-champ')] = chiffre(t.value); modifierId(t.getAttribute('data-fid'), ch); return; }
     if (t.id === 'o-four') { choisirFournisseur(t.value); return; }
-    if (t.id === 'ph-fic') { var pf0 = t.files && t.files[0]; t.value = ''; if (pf0) phPoser(pf0); return; }
-    if (t.id === 'fi-fic') { var ff0 = t.files && t.files[0]; t.value = ''; if (ff0) fiLire(ff0); return; }
+    if (t.id === 'ph-fic') { var pf0 = t.files && t.files[0]; if (pf0 && t.__szPris !== pf0) { t.__szPris = pf0; t.value = ''; phPoser(pf0); } return; }
+    if (t.id === 'fi-fic') { var ff0 = t.files && t.files[0]; if (ff0 && t.__szPris !== ff0) { t.__szPris = ff0; t.value = ''; fiLire(ff0); } return; }
     if (t.id === 'ph-mots') { PH.mots = String(t.value || '').trim(); return; }
     if (t.id === 'ph-cat') { PH.cat = t.value; return; }
     if (t.id === 'fi-four') { FI.fid = t.value; if (t.value && !FI.src) FI.src = t.value; dessiner(); return; }
@@ -2903,7 +2919,22 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (/^image[/]/.test(fl.type || '')) phPoser(fl);
     else if (/[.](xlsx|xlsm|csv|pdf)$/i.test(fl.name || '')) fiLire(fl);
   });
-  window.addEventListener('focus', function(){ if (!OCCUPE && CTX) { garderSaisies(); charger(); } });
+  /* (2026-12-20, « quand on sélectionne dans la zone ça ne marche pas, glissé ça marche ») La boîte « Ouvrir » de Windows
+     fait perdre puis reprendre le focus : le rechargement au retour redessinait la page AVANT l événement change, qui
+     partait d un champ déjà retiré — le fichier choisi était perdu. Au retour d une boîte de fichier : pas de rechargement,
+     et le champ est aussi écouté directement (sans passer par la page). */
+  var BOITE_FIC = 0;
+  corps.addEventListener('click', function(ev){
+    var z = ev.target && ev.target.closest ? ev.target.closest('#fi-zone,#ph-zone') : null;
+    if (!z) return;
+    BOITE_FIC = Date.now();
+    var inp = z.querySelector('input[type=file]');
+    if (inp && !inp.__szEcoute) { inp.__szEcoute = true; inp.addEventListener('change', function(){ var f0 = inp.files && inp.files[0]; if (!f0 || inp.__szPris === f0) return; inp.__szPris = f0; BOITE_FIC = 0; try { inp.value = ''; } catch (e) {} if (inp.id === 'fi-fic') fiLire(f0); else phPoser(f0); }); }
+  }, true);
+  window.addEventListener('focus', function(){
+    if (BOITE_FIC && Date.now() - BOITE_FIC < 10 * 60 * 1000) { BOITE_FIC = 0; return; }
+    if (!OCCUPE && CTX) { garderSaisies(); charger(); }
+  });
   document.addEventListener('keydown', function(ev){
     if (ev.key !== 'Escape' || document.querySelector('.voile')) return;
     ev.preventDefault();

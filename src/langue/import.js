@@ -509,4 +509,7 @@ module.exports = {
   "Sera faite avec les données du fichier": "Will be made from the file data",
   "photo basse résolution ({0} px)": "low-resolution photo ({0} px)",
   "Choisissez le fournisseur de ce fichier pour créer les lignes introuvables.": "Choose the supplier of this file to create the rows not found.",
+  "Cliquez ou glissez un autre fichier": "Click or drop another file",
+  "{0} photos en basse résolution": "{0} low-resolution photos",
+  "Les photos du fichier sont petites : celles trouvées chez le fournisseur les remplaceront.": "The photos in the file are small: those found at the supplier will replace them.",
 };

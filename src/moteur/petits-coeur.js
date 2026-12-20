@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.99': { d: '2026-12-20', t: 'Import depuis un fichier : la zone de choix fonctionne, en-tête remis en ordre',
+      r: '📄 <strong>IMPORT DEPUIS UN FICHIER</strong> : choisir le fichier en <strong>cliquant</strong> dans la zone ne faisait rien (seul le glisser marchait) — au retour de la boîte « Ouvrir », la fenêtre se rechargeait et perdait le fichier choisi. 📐 Le haut de l’onglet tient maintenant sur une ligne : le fichier, « Chercher chez », la catégorie et le fournisseur alignés ; l’avertissement « photo basse résolution » n’est plus répété sur chaque ligne (un seul compte dans le résumé, le détail au survol de la photo).' },
     '9.3.98': { d: '2026-12-20', t: 'Import depuis un fichier Excel : la bonne feuille, un tableau lisible',
       r: '📄 <strong>IMPORT DEPUIS UN FICHIER</strong> : un classeur dont la première feuille est un <strong>budget</strong> ou un sommaire donnait des « produits » nommés <strong>250</strong>, <strong>1.45</strong> ou <strong>295.07499…</strong>. Chaque feuille est maintenant lue et celle qui porte les produits est retenue (essai réel : <strong>145 produits, 145 photos</strong> sur la feuille « Catalogue »). La colonne <strong>Catégorie</strong> du fichier aide à choisir la catégorie de la boutique. 📐 Le tableau du résumé ne se défait plus : l’en-tête ne tombe plus au milieu des lignes et les cases sans photo ne sont plus des carrés blancs.' },
     '9.3.97': { d: '2026-12-13', t: 'Import de produits fournisseurs : la fenêtre s’ouvre de nouveau',
