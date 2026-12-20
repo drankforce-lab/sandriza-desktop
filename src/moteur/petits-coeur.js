@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.101': { d: '2026-12-20', t: 'Import depuis un fichier : les photos de comparaison à leur vraie taille',
+      r: '🖼 <strong>DEPUIS UN FICHIER</strong> : avec un long fichier (plus de 40 lignes), la liste se resserrait et ramenait <strong>toutes</strong> les photos à 2 cm, celles des propositions comprises. La liste garde maintenant sa taille : la photo du fichier et celle du fournisseur s’affichent en grand, côte à côte.' },
     '9.3.100': { d: '2026-12-20', t: 'Import : des propositions précises, à juger à la photo, et le logo des vitrines Alibaba',
       r: '🔎 <strong>DEPUIS UN FICHIER</strong> : une proposition sous <strong>45 %</strong> n’est plus proposée — la ligne dit « Aucune correspondance sûre » (et peut être faite avec les données du fichier) ; les pistes restent visibles sur demande. Les propositions s’affichent avec une <strong>grande photo</strong>, à côté de celle du fichier à la même taille, avec le score de la <strong>photo</strong> et celui du <strong>nom</strong> séparés et le prix. Le <strong>fournisseur de ce fichier</strong> est cherché en premier. 🏷 Le logo d’un fournisseur dont la vitrine est sur une plateforme (Alibaba…) est maintenant trouvé, et « Liberty Gifts (Alibaba) » s’abrège « LG » au lieu de « L( ».' },
     '9.3.99': { d: '2026-12-20', t: 'Import depuis un fichier : la zone de choix fonctionne, en-tête remis en ordre',

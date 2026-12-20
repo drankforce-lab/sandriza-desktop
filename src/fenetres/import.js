@@ -648,6 +648,10 @@ table.fi-tab tr.off td{opacity:.5}
 .fi-sc{color:var(--tx2);font-size:.7rem}
 .fi-sc strong{color:var(--tx);font-weight:650}
 tr.cmp .fi-im img,tr.cmp .fi-im .vide-img{width:5.5rem;height:5.5rem;object-fit:contain}
+/* (2026-12-20, 2ᵉ capture : photos toujours minuscules) Au-delà de 40 lignes, la pagination passe en « très serrée » et le
+   socle plafonne TOUTE image de tableau à 1,9 rem : ici les photos sont ce qu on compare → data-densite-fixe sur la liste,
+   et le plafond est levé pour les vignettes de comparaison même si une autre règle le reposait. */
+table.fi-tab td img.fi-cim,table.fi-tab tr.cmp .fi-im img{max-width:none;max-height:none}
 .fi-ct{display:flex;flex-direction:column;min-width:0}
 .fi-ct b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fi-ct small{color:var(--tx2)}
@@ -1965,7 +1969,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         : '<button type="button" data-a="fiChercher"' + (nSel ? '' : ' disabled') + '>${T("Chercher chez les fournisseurs")}</button>'
           + '<button type="button" class="prim" data-a="fiGenerer"' + (nPret && !PREP_LOT && !OCCUPE ? '' : ' disabled') + '>'
           + (nPret === 1 ? '${T("Générer 1 fiche")}' : '${T("Générer les {0} fiches")}'.replace('{0}', String(nPret))) + '</button>') + '</div>';
-    return h + '<div class="fi-tb" data-pages="import-fichier"><table class="fi-tab"><thead><tr><th><input type="checkbox" data-a="fiTout"' + (nSel === L.length ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Tout cocher")}"></th>'
+    return h + '<div class="fi-tb" data-pages="import-fichier" data-densite-fixe><table class="fi-tab"><thead><tr><th><input type="checkbox" data-a="fiTout"' + (nSel === L.length ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Tout cocher")}"></th>'
       + '<th></th><th>${T("Produit dans le fichier")}</th><th>${T("Prix")}</th><th>${T("Qté")}</th><th>${T("Catégorie")}</th><th>${T("Trouvé chez le fournisseur")}</th></tr></thead><tbody>'
       + L.map(ligneFichier).join('') + '</tbody></table></div>';
   }
