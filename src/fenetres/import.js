@@ -639,9 +639,15 @@ table.fi-tab tr.off td{opacity:.5}
 .fi-p{white-space:nowrap;font-variant-numeric:tabular-nums}
 .fi-r{min-width:16rem}
 .fi-cands{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
-.fi-c{display:flex;align-items:center;gap:.45rem;padding:.25rem .45rem .25rem .25rem;max-width:17rem;text-align:left;font-size:.74rem}
+/* (2026-12-20, « on ne voit pas les photos correctement, ça doit être vraiment précis ») Une proposition se JUGE à la
+   photo : la sienne et celle du fichier à la même taille (5,5 rem), le score de la photo et celui du nom séparés. */
+.fi-c{display:flex;align-items:center;gap:.6rem;padding:.3rem .55rem .3rem .3rem;width:19rem;max-width:100%;text-align:left;font-size:.74rem}
 .fi-c.on{border-color:var(--or)}
-.fi-cim{width:2.4rem;height:2.4rem;border-radius:6px;object-fit:cover;background:#fff;flex:0 0 auto}
+.fi-cim{width:5.5rem;height:5.5rem;border-radius:8px;object-fit:contain;background:#fff;flex:0 0 auto}
+.fi-ct b{white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+.fi-sc{color:var(--tx2);font-size:.7rem}
+.fi-sc strong{color:var(--tx);font-weight:650}
+tr.cmp .fi-im img,tr.cmp .fi-im .vide-img{width:5.5rem;height:5.5rem;object-fit:contain}
 .fi-ct{display:flex;flex-direction:column;min-width:0}
 .fi-ct b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fi-ct small{color:var(--tx2)}
@@ -782,6 +788,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      échec : 1 jour). Sans logo, les initiales. */
   var LOGOS = (function(){ try { var o = JSON.parse(lu('sz-import-logos', '{}')); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } })();
   var LOGO_EN = {};
+  // (2026-12-20) les échecs gardés avant le repli sur le domaine de la plateforme (vitrine Alibaba) sont réessayés
+  Object.keys(LOGOS).forEach(function(k){ if (LOGOS[k] && !LOGOS[k].src && LOGOS[k].t < 1797800000000) delete LOGOS[k]; });
   function logoSur(x){
     var m = /^data:image.([a-z.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(String(x || ''));
     return (m && ['png', 'jpeg', 'gif', 'webp', 'x-icon', 'vnd.microsoft.icon', 'svg+xml'].indexOf(m[1]) >= 0) ? String(x) : '';
@@ -806,7 +814,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function nomCourt(n){ var m = String(n || '').trim().split(' ')[0] || ''; return m.length > 9 ? m.slice(0, 8) + '…' : m; }
   function initiales(n){
-    var m = String(n || '').trim().split(' ').filter(Boolean);
+    /* (2026-12-20) « Liberty Gifts (Alibaba) » donnait « L( » : la parenthèse et la ponctuation ne font pas des initiales. */
+    var m = String(n || '').replace(/[(][^)]*[)]/g, ' ').replace(/[^0-9A-Za-zÀ-ÿ]+/g, ' ').trim().split(' ').filter(Boolean);
     return ((m[0] || '').charAt(0) + (m.length > 1 ? m[m.length - 1].charAt(0) : (m[0] || '').charAt(1))).toUpperCase() || '?';
   }
   function domaine(u){ return String(u || '').replace('https://', '').replace('http://', '').replace('www.', '').split('/')[0]; }
@@ -1964,8 +1973,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var f = fournisseur(c.fid), p = Math.round((c.final || 0) * 100), on = x.choix === k;
     return '<button type="button" class="fi-c' + (on ? ' on' : '') + '" data-fch="' + i + ':' + k + '"' + (FI.enCours ? ' disabled' : '')
       + ' title="' + esc(c.titre + ' — ' + (f ? f.nom : '') + ' · ' + scoreTitre({ vis: c.vis, txt: c.score })) + '">'
-      + img(c.image, 'fi-cim') + '<span class="fi-ct"><b>' + esc(c.titre) + '</b><small>' + esc(f ? f.nom : '') + ' · ' + p + ' %'
-      + (on ? ' · ${T("retenu")}' : '') + '</small></span></button>';
+      + img(c.image, 'fi-cim') + '<span class="fi-ct"><b>' + esc(c.titre) + '</b><small>' + esc(f ? f.nom : '') + (c.prix ? ' · ' + esc(szArgentNombre(c.prix, 2)) : '') + '</small>'
+      + '<small class="fi-sc"><strong>' + p + ' %</strong>' + (c.vis != null ? ' · ' + '${T("photo {0} %")}'.replace('{0}', String(Math.round(c.vis * 100))) : '')
+      + ' · ' + '${T("nom {0} %")}'.replace('{0}', String(Math.round((c.score || 0) * 100))) + (on ? ' · ${T("retenu")}' : '') + '</small></span></button>';
   }
   function ligneFichier(x, i){
     var res = '', ch = x.choix != null ? x.cands[x.choix] : null;
@@ -1973,13 +1983,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (parFichier(x)) res = '<span class="fi-ok">${T("Sera faite avec les données du fichier")}</span>';
     else if (ch && PREP[ch.url]) res = '<span class="fi-ok">${T("✓ Fiche préparée")}</span> <button type="button" class="lien" data-bl="' + esc(PREP[ch.url]) + '">${T("voir")}</button>';
     else if (x.etat === 'cherche') res = '<span class="lec">${T("Recherche…")}</span>';
-    else if (x.etat === 'introuvable') res = '<span class="fi-non">${T("Introuvable chez vos fournisseurs")}</span>';
+    else if (x.etat === 'introuvable') res = '<span class="fi-non">' + (x.faibles && x.faibles.length ? '${T("Aucune correspondance sûre")}' : '${T("Introuvable chez vos fournisseurs")}') + '</span>'
+      + (x.faibles && x.faibles.length ? ' <button type="button" class="lien" data-fpist="' + i + '"' + (FI.enCours ? ' disabled' : '') + '>'
+        + (x.voirF ? '${T("masquer")}' : x.faibles.length === 1 ? '${T("voir 1 piste peu sûre")}' : '${T("voir {0} pistes peu sûres")}'.replace('{0}', String(x.faibles.length))) + '</button>'
+        + (x.voirF ? '<div class="fi-cands">' + x.faibles.slice(0, 4).map(function(c, k){ return optionF(x, i, c, 'f' + k); }).join('') + '</div>' : '') : '');
     else if (x.etat === 'erreur') res = '<span class="fi-non">' + esc(x.motif || '') + '</span>';
     else if (ch) res = '<div class="fi-cands">' + optionF(x, i, ch, x.choix) + (x.cands.length > 1 ? '<button type="button" class="lien" data-fchg="' + i + '"' + (FI.enCours ? ' disabled' : '') + '>${T("changer")}</button>' : '') + '</div>';
     else if (x.cands && x.cands.length) res = '<div class="fi-cands">' + x.cands.slice(0, 4).map(function(c, k){ return optionF(x, i, c, k); }).join('') + '</div>';
     else res = '<span class="lec">—</span>';
     var lieu = x.page ? '${T("page {0}")}'.replace('{0}', String(x.page)) : '${T("ligne {0}")}'.replace('{0}', String(x.ligne || x.n));
-    return '<tr class="' + (x.sel ? '' : 'off') + '"><td><input type="checkbox" data-fsel="' + i + '"' + (x.sel ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Retenir cette ligne")}"></td>'
+    var cmp = (x.cands && x.cands.length && x.etat !== 'cherche') || (x.voirF && x.faibles && x.faibles.length);
+    return '<tr class="' + (x.sel ? '' : 'off') + (cmp ? ' cmp' : '') + '"><td><input type="checkbox" data-fsel="' + i + '"' + (x.sel ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Retenir cette ligne")}"></td>'
       + '<td class="fi-im">' + ((x.image || x.imageUrl) ? (x.image && x.photoPx && x.photoPx < 400
           ? '<span class="bas" title="' + esc('${T("photo basse résolution ({0} px)")}'.replace('{0}', String(x.photoPx))) + '">' + img(x.image) + '</span>'
           : img(x.image || x.imageUrl)) : '<span class="vide-img"></span>') + '</td>'
@@ -2100,7 +2114,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (FI.fid) return fs.filter(function(f){ return f.id === FI.fid; });
     var cat = x.cat || FI.cat;
     var l = cat ? fs.filter(function(f){ return catPour(f, cat) === cat; }) : fs;
-    return l.length ? l : fs;
+    l = l.length ? l : fs;
+    /* (2026-12-20) Le fournisseur DU FICHIER est cherché en premier : ses références sont les siennes. */
+    var src = FI.src ? fs.filter(function(f){ return f.id === FI.src; })[0] : null;
+    return src ? [src].concat(l.filter(function(f){ return f.id !== src.id; })) : l;
   }
   function chercherLigneChez(f, x, essais){
     var parUrl = {}, k = 0;
@@ -2142,9 +2159,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     return essais.length ? un() : Promise.resolve();
   }
+  /* (2026-12-20, sa capture : quatre « Ason Jewelry » à 32–35 % proposés pour une bague du fichier) Sous 45 %, ce n est
+     pas un choix, c est du bruit : la ligne est « Aucune correspondance sûre » (et peut être faite avec le fichier) ;
+     les pistes restent visibles sur demande, jamais proposées. */
+  var PLANCHER_F = 0.45;
   function deciderLigne(x){
     var c = x.cands || [];
+    x.faibles = []; x.voirF = false;
+    if (c.length && c[0].final < PLANCHER_F) { x.faibles = c; x.cands = []; c = []; }
     if (!c.length) { x.etat = 'introuvable'; x.choix = null; return; }
+    c = x.cands = c.filter(function(y){ return y.final >= PLANCHER_F; });
     var a = c[0], b = c[1];
     if (a.final >= 0.62 && (!b || b.final <= a.final - 0.06)) { x.etat = 'trouve'; x.choix = 0; }
     else { x.etat = 'choisir'; x.choix = null; }
@@ -2792,6 +2816,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var phf = t.closest('[data-phf]'); if (phf) { if (PH.fids) PH.fids[phf.getAttribute('data-phf')] = phf.checked ? 1 : 0; dessiner(); return; }
     var fsel = t.closest('[data-fsel]'); if (fsel) { var fx = FI.lignes[parseInt(fsel.getAttribute('data-fsel'), 10)]; if (fx) { fx.sel = !!fsel.checked; dessiner(); } return; }
     var fchg = t.closest('[data-fchg]'); if (fchg) { var fg = FI.lignes[parseInt(fchg.getAttribute('data-fchg'), 10)]; if (fg) { fg.choix = null; fg.etat = 'choisir'; dessiner(); } return; }
+    var fpi = t.closest('[data-fpist]'); if (fpi) { var fx = FI.lignes[parseInt(fpi.getAttribute('data-fpist'), 10)]; if (fx) { fx.voirF = !fx.voirF; dessiner(); } return; }
+    var fch0 = t.closest('[data-fch]'); if (fch0 && /:f\d+$/.test(fch0.getAttribute('data-fch'))) {
+      var fq = fch0.getAttribute('data-fch').split(':'), fz = FI.lignes[parseInt(fq[0], 10)], fw = fz && fz.faibles && fz.faibles[parseInt(fq[1].slice(1), 10)];
+      if (fz && fw) { fz.cands = [fw]; fz.faibles = []; fz.voirF = false; fz.choix = 0; fz.etat = 'trouve'; dessiner(); } return; }
     var fch = t.closest('[data-fch]'); if (fch) { var fp = fch.getAttribute('data-fch').split(':'), fy = FI.lignes[parseInt(fp[0], 10)], fk = parseInt(fp[1], 10);
       if (fy && fy.cands[fk]) { fy.choix = fk; fy.etat = 'trouve'; dessiner(); } return; }
     var mq = t.closest('[data-mq]'); if (mq) { if (!mq.disabled) marquer(parseInt(mq.getAttribute('data-mq'), 10) || 0, !!mq.checked); return; }

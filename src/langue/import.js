@@ -512,4 +512,8 @@ module.exports = {
   "Cliquez ou glissez un autre fichier": "Click or drop another file",
   "{0} photos en basse résolution": "{0} low-resolution photos",
   "Les photos du fichier sont petites : celles trouvées chez le fournisseur les remplaceront.": "The photos in the file are small: those found at the supplier will replace them.",
+  "Aucune correspondance sûre": "No reliable match",
+  "voir {0} pistes peu sûres": "see {0} unreliable leads",
+  "masquer": "hide",
+  "voir 1 piste peu sûre": "see 1 unreliable lead",
 };

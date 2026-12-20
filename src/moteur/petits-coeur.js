@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.100': { d: '2026-12-20', t: 'Import : des propositions précises, à juger à la photo, et le logo des vitrines Alibaba',
+      r: '🔎 <strong>DEPUIS UN FICHIER</strong> : une proposition sous <strong>45 %</strong> n’est plus proposée — la ligne dit « Aucune correspondance sûre » (et peut être faite avec les données du fichier) ; les pistes restent visibles sur demande. Les propositions s’affichent avec une <strong>grande photo</strong>, à côté de celle du fichier à la même taille, avec le score de la <strong>photo</strong> et celui du <strong>nom</strong> séparés et le prix. Le <strong>fournisseur de ce fichier</strong> est cherché en premier. 🏷 Le logo d’un fournisseur dont la vitrine est sur une plateforme (Alibaba…) est maintenant trouvé, et « Liberty Gifts (Alibaba) » s’abrège « LG » au lieu de « L( ».' },
     '9.3.99': { d: '2026-12-20', t: 'Import depuis un fichier : la zone de choix fonctionne, en-tête remis en ordre',
       r: '📄 <strong>IMPORT DEPUIS UN FICHIER</strong> : choisir le fichier en <strong>cliquant</strong> dans la zone ne faisait rien (seul le glisser marchait) — au retour de la boîte « Ouvrir », la fenêtre se rechargeait et perdait le fichier choisi. 📐 Le haut de l’onglet tient maintenant sur une ligne : le fichier, « Chercher chez », la catégorie et le fournisseur alignés ; l’avertissement « photo basse résolution » n’est plus répété sur chaque ligne (un seul compte dans le résumé, le détail au survol de la photo).' },
     '9.3.98': { d: '2026-12-20', t: 'Import depuis un fichier Excel : la bonne feuille, un tableau lisible',

@@ -1410,6 +1410,20 @@ function iconesDe(html) {
 async function logo(o) {
   const origine = origineDe((o || {}).site);
   if (!origine) return { ok: false, motif: 'site_invalide' };
+  const r0 = await logoDe(origine);
+  if (r0.ok) return r0;
+  /* (2026-12-20, « il n'a pas cherché le logo du fournisseur » — Liberty Gifts sur libertygifts.en.alibaba.com) La vitrine
+     d'un fournisseur sur une PLATEFORME (Alibaba, AliExpress, Etsy…) est un sous-domaine qui refuse les lectures directes :
+     on prend alors l'icône du domaine parent, celle de la plateforme. */
+  const h = new URL(origine).hostname.split('.');
+  const n = (h.length >= 3 && h[h.length - 1].length === 2 && /^(co|com|net|org)$/.test(h[h.length - 2])) ? 3 : 2;
+  if (h.length > n && !(h.length === n + 1 && h[0] === 'www')) {
+    const r1 = await logoDe('https://www.' + h.slice(-n).join('.'));
+    if (r1.ok) return r1;
+  }
+  return r0;
+}
+async function logoDe(origine) {
   let cands = [];
   try { const r = await lire(origine + '/'); if (r.ok) cands = iconesDe(r.texte); } catch (e) { cands = []; }
   cands.push({ href: '/favicon.ico', t: 16 });
