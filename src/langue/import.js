@@ -532,4 +532,9 @@ module.exports = {
   "choisi sur Alibaba": "chosen on Alibaba",
   "{0} — comparée au catalogue de {1}…": "{0} — compared with the catalogue of {1}…",
   "« {0} » : produit retenu sur Alibaba.": "“{0}”: product kept on Alibaba.",
+  "Comparer en grand": "Compare full size",
+  "Dans le fichier": "In the file",
+  "La photo du fichier est petite : elle ne peut pas être plus nette que l’originale.": "The file’s photo is small: it cannot be sharper than the original.",
+  "Retenir celui-ci": "Keep this one",
+  "photo, catalogue": "photo, catalogue",
 };

@@ -653,7 +653,25 @@ tr.cmp .fi-im img,tr.cmp .fi-im .vide-img{width:5.5rem;height:5.5rem;object-fit:
    socle plafonne TOUTE image de tableau à 1,9 rem : ici les photos sont ce qu on compare → data-densite-fixe sur la liste,
    et le plafond est levé pour les vignettes de comparaison même si une autre règle le reposait. */
 table.fi-tab td img.fi-cim,table.fi-tab tr.cmp .fi-im img{max-width:none;max-height:none}
-.fi-ct{display:flex;flex-direction:column;min-width:0}
+.fi-ct{display:flex;flex-direction:column;min-width:0;white-space:normal}
+/* (2026-12-20, « l image est floue et je ne peux pas l agrandir, le texte déborde ») La carte passe à la ligne ;
+   un clic sur une photo ouvre la COMPARAISON EN GRAND : le fichier et le fournisseur côte à côte, la photo du
+   fournisseur en pleine résolution (Alibaba sert une vignette de 350 px par défaut). */
+.fi-c,.fi-sc{white-space:normal}
+img[data-fzoom]{cursor:zoom-in}
+#fi-cmp.voile{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:1.2rem;background:rgba(6,9,15,.78)}
+#fi-cmp .fc-boite{width:min(1240px,96vw);max-height:94vh;display:flex;flex-direction:column;gap:.75rem;padding:1rem 1.1rem;border-radius:14px;border:1px solid var(--v16);overflow:hidden}
+#fi-cmp .fc-deux{display:grid;grid-template-columns:1fr 1fr;gap:1rem;min-height:0}
+#fi-cmp figure{margin:0;display:flex;flex-direction:column;gap:.35rem;min-width:0}
+#fi-cmp figure img{width:100%;height:min(64vh,600px);object-fit:contain;background:#fff;border-radius:10px;display:block}
+#fi-cmp figcaption{font-size:.78rem;color:var(--tx2)}
+#fi-cmp figcaption b{display:block;color:var(--tx);font-size:.86rem;font-weight:650}
+#fi-cmp .fc-autres{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
+#fi-cmp .fc-autres button{padding:2px;border-radius:8px;line-height:0}
+#fi-cmp .fc-autres button.on{border-color:var(--or)}
+#fi-cmp .fc-autres img{width:3.6rem;height:3.6rem;object-fit:contain;background:#fff;border-radius:6px}
+#fi-cmp .fc-act{display:flex;gap:.6rem;justify-content:flex-end;align-items:center}
+#fi-cmp .fc-act .esp{flex:1 1 auto;font-size:.76rem;color:var(--tx2)}
 .fi-ct b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fi-ct small{color:var(--tx2)}
 .fi-non{color:var(--tx-att);font-size:.76rem}
@@ -1980,9 +1998,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var f = fournisseur(c.fid), p = Math.round((c.final || 0) * 100), on = x.choix === k;
     return '<button type="button" class="fi-c' + (on ? ' on' : '') + '" data-fch="' + i + ':' + k + '"' + (FI.enCours ? ' disabled' : '')
       + ' title="' + esc(c.titre + ' — ' + (f ? f.nom : '') + ' · ' + scoreTitre({ vis: c.vis, txt: c.score })) + '">'
-      + img(c.image, 'fi-cim') + '<span class="fi-ct"><b>' + esc(c.titre) + '</b><small>' + esc(f ? f.nom : '') + (c.prix ? ' · ' + esc(szArgentNombre(c.prix, 2)) : '') + '</small>'
-      + '<small class="fi-sc">' + (c.manuel ? '' : '<strong>' + p + ' %</strong>') + (c.vis != null ? ' · ' + '${T("photo {0} %")}'.replace('{0}', String(Math.round(c.vis * 100))) : '')
-      + (c.manuel ? '' : ' · ') + (c.manuel ? '${T("choisi sur Alibaba")}' : c.cat ? '${T("catalogue de {0}")}'.replace('{0}', f ? f.nom : '')
+      + img(c.image, 'fi-cim').replace('<img ', '<img data-fzoom="' + i + ':' + k + '" title="${T("Comparer en grand")}" ') + '<span class="fi-ct"><b>' + esc(c.titre) + '</b><small>' + esc(f ? f.nom : '') + (c.prix ? ' · ' + esc(szArgentNombre(c.prix, 2)) : '') + '</small>'
+      + '<small class="fi-sc">' + (c.manuel ? '' : '<strong>' + p + ' %</strong>') + (c.vis != null && !c.cat ? ' · ' + '${T("photo {0} %")}'.replace('{0}', String(Math.round(c.vis * 100))) : '')
+      + (c.manuel ? '' : ' · ') + (c.manuel ? '${T("choisi sur Alibaba")}' : c.cat ? '${T("photo, catalogue")}'
         : '${T("nom {0} %")}'.replace('{0}', String(Math.round((c.score || 0) * 100)))) + (on ? ' · ${T("retenu")}' : '') + '</small></span></button>';
   }
   function ligneFichier(x, i){
@@ -2009,7 +2027,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return '<tr class="' + (x.sel ? '' : 'off') + (cmp ? ' cmp' : '') + '"><td><input type="checkbox" data-fsel="' + i + '"' + (x.sel ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Retenir cette ligne")}"></td>'
       + '<td class="fi-im">' + ((x.image || x.imageUrl) ? (x.image && x.photoPx && x.photoPx < 400
           ? '<span class="bas" title="' + esc('${T("photo basse résolution ({0} px)")}'.replace('{0}', String(x.photoPx))) + '">' + img(x.image) + '</span>'
-          : img(x.image || x.imageUrl)) : '<span class="vide-img"></span>') + '</td>'
+          : img(x.image || x.imageUrl)) : '<span class="vide-img"></span>').replace('<img ', '<img data-fzoom="' + i + ':" title="${T("Comparer en grand")}" ') + '</td>'
       + '<td class="fi-n"><input data-fnom="' + i + '" value="' + esc(x.nom) + '" aria-label="${T("Nom du produit")}"' + (FI.enCours ? ' disabled' : '') + '>'
       + '<small>' + (x.ref ? '${T("Réf.")} ' + esc(x.ref) + ' · ' : '') + lieu + (x.couleur ? ' · ' + esc(x.couleur) : '') + (x.taille ? ' · ' + esc(x.taille) : '') + '</small></td>'
       + '<td class="fi-p">' + (x.prix != null ? esc(szArgentNombre(x.prix, 2)) + (x.devise ? ' ' + esc(x.devise) : '') : '—') + '</td>'
@@ -2252,6 +2270,50 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     suivant();
   }
+  /* (2026-12-20) LA COMPARAISON EN GRAND : la photo du fichier et celle d une proposition côte à côte, presque plein écran.
+     Hors de #corps (les redessins ne la ferment pas) ; Échap, le fond ou « Fermer » la ferment. */
+  var ZOOM = null;
+  function grande(u){ return /alicdn[.]com/i.test(String(u || '')) ? String(u).replace(/_[0-9]+x[0-9]+[.](jpe?g|png|webp)$/i, '') : String(u || ''); }
+  function zoomListe(x){ return (x.cands && x.cands.length) ? x.cands.map(function(c, k){ return { c: c, k: String(k) }; })
+    : (x.faibles || []).map(function(c, k){ return { c: c, k: 'f' + k }; }); }
+  function zoomOuvrir(i, k){
+    var x = FI.lignes[i]; if (!x) return;
+    var l = zoomListe(x);
+    ZOOM = { i: i, k: (k && l.some(function(e){ return e.k === k; })) ? k : (x.choix != null ? String(x.choix) : (l[0] ? l[0].k : '')) };
+    zoomDessiner();
+  }
+  function zoomFermer(){ ZOOM = null; var v = document.getElementById('fi-cmp'); if (v) v.remove(); }
+  function zoomDessiner(){
+    if (!ZOOM) return;
+    var x = FI.lignes[ZOOM.i]; if (!x) { zoomFermer(); return; }
+    var l = zoomListe(x), e = l.filter(function(y){ return y.k === ZOOM.k; })[0], c = e && e.c, f = c ? fournisseur(c.fid) : null;
+    var v = document.getElementById('fi-cmp');
+    if (!v) { v = document.createElement('div'); v.id = 'fi-cmp'; v.className = 'voile'; document.body.appendChild(v);
+      v.addEventListener('click', function(ev){
+        var t = ev.target;
+        if (t === v || t.closest('[data-zfer]')) { zoomFermer(); return; }
+        var zk = t.closest('[data-zk]'); if (zk) { ZOOM.k = zk.getAttribute('data-zk'); zoomDessiner(); return; }
+        if (t.closest('[data-zret]') && ZOOM) {
+          var xx = FI.lignes[ZOOM.i], kk = ZOOM.k;
+          if (/^f[0-9]+$/.test(kk)) { var fw = xx.faibles && xx.faibles[parseInt(kk.slice(1), 10)]; if (fw) { xx.cands = [fw]; xx.faibles = []; xx.voirF = false; xx.choix = 0; xx.etat = 'trouve'; } }
+          else if (xx.cands[parseInt(kk, 10)]) { xx.choix = parseInt(kk, 10); xx.etat = 'trouve'; }
+          zoomFermer(); dessiner();
+        }
+      });
+    }
+    var p = c ? Math.round((c.final || 0) * 100) : 0;
+    v.innerHTML = '<div class="boite fc-boite" role="dialog" aria-label="${T("Comparer en grand")}"><div class="fc-deux">'
+      + '<figure><img src="' + esc(x.image || x.imageUrl || '') + '" alt=""><figcaption><b>' + esc(x.nom || x.ref || '') + '</b>${T("Dans le fichier")}'
+        + (x.ref ? ' · ${T("Réf.")} ' + esc(x.ref) : '') + (x.photoPx ? ' · ' + x.photoPx + ' px' : '') + '</figcaption></figure>'
+      + '<figure>' + (c ? '<img src="' + esc(grande(c.image)) + '" alt=""><figcaption><b>' + esc(c.titre || '') + '</b>' + esc(f ? f.nom : '')
+        + (c.prix ? ' · ' + esc(szArgentNombre(c.prix, 2)) : '') + (c.manuel ? '' : ' · ' + p + ' %') + '</figcaption>' : '<span class="vide-img"></span>') + '</figure></div>'
+      + (l.length > 1 ? '<div class="fc-autres">' + l.slice(0, 8).map(function(y){
+          return '<button type="button" class="' + (y.k === ZOOM.k ? 'on' : '') + '" data-zk="' + y.k + '" title="' + esc(y.c.titre || '') + '"><img src="' + esc(y.c.image || '') + '" alt=""></button>'; }).join('') + '</div>' : '')
+      + '<div class="fc-act"><span class="esp">' + (x.photoPx && x.photoPx < 400 ? '${T("La photo du fichier est petite : elle ne peut pas être plus nette que l’originale.")}' : '') + '</span>'
+      + (c && !c.manuel ? '<button type="button" class="prim" data-zret>${T("Retenir celui-ci")}</button>' : '')
+      + '<button type="button" data-zfer>${T("Fermer")}</button></div></div>';
+  }
+  document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && ZOOM) { ev.preventDefault(); ev.stopPropagation(); zoomFermer(); } }, true);
   /* (2026-12-20) LE VOLET DE RECHERCHE PAR IMAGE D ALIBABA : la coquille l ouvre (sa connexion Alibaba reste), y dépose ou
      copie la photo de la ligne ; elle ouvre le bon produit et clique « C’est celui-ci » ; on relève son choix toutes les
      1,5 s tant que le volet est ouvert. */
@@ -2913,9 +2975,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var phf = t.closest('[data-phf]'); if (phf) { if (PH.fids) PH.fids[phf.getAttribute('data-phf')] = phf.checked ? 1 : 0; dessiner(); return; }
     var fsel = t.closest('[data-fsel]'); if (fsel) { var fx = FI.lignes[parseInt(fsel.getAttribute('data-fsel'), 10)]; if (fx) { fx.sel = !!fsel.checked; dessiner(); } return; }
     var fchg = t.closest('[data-fchg]'); if (fchg) { var fg = FI.lignes[parseInt(fchg.getAttribute('data-fchg'), 10)]; if (fg) { fg.choix = null; fg.etat = 'choisir'; dessiner(); } return; }
+    var fzo = t.closest('[data-fzoom]'); if (fzo) { ev.preventDefault(); ev.stopPropagation(); var zp = fzo.getAttribute('data-fzoom').split(':'); zoomOuvrir(parseInt(zp[0], 10), zp[1]); return; }
     var fim = t.closest('[data-fimg]'); if (fim) { if (!fim.disabled) fiImage(parseInt(fim.getAttribute('data-fimg'), 10)); return; }
     var fpi = t.closest('[data-fpist]'); if (fpi) { var fx = FI.lignes[parseInt(fpi.getAttribute('data-fpist'), 10)]; if (fx) { fx.voirF = !fx.voirF; dessiner(); } return; }
-    var fch0 = t.closest('[data-fch]'); if (fch0 && /:f\d+$/.test(fch0.getAttribute('data-fch'))) {
+    var fch0 = t.closest('[data-fch]'); if (fch0 && /:f[0-9]+$/.test(fch0.getAttribute('data-fch'))) {
       var fq = fch0.getAttribute('data-fch').split(':'), fz = FI.lignes[parseInt(fq[0], 10)], fw = fz && fz.faibles && fz.faibles[parseInt(fq[1].slice(1), 10)];
       if (fz && fw) { fz.cands = [fw]; fz.faibles = []; fz.voirF = false; fz.choix = 0; fz.etat = 'trouve'; dessiner(); } return; }
     var fch = t.closest('[data-fch]'); if (fch) { var fp = fch.getAttribute('data-fch').split(':'), fy = FI.lignes[parseInt(fp[0], 10)], fk = parseInt(fp[1], 10);
