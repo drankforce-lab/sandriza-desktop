@@ -1233,6 +1233,27 @@ let _robotWin = null;
 let _robotPret = false;
 let _signalPanier = 0;
 let _robotOrigine = '';
+/* (2026-12-20) La session du robot du panier — ta connexion aux comptes des fournisseurs — préparée UNE fois, pour le robot
+   ET pour le volet de recherche par image (un second onBeforeRequest remplacerait le premier). */
+function _sessionRobot() {
+  const { session } = require('electron');
+  const ses = session.fromPartition('persist:panier-fournisseurs');
+  if (!_robotPret) {
+    _robotPret = true;
+    ses.setPermissionRequestHandler((wc, perm, cb) => cb(false));
+    try { ses.setPermissionCheckHandler(() => false); } catch (e) {}
+    ses.on('will-download', (ev, item) => { try { item.cancel(); } catch (e) {} ev.preventDefault(); });
+    ses.webRequest.onBeforeRequest((det, cb) => {
+      if (/^(data|blob|about|chrome-extension):/i.test(det.url)) return cb({});
+      if (!urlSure(det.url)) return cb({ cancel: true });
+      // Le SIGNAL : une requête du site lui-même qui touche son panier (ajout par formulaire, par fetch, par XHR).
+      if (_robotOrigine && memeSite(det.url, _robotOrigine) && ((det.method === 'POST' && /cart|panier|basket|bag|add|ajout|commande|order|checkout/i.test(det.url))
+        || /add-?to-?cart|add_to_cart|addtocart|cart\/add|cart\.php\?action=add|\?add-to-cart=/i.test(det.url))) _signalPanier = Date.now();
+      cb({});
+    });
+  }
+  return ses;
+}
 /**
  * `o` : { site, nom, code, lignes: [{ url, qte, valeurs[], nom }] }.
  * `opts` : { recette: { bouton, champQte, panier }, apprendre(patch), T(fr, ...a) }.
@@ -1254,22 +1275,8 @@ function remplirPanierRobot(o, opts) {
   const recette = Object.assign({}, op.recette || {});
   ['bouton', 'champQte'].forEach((k) => { if (recette[k] && !selecteurSage(recette[k])) delete recette[k]; });
   const apprendre = (patch) => { Object.assign(recette, patch); try { if (op.apprendre) op.apprendre(patch); } catch (e) {} };
-  const { BrowserWindow, session } = require('electron');
-  const ses = session.fromPartition('persist:panier-fournisseurs');
-  if (!_robotPret) {
-    _robotPret = true;
-    ses.setPermissionRequestHandler((wc, perm, cb) => cb(false));
-    try { ses.setPermissionCheckHandler(() => false); } catch (e) {}
-    ses.on('will-download', (ev, item) => { try { item.cancel(); } catch (e) {} ev.preventDefault(); });
-    ses.webRequest.onBeforeRequest((det, cb) => {
-      if (/^(data|blob|about|chrome-extension):/i.test(det.url)) return cb({});
-      if (!urlSure(det.url)) return cb({ cancel: true });
-      // Le SIGNAL : une requête du site lui-même qui touche son panier (ajout par formulaire, par fetch, par XHR).
-      if (_robotOrigine && memeSite(det.url, _robotOrigine) && ((det.method === 'POST' && /cart|panier|basket|bag|add|ajout|commande|order|checkout/i.test(det.url))
-        || /add-?to-?cart|add_to_cart|addtocart|cart\/add|cart\.php\?action=add|\?add-to-cart=/i.test(det.url))) _signalPanier = Date.now();
-      cb({});
-    });
-  }
+  const { BrowserWindow } = require('electron');
+  const ses = _sessionRobot();
   const w = new BrowserWindow({
     width: 1240, height: 900, show: true, autoHideMenuBar: true, title: TK('Panier chez {0} — Sandriza', d.nom || origine.replace(/^https?:\/\//, '')),
     webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false, spellcheck: false, backgroundThrottling: false },
@@ -2021,7 +2028,7 @@ async function empreinteUrl(url) {
     } catch (er) { e = null; }
   }
   _empreintes.set(k, e);
-  if (_empreintes.size > 600) _empreintes.delete(_empreintes.keys().next().value);
+  if (_empreintes.size > 5000) _empreintes.delete(_empreintes.keys().next().value);
   return e;
 }
 /**
@@ -2040,12 +2047,218 @@ async function comparerPhotos(o) {
   return { ok: true, scores };
 }
 
+/* ══ LE CATALOGUE ENTIER D'UN FOURNISSEUR, ET LA PHOTO COMPARÉE À LUI SEUL (2026-12-20) ══════════════════════════════
+   Sa demande, après « la bague des Knicks » proposée pour une bague du fichier : « construis la comparaison au catalogue ».
+   Chercher « Bague ouverte sculpturale » sur Alibaba ramène n'importe quoi ; la bonne bague est parmi les QUELQUES
+   CENTAINES de produits de SON fournisseur. On lit donc toute sa vitrine une fois (6 h en mémoire), puis chaque photo du
+   fichier n'est comparée qu'aux produits de ce fournisseur, et du même type (bague ↔ « ring ») quand le titre le dit.
+   · Alibaba (vitrine <nom>.en.alibaba.com) : productlist.html, productlist-2.html… — les produits sont dans un JSON
+     encodé (« productList ») : titre, lien product-detail, prix, et PLUSIEURS photos (un autre angle peut être celui du
+     fichier). Lu directement ; la fenêtre cachée si la page refuse.
+   · Shopify : /products.json ; WooCommerce : l'API du magasin. Les autres sites : pas de catalogue (motif dit). */
+function tableauJsonApres(t, cle) {
+  const i = t.indexOf('"' + cle + '":[');
+  if (i < 0) return null;
+  const k = t.indexOf('[', i);
+  let d = 0, q = false;
+  for (let j = k; j < t.length && j - k < 4000000; j++) {
+    const c = t[j];
+    if (q) { if (c === '\\') { j++; continue; } if (c === '"') q = false; continue; }
+    if (c === '"') q = true;
+    else if (c === '[' || c === '{') d++;
+    else if (c === ']' || c === '}') { d--; if (!d) { try { return JSON.parse(t.slice(k, j + 1)); } catch (e) { return null; } } }
+  }
+  return null;
+}
+function decoderPourcents(t) { return String(t || '').replace(/(%[0-9A-Fa-f]{2})+/g, (m) => { try { return decodeURIComponent(m); } catch (e) { return m; } }); }
+const _abs = (u) => { const s = String(u || '').trim(); return /^\/\//.test(s) ? 'https:' + s : s; };
+function produitsAlibaba(html) {
+  const l = tableauJsonApres(decoderPourcents(html), 'productList');
+  if (!Array.isArray(l)) return null;
+  return l.map((p) => {
+    if (!p || typeof p !== 'object') return null;
+    const ims = [];
+    const pousser = (v) => { const u = urlSure(_abs(v)); if (u && ims.indexOf(u.href) < 0) ims.push(u.href); };
+    if (p.imageUrls) pousser(p.imageUrls.x350 || p.imageUrls.original || p.imageUrls.x220);
+    (Array.isArray(p.imageUrlList) ? p.imageUrlList : []).forEach((x) => { if (x) pousser(x.x350 || x.x220 || x.original); });
+    const u = urlSure(_abs(p.url));
+    if (!u || !ims.length) return null;
+    return { url: u.href.replace(/\?.*$/, ''), titre: texteDeHtml(String(p.subject || '')).slice(0, 200), image: ims[0], images: ims.slice(0, 4),
+      prix: Number(p.priceFrom) > 0 ? Number(p.priceFrom) : null };
+  }).filter(Boolean);
+}
+const _catalogues = new Map();   // origine → { t, produits }
+async function catalogue(o) {
+  const d = o || {};
+  const origine = origineDe(d.site);
+  if (!origine) return { ok: false, motif: 'site_invalide' };
+  const c = _catalogues.get(origine);
+  if (c && Date.now() - c.t < 6 * 3600000 && !d.relire) return { ok: true, produits: c.produits, n: c.produits.length, origine };
+  const vus = new Map();
+  const ajouter = (l) => { let n = 0; (l || []).forEach((p) => { if (p && p.url && p.image && !vus.has(p.url)) { vus.set(p.url, p); n++; } }); return n; };
+  const hote = new URL(origine).hostname;
+  try {
+    if (/\.alibaba\.com$/i.test(hote) && !/^(www|m|s)\./i.test(hote)) {
+      for (let n = 1; n <= 60 && vus.size < 1500; n++) {
+        const adr = origine + (n === 1 ? '/productlist.html' : '/productlist-' + n + '.html');
+        let l = null;
+        try { const r = await lire(adr); if (r.ok) l = produitsAlibaba(r.texte); } catch (e) { l = null; }
+        if (!l) { const rd = await rendre(adr).catch(() => null); l = rd && rd.html ? produitsAlibaba(rd.html) : null; }
+        if (!l || !ajouter(l)) break;
+      }
+    } else {
+      for (let n = 1; n <= 8; n++) {
+        const j = await lireJson(origine + '/products.json?limit=250&page=' + n).catch(() => null);
+        const ps = j && Array.isArray(j.products) ? j.products : null;
+        if (!ps || !ajouter(ps.map((p) => {
+          const ims = (Array.isArray(p.images) ? p.images : []).map((i) => imageGrande(_abs(i && i.src))).filter((x) => urlSure(x)).slice(0, 4);
+          return { url: origine + '/products/' + encodeURIComponent(String(p.handle || '')), titre: texteDeHtml(String(p.title || '')).slice(0, 200),
+            image: ims[0] || '', images: ims, prix: Number(p.variants && p.variants[0] && p.variants[0].price) || null };
+        }))) break;
+      }
+      if (!vus.size) for (let n = 1; n <= 15; n++) {
+        const j = await lireJson(origine + '/wp-json/wc/store/v1/products?per_page=100&page=' + n).catch(() => null);
+        if (!Array.isArray(j) || !ajouter(j.map((p) => {
+          const ims = (Array.isArray(p.images) ? p.images : []).map((i) => _abs(i && i.src)).filter((x) => urlSure(x)).slice(0, 4);
+          const pr = p.prices ? Number(p.prices.price) / Math.pow(10, Number(p.prices.currency_minor_unit) || 2) : null;
+          return { url: String(p.permalink || ''), titre: texteDeHtml(String(p.name || '')).slice(0, 200), image: ims[0] || '', images: ims, prix: pr > 0 ? pr : null };
+        }))) break;
+      }
+    }
+  } catch (e) { /* ce qui a été lu reste */ }
+  const produits = [...vus.values()].slice(0, 1500);
+  if (!produits.length) return { ok: false, motif: 'catalogue_illisible' };
+  _catalogues.set(origine, { t: Date.now(), produits });
+  return { ok: true, produits, n: produits.length, origine };
+}
+/**
+ * La photo d'une ligne de fichier comparée au catalogue d'UN fournisseur. `o` : { photo (data:), site, mots[] (le type,
+ * en anglais et en français : ring, bague…) }. Rend { ok, total, compares, candidats: [{ url, titre, image, prix, vis }] }.
+ */
+async function comparerCatalogue(o) {
+  const d = o || {};
+  const b = bufDeData(d.photo);
+  if (!b) return { ok: false, motif: 'photo_invalide' };
+  const ref = await empreinte(b.buf);
+  if (!ref) return { ok: false, motif: 'photo_invalide' };
+  const cat = await catalogue({ site: d.site });
+  if (!cat.ok) return cat;
+  const mots = (Array.isArray(d.mots) ? d.mots : []).map((m) => normal(m)).filter((m) => m.length >= 3).slice(0, 16);
+  let l = cat.produits;
+  if (mots.length) {
+    const f = l.filter((p) => { const t = ' ' + normal(p.titre) + ' '; return mots.some((m) => t.indexOf(' ' + m) >= 0); });
+    if (f.length >= 3) l = f;
+  }
+  l = l.slice(0, 500);
+  const res = [];
+  for (const p of l) { const s = ressemblance(ref, await empreinteUrl(p.image)); if (s != null) res.push({ p, vis: s, image: p.image }); }
+  res.sort((x, y) => y.vis - x.vis);
+  // Les huit premiers : leurs AUTRES photos aussi (le fichier montre souvent un autre angle que la photo principale).
+  for (const r of res.slice(0, 8)) {
+    for (const im of (r.p.images || []).slice(1, 4)) { const s = ressemblance(ref, await empreinteUrl(im)); if (s != null && s > r.vis) { r.vis = s; r.image = im; } }
+  }
+  res.sort((x, y) => y.vis - x.vis);
+  return { ok: true, total: cat.n, compares: l.length,
+    candidats: res.slice(0, 6).map((r) => ({ url: r.p.url, titre: r.p.titre, image: r.image, prix: r.p.prix, vis: r.vis })) };
+}
+
+/* ══ LA RECHERCHE PAR IMAGE D'ALIBABA, DANS UN VOLET — C'EST ELLE QUI CLIQUE (2026-12-20) ══════════════════════════════
+   Alibaba.com n'offre aucune API de recherche par image, et la piloter en robot risque le compte acheteur (captchas,
+   blocage). Le volet ouvre donc la VRAIE page d'Alibaba, dans la session du robot du panier (sa connexion reste), avec la
+   photo du fichier DÉPOSÉE si la page le permet (champ de fichier trouvé), sinon COPIÉE (Ctrl+V sur l'appareil photo).
+   Elle reconnaît le bon produit à l'œil, l'ouvre, et clique « C'est celui-ci » dans le bandeau : la fenêtre d'import
+   reçoit le lien (import:rechercheImageChoix). Le volet ne clique jamais rien d'autre que l'appareil photo. */
+let _imgWin = null, _imgChoix = null, _imgTextes = null;
+function _imgBandeau(texte, boutons) {
+  const w = _imgWin;
+  if (!w || w.isDestroyed()) return Promise.resolve(null);
+  w.__szBandeau = { mode: 'bandeau', texte, boutons: boutons || [] };
+  return Promise.race([w.webContents.executeJavaScript(_scriptRobot(w.__szBandeau), true), new Promise((r) => setTimeout(() => r(null), 8000))]).catch(() => null);
+}
+async function _imgDeposer(w, fichier) {
+  const dbg = w.webContents.debugger;
+  try { if (!dbg.isAttached()) dbg.attach('1.3'); } catch (e) { return false; }
+  try {
+    for (let essai = 0; essai < 3; essai++) {
+      try {
+        const doc = await dbg.sendCommand('DOM.getDocument', { depth: -1, pierce: true });
+        const q = await dbg.sendCommand('DOM.querySelectorAll', { nodeId: doc.root.nodeId, selector: 'input[type=file]' });
+        for (const id of (q && q.nodeIds) || []) {
+          try { await dbg.sendCommand('DOM.setFileInputFiles', { nodeId: id, files: [fichier] }); return true; } catch (e) { /* le suivant */ }
+        }
+      } catch (e) { /* la page change encore */ }
+      // Le champ n'existe souvent qu'après un clic sur l'appareil photo de la barre de recherche.
+      await w.webContents.executeJavaScript('(function(){var c=[].slice.call(document.querySelectorAll(\'[class*="camera" i],[class*="image-search" i],[class*="img-search" i],[class*="imagesearch" i],[class*="picture-search" i],[aria-label*="image" i],[title*="image" i]\'));'
+        + 'var e=c.filter(function(x){return x.offsetWidth>0&&x.offsetHeight>0&&x.offsetWidth<200})[0];if(e){e.click();return 1}return 0})()', true).catch(() => 0);
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  } finally { try { dbg.detach(); } catch (e) {} }
+  return false;
+}
+async function rechercheImage(o, opts) {
+  const d = o || {}, op = opts || {};
+  const TK = typeof op.T === 'function' ? op.T : ((fr) => fr);
+  const b = bufDeData(d.photo);
+  if (!b || !/^image\/(png|jpe?g|webp)$/.test(b.type)) return { ok: false, motif: 'photo_invalide' };
+  const tx = d.textes || {};
+  _imgTextes = { attente: String(tx.attente || '').slice(0, 400), pasProduit: String(tx.pasProduit || '').slice(0, 300),
+    retenu: String(tx.retenu || '').slice(0, 300), bouton: String(tx.bouton || 'OK').slice(0, 40) };
+  _imgChoix = null;
+  const { BrowserWindow, clipboard, nativeImage } = require('electron');
+  const os = require('os'), fs = require('fs'), path = require('path');
+  const fichier = path.join(os.tmpdir(), 'sz-recherche-image.' + (b.type === 'image/png' ? 'png' : b.type === 'image/webp' ? 'webp' : 'jpg'));
+  try { fs.writeFileSync(fichier, b.buf); } catch (e) { return { ok: false, motif: 'echec' }; }
+  try { const im = nativeImage.createFromBuffer(b.buf); if (!im.isEmpty()) clipboard.writeImage(im); } catch (e) {}
+  if (!_imgWin || _imgWin.isDestroyed()) {
+    const ses = _sessionRobot();
+    const w = _imgWin = new BrowserWindow({
+      width: 1280, height: 920, show: true, autoHideMenuBar: true, title: TK('Recherche par image — Sandriza'),
+      webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: false, webviewTag: false, spellcheck: false },
+    });
+    w.on('page-title-updated', (ev) => ev.preventDefault());
+    // Un produit s'ouvre dans un nouvel onglet chez Alibaba : ici, dans le volet même (une seule fenêtre).
+    w.webContents.setWindowOpenHandler((det) => { if (urlSure(det.url)) setImmediate(() => { if (!w.isDestroyed()) w.loadURL(det.url, { userAgent: AGENT }).catch(() => {}); }); return { action: 'deny' }; });
+    w.webContents.on('will-navigate', (ev, dest) => { if (!urlSure(dest)) ev.preventDefault(); });
+    w.webContents.on('did-finish-load', () => { if (w.__szBandeau) _imgBandeau(w.__szBandeau.texte, w.__szBandeau.boutons); });
+    w.webContents.on('console-message', (ev, niveau, message) => {
+      const m = String((typeof message === 'string' ? message : ev && ev.message) || '');
+      if (m.indexOf('__szrobot:') !== 0) return;
+      let x = null; try { x = JSON.parse(m.slice(10)); } catch (e) { x = null; }
+      if (!x || x.action !== 'retenir') return;
+      const u = urlSure(w.webContents.getURL());
+      if (!u || !/\/product-detail\/|\/product\/|\/item\//i.test(u.pathname)) { _imgBandeau(_imgTextes.pasProduit, [{ id: 'retenir', lib: _imgTextes.bouton }]); return; }
+      w.webContents.executeJavaScript('(function(){var m=function(p){var e=document.querySelector(\'meta[property="\'+p+\'"]\');return e?e.content:""};'
+        + 'return {t:m("og:title")||document.title||"",i:m("og:image")||""}})()', true).catch(() => ({})).then((r) => {
+        const im = urlSure(_abs(r && r.i));
+        _imgChoix = { url: u.href.replace(/[?#].*$/, ''), titre: texteDeHtml(String((r && r.t) || '')).slice(0, 200), image: im ? im.href : '', t: Date.now() };
+        _imgBandeau(_imgTextes.retenu.replace('{0}', _imgChoix.titre.slice(0, 80)), [{ id: 'retenir', lib: _imgTextes.bouton }]);
+      });
+    });
+    w.on('closed', () => { if (_imgWin === w) _imgWin = null; });
+  }
+  const w = _imgWin;
+  await Promise.race([w.loadURL('https://www.alibaba.com/', { userAgent: AGENT }).catch(() => {}), new Promise((r) => setTimeout(r, 30000))]);
+  if (w.isDestroyed()) return { ok: false, motif: 'ferme' };
+  await new Promise((r) => setTimeout(r, 1500));
+  const depose = await _imgDeposer(w, fichier).catch(() => false);
+  await _imgBandeau(_imgTextes.attente, [{ id: 'retenir', lib: _imgTextes.bouton }]);
+  try { if (w.isMinimized()) w.restore(); w.show(); w.focus(); } catch (e) {}
+  return { ok: true, depose };
+}
+/** Ce qu'elle a retenu dans le volet (une fois : le choix est rendu puis oublié). */
+function rechercheImageChoix() {
+  const c = _imgChoix; _imgChoix = null;
+  return { ok: true, ouvert: !!(_imgWin && !_imgWin.isDestroyed()), choix: c };
+}
+
 module.exports = {
   chercher, extraire, telechargerImages, detecter, rendre, promotions, liensPanier, remplirPanierRobot, logo,
   // (2026-12-13) la recherche par photo et la lecture des fichiers de produits
   comparerPhotos, lireFichier,
+  // (2026-12-20) le catalogue d'un fournisseur, et la recherche par image d'Alibaba dans un volet
+  catalogue, comparerCatalogue, rechercheImage, rechercheImageChoix,
   // Les pièces pures, pour le banc.
   _purs: { texteDeHtml, decoder, attributs, urlSure, memeSite, domaineDe, similarite, imageGrande, imagesUniques, jsonLd,
     analyserProduitHtml, shopifyVersFiche, wooVersFiche, liensProduits, adresseRecherche, prixNombre, composition, origineDe, paliersDe, seuilsLivraison, codesPromo, phrasesOffres, liensPanier, valeurCorrespond, scoreBoutonAjout, selecteurSage, _scriptRobot, iconesDe,
-    typeOctets, decoderParPage, dezipper, lireXlsx, lireCsv, lignesDeGrille, lignesDePdf, lignesTexte, entete, nombre, deviseDe, empreinteBitmap, dHash, ressemblance },
+    typeOctets, decoderParPage, produitsAlibaba, tableauJsonApres, decoderPourcents, dezipper, lireXlsx, lireCsv, lignesDeGrille, lignesDePdf, lignesTexte, entete, nombre, deviseDe, empreinteBitmap, dHash, ressemblance },
 };

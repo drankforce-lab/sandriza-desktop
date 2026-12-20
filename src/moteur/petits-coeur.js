@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.102': { d: '2026-12-20', t: 'Import : comparaison au catalogue du fournisseur et recherche par image d’Alibaba',
+      r: '📚 <strong>COMPARAISON AU CATALOGUE</strong> (onglet « Depuis un fichier ») : choisissez le <strong>fournisseur de ce fichier</strong> ; toute sa vitrine est lue une fois (Alibaba, Shopify, WooCommerce — environ 20 s pour 700 produits) et la photo de chaque ligne n’est comparée qu’à <strong>ses</strong> produits, du même type (une bague aux bagues), sur plusieurs photos par produit. Le résultat dit « catalogue de … ». 📷 <strong>RECHERCHE PAR IMAGE SUR ALIBABA</strong> : sur une ligne incertaine, « Chercher par image sur Alibaba » ouvre la vraie recherche d’Alibaba dans un volet (votre connexion reste), la photo déposée ou copiée (Ctrl+V) ; ouvrez le bon produit et cliquez « C’est celui-ci » : la ligne est retenue.' },
     '9.3.101': { d: '2026-12-20', t: 'Import depuis un fichier : les photos de comparaison à leur vraie taille',
       r: '🖼 <strong>DEPUIS UN FICHIER</strong> : avec un long fichier (plus de 40 lignes), la liste se resserrait et ramenait <strong>toutes</strong> les photos à 2 cm, celles des propositions comprises. La liste garde maintenant sa taille : la photo du fichier et celle du fournisseur s’affichent en grand, côte à côte.' },
     '9.3.100': { d: '2026-12-20', t: 'Import : des propositions précises, à juger à la photo, et le logo des vitrines Alibaba',

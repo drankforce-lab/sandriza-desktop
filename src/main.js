@@ -5653,6 +5653,32 @@ ipcMain.handle('pont:appeler', (e, op, args) => {
     try { return Collecteur.lireFichier({ nom: String(d.nom || '').slice(0, 200), data: pages ? '' : data, pages }); }
     catch (er) { return { ok: false, motif: 'fichier_illisible', detail: String((er && er.message) || er).slice(0, 200) }; }
   }
+  /* (2026-12-20) Le catalogue entier d'un fournisseur et la photo d'une ligne comparée à lui seul ; la recherche par image
+     d'Alibaba dans un volet (elle choisit, le volet rend le lien). Bornés ici. */
+  if (String(op || '') === 'import:comparerCatalogue') {
+    if (_deVitrine(e)) return { ok: false, motif: 'droit' };
+    const d = _imp((args || [])[0]);
+    const photo = String(d.photo || '');
+    if (photo.length > 3 * 1024 * 1024) return { ok: false, motif: 'photo_invalide' };
+    return Collecteur.comparerCatalogue({ photo, site: String(d.site || '').slice(0, 300),
+      mots: (Array.isArray(d.mots) ? d.mots : []).slice(0, 16).map((m) => String(m || '').slice(0, 30)) }).catch(() => ({ ok: false, motif: 'echec' }));
+  }
+  if (String(op || '') === 'import:catalogue') {
+    if (_deVitrine(e)) return { ok: false, motif: 'droit' };
+    const d = _imp((args || [])[0]);
+    return Collecteur.catalogue({ site: String(d.site || '').slice(0, 300), relire: !!d.relire })
+      .then((r) => (r && r.ok ? { ok: true, n: r.n } : r)).catch(() => ({ ok: false, motif: 'echec' }));
+  }
+  if (String(op || '') === 'import:rechercheImage') {
+    if (_deVitrine(e)) return { ok: false, motif: 'droit' };
+    const d = _imp((args || [])[0]);
+    const photo = String(d.photo || '');
+    if (photo.length > 3 * 1024 * 1024) return { ok: false, motif: 'photo_invalide' };
+    const tx = d.textes && typeof d.textes === 'object' ? d.textes : {};
+    return Collecteur.rechercheImage({ photo, textes: { attente: String(tx.attente || ''), pasProduit: String(tx.pasProduit || ''),
+      retenu: String(tx.retenu || ''), bouton: String(tx.bouton || '') } }, { T: TK }).catch(() => ({ ok: false, motif: 'echec' }));
+  }
+  if (String(op || '') === 'import:rechercheImageChoix') return _deVitrine(e) ? { ok: false, motif: 'droit' } : Collecteur.rechercheImageChoix();
   // Les ventes de l'encan ne partent QUE du processus principal (src/encan-vente.js) : aucune page ne les déclenche.
   if (/^encan:/.test(String(op || ''))) return { ok: false, motif: 'droit' };
   /* (2026-10-25, audit F2) LES ÉCRANS TOURNÉS VERS LE PUBLIC (affichage client, écran filmé de l encan) ne

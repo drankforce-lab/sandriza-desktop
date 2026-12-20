@@ -647,6 +647,7 @@ table.fi-tab tr.off td{opacity:.5}
 .fi-ct b{white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
 .fi-sc{color:var(--tx2);font-size:.7rem}
 .fi-sc strong{color:var(--tx);font-weight:650}
+.fi-img{margin-top:.3rem;font-size:.74rem}
 tr.cmp .fi-im img,tr.cmp .fi-im .vide-img{width:5.5rem;height:5.5rem;object-fit:contain}
 /* (2026-12-20, 2ᵉ capture : photos toujours minuscules) Au-delà de 40 lignes, la pagination passe en « très serrée » et le
    socle plafonne TOUTE image de tableau à 1,9 rem : ici les photos sont ce qu on compare → data-densite-fixe sur la liste,
@@ -756,6 +757,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     echec:             '${T("L’opération a échoué.")}',
     photo_envoi:       '${T("La photo du fichier n’a pas pu être déposée dans le stockage : réessayez.")}',
     photo_invalide:    '${T("Cette photo n’a pas pu être lue.")}',
+    catalogue_illisible: '${T("Le catalogue de ce fournisseur n’a pas pu être lu.")}',
+    ferme:             '${T("Le volet a été fermé.")}',
     ia_refus:          '${T("Le service d’analyse des photos a refusé la demande.")}',
     ia_reseau:         '${T("Le service d’analyse des photos ne répond pas.")}',
     ia_illisible:      '${T("L’analyse de la photo n’a rien donné d’utilisable.")}',
@@ -1978,8 +1981,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return '<button type="button" class="fi-c' + (on ? ' on' : '') + '" data-fch="' + i + ':' + k + '"' + (FI.enCours ? ' disabled' : '')
       + ' title="' + esc(c.titre + ' — ' + (f ? f.nom : '') + ' · ' + scoreTitre({ vis: c.vis, txt: c.score })) + '">'
       + img(c.image, 'fi-cim') + '<span class="fi-ct"><b>' + esc(c.titre) + '</b><small>' + esc(f ? f.nom : '') + (c.prix ? ' · ' + esc(szArgentNombre(c.prix, 2)) : '') + '</small>'
-      + '<small class="fi-sc"><strong>' + p + ' %</strong>' + (c.vis != null ? ' · ' + '${T("photo {0} %")}'.replace('{0}', String(Math.round(c.vis * 100))) : '')
-      + ' · ' + '${T("nom {0} %")}'.replace('{0}', String(Math.round((c.score || 0) * 100))) + (on ? ' · ${T("retenu")}' : '') + '</small></span></button>';
+      + '<small class="fi-sc">' + (c.manuel ? '' : '<strong>' + p + ' %</strong>') + (c.vis != null ? ' · ' + '${T("photo {0} %")}'.replace('{0}', String(Math.round(c.vis * 100))) : '')
+      + (c.manuel ? '' : ' · ') + (c.manuel ? '${T("choisi sur Alibaba")}' : c.cat ? '${T("catalogue de {0}")}'.replace('{0}', f ? f.nom : '')
+        : '${T("nom {0} %")}'.replace('{0}', String(Math.round((c.score || 0) * 100)))) + (on ? ' · ${T("retenu")}' : '') + '</small></span></button>';
   }
   function ligneFichier(x, i){
     var res = '', ch = x.choix != null ? x.cands[x.choix] : null;
@@ -1995,6 +1999,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (ch) res = '<div class="fi-cands">' + optionF(x, i, ch, x.choix) + (x.cands.length > 1 ? '<button type="button" class="lien" data-fchg="' + i + '"' + (FI.enCours ? ' disabled' : '') + '>${T("changer")}</button>' : '') + '</div>';
     else if (x.cands && x.cands.length) res = '<div class="fi-cands">' + x.cands.slice(0, 4).map(function(c, k){ return optionF(x, i, c, k); }).join('') + '</div>';
     else res = '<span class="lec">—</span>';
+    /* (2026-12-20) Une ligne incertaine : la recherche par image d Alibaba, dans un volet (elle choisit à l œil). */
+    if (!x.prepId && x.image && !FI.enCours && (x.etat === 'choisir' || x.etat === 'introuvable' || x.etat === 'erreur')) {
+      res += '<div class="fi-img">' + (FI.imgLigne === i ? '<span class="lec">${T("Volet Alibaba ouvert : ouvrez le bon produit, puis « C’est celui-ci ».")}</span>'
+        : '<button type="button" class="lien" data-fimg="' + i + '">${T("Chercher par image sur Alibaba")}</button>') + '</div>';
+    }
     var lieu = x.page ? '${T("page {0}")}'.replace('{0}', String(x.page)) : '${T("ligne {0}")}'.replace('{0}', String(x.ligne || x.n));
     var cmp = (x.cands && x.cands.length && x.etat !== 'cherche') || (x.voirF && x.faibles && x.faibles.length);
     return '<tr class="' + (x.sel ? '' : 'off') + (cmp ? ' cmp' : '') + '"><td><input type="checkbox" data-fsel="' + i + '"' + (x.sel ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Retenir cette ligne")}"></td>'
@@ -2144,24 +2153,64 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     return un();
   }
+  /* (2026-12-20, « construis la comparaison au catalogue ») LE FOURNISSEUR DU FICHIER d abord, par la PHOTO, contre tout
+     son catalogue (la coquille le lit une fois : import:comparerCatalogue) et seulement les produits du même type (bague ↔
+     ring). Ses références de catalogue papier et un nom écrit en français ne servent à rien sur sa vitrine : la recherche
+     par nom ne va qu aux AUTRES fournisseurs. Un catalogue illisible (site sans liste) : la recherche par nom, comme avant. */
+  var CAT_LUS = {}, CAT_DIT = {};
+  var MOTS_TYPE = [
+    [['bague', 'anneau', 'ring'], ['ring', 'rings', 'bague']],
+    [['boucle', 'creole', 'clou', 'puce', 'earring', 'hoop', 'stud'], ['earring', 'earrings', 'hoop', 'hoops', 'stud', 'studs', 'boucle', 'creole']],
+    [['collier', 'pendentif', 'sautoir', 'necklace', 'pendant'], ['necklace', 'necklaces', 'pendant', 'collier']],
+    [['bracelet', 'jonc', 'bangle', 'cuff'], ['bracelet', 'bracelets', 'bangle', 'cuff']],
+    [['chaine', 'chain'], ['chain', 'chains', 'necklace']],
+    [['parure', 'ensemble'], ['set', 'sets', 'parure']],
+    [['broche', 'brooch'], ['brooch']],
+    [['cheville', 'anklet'], ['anklet']]
+  ];
+  function motsType(x){
+    var n = ' ' + String((x.categorie || '') + ' ' + (x.nom || '')).toLowerCase().normalize('NFD').split('').filter(function(ch){ var c = ch.charCodeAt(0); return c < 768 || c > 879; }).join('').replace(/[^a-z0-9]+/g, ' ') + ' ';
+    var out = [];
+    MOTS_TYPE.forEach(function(m){ if (m[0].some(function(w){ return n.indexOf(' ' + w) >= 0; })) out = out.concat(m[1]); });
+    return out;
+  }
   function chercherLigne(x, gen){
-    var fs = fiFournisseurs(x), i = 0, tous = [];
-    var essais = []; if (x.ref && x.ref.length >= 3) essais.push(x.ref); if (x.nom && x.nom.length >= 2) essais.push(x.nom);
-    function un(){
-      if (gen !== FI.gen || i >= fs.length) return Promise.resolve();
-      var f = fs[i++];
-      fiEtat('${T("{0} — chez {1}…")}'.replace('{0}', x.nom || x.ref).replace('{1}', f.nom));
-      return chercherLigneChez(f, x, essais).then(function(c){
-        return comparer(x.image, c).then(function(){
-          c.forEach(function(y){ y.final = y.vis != null ? Math.round((0.5 * y.vis + 0.5 * (y.score || 0)) * 100) / 100 : (y.score || 0); });
-          tous = tous.concat(c);
-          x.cands = tous.slice().sort(function(p, q){ return q.final - p.final; }).slice(0, 6);
-          if (x.cands[0] && x.cands[0].final >= 0.9) return;   // certain : inutile de chercher ailleurs
-          return un();
-        });
-      });
+    var tous = [], src = FI.src ? fournisseur(FI.src) : null, parCat = false;
+    function trier(){ x.cands = tous.slice().sort(function(p, q){ return q.final - p.final; }).slice(0, 6); }
+    var pCat = Promise.resolve();
+    if (src && src.site && x.image) {
+      fiEtat(CAT_LUS[src.id] ? '${T("{0} — comparée au catalogue de {1}…")}'.replace('{0}', x.nom || x.ref).replace('{1}', src.nom)
+        : '${T("Lecture du catalogue de {0} — la première fois prend quelques minutes…")}'.replace('{0}', src.nom));
+      pCat = appeler('import:comparerCatalogue', [{ photo: x.image, site: src.site, mots: motsType(x) }]).then(function(r){
+        if (!r || !r.ok) {
+          if (!CAT_DIT[src.id]) { CAT_DIT[src.id] = true; dire('${T("Le catalogue de {0} n’a pas pu être lu : recherche par nom.")}'.replace('{0}', src.nom), 'att'); }
+          return;
+        }
+        CAT_LUS[src.id] = r.total || 1; parCat = true;
+        (r.candidats || []).forEach(function(c){ tous.push({ url: c.url, titre: c.titre, image: c.image, prix: c.prix, vis: c.vis, score: 0, final: c.vis, fid: src.id, cat: true }); });
+        trier();
+      }, function(){});
     }
-    return essais.length ? un() : Promise.resolve();
+    return pCat.then(function(){
+      if (gen !== FI.gen) return;
+      if (x.cands && x.cands[0] && x.cands[0].cat && x.cands[0].final >= 0.85) return;   // sûr dans son catalogue
+      var fs = fiFournisseurs(x).filter(function(f){ return !(parCat && f.id === src.id); }), i = 0;
+      var essais = []; if (x.ref && x.ref.length >= 3) essais.push(x.ref); if (x.nom && x.nom.length >= 2) essais.push(x.nom);
+      function un(){
+        if (gen !== FI.gen || i >= fs.length) return Promise.resolve();
+        var f = fs[i++];
+        fiEtat('${T("{0} — chez {1}…")}'.replace('{0}', x.nom || x.ref).replace('{1}', f.nom));
+        return chercherLigneChez(f, x, essais).then(function(c){
+          return comparer(x.image, c).then(function(){
+            c.forEach(function(y){ y.final = y.vis != null ? Math.round((0.5 * y.vis + 0.5 * (y.score || 0)) * 100) / 100 : (y.score || 0); });
+            tous = tous.concat(c); trier();
+            if (x.cands[0] && x.cands[0].final >= 0.9) return;   // certain : inutile de chercher ailleurs
+            return un();
+          });
+        });
+      }
+      return essais.length ? un() : null;
+    });
   }
   /* (2026-12-20, sa capture : quatre « Ason Jewelry » à 32–35 % proposés pour une bague du fichier) Sous 45 %, ce n est
      pas un choix, c est du bruit : la ligne est « Aucune correspondance sûre » (et peut être faite avec le fichier) ;
@@ -2174,7 +2223,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!c.length) { x.etat = 'introuvable'; x.choix = null; return; }
     c = x.cands = c.filter(function(y){ return y.final >= PLANCHER_F; });
     var a = c[0], b = c[1];
-    if (a.final >= 0.62 && (!b || b.final <= a.final - 0.06)) { x.etat = 'trouve'; x.choix = 0; }
+    /* Au catalogue, les bijoux dorés se ressemblent tous par la couleur : « trouvé » d office seulement si la photo est
+       nettement au-dessus (85 %, 10 points devant le suivant) ; sinon, c est à elle de choisir parmi ceux de SON fournisseur. */
+    var seuil = a.cat ? 0.85 : 0.62, ecart = a.cat ? 0.1 : 0.06;
+    if (a.final >= seuil && (!b || b.final <= a.final - ecart)) { x.etat = 'trouve'; x.choix = 0; }
     else { x.etat = 'choisir'; x.choix = null; }
   }
   function fiChercher(){
@@ -2199,6 +2251,47 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         function(){ x.etat = 'erreur'; x.motif = '${T("La recherche a échoué.")}'; dessiner(); suivant(); });
     }
     suivant();
+  }
+  /* (2026-12-20) LE VOLET DE RECHERCHE PAR IMAGE D ALIBABA : la coquille l ouvre (sa connexion Alibaba reste), y dépose ou
+     copie la photo de la ligne ; elle ouvre le bon produit et clique « C’est celui-ci » ; on relève son choix toutes les
+     1,5 s tant que le volet est ouvert. */
+  var IMG_T = null;
+  function fiImage(i){
+    var x = FI.lignes[i]; if (!x || !x.image) return;
+    FI.imgLigne = i; dessiner();
+    appeler('import:rechercheImage', [{ photo: x.image, textes: {
+      attente: '${T("Photo de « {0} » : si elle n’est pas déjà déposée, cliquez sur l’appareil photo de la barre de recherche, puis Ctrl+V. Ouvrez le bon produit, puis « C’est celui-ci ».")}'.replace('{0}', x.nom || x.ref || ''),
+      pasProduit: '${T("Ouvrez d’abord la page du produit, puis « C’est celui-ci ».")}',
+      retenu: '${T("Retenu : {0}. Revenez à l’import, ou cherchez le suivant.")}',
+      bouton: '${T("C’est celui-ci")}' } }]).then(function(r){
+      if (!r || !r.ok) { FI.imgLigne = null; dessiner(); dire(expliquer(r), 'err'); return; }
+      if (!r.depose) dire('${T("La photo est copiée : dans Alibaba, cliquez sur l’appareil photo de la barre de recherche, puis Ctrl+V.")}', 'att');
+      surveillerImage();
+    }, function(){ FI.imgLigne = null; dessiner(); });
+  }
+  function surveillerImage(){
+    if (IMG_T) clearInterval(IMG_T);
+    IMG_T = setInterval(function(){
+      appeler('import:rechercheImageChoix').then(function(r){
+        if (!r || !r.ok) return;
+        if (r.choix && FI.imgLigne != null) retenirImage(FI.lignes[FI.imgLigne], r.choix);
+        if (!r.ouvert) { clearInterval(IMG_T); IMG_T = null; FI.imgLigne = null; dessiner(); }
+      });
+    }, 1500);
+  }
+  function fournisseurAlibaba(){
+    var src = FI.src ? fournisseur(FI.src) : null;
+    if (src && /(^|[.])alibaba[.]com$/.test(domaine(src.site))) return src;
+    return configures().filter(function(f){ return /(^|[.])alibaba[.]com$/.test(domaine(f.site)); })[0] || null;
+  }
+  function retenirImage(x, c){
+    if (!x || !c || !c.url) return;
+    var f = fournisseurAlibaba();
+    if (!f) { dire('${T("Aucun fournisseur Alibaba n’est configuré : ajoutez-le pour préparer cette fiche.")}', 'err'); return; }
+    x.cands = [{ url: c.url, titre: c.titre || x.nom, image: c.image || '', prix: null, score: 1, final: 1, vis: null, fid: f.id, manuel: true }];
+    x.faibles = []; x.voirF = false; x.choix = 0; x.etat = 'trouve'; x.sel = true;
+    dire('${T("« {0} » : produit retenu sur Alibaba.")}'.replace('{0}', x.nom || x.ref || ''), 'bon');
+    dessiner();
   }
   /* « Générer les fiches » : les lignes trouvées deviennent des MARQUÉS (catégorie et quantité du fichier comprises),
      puis l import automatique demande la quantité par défaut et l emplacement, crée, et fait son résumé. */
@@ -2820,6 +2913,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var phf = t.closest('[data-phf]'); if (phf) { if (PH.fids) PH.fids[phf.getAttribute('data-phf')] = phf.checked ? 1 : 0; dessiner(); return; }
     var fsel = t.closest('[data-fsel]'); if (fsel) { var fx = FI.lignes[parseInt(fsel.getAttribute('data-fsel'), 10)]; if (fx) { fx.sel = !!fsel.checked; dessiner(); } return; }
     var fchg = t.closest('[data-fchg]'); if (fchg) { var fg = FI.lignes[parseInt(fchg.getAttribute('data-fchg'), 10)]; if (fg) { fg.choix = null; fg.etat = 'choisir'; dessiner(); } return; }
+    var fim = t.closest('[data-fimg]'); if (fim) { if (!fim.disabled) fiImage(parseInt(fim.getAttribute('data-fimg'), 10)); return; }
     var fpi = t.closest('[data-fpist]'); if (fpi) { var fx = FI.lignes[parseInt(fpi.getAttribute('data-fpist'), 10)]; if (fx) { fx.voirF = !fx.voirF; dessiner(); } return; }
     var fch0 = t.closest('[data-fch]'); if (fch0 && /:f\d+$/.test(fch0.getAttribute('data-fch'))) {
       var fq = fch0.getAttribute('data-fch').split(':'), fz = FI.lignes[parseInt(fq[0], 10)], fw = fz && fz.faibles && fz.faibles[parseInt(fq[1].slice(1), 10)];

@@ -164,6 +164,15 @@ ver('Excel à plusieurs feuilles : la feuille des produits est choisie (pas le b
   && lf3.lignes[0].prix === 1.2 && lf3.lignes[0].qte === 2 && lf3.lignes[1].categorie === 'Boucles');
 const gb = C.lireXlsx(xlsx3, 0), lb = C.lignesDeGrille(gb.grille, gb.images);
 ver('un chiffre seul (250, 295.07499…) n’est jamais un nom de produit', lb.every((x) => /[A-Za-z]/.test(x.nom) || !x.nom));
+/* (2026-12-20) La vitrine Alibaba : « productList » dans un JSON ENCODÉ (%22…), titres à crochets, liens en //, plusieurs photos. */
+const pl = [{ subject: 'Open Ring [18K] "Gold" {PVD}', url: '//www.alibaba.com/product-detail/Open-Ring_1601.html?spm=x', priceFrom: '1.2',
+  imageUrls: { x350: '//sc04.alicdn.com/kf/A/ring.jpg_350x350.jpg' }, imageUrlList: [{ x350: '//sc04.alicdn.com/kf/A/ring.jpg_350x350.jpg' }, { x350: '//sc04.alicdn.com/kf/B/ring2.jpg_350x350.jpg' }] },
+  { subject: 'Sans photo', url: '//www.alibaba.com/product-detail/X_1.html' }];
+const pa = C.produitsAlibaba('<script>window.x="' + encodeURIComponent(JSON.stringify({ autre: [1], productList: pl, fin: true })) + '";</script>');
+ver('vitrine Alibaba : productList encodé lu, lien absolu sans paramètres, 2 photos distinctes, produit sans photo écarté',
+  Array.isArray(pa) && pa.length === 1 && pa[0].url === 'https://www.alibaba.com/product-detail/Open-Ring_1601.html' && pa[0].titre.indexOf('[18K]') >= 0
+  && pa[0].images.length === 2 && pa[0].image === 'https://sc04.alicdn.com/kf/A/ring.jpg_350x350.jpg' && pa[0].prix === 1.2);
+ver('une page sans productList ne donne pas de catalogue', C.produitsAlibaba('<html>rien</html>') === null);
 const lc = C.lignesDeGrille(C.lireCsv('Nom;Prix;Qté\r\nRobe Lina;29,99 $;5\r\n"Jupe ""satin""; longue";12.5;\r\n').grille, {});
 ver('CSV : point-virgule, guillemets doublés, virgule décimale', lc.length === 2 && lc[0].prix === 29.99 && lc[0].qte === 5 && lc[1].nom === 'Jupe "satin"; longue');
 const Tx = (t, x, y) => ({ t, x, y, h: 10, l: t.length * 5 });

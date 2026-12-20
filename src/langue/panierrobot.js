@@ -24,4 +24,5 @@ module.exports = {
   'À ajouter vous-même : {0}': 'To add yourself: {0}',
   'Vérifiez le panier, connectez-vous si besoin, puis passez la commande dans cette fenêtre.': 'Check the cart, sign in if needed, then place the order in this window.',
   'Masquer ce bandeau': 'Hide this banner',
+  'Recherche par image — Sandriza': 'Image search — Sandriza',
 };
