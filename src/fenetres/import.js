@@ -620,11 +620,13 @@ html .c-barre button.prim:not(:disabled){box-shadow:none!important}
 .fi-t b{color:var(--tx)}
 .fi-t .esp{flex:1 1 auto}
 .fi-tb{flex:1 1 0;min-height:0;overflow:hidden}
-table.fi{width:100%;border-collapse:collapse;font-size:.8rem}
-table.fi th{text-align:left;font-weight:600;color:var(--tx2);padding:.35rem .45rem;border-bottom:1px solid var(--v16);font-size:.72rem}
-table.fi td{padding:.4rem .45rem;border-bottom:1px solid var(--v08);vertical-align:middle}
-table.fi tr.off td{opacity:.5}
-.fi-im img,.fi-im .vide-img{width:3rem;height:3rem;border-radius:8px;object-fit:cover;background:#fff;display:block}
+/* ⚠ (2026-12-20) PAS « .fi » : c est la carte de fiche (display:grid, 4 colonnes) — le tableau devenait une grille,
+   l en-tête tombait au milieu des lignes. */
+table.fi-tab{width:100%;border-collapse:collapse;font-size:.8rem}
+table.fi-tab th{text-align:left;font-weight:600;color:var(--tx2);padding:.35rem .45rem;border-bottom:1px solid var(--v16);font-size:.72rem}
+table.fi-tab td{padding:.4rem .45rem;border-bottom:1px solid var(--v08);vertical-align:middle}
+table.fi-tab tr.off td{opacity:.5}
+.fi-im img,.fi-im .vide-img{width:3rem;height:3rem;border-radius:8px;object-fit:cover;background:var(--v08);display:block}
 .fi-n input{width:100%;min-width:12rem;padding:.3rem .45rem}
 .fi-n small{display:block;margin-top:.2rem;color:var(--tx2);font-size:.68rem}
 .fi-p{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -1726,7 +1728,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     ['pantalons', ['pantalon', 'pants', 'trouser', 'jean', 'legging', 'short']],
     ['manteaux', ['manteau', 'coat', 'jacket', 'veste', 'blazer', 'parka', 'trench']],
     ['chaussures', ['chaussure', 'shoe', 'boot', 'botte', 'sandal', 'heel', 'sneaker', 'escarpin', 'mocassin', 'loafer']],
-    ['accessoires', ['collier', 'necklace', 'pendant', 'pendentif', 'bracelet', 'earring', 'boucle', 'bague', 'ring', 'sac', 'bag', 'purse', 'handbag', 'ceinture', 'belt', 'chapeau', 'hat', 'beanie', 'tuque', 'foulard', 'scarf', 'echarpe', 'bijou', 'jewel', 'gant', 'glove', 'lunette', 'sunglass']],
+    ['accessoires', ['collier', 'necklace', 'pendant', 'pendentif', 'bracelet', 'earring', 'boucle', 'bague', 'ring', 'chaine', 'chain', 'parure', 'jonc', 'anneau', 'broche', 'pince', 'barrette', 'sac', 'bag', 'purse', 'handbag', 'ceinture', 'belt', 'chapeau', 'hat', 'beanie', 'tuque', 'foulard', 'scarf', 'echarpe', 'bijou', 'jewel', 'gant', 'glove', 'lunette', 'sunglass']],
     ['hauts', ['haut', 'top', 'shirt', 't-shirt', 'blouse', 'chemis', 'tee', 'sweater', 'chandail', 'cardigan', 'pull', 'camisole', 'tank', 'hoodie', 'tunique', 'tunic', 'bodysuit', 'cami']]
   ];
   /* Une catégorie devinée par un mot du nom (au début d un mot) ; seulement parmi celles de la boutique. */
@@ -1940,7 +1942,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         : '<button type="button" data-a="fiChercher"' + (nSel ? '' : ' disabled') + '>${T("Chercher chez les fournisseurs")}</button>'
           + '<button type="button" class="prim" data-a="fiGenerer"' + (nPret && !PREP_LOT && !OCCUPE ? '' : ' disabled') + '>'
           + (nPret === 1 ? '${T("Générer 1 fiche")}' : '${T("Générer les {0} fiches")}'.replace('{0}', String(nPret))) + '</button>') + '</div>';
-    return h + '<div class="fi-tb" data-pages="import-fichier"><table class="fi"><thead><tr><th><input type="checkbox" data-a="fiTout"' + (nSel === L.length ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Tout cocher")}"></th>'
+    return h + '<div class="fi-tb" data-pages="import-fichier"><table class="fi-tab"><thead><tr><th><input type="checkbox" data-a="fiTout"' + (nSel === L.length ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Tout cocher")}"></th>'
       + '<th></th><th>${T("Produit dans le fichier")}</th><th>${T("Prix")}</th><th>${T("Qté")}</th><th>${T("Catégorie")}</th><th>${T("Trouvé chez le fournisseur")}</th></tr></thead><tbody>'
       + L.map(ligneFichier).join('') + '</tbody></table></div>';
   }
@@ -1987,7 +1989,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (gen !== FI.gen) return;
       FI.lecture = false; FI.etat = '';
       if (!r || !r.ok) { FI.lignes = []; dessiner(); dire(expliquer(r), 'err'); return; }
-      FI.lignes = (r.lignes || []).map(function(l){ return Object.assign(l, { sel: true, cat: devinerCat(l.nom), etat: '', cands: [], choix: null }); });
+      FI.lignes = (r.lignes || []).map(function(l){ return Object.assign(l, { sel: true, cat: devinerCat((l.categorie ? l.categorie + ' ' : '') + l.nom), etat: '', cands: [], choix: null }); });
       // Une ligne qui donne l adresse du produit chez un fournisseur configuré : trouvée d office.
       FI.lignes.forEach(function(l){
         var f = l.url ? fournisseurDeUrl(l.url) : null; if (!f) return;

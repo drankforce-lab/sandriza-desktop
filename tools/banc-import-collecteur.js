@@ -145,6 +145,25 @@ const gx = C.lireXlsx(xlsx), lx = gx.ok ? C.lignesDeGrille(gx.grille, gx.images)
 ver('Excel : en-tête trouvé sous un titre, 2 produits (la ligne Total écartée)', lx.length === 2 && lx[0].nom === 'Pendant necklace & chain' && lx[1].ref === 'AB-1002');
 ver('Excel : prix, devise de l’en-tête, quantité', lx[0] && lx[0].prix === 6.92 && lx[0].devise === 'USD' && lx[0].qte === 10 && lx[1].prix === 4.5);
 ver('Excel : la photo ancrée va à SA ligne (sans préfixe xdr:)', lx[0] && lx[0]._img && lx[0]._img.chemin === 'xl/media/image1.png' && !lx[1]._img);
+/* (2026-12-20, « Cmd 01-Vrai.xlsx ») Un BUDGET en première feuille, les produits sur la troisième : le résumé montrait
+   « 250 », « 1.45 », « 295.07499… » comme produits. La feuille la plus riche gagne, la colonne Catégorie est lue. */
+const xlsx3 = zipDe({
+  '[Content_Types].xml': '<Types/>',
+  'xl/workbook.xml': '<workbook><sheets><sheet name="Budget" sheetId="1" r:id="rId1"/><sheet name="Cache" sheetId="3" state="hidden" r:id="rId3"/><sheet name="Catalogue" sheetId="2" r:id="rId2"/></sheets></workbook>',
+  'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Target="worksheets/sheet3.xml"/></Relationships>',
+  'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1">' + cellule('A1', 'Budget de lancement') + '</row>'
+    + '<row r="2">' + cellule('A2', 'Budget CAD') + '<c r="B2"><v>250</v></c></row><row r="3">' + cellule('A3', 'Achat marchandises CAD') + '<c r="B3"><v>295.07499999999959</v></c></row></sheetData></worksheet>',
+  'xl/worksheets/sheet3.xml': '<worksheet><sheetData><row r="1">' + cellule('A1', 'Nom') + cellule('B1', 'Prix') + '</row></sheetData></worksheet>',
+  'xl/worksheets/sheet2.xml': '<worksheet><sheetData><row r="1">' + cellule('A1', 'Photo originale') + cellule('B1', 'Référence') + cellule('C1', 'Catégorie') + cellule('D1', 'Description') + cellule('E1', 'Prix affiché (devise à confirmer)') + cellule('F1', 'Qté') + '</row>'
+    + '<row r="2">' + cellule('B2', '4603221') + cellule('C2', 'Bague') + cellule('D2', 'Bague ouverte sculpturale') + '<c r="E2"><v>1.2</v></c><c r="F2"><v>2</v></c></row>'
+    + '<row r="3">' + cellule('B3', '1610018') + cellule('C3', 'Boucles') + cellule('D3', 'Ovale noir') + '<c r="E3"><v>0.8</v></c><c r="F3"><v>1</v></c></row></sheetData></worksheet>',
+});
+const lf3 = require(path.join(__dirname, '..', 'src', 'import-fournisseur.js')).lireFichier({ nom: 'cmd.xlsx', data: 'data:application/octet-stream;base64,' + xlsx3.toString('base64') });
+ver('Excel à plusieurs feuilles : la feuille des produits est choisie (pas le budget de la première)',
+  lf3.ok && lf3.feuille === 'Catalogue' && lf3.lignes.length === 2 && lf3.lignes[0].nom === 'Bague ouverte sculpturale' && lf3.lignes[0].ref === '4603221'
+  && lf3.lignes[0].prix === 1.2 && lf3.lignes[0].qte === 2 && lf3.lignes[1].categorie === 'Boucles');
+const gb = C.lireXlsx(xlsx3, 0), lb = C.lignesDeGrille(gb.grille, gb.images);
+ver('un chiffre seul (250, 295.07499…) n’est jamais un nom de produit', lb.every((x) => /[A-Za-z]/.test(x.nom) || !x.nom));
 const lc = C.lignesDeGrille(C.lireCsv('Nom;Prix;Qté\r\nRobe Lina;29,99 $;5\r\n"Jupe ""satin""; longue";12.5;\r\n').grille, {});
 ver('CSV : point-virgule, guillemets doublés, virgule décimale', lc.length === 2 && lc[0].prix === 29.99 && lc[0].qte === 5 && lc[1].nom === 'Jupe "satin"; longue');
 const Tx = (t, x, y) => ({ t, x, y, h: 10, l: t.length * 5 });

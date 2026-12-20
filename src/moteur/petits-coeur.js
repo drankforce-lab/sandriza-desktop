@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.98': { d: '2026-12-20', t: 'Import depuis un fichier Excel : la bonne feuille, un tableau lisible',
+      r: '📄 <strong>IMPORT DEPUIS UN FICHIER</strong> : un classeur dont la première feuille est un <strong>budget</strong> ou un sommaire donnait des « produits » nommés <strong>250</strong>, <strong>1.45</strong> ou <strong>295.07499…</strong>. Chaque feuille est maintenant lue et celle qui porte les produits est retenue (essai réel : <strong>145 produits, 145 photos</strong> sur la feuille « Catalogue »). La colonne <strong>Catégorie</strong> du fichier aide à choisir la catégorie de la boutique. 📐 Le tableau du résumé ne se défait plus : l’en-tête ne tombe plus au milieu des lignes et les cases sans photo ne sont plus des carrés blancs.' },
     '9.3.97': { d: '2026-12-13', t: 'Import de produits fournisseurs : la fenêtre s’ouvre de nouveau',
       r: '🛠 La fenêtre <strong>Import de produits fournisseurs</strong> affichait « Erreur imprévue … code : erreur » et restait vide : une ligne recopiée au mauvais endroit dans le moteur de l’application faisait échouer <strong>toutes</strong> ses opérations (et celles des Occasions). Les onglets <strong>« Par photo »</strong> (recherche chez tous vos fournisseurs) et <strong>« Depuis un fichier »</strong> (Excel, CSV, PDF) sont de nouveau accessibles.' },
     '9.3.96': { d: '2026-12-13', t: 'Couleur des boutons de fenêtre et alignement de l’import',

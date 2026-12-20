@@ -1530,19 +1530,34 @@ function typeImage(chemin) {
 }
 
 /** Un classeur .xlsx → { grille: [[texte]], images: { ligne (0-based) : [{ data(Buffer), type }] } } de sa PREMIÈRE feuille. */
-function lireXlsx(buf) {
+/** Les feuilles du classeur, dans l'ordre des onglets : [{ nom, chemin }]. */
+function feuillesXlsx(z) {
+  const txt = (p) => (z.has(p) && z.get(p) ? z.get(p).toString('utf8') : '');
+  const wbRels = relsDe(txt('xl/_rels/workbook.xml.rels'));
+  const out = [];
+  let m; const rx = /<sheet\b([^>]*)>/g; const wb = txt('xl/workbook.xml');
+  while ((m = rx.exec(wb))) {
+    const id = (/\br:id="([^"]+)"/.exec(m[1]) || /\bid="([^"]+)"/.exec(m[1]) || [])[1];
+    const nom = xmlDecoder((/\bname="([^"]*)"/.exec(m[1]) || [])[1] || '');
+    const ch = id && wbRels[id] ? cheminRel('xl', wbRels[id]) : '';
+    if (ch && z.has(ch) && !/\bstate="(?:very)?[hH]idden"/.test(m[1])) out.push({ nom, chemin: ch });
+  }
+  if (!out.length) [...z.keys()].filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort().forEach((k) => out.push({ nom: '', chemin: k }));
+  return out;
+}
+/** Une feuille du classeur (la n-ième onglet visible ; la première par défaut) → { ok, grille, images, feuille, feuilles }. */
+function lireXlsx(buf, n) {
   const z = dezipper(buf);
   if (!z || !z.has('[Content_Types].xml')) return { ok: false, motif: 'fichier_illisible' };
   const txt = (p) => (z.has(p) && z.get(p) ? z.get(p).toString('utf8') : '');
   // Les chaînes partagées
   const partagees = [];
   { let m; const rx = /<si\b[^>]*>([\s\S]*?)<\/si>/g; const s = txt('xl/sharedStrings.xml'); while ((m = rx.exec(s))) partagees.push(texteRiche(m[1])); }
-  // La première feuille (ordre du classeur), par sa relation
-  const wbRels = relsDe(txt('xl/_rels/workbook.xml.rels'));
-  let feuille = '';
-  { const m = /<sheet\b[^>]*\br:id="([^"]+)"/.exec(txt('xl/workbook.xml')) || /<sheet\b[^>]*\bid="([^"]+)"/.exec(txt('xl/workbook.xml'));
-    if (m && wbRels[m[1]]) feuille = cheminRel('xl', wbRels[m[1]]); }
-  if (!feuille || !z.has(feuille)) feuille = [...z.keys()].filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()[0] || '';
+  // (2026-12-20) La feuille demandée, par sa relation — un classeur « Budget / Sommaire / Catalogue » met ses produits
+  // sur la TROISIÈME : lireFichier les essaie toutes et garde celle qui donne le plus de produits.
+  const fs_ = feuillesXlsx(z);
+  const choisie = fs_[n || 0];
+  const feuille = choisie ? choisie.chemin : '';
   if (!feuille) return { ok: false, motif: 'fichier_vide' };
   const sx = txt(feuille);
   const grille = [];
@@ -1616,7 +1631,7 @@ function lireXlsx(buf) {
       if (rid && rvRels[rid]) ajouter(+r, cheminRel('xl/richData', rvRels[rid]));
     }));
   }
-  return { ok: true, grille, images };
+  return { ok: true, grille, images, feuille: choisie.nom, feuilles: fs_.length };
 }
 
 /** Un texte CSV (séparateur deviné : « ; », « , » ou tabulation ; guillemets doublés) → grille. */
@@ -1654,6 +1669,7 @@ const ROLES = [
   ['couleur', /^(couleurs?|colou?rs?|coloris|颜色)\b/i],
   ['taille', /^(tailles?|sizes?|pointure|grandeur|尺码|尺寸)\b/i],
   ['devise', /^(devise|currency|monnaie)\b/i],
+  ['categorie', /^(cat[ée]gories?|category|categories|famille|类别|分类)\b/i],
 ];
 function roleDe(texte) {
   const t = String(texte || '').trim().replace(/\s+/g, ' ');
@@ -1718,6 +1734,8 @@ function lignesDeGrille(grille, images) {
     const val = (r) => (r in roles ? String(l[roles[r]] || '').trim() : '');
     let nom = val('nom'), ref = val('ref');
     const im = imgs[i] || [];
+    // (2026-12-20) Un « nom » sans une lettre (250, 295.07499…) n est pas un produit : c est un chiffre de sommaire.
+    if (nom && !/[A-Za-zÀ-ÿ一-鿿]/.test(nom)) { if (!ref && /^[A-Z0-9-]{3,}$/i.test(nom) && im.length) ref = nom; nom = ''; }
     if (!nom && !ref && !im.length) continue;
     if (/^(total|sous-total|subtotal|grand total|合计)\b/i.test(nom || ref)) continue;
     const urlP = (RX_URL.exec(val('url')) || [])[0] || '';
@@ -1728,7 +1746,7 @@ function lignesDeGrille(grille, images) {
       nom: nom.replace(/\s+/g, ' ').slice(0, 160), ref: ref.replace(/\s+/g, ' ').slice(0, 60),
       prix: nombre(pr), devise: deviseDe(val('devise')) || deviseDe(pr) || devEnTete || '',
       qte: (() => { const q = nombre(val('qte')); return q != null && q >= 1 ? Math.min(9999, Math.round(q)) : null; })(),
-      couleur: val('couleur').slice(0, 60), taille: val('taille').slice(0, 60),
+      couleur: val('couleur').slice(0, 60), taille: val('taille').slice(0, 60), categorie: val('categorie').slice(0, 60),
       url: urlP.slice(0, 1000), imageUrl: urlI.slice(0, 1000), _img: im[0] || null,
     });
   }
@@ -1845,18 +1863,37 @@ function bufDeData(s) {
 function lireFichier(o) {
   const d = o || {};
   const nom = String(d.nom || '').toLowerCase();
-  let lignes = [];
+  let lignes = [], feuilleLue = '';
   if (Array.isArray(d.pages)) lignes = lignesDePdf(d.pages);
   else {
     const b = bufDeData(d.data);
     if (!b) return { ok: false, motif: 'fichier_illisible' };
     if (b.buf.length > MAX_FICHIER) return { ok: false, motif: 'fichier_trop_lourd' };
     let g;
-    if (/\.xlsx$|\.xlsm$/.test(nom) || b.buf.readUInt32LE(0) === 0x04034b50) g = lireXlsx(b.buf);
-    else if (/\.xls$/.test(nom) || b.buf.readUInt32LE(0) === 0xe011cfd0) return { ok: false, motif: 'xls_ancien' };
-    else g = lireCsv(texteCsv(b.buf));
-    if (!g.ok) return g;
-    lignes = lignesDeGrille(g.grille, g.images);
+    if (/\.xlsx$|\.xlsm$/.test(nom) || b.buf.readUInt32LE(0) === 0x04034b50) {
+      /* (2026-12-20, « Cmd 01-Vrai.xlsx » : Budget / Sommaire / Catalogue) Les produits ne sont pas toujours sur la
+         PREMIÈRE feuille : un budget en tête donnait « 250 », « 1.45 », « 295.07499… » comme produits. Chaque feuille
+         visible est lue et la plus riche gagne — une ligne compte par son nom, sa référence, son prix et sa photo,
+         et une feuille dont l en-tête est reconnu passe devant. */
+      g = lireXlsx(b.buf, 0);
+      if (!g.ok) return g;
+      let best = null;
+      for (let k = 0; k < Math.min(g.feuilles || 1, 12); k++) {
+        const gk = k === 0 ? g : lireXlsx(b.buf, k);
+        if (!gk.ok) continue;
+        const lk = lignesDeGrille(gk.grille, gk.images);
+        const pts = lk.reduce((t, x) => t + (x.nom ? 1 : 0) + (x.ref ? 1 : 0) + (x.prix != null ? 1 : 0) + (x._img ? 1 : 0), 0)
+          * (entete(gk.grille) ? 2 : 1);
+        if (!best || pts > best.pts) best = { pts, lignes: lk, feuille: gk.feuille };
+      }
+      lignes = best ? best.lignes : [];
+      feuilleLue = best ? best.feuille : '';
+    } else if (/\.xls$/.test(nom) || b.buf.readUInt32LE(0) === 0xe011cfd0) return { ok: false, motif: 'xls_ancien' };
+    else {
+      g = lireCsv(texteCsv(b.buf));
+      if (!g.ok) return g;
+      lignes = lignesDeGrille(g.grille, g.images);
+    }
   }
   let n = 0;
   lignes.forEach((l) => {
@@ -1867,7 +1904,7 @@ function lireFichier(o) {
     if (r) { l.image = r.data; l.photoPx = r.px; }
     if (l.image) n++;
   });
-  return { ok: true, lignes, avecPhotos: n };
+  return { ok: true, lignes, avecPhotos: n, feuille: feuilleLue };
 }
 
 /* ── L'EMPREINTE D'UNE PHOTO, et la ressemblance de deux empreintes (0 à 1) ── */
