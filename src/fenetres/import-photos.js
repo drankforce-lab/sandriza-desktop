@@ -180,7 +180,10 @@ img.im[data-zph]{cursor:zoom-in}
 .st-ens .ens-t{flex:0 0 auto}
 .st-ens .ens-l{font-size:.84rem;color:var(--tx)}
 .st-ens .ens-m{flex:1 0 100%;font-size:.8rem;color:var(--tx-att)}
-.st-rep{font-size:.74rem;padding:.15rem .4rem;align-self:center}
+.st-ph .st-rep{position:absolute;right:.35rem;bottom:.35rem;width:2rem;height:2rem;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(15,20,28,.86);color:var(--or);border:1px solid rgba(201,169,126,.55);cursor:pointer}
+.st-ph .ph-bd{right:2.7rem}
+.st-ph .st-rep:hover{background:rgba(201,169,126,.95);color:#1a1208}
+.st-ph .st-rep svg{width:1.05rem;height:1.05rem}
 .st-pc{font-size:.78rem;font-weight:600;color:var(--or);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-sug{width:0;min-width:calc(100% - 1.4rem);margin-left:1.4rem;font-size:.8rem;color:var(--tx-att);display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
 .p-pied button{font-size:.82rem;padding:.15rem .6rem;border-color:rgba(251,191,36,.5);color:var(--tx-att)}
@@ -928,12 +931,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         h += '<div class="st-ph' + (s.geste === 'aucun' ? ' sans' : '') + '"><div class="ph-im" title="' + esc(titre) + '">' + (u ? '<img class="im" src="' + esc(u) + '" alt="" loading="lazy">' : '<span class="im"></span>')
           + '<span class="ph-n">' + p.ordre + '</span>'
           + (s.geste === s.propose && s.geste !== 'aucun' && !e ? '<span class="pr">${T("Proposé")}</span>' : '')
-          + (e ? '<span class="ph-bd"><span class="' + e[0] + '">' + esc(e[1]) + '</span></span>' : '') + '</div>'
+          + (e ? '<span class="ph-bd"><span class="' + e[0] + '">' + esc(e[1]) + '</span></span>' : '')
+          /* (2026-12-20) un résultat existe (ou a échoué) : le reprendre depuis l'original — un bouton rond SUR la photo */
+          + ((s.etat === 'fait' || s.etat === 'echec') && !OCCUPE ? '<button type="button" class="st-rep" data-a="st-reprendre" data-strep="' + esc(p.id) + '" title="${T("Reprendre depuis l’original : retirer ce résultat et refaire la génération à partir de la photo d’origine")}" aria-label="${T("Reprendre depuis l’original")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>' : '') + '</div>'
           + (ens ? '<span class="st-pc">' + esc(p.piece > 0 ? libPiece(ens, p.piece - 1) : '${T("Ensemble complet")}') + '</span>' : '')
           + '<select class="fant" data-stg="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Traitement")}">' + opts(GESTES, s.geste) + '</select>'
           + (s.geste === 'humain' && s.mannequin ? '<span class="mq-r" title="' + esc(mqResume(s.mannequin)) + '">' + esc(mqResume(s.mannequin)) + '</span>' : '')
-          /* (2026-12-20) un résultat existe (ou a échoué) : le reprendre depuis l'original */
-          + ((s.etat === 'fait' || s.etat === 'echec') && !OCCUPE ? '<button type="button" class="lien st-rep" data-a="st-reprendre" data-strep="' + esc(p.id) + '" title="${T("Retirer ce résultat et refaire la génération à partir de la photo d’origine")}">${T("↺ Reprendre depuis l’original")}</button>' : '')
           + (s.geste === 'fantome' ? '<select class="fant" data-stv="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Angle de la photo")}" title="${T("L’angle de la photo d’origine : le vêtement isolé le garde")}">' + opts(VUES, s.vue || 'face') + '</select>' : '')
           + (s.geste === 'fantome' ? '<select class="fant" data-stp="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Qualité")}">' + opts(PALIERS, s.palier || 'standard') + '</select>' : '')
           + '</div>';

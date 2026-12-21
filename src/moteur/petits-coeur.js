@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.117': { d: '2026-12-20', t: 'Studio : « Reprendre depuis l’original » devient un bouton rond',
+      r: '↺ Le lien « Reprendre depuis l’original » débordait sous les photos du Studio : c’est maintenant un <strong>petit bouton rond posé sur la photo</strong>, en bas à droite, avec son explication au survol.' },
     '9.3.116': { d: '2026-12-20', t: 'Studio : reprendre une génération depuis l’original',
       r: '↺ Au Studio de l’importation de photos, une photo déjà traitée (réussie, à regarder ou en échec) offre <strong>« Reprendre depuis l’original »</strong> : le résultat est retiré de la Photothèque et la photo redevient « à traiter », depuis sa photo d’origine. On peut alors changer le traitement, l’angle ou la qualité, puis relancer le Studio.' },
     '9.3.115': { d: '2026-12-20', t: 'Studio : l’angle de la photo gardé, et un châle reste un châle',
