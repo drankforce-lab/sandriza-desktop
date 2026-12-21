@@ -275,8 +275,12 @@ async function regardIA(ctx, avant, apres, geste, ens, piece) {
   const consigne = `Contrôle de qualité d'une photo produit pour une boutique de mode en ligne. Image 1 : la photo d'ORIGINE. `
     + `Image 2 : le RÉSULTAT d'un traitement dont le but était de ${BUTS[geste] || BUTS.detourage}. Compare-les attentivement. `
     + (piece ? `La pièce est : ${piece}. ` : '')
-    + `Champs obligatoires aussi : vueChangee (true si l'ANGLE de vue a changé — une vue de côté, de trois-quarts ou de dos devenue `
-    + `une vue de face, ou l'inverse — ou si le résultat montre une partie de la pièce qu'on ne voit pas sur l'original, donc inventée), `
+    /* (2026-12-20, sa capture : « la génération passe en double pour chaque photo ») « une partie qu'on ne voit pas sur
+       l'original » refusait le fantôme NORMAL — il montre l'intérieur du dos et la doublure par l'ouverture — et chaque
+       photo repartait en reprise. Seul l'ANGLE compte ici. */
+    + `Champs obligatoires aussi : vueChangee (true SEULEMENT si l'ANGLE de vue a changé : une vue de côté, de trois-quarts ou `
+    + `de dos devenue une vue de face, ou l'inverse. L'intérieur, la doublure ou le dos intérieur visibles par l'ouverture d'un `
+    + `vêtement isolé sont NORMAUX et ne comptent pas), `
     + `natureChangee (true si le résultat a changé la NATURE de la pièce : un châle, poncho ou cape devenu gilet, veste ou cardigan, `
     + `des manches, emmanchures, boutons, revers ou un col ajoutés), vueOrigine (l'angle de la photo d'ORIGINE : face | `
     + `trois_quarts | cote | dos). `
