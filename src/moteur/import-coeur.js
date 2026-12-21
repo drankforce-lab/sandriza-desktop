@@ -1048,7 +1048,7 @@ const prefill = (e, fournisseur) => {
       avis,
     };
   };
-return { FAMILLES, MAJORATION_DEFAUT, configDe, ecrireCoeur, estimer, familleDe, getFiche, getFiches, langueDe, manquants, normaliser, prefill, retirerCoeur, validerConfig, descPropre, tailleStandard, poidsTexte, variantesDe, lignesCouleurs, couleursDe };
+return { FAMILLES, MAJORATION_DEFAUT, configDe, ecrireCoeur, estimer, familleDe, getFiche, getFiches, langueDe, manquants, normaliser, prefill, retirerCoeur, validerConfig, descPropre, tailleStandard, poidsTexte, variantesDe, lignesCouleurs, couleursDe, mapperCouleurs };
 })();
 const Pont = (() => {
 const _session = env._session;
@@ -1420,6 +1420,19 @@ const importDepuisFichier = async (o) => {
     } else if (/^https:\/\/[^\s"'<>]+$/.test(String(l.imageUrl || ''))) url = String(l.imageUrl).slice(0, 1000);
     const liste = (v) => txt(v, 200).split(/\s*[,;/|]\s*/).map((x) => x.slice(0, 40)).filter(Boolean).slice(0, 12);
     const tailles = liste(l.taille), couleurs = liste(l.couleur);
+    /* (2026-12-20, sa capture : « À compléter — tailles_couleurs_requises ») Un bijou du fichier n'a pas de couleur, et un
+       produit sans couleur ne se crée pas. Sa couleur est celle de son MÉTAL, lue dans sa composition (« plaqué or 18
+       carats »), puis son nom et sa description — et seulement un nom qui existe dans les couleurs de la boutique. */
+    if (!couleurs.length) {
+      const t = ' ' + (txt(l.composition, 200) + ' ' + nom + ' ' + txt(l.description, 800)).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' ';
+      const choix = /or rose|rose gold/.test(t) ? ['Or rose', 'Rose gold', 'Doré rose']
+        : /plaque or|\bor [0-9]+ carats|\bgold\b|\bdore(e|s)?\b|\bor jaune\b/.test(t) ? ['Or', 'Doré', 'Gold', 'Or jaune']
+          : /\bargent|\bsilver|rhodium|\bacier\b|stainless|\btitane?\b/.test(t) ? ['Argent', 'Argenté', 'Silver', 'Acier'] : [];
+      const ctxC = _impCtx(f).couleurs;
+      for (const c of choix) { const m = ImportFournisseur.mapperCouleurs([c], ctxC).couleurs[0]; if (m) { couleurs.push(m); break; } }
+      // Sinon, une couleur écrite dans son NOM (« Ovale noir », « Créole crème ») — si la boutique la connaît.
+      if (!couleurs.length) { const m = ImportFournisseur.mapperCouleurs([nom], ctxC).couleurs[0]; if (m) couleurs.push(m); }
+    }
     const prix = Number(l.prix) > 0 && Number(l.prix) < 100000 ? Math.round(Number(l.prix) * 100) / 100 : null;
     const dv = (txt(l.devise, 3).toUpperCase() || 'CAD').replace(/[^A-Z]/g, '') || 'CAD';
     const variantes = [];

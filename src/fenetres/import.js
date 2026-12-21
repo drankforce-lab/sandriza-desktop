@@ -777,6 +777,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     photo_invalide:    '${T("Cette photo n’a pas pu être lue.")}',
     catalogue_illisible: '${T("Le catalogue de ce fournisseur n’a pas pu être lu.")}',
     ferme:             '${T("Le volet a été fermé.")}',
+    tailles_couleurs_requises: '${T("Ce produit n’a pas de couleur : ouvrez sa fiche et choisissez-en une, puis créez-le.")}',
     bloque:            '${T("Alibaba demande une vérification : réessayez dans quelques minutes.")}',
     ia_refus:          '${T("Le service d’analyse des photos a refusé la demande.")}',
     ia_reseau:         '${T("Le service d’analyse des photos ne répond pas.")}',

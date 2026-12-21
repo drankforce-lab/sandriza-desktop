@@ -541,4 +541,5 @@ module.exports = {
   "Alibaba demande une vérification après trop de fiches lues : la recherche par référence reprendra dans quelques minutes ; en attendant, comparaison des photos.": "Alibaba is asking for a verification after too many listings were read: the search by reference will resume in a few minutes; meanwhile, photos are compared.",
   "Réf. {0} — recherche dans les fiches de {1} (la première fois prend une ou deux minutes)…": "Ref. {0} — searching the listings of {1} (the first time takes a minute or two)…",
   "même référence chez le fournisseur": "same reference at the supplier",
+  "Ce produit n’a pas de couleur : ouvrez sa fiche et choisissez-en une, puis créez-le.": "This product has no colour: open its listing, choose one, then create it.",
 };

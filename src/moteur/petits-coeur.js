@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.110': { d: '2026-12-20', t: 'Import depuis un fichier : la couleur d’un bijou déduite de son métal',
+      r: '🎨 Un produit sans couleur ne peut pas être créé : les bijoux d’un fichier restaient « À compléter » (code tailles_couleurs_requises). Leur couleur est maintenant celle de leur <strong>métal</strong>, lue dans la composition (« plaqué or 18 carats » → Or ou Doré, « acier inoxydable » → Argent ou Argenté), sinon une couleur écrite dans leur nom (« Ovale noir ») — toujours un nom qui existe parmi les couleurs de la boutique. Faute de mieux, la fiche le dit clairement : choisissez sa couleur, puis créez-la.' },
     '9.3.108': { d: '2026-12-20', t: 'Import Alibaba : la photo de la variante, téléchargée et gardée par la boutique',
       r: '🖼️ La photo d’une variante trouvée par sa référence affichait parfois « No Photo » : c’est ce qu’Alibaba renvoie quand on lui demande trop de photos d’un coup. Elle est maintenant <strong>téléchargée par l’application</strong> (réessais espacés, l’image de remplacement refusée) puis <strong>déposée dans le stockage de la boutique</strong> à la génération de la fiche — jamais un lien vers Alibaba, qui pourrait afficher « No Photo » chez vos clients. Les photos du catalogue se téléchargent aussi plus doucement.' },
     '9.3.107': { d: '2026-12-20', t: 'Import Alibaba : une vraie description et la composition déclarée sur chaque fiche',
