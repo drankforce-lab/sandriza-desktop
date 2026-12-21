@@ -710,6 +710,10 @@ const normaliser = (brut, ctx) => {
       return g ? { g, src: 'description' } : null;
     })();
     const compo = lireComposition(b.composition, desc, b.extrait);
+    /* (2026-12-20, « chaque fiche indique la composition, il faut la respecter ») Un bijou n'a pas de pourcentages : sa
+       composition DÉCLARÉE par le fournisseur (« Acier inoxydable, plaqué or 18 carats », lue dans ses caractéristiques)
+       est gardée telle quelle quand aucune composition en % n'a été trouvée — sûre si chaque matière a été reconnue. */
+    if (!compo.texte && _txt(b.compositionMatiere, 200)) { compo.texte = _txt(b.compositionMatiere, 200); compo.sur = b.compositionMatiereSure === true; }
     const devise = _txt(b.devise, 3).toUpperCase();
     const prix = Number(b.prix) > 0 && Number(b.prix) < 100000 ? Math.round(Number(b.prix) * 100) / 100 : null;
     // (8.33.2) Une devise étrangère se convertit au taux de la Banque du Canada (c.taux) ; sans taux, rien n'est proposé.
@@ -1428,7 +1432,8 @@ const importDepuisFichier = async (o) => {
        douze) : une fiche par ligne quand même, avec la photo de SA variante (imageUrl) et le lien du fournisseur. */
     const lien = /^https:\/\/[^\s"'<>]+$/.test(String(l.url || '')) ? String(l.url).slice(0, 1000) : '';
     const fiche = ImportFournisseur.normaliser({ titre: nom, description: txt(l.description, 3000), sku: txt(l.ref, 60), prix, devise: dv,
-      images: url ? [url] : [], tailles, couleurs, variantes, plateforme: 'fichier', url: lien }, ctx);
+      images: url ? [url] : [], tailles, couleurs, variantes, plateforme: 'fichier', url: lien,
+      compositionMatiere: txt(l.composition, 200), compositionMatiereSure: l.compositionSure === true }, ctx);
     if (fiche.langue && fiche.langue !== 'fr') {
       const tr = await _impTraduire([fiche.nom, fiche.description.slice(0, 3000)], 'fr');
       if (tr[0]) {

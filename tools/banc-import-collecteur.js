@@ -178,6 +178,15 @@ const va = C.variantesAlibaba('<script>x={"skuAttrs":[{"name":"Couleur","type":"
   + '{"name":"4603222","largeImage":"//sc04.alicdn.com/kf/A2.jpg_250x250.jpg"},{"name":"4603221","originImage":"https://sc04.alicdn.com/kf/A1.jpg"},{"name":"Sans photo"}]}]}</script>');
 ver('variantes Alibaba : nom et photo de chaque variante, en grand, sans doublon ni variante sans photo',
   va.length === 2 && va[0].nom === '4603221' && va[0].image === 'https://sc04.alicdn.com/kf/A1.jpg' && va[1].image === 'https://sc04.alicdn.com/kf/A2.jpg_250x250.jpg');
+/* (2026-12-20) Les caractéristiques d une fiche Alibaba : les lignes pour la rédaction (sans marque ni origine) et la
+   composition DÉCLARÉE, en français, telle quelle — « à vérifier » si une matière n est pas reconnue. */
+const ca = C.caracteristiquesAlibaba('x={"productBasicProperties":[{"attrName":"Brand Name","attrValue":"Dazgirl"},{"attrName":"Jewelry Main Material","attrValue":"Stainless Steel"},'
+  + '{"attrName":"Plating","attrValue":"18K Gold Plated"},{"attrName":"Main Stone","attrValue":"no stone"},{"attrName":"Place of Origin","attrValue":"Guangdong, China"},{"attrName":"Style","attrValue":"Punk"}]}');
+ver('caractéristiques Alibaba : composition « Acier inoxydable, plaqué or 18 carats » (sûre), sans marque ni origine dans les lignes',
+  ca.composition === 'Acier inoxydable, plaqué or 18 carats' && ca.compositionSure === true && ca.lignes.length === 4
+  && !ca.lignes.some((l) => /Dazgirl|Guangdong/.test(l)) && ca.lignes.indexOf('Style: Punk') >= 0);
+ver('une matière inconnue reste telle quelle et la composition est « à vérifier »',
+  C.matiereFr('Polymer clay').sur === false && C.matiereFr('925 Sterling Silver').texte === 'argent sterling 925' && C.matiereFr('no stone') === null);
 const lc = C.lignesDeGrille(C.lireCsv('Nom;Prix;Qté\r\nRobe Lina;29,99 $;5\r\n"Jupe ""satin""; longue";12.5;\r\n').grille, {});
 ver('CSV : point-virgule, guillemets doublés, virgule décimale', lc.length === 2 && lc[0].prix === 29.99 && lc[0].qte === 5 && lc[1].nom === 'Jupe "satin"; longue');
 const Tx = (t, x, y) => ({ t, x, y, h: 10, l: t.length * 5 });

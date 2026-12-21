@@ -845,6 +845,12 @@ async function _extraire(o) {
       }
     } else if (!/\d{1,3}\s?%/.test(f.description)) f.extrait = composition(texteDeHtml(r.texte));
     if (!f || !f.titre) return { ok: false, motif: 'page_illisible', statut: r && r.statut };
+    // (2026-12-20) Alibaba : ses caractéristiques (matière, placage, pierre…) complètent la description, et la composition.
+    if (/(^|\.)alibaba\.com$/i.test(u.hostname)) {
+      const ca = caracteristiquesAlibaba((r && r.ok && r.texte) || '');
+      if (ca.lignes.length) f.description = (f.description ? f.description + '\n\n' : '') + ca.lignes.join('\n');
+      if (ca.composition && !f.composition) { f.compositionMatiere = ca.composition; f.compositionMatiereSure = ca.compositionSure; }
+    }
     return { ok: true, fiche: f };
   } catch (e) {
     return { ok: false, motif: (e && e.motif) || 'site_injoignable', detail: String((e && e.message) || e).slice(0, 200) };
@@ -2289,12 +2295,12 @@ function _chargerRefs() {
   try {
     const j = JSON.parse(require('fs').readFileSync(f, 'utf8'));
     Object.keys(j || {}).forEach((o) => { const x = j[o]; if (!x || Date.now() - x.t > 30 * 86400000) return;
-      _refs.set(o, { t: x.t, vus: new Set(x.vus || []), idx: new Map(Object.entries(x.idx || {})), bloque: 0 }); });
+      _refs.set(o, { t: x.t, vus: new Set(x.vus || []), idx: new Map(Object.entries(x.idx || {})), carac: new Map(Object.entries(x.carac || {})), bloque: 0 }); });
   } catch (e) { /* pas encore d'index */ }
 }
 function _garderRefs() {
   const f = _fichierRefs(); if (!f) return;
-  const j = {}; _refs.forEach((x, o) => { j[o] = { t: x.t, vus: [...x.vus].slice(-5000), idx: Object.fromEntries([...x.idx].slice(-20000)) }; });
+  const j = {}; _refs.forEach((x, o) => { j[o] = { t: x.t, vus: [...x.vus].slice(-5000), idx: Object.fromEntries([...x.idx].slice(-20000)), carac: Object.fromEntries([...x.carac].slice(-5000)) }; });
   try { require('fs').writeFileSync(f, JSON.stringify(j)); } catch (e) {}
 }
 /**
@@ -2310,9 +2316,15 @@ async function chercherRef(o) {
   if (!/\.alibaba\.com$/i.test(new URL(cat.origine).hostname)) return { ok: false, motif: 'non_alibaba' };
   _chargerRefs();
   let e = _refs.get(cat.origine);
-  if (!e || Date.now() - e.t > 30 * 86400000) { e = { t: Date.now(), vus: new Set(), idx: new Map(), bloque: 0 }; _refs.set(cat.origine, e); }
-  const rendre = (x) => ({ ok: true, trouve: true, url: x.url, titre: x.titre, image: x.image, prix: x.prix, variante: x.variante, lues: e.vus.size });
-  if (e.idx.has(cle)) return rendre(e.idx.get(cle));
+  if (!e || Date.now() - e.t > 30 * 86400000) { e = { t: Date.now(), vus: new Set(), idx: new Map(), carac: new Map(), bloque: 0 }; _refs.set(cat.origine, e); }
+  const rendre = (x) => ({ ok: true, trouve: true, url: x.url, titre: x.titre, image: x.image, prix: x.prix, variante: x.variante, lues: e.vus.size,
+    carac: e.carac.get(x.url) || null });
+  if (e.idx.has(cle)) {
+    const x = e.idx.get(cle);
+    // Indexée avant que les caractéristiques soient gardées : sa fiche, une seule fois.
+    if (!e.carac.has(x.url)) { try { const r = await lire(x.url); if (r.ok && variantesAlibaba(r.texte).length) { e.carac.set(x.url, caracteristiquesAlibaba(r.texte)); _garderRefs(); } } catch (er) {} }
+    return rendre(x);
+  }
   if (e.bloque && Date.now() - e.bloque < 15 * 60000) return { ok: false, motif: 'bloque' };
   e.bloque = 0;
   const mots = (Array.isArray(d.mots) ? d.mots : []).map((m) => normal(m)).filter((m) => m.length >= 3);
@@ -2331,6 +2343,7 @@ async function chercherRef(o) {
       const vs = variantesAlibaba(h);
       if (!vs.length && /punish|captcha|slide to verify|_____tmd_____/i.test(h)) { e.bloque = Date.now(); return; }
       e.vus.add(p.url);
+      if (h) e.carac.set(p.url, caracteristiquesAlibaba(h));
       vs.forEach((v) => { const c = _cleRef(v.nom); if (c.length >= 4 && !e.idx.has(c)) e.idx.set(c, { url: p.url, titre: p.titre, prix: p.prix, image: v.image, variante: v.nom }); });
       if (n % 10 === 0) _garderRefs();
       if (e.idx.has(cle)) { trouve = e.idx.get(cle); return; }
@@ -2347,6 +2360,56 @@ async function chercherRef(o) {
   return { ok: true, trouve: false, lues: e.vus.size, total: cat.produits.length };
 }
 
+/* ══ LES CARACTÉRISTIQUES D'UNE FICHE ALIBABA → DESCRIPTION ET COMPOSITION (2026-12-20) ════════════════════════════════
+   Sa demande : « les descriptions des produits sont trop limitées ; récupère ce que tu peux dans la fiche et compose une
+   belle description, pour chaque fiche — chaque fiche indique la composition, il faut la respecter ». La fiche Alibaba
+   porte ses caractéristiques dans un JSON (productBasicProperties… : attrName / attrValue — « Jewelry Main Material :
+   Stainless Steel », « Plating : 18K Gold Plated »). On en fait : des lignes (le texte de départ de la rédaction, qui
+   garde chaque fait et chaque nombre), et la COMPOSITION en français, telle que déclarée (matière, placage, pierre). */
+const ATTRS_ECARTES = /brand|place of origin|model( number)?|supply type|customi[sz]|moq|minimum|sample|logo|oem|odm|packag|packing|delivery|lead time|certific|port|payment|shipping|warranty|after.?sale|feature$/i;
+const ATTRS_COMPO = /^(jewelry )?(main )?material( type)?$|^metals?( type| purity)?$|^plating$|^(main )?stones?( type)?$|^inlay material$|^surface (finish|treatment)$/i;
+const MATIERES = [
+  [/\b(\d{2})\s?k\s+(?:real\s+)?gold\s+plated\b/gi, 'plaqué or $1 carats'], [/\bpvd\s+gold\s+plated\b/gi, 'plaqué or PVD'],
+  [/\brose\s+gold\s+plated\b/gi, 'plaqué or rose'], [/\bgold\s+plated\b/gi, 'plaqué or'], [/\bsilver\s+plated\b/gi, 'plaqué argent'],
+  [/\brhodium\s+plated\b/gi, 'plaqué rhodium'], [/\bgold\s+filled\b/gi, 'gold-filled (or laminé)'], [/\b(\d{2})\s?k\s+gold\b/gi, 'or $1 carats'],
+  [/\b(\d{3})l?\s+stainless\s+steel\b/gi, 'acier inoxydable $1L'], [/\bstainless\s+steel\b/gi, 'acier inoxydable'], [/\btitanium\s+steel\b/gi, 'acier titane'],
+  [/\bsurgical\s+steel\b/gi, 'acier chirurgical'], [/\btitanium\b/gi, 'titane'], [/\b(925\s+)?sterling\s+silver\b/gi, 'argent sterling 925'],
+  [/\b925\s+silver\b/gi, 'argent 925'], [/\bsilver\b/gi, 'argent'], [/\bbrass\b/gi, 'laiton'], [/\bcopper\b/gi, 'cuivre'],
+  [/\bzinc\s+alloy\b/gi, 'alliage de zinc'], [/\balloy\b/gi, 'alliage'], [/\bfreshwater\s+pearls?\b/gi, 'perle d’eau douce'], [/\bpearls?\b/gi, 'perle'],
+  [/\bcubic\s+zirconia\b|\bzircons?\b|\bcz\b/gi, 'zircon'], [/\brhinestones?\b/gi, 'strass'], [/\bcrystals?\b/gi, 'cristal'], [/\bacrylic\b/gi, 'acrylique'],
+  [/\bresin\b/gi, 'résine'], [/\benamel\b/gi, 'émail'], [/\bleather\b/gi, 'cuir'], [/\bshells?\b/gi, 'nacre'], [/\bglass\b/gi, 'verre'],
+  [/\bnatural\s+stones?\b/gi, 'pierre naturelle'], [/\bturquoise\b/gi, 'turquoise'], [/\bopal\b/gi, 'opale'], [/\bjade\b/gi, 'jade'],
+  [/\bgold\b/gi, 'or'], [/\bsteel\b/gi, 'acier'], [/\bcotton\b/gi, 'coton'], [/\bpolyester\b/gi, 'polyester'], [/\bsilk\b/gi, 'soie'],
+];
+function matiereFr(v) {
+  let t = String(v || '').trim(), sur = true;
+  if (!t || /^(no|none|no stone|without|n\/a|other)$/i.test(t)) return null;
+  const parts = t.split(/\s*[,;/&+]\s*|\s+and\s+/i).filter(Boolean).map((p) => {
+    let q = p, touche = false;
+    MATIERES.forEach(([rx, fr]) => { const avant = q; q = q.replace(rx, fr); if (q !== avant) touche = true; });
+    if (!touche || /[a-z]{3,}/i.test(q.replace(/plaqué|carats|acier|inoxydable|titane|argent|sterling|laiton|cuivre|alliage|zinc|perle|eau|douce|zircon|strass|cristal|acrylique|résine|émail|cuir|nacre|verre|pierre|naturelle|turquoise|opale|jade|rose|rhodium|chirurgical|laminé|coton|polyester|soie|gold-filled|or|de|PVD|d’/gi, ''))) sur = false;
+    return q.trim();
+  });
+  return { texte: parts.join(', '), sur };
+}
+function caracteristiquesAlibaba(html) {
+  const t = String(html || ''), vus = {}, lignes = [], compo = [];
+  let sur = true;
+  ['productBasicProperties', 'productKeyIndustryProperties', 'productOtherProperties', 'productSortedProperties'].forEach((k) => {
+    const l = tableauJsonApres(t, k);
+    (Array.isArray(l) ? l : []).forEach((a) => {
+      if (!a || typeof a !== 'object') return;
+      const n = texteDeHtml(String(a.attrName || '')).trim().slice(0, 60), v = texteDeHtml(String(a.attrValue || '')).trim().slice(0, 200);
+      if (!n || !v || vus[n.toLowerCase()] || ATTRS_ECARTES.test(n)) return;
+      vus[n.toLowerCase()] = 1;
+      lignes.push(n + ': ' + v);
+      if (ATTRS_COMPO.test(n)) { const m = matiereFr(v); if (m && m.texte) { if (compo.indexOf(m.texte) < 0) compo.push(m.texte); if (!m.sur) sur = false; } }
+    });
+  });
+  const c = compo.join(', ');
+  return { lignes: lignes.slice(0, 20), composition: (c.charAt(0).toUpperCase() + c.slice(1)).slice(0, 200), compositionSure: !!compo.length && sur };
+}
+
 module.exports = {
   chercher, extraire, telechargerImages, detecter, rendre, promotions, liensPanier, remplirPanierRobot, logo,
   // (2026-12-13) la recherche par photo et la lecture des fichiers de produits
@@ -2356,5 +2419,5 @@ module.exports = {
   // Les pièces pures, pour le banc.
   _purs: { texteDeHtml, decoder, attributs, urlSure, memeSite, domaineDe, similarite, imageGrande, imagesUniques, jsonLd,
     analyserProduitHtml, shopifyVersFiche, wooVersFiche, liensProduits, adresseRecherche, prixNombre, composition, origineDe, paliersDe, seuilsLivraison, codesPromo, phrasesOffres, liensPanier, valeurCorrespond, scoreBoutonAjout, selecteurSage, _scriptRobot, iconesDe,
-    typeOctets, decoderParPage, produitsAlibaba, tableauJsonApres, decoderPourcents, variantesAlibaba, dezipper, lireXlsx, lireCsv, lignesDeGrille, lignesDePdf, lignesTexte, entete, nombre, deviseDe, empreinteBitmap, dHash, ressemblance },
+    typeOctets, decoderParPage, produitsAlibaba, tableauJsonApres, decoderPourcents, variantesAlibaba, caracteristiquesAlibaba, matiereFr, dezipper, lireXlsx, lireCsv, lignesDeGrille, lignesDePdf, lignesTexte, entete, nombre, deviseDe, empreinteBitmap, dHash, ressemblance },
 };

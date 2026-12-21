@@ -2210,7 +2210,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     var pCat = pRef.then(function(r){
       if (!r) return 'photo';
-      tous = [{ url: r.url, titre: r.titre + (r.variante ? ' — ' + r.variante : ''), image: r.image, prix: r.prix, vis: null, score: 1, final: 1, fid: src.id, parRef: true, variante: r.variante || '' }];
+      tous = [{ url: r.url, titre: r.titre + (r.variante ? ' — ' + r.variante : ''), image: r.image, prix: r.prix, vis: null, score: 1, final: 1, fid: src.id, parRef: true, variante: r.variante || '',
+        titreF: r.titre, carac: r.carac || null }];
       trier(); return 'ref';
     });
     pCat = pCat.then(function(quoi){
@@ -2395,7 +2396,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         if (!catR) { sansCat++; return; }
         MARQ_F['ref:' + FI.gen + ':' + x.n] = { fid: f.id, cat: catR, q: x.qte || 0, fichier: FI.nom, x: x,
           ligne: { nom: x.nom || c.titre, ref: x.ref, prix: x.prix != null ? x.prix : c.prix, devise: x.prix != null ? x.devise : 'USD', couleur: x.couleur, taille: x.taille,
-            image: '', imageUrl: c.image || x.imageUrl || '', url: c.url } };
+            image: '', imageUrl: c.image || x.imageUrl || '', url: c.url,
+            /* (2026-12-20, « compose une belle description… respecte la composition ») Le texte de départ de la rédaction :
+               le titre et les caractéristiques de SA fiche chez le fournisseur ; la composition déclarée, telle quelle. */
+            description: [c.titreF || '', (c.carac && c.carac.composition) ? 'Composition : ' + c.carac.composition : ''].concat((c.carac && c.carac.lignes) || []).filter(Boolean).join(String.fromCharCode(10)),
+            composition: (c.carac && c.carac.composition) || '', compositionSure: !!(c.carac && c.carac.compositionSure) } };
         nAj++; return;
       }
       if (PREP[c.url]) return;
