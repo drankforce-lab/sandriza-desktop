@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.104': { d: '2026-12-20', t: 'Import : la comparaison en grand sans bouton par-dessus la photo',
+      r: '🔍 La boîte « Comparer en grand » de l’import depuis un fichier n’a plus de bouton « Plein écran » posé par-dessus la photo du fournisseur : elle occupe déjà presque toute la fenêtre.' },
     '9.3.103': { d: '2026-12-20', t: 'Import : comparer en grand, texte qui ne déborde plus',
       r: '🔍 <strong>COMPARER EN GRAND</strong> (onglet « Depuis un fichier ») : un clic sur une photo — celle du fichier ou celle d’une proposition — ouvre les deux <strong>côte à côte, presque plein écran</strong>, la photo du fournisseur en <strong>pleine résolution</strong> (et non plus la vignette de 350 px d’Alibaba). Les autres propositions se parcourent en bas ; « Retenir celui-ci » choisit, Échap ferme. Le texte des propositions passe à la ligne au lieu de déborder de la carte.' },
     '9.3.102': { d: '2026-12-20', t: 'Import : comparaison au catalogue du fournisseur et recherche par image d’Alibaba',

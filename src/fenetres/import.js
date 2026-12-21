@@ -2288,7 +2288,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var x = FI.lignes[ZOOM.i]; if (!x) { zoomFermer(); return; }
     var l = zoomListe(x), e = l.filter(function(y){ return y.k === ZOOM.k; })[0], c = e && e.c, f = c ? fournisseur(c.fid) : null;
     var v = document.getElementById('fi-cmp');
-    if (!v) { v = document.createElement('div'); v.id = 'fi-cmp'; v.className = 'voile'; document.body.appendChild(v);
+    if (!v) { v = document.createElement('div'); v.id = 'fi-cmp'; v.className = 'voile';
+      v.setAttribute('data-szplein', '1');   // déjà presque plein écran : pas de bouton « Plein écran » du socle par-dessus la photo
+      document.body.appendChild(v);
       v.addEventListener('click', function(ev){
         var t = ev.target;
         if (t === v || t.closest('[data-zfer]')) { zoomFermer(); return; }
