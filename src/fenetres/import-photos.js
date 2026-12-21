@@ -851,7 +851,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var CTRL = { resolution: '${T("Résolution")}', fond: '${T("Fond")}', cadrage: '${T("Cadrage")}', nettete: '${T("Netteté")}',
     couleur: '${T("Couleur fidèle")}', mannequin: '${T("Restes du mannequin")}', forme: '${T("Forme conservée")}', bords: '${T("Bords")}',
     details: '${T("Détails")}', couleurVue: '${T("Couleur, au regard")}', regard: '${T("Regard de l’IA")}', pixels: '${T("Mesure de l’image")}',
-    ensemble: '${T("Pièces de l’ensemble")}', vue: '${T("Angle et nature de la pièce")}', anomalie: '${T("Personne crédible")}' };
+    ensemble: '${T("Pièces de l’ensemble")}', vue: '${T("Angle et nature de la pièce")}', motif: '${T("Motif fidèle")}', anomalie: '${T("Personne crédible")}' };
   var SIGNE = { ok: '✓', att: '!', non: '✕' };
   function libDe(liste, v){ var l = v; liste.forEach(function(x){ if (x[0] === v) l = x[1]; }); return l; }
   function nb(n){ return String(n).replace('.', '${SEP_DEC()}'); }
@@ -867,7 +867,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       case 'mannequin': return c.r === 'ok' ? '${T("Aucun reste détecté")}' : '${T("Reste visible")}' + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'forme': return v.manque ? '${T("Partie manquante")}' + (v.ou ? ' : ' + esc(v.ou) : '') : (v.invente ? '${T("Élément ajouté qui n’existe pas")}' + (v.ou ? ' : ' + esc(v.ou) : '') : '${T("Silhouette conservée à")} ' + v.pct + ' %');
       case 'ensemble': return v.n + ' / ' + v.total + ' ${T("pièces gardées")}' + (c.r === 'non' ? ' — ${T("une pièce a disparu")}' : '');
-      case 'vue': return c.r === 'ok' ? '${T("Même angle, même pièce")}' : (v.nature ? '${T("La pièce a changé de nature (ex. : châle devenu gilet)")}' : '${T("L’angle a changé : une partie a été inventée")}') + (v.ou ? ' : ' + esc(v.ou) : '');
+      case 'vue': return c.r === 'ok' ? '${T("Même angle, même pièce")}' : (v.nature ? '${T("La pièce a changé de nature (ex. : châle devenu gilet ou poncho)")}' : '${T("L’angle a changé : une partie a été inventée")}') + (v.ou ? ' : ' + esc(v.ou) : '');
+      case 'motif': return '${T("Le motif a été redessiné (taille, contraste ou forme des motifs)")}' + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'anomalie': return c.r === 'ok' ? '${T("Mains, visage et corps sans défaut")}' : '${T("Défaut sur la personne")}' + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'bords': return c.r === 'ok' ? '${T("Nets, sans halo")}' : '${T("Halo ou reste de l’ancien fond")}';
       case 'details': return c.r === 'ok' ? '${T("Détails conservés")}' : '${T("Des détails ont disparu ou sont flous")}';

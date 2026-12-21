@@ -92,6 +92,9 @@ const publique = (ctx, g) => ({
   refaireRaison: (g.genre === '3d' && g.etat === 'fini' && !!g.produit && !brutVivant(ctx, g)) ? (g.brutLe ? 'original_supprime' : 'original_absent') : '',
   brutExpireLe: g.brutLe ? g.brutLe + BRUT3D_JOURS * 86400000 : 0,
   palier: g.palier || '',
+  /* (2026-12-21, sa capture : la bulle du bas s'affichait encore pour l'importation) le marqueur DISCRET suit
+     jusqu'au panneau des tâches, qui l'écarte (aMontrer) — sans lui, la génération de l'importation y paraissait. */
+  discret: !!g.discret, photo: g.photo || '',
   dureeEstimee: g.genre === '3d' ? 150 : (g.genre === 'fantome' ? 45 : 30), seuil: pct(SEUIL_CONFORMITE),
 });
 // pont.js : le jeton d'une génération (g + heure + 12 octets au hasard) et son identifiant.

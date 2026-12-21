@@ -282,6 +282,7 @@ async function regardIA(ctx, avant, apres, geste, ens, piece) {
     + `de dos devenue une vue de face, ou l'inverse. L'intérieur, la doublure ou le dos intérieur visibles par l'ouverture d'un `
     + `vêtement isolé sont NORMAUX et ne comptent pas), `
     + `natureChangee (true si le résultat a changé la NATURE de la pièce : un châle, poncho ou cape devenu gilet, veste ou cardigan, `
+    + `un châle ou une écharpe RECTANGULAIRE devenu poncho, kimono ou cape taillée, `
     + `des manches, emmanchures, boutons, revers ou un col ajoutés), vueOrigine (l'angle de la photo d'ORIGINE : face | `
     + `trois_quarts | cote | dos). `
     + (ens && !ens.seule ? `La photo montre un ENSEMBLE de ${ens.total} pièces vendues ensemble (${ens.noms.join(', ')}) : le résultat doit les `
@@ -293,17 +294,19 @@ async function regardIA(ctx, avant, apres, geste, ens, piece) {
     + `partieManquante (true s'il manque une partie de la pièce : manche, bretelle, col, bas coupé, fermoir…), ajoutInvente `
     + `(true si le résultat ajoute un élément absent de l'original : poche, bouton, motif, texte, couture), formeConservee `
     + `(0 à 100 : la silhouette de la pièce est-elle la même), bordsPropres (true si les contours sont nets, sans halo ni reste `
-    + `de l'ancien fond), couleurFidele (true si la couleur et le motif sont les mêmes que l'original), detailsPerdus (true si `
+    + `de l'ancien fond), couleurFidele (true si la couleur est la même que l'original), motifFidele (true si l'imprimé ou le motif est le MÊME : `
+    + `même taille et même nombre de motifs, même espacement, mêmes formes, même contraste ; false s'il a été redessiné, `
+    + `agrandi, simplifié ou délavé ; true s'il n'y a pas de motif), detailsPerdus (true si `
     + `des détails visibles sur l'original — dentelle, broderie, texture, bijou — ont disparu ou sont devenus flous), `
     + `resume (une phrase en français). Réponds par {"restesMannequin": …, "ou": …, "partieManquante": …, "ajoutInvente": …, `
-    + `"formeConservee": …, "bordsPropres": …, "couleurFidele": …, "detailsPerdus": …, "vueChangee": …, "natureChangee": …, "resume": …}.`;
+    + `"formeConservee": …, "bordsPropres": …, "couleurFidele": …, "motifFidele": …, "detailsPerdus": …, "vueChangee": …, "natureChangee": …, "resume": …}.`;
   const r = await IP().demander(ctx, { consigne, images: [avant, apres], plafondJetons: 500, geste: 'import-photos:qualite' });
   if (!r.ok) return r;
   const s = r.s || {};
   return { ok: true, cout: r.cout, v: {
     restesMannequin: !!s.restesMannequin, ou: IP().txt(s.ou, 60), partieManquante: !!s.partieManquante, ajoutInvente: !!s.ajoutInvente,
     formeConservee: Math.max(0, Math.min(100, Math.round(Number(s.formeConservee) || 0))), bordsPropres: s.bordsPropres !== false,
-    couleurFidele: s.couleurFidele !== false, detailsPerdus: !!s.detailsPerdus, resume: IP().txt(s.resume, 200),
+    couleurFidele: s.couleurFidele !== false, motifFidele: s.motifFidele !== false, detailsPerdus: !!s.detailsPerdus, resume: IP().txt(s.resume, 200),
     vueChangee: !!s.vueChangee, natureChangee: !!s.natureChangee, vueOrigine: VUES.indexOf(String(s.vueOrigine || '')) >= 0 ? String(s.vueOrigine) : '',
     piecesPresentes: (ens && !ens.seule && s.piecesPresentes != null) ? Math.max(0, Math.round(Number(s.piecesPresentes) || 0)) : null } };
 }
@@ -372,6 +375,9 @@ function juger(px, teinte, vu, ens, geste) {
     if (ens && !ens.seule && v.piecesPresentes != null) pose('ensemble', v.piecesPresentes < ens.total ? 'non' : 'ok', { n: Math.min(v.piecesPresentes, ens.total), total: ens.total });
     if (!v.humain) pose('bords', v.bordsPropres ? 'ok' : 'att', {});
     pose('details', v.detailsPerdus ? 'att' : 'ok', {});
+    /* (2026-12-21, sa capture : un léopard aux taches deux fois plus grosses et délavées, accepté) un imprimé REDESSINÉ
+       n'est plus la pièce vendue : refusé, comme une nature changée. */
+    if (!v.humain && v.motifFidele === false) pose('motif', 'non', { ou: v.ou });
     if (!v.couleurFidele && !C.some((c) => c.cle === 'couleur' && c.r !== 'ok')) pose('couleurVue', 'att', {});
   } else pose('regard', 'att', { motif: (vu && vu.motif) || 'echec' });
   const verdict = C.some((c) => c.r === 'non') ? 'non' : (C.some((c) => c.r === 'att') ? 'att' : 'ok');
