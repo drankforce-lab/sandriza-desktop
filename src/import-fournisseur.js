@@ -603,7 +603,7 @@ const _derniers = new Map();       // hôte → instant de la dernière requête
 async function attendreTour(hote) {
   const t = _derniers.get(hote) || 0, now = Date.now();
   // Un CDN d'images (alicdn, Shopify) n'est pas la boutique : 60 ms y suffisent (une photo de catalogue après l'autre).
-  const d = Math.max(0, t + (/(^|\.)(alicdn\.com|cdn\.shopify\.com|shopifycdn\.com|wp\.com)$/i.test(hote) ? 60 : 350) - now);
+  const d = Math.max(0, t + (/(^|\.)(alicdn\.com|cdn\.shopify\.com|shopifycdn\.com|wp\.com)$/i.test(hote) ? 150 : 350) - now);
   _derniers.set(hote, now + d);
   if (d) await new Promise((r) => setTimeout(r, d));
 }
@@ -2034,7 +2034,7 @@ async function empreinteUrl(url) {
       }
     } catch (er) { e = null; }
   }
-  _empreintes.set(k, e);
+  if (e) _empreintes.set(k, e);   // un échec (429 d'un CDN) n'est pas gardé : la prochaine fois, on réessaie
   if (_empreintes.size > 5000) _empreintes.delete(_empreintes.keys().next().value);
   return e;
 }
@@ -2161,7 +2161,7 @@ async function comparerCatalogue(o) {
   // Six téléchargements à la fois (chacun attend son tour par hôte : attendreTour) — 60 photos en ~10 s au lieu d'une minute.
   let k = 0;
   const ouvrier = async () => { while (k < l.length) { const p = l[k++]; const s = ressemblance(ref, await empreinteUrl(p.image)); if (s != null) res.push({ p, vis: s, image: p.image }); } };
-  await Promise.all([1, 2, 3, 4, 5, 6].map(ouvrier));
+  await Promise.all([1, 2, 3].map(ouvrier));
   res.sort((x, y) => y.vis - x.vis);
   // Les huit premiers : leurs AUTRES photos aussi (le fichier montre souvent un autre angle que la photo principale).
   await Promise.all(res.slice(0, 8).map(async (r) => {
@@ -2303,6 +2303,34 @@ function _garderRefs() {
   const j = {}; _refs.forEach((x, o) => { j[o] = { t: x.t, vus: [...x.vus].slice(-5000), idx: Object.fromEntries([...x.idx].slice(-20000)), carac: Object.fromEntries([...x.carac].slice(-5000)) }; });
   try { require('fs').writeFileSync(f, JSON.stringify(j)); } catch (e) {}
 }
+/* (2026-12-20, sa capture : « No Photo » sur la variante trouvée) Le CDN d'Alibaba répond 429 quand on lui demande trop
+   de photos, avec une image de remplacement de 1 080 octets (« No Photo ») — dans la fenêtre ET, pire, sur la boutique
+   si la fiche gardait le LIEN. La photo de la variante est donc téléchargée ici (réessais espacés sur 429, l'autre
+   adresse du même fichier — s.alicdn.com/@sc04/… —, l'image de remplacement refusée) et rendue en data: : la fiche la
+   dépose dans le stockage de la boutique comme une photo du fichier. */
+async function photoSure(url) {
+  const u = urlSure(url);
+  if (!u) return null;
+  const autres = [u.href];
+  const m = /^https:\/\/(sc\d+)\.alicdn\.com\/(kf\/.+)$/i.exec(u.href);
+  if (m) autres.push('https://s.alicdn.com/@' + m[1] + '/' + m[2]);
+  for (let essai = 0; essai < 4; essai++) {
+    for (const a of autres) {
+      try {
+        await attendreTour(new URL(a).hostname);
+        const r = await fetch(a, { redirect: 'follow', signal: AbortSignal.timeout(20000), headers: { 'User-Agent': AGENT, Referer: 'https://www.alibaba.com/', Accept: 'image/jpeg,image/png,image/webp;q=0.9' } });
+        const type = String(r.headers.get('content-type') || '').toLowerCase().split(';')[0];
+        if (r.status === 429) continue;
+        if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(type)) continue;
+        const buf = Buffer.from(await r.arrayBuffer());
+        if (buf.length < 4000 || buf.length > 2000000) continue;   // ≤ 2 Mo : la fiche refuse plus de 3 M caractères en base64   // l'image « No Photo » fait ~1 Ko
+        return 'data:' + type + ';base64,' + buf.toString('base64');
+      } catch (e) { /* l'adresse suivante */ }
+    }
+    await new Promise((r) => setTimeout(r, 2500 * (essai + 1)));
+  }
+  return null;
+}
 /**
  * Trouver une RÉFÉRENCE du fichier chez un fournisseur Alibaba : `o` = { site, ref, mots[] }. Rend { ok, trouve, url,
  * titre, image, prix, variante, lues } ; trouve:false si la référence n'est dans aucune fiche lue (lues = combien).
@@ -2317,8 +2345,8 @@ async function chercherRef(o) {
   _chargerRefs();
   let e = _refs.get(cat.origine);
   if (!e || Date.now() - e.t > 30 * 86400000) { e = { t: Date.now(), vus: new Set(), idx: new Map(), carac: new Map(), bloque: 0 }; _refs.set(cat.origine, e); }
-  const rendre = (x) => ({ ok: true, trouve: true, url: x.url, titre: x.titre, image: x.image, prix: x.prix, variante: x.variante, lues: e.vus.size,
-    carac: e.carac.get(x.url) || null });
+  const rendre = async (x) => ({ ok: true, trouve: true, url: x.url, titre: x.titre, image: x.image, prix: x.prix, variante: x.variante, lues: e.vus.size,
+    carac: e.carac.get(x.url) || null, photo: await photoSure(x.image).catch(() => null) });
   if (e.idx.has(cle)) {
     const x = e.idx.get(cle);
     // Indexée avant que les caractéristiques soient gardées : sa fiche, une seule fois.
@@ -2419,5 +2447,5 @@ module.exports = {
   // Les pièces pures, pour le banc.
   _purs: { texteDeHtml, decoder, attributs, urlSure, memeSite, domaineDe, similarite, imageGrande, imagesUniques, jsonLd,
     analyserProduitHtml, shopifyVersFiche, wooVersFiche, liensProduits, adresseRecherche, prixNombre, composition, origineDe, paliersDe, seuilsLivraison, codesPromo, phrasesOffres, liensPanier, valeurCorrespond, scoreBoutonAjout, selecteurSage, _scriptRobot, iconesDe,
-    typeOctets, decoderParPage, produitsAlibaba, tableauJsonApres, decoderPourcents, variantesAlibaba, caracteristiquesAlibaba, matiereFr, dezipper, lireXlsx, lireCsv, lignesDeGrille, lignesDePdf, lignesTexte, entete, nombre, deviseDe, empreinteBitmap, dHash, ressemblance },
+    typeOctets, decoderParPage, produitsAlibaba, tableauJsonApres, decoderPourcents, variantesAlibaba, caracteristiquesAlibaba, matiereFr, photoSure, dezipper, lireXlsx, lireCsv, lignesDeGrille, lignesDePdf, lignesTexte, entete, nombre, deviseDe, empreinteBitmap, dHash, ressemblance },
 };
