@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.114': { d: '2026-12-20', t: 'Importation de photos : le mannequin virtuel',
+      r: '👗 Au Studio de l’importation de photos, la liste de traitements offre maintenant <strong>« Mannequin virtuel »</strong> : le vêtement porté par une personne générée. Dès qu’une photo l’a, « Lancer le Studio » ouvre d’abord <strong>une étape de détails, photo par photo</strong> : genre, âge, silhouette, origine, cheveux, pose, décor (studios unis, rue, café, intérieur, parc, plage, rue enneigée), expression et précisions libres — avec « Copier sur toutes ». Le contrôle de qualité vérifie que c’est bien le même vêtement (couleur, motif, coupe, franges, fourrure) et que la personne n’a pas de défaut (mains, visage).' },
     '9.3.113': { d: '2026-12-20', t: 'Importation de photos : agrandir une photo d’un clic',
       r: '🔍 Dans l’importation de photos (analyse et regroupement), <strong>un clic sur une photo l’ouvre presque plein écran</strong> : la vignette d’abord, puis la version nette de 1 280 px dès qu’elle est prête. Les flèches ← → passent aux photos voisines, Échap ou un clic à côté ferme. Le glisser-déposer entre pièces fonctionne comme avant.' },
     '9.3.112': { d: '2026-12-20', t: 'Import Alibaba : la recherche s’arrête quand Alibaba bloque, et reprend après la vérification',

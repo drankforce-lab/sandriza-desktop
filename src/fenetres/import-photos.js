@@ -246,6 +246,19 @@ img.im[data-zph]{cursor:zoom-in}
 .st-ph .ph-im{position:relative;width:10.2rem;height:12.6rem}
 .st-ph .im{width:10.2rem;height:12.6rem;border-radius:8px;background:var(--v05);object-fit:cover;display:block}
 .st-ph.sans .im{opacity:.5}
+/* (2026-12-20) L'étape « Mannequin virtuel » : une carte par photo, ses détails. */
+.st-ph .mq-r{color:var(--tx2);font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq-l{display:flex;flex-direction:column;gap:.7rem}
+.mq-c{display:flex;gap:.9rem;background:var(--f-carte);border:1px solid var(--v08);border-radius:12px;padding:.7rem}
+.mq-c .im{width:8.4rem;height:10.6rem;border-radius:8px;object-fit:cover;background:var(--v05);display:block;flex:none;cursor:zoom-in}
+.mq-d{flex:1;min-width:0;display:flex;flex-direction:column;gap:.5rem}
+.mq-t{display:flex;align-items:center;gap:.6rem;font-weight:600}
+.mq-t span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mq-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:.45rem .7rem}
+.mq-g label{display:flex;flex-direction:column;gap:.15rem;font-size:.74rem;color:var(--tx2)}
+.mq-g select,.mq-g input,.mq-x textarea{font-size:.84rem;padding:.25rem .45rem}
+.mq-x{display:flex;flex-direction:column;gap:.15rem;font-size:.74rem;color:var(--tx2)}
+.mq-x textarea{min-height:2.6rem;resize:vertical;font-family:inherit}
 .st-ph select{width:100%;font-size:.82rem;min-height:1.9rem;padding:.2rem .35rem;text-align:center}
 .st-ph .pr{position:absolute;top:.3rem;right:.3rem;padding:0 .4rem;border-radius:6px;background:rgba(201,169,126,.92);color:#1a1208;font-size:.62rem;font-weight:700}
 .st-ph .ph-bd span.ok{color:#86efac}.st-ph .ph-bd span.non{color:#fca5a5}
@@ -769,7 +782,51 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   }
 
   // ══ LOT 2 : LE STUDIO, À SA DEMANDE, ET LE CONTRÔLE DE QUALITÉ ══
-  var GESTES = [['aucun', '${T("Aucun traitement")}'], ['detourage', '${T("Fond uni")}'], ['fantome', '${T("Isoler du mannequin")}'], ['plat', '${T("Mise à plat")}']];
+  var GESTES = [['aucun', '${T("Aucun traitement")}'], ['detourage', '${T("Fond uni")}'], ['fantome', '${T("Isoler du mannequin")}'], ['plat', '${T("Mise à plat")}'], ['humain', '${T("Mannequin virtuel")}']];
+  /* (2026-12-20) LE MANNEQUIN VIRTUEL — ses détails, une photo à la fois (les codes du moteur, import-photos-studio.js MQ). */
+  var MQ_L = {
+    genre: [['femme', '${T("Femme")}'], ['homme', '${T("Homme")}']],
+    silhouette: [['mince', '${T("Mince")}'], ['moyenne', '${T("Moyenne")}'], ['ronde', '${T("Ronde")}'], ['athletique', '${T("Athlétique")}']],
+    origine: [['hasard', '${T("Au choix du générateur")}'], ['caucasienne', '${T("Caucasienne")}'], ['africaine', '${T("Africaine")}'], ['asiatique', '${T("Asiatique")}'],
+      ['latine', '${T("Latino-américaine")}'], ['moyen_orient', '${T("Moyen-Orient")}'], ['sud_asiatique', '${T("Sud-asiatique")}'], ['metissee', '${T("Métissée")}']],
+    pose: [['34turn', '${T("Trois-quarts")}'], ['standing', '${T("Debout, de face")}'], ['powerstance', '${T("Posture affirmée")}'], ['walkingforward', '${T("En marche")}'],
+      ['handinpocket', '${T("Main dans la poche")}'], ['crossedarms', '${T("Bras croisés")}'], ['overtheshoulder', '${T("Regard par-dessus l’épaule")}'],
+      ['back', '${T("De dos")}'], ['seated', '${T("Assise")}'], ['adjustingclothing', '${T("Ajuste son vêtement")}']],
+    decor: [['studio_gris', '${T("Studio gris uni")}'], ['studio_blanc', '${T("Studio blanc")}'], ['studio_beige', '${T("Studio beige")}'], ['rue', '${T("Rue en ville")}'],
+      ['cafe', '${T("Café")}'], ['interieur', '${T("Intérieur chic")}'], ['nature', '${T("Parc, verdure")}'], ['plage', '${T("Plage")}'], ['hiver', '${T("Rue enneigée")}']],
+    expression: [['sourire', '${T("Sourire naturel")}'], ['neutre', '${T("Expression neutre")}']]
+  };
+  function mqDe(p){ return (p.studio && p.studio.mannequin) || { genre: 'femme', age: 30, silhouette: 'moyenne', origine: 'hasard', cheveux: '', pose: '34turn', decor: 'studio_gris', expression: 'sourire', extra: '' }; }
+  function mqResume(m){ return libDe(MQ_L.genre, m.genre) + ', ' + m.age + ' ${T("ans")} · ' + libDe(MQ_L.decor, m.decor); }
+  function mqHumains(){ return aFaire().filter(function(p){ return p.studio.geste === 'humain'; }); }
+  function vueMannequin(){
+    var L = mqHumains();
+    if (!L.length) { VUE_ST = 'plan'; vueStudio(); return; }
+    var dis = OCCUPE ? ' disabled' : '';
+    var h = '<div class="st-opts"><span style="flex:1;min-width:16rem">${T("Mannequin virtuel : décrivez la personne qui portera chaque vêtement, puis lancez la génération. « Copier sur toutes » reprend les réglages d’une photo pour toutes les autres.")}</span></div>'
+      + '<div class="mq-l" data-pages="ip-mannequin">';
+    L.forEach(function(p){
+      var m = mqDe(p), id = esc(p.id), u = VIGN[p.id] || p.apercu || '';
+      var sel = function(k, lab){ return '<label>' + lab + '<select data-mq="' + id + '" data-k="' + k + '"' + dis + '>' + opts(MQ_L[k], m[k]) + '</select></label>'; };
+      h += '<div class="mq-c">' + (u ? '<img class="im" data-zph="' + id + '" src="' + esc(u) + '" alt="">' : '<span class="im"></span>')
+        + '<div class="mq-d"><div class="mq-t"><span title="' + esc(nomPhoto(p)) + '">n° ' + p.ordre + ' · ' + esc(nomPhoto(p)) + '</span>'
+        + (L.length > 1 ? '<button type="button" class="lien" data-a="mq-tous" data-mqtous="' + id + '"' + dis + '>${T("Copier sur toutes")}</button>' : '') + '</div>'
+        + '<div class="mq-g">' + sel('genre', '${T("Genre")}')
+        + '<label>${T("Âge")}<input type="number" min="18" max="70" step="1" data-mq="' + id + '" data-k="age" value="' + esc(m.age) + '"' + dis + '></label>'
+        + sel('silhouette', '${T("Silhouette")}') + sel('origine', '${T("Origine")}')
+        + '<label>${T("Cheveux")}<input type="text" maxlength="80" data-mq="' + id + '" data-k="cheveux" value="' + esc(m.cheveux || '') + '" placeholder="${T("ex. : longs, châtains, ondulés")}"' + dis + '></label>'
+        + sel('pose', '${T("Pose")}') + sel('decor', '${T("Décor")}') + sel('expression', '${T("Expression")}') + '</div>'
+        + '<label class="mq-x">${T("Précisions (facultatif)")}<textarea maxlength="240" data-mq="' + id + '" data-k="extra" placeholder="${T("ex. : bottes noires, jean foncé, cheveux attachés")}"' + dis + '>' + esc(m.extra || '') + '</textarea></label>'
+        + '</div></div>';
+    });
+    h += '</div>';
+    corps.innerHTML = h;
+    var b = '<span class="msg" id="msg">' + L.length + ' ${T("photo(s) en mannequin virtuel")}'
+      + (ESTIME ? ' · ${T("Studio :")} <b>' + dollars(ESTIME.total) + '</b>' : ' · ${T("Estimation du coût…")}') + '</span>'
+      + '<button type="button" data-a="st-plan">${T("Retour aux traitements")}</button>'
+      + '<button type="button" class="prim" data-a="st-lancer"' + (ESTIME ? '' : ' disabled') + '>${T("Lancer le Studio")}' + (ESTIME ? ' · ' + dollars(ESTIME.total) : '') + '</button>';
+    pied.innerHTML = b;
+  }
   var PALIERS = [['standard', '${T("Standard (1K)")}'], ['pro', '${T("Pro (2K)")}'], ['ultra', '${T("Ultra (4K)")}']];
   var RAISONS = {
     mannequin: '${T("Sur mannequin : isoler le vêtement")}', fond_charge: '${T("Fond chargé : le rendre uni")}',
@@ -782,7 +839,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var CTRL = { resolution: '${T("Résolution")}', fond: '${T("Fond")}', cadrage: '${T("Cadrage")}', nettete: '${T("Netteté")}',
     couleur: '${T("Couleur fidèle")}', mannequin: '${T("Restes du mannequin")}', forme: '${T("Forme conservée")}', bords: '${T("Bords")}',
     details: '${T("Détails")}', couleurVue: '${T("Couleur, au regard")}', regard: '${T("Regard de l’IA")}', pixels: '${T("Mesure de l’image")}',
-    ensemble: '${T("Pièces de l’ensemble")}' };
+    ensemble: '${T("Pièces de l’ensemble")}', anomalie: '${T("Personne crédible")}' };
   var SIGNE = { ok: '✓', att: '!', non: '✕' };
   function libDe(liste, v){ var l = v; liste.forEach(function(x){ if (x[0] === v) l = x[1]; }); return l; }
   function nb(n){ return String(n).replace('.', '${SEP_DEC()}'); }
@@ -797,6 +854,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       case 'mannequin': return c.r === 'ok' ? '${T("Aucun reste détecté")}' : '${T("Reste visible")}' + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'forme': return v.manque ? '${T("Partie manquante")}' + (v.ou ? ' : ' + esc(v.ou) : '') : (v.invente ? '${T("Élément ajouté qui n’existe pas")}' + (v.ou ? ' : ' + esc(v.ou) : '') : '${T("Silhouette conservée à")} ' + v.pct + ' %');
       case 'ensemble': return v.n + ' / ' + v.total + ' ${T("pièces gardées")}' + (c.r === 'non' ? ' — ${T("une pièce a disparu")}' : '');
+      case 'anomalie': return c.r === 'ok' ? '${T("Mains, visage et corps sans défaut")}' : '${T("Défaut sur la personne")}' + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'bords': return c.r === 'ok' ? '${T("Nets, sans halo")}' : '${T("Halo ou reste de l’ancien fond")}';
       case 'details': return c.r === 'ok' ? '${T("Détails conservés")}' : '${T("Des détails ont disparu ou sont flous")}';
       case 'couleurVue': return '${T("La couleur ou le motif paraît changé")}';
@@ -868,6 +926,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
           + (e ? '<span class="ph-bd"><span class="' + e[0] + '">' + esc(e[1]) + '</span></span>' : '') + '</div>'
           + (ens ? '<span class="st-pc">' + esc(p.piece > 0 ? libPiece(ens, p.piece - 1) : '${T("Ensemble complet")}') + '</span>' : '')
           + '<select class="fant" data-stg="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Traitement")}">' + opts(GESTES, s.geste) + '</select>'
+          + (s.geste === 'humain' && s.mannequin ? '<span class="mq-r" title="' + esc(mqResume(s.mannequin)) + '">' + esc(mqResume(s.mannequin)) + '</span>' : '')
           + (s.geste === 'fantome' ? '<select class="fant" data-stp="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Qualité")}">' + opts(PALIERS, s.palier || 'standard') + '</select>' : '')
           + '</div>';
       });
@@ -1571,7 +1630,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     else if (LOT.etape === 'fiches_pretes' && !OCCUPE) vueFichesPretes();
     else if (LOT.etape === 'fiches' || LOT.etape === 'fiches_pretes') { if (!FI) { corps.innerHTML = ''; ouvrirFiches(); } else if (VUE_F === 'questions') vueQuestions(); else vueFiche(); }
     else if (LOT.etape === 'studio_fini' && !OCCUPE) vueFin();
-    else if (LOT.etape === 'studio' || LOT.etape === 'studio_fini') { if (VUE_ST === 'qualite') vueQualite(); else vueStudio(); }
+    else if (LOT.etape === 'studio' || LOT.etape === 'studio_fini') { if (VUE_ST === 'qualite') vueQualite(); else if (VUE_ST === 'mannequin') vueMannequin(); else vueStudio(); }
     else if (OCCUPE || !(LOT.groupes || []).length || LOT.etape === 'depot' || LOT.etape === 'analyse') vueTravail();
     else vueRegroupement();
   }
@@ -1584,7 +1643,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       else PU = null;
       LOT = r.lot || null;
       if (LOT && (LOT.etape === 'fiches' || LOT.etape === 'fiches_pretes')) FI = null;   // relu par fichesPlan (les contrôles)
-      if (LOT && LOT.etape === 'studio' && VUE_ST === 'plan' && !OCCUPE) estimer();
+      if (LOT && LOT.etape === 'studio' && (VUE_ST === 'plan' || VUE_ST === 'mannequin') && !OCCUPE) estimer();
       dessiner();
       vignettesPoste();
     });
@@ -1833,9 +1892,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (a === 'rouvrir') { modifier({ quoi: 'rouvrir' }); return; }
     if (a === 'studio' || a === 'st-plan') { VUE_ST = 'plan'; if (LOT.etape === 'confirme' && LOT.photos.some(function(p){ return p.local && p.role !== 'ecarter'; })) deposerListe(ouvrirStudio); else if (LOT.etape === 'confirme') ouvrirStudio(); else { dessiner(); estimer(); } return; }
     if (a === 'qc') { VUE_ST = 'qualite'; dessiner(); return; }
+    if (a === 'mq-tous') { var mp = LOT.photos.filter(function(x){ return x.id === b.getAttribute('data-mqtous'); })[0]; if (mp) studioChoisir({ mannequinTous: mqDe(mp) }).then(function(){ dire('${T("Réglages copiés sur toutes les photos en mannequin virtuel.")}', 'bon'); }); return; }
     if (a === 'st-propose') { studioChoisir({ tous: 'propose' }); return; }
     if (a === 'st-aucun') { studioChoisir({ tous: 'aucun' }); return; }
-    if (a === 'st-lancer') { confirmerLancement(); return; }
+    // (2026-12-20) au moins une photo en mannequin virtuel : l'étape de ses détails AVANT la génération
+    if (a === 'st-lancer') { if (VUE_ST !== 'mannequin' && mqHumains().length) { VUE_ST = 'mannequin'; dessiner(); corps.scrollTop = 0; return; } confirmerLancement(); return; }
     if (a === 'st-terminer') {
       appeler('importphotos:studioTerminer', [LOT.id]).then(function(r){
         if (r.ok) { LOT = r.lot; dessiner(); dire('${T("Studio terminé.")}', 'bon'); }
@@ -2020,6 +2081,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (t.id === 'st-fond') { studioChoisir({ fond: t.value }); return; }
     if (t.id === 'st-reprise') { studioChoisir({ reprise: !!t.checked }); return; }
     if ((id = t.getAttribute('data-stg'))) { studioChoisir({ photo: id, geste: t.value }); return; }
+    if ((id = t.getAttribute('data-mq'))) { var mk = t.getAttribute('data-k'), mo = {}; mo[mk] = mk === 'age' ? Number(t.value) : t.value; studioChoisir({ photo: id, mannequin: mo }); return; }
     if ((id = t.getAttribute('data-stp'))) { studioChoisir({ photo: id, palier: t.value }); return; }
     if ((id = t.getAttribute('data-role'))) { modifier({ quoi: 'role', photo: id, role: t.value }); return; }
     if ((id = t.getAttribute('data-piece'))) { modifier({ quoi: 'photoPiece', photo: id, piece: Number(t.value) }); return; }
