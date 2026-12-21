@@ -749,4 +749,6 @@ module.exports = {
   "Cette photo est en cours de génération : attendez la fin.": "This photo is being generated: wait until it finishes.",
   "Reprendre depuis l’original : retirer ce résultat et refaire la génération à partir de la photo d’origine": "Redo from the original: remove this result and redo the generation from the original photo",
   "Reprendre depuis l’original": "Redo from the original",
+  "Écart mesuré": "Measured gap",
+  "mesure douteuse : l’IA voit la même couleur, le décor de l’original a dû être mesuré": "doubtful measurement: the AI sees the same color, the original’s background was probably measured",
 };

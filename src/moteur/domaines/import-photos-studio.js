@@ -89,6 +89,49 @@ function vetementDe(lot, p) {
   return (en ? en + ' (' + nom + ')' : nom).slice(0, 120);
 }
 const vueDe = (p) => (p.studio && VUES.indexOf(p.studio.vue) >= 0 ? p.studio.vue : ((p.analyse && p.analyse.vue) || (p.role === 'dos' ? 'dos' : 'face')));
+/* (2026-12-20, sa capture : « ça ne marche toujours pas » — la vue de côté était restée « Vue de face ») L'ANGLE
+   DÉTECTÉ, pas demandé : les photos analysées AVANT le champ « vue » (ou dont l'analyse l'a manqué) sont regardées par
+   Claude, 4 à la fois, avant l'estimation. Un angle choisi à la main (vueSure) n'est jamais remplacé. Une seule
+   détection à la fois par lot (l'estimation est relancée à chaque changement). */
+const aDetecter = (lot) => lot.photos.filter((p) => p.role !== 'ecarter' && p.studio && p.studio.etat === 'a_faire'
+  && (p.studio.geste === 'fantome' || p.studio.geste === 'plat') && !p.studio.vueSure && !(p.analyse && 'vue' in p.analyse));
+async function detecterVues(ctx, lotId) {
+  const en = ctx.etat.__ipVues || (ctx.etat.__ipVues = {});
+  if (en[lotId]) return en[lotId];
+  en[lotId] = (async () => {
+    const lot0 = IP().trouver(IP().lire(ctx), lotId);
+    if (!lot0) return;
+    const L = aDetecter(lot0);
+    const paquets = [];
+    for (let i = 0; i < L.length; i += 4) paquets.push(L.slice(i, i + 4));
+    const trouve = {}; let cout = 0;
+    const un = async (pq) => {
+      const imgs = [], ids = [];
+      for (const p of pq) { let j = ''; try { j = await IP().jpegDe(ctx, p); } catch (e) { j = ''; } if (j) { imgs.push(j); ids.push(p.id); } }
+      if (!imgs.length) return;
+      const r = await IP().demander(ctx, { consigne: `Voici ${imgs.length} photo(s) d'un vêtement ou accessoire, numérotées de 1 à ${imgs.length}. `
+        + `Pour CHACUNE, donne l'ANGLE sous lequel la pièce est photographiée : face (de devant), trois_quarts, cote (de profil), dos `
+        + `(de derrière). Réponds par {"vues": [{"n": 1, "vue": …}, …]}.`, images: imgs, plafondJetons: 60 * imgs.length + 80, geste: 'import-photos:angle' });
+      if (!r.ok) return;
+      cout += r.cout || 0;
+      (Array.isArray(r.s.vues) ? r.s.vues : []).forEach((x, k) => {
+        const n = Number(x && x.n) || k + 1, v = String((x && x.vue) || '');
+        if (ids[n - 1] && VUES.indexOf(v) >= 0) trouve[ids[n - 1]] = v;
+      });
+    };
+    for (let i = 0; i < paquets.length; i += 3) await Promise.all(paquets.slice(i, i + 3).map(un));
+    const o = IP().lire(ctx), lot = IP().trouver(o, lotId);
+    if (!lot) return;
+    lot.photos.forEach((p) => {
+      if (!p.studio || p.studio.vueSure) return;
+      if (trouve[p.id]) { p.studio.vue = trouve[p.id]; if (p.analyse) p.analyse.vue = trouve[p.id]; }
+      else if (L.some((q) => q.id === p.id) && p.analyse) p.analyse.vue = p.studio.vue || 'face';   // illisible : on ne redemande pas
+    });
+    lot.cout = Math.round(((lot.cout || 0) + cout) * 10000) / 10000;
+    IP().ecrire(ctx, o);
+  })().finally(() => { delete en[lotId]; });
+  return en[lotId];
+}
 // « libre » : la voie Free Prompt (angle gardé, pièce drapée)
 const libreDe = (lot, p) => vueDe(p) !== 'face' || DRAPE.test(vetementDe(lot, p));
 const FONDS = { blanc: '#FFFFFF', clair: '#F4F2EE' };
@@ -235,7 +278,8 @@ async function regardIA(ctx, avant, apres, geste, ens, piece) {
     + `Champs obligatoires aussi : vueChangee (true si l'ANGLE de vue a changé — une vue de côté, de trois-quarts ou de dos devenue `
     + `une vue de face, ou l'inverse — ou si le résultat montre une partie de la pièce qu'on ne voit pas sur l'original, donc inventée), `
     + `natureChangee (true si le résultat a changé la NATURE de la pièce : un châle, poncho ou cape devenu gilet, veste ou cardigan, `
-    + `des manches, emmanchures, boutons, revers ou un col ajoutés). `
+    + `des manches, emmanchures, boutons, revers ou un col ajoutés), vueOrigine (l'angle de la photo d'ORIGINE : face | `
+    + `trois_quarts | cote | dos). `
     + (ens && !ens.seule ? `La photo montre un ENSEMBLE de ${ens.total} pièces vendues ensemble (${ens.noms.join(', ')}) : le résultat doit les `
       + `garder TOUTES, entières. Champ supplémentaire : piecesPresentes (le nombre de ces pièces visibles sur le RÉSULTAT) ; s'il en `
       + `manque une, partieManquante = true et « ou » la nomme. ` : '')
@@ -256,7 +300,7 @@ async function regardIA(ctx, avant, apres, geste, ens, piece) {
     restesMannequin: !!s.restesMannequin, ou: IP().txt(s.ou, 60), partieManquante: !!s.partieManquante, ajoutInvente: !!s.ajoutInvente,
     formeConservee: Math.max(0, Math.min(100, Math.round(Number(s.formeConservee) || 0))), bordsPropres: s.bordsPropres !== false,
     couleurFidele: s.couleurFidele !== false, detailsPerdus: !!s.detailsPerdus, resume: IP().txt(s.resume, 200),
-    vueChangee: !!s.vueChangee, natureChangee: !!s.natureChangee,
+    vueChangee: !!s.vueChangee, natureChangee: !!s.natureChangee, vueOrigine: VUES.indexOf(String(s.vueOrigine || '')) >= 0 ? String(s.vueOrigine) : '',
     piecesPresentes: (ens && !ens.seule && s.piecesPresentes != null) ? Math.max(0, Math.round(Number(s.piecesPresentes) || 0)) : null } };
 }
 
@@ -306,6 +350,9 @@ function juger(px, teinte, vu, ens, geste) {
   if (teinte && teinte.ok) {
     const t = Math.round(Number(teinte.teinte) || 0);
     if (teinte.dejaAccordee || teinte.meme) pose('couleur', 'ok', { teinte: teinte.dejaAccordee ? null : t });
+    /* (2026-12-20, sa capture : « écart de teinte 169° » sur un châle aux mêmes couleurs) Un écart énorme que le regard
+       de l'IA contredit vient du DÉCOR de l'original (porte, meuble) mesuré à la place de la pièce : à regarder, pas refusé. */
+    else if (t > 60 && vu && vu.ok && vu.v.couleurFidele) pose('couleur', 'att', { teinte: t, doute: true });
     else pose('couleur', t > 25 ? 'non' : (t > 12 ? 'att' : 'ok'), { teinte: t });
   }
   if (vu && vu.ok) {
@@ -378,7 +425,8 @@ async function traiterPhoto(ctx, lot, p, palierForce) {
     vu = (a1 && a2) ? await regardIA(ctx, a1, a2, geste, vueEnsemble(lot, p), vetementDe(lot, p)) : { ok: false, motif: 'photo_illisible' };
   } catch (e) { vu = { ok: false, motif: 'echec' }; }
   const qc = juger(px, teinte, vu, vueEnsemble(lot, p), geste);
-  return { ok: true, resultat, qc, palier, cout, coutIA: (vu && vu.ok && vu.cout) || 0, vignette: '' };
+  return { ok: true, resultat, qc, palier, cout, coutIA: (vu && vu.ok && vu.cout) || 0, vignette: '',
+    vueOrigine: (vu && vu.ok && vu.v.vueOrigine) || '', vueRefusee: !!(vu && vu.ok && vu.v.vueChangee) };
 }
 
 function relire(ctx, lotId) {
@@ -425,7 +473,7 @@ module.exports = {
       if (s.etat === 'fait' || s.etat === 'cours') return;   // un résultat existe : on décide au contrôle de qualité
       if (c.geste != null) { s.geste = IP().un(c.geste, GESTES, s.geste); s.etat = s.geste === 'aucun' ? 'sans' : 'a_faire'; delete s.choix; }
       if (c.palier != null) s.palier = IP().un(c.palier, PALIERS, s.palier);
-      if (c.vue != null) s.vue = IP().un(c.vue, VUES, s.vue);
+      if (c.vue != null) { s.vue = IP().un(c.vue, VUES, s.vue); s.vueSure = true; }
       if (s.geste === 'humain') s.mannequin = mannequinDe(Object.assign({}, s.mannequin, c.mannequin || {}));
     };
     if (c.photo) { const p = lot.photos.find((x) => x.id === String(c.photo)); if (!p) return non('photo_introuvable'); poser(p); }
@@ -441,6 +489,7 @@ module.exports = {
   }),
 
   'importphotos:studioEstimer': (ctx, lotId) => IP().garde(ctx, async () => {
+    { const l0 = relire(ctx, lotId).lot; if (l0) { planDe(l0); if (aDetecter(l0).length) await detecterVues(ctx, lotId); } }
     const { o, lot } = relire(ctx, lotId);
     if (!lot) return non('lot_introuvable');
     planDe(lot);
@@ -487,7 +536,11 @@ module.exports = {
     // REFUSÉE : refaite UNE fois au palier supérieur (ou à l'identique pour la mise à plat), si elle l'a permis
     if (r.ok && r.qc.verdict === 'non' && lot.studio.reprise && !palierVoulu && (p.studio.essais || 0) === 0 && p.studio.geste !== 'detourage') {
       const i = PALIERS.indexOf(r.palier);
-      const sup = p.studio.geste === 'fantome' ? PALIERS[Math.min(2, i + 1)] : r.palier;
+      /* (2026-12-20) REFUSÉE POUR L'ANGLE : refaite avec l'angle que le contrôle a lu sur l'original, AU MÊME palier
+         (une meilleure résolution ne corrige pas un angle) ; l'angle est gardé pour la suite. */
+      const angle = r.vueRefusee && r.vueOrigine && r.vueOrigine !== vueDe(p) && !p.studio.vueSure ? r.vueOrigine : '';
+      if (angle) p.studio.vue = angle;
+      const sup = angle ? r.palier : (p.studio.geste === 'fantome' ? PALIERS[Math.min(2, i + 1)] : r.palier);
       const premier = r;
       const r2 = await traiterPhoto(ctx, lot, Object.assign({}, p, { studio: Object.assign({}, p.studio, { prixAnnonce: undefined }) }), sup);
       if (r2.ok) { await retirerResultat(ctx, premier.resultat); r2.cout += premier.cout; r2.coutIA += premier.coutIA; r2.premierQc = premier.qc; r = r2; repris = true; }
@@ -497,6 +550,8 @@ module.exports = {
     if (!lot) return non('lot_introuvable');
     p = lot.photos.find((x) => x.id === String(photoId || ''));
     if (!p) return non('photo_introuvable');
+    // l'angle lu par le contrôle sur l'original, gardé (sauf un angle choisi à la main)
+    if (r.ok && r.vueOrigine && !p.studio.vueSure) { p.studio.vue = r.vueOrigine; if (p.analyse) p.analyse.vue = r.vueOrigine; }
     if (!r.ok) {
       p.studio.etat = ancien ? 'fait' : 'echec'; p.studio.motif = r.motif || 'echec'; p.studio.detail = IP().txt(r.detail, 200);
       IP().ecrire(ctx, o);
@@ -555,4 +610,4 @@ module.exports = {
     return { ok: true, lot };
   }),
 };
-Object.defineProperty(module.exports, 'interne', { value: { proposer, juger, QUALITE_PIXELS, mannequinDe, optionsMannequin, vetementDe, libreDe }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { proposer, juger, QUALITE_PIXELS, mannequinDe, optionsMannequin, vetementDe, libreDe, detecterVues, aDetecter }, enumerable: false });

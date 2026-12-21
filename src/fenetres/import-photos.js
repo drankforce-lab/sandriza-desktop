@@ -857,7 +857,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       case 'fond': return v.transparent ? '${T("Transparent")}' : nb(v.pct) + ' % ${T("uniforme")}';
       case 'cadrage': return v.vide ? '${T("Aucune pièce trouvée sur l’image")}' : (v.coupe ? '${T("La pièce touche le bord : elle est coupée")}' : '${T("La pièce occupe")} ' + v.h + ' % ${T("de la hauteur")}');
       case 'nettete': return c.r === 'ok' ? '${T("Aussi nette que l’original")}' : '${T("Moins nette que l’original")} (' + Math.round(v.ratio * 100) + ' %)';
-      case 'couleur': return v.teinte == null ? '${T("Couleur reprise de l’original")}' : '${T("Écart de teinte")} ' + v.teinte + '°';
+      case 'couleur': if (v.doute) return '${T("Écart mesuré")} ' + v.teinte + '° · ${T("mesure douteuse : l’IA voit la même couleur, le décor de l’original a dû être mesuré")}';
+        return v.teinte == null ? '${T("Couleur reprise de l’original")}' : '${T("Écart de teinte")} ' + v.teinte + '°';
       case 'mannequin': return c.r === 'ok' ? '${T("Aucun reste détecté")}' : '${T("Reste visible")}' + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'forme': return v.manque ? '${T("Partie manquante")}' + (v.ou ? ' : ' + esc(v.ou) : '') : (v.invente ? '${T("Élément ajouté qui n’existe pas")}' + (v.ou ? ' : ' + esc(v.ou) : '') : '${T("Silhouette conservée à")} ' + v.pct + ' %');
       case 'ensemble': return v.n + ' / ' + v.total + ' ${T("pièces gardées")}' + (c.r === 'non' ? ' — ${T("une pièce a disparu")}' : '');

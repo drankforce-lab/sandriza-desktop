@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.118': { d: '2026-12-20', t: 'Studio : l’angle des photos détecté tout seul',
+      r: '📐 L’angle d’une photo (face, trois-quarts, côté, dos) n’a plus à être corrigé à la main : à l’ouverture du Studio, les photos à isoler dont l’angle est inconnu sont <strong>regardées par Claude</strong> (4 à la fois, quelques cents, compté dans le coût d’analyse). Un angle choisi à la main n’est jamais remplacé. Si une génération est quand même refusée pour l’angle, la reprise automatique se fait <strong>avec l’angle lu sur l’original, au même palier</strong> (plus de montée en Pro inutile). Un « écart de teinte » énorme que l’IA contredit (le décor de l’original mesuré à la place de la pièce) est maintenant « à regarder » et non plus refusé.' },
     '9.3.117': { d: '2026-12-20', t: 'Studio : « Reprendre depuis l’original » devient un bouton rond',
       r: '↺ Le lien « Reprendre depuis l’original » débordait sous les photos du Studio : c’est maintenant un <strong>petit bouton rond posé sur la photo</strong>, en bas à droite, avec son explication au survol.' },
     '9.3.116': { d: '2026-12-20', t: 'Studio : reprendre une génération depuis l’original',
