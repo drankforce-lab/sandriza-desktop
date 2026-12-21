@@ -251,9 +251,10 @@ img.im[data-zph]{cursor:zoom-in}
 .st-opts label{display:flex;align-items:center;gap:.35rem}
 .st-opts select{font-size:.86rem;padding:.2rem .45rem}
 /* (2026-12-07) assez larges pour que « Isoler du mannequin » se lise en entier dans sa liste */
-.st-ph{width:10.2rem;display:flex;flex-direction:column;gap:.2rem;font-size:.74rem}
-.st-ph .ph-im{position:relative;width:10.2rem;height:12.6rem}
-.st-ph .im{width:10.2rem;height:12.6rem;border-radius:8px;background:var(--v05);object-fit:cover;display:block}
+/* (2026-12-21, sa demande : « réduire les vignettes un peu pour avoir 2 sections de hauteur dans chaque page ») */
+.st-ph{width:8.8rem;display:flex;flex-direction:column;gap:.15rem;font-size:.74rem}
+.st-ph .ph-im{position:relative;width:8.8rem;height:10.4rem}
+.st-ph .im{width:8.8rem;height:10.4rem;border-radius:8px;background:var(--v05);object-fit:cover;display:block}
 .st-ph.sans .im{opacity:.5}
 /* (2026-12-20) L'étape « Mannequin virtuel » : une carte par photo, ses détails. */
 .st-ph .mq-r{color:var(--tx2);font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -268,7 +269,7 @@ img.im[data-zph]{cursor:zoom-in}
 .mq-g select,.mq-g input,.mq-x textarea{font-size:.84rem;padding:.25rem .45rem}
 .mq-x{display:flex;flex-direction:column;gap:.15rem;font-size:.74rem;color:var(--tx2)}
 .mq-x textarea{min-height:2.6rem;resize:vertical;font-family:inherit}
-.st-ph select{width:100%;font-size:.82rem;min-height:1.9rem;padding:.2rem .35rem;text-align:center}
+.st-ph select{width:100%;font-size:.8rem;min-height:1.75rem;padding:.15rem .3rem;text-align:center}
 .st-ph .pr{position:absolute;top:.3rem;right:.3rem;padding:0 .4rem;border-radius:6px;background:rgba(201,169,126,.92);color:#1a1208;font-size:.62rem;font-weight:700}
 .st-ph .ph-bd span.ok{color:#86efac}.st-ph .ph-bd span.non{color:#fca5a5}
 .piece .p-cpt{flex:0 0 auto;font-size:.72rem;color:var(--tx2);white-space:nowrap}
@@ -893,7 +894,21 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     return (g ? g.nom : '') + ' · ' + libDe(ROLES, p.role) + (ens ? ' · ' + (p.piece > 0 ? libPiece(ens, p.piece - 1) : '${T("Ensemble")}') : '');
   }
   function traitables(){ return LOT.photos.filter(function(p){ return p.role !== 'ecarter' && p.studio && p.studio.geste !== 'aucun'; }); }
-  function aFaire(){ return LOT.photos.filter(function(p){ return p.role !== 'ecarter' && p.studio && p.studio.etat === 'a_faire'; }); }
+  /* (2026-12-21, sa demande : « que la génération suive l'ordre ») LES PHOTOS DANS L'ORDRE DE L'ÉCRAN : pièce par pièce
+     (l'ordre du regroupement), et dans une pièce d'ensemble, l'ensemble complet puis chaque pièce — comme vueStudio les
+     dessine. Avant, LOT.photos (l'ordre d'importation) : la génération sautait d'une pièce à l'autre. */
+  function ordreEcran(){
+    var parG = {}, out = [];
+    LOT.photos.forEach(function(p){ (parG[p.groupe] = parG[p.groupe] || []).push(p); });
+    (LOT.groupes || []).forEach(function(g){
+      var ph = parG[g.id] || [];
+      if (g.ensemble && g.ensemble.pieces) ph = ph.slice().sort(function(a, b){ return ((a.piece || 0) - (b.piece || 0)) || (a.ordre - b.ordre); });
+      out = out.concat(ph); delete parG[g.id];
+    });
+    LOT.photos.forEach(function(p){ if (out.indexOf(p) < 0) out.push(p); });   // une photo hors pièce : à la fin
+    return out;
+  }
+  function aFaire(){ return ordreEcran().filter(function(p){ return p.role !== 'ecarter' && p.studio && p.studio.etat === 'a_faire'; }); }
   function aRegarder(){ return LOT.photos.filter(function(p){ return p.studio && (p.studio.etat === 'fait' || p.studio.etat === 'echec'); }); }
   function barreProg(){
     if (!PROG) return '';
