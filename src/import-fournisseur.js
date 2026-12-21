@@ -2255,14 +2255,106 @@ function rechercheImageChoix() {
   return { ok: true, ouvert: !!(_imgWin && !_imgWin.isDestroyed()), choix: c };
 }
 
+/* ══ LA RÉFÉRENCE DU FICHIER = UNE VARIANTE CHEZ LE FOURNISSEUR (2026-12-20) ══════════════════════════════════════════
+   Sa capture : « 4603221 » n'est pas un produit d'Alibaba, c'est la COULEUR n° 1 d'une fiche « Popular Multiple Styles
+   Ring » qui en regroupe douze (4603221 → 4603232), et dont la photo principale est une planche de toutes les bagues —
+   ni la liste du catalogue ni la comparaison de photos ne pouvaient la trouver. Chaque fiche porte ses variantes dans
+   un JSON (« values » : name, originImage — la photo de LA variante, en grand). On lit donc les fiches du fournisseur,
+   celles du même type d'abord, on indexe chaque nom de variante, et on s'arrête dès que la référence y est. L'index reste
+   (6 h, comme le catalogue) : les onze autres bagues de la même fiche sont trouvées sans rien relire. */
+function variantesAlibaba(html) {
+  const t = String(html || ''), out = [], vus = {};
+  let i = 0;
+  for (let n = 0; n < 40 && (i = t.indexOf('"values":[', i)) >= 0; n++) {
+    const l = tableauJsonApres(t.slice(i, i + 600000), 'values'); i += 10;
+    if (!Array.isArray(l)) continue;
+    l.forEach((v) => {
+      if (!v || typeof v !== 'object' || v.name == null) return;
+      const nom = String(v.name).trim().slice(0, 80), u = urlSure(_abs(v.originImage || v.largeImage || ''));
+      if (!nom || !u || vus[nom]) return;
+      vus[nom] = 1; out.push({ nom, image: u.href });
+    });
+  }
+  return out;
+}
+const _cleRef = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const _refs = new Map();   // origine → { t, vus: Set(url), idx: Map(cle → { url, titre, prix, image, variante }) }
+/* L'index est GARDÉ SUR LE DISQUE (30 jours) : Alibaba bloque une adresse qui lit trop de fiches d'affilée (vu le
+   2026-12-20 : la page « punish » après ~70 fiches) — une fiche lue ne se relit donc jamais, même après un redémarrage. */
+const _fichierRefs = () => { try { return require('path').join(require('electron').app.getPath('userData'), 'refs-fournisseurs.json'); } catch (e) { return ''; } };
+let _refsLues = false;
+function _chargerRefs() {
+  if (_refsLues) return; _refsLues = true;
+  const f = _fichierRefs(); if (!f) return;
+  try {
+    const j = JSON.parse(require('fs').readFileSync(f, 'utf8'));
+    Object.keys(j || {}).forEach((o) => { const x = j[o]; if (!x || Date.now() - x.t > 30 * 86400000) return;
+      _refs.set(o, { t: x.t, vus: new Set(x.vus || []), idx: new Map(Object.entries(x.idx || {})), bloque: 0 }); });
+  } catch (e) { /* pas encore d'index */ }
+}
+function _garderRefs() {
+  const f = _fichierRefs(); if (!f) return;
+  const j = {}; _refs.forEach((x, o) => { j[o] = { t: x.t, vus: [...x.vus].slice(-5000), idx: Object.fromEntries([...x.idx].slice(-20000)) }; });
+  try { require('fs').writeFileSync(f, JSON.stringify(j)); } catch (e) {}
+}
+/**
+ * Trouver une RÉFÉRENCE du fichier chez un fournisseur Alibaba : `o` = { site, ref, mots[] }. Rend { ok, trouve, url,
+ * titre, image, prix, variante, lues } ; trouve:false si la référence n'est dans aucune fiche lue (lues = combien).
+ */
+async function chercherRef(o) {
+  const d = o || {};
+  const cle = _cleRef(d.ref);
+  if (cle.length < 4) return { ok: false, motif: 'ref_courte' };
+  const cat = await catalogue({ site: d.site });
+  if (!cat.ok) return cat;
+  if (!/\.alibaba\.com$/i.test(new URL(cat.origine).hostname)) return { ok: false, motif: 'non_alibaba' };
+  _chargerRefs();
+  let e = _refs.get(cat.origine);
+  if (!e || Date.now() - e.t > 30 * 86400000) { e = { t: Date.now(), vus: new Set(), idx: new Map(), bloque: 0 }; _refs.set(cat.origine, e); }
+  const rendre = (x) => ({ ok: true, trouve: true, url: x.url, titre: x.titre, image: x.image, prix: x.prix, variante: x.variante, lues: e.vus.size });
+  if (e.idx.has(cle)) return rendre(e.idx.get(cle));
+  if (e.bloque && Date.now() - e.bloque < 15 * 60000) return { ok: false, motif: 'bloque' };
+  e.bloque = 0;
+  const mots = (Array.isArray(d.mots) ? d.mots : []).map((m) => normal(m)).filter((m) => m.length >= 3);
+  const duType = (p) => { const t = ' ' + normal(p.titre) + ' '; return mots.some((m) => t.indexOf(' ' + m) >= 0); };
+  const l = cat.produits.filter((p) => !e.vus.has(p.url));
+  const file = mots.length ? l.filter(duType).concat(l.filter((p) => !duType(p))) : l;
+  const fin = Date.now() + 240000;   // sous le plafond de l'opération (300 s) : la suite au prochain appel
+  let k = 0, trouve = null, n = 0;
+  // UNE fiche à la fois, 1,5 s entre deux : lire comme une personne pressée, pas comme un robot (voir plus haut).
+  const ouvrier = async () => {
+    while (!trouve && !e.bloque && k < file.length && Date.now() < fin) {
+      const p = file[k++];
+      if (n++) await new Promise((r) => setTimeout(r, 1500));
+      let h = '';
+      try { const r = await lire(p.url); h = r.ok ? String(r.texte || '') : ''; } catch (er) { h = ''; }
+      const vs = variantesAlibaba(h);
+      if (!vs.length && /punish|captcha|slide to verify|_____tmd_____/i.test(h)) { e.bloque = Date.now(); return; }
+      e.vus.add(p.url);
+      vs.forEach((v) => { const c = _cleRef(v.nom); if (c.length >= 4 && !e.idx.has(c)) e.idx.set(c, { url: p.url, titre: p.titre, prix: p.prix, image: v.image, variante: v.nom }); });
+      if (n % 10 === 0) _garderRefs();
+      if (e.idx.has(cle)) { trouve = e.idx.get(cle); return; }
+      // La référence écrite ailleurs dans la fiche (modèle, description) : le produit, avec sa photo principale.
+      if (h && new RegExp('(^|[^0-9A-Za-z])' + String(d.ref).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^0-9A-Za-z]|$)').test(texteDeHtml(h).slice(0, 400000))) {
+        trouve = { url: p.url, titre: p.titre, prix: p.prix, image: p.image, variante: '' }; return;
+      }
+    }
+  };
+  await ouvrier();
+  _garderRefs();
+  if (trouve) return rendre(trouve);
+  if (e.bloque) return { ok: false, motif: 'bloque' };
+  return { ok: true, trouve: false, lues: e.vus.size, total: cat.produits.length };
+}
+
 module.exports = {
   chercher, extraire, telechargerImages, detecter, rendre, promotions, liensPanier, remplirPanierRobot, logo,
   // (2026-12-13) la recherche par photo et la lecture des fichiers de produits
   comparerPhotos, lireFichier,
   // (2026-12-20) le catalogue d'un fournisseur, et la recherche par image d'Alibaba dans un volet
-  catalogue, comparerCatalogue, rechercheImage, rechercheImageChoix,
+  catalogue, comparerCatalogue, rechercheImage, rechercheImageChoix, chercherRef,
   // Les pièces pures, pour le banc.
   _purs: { texteDeHtml, decoder, attributs, urlSure, memeSite, domaineDe, similarite, imageGrande, imagesUniques, jsonLd,
     analyserProduitHtml, shopifyVersFiche, wooVersFiche, liensProduits, adresseRecherche, prixNombre, composition, origineDe, paliersDe, seuilsLivraison, codesPromo, phrasesOffres, liensPanier, valeurCorrespond, scoreBoutonAjout, selecteurSage, _scriptRobot, iconesDe,
-    typeOctets, decoderParPage, produitsAlibaba, tableauJsonApres, decoderPourcents, dezipper, lireXlsx, lireCsv, lignesDeGrille, lignesDePdf, lignesTexte, entete, nombre, deviseDe, empreinteBitmap, dHash, ressemblance },
+    typeOctets, decoderParPage, produitsAlibaba, tableauJsonApres, decoderPourcents, variantesAlibaba, dezipper, lireXlsx, lireCsv, lignesDeGrille, lignesDePdf, lignesTexte, entete, nombre, deviseDe, empreinteBitmap, dHash, ressemblance },
 };

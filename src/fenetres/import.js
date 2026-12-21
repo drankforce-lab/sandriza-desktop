@@ -777,6 +777,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     photo_invalide:    '${T("Cette photo n’a pas pu être lue.")}',
     catalogue_illisible: '${T("Le catalogue de ce fournisseur n’a pas pu être lu.")}',
     ferme:             '${T("Le volet a été fermé.")}',
+    bloque:            '${T("Alibaba demande une vérification : réessayez dans quelques minutes.")}',
     ia_refus:          '${T("Le service d’analyse des photos a refusé la demande.")}',
     ia_reseau:         '${T("Le service d’analyse des photos ne répond pas.")}',
     ia_illisible:      '${T("L’analyse de la photo n’a rien donné d’utilisable.")}',
@@ -1999,8 +2000,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return '<button type="button" class="fi-c' + (on ? ' on' : '') + '" data-fch="' + i + ':' + k + '"' + (FI.enCours ? ' disabled' : '')
       + ' title="' + esc(c.titre + ' — ' + (f ? f.nom : '') + ' · ' + scoreTitre({ vis: c.vis, txt: c.score })) + '">'
       + img(c.image, 'fi-cim').replace('<img ', '<img data-fzoom="' + i + ':' + k + '" title="${T("Comparer en grand")}" ') + '<span class="fi-ct"><b>' + esc(c.titre) + '</b><small>' + esc(f ? f.nom : '') + (c.prix ? ' · ' + esc(szArgentNombre(c.prix, 2)) : '') + '</small>'
-      + '<small class="fi-sc">' + (c.manuel ? '' : '<strong>' + p + ' %</strong>') + (c.vis != null && !c.cat ? ' · ' + '${T("photo {0} %")}'.replace('{0}', String(Math.round(c.vis * 100))) : '')
-      + (c.manuel ? '' : ' · ') + (c.manuel ? '${T("choisi sur Alibaba")}' : c.cat ? '${T("photo, catalogue")}'
+      + '<small class="fi-sc">' + (c.manuel || c.parRef ? '' : '<strong>' + p + ' %</strong>') + (c.vis != null && !c.cat ? ' · ' + '${T("photo {0} %")}'.replace('{0}', String(Math.round(c.vis * 100))) : '')
+      + (c.manuel || c.parRef ? '' : ' · ') + (c.parRef ? '${T("même référence chez le fournisseur")}' : c.manuel ? '${T("choisi sur Alibaba")}' : c.cat ? '${T("photo, catalogue")}'
         : '${T("nom {0} %")}'.replace('{0}', String(Math.round((c.score || 0) * 100)))) + (on ? ' · ${T("retenu")}' : '') + '</small></span></button>';
   }
   function ligneFichier(x, i){
@@ -2175,7 +2176,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      son catalogue (la coquille le lit une fois : import:comparerCatalogue) et seulement les produits du même type (bague ↔
      ring). Ses références de catalogue papier et un nom écrit en français ne servent à rien sur sa vitrine : la recherche
      par nom ne va qu aux AUTRES fournisseurs. Un catalogue illisible (site sans liste) : la recherche par nom, comme avant. */
-  var CAT_LUS = {}, CAT_DIT = {};
+  var CAT_LUS = {}, CAT_DIT = {}, REF_BLOQUE = {};
   var MOTS_TYPE = [
     [['bague', 'anneau', 'ring'], ['ring', 'rings', 'bague']],
     [['boucle', 'creole', 'clou', 'puce', 'earring', 'hoop', 'stud'], ['earring', 'earrings', 'hoop', 'hoops', 'stud', 'studs', 'boucle', 'creole']],
@@ -2195,11 +2196,29 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function chercherLigne(x, gen){
     var tous = [], src = FI.src ? fournisseur(FI.src) : null, parCat = false;
     function trier(){ x.cands = tous.slice().sort(function(p, q){ return q.final - p.final; }).slice(0, 6); }
-    var pCat = Promise.resolve();
+    /* (2026-12-20, « j ai le bon numéro de référence, pourquoi ne la trouve-t-il pas ») LA RÉFÉRENCE D ABORD : chez Alibaba,
+       elle est souvent le nom d une VARIANTE d une fiche qui en regroupe douze (import:chercherRef lit les fiches, garde
+       l index). Trouvée : c est elle, sans comparer de photo. */
+    var pRef = Promise.resolve(null);
+    if (src && src.site && x.ref && String(x.ref).replace(/[^A-Za-z0-9]/g, '').length >= 4 && /(^|[.])alibaba[.]com$/.test(domaine(src.site)) && !REF_BLOQUE[src.id]) {
+      fiEtat('${T("Réf. {0} — recherche dans les fiches de {1} (la première fois prend une ou deux minutes)…")}'.replace('{0}', x.ref).replace('{1}', src.nom));
+      pRef = appeler('import:chercherRef', [{ site: src.site, ref: String(x.ref), mots: motsType(x) }]).then(function(r){
+        if (r && r.ok && r.trouve) return r;
+        if (r && r.motif === 'bloque') { REF_BLOQUE[src.id] = Date.now(); dire('${T("Alibaba demande une vérification après trop de fiches lues : la recherche par référence reprendra dans quelques minutes ; en attendant, comparaison des photos.")}', 'att'); setTimeout(function(){ delete REF_BLOQUE[src.id]; }, 15 * 60000); }
+        return null;
+      }, function(){ return null; });
+    }
+    var pCat = pRef.then(function(r){
+      if (!r) return 'photo';
+      tous = [{ url: r.url, titre: r.titre + (r.variante ? ' — ' + r.variante : ''), image: r.image, prix: r.prix, vis: null, score: 1, final: 1, fid: src.id, parRef: true, variante: r.variante || '' }];
+      trier(); return 'ref';
+    });
+    pCat = pCat.then(function(quoi){
+    if (quoi === 'ref') return;
     if (src && src.site && x.image) {
       fiEtat(CAT_LUS[src.id] ? '${T("{0} — comparée au catalogue de {1}…")}'.replace('{0}', x.nom || x.ref).replace('{1}', src.nom)
         : '${T("Lecture du catalogue de {0} — la première fois prend quelques minutes…")}'.replace('{0}', src.nom));
-      pCat = appeler('import:comparerCatalogue', [{ photo: x.image, site: src.site, mots: motsType(x) }]).then(function(r){
+      return appeler('import:comparerCatalogue', [{ photo: x.image, site: src.site, mots: motsType(x) }]).then(function(r){
         if (!r || !r.ok) {
           if (!CAT_DIT[src.id]) { CAT_DIT[src.id] = true; dire('${T("Le catalogue de {0} n’a pas pu être lu : recherche par nom.")}'.replace('{0}', src.nom), 'att'); }
           return;
@@ -2209,8 +2228,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         trier();
       }, function(){});
     }
+    });
     return pCat.then(function(){
       if (gen !== FI.gen) return;
+      if (x.cands && x.cands[0] && x.cands[0].parRef) return;   // trouvée par sa référence
       if (x.cands && x.cands[0] && x.cands[0].cat && x.cands[0].final >= 0.85) return;   // sûr dans son catalogue
       var fs = fiFournisseurs(x).filter(function(f){ return !(parCat && f.id === src.id); }), i = 0;
       var essais = []; if (x.ref && x.ref.length >= 3) essais.push(x.ref); if (x.nom && x.nom.length >= 2) essais.push(x.nom);
@@ -2243,6 +2264,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var a = c[0], b = c[1];
     /* Au catalogue, les bijoux dorés se ressemblent tous par la couleur : « trouvé » d office seulement si la photo est
        nettement au-dessus (85 %, 10 points devant le suivant) ; sinon, c est à elle de choisir parmi ceux de SON fournisseur. */
+    if (a.parRef) { x.etat = 'trouve'; x.choix = 0; return; }
     var seuil = a.cat ? 0.85 : 0.62, ecart = a.cat ? 0.1 : 0.06;
     if (a.final >= seuil && (!b || b.final <= a.final - ecart)) { x.etat = 'trouve'; x.choix = 0; }
     else { x.etat = 'choisir'; x.choix = null; }
@@ -2365,7 +2387,18 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     FI.lignes.forEach(function(x){
       if (!x.sel || x.choix == null) return;
       var c = x.cands[x.choix], f = c && fournisseur(c.fid);
-      if (!c || !f || PREP[c.url]) return;
+      if (!c || !f || x.prepId) return;
+      /* Trouvée par sa RÉFÉRENCE (une variante d une fiche qui en regroupe plusieurs) : SA fiche à elle, avec la photo de sa
+         variante en grand et le lien du fournisseur — la voie « données du fichier », pas l extraction de la page entière. */
+      if (c.parRef) {
+        var catR = catFichier(f, x.cat || FI.cat || '');
+        if (!catR) { sansCat++; return; }
+        MARQ_F['ref:' + FI.gen + ':' + x.n] = { fid: f.id, cat: catR, q: x.qte || 0, fichier: FI.nom, x: x,
+          ligne: { nom: x.nom || c.titre, ref: x.ref, prix: x.prix != null ? x.prix : c.prix, devise: x.prix != null ? x.devise : 'USD', couleur: x.couleur, taille: x.taille,
+            image: '', imageUrl: c.image || x.imageUrl || '', url: c.url } };
+        nAj++; return;
+      }
+      if (PREP[c.url]) return;
       var cat = catPour(f, x.cat || FI.cat || '');
       if (!cat) { sansCat++; return; }
       MARQ[c.url] = { fid: f.id, nom: x.nom || x.ref, cat: cat, q: x.qte || 0, c: { url: c.url, titre: c.titre, image: c.image, prix: c.prix, score: c.score } };

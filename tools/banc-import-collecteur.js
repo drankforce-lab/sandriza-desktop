@@ -173,6 +173,11 @@ ver('vitrine Alibaba : productList encodé lu, lien absolu sans paramètres, 2 p
   Array.isArray(pa) && pa.length === 1 && pa[0].url === 'https://www.alibaba.com/product-detail/Open-Ring_1601.html' && pa[0].titre.indexOf('[18K]') >= 0
   && pa[0].images.length === 2 && pa[0].image === 'https://sc04.alicdn.com/kf/A/ring.jpg_350x350.jpg' && pa[0].prix === 1.2);
 ver('une page sans productList ne donne pas de catalogue', C.produitsAlibaba('<html>rien</html>') === null);
+/* (2026-12-20) Les VARIANTES d une fiche Alibaba (« 4603221 » = la couleur n° 1 d une fiche de douze) : nom + photo en grand. */
+const va = C.variantesAlibaba('<script>x={"skuAttrs":[{"name":"Couleur","type":"IMAGE","values":[{"color":"","name":"4603221","originImage":"https://sc04.alicdn.com/kf/A1.jpg","largeImage":"https://sc04.alicdn.com/kf/A1.jpg_250x250.jpg"},'
+  + '{"name":"4603222","largeImage":"//sc04.alicdn.com/kf/A2.jpg_250x250.jpg"},{"name":"4603221","originImage":"https://sc04.alicdn.com/kf/A1.jpg"},{"name":"Sans photo"}]}]}</script>');
+ver('variantes Alibaba : nom et photo de chaque variante, en grand, sans doublon ni variante sans photo',
+  va.length === 2 && va[0].nom === '4603221' && va[0].image === 'https://sc04.alicdn.com/kf/A1.jpg' && va[1].image === 'https://sc04.alicdn.com/kf/A2.jpg_250x250.jpg');
 const lc = C.lignesDeGrille(C.lireCsv('Nom;Prix;Qté\r\nRobe Lina;29,99 $;5\r\n"Jupe ""satin""; longue";12.5;\r\n').grille, {});
 ver('CSV : point-virgule, guillemets doublés, virgule décimale', lc.length === 2 && lc[0].prix === 29.99 && lc[0].qte === 5 && lc[1].nom === 'Jupe "satin"; longue');
 const Tx = (t, x, y) => ({ t, x, y, h: 10, l: t.length * 5 });

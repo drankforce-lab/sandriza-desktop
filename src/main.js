@@ -5243,7 +5243,7 @@ const LIMITES_PONT = {
   /* (2026-12-20, « marche pas ») La PREMIÈRE comparaison au catalogue lit toute la vitrine (≈ 20 s pour 700 produits) puis
      télécharge les photos du même type : au plafond par défaut de 25 s, la fenêtre recevait « délai » et retombait en
      silence sur la recherche par nom (une seule piste peu sûre). Le volet Alibaba charge alibaba.com (30 s au plus). */
-  'import:comparerCatalogue': 300000, 'import:catalogue': 300000, 'import:rechercheImage': 60000, 'import:comparerPhotos': 120000,
+  'import:comparerCatalogue': 300000, 'import:chercherRef': 300000, 'import:catalogue': 300000, 'import:rechercheImage': 60000, 'import:comparerPhotos': 120000,
   /* (2026-12-07) L importation de photos : une photo est compressée PUIS déposée (comme photos:importer) ; l analyse
      envoie 4 photos au relais Claude (jusqu à 90 s chez lui) ; le regroupement relit tout le lot en texte. */
   'importphotos:etat': 15000, 'importphotos:nouveau': 15000, 'importphotos:ajouter': 60000, 'importphotos:vignettes': 30000, 'importphotos:deposer': 120000, 'importphotos:analyser': 150000,
@@ -5665,6 +5665,12 @@ ipcMain.handle('pont:appeler', (e, op, args) => {
     const photo = String(d.photo || '');
     if (photo.length > 3 * 1024 * 1024) return { ok: false, motif: 'photo_invalide' };
     return Collecteur.comparerCatalogue({ photo, site: String(d.site || '').slice(0, 300),
+      mots: (Array.isArray(d.mots) ? d.mots : []).slice(0, 16).map((m) => String(m || '').slice(0, 30)) }).catch(() => ({ ok: false, motif: 'echec' }));
+  }
+  if (String(op || '') === 'import:chercherRef') {
+    if (_deVitrine(e)) return { ok: false, motif: 'droit' };
+    const d = _imp((args || [])[0]);
+    return Collecteur.chercherRef({ site: String(d.site || '').slice(0, 300), ref: String(d.ref || '').slice(0, 60),
       mots: (Array.isArray(d.mots) ? d.mots : []).slice(0, 16).map((m) => String(m || '').slice(0, 30)) }).catch(() => ({ ok: false, motif: 'echec' }));
   }
   if (String(op || '') === 'import:catalogue') {

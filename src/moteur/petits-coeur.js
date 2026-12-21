@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.106': { d: '2026-12-20', t: 'Import : la référence du fichier retrouvée chez le fournisseur, même quand c’est une variante',
+      r: '🔢 <strong>LA RÉFÉRENCE D’ABORD</strong> (onglet « Depuis un fichier », fournisseur Alibaba) : une référence comme « 4603221 » est souvent le nom d’une <strong>variante</strong> dans une fiche Alibaba qui en regroupe une douzaine — sa photo principale montre toutes les bagues, si bien que ni le nom ni la photo ne la trouvaient. Les fiches du fournisseur sont maintenant lues (une à la fois, celles du même type d’abord) et chaque variante est indexée : la ligne est <strong>trouvée</strong>, avec la photo de SA variante en grand (« même référence chez le fournisseur »). L’index est gardé : les autres références de la même fiche sont trouvées aussitôt. À la génération, chaque ligne devient <strong>sa propre fiche</strong>, avec le lien du fournisseur.' },
     '9.3.105': { d: '2026-12-20', t: 'Import : la comparaison au catalogue ne s’arrête plus au bout de 25 secondes',
       r: '📚 La première comparaison au catalogue du fournisseur (lecture de toute sa vitrine) durait plus que les 25 secondes accordées : la fenêtre abandonnait en silence et retombait sur la recherche par nom — d’où une seule « piste peu sûre ». Elle a maintenant 5 minutes, et les photos du catalogue se téléchargent six à la fois : environ 25 s pour la première ligne, quelques secondes pour les suivantes.' },
     '9.3.104': { d: '2026-12-20', t: 'Import : la comparaison en grand sans bouton par-dessus la photo',

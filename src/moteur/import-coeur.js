@@ -1424,8 +1424,11 @@ const importDepuisFichier = async (o) => {
     }));
     const ctx = _impCtx(f);
     if (dv !== 'CAD') ctx.taux = await _impTaux(dv);
+    /* (2026-12-20) La ligne retrouvée chez le fournisseur par sa RÉFÉRENCE de variante (une fiche Alibaba qui en regroupe
+       douze) : une fiche par ligne quand même, avec la photo de SA variante (imageUrl) et le lien du fournisseur. */
+    const lien = /^https:\/\/[^\s"'<>]+$/.test(String(l.url || '')) ? String(l.url).slice(0, 1000) : '';
     const fiche = ImportFournisseur.normaliser({ titre: nom, description: txt(l.description, 3000), sku: txt(l.ref, 60), prix, devise: dv,
-      images: url ? [url] : [], tailles, couleurs, variantes, plateforme: 'fichier' }, ctx);
+      images: url ? [url] : [], tailles, couleurs, variantes, plateforme: 'fichier', url: lien }, ctx);
     if (fiche.langue && fiche.langue !== 'fr') {
       const tr = await _impTraduire([fiche.nom, fiche.description.slice(0, 3000)], 'fr');
       if (tr[0]) {
@@ -1437,7 +1440,7 @@ const importDepuisFichier = async (o) => {
     _impCreerTailles(fiche);
     fiche.photos = (fiche.images || []).slice(0, 6);
     const e = { id: '', fournisseurId: String(f.id), fournisseurNom: String(f.name || ''), recherche: txt(d.fichier, 120) || nom,
-      categorie: cat, enLigne: !!d.enLigne, precommande: !!d.precommande, statut: 'a_verifier', motif: '', candidats: [], choisi: '',
+      categorie: cat, enLigne: !!d.enLigne, precommande: !!d.precommande, statut: 'a_verifier', motif: '', candidats: [], choisi: lien,
       fiche, par: _impQui() };
     const r = await ImportFournisseur.ecrireCoeur(e);
     return r.ok ? { ok: true, fiche: _impLigne(r.fiche) } : r;

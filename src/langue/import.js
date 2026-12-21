@@ -537,4 +537,8 @@ module.exports = {
   "La photo du fichier est petite : elle ne peut pas être plus nette que l’originale.": "The file’s photo is small: it cannot be sharper than the original.",
   "Retenir celui-ci": "Keep this one",
   "photo, catalogue": "photo, catalogue",
+  "Alibaba demande une vérification : réessayez dans quelques minutes.": "Alibaba is asking for a verification: try again in a few minutes.",
+  "Alibaba demande une vérification après trop de fiches lues : la recherche par référence reprendra dans quelques minutes ; en attendant, comparaison des photos.": "Alibaba is asking for a verification after too many listings were read: the search by reference will resume in a few minutes; meanwhile, photos are compared.",
+  "Réf. {0} — recherche dans les fiches de {1} (la première fois prend une ou deux minutes)…": "Ref. {0} — searching the listings of {1} (the first time takes a minute or two)…",
+  "même référence chez le fournisseur": "same reference at the supplier",
 };
