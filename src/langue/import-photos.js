@@ -743,4 +743,10 @@ module.exports = {
   "L’angle a changé : une partie a été inventée": "The angle changed: a part was invented",
   "Angle de la photo": "Photo angle",
   "L’angle de la photo d’origine : le vêtement isolé le garde": "The original photo’s angle: the isolated garment keeps it",
+  "Retirer ce résultat et refaire la génération à partir de la photo d’origine": "Remove this result and redo the generation from the original photo",
+  "↺ Reprendre depuis l’original": "↺ Redo from the original",
+  "Reprendre depuis l’original ?": "Redo from the original?",
+  "Le résultat actuel est retiré de la Photothèque. La photo redevient « à traiter » : choisissez le traitement, l’angle et la qualité, puis relancez le Studio.": "The current result is removed from the Photo library. The photo goes back to “to process”: choose the treatment, angle and quality, then run the Studio again.",
+  "La photo repart de l’original.": "The photo starts again from the original.",
+  "Cette photo est en cours de génération : attendez la fin.": "This photo is being generated: wait until it finishes.",
 };

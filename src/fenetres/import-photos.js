@@ -180,6 +180,7 @@ img.im[data-zph]{cursor:zoom-in}
 .st-ens .ens-t{flex:0 0 auto}
 .st-ens .ens-l{font-size:.84rem;color:var(--tx)}
 .st-ens .ens-m{flex:1 0 100%;font-size:.8rem;color:var(--tx-att)}
+.st-rep{font-size:.74rem;padding:.15rem .4rem;align-self:center}
 .st-pc{font-size:.78rem;font-weight:600;color:var(--or);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p-sug{width:0;min-width:calc(100% - 1.4rem);margin-left:1.4rem;font-size:.8rem;color:var(--tx-att);display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
 .p-pied button{font-size:.82rem;padding:.15rem .6rem;border-color:rgba(251,191,36,.5);color:var(--tx-att)}
@@ -459,6 +460,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     rien_a_faire:      '${T("Aucun traitement choisi pour cette photo.")}',
     studio_en_attente: '${T("Des photos attendent encore le Studio.")}',
     qualite_a_decider: '${T("Des photos attendent votre décision au contrôle de qualité.")}',
+    studio_en_cours: '${T("Cette photo est en cours de génération : attendez la fin.")}',
     rien_a_accepter:   '${T("Aucun résultat à accepter.")}',
     lot_pas_fini:      '${T("Le Studio de ce lot n’est pas terminé.")}',
     plafond:           '${T("Le plafond de dépense des images est atteint : Configuration › Clés et plafond de dépense IA.")}',
@@ -930,6 +932,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
           + (ens ? '<span class="st-pc">' + esc(p.piece > 0 ? libPiece(ens, p.piece - 1) : '${T("Ensemble complet")}') + '</span>' : '')
           + '<select class="fant" data-stg="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Traitement")}">' + opts(GESTES, s.geste) + '</select>'
           + (s.geste === 'humain' && s.mannequin ? '<span class="mq-r" title="' + esc(mqResume(s.mannequin)) + '">' + esc(mqResume(s.mannequin)) + '</span>' : '')
+          /* (2026-12-20) un résultat existe (ou a échoué) : le reprendre depuis l'original */
+          + ((s.etat === 'fait' || s.etat === 'echec') && !OCCUPE ? '<button type="button" class="lien st-rep" data-a="st-reprendre" data-strep="' + esc(p.id) + '" title="${T("Retirer ce résultat et refaire la génération à partir de la photo d’origine")}">${T("↺ Reprendre depuis l’original")}</button>' : '')
           + (s.geste === 'fantome' ? '<select class="fant" data-stv="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Angle de la photo")}" title="${T("L’angle de la photo d’origine : le vêtement isolé le garde")}">' + opts(VUES, s.vue || 'face') + '</select>' : '')
           + (s.geste === 'fantome' ? '<select class="fant" data-stp="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Qualité")}">' + opts(PALIERS, s.palier || 'standard') + '</select>' : '')
           + '</div>';
@@ -1896,6 +1900,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (a === 'rouvrir') { modifier({ quoi: 'rouvrir' }); return; }
     if (a === 'studio' || a === 'st-plan') { VUE_ST = 'plan'; if (LOT.etape === 'confirme' && LOT.photos.some(function(p){ return p.local && p.role !== 'ecarter'; })) deposerListe(ouvrirStudio); else if (LOT.etape === 'confirme') ouvrirStudio(); else { dessiner(); estimer(); } return; }
     if (a === 'qc') { VUE_ST = 'qualite'; dessiner(); return; }
+    if (a === 'st-reprendre') {
+      var rid = b.getAttribute('data-strep');
+      szConfirmer({ titre: '${T("Reprendre depuis l’original ?")}', texte: '${T("Le résultat actuel est retiré de la Photothèque. La photo redevient « à traiter » : choisissez le traitement, l’angle et la qualité, puis relancez le Studio.")}', oui: '${T("Reprendre")}' })
+        .then(function(oui){ if (oui) studioChoisir({ reprendre: rid }).then(function(){ dire('${T("La photo repart de l’original.")}', 'bon'); }); });
+      return;
+    }
     if (a === 'mq-tous') { var mp = LOT.photos.filter(function(x){ return x.id === b.getAttribute('data-mqtous'); })[0]; if (mp) studioChoisir({ mannequinTous: mqDe(mp) }).then(function(){ dire('${T("Réglages copiés sur toutes les photos en mannequin virtuel.")}', 'bon'); }); return; }
     if (a === 'st-propose') { studioChoisir({ tous: 'propose' }); return; }
     if (a === 'st-aucun') { studioChoisir({ tous: 'aucun' }); return; }

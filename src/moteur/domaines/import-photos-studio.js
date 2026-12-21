@@ -404,6 +404,22 @@ module.exports = {
     if (!lot) return non('lot_introuvable');
     planDe(lot);
     const c = ch || {};
+    /* (2026-12-20, sa demande : « une option pour reprendre la génération à partir de l'original ») Le résultat est
+       retiré de la Photothèque, la photo repart « à traiter » depuis son ORIGINAL (jamais touché) : on peut alors
+       changer le traitement, l'angle ou le palier avant de relancer. */
+    if (c.reprendre) {
+      const p = lot.photos.find((x) => x.id === String(c.reprendre));
+      if (!p || !p.studio) return non('photo_introuvable');
+      if (p.studio.etat === 'cours') return non('studio_en_cours');
+      if (p.studio.resultat) await retirerResultat(ctx, p.studio.resultat);
+      ['resultat', 'choix', 'qc', 'motif', 'detail', 'prixAnnonce'].forEach((k) => { delete p.studio[k]; });
+      p.studio.essais = 0;
+      if (p.studio.geste === 'aucun') p.studio.geste = p.studio.propose && p.studio.propose !== 'aucun' ? p.studio.propose : 'fantome';
+      p.studio.etat = 'a_faire';
+      if (lot.etape === 'studio_fini') lot.etape = 'studio';
+      IP().ecrire(ctx, o);
+      return { ok: true, lot, resume: resumeStudio(lot) };
+    }
     const poser = (p) => {
       const s = p.studio;
       if (s.etat === 'fait' || s.etat === 'cours') return;   // un résultat existe : on décide au contrôle de qualité

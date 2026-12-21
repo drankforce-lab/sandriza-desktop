@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.116': { d: '2026-12-20', t: 'Studio : reprendre une génération depuis l’original',
+      r: '↺ Au Studio de l’importation de photos, une photo déjà traitée (réussie, à regarder ou en échec) offre <strong>« Reprendre depuis l’original »</strong> : le résultat est retiré de la Photothèque et la photo redevient « à traiter », depuis sa photo d’origine. On peut alors changer le traitement, l’angle ou la qualité, puis relancer le Studio.' },
     '9.3.115': { d: '2026-12-20', t: 'Studio : l’angle de la photo gardé, et un châle reste un châle',
       r: '🧣 « Isoler du mannequin » refaisait toute photo <strong>de face</strong> (une vue de côté revenait inventée) et transformait un châle en gilet. Maintenant : chaque photo à isoler a son <strong>angle</strong> (face, trois-quarts, côté, dos — noté par l’analyse, modifiable au Studio) et The New Black reçoit <strong>le nom de la pièce</strong>. Une vue qui n’est pas de face, et toute pièce drapée (châle, poncho, cape, étole, écharpe), passent par la voie qui suit la consigne : même angle, rien d’inventé, ni manches, ni boutons, ni col ajoutés. Le contrôle de qualité <strong>refuse</strong> maintenant un angle changé ou une pièce qui a changé de nature.' },
     '9.3.114': { d: '2026-12-20', t: 'Importation de photos : le mannequin virtuel',
