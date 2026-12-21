@@ -143,6 +143,16 @@ select.fant{color:var(--tx)}
 .p-photos{display:flex;flex-wrap:wrap;gap:.45rem}
 .ph{width:7.4rem;display:flex;flex-direction:column;gap:.2rem;font-size:.72rem}
 .ph-im{position:relative;width:7.4rem;height:9.4rem}
+/* (2026-12-20) La photo en grand : un clic sur une vignette. */
+img.im[data-zph]{cursor:zoom-in}
+#ip-zoom.voile{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(6,9,15,.82)}
+#ip-zoom .iz-boite{position:relative;display:flex;flex-direction:column;align-items:center;gap:.6rem;max-width:96vw;max-height:96vh}
+#ip-zoom img{max-width:min(92vw,1280px);max-height:84vh;object-fit:contain;border-radius:10px;background:#fff;display:block}
+#ip-zoom .iz-vide{color:#cfd6e0;padding:3rem}
+#ip-zoom .iz-nav{position:fixed;top:50%;transform:translateY(-50%);width:2.8rem;height:2.8rem;border-radius:50%;font-size:1.6rem;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
+#ip-zoom .iz-nav.g{left:1rem}
+#ip-zoom .iz-nav.d{right:1rem}
+#ip-zoom .iz-pied{display:flex;gap:1rem;align-items:center;color:#cfd6e0;font-size:.82rem}
 .ph .im{width:7.4rem;height:9.4rem;border-radius:8px;background:var(--v05);object-fit:cover;display:block}
 .ph.ecarte .im{opacity:.3}
 .ph-n{position:absolute;top:.3rem;left:.3rem;padding:0 .35rem;border-radius:6px;background:rgba(10,14,22,.72);color:#e8e6e1;font-size:.66rem;font-weight:700}
@@ -524,7 +534,58 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   // Un coût d IA, en dollars AMÉRICAINS : le nombre et le côté du symbole suivent la langue (socle, JS_MESURES).
   function dollars(n){ return szArgentSymbole(szArgentNombre(Number(n) || 0, 2)) + ' US'; }
   function quand(t){ try { return new Date(t).toLocaleDateString('${LIEU()}', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
-  function imgDe(p){ var u = VIGN[p.id] || p.apercu || ''; return u ? '<img class="im" src="' + esc(u) + '" alt="" loading="lazy">' : '<span class="im"></span>'; }
+  function imgDe(p){ var u = VIGN[p.id] || p.apercu || ''; return u ? '<img class="im" data-zph="' + esc(p.id) + '" src="' + esc(u) + '" alt="" loading="lazy">' : '<span class="im"></span>'; }
+  /* (2026-12-20, « à cette étape, on doit pouvoir agrandir les photos pour mieux voir au besoin ») UN CLIC SUR UNE PHOTO
+     l ouvre presque plein écran : la vignette d abord, puis le JPEG de 1 280 px (importphotos:grande) dès qu il arrive.
+     ← → pour les voisines (dans l ordre du lot), Échap ou un clic à côté pour fermer. Un glisser-déposer ne déclenche
+     pas de clic : le tri par glisser reste intact. Hors du corps de la page : les redessins ne la ferment pas. */
+  var GRANDE = {}, ZPH = null;
+  function zphListe(){ return (LOT && LOT.photos ? LOT.photos.slice() : []).sort(function(a, b){ return (a.ordre || 0) - (b.ordre || 0); }); }
+  function zphOuvrir(id){ ZPH = id; zphDessiner(); }
+  function zphFermer(){ ZPH = null; var v = document.getElementById('ip-zoom'); if (v) v.remove(); }
+  function zphPas(d){
+    var l = zphListe(), i = l.map(function(p){ return p.id; }).indexOf(ZPH);
+    if (i < 0 || !l.length) return;
+    ZPH = l[(i + d + l.length) % l.length].id; zphDessiner();
+  }
+  function zphDessiner(){
+    if (!ZPH || !LOT) return;
+    var p = (LOT.photos || []).filter(function(x){ return x.id === ZPH; })[0];
+    if (!p) { zphFermer(); return; }
+    var v = document.getElementById('ip-zoom');
+    if (!v) {
+      v = document.createElement('div'); v.id = 'ip-zoom'; v.className = 'voile'; v.setAttribute('data-szplein', '1');
+      document.body.appendChild(v);
+      v.addEventListener('click', function(ev){
+        var t = ev.target;
+        if (t.closest('[data-zav]')) { zphPas(1); return; }
+        if (t.closest('[data-zar]')) { zphPas(-1); return; }
+        if (t === v || t.closest('[data-zfer]')) zphFermer();
+      });
+    }
+    var a = p.analyse || {}, info = ['n° ' + p.ordre];
+    if (a.nom) info.push(a.nom);
+    if ((a.couleurs || []).length) info.push(a.couleurs.join(', '));
+    var u = GRANDE[p.id] || VIGN[p.id] || p.apercu || '';
+    v.innerHTML = '<div class="iz-boite" role="dialog" aria-label="${T("Photo en grand")}">'
+      + '<button type="button" class="iz-nav g" data-zar aria-label="${T("Photo précédente")}">‹</button>'
+      + (u ? '<img src="' + esc(u) + '" alt="">' : '<span class="iz-vide">${T("Photo illisible")}</span>')
+      + '<button type="button" class="iz-nav d" data-zav aria-label="${T("Photo suivante")}">›</button>'
+      + '<div class="iz-pied"><span>' + esc(info.join(' · ')) + (GRANDE[p.id] ? '' : ' · ${T("chargement de la version nette…")}') + '</span>'
+      + '<button type="button" data-zfer>${T("Fermer")}</button></div></div>';
+    if (!GRANDE[p.id] && LOT) {
+      var id = p.id;
+      appeler('importphotos:grande', [LOT.id, id]).then(function(r){
+        if (r && r.ok && r.image) { GRANDE[id] = r.image; if (ZPH === id) zphDessiner(); }
+      });
+    }
+  }
+  document.addEventListener('keydown', function(ev){
+    if (!ZPH) return;
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); zphFermer(); }
+    else if (ev.key === 'ArrowRight') { ev.preventDefault(); zphPas(1); }
+    else if (ev.key === 'ArrowLeft') { ev.preventDefault(); zphPas(-1); }
+  }, true);
 
   // ── la tête : le lot et les 7 étapes ──
   function tete(){
@@ -1753,6 +1814,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     } else recevoir(Array.prototype.slice.call((ev.dataTransfer && ev.dataTransfer.files) || []));
   });
   document.addEventListener('click', function(ev){
+    var zi = ev.target && ev.target.closest && ev.target.closest('img[data-zph]');
+    if (zi && !document.getElementById('ip-zoom')) { ev.preventDefault(); zphOuvrir(zi.getAttribute('data-zph')); return; }
     var b = ev.target.closest('button'); if (!b || b.disabled) return;
     var a = b.getAttribute('data-a');
     if (a === 'photos') { fPhotos.click(); return; }

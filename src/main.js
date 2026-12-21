@@ -5246,7 +5246,7 @@ const LIMITES_PONT = {
   'import:comparerCatalogue': 300000, 'import:chercherRef': 300000, 'import:verifierAlibaba': 660000, 'import:catalogue': 300000, 'import:rechercheImage': 60000, 'import:comparerPhotos': 120000,
   /* (2026-12-07) L importation de photos : une photo est compressée PUIS déposée (comme photos:importer) ; l analyse
      envoie 4 photos au relais Claude (jusqu à 90 s chez lui) ; le regroupement relit tout le lot en texte. */
-  'importphotos:etat': 15000, 'importphotos:nouveau': 15000, 'importphotos:ajouter': 60000, 'importphotos:vignettes': 30000, 'importphotos:deposer': 120000, 'importphotos:analyser': 150000,
+  'importphotos:etat': 15000, 'importphotos:nouveau': 15000, 'importphotos:ajouter': 60000, 'importphotos:vignettes': 30000, 'importphotos:grande': 30000, 'importphotos:deposer': 120000, 'importphotos:analyser': 150000,
   'importphotos:regrouper': 150000, 'importphotos:modifier': 15000, 'importphotos:retirerLot': 15000,
   // (2026-12-07) le lecteur HEIC : décodage libheif (WebAssembly) d une photo d iPhone de 12 Mpx, puis JPEG
   'importphotos:heic': 60000,

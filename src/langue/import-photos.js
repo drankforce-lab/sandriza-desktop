@@ -671,5 +671,10 @@ module.exports = {
   "Pour un ensemble : la photo de chaque pièce aussi.": "For a set: each piece’s photo too.",
   "dont": "including",
   "en ensemble": "as a set",
-  "Ensemble :": "Set:"
+  "Ensemble :": "Set:",
+  "Photo en grand": "Photo full size",
+  "Photo précédente": "Previous photo",
+  "Photo suivante": "Next photo",
+  "Photo illisible": "Unreadable photo",
+  "chargement de la version nette…": "loading the sharp version…",
 };

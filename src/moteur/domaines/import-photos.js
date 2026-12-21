@@ -359,6 +359,18 @@ module.exports = {
     return { ok: true, vignettes: out };
   }),
 
+  /* (2026-12-20, « à cette étape, on doit pouvoir agrandir les photos pour mieux voir ») Une photo en GRAND : le JPEG de
+     1 280 px de l'analyse (gardé en mémoire, sinon refait depuis le fichier local ou le stockage). */
+  'importphotos:grande': (ctx, lotId, photoId) => garde(ctx, async () => {
+    const o = lire(ctx), lot = trouver(o, lotId);
+    if (!lot) return non('lot_introuvable');
+    const p = lot.photos.find((x) => x.id === String(photoId || ''));
+    if (!p) return non('photo_introuvable');
+    let j = '';
+    try { j = await jpegDe(ctx, p); } catch (e) { j = ''; }
+    return j ? { ok: true, image: j } : non('photo_illisible');
+  }),
+
   // APRÈS le tri : UNE photo choisie entre dans la Photothèque, sous le lot de cet import, et prend son identité
   'importphotos:deposer': (ctx, lotId, photoId) => garde(ctx, async () => {
     if (!(await ctx.droit('photos:edit'))) return non('droit_photos');

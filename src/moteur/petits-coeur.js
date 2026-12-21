@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.113': { d: '2026-12-20', t: 'Importation de photos : agrandir une photo d’un clic',
+      r: '🔍 Dans l’importation de photos (analyse et regroupement), <strong>un clic sur une photo l’ouvre presque plein écran</strong> : la vignette d’abord, puis la version nette de 1 280 px dès qu’elle est prête. Les flèches ← → passent aux photos voisines, Échap ou un clic à côté ferme. Le glisser-déposer entre pièces fonctionne comme avant.' },
     '9.3.112': { d: '2026-12-20', t: 'Import Alibaba : la recherche s’arrête quand Alibaba bloque, et reprend après la vérification',
       r: '⏸️ Quand Alibaba demandait une vérification ou refusait les photos, la recherche continuait avec des comparaisons faussées. Elle se <strong>met maintenant en pause</strong>, sans toucher aux lignes restantes : « <strong>Faire la vérification</strong> » ouvre la page d’Alibaba, vous faites glisser le curseur, la fenêtre se ferme d’elle-même et la recherche <strong>reprend où elle en était</strong>. Photos refusées : reprise automatique après 3 minutes. 🐢 Les fiches se lisent désormais avec votre session Alibaba (votre connexion), plus lentement (2 s entre deux, une pause toutes les 20), pour moins déclencher ces blocages.' },
     '9.3.111': { d: '2026-12-20', t: 'Import depuis un fichier : les quantités du fichier, et l’emplacement Maison d’office',
