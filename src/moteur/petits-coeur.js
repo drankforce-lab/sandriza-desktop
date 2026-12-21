@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.123': { d: '2026-12-21', t: 'Studio : « Isoler du mannequin » lisible en entier',
+      r: '🔤 Avec les vignettes réduites, le traitement « Isoler du mannequin » était coupé sous chaque photo du Studio : sa liste est un peu plus compacte et l’affiche en entier.' },
     '9.3.122': { d: '2026-12-21', t: 'Studio : la génération suit l’ordre de l’écran, vignettes plus petites',
       r: '🔢 Le Studio de l’importation génère maintenant les photos <strong>dans l’ordre où elles s’affichent</strong> : pièce par pièce, de gauche à droite (avant, l’ordre d’importation faisait sauter d’une pièce à l’autre). 🖼️ Les vignettes du Studio sont un peu plus petites : <strong>deux rangées de pièces</strong> tiennent sur chaque page.' },
     '9.3.121': { d: '2026-12-21', t: 'Studio : plus de bulle en bas, et le motif d’origine respecté',

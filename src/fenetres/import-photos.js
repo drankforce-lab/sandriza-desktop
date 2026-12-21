@@ -269,7 +269,7 @@ img.im[data-zph]{cursor:zoom-in}
 .mq-g select,.mq-g input,.mq-x textarea{font-size:.84rem;padding:.25rem .45rem}
 .mq-x{display:flex;flex-direction:column;gap:.15rem;font-size:.74rem;color:var(--tx2)}
 .mq-x textarea{min-height:2.6rem;resize:vertical;font-family:inherit}
-.st-ph select{width:100%;font-size:.8rem;min-height:1.75rem;padding:.15rem .3rem;text-align:center}
+.st-ph select{width:100%;font-size:.76rem;min-height:1.75rem;padding:.15rem 0 .15rem .1rem;text-align:center}
 .st-ph .pr{position:absolute;top:.3rem;right:.3rem;padding:0 .4rem;border-radius:6px;background:rgba(201,169,126,.92);color:#1a1208;font-size:.62rem;font-weight:700}
 .st-ph .ph-bd span.ok{color:#86efac}.st-ph .ph-bd span.non{color:#fca5a5}
 .piece .p-cpt{flex:0 0 auto;font-size:.72rem;color:var(--tx2);white-space:nowrap}
