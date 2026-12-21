@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.105': { d: '2026-12-20', t: 'Import : la comparaison au catalogue ne s’arrête plus au bout de 25 secondes',
+      r: '📚 La première comparaison au catalogue du fournisseur (lecture de toute sa vitrine) durait plus que les 25 secondes accordées : la fenêtre abandonnait en silence et retombait sur la recherche par nom — d’où une seule « piste peu sûre ». Elle a maintenant 5 minutes, et les photos du catalogue se téléchargent six à la fois : environ 25 s pour la première ligne, quelques secondes pour les suivantes.' },
     '9.3.104': { d: '2026-12-20', t: 'Import : la comparaison en grand sans bouton par-dessus la photo',
       r: '🔍 La boîte « Comparer en grand » de l’import depuis un fichier n’a plus de bouton « Plein écran » posé par-dessus la photo du fournisseur : elle occupe déjà presque toute la fenêtre.' },
     '9.3.103': { d: '2026-12-20', t: 'Import : comparer en grand, texte qui ne déborde plus',

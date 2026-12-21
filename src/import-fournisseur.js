@@ -602,7 +602,8 @@ const _derniers = new Map();       // hôte → instant de la dernière requête
 
 async function attendreTour(hote) {
   const t = _derniers.get(hote) || 0, now = Date.now();
-  const d = Math.max(0, t + 350 - now);
+  // Un CDN d'images (alicdn, Shopify) n'est pas la boutique : 60 ms y suffisent (une photo de catalogue après l'autre).
+  const d = Math.max(0, t + (/(^|\.)(alicdn\.com|cdn\.shopify\.com|shopifycdn\.com|wp\.com)$/i.test(hote) ? 60 : 350) - now);
   _derniers.set(hote, now + d);
   if (d) await new Promise((r) => setTimeout(r, d));
 }
@@ -2151,12 +2152,15 @@ async function comparerCatalogue(o) {
   }
   l = l.slice(0, 500);
   const res = [];
-  for (const p of l) { const s = ressemblance(ref, await empreinteUrl(p.image)); if (s != null) res.push({ p, vis: s, image: p.image }); }
+  // Six téléchargements à la fois (chacun attend son tour par hôte : attendreTour) — 60 photos en ~10 s au lieu d'une minute.
+  let k = 0;
+  const ouvrier = async () => { while (k < l.length) { const p = l[k++]; const s = ressemblance(ref, await empreinteUrl(p.image)); if (s != null) res.push({ p, vis: s, image: p.image }); } };
+  await Promise.all([1, 2, 3, 4, 5, 6].map(ouvrier));
   res.sort((x, y) => y.vis - x.vis);
   // Les huit premiers : leurs AUTRES photos aussi (le fichier montre souvent un autre angle que la photo principale).
-  for (const r of res.slice(0, 8)) {
+  await Promise.all(res.slice(0, 8).map(async (r) => {
     for (const im of (r.p.images || []).slice(1, 4)) { const s = ressemblance(ref, await empreinteUrl(im)); if (s != null && s > r.vis) { r.vis = s; r.image = im; } }
-  }
+  }));
   res.sort((x, y) => y.vis - x.vis);
   return { ok: true, total: cat.n, compares: l.length,
     candidats: res.slice(0, 6).map((r) => ({ url: r.p.url, titre: r.p.titre, image: r.image, prix: r.p.prix, vis: r.vis })) };
