@@ -1517,11 +1517,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '<button type="button" data-a="arreterLot"' + (PREP_LOT.arret ? ' disabled' : '') + '>${T("Arrêter après celui-ci")}</button></div>';
     }
     if (LOT_DEM) {
-      var ents = ENTREPOTS || [];
+      var ents = ENTREPOTS || [], qf = qtesFichier(), locD = locDefaut();
       return '<div class="marques lot-dem" role="group" aria-label="${T("Avant l’import")}"><b>' + (n === 1 ? '${T("Importer 1 produit")}' : '${T("Importer {0} produits")}'.replace('{0}', String(n))) + '</b>'
-        + '<label class="ld-ch">${T("Quantité par variante")} <input type="number" id="lot-q" min="1" max="9999" step="1" inputmode="numeric" value="' + esc(LOT_DEM.q || '') + '" placeholder="0"></label>'
+        /* (2026-12-20, « tu as déjà les quantités dans le Excel ») Toutes les quantités viennent du fichier : on ne les
+           redemande pas. Une partie seulement : le champ ne vaut que pour les autres, et le dit. */
+        + (qf.toutes ? '<span class="ld-ch">${T("Quantités : celles du fichier")}</span>'
+          : '<label class="ld-ch">' + (qf.aucune ? '${T("Quantité par variante")}' : '${T("Quantité (produits sans quantité dans le fichier)")}')
+            + ' <input type="number" id="lot-q" min="1" max="9999" step="1" inputmode="numeric" value="' + esc(LOT_DEM.q || '') + '" placeholder="0"></label>')
+        /* (2026-12-20, « pour l emplacement, mets par défaut la maison ») Choisi d office : celui retenu la dernière fois,
+           sinon « Maison », sinon le seul qui existe. On l ajuste ensuite dans les fiches au besoin. */
         + (ents.length ? '<label class="ld-ch">${T("Emplacement")} <select id="lot-loc"><option value="">${T("Choisir…")}</option>'
-          + ents.map(function(w){ return '<option value="' + esc(w.id) + '"' + (LOT_DEM.loc === w.id ? ' selected' : '') + '>' + esc(w.nom) + '</option>'; }).join('') + '</select></label>' : '')
+          + ents.map(function(w){ return '<option value="' + esc(w.id) + '"' + (locD === w.id ? ' selected' : '') + '>' + esc(w.nom) + '</option>'; }).join('') + '</select></label>' : '')
         + '<span class="qui">${T("Chaque produit est lu, préparé et créé tout seul ; un résumé suit.")}'
         + (Object.keys(MARQ).some(function(u){ return MARQ[u].q > 0; }) || Object.keys(MARQ_F).some(function(u){ return MARQ_F[u].q > 0; }) ? ' ${T("Les quantités lues dans le fichier sont gardées pour leurs produits.")}' : '') + '</span>'
         + '<button type="button" data-a="lotAnnuler">${T("Annuler")}</button>'
@@ -1560,13 +1566,26 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     LOT_DEM = { q: lu('sz-import-lot-q', ''), loc: lu('sz-import-lot-loc', '') };
     dessiner();
     var q = document.getElementById('lot-q'); if (q) { q.focus(); q.select(); }
+    else { var bl = document.querySelector('[data-a="lotLancer"]'); if (bl) bl.focus(); }
+  }
+  function qtesFichier(){
+    var l = Object.keys(MARQ).map(function(u){ return MARQ[u].q; }).concat(Object.keys(MARQ_F).map(function(u){ return MARQ_F[u].q; }));
+    var n = l.filter(function(q){ return q > 0; }).length;
+    return { toutes: l.length > 0 && n === l.length, aucune: n === 0 };
+  }
+  function locDefaut(){
+    var ents = ENTREPOTS || [];
+    if (LOT_DEM && LOT_DEM.loc && ents.some(function(w){ return w.id === LOT_DEM.loc; })) return LOT_DEM.loc;
+    var m = ents.filter(function(w){ return /maison/i.test(String(w.nom || '')); })[0];
+    return m ? m.id : (ents.length === 1 ? ents[0].id : '');
   }
   function lancerLot(){
     var qi = document.getElementById('lot-q'), li = document.getElementById('lot-loc');
     var q = Math.min(9999, parseInt(qi && qi.value, 10) || 0), loc = (li && li.value) || '';
+    if (!qi && qtesFichier().toutes) q = 1;   // chaque produit garde la quantité de sa ligne (mf.q / m.q)
     if (!(q > 0)) { dire('${T("Indiquez la quantité à commander par variante avant de lancer l’import.")}', 'att'); if (qi) qi.focus(); return; }
     if (li && !loc) { dire('${T("Choisissez l’emplacement des produits avant de lancer l’import.")}', 'att'); li.focus(); return; }
-    ecrit('sz-import-lot-q', String(q)); if (loc) ecrit('sz-import-lot-loc', loc);
+    if (qi) ecrit('sz-import-lot-q', String(q)); if (loc) ecrit('sz-import-lot-loc', loc);
     LOT_DEM = null;
     preparerMarques({ q: q, loc: loc });
   }

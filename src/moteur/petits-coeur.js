@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.111': { d: '2026-12-20', t: 'Import depuis un fichier : les quantités du fichier, et l’emplacement Maison d’office',
+      r: '📦 Avant de lancer l’import, la quantité par variante n’est plus redemandée quand <strong>chaque produit a sa quantité dans le fichier</strong> : « Quantités : celles du fichier ». Si une partie seulement en a, le champ ne vaut que pour les autres, et le dit. 🏠 L’<strong>emplacement</strong> est choisi d’office : celui retenu la dernière fois, sinon <strong>Maison</strong>, sinon le seul qui existe — à ajuster ensuite dans les fiches au besoin.' },
     '9.3.110': { d: '2026-12-20', t: 'Import depuis un fichier : la couleur d’un bijou déduite de son métal',
       r: '🎨 Un produit sans couleur ne peut pas être créé : les bijoux d’un fichier restaient « À compléter » (code tailles_couleurs_requises). Leur couleur est maintenant celle de leur <strong>métal</strong>, lue dans la composition (« plaqué or 18 carats » → Or ou Doré, « acier inoxydable » → Argent ou Argenté), sinon une couleur écrite dans leur nom (« Ovale noir ») — toujours un nom qui existe parmi les couleurs de la boutique. Faute de mieux, la fiche le dit clairement : choisissez sa couleur, puis créez-la.' },
     '9.3.108': { d: '2026-12-20', t: 'Import Alibaba : la photo de la variante, téléchargée et gardée par la boutique',

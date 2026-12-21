@@ -542,4 +542,6 @@ module.exports = {
   "Réf. {0} — recherche dans les fiches de {1} (la première fois prend une ou deux minutes)…": "Ref. {0} — searching the listings of {1} (the first time takes a minute or two)…",
   "même référence chez le fournisseur": "same reference at the supplier",
   "Ce produit n’a pas de couleur : ouvrez sa fiche et choisissez-en une, puis créez-le.": "This product has no colour: open its listing, choose one, then create it.",
+  "Quantités : celles du fichier": "Quantities: those from the file",
+  "Quantité (produits sans quantité dans le fichier)": "Quantity (products without a quantity in the file)",
 };
