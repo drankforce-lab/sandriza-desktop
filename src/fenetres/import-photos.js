@@ -182,6 +182,11 @@ img.im[data-zph]{cursor:zoom-in}
 .st-ens .ens-m{flex:1 0 100%;font-size:.8rem;color:var(--tx-att)}
 .st-ph .st-rep{position:absolute;right:.35rem;bottom:.35rem;width:2rem;height:2rem;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(15,20,28,.86);color:var(--or);border:1px solid rgba(201,169,126,.55);cursor:pointer}
 .st-ph .ph-bd{right:2.7rem}
+/* (2026-12-20) l'avancement SUR la photo en cours de génération */
+.st-ph .st-pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;background:rgba(10,14,20,.55);border-radius:8px;color:#fff;font-weight:700;font-size:1.6rem;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.st-ph .st-pct small{font-size:.72rem;font-weight:600;opacity:.9}
+.st-ph .st-pct i{display:block;width:70%;height:5px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
+.st-ph .st-pct i b{display:block;height:100%;background:var(--or);transition:width .8s}
 .st-ph .st-rep:hover{background:rgba(201,169,126,.95);color:#1a1208}
 .st-ph .st-rep svg{width:1.05rem;height:1.05rem}
 .st-pc{font-size:.78rem;font-weight:600;color:var(--or);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -892,7 +897,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function barreProg(){
     if (!PROG) return '';
     var pc = PROG.n ? Math.round(100 * PROG.i / PROG.n) : 0;
-    return '<div class="prog"><span class="pt">' + esc(PROG.quoi) + ' · ' + PROG.i + ' / ' + PROG.n + '</span><div class="barre"><i style="width:' + pc + '%"></i></div></div>';
+    var cr = PROG.cred ? ' · ' + PROG.cred.fait + ' ${T("crédit(s) utilisé(s)")}' + (PROG.cred.prevu ? ' ${T("sur ~")}' + PROG.cred.prevu + ' ${T("prévus")}' : '') : '';
+    return '<div class="prog"><span class="pt">' + esc(PROG.quoi) + ' · ' + PROG.i + ' / ' + PROG.n + esc(cr) + '</span><div class="barre"><i style="width:' + pc + '%"></i></div></div>';
   }
 
   function vueStudio(){
@@ -932,7 +938,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         h += '<div class="st-ph' + (s.geste === 'aucun' ? ' sans' : '') + '"><div class="ph-im" title="' + esc(titre) + '">' + (u ? '<img class="im" src="' + esc(u) + '" alt="" loading="lazy">' : '<span class="im"></span>')
           + '<span class="ph-n">' + p.ordre + '</span>'
           + (s.geste === s.propose && s.geste !== 'aucun' && !e ? '<span class="pr">${T("Proposé")}</span>' : '')
-          + (e ? '<span class="ph-bd"><span class="' + e[0] + '">' + esc(e[1]) + '</span></span>' : '')
+          + (s.etat === 'cours' ? pctHtml(p.id) : (e ? '<span class="ph-bd"><span class="' + e[0] + '">' + esc(e[1]) + '</span></span>' : ''))
           /* (2026-12-20) un résultat existe (ou a échoué) : le reprendre depuis l'original — un bouton rond SUR la photo */
           + ((s.etat === 'fait' || s.etat === 'echec') && !OCCUPE ? '<button type="button" class="st-rep" data-a="st-reprendre" data-strep="' + esc(p.id) + '" title="${T("Reprendre depuis l’original : retirer ce résultat et refaire la génération à partir de la photo d’origine")}" aria-label="${T("Reprendre depuis l’original")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>' : '') + '</div>'
           + (ens ? '<span class="st-pc">' + esc(p.piece > 0 ? libPiece(ens, p.piece - 1) : '${T("Ensemble complet")}') + '</span>' : '')
@@ -949,7 +955,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var n = aFaire().length, b = '<span class="msg" id="msg">';
     if (OCCUPE) b += esc((PROG && PROG.quoi) || '');
     else if (n && ESTIME) {
-      b += n + ' ${T("photo(s) à traiter")} · <b>' + dollars(ESTIME.total) + '</b>' + (ESTIME.max > ESTIME.total + 0.0001 ? ' (${T("jusqu’à")} ' + dollars(ESTIME.max) + ' ${T("avec les reprises")})' : '')
+      b += n + ' ${T("photo(s) à traiter")} · <b>' + dollars(ESTIME.total) + '</b>' + (ESTIME.credits ? ' (' + ESTIME.credits + ' ${T("crédit(s) The New Black")})' : '') + (ESTIME.max > ESTIME.total + 0.0001 ? ' (${T("jusqu’à")} ' + dollars(ESTIME.max) + ' ${T("avec les reprises")})' : '')
         + ' · ${T("contrôle IA")} ~' + dollars(ESTIME.ia)
         + (ESTIME.budget && ESTIME.budget.actif && ESTIME.budget.restant != null ? ' · ${T("budget images restant")} ' + dollars(ESTIME.budget.restant) : '');
     } else if (n) b += '${T("Estimation du coût…")}';
@@ -1593,16 +1599,44 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       dessiner(); estimer();
     });
   }
+  /* (2026-12-20, sa demande : « juste me donner un pourcentage directement sur la photo en cours de génération et
+     l'actualiser à la fin ») PCT[photo] : { pct, phase, essai } lu chaque 1,5 s (importphotos:avancement) ; la tuile
+     est mise à jour SUR PLACE (pas de redessin de la page). */
+  var PCT = {}, T_PCT = 0;
+  function pctTexte(a){
+    if (!a || a.phase === 'attente') return ['…', '${T("préparation")}', 3];
+    if (a.phase === 'controle') return ['✓', '${T("contrôle de qualité…")}', 100];
+    return [a.pct + ' %', a.essai > 1 ? '${T("2ᵉ essai")}' : '${T("génération")}', a.pct];
+  }
+  function pctHtml(id){
+    var t = pctTexte(PCT[id]);
+    return '<span class="st-pct" data-stpct="' + esc(id) + '">' + esc(t[0]) + '<small>' + esc(t[1]) + '</small><i><b style="width:' + t[2] + '%"></b></i></span>';
+  }
+  function suivrePct(id){
+    clearInterval(T_PCT);
+    PCT[id] = null;
+    T_PCT = setInterval(function(){
+      if (!LOT) return;
+      appeler('importphotos:avancement', [LOT.id, id]).then(function(a){
+        if (!a || !a.ok) return;
+        PCT[id] = a;
+        var el = document.querySelector('[data-stpct="' + id + '"]');
+        if (el) el.outerHTML = pctHtml(id);
+      });
+    }, 1500);
+  }
   function majPhoto(np){ LOT.photos.forEach(function(p, j){ if (p.id === np.id) LOT.photos[j] = np; }); }
   function lancerStudio(liste, palier){
     OCCUPE = true; ARRET = false;
-    PROG = { quoi: '${T("Studio")}', i: 0, n: liste.length };
+    PROG = { quoi: '${T("Studio")}', i: 0, n: liste.length,
+      cred: ESTIME && ESTIME.prixCredit > 0 ? { fait: 0, prevu: ESTIME.credits || 0, prix: ESTIME.prixCredit } : null };
     dessiner();
     var arret = null;
     (function une(k){
       if (k >= liste.length || ARRET || arret) {
         OCCUPE = false; PROG = null; VUE_ST = aRegarder().length ? 'qualite' : 'plan';
         charger(LOT.id).then(function(){ estimer(); });
+        clearInterval(T_PCT);
         if (arret) dire(expliquer(arret), 'err'); else if (ARRET) dire('${T("Arrêté : les photos restantes attendent.")}', 'att');
         else dire('${T("Studio terminé : regardez le contrôle de qualité.")}', 'bon');
         return;
@@ -1610,8 +1644,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       var p = liste[k];
       PROG.quoi = '${T("Studio")} · ' + nomPhoto(p);
       p.studio.etat = 'cours'; SEL_QC = p.id;
+      suivrePct(p.id);
       dessiner();
       appeler('importphotos:studioUn', [LOT.id, p.id, palier || '']).then(function(r){
+        clearInterval(T_PCT); delete PCT[p.id];
+        if (PROG.cred && r && r.ok && PROG.cred.prix > 0) PROG.cred.fait += Math.round((Number(r.cout) || 0) / PROG.cred.prix);
         if (r.photo) majPhoto(r.photo);
         if (!r.ok && ['budget', 'plafond', 'prix_change', 'session', 'droit', 'droit_photos', 'cle_absente', 'maj_en_cours'].indexOf(r.motif) >= 0) arret = r;
         PROG.i = k + 1;
@@ -1626,7 +1663,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     (ESTIME.lignes || []).forEach(function(l){ det.push(l.n + ' × ' + libDe(GESTES, l.geste) + (l.palier && l.geste === 'fantome' ? ' (' + libDe(PALIERS, l.palier) + ')' : '') + ' — ' + dollars(l.unite) + ' ${T("chacune")}'); });
     szConfirmer({ titre: '${T("Lancer le Studio ?")}', texte: L.length + ' ${T("photo(s) seront traitées, puis contrôlées une à une.")}',
       liste: det, listeTitre: '${T("Le détail")}',
-      note: '${T("Coût estimé :")} ' + dollars(ESTIME.total) + (ESTIME.max > ESTIME.total + 0.0001 ? ' · ${T("jusqu’à")} ' + dollars(ESTIME.max) + ' ${T("si des reprises sont nécessaires")}' : '') + ' · ${T("contrôle IA")} ~' + dollars(ESTIME.ia) + '.',
+      note: '${T("Coût estimé :")} ' + dollars(ESTIME.total) + (ESTIME.credits ? ' (' + ESTIME.credits + ' ${T("crédit(s) The New Black")})' : '') + (ESTIME.max > ESTIME.total + 0.0001 ? ' · ${T("jusqu’à")} ' + dollars(ESTIME.max) + ' ${T("si des reprises sont nécessaires")}' : '') + ' · ${T("contrôle IA")} ~' + dollars(ESTIME.ia) + '.',
       oui: '${T("Lancer")}' })
       .then(function(oui){ if (oui) lancerStudio(L, ''); });
   }

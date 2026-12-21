@@ -397,7 +397,7 @@ async function traiterPhoto(ctx, lot, p, palierForce) {
     cout = 0.002;
   } else {
     const r = await ST['studio:traiter'](ctx, Object.assign({ photoId: p.id, geste, palier, prixAnnonce: (s.prixAnnonce != null && (!palierForce || palierForce === s.palier)) ? s.prixAnnonce : undefined,
-      photo: p.id, photoCode: p.code || '', photoNom: p.nom || '', produitNom: 'Importation de photos' },
+      photo: p.id, photoCode: p.code || '', photoNom: p.nom || '', produitNom: 'Importation de photos', discret: true },
       // (2026-12-20) le mannequin virtuel garde SA scène : aucun fond transparent, les détails choisis à l'étape « Mannequin »
       geste === 'humain' ? { options: optionsMannequin(s.mannequin) } : { fondTransparent: true },
       // (2026-12-20) ce qu'est la pièce, et son angle : la voie Free Prompt quand il le faut (même barème que l'estimation)
@@ -515,13 +515,37 @@ module.exports = {
       total += unite * n;
       max += unite * n + (lot.studio.reprise && geste !== 'detourage' ? uniteReprise * n : 0);
       if (r.budget) budget = r.budget;
-      lignes.push({ geste, palier: palier || '', n, unite, prixPaliers: r.prixPaliers || null });
+      lignes.push({ geste, palier: palier || '', n, unite, prixPaliers: r.prixPaliers || null, credits: Number(r.credits) || 0 });
+      // (2026-12-20, sa demande : « les coûts en crédits dans la progression générale ») le prix d'un crédit The New Black
+      if (Number(r.prixCredit) > 0) lot.studio.prixCredit = Number(r.prixCredit);
     }
     // le contrôle de qualité regarde chaque résultat (Claude, 2 images) : ~ 1 ¢ la photo
     const ia = Math.round(aFaire.length * 0.012 * 1000) / 1000;
     lot.studio.estime = { total: Math.round(total * 10000) / 10000, max: Math.round(max * 10000) / 10000, ia, n: aFaire.length, ts: ctx.maintenant() };
     IP().ecrire(ctx, o);
-    return { ok: true, lignes, total: lot.studio.estime.total, max: lot.studio.estime.max, ia, n: aFaire.length, budget, lot };
+    const credits = lignes.reduce((t, l) => t + (l.credits || 0) * l.n, 0);
+    return { ok: true, lignes, total: lot.studio.estime.total, max: lot.studio.estime.max, ia, n: aFaire.length, budget, lot,
+      credits, prixCredit: lot.studio.prixCredit || 0 };
+  }),
+
+  /* (2026-12-20) L'AVANCEMENT de la photo en cours : la génération discrète de la file (le même calcul que le panneau
+     des tâches : l'étape chez The New Black pèse sa durée estimée, les autres 4 s ; jamais 100 % avant la fin). Aucune
+     génération suivie (fond uni, mannequin virtuel…) ou génération finie : « controle » (le regard de qualité). */
+  'importphotos:avancement': (ctx, lotId, photoId) => IP().garde(ctx, async () => {
+    const GN = require('../generations');
+    const l = GN.charger(ctx).filter((g) => g && g.discret && g.photo === String(photoId || ''));
+    const g = l[l.length - 1];
+    if (!g) return { ok: true, pct: null, phase: 'attente' };
+    if (g.etat !== 'cours') return { ok: true, pct: 100, phase: 'controle', essai: l.length };
+    const t = ctx.maintenant();
+    let tot = 0, fait = 0;
+    (g.etapes || []).forEach((e) => {
+      const w = /New Black/.test(String(e.lib || '')) ? (Number(g.dureeEstimee) || 45) : 4;
+      tot += w;
+      if (e.etat === 'fait') fait += w;
+      else if (e.etat === 'cours') fait += Math.min(0.95, Math.max(0, (t - (e.t0 || t)) / 1000) / w) * w;
+    });
+    return { ok: true, pct: tot ? Math.min(99, Math.round(fait / tot * 100)) : 0, phase: 'generation', essai: l.length };
   }),
 
   'importphotos:studioUn': (ctx, lotId, photoId, palier) => IP().garde(ctx, async () => {

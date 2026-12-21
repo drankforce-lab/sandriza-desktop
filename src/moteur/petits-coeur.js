@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.120': { d: '2026-12-20', t: 'Studio : le pourcentage sur la photo, les crédits dans la progression',
+      r: '📊 Pendant le Studio de l’importation de photos, le panneau des 4 étapes ne s’ouvre plus en bas : <strong>le pourcentage s’affiche directement sur la photo en cours</strong> (actualisé toutes les 1,5 s, puis « contrôle de qualité… » et le résultat à la fin ; « 2ᵉ essai » si elle est refaite). La barre de progression générale donne <strong>les crédits The New Black utilisés sur ceux prévus</strong>, et l’estimation avant le lancement affiche aussi le nombre de crédits.' },
     '9.3.119': { d: '2026-12-20', t: 'Studio : plus de génération en double',
       r: '🔁 Le contrôle de qualité refusait le résultat normal d’« Isoler du mannequin » (l’intérieur et la doublure visibles par l’ouverture comptaient comme « une partie inventée ») : presque chaque photo était refaite automatiquement, donc générée — et payée — deux fois. Seul un <strong>vrai changement d’angle</strong> ou de nature de la pièce est maintenant refusé.' },
     '9.3.118': { d: '2026-12-20', t: 'Studio : l’angle des photos détecté tout seul',

@@ -751,4 +751,12 @@ module.exports = {
   "Reprendre depuis l’original": "Redo from the original",
   "Écart mesuré": "Measured gap",
   "mesure douteuse : l’IA voit la même couleur, le décor de l’original a dû être mesuré": "doubtful measurement: the AI sees the same color, the original’s background was probably measured",
+  "crédit(s) utilisé(s)": "credit(s) used",
+  "sur ~": "of ~",
+  "prévus": "planned",
+  "préparation": "preparing",
+  "contrôle de qualité…": "quality check…",
+  "2ᵉ essai": "2nd try",
+  "génération": "generating",
+  "crédit(s) The New Black": "The New Black credit(s)",
 };

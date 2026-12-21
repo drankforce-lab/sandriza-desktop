@@ -230,6 +230,10 @@ async function fantomeSuivi(ctx, image, corps, s) {
     etat: 'cours', phase: 'studio', debut: ctx.maintenant(), cout: 0, palier: corps.palier || 'standard', etapeCourante: 0,
     dureeEstimee: corps.palier === 'ultra' ? 120 : (corps.palier === 'pro' ? 75 : 45),
     etapes: FANT_ETAPES.map((l) => ({ lib: l, etat: 'att', t0: 0, t1: 0 })) };
+  /* (2026-12-20, sa demande : « pas besoin de voir les 4 étapes passer dans le bas, juste un pourcentage sur la photo »)
+     une génération DISCRÈTE (l'importation de photos) reste dans la file, mais le panneau des tâches ne la montre pas ;
+     la fenêtre qui l'a lancée lit son avancement elle-même (photo). */
+  if (s && s.discret) { g.discret = true; g.photo = String(s.photo || ''); }
   GN.charger(ctx).push(g); GN.etape(ctx, g, 0, 'cours');
   const suivi = { pas: (i, etat, extra) => { if (extra && extra.cout != null) g.cout = Number(extra.cout) || 0; GN.etape(ctx, g, i, etat); },
     arret: () => !!g._abandon };

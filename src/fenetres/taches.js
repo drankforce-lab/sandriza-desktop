@@ -99,7 +99,7 @@ function lignes(g, maintenant){
 function aMontrer(liste, maintenant){
   var out = [];
   (Array.isArray(liste) ? liste : []).forEach(function(g){
-    if (!g || !g.id) return;
+    if (!g || !g.id || g.discret) return;
     var recente = !!g.fin && (maintenant - g.fin) < TERMINE_MS;
     var garder = g.etat === 'cours' || g.etat === 'attente' || (g.etat === 'echec' && !g.vu)
       || ((g.etat === 'fini' || g.etat === 'interrompu') && recente);
