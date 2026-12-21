@@ -252,7 +252,7 @@ async function fantomeSuivi(ctx, image, corps, s) {
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function fantomeParTnb(ctx, image, corps, suivi) {
   const palier = corps.palier || 'standard';
-  const est = await appel(ctx, { action: 'estimer', geste: 'fantome', nb: 1, preset: corps.preset || '', palier });
+  const est = await appel(ctx, { action: 'estimer', geste: 'fantome', nb: 1, preset: corps.preset || '', palier, defroisser: !!corps.defroisser });
   if (est && est.ok && corps.prixAnnonce != null && Math.abs(Number(est.coutMax) - Number(corps.prixAnnonce)) >= 0.001) {
     return { ok: false, motif: 'prix_change', prixReel: est.coutMax, prixAnnonce: corps.prixAnnonce, appels: est.appelsMax };
   }
@@ -263,7 +263,7 @@ async function fantomeParTnb(ctx, image, corps, suivi) {
   try { envoi = await GN.tnbPreparer(ctx, image); } catch (e) { return { ok: false, motif: 'photo_absente', detail: 'image illisible' }; }
   const lance = await tnbAppel(ctx, 'lancer', { image: envoi.image, ratio: envoi.ratio, palier,
     prixAnnonce: corps.prixAnnonce != null ? Number(corps.prixAnnonce) : undefined,
-    defroisser: corps.defroisser ? true : undefined,
+    defroisser: corps.defroisser ? true : undefined, vue: corps.vue || undefined, vetement: corps.vetement || undefined,
     photo: meta3.photo, photoCode: meta3.code, photoNom: meta3.nom, produit: String(corps.produit || '') });
   if (!lance.ok) return lance.motif === 'prix_change'
     ? { ok: false, motif: 'prix_change', prixReel: lance.prixReel, prixAnnonce: lance.prixAnnonce }
@@ -542,6 +542,9 @@ module.exports = {
     if (s.photoNom) corps.photoNom = String(s.photoNom);
     if (s.fondTransparent) corps.fondTransparent = true;
     if (s.defroisser) corps.defroisser = true;
+    // (2026-12-20) L'ANGLE de la photo d'origine (cote, trois_quarts, dos) : The New Black la refait EN GARDANT cet angle
+    if (['cote', 'trois_quarts', 'dos'].indexOf(String(s.vue || '')) >= 0) corps.vue = String(s.vue);
+    if (s.vetement) corps.vetement = String(s.vetement).slice(0, 120);   // (2026-12-20) ce qu'est la pièce : un châle n'est pas un gilet
     /* = pont.js studioTraiter. (2026-12-04) FICHES D'ENSEMBLE, lot 2 : le mannequin virtuel porte TOUTES les pièces — la face des pièces 2 et 3
        part avec la principale, dans la MÊME génération (product_images de The New Black). Données locales seulement. */
     if (corps.geste === 'humain' && Array.isArray(s.imagesEnsemble)) {

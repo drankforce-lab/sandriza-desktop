@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.115': { d: '2026-12-20', t: 'Studio : l’angle de la photo gardé, et un châle reste un châle',
+      r: '🧣 « Isoler du mannequin » refaisait toute photo <strong>de face</strong> (une vue de côté revenait inventée) et transformait un châle en gilet. Maintenant : chaque photo à isoler a son <strong>angle</strong> (face, trois-quarts, côté, dos — noté par l’analyse, modifiable au Studio) et The New Black reçoit <strong>le nom de la pièce</strong>. Une vue qui n’est pas de face, et toute pièce drapée (châle, poncho, cape, étole, écharpe), passent par la voie qui suit la consigne : même angle, rien d’inventé, ni manches, ni boutons, ni col ajoutés. Le contrôle de qualité <strong>refuse</strong> maintenant un angle changé ou une pièce qui a changé de nature.' },
     '9.3.114': { d: '2026-12-20', t: 'Importation de photos : le mannequin virtuel',
       r: '👗 Au Studio de l’importation de photos, la liste de traitements offre maintenant <strong>« Mannequin virtuel »</strong> : le vêtement porté par une personne générée. Dès qu’une photo l’a, « Lancer le Studio » ouvre d’abord <strong>une étape de détails, photo par photo</strong> : genre, âge, silhouette, origine, cheveux, pose, décor (studios unis, rue, café, intérieur, parc, plage, rue enneigée), expression et précisions libres — avec « Copier sur toutes ». Le contrôle de qualité vérifie que c’est bien le même vêtement (couleur, motif, coupe, franges, fourrure) et que la personne n’a pas de défaut (mains, visage).' },
     '9.3.113': { d: '2026-12-20', t: 'Importation de photos : agrandir une photo d’un clic',

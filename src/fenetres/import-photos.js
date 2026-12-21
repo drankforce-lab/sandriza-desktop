@@ -827,6 +827,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       + '<button type="button" class="prim" data-a="st-lancer"' + (ESTIME ? '' : ' disabled') + '>${T("Lancer le Studio")}' + (ESTIME ? ' · ' + dollars(ESTIME.total) : '') + '</button>';
     pied.innerHTML = b;
   }
+  /* (2026-12-20) L'ANGLE de la photo : la vue de côté reste de côté (la voie Free Prompt de The New Black). */
+  var VUES = [['face', '${T("Vue de face")}'], ['trois_quarts', '${T("Vue de trois-quarts")}'], ['cote', '${T("Vue de côté")}'], ['dos', '${T("Vue de dos")}']];
   var PALIERS = [['standard', '${T("Standard (1K)")}'], ['pro', '${T("Pro (2K)")}'], ['ultra', '${T("Ultra (4K)")}']];
   var RAISONS = {
     mannequin: '${T("Sur mannequin : isoler le vêtement")}', fond_charge: '${T("Fond chargé : le rendre uni")}',
@@ -839,7 +841,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var CTRL = { resolution: '${T("Résolution")}', fond: '${T("Fond")}', cadrage: '${T("Cadrage")}', nettete: '${T("Netteté")}',
     couleur: '${T("Couleur fidèle")}', mannequin: '${T("Restes du mannequin")}', forme: '${T("Forme conservée")}', bords: '${T("Bords")}',
     details: '${T("Détails")}', couleurVue: '${T("Couleur, au regard")}', regard: '${T("Regard de l’IA")}', pixels: '${T("Mesure de l’image")}',
-    ensemble: '${T("Pièces de l’ensemble")}', anomalie: '${T("Personne crédible")}' };
+    ensemble: '${T("Pièces de l’ensemble")}', vue: '${T("Angle et nature de la pièce")}', anomalie: '${T("Personne crédible")}' };
   var SIGNE = { ok: '✓', att: '!', non: '✕' };
   function libDe(liste, v){ var l = v; liste.forEach(function(x){ if (x[0] === v) l = x[1]; }); return l; }
   function nb(n){ return String(n).replace('.', '${SEP_DEC()}'); }
@@ -854,6 +856,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       case 'mannequin': return c.r === 'ok' ? '${T("Aucun reste détecté")}' : '${T("Reste visible")}' + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'forme': return v.manque ? '${T("Partie manquante")}' + (v.ou ? ' : ' + esc(v.ou) : '') : (v.invente ? '${T("Élément ajouté qui n’existe pas")}' + (v.ou ? ' : ' + esc(v.ou) : '') : '${T("Silhouette conservée à")} ' + v.pct + ' %');
       case 'ensemble': return v.n + ' / ' + v.total + ' ${T("pièces gardées")}' + (c.r === 'non' ? ' — ${T("une pièce a disparu")}' : '');
+      case 'vue': return c.r === 'ok' ? '${T("Même angle, même pièce")}' : (v.nature ? '${T("La pièce a changé de nature (ex. : châle devenu gilet)")}' : '${T("L’angle a changé : une partie a été inventée")}') + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'anomalie': return c.r === 'ok' ? '${T("Mains, visage et corps sans défaut")}' : '${T("Défaut sur la personne")}' + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'bords': return c.r === 'ok' ? '${T("Nets, sans halo")}' : '${T("Halo ou reste de l’ancien fond")}';
       case 'details': return c.r === 'ok' ? '${T("Détails conservés")}' : '${T("Des détails ont disparu ou sont flous")}';
@@ -927,6 +930,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
           + (ens ? '<span class="st-pc">' + esc(p.piece > 0 ? libPiece(ens, p.piece - 1) : '${T("Ensemble complet")}') + '</span>' : '')
           + '<select class="fant" data-stg="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Traitement")}">' + opts(GESTES, s.geste) + '</select>'
           + (s.geste === 'humain' && s.mannequin ? '<span class="mq-r" title="' + esc(mqResume(s.mannequin)) + '">' + esc(mqResume(s.mannequin)) + '</span>' : '')
+          + (s.geste === 'fantome' ? '<select class="fant" data-stv="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Angle de la photo")}" title="${T("L’angle de la photo d’origine : le vêtement isolé le garde")}">' + opts(VUES, s.vue || 'face') + '</select>' : '')
           + (s.geste === 'fantome' ? '<select class="fant" data-stp="' + esc(p.id) + '"' + (fige ? ' disabled' : '') + ' aria-label="${T("Qualité")}">' + opts(PALIERS, s.palier || 'standard') + '</select>' : '')
           + '</div>';
       });
@@ -2082,6 +2086,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (t.id === 'st-reprise') { studioChoisir({ reprise: !!t.checked }); return; }
     if ((id = t.getAttribute('data-stg'))) { studioChoisir({ photo: id, geste: t.value }); return; }
     if ((id = t.getAttribute('data-mq'))) { var mk = t.getAttribute('data-k'), mo = {}; mo[mk] = mk === 'age' ? Number(t.value) : t.value; studioChoisir({ photo: id, mannequin: mo }); return; }
+    if ((id = t.getAttribute('data-stv'))) { studioChoisir({ photo: id, vue: t.value }); return; }
     if ((id = t.getAttribute('data-stp'))) { studioChoisir({ photo: id, palier: t.value }); return; }
     if ((id = t.getAttribute('data-role'))) { modifier({ quoi: 'role', photo: id, role: t.value }); return; }
     if ((id = t.getAttribute('data-piece'))) { modifier({ quoi: 'photoPiece', photo: id, piece: Number(t.value) }); return; }

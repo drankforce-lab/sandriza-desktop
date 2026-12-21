@@ -138,6 +138,8 @@ const CONSIGNE_ANALYSE = (n) => `Tu aides une boutique de mode québécoise à r
   + `- piece : la pièce en 2 à 5 mots, en français (« robe midi portefeuille », « collier chaîne à pendentif ») ;\n`
   + `- role : ${ROLES.filter((r) => r !== 'ecarter').join(' | ')} (face = vue de devant entière ; dos = vue de derrière ; detail = gros plan `
   + `d'une partie ; porte = portée par une personne ; plat = posée à plat ; etiquette = étiquette) ;\n`
+  + `- vue : face | trois_quarts | cote | dos (l'ANGLE sous lequel la pièce est photographiée : de face, de trois-quarts, de `
+  + `profil, de dos) ;\n`
   + `- mannequin : true si la pièce est sur un mannequin de vitrine (buste, mannequin entier) ;\n`
   + `- fond : blanc | uni | encombre ;\n`
   + `- couleurs : 1 à 3 couleurs de la pièce, choisies d'abord dans cette liste : ${COULEURS.slice(0, 160).join(', ')} ;\n`
@@ -152,7 +154,7 @@ const CONSIGNE_ANALYSE = (n) => `Tu aides une boutique de mode québécoise à r
   + `- autres : seulement si ensemble n'est pas null — les pièces visibles, chacune en 2 à 4 mots, 3 au plus ; sinon [] ;\n`
   + `- nette : false si la photo est floue ; eclairage : bon | sombre | surexpose ; coupee : true si la pièce sort du cadre.\n`
   + `Réponds par {"photos": [{"n": 1, "genre": …, "categorie": …, "type": …, "piece": …, "role": …, "mannequin": …, "fond": …, `
-  + `"couleurs": […], "motif": …, "signature": …, "etiquette": …, "ensemble": …, "autres": […], "nette": …, "eclairage": …, "coupee": …}, …]}.`;
+  + `"vue": …, "couleurs": […], "motif": …, "signature": …, "etiquette": …, "ensemble": …, "autres": […], "nette": …, "eclairage": …, "coupee": …}, …]}.`;
 
 function nettoyerAnalyse(a) {
   const x = a || {};
@@ -166,6 +168,7 @@ function nettoyerAnalyse(a) {
   return {
     genre, categorie: un(x.categorie, CATS, null), type: un(x.type, TYPES, 'autre'), piece: txt(x.piece, 60),
     role: genre === 'etiquette' ? 'etiquette' : un(x.role, ROLES, 'face'), mannequin: !!x.mannequin,
+    vue: un(x.vue, ['face', 'trois_quarts', 'cote', 'dos'], (x.role === 'dos' ? 'dos' : 'face')),
     fond: un(x.fond, ['blanc', 'uni', 'encombre'], 'uni'),
     couleurs: (Array.isArray(x.couleurs) ? x.couleurs : []).slice(0, 3).map((c) => txt(c, 30).toLowerCase()).filter(Boolean),
     motif: txt(x.motif, 20), signature: txt(x.signature, 140), etiquette: et,

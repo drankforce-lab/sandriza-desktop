@@ -73,6 +73,24 @@ function optionsMannequin(m) {
     extra: [personne ? 'The model: ' + personne : '', q.extra, 'The garment keeps its exact color, pattern, fabric, cut and details'].filter(Boolean).join('. ') };
 }
 const PALIERS = ['standard', 'pro', 'ultra'];
+/* (2026-12-20, sa capture : une vue de CÔTÉ revenue de face, inventée ; et « il a fabriqué un gilet quand c'est un
+   châle ») L'ANGLE de chaque photo (l'analyse le donne, elle le corrige au Studio) et CE QU'EST la pièce, dits au
+   générateur. Une photo qui n'est pas de face, ou une pièce drapée, part en « Free Prompt » (defroisser : même
+   chemin, même barème au relais) : « Ghost Mannequin » refait tout de face et n'écoute pas la consigne. */
+const VUES = ['face', 'trois_quarts', 'cote', 'dos'];
+const DRAPE = /ch[âa]le|poncho|cape\b|[ée]tole|foulard|[ée]charpe|pashmina|shawl|stole|scarf/i;
+const MOTS_EN = [[/ch[âa]le|[ée]tole|pashmina/i, 'shawl'], [/poncho/i, 'poncho'], [/cape\b/i, 'cape'], [/foulard|[ée]charpe/i, 'scarf'],
+  [/gilet|cardigan/i, 'cardigan'], [/manteau/i, 'coat'], [/veste|blazer/i, 'jacket'], [/robe/i, 'dress'], [/jupe/i, 'skirt'],
+  [/pantalon|jean/i, 'pants'], [/chandail|pull/i, 'sweater'], [/chemisier|blouse|chemise/i, 'blouse'], [/haut|t-shirt|camisole/i, 'top']];
+function vetementDe(lot, p) {
+  const g = (lot.groupes || []).find((x) => x.id === p.groupe);
+  const nom = String((g && g.nom) || (p.analyse && p.analyse.piece) || '').trim();
+  const en = (MOTS_EN.find((m) => m[0].test(nom)) || [null, ''])[1];
+  return (en ? en + ' (' + nom + ')' : nom).slice(0, 120);
+}
+const vueDe = (p) => (p.studio && VUES.indexOf(p.studio.vue) >= 0 ? p.studio.vue : ((p.analyse && p.analyse.vue) || (p.role === 'dos' ? 'dos' : 'face')));
+// « libre » : la voie Free Prompt (angle gardé, pièce drapée)
+const libreDe = (lot, p) => vueDe(p) !== 'face' || DRAPE.test(vetementDe(lot, p));
 const FONDS = { blanc: '#FFFFFF', clair: '#F4F2EE' };
 const MODELE_QC = 'claude-sonnet-5';
 
@@ -105,6 +123,7 @@ function planDe(lot) {
     const pr = proposer(p, G[p.groupe]);
     p.studio = { geste: pr.geste, propose: pr.geste, raison: pr.raison, palier: 'standard', etat: pr.geste === 'aucun' ? 'sans' : 'a_faire', essais: 0 };
   });
+  lot.photos.forEach((p) => { if (p.studio && VUES.indexOf(p.studio.vue) < 0) p.studio.vue = vueDe(p); });
 }
 
 const resumeStudio = (lot) => {
@@ -208,10 +227,15 @@ function vueEnsemble(lot, p) {
   const noms = g.ensemble.pieces.map((x) => x.nom);
   return p.piece > 0 ? { seule: noms[p.piece - 1] || '', total: noms.length, noms } : { seule: '', total: noms.length, noms };
 }
-async function regardIA(ctx, avant, apres, geste, ens) {
+async function regardIA(ctx, avant, apres, geste, ens, piece) {
   if (geste === 'humain') return regardHumain(ctx, avant, apres, ens);
   const consigne = `Contrôle de qualité d'une photo produit pour une boutique de mode en ligne. Image 1 : la photo d'ORIGINE. `
     + `Image 2 : le RÉSULTAT d'un traitement dont le but était de ${BUTS[geste] || BUTS.detourage}. Compare-les attentivement. `
+    + (piece ? `La pièce est : ${piece}. ` : '')
+    + `Champs obligatoires aussi : vueChangee (true si l'ANGLE de vue a changé — une vue de côté, de trois-quarts ou de dos devenue `
+    + `une vue de face, ou l'inverse — ou si le résultat montre une partie de la pièce qu'on ne voit pas sur l'original, donc inventée), `
+    + `natureChangee (true si le résultat a changé la NATURE de la pièce : un châle, poncho ou cape devenu gilet, veste ou cardigan, `
+    + `des manches, emmanchures, boutons, revers ou un col ajoutés). `
     + (ens && !ens.seule ? `La photo montre un ENSEMBLE de ${ens.total} pièces vendues ensemble (${ens.noms.join(', ')}) : le résultat doit les `
       + `garder TOUTES, entières. Champ supplémentaire : piecesPresentes (le nombre de ces pièces visibles sur le RÉSULTAT) ; s'il en `
       + `manque une, partieManquante = true et « ou » la nomme. ` : '')
@@ -224,7 +248,7 @@ async function regardIA(ctx, avant, apres, geste, ens) {
     + `de l'ancien fond), couleurFidele (true si la couleur et le motif sont les mêmes que l'original), detailsPerdus (true si `
     + `des détails visibles sur l'original — dentelle, broderie, texture, bijou — ont disparu ou sont devenus flous), `
     + `resume (une phrase en français). Réponds par {"restesMannequin": …, "ou": …, "partieManquante": …, "ajoutInvente": …, `
-    + `"formeConservee": …, "bordsPropres": …, "couleurFidele": …, "detailsPerdus": …, "resume": …}.`;
+    + `"formeConservee": …, "bordsPropres": …, "couleurFidele": …, "detailsPerdus": …, "vueChangee": …, "natureChangee": …, "resume": …}.`;
   const r = await IP().demander(ctx, { consigne, images: [avant, apres], plafondJetons: 500, geste: 'import-photos:qualite' });
   if (!r.ok) return r;
   const s = r.s || {};
@@ -232,6 +256,7 @@ async function regardIA(ctx, avant, apres, geste, ens) {
     restesMannequin: !!s.restesMannequin, ou: IP().txt(s.ou, 60), partieManquante: !!s.partieManquante, ajoutInvente: !!s.ajoutInvente,
     formeConservee: Math.max(0, Math.min(100, Math.round(Number(s.formeConservee) || 0))), bordsPropres: s.bordsPropres !== false,
     couleurFidele: s.couleurFidele !== false, detailsPerdus: !!s.detailsPerdus, resume: IP().txt(s.resume, 200),
+    vueChangee: !!s.vueChangee, natureChangee: !!s.natureChangee,
     piecesPresentes: (ens && !ens.seule && s.piecesPresentes != null) ? Math.max(0, Math.round(Number(s.piecesPresentes) || 0)) : null } };
 }
 
@@ -286,6 +311,9 @@ function juger(px, teinte, vu, ens, geste) {
   if (vu && vu.ok) {
     const v = vu.v;
     if (v.humain) pose('anomalie', v.anomalie ? 'non' : 'ok', { ou: v.anomalie ? v.ou : '' });
+    // (2026-12-20) l'angle et la nature de la pièce : une face inventée, un châle devenu gilet — refusés
+    if (!v.humain) pose('vue', (v.vueChangee || v.natureChangee) ? 'non' : 'ok', { vue: !!v.vueChangee, nature: !!v.natureChangee, ou: (v.vueChangee || v.natureChangee) ? v.ou : '' });
+    if (v.humain) { /* la personne : son contrôle à elle */ }
     else pose('mannequin', v.restesMannequin ? 'non' : 'ok', { ou: v.restesMannequin ? v.ou : '' });
     pose('forme', (v.partieManquante || v.ajoutInvente) ? 'non' : (v.formeConservee < 85 ? 'att' : 'ok'),
       { pct: v.formeConservee, manque: v.partieManquante, invente: v.ajoutInvente, ou: (v.partieManquante || v.ajoutInvente) ? v.ou : '' });
@@ -320,7 +348,9 @@ async function traiterPhoto(ctx, lot, p, palierForce) {
     const r = await ST['studio:traiter'](ctx, Object.assign({ photoId: p.id, geste, palier, prixAnnonce: (s.prixAnnonce != null && (!palierForce || palierForce === s.palier)) ? s.prixAnnonce : undefined,
       photo: p.id, photoCode: p.code || '', photoNom: p.nom || '', produitNom: 'Importation de photos' },
       // (2026-12-20) le mannequin virtuel garde SA scène : aucun fond transparent, les détails choisis à l'étape « Mannequin »
-      geste === 'humain' ? { options: optionsMannequin(s.mannequin) } : { fondTransparent: true }));
+      geste === 'humain' ? { options: optionsMannequin(s.mannequin) } : { fondTransparent: true },
+      // (2026-12-20) ce qu'est la pièce, et son angle : la voie Free Prompt quand il le faut (même barème que l'estimation)
+      geste === 'fantome' ? { vetement: vetementDe(lot, p), vue: vueDe(p), defroisser: libreDe(lot, p) } : {}));
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : { ok: false, motif: 'echec' };
     png = await chargeable(ctx, r.image);
     cout = Number(s.prixUnite) || 0;
@@ -345,7 +375,7 @@ async function traiterPhoto(ctx, lot, p, palierForce) {
   try { teinte = await ST['studio:teinte'](ctx, { image: fini, reference: original }); } catch (e) { teinte = null; }
   try {
     const a1 = await IP().jpegDe(ctx, p), a2 = await ctx.images.versJpeg(fini);
-    vu = (a1 && a2) ? await regardIA(ctx, a1, a2, geste, vueEnsemble(lot, p)) : { ok: false, motif: 'photo_illisible' };
+    vu = (a1 && a2) ? await regardIA(ctx, a1, a2, geste, vueEnsemble(lot, p), vetementDe(lot, p)) : { ok: false, motif: 'photo_illisible' };
   } catch (e) { vu = { ok: false, motif: 'echec' }; }
   const qc = juger(px, teinte, vu, vueEnsemble(lot, p), geste);
   return { ok: true, resultat, qc, palier, cout, coutIA: (vu && vu.ok && vu.cout) || 0, vignette: '' };
@@ -379,6 +409,7 @@ module.exports = {
       if (s.etat === 'fait' || s.etat === 'cours') return;   // un résultat existe : on décide au contrôle de qualité
       if (c.geste != null) { s.geste = IP().un(c.geste, GESTES, s.geste); s.etat = s.geste === 'aucun' ? 'sans' : 'a_faire'; delete s.choix; }
       if (c.palier != null) s.palier = IP().un(c.palier, PALIERS, s.palier);
+      if (c.vue != null) s.vue = IP().un(c.vue, VUES, s.vue);
       if (s.geste === 'humain') s.mannequin = mannequinDe(Object.assign({}, s.mannequin, c.mannequin || {}));
     };
     if (c.photo) { const p = lot.photos.find((x) => x.id === String(c.photo)); if (!p) return non('photo_introuvable'); poser(p); }
@@ -400,12 +431,12 @@ module.exports = {
     const ST = require('./studio');
     const aFaire = lot.photos.filter((p) => p.role !== 'ecarter' && p.studio.etat === 'a_faire');
     const groupes = {};
-    aFaire.forEach((p) => { const k = p.studio.geste === 'fantome' ? 'fantome:' + p.studio.palier : p.studio.geste; (groupes[k] = groupes[k] || []).push(p); });
+    aFaire.forEach((p) => { const k = p.studio.geste === 'fantome' ? 'fantome:' + p.studio.palier + (libreDe(lot, p) ? ':libre' : '') : p.studio.geste; (groupes[k] = groupes[k] || []).push(p); });
     const lignes = [];
     let total = 0, max = 0, budget = null;
     for (const k of Object.keys(groupes)) {
-      const [geste, palier] = k.split(':');
-      const r = await ST['studio:estimer'](ctx, { geste, palier: palier || 'standard', nb: 1 });
+      const [geste, palier, libre] = k.split(':');
+      const r = await ST['studio:estimer'](ctx, { geste, palier: palier || 'standard', nb: 1, defroisser: !!libre });
       if (!r || !r.ok) return Object.assign({ ok: false, motif: (r && r.motif) || 'estimation' }, r && r.detail ? { detail: r.detail } : {});
       const unite = Number(r.coutMax) || 0;
       groupes[k].forEach((p) => { p.studio.prixUnite = unite; p.studio.prixAnnonce = geste === 'fantome' ? unite : undefined; });
@@ -508,4 +539,4 @@ module.exports = {
     return { ok: true, lot };
   }),
 };
-Object.defineProperty(module.exports, 'interne', { value: { proposer, juger, QUALITE_PIXELS, mannequinDe, optionsMannequin }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { proposer, juger, QUALITE_PIXELS, mannequinDe, optionsMannequin, vetementDe, libreDe }, enumerable: false });
