@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.124': { d: '2026-12-21', t: 'Le menu de gauche se détache du module',
+      r: '🧭 En mode nuit, le menu de gauche et la zone des modules avaient exactement la même couleur : tout semblait collé. Le menu passe <strong>un ton plus sombre</strong> (dans chaque teinte) et un <strong>filet très fin</strong> le sépare du module — la variante A choisie sur maquette. Le jour, le même filet léger borde le menu blanc.' },
     '9.3.123': { d: '2026-12-21', t: 'Studio : « Isoler du mannequin » lisible en entier',
       r: '🔤 Avec les vignettes réduites, le traitement « Isoler du mannequin » était coupé sous chaque photo du Studio : sa liste est un peu plus compacte et l’affiche en entier.' },
     '9.3.122': { d: '2026-12-21', t: 'Studio : la génération suit l’ordre de l’écran, vignettes plus petites',
