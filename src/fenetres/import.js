@@ -2007,6 +2007,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         .replace('{2}', String(n('choisir'))).replace('{3}', String(n('introuvable'))) + '</span>'
       + (nBas ? '<span class="fi-non" title="${T("Les photos du fichier sont petites : celles trouvées chez le fournisseur les remplaceront.")}">' + '${T("{0} photos en basse résolution")}'.replace('{0}', String(nBas)) + '</span>' : '')
       + '<span class="avance" id="fi-avance">' + esc(FI.etat) + '</span><span class="esp"></span>'
+      + (!FI.enCours && FI.pause ? '<span class="fi-non">' + (FI.pause.motif === 'photos' ? '${T("En pause : Alibaba refuse les photos (reprise automatique dans 3 minutes).")}'
+          : FI.pause.enCours ? '${T("Vérification ouverte : faites glisser le curseur dans la fenêtre d’Alibaba.")}' : '${T("En pause : Alibaba demande une vérification.")}') + '</span>'
+          + (FI.pause.motif === 'verification' && !FI.pause.enCours ? '<button type="button" class="prim" data-a="fiVerifier">${T("Faire la vérification")}</button>' : '')
+          + (FI.pause.motif === 'photos' ? '<button type="button" data-a="fiReprendre">${T("Reprendre maintenant")}</button>' : '') : '')
       + (FI.enCours ? '<button type="button" data-a="fiArret"' + (FI.arret ? ' disabled' : '') + '>${T("Arrêter après celui-ci")}</button>'
         : '<button type="button" data-a="fiChercher"' + (nSel ? '' : ' disabled') + '>${T("Chercher chez les fournisseurs")}</button>'
           + '<button type="button" class="prim" data-a="fiGenerer"' + (nPret && !PREP_LOT && !OCCUPE ? '' : ' disabled') + '>'
@@ -2063,7 +2067,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var nom = String(fichier.name || '');
     if (fichier.size > 25 * 1024 * 1024) { dire(MOTIFS.fichier_trop_lourd, 'err'); return; }
     var gen = ++FI.gen;
-    FI.nom = nom; FI.lignes = []; FI.lecture = true; FI.etat = ''; ONGLET = 'fichier'; dessiner();
+    FI.nom = nom; FI.lignes = []; FI.lecture = true; FI.etat = ''; FI.pause = null; if (PAUSE_T) { clearTimeout(PAUSE_T); PAUSE_T = null; } ONGLET = 'fichier'; dessiner();
     var pdf = /[.]pdf$/i.test(nom) || fichier.type === 'application/pdf';
     var p = pdf ? lirePdf(fichier).then(function(pages){ fiEtat('${T("Regroupement des produits…")}'); return appeler('import:lireFichier', [{ nom: nom, pages: pages }]); })
       : lireDataUrl(fichier).then(function(d){ return appeler('import:lireFichier', [{ nom: nom, data: d }]); });
@@ -2196,7 +2200,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      son catalogue (la coquille le lit une fois : import:comparerCatalogue) et seulement les produits du même type (bague ↔
      ring). Ses références de catalogue papier et un nom écrit en français ne servent à rien sur sa vitrine : la recherche
      par nom ne va qu aux AUTRES fournisseurs. Un catalogue illisible (site sans liste) : la recherche par nom, comme avant. */
-  var CAT_LUS = {}, CAT_DIT = {}, REF_BLOQUE = {};
+  var CAT_LUS = {}, CAT_DIT = {}, PAUSE_T = null;
   var MOTS_TYPE = [
     [['bague', 'anneau', 'ring'], ['ring', 'rings', 'bague']],
     [['boucle', 'creole', 'clou', 'puce', 'earring', 'hoop', 'stud'], ['earring', 'earrings', 'hoop', 'hoops', 'stud', 'studs', 'boucle', 'creole']],
@@ -2220,26 +2224,29 @@ ${JS_ACTIVITE()}${JS_DIRE()}
        elle est souvent le nom d une VARIANTE d une fiche qui en regroupe douze (import:chercherRef lit les fiches, garde
        l index). Trouvée : c est elle, sans comparer de photo. */
     var pRef = Promise.resolve(null);
-    if (src && src.site && x.ref && String(x.ref).replace(/[^A-Za-z0-9]/g, '').length >= 4 && /(^|[.])alibaba[.]com$/.test(domaine(src.site)) && !REF_BLOQUE[src.id]) {
+    if (src && src.site && x.ref && String(x.ref).replace(/[^A-Za-z0-9]/g, '').length >= 4 && /(^|[.])alibaba[.]com$/.test(domaine(src.site))) {
       fiEtat('${T("Réf. {0} — recherche dans les fiches de {1} (la première fois prend une ou deux minutes)…")}'.replace('{0}', x.ref).replace('{1}', src.nom));
       pRef = appeler('import:chercherRef', [{ site: src.site, ref: String(x.ref), mots: motsType(x) }]).then(function(r){
         if (r && r.ok && r.trouve) return r;
-        if (r && r.motif === 'bloque') { REF_BLOQUE[src.id] = Date.now(); dire('${T("Alibaba demande une vérification après trop de fiches lues : la recherche par référence reprendra dans quelques minutes ; en attendant, comparaison des photos.")}', 'att'); setTimeout(function(){ delete REF_BLOQUE[src.id]; }, 15 * 60000); }
+        // (2026-12-20, « même si Alibaba bloque, tu n arrêtes pas ») Une vérification demandée : PAUSE, jamais de repli.
+        if (r && r.motif === 'verification') { FI.pause = { motif: 'verification', url: r.url || '' }; return 'pause'; }
         return null;
       }, function(){ return null; });
     }
     var pCat = pRef.then(function(r){
+      if (r === 'pause') return 'pause';
       if (!r) return 'photo';
       tous = [{ url: r.url, titre: r.titre + (r.variante ? ' — ' + r.variante : ''), image: r.photo || r.image, photo: r.photo || '', prix: r.prix, vis: null, score: 1, final: 1, fid: src.id, parRef: true, variante: r.variante || '',
         titreF: r.titre, carac: r.carac || null }];
       trier(); return 'ref';
     });
     pCat = pCat.then(function(quoi){
-    if (quoi === 'ref') return;
+    if (quoi === 'ref' || quoi === 'pause') return;
     if (src && src.site && x.image) {
       fiEtat(CAT_LUS[src.id] ? '${T("{0} — comparée au catalogue de {1}…")}'.replace('{0}', x.nom || x.ref).replace('{1}', src.nom)
         : '${T("Lecture du catalogue de {0} — la première fois prend quelques minutes…")}'.replace('{0}', src.nom));
       return appeler('import:comparerCatalogue', [{ photo: x.image, site: src.site, mots: motsType(x) }]).then(function(r){
+        if (r && r.motif === 'photos_refusees') { FI.pause = { motif: 'photos' }; return; }
         if (!r || !r.ok) {
           if (!CAT_DIT[src.id]) { CAT_DIT[src.id] = true; dire('${T("Le catalogue de {0} n’a pas pu être lu : recherche par nom.")}'.replace('{0}', src.nom), 'att'); }
           return;
@@ -2251,7 +2258,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     });
     return pCat.then(function(){
-      if (gen !== FI.gen) return;
+      if (gen !== FI.gen || FI.pause) return;
       if (x.cands && x.cands[0] && x.cands[0].parRef) return;   // trouvée par sa référence
       if (x.cands && x.cands[0] && x.cands[0].cat && x.cands[0].final >= 0.85) return;   // sûr dans son catalogue
       var fs = fiFournisseurs(x).filter(function(f){ return !(parCat && f.id === src.id); }), i = 0;
@@ -2290,11 +2297,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (a.final >= seuil && (!b || b.final <= a.final - ecart)) { x.etat = 'trouve'; x.choix = 0; }
     else { x.etat = 'choisir'; x.choix = null; }
   }
-  function fiChercher(){
+  function fiChercher(reprise){
     if (FI.enCours || FI.lecture) return;
+    if (PAUSE_T) { clearTimeout(PAUSE_T); PAUSE_T = null; }
+    FI.pause = null;
     if (!P.importFournisseur) { dire('${T("Cette version de l’application ne sait pas lire un site : mettez-la à jour.")}', 'err'); return; }
     if (!configures().length) { dire('${T("Aucun fournisseur n’a de site configuré.")}', 'att'); return; }
-    var a = []; FI.lignes.forEach(function(x, i){ if (x.sel && x.etat !== 'trouve') a.push(i); });
+    // La reprise après une pause : seulement les lignes pas encore cherchées (les autres gardent leur résultat).
+    var a = []; FI.lignes.forEach(function(x, i){ if (x.sel && (reprise ? (!x.etat || x.etat === 'cherche') : x.etat !== 'trouve')) a.push(i); });
     if (!a.length) { dire('${T("Toutes les lignes cochées sont déjà trouvées.")}', 'bon'); return; }
     var gen = ++FI.gen; FI.enCours = true; FI.arret = false; dessiner();
     var k = 0;
@@ -2308,10 +2318,31 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       }
       var x = FI.lignes[a[k++]];
       x.etat = 'cherche'; x.cands = []; x.choix = null; dessiner();
-      chercherLigne(x, gen).then(function(){ if (gen !== FI.gen) return; deciderLigne(x); dessiner(); suivant(); },
+      chercherLigne(x, gen).then(function(){
+        if (gen !== FI.gen) return;
+        if (FI.pause) { x.etat = ''; x.cands = []; x.choix = null; mettreEnPause(); return; }
+        deciderLigne(x); dessiner(); suivant(); },
         function(){ x.etat = 'erreur'; x.motif = '${T("La recherche a échoué.")}'; dessiner(); suivant(); });
     }
     suivant();
+  }
+  function mettreEnPause(){
+    FI.enCours = false; FI.arret = false; FI.etat = ''; dessiner();
+    var nR = FI.lignes.filter(function(x){ return x.sel && !x.etat; }).length;
+    if (FI.pause && FI.pause.motif === 'photos') {
+      dire('${T("Alibaba refuse les photos pour le moment : la recherche s’est arrêtée ({0} lignes restantes) et reprendra d’elle-même dans 3 minutes.")}'.replace('{0}', String(nR)), 'att');
+      PAUSE_T = setTimeout(function(){ PAUSE_T = null; if (FI.pause && !FI.enCours) fiChercher(true); }, 3 * 60000);
+    } else dire('${T("Alibaba demande une vérification : la recherche s’est arrêtée ({0} lignes restantes). Faites la vérification, elle reprendra d’elle-même.")}'.replace('{0}', String(nR)), 'att');
+  }
+  function fiVerifier(){
+    if (!FI.pause || FI.pause.enCours) return;
+    FI.pause.enCours = true; dessiner();
+    appeler('import:verifierAlibaba', [{ url: FI.pause.url || 'https://www.alibaba.com/' }]).then(function(r){
+      if (!FI.pause) return;
+      FI.pause.enCours = false;
+      if (r && r.ok) { dire('${T("Vérification faite : la recherche reprend.")}', 'bon'); fiChercher(true); }
+      else { dessiner(); dire('${T("La vérification n’a pas abouti : réessayez.")}', 'att'); }
+    });
   }
   /* (2026-12-20) LA COMPARAISON EN GRAND : la photo du fichier et celle d une proposition côte à côte, presque plein écran.
      Hors de #corps (les redessins ne la ferment pas) ; Échap, le fond ou « Fermer » la ferment. */
@@ -3058,6 +3089,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (k === 'phArret') { PH.gen++; PH.enCours = false; PH.fait = true; PH.etat = ''; dessiner(); }
     else if (k === 'phVider') { PH.gen++; PH.image = ''; PH.desc = null; PH.mots = ''; PH.res = []; PH.etat = ''; PH.fait = false; dessiner(); }
     else if (k === 'fiChercher') fiChercher();
+    else if (k === 'fiVerifier') fiVerifier();
+    else if (k === 'fiReprendre') fiChercher(true);
     else if (k === 'fiArret') { FI.arret = true; dessiner(); }
     else if (k === 'fiGenerer') fiGenerer();
     else if (k === 'fiTout') { var tf = !!a.checked; FI.lignes.forEach(function(x){ x.sel = tf; }); dessiner(); }

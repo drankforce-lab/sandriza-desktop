@@ -120,6 +120,8 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.112': { d: '2026-12-20', t: 'Import Alibaba : la recherche s’arrête quand Alibaba bloque, et reprend après la vérification',
+      r: '⏸️ Quand Alibaba demandait une vérification ou refusait les photos, la recherche continuait avec des comparaisons faussées. Elle se <strong>met maintenant en pause</strong>, sans toucher aux lignes restantes : « <strong>Faire la vérification</strong> » ouvre la page d’Alibaba, vous faites glisser le curseur, la fenêtre se ferme d’elle-même et la recherche <strong>reprend où elle en était</strong>. Photos refusées : reprise automatique après 3 minutes. 🐢 Les fiches se lisent désormais avec votre session Alibaba (votre connexion), plus lentement (2 s entre deux, une pause toutes les 20), pour moins déclencher ces blocages.' },
     '9.3.111': { d: '2026-12-20', t: 'Import depuis un fichier : les quantités du fichier, et l’emplacement Maison d’office',
       r: '📦 Avant de lancer l’import, la quantité par variante n’est plus redemandée quand <strong>chaque produit a sa quantité dans le fichier</strong> : « Quantités : celles du fichier ». Si une partie seulement en a, le champ ne vaut que pour les autres, et le dit. 🏠 L’<strong>emplacement</strong> est choisi d’office : celui retenu la dernière fois, sinon <strong>Maison</strong>, sinon le seul qui existe — à ajuster ensuite dans les fiches au besoin.' },
     '9.3.110': { d: '2026-12-20', t: 'Import depuis un fichier : la couleur d’un bijou déduite de son métal',

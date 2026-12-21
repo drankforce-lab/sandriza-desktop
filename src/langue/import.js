@@ -544,4 +544,13 @@ module.exports = {
   "Ce produit n’a pas de couleur : ouvrez sa fiche et choisissez-en une, puis créez-le.": "This product has no colour: open its listing, choose one, then create it.",
   "Quantités : celles du fichier": "Quantities: those from the file",
   "Quantité (produits sans quantité dans le fichier)": "Quantity (products without a quantity in the file)",
+  "Alibaba demande une vérification : la recherche s’est arrêtée ({0} lignes restantes). Faites la vérification, elle reprendra d’elle-même.": "Alibaba is asking for a verification: the search has stopped ({0} lines left). Complete the verification and it will resume on its own.",
+  "Alibaba refuse les photos pour le moment : la recherche s’est arrêtée ({0} lignes restantes) et reprendra d’elle-même dans 3 minutes.": "Alibaba is refusing photos for now: the search has stopped ({0} lines left) and will resume on its own in 3 minutes.",
+  "En pause : Alibaba demande une vérification.": "Paused: Alibaba is asking for a verification.",
+  "En pause : Alibaba refuse les photos (reprise automatique dans 3 minutes).": "Paused: Alibaba is refusing photos (resumes automatically in 3 minutes).",
+  "Faire la vérification": "Complete the verification",
+  "La vérification n’a pas abouti : réessayez.": "The verification did not go through: try again.",
+  "Reprendre maintenant": "Resume now",
+  "Vérification faite : la recherche reprend.": "Verification done: the search is resuming.",
+  "Vérification ouverte : faites glisser le curseur dans la fenêtre d’Alibaba.": "Verification open: drag the slider in the Alibaba window.",
 };

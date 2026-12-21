@@ -2162,6 +2162,8 @@ async function comparerCatalogue(o) {
   let k = 0;
   const ouvrier = async () => { while (k < l.length) { const p = l[k++]; const s = ressemblance(ref, await empreinteUrl(p.image)); if (s != null) res.push({ p, vis: s, image: p.image }); } };
   await Promise.all([1, 2, 3].map(ouvrier));
+  // Le CDN refuse les photos (429) : des résultats sur une fraction du catalogue seraient faux — on le DIT, sans proposer.
+  if (l.length >= 6 && res.length < l.length * 0.6) return { ok: false, motif: 'photos_refusees', compares: res.length, total: l.length };
   res.sort((x, y) => y.vis - x.vis);
   // Les huit premiers : leurs AUTRES photos aussi (le fichier montre souvent un autre angle que la photo principale).
   await Promise.all(res.slice(0, 8).map(async (r) => {
@@ -2331,6 +2333,50 @@ async function photoSure(url) {
   }
   return null;
 }
+/* (2026-12-20, « après seulement 2 recherches ça a commencé à être imprécis… même si Alibaba bloque, tu n'arrêtes pas »)
+   1. Les fiches se lisent avec la SESSION DU NAVIGATEUR (celle du robot du panier : sa connexion Alibaba, et le cookie de
+      la vérification une fois faite) — une lecture brute sans cookies se fait bloquer après ~60 fiches.
+   2. Une vérification demandée (« punish », glisser le curseur) ARRÊTE la lecture : motif « verification », jamais de
+      repli sur des photos à moitié bloquées. verifierAlibaba() ouvre la page dans une fenêtre, elle glisse le curseur,
+      la fenêtre se ferme d'elle-même et la recherche reprend. */
+const _PUNIT = /punish|captcha|slide to verify|_____tmd_____|baxia-punish|nocaptcha/i;
+async function lireFicheAlibaba(url) {
+  try {
+    const ses = _sessionRobot();
+    if (ses && typeof ses.fetch === 'function') {
+      await attendreTour(new URL(url).hostname);
+      const r = await ses.fetch(url, { headers: { 'User-Agent': AGENT, 'Accept-Language': 'en-US,en;q=0.9', Accept: 'text/html' }, signal: AbortSignal.timeout(25000) });
+      return { ok: r.ok, texte: await r.text(), statut: r.status };
+    }
+  } catch (e) { /* hors de l'application (banc) : la lecture ordinaire */ }
+  return lire(url);
+}
+let _verifWin = null;
+async function verifierAlibaba(o, opts) {
+  const d = o || {}, op = opts || {};
+  const TK = typeof op.T === 'function' ? op.T : ((fr) => fr);
+  const u = urlSure(d.url);
+  if (!u || !/(^|\.)alibaba\.com$/i.test(u.hostname)) return { ok: false, motif: 'adresse' };
+  const { BrowserWindow } = require('electron');
+  if (_verifWin && !_verifWin.isDestroyed()) { try { _verifWin.close(); } catch (e) {} }
+  const w = _verifWin = new BrowserWindow({ width: 900, height: 760, show: true, autoHideMenuBar: true, title: TK('Vérification Alibaba — Sandriza'),
+    webPreferences: { session: _sessionRobot(), sandbox: true, contextIsolation: true, nodeIntegration: false, webviewTag: false, spellcheck: false } });
+  w.on('page-title-updated', (ev) => ev.preventDefault());
+  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  w.loadURL(u.href, { userAgent: AGENT }).catch(() => {});
+  const fin = Date.now() + 10 * 60000;
+  let vu = false;
+  while (Date.now() < fin && !w.isDestroyed()) {
+    await new Promise((r) => setTimeout(r, 2000));
+    if (w.isDestroyed()) break;
+    const h = await w.webContents.executeJavaScript('document.documentElement.outerHTML.length > 150000 ? document.documentElement.outerHTML : document.documentElement.outerHTML', true).catch(() => '');
+    if (h && !_PUNIT.test(h.slice(0, 200000)) && (variantesAlibaba(h).length || /productBasicProperties|product-detail/i.test(h)) && h.length > 120000) { vu = true; break; }
+  }
+  if (!w.isDestroyed()) { try { w.close(); } catch (e) {} }
+  if (!vu) return { ok: false, motif: 'verification' };
+  _refs.forEach((e) => { e.bloque = 0; });
+  return { ok: true };
+}
 /**
  * Trouver une RÉFÉRENCE du fichier chez un fournisseur Alibaba : `o` = { site, ref, mots[] }. Rend { ok, trouve, url,
  * titre, image, prix, variante, lues } ; trouve:false si la référence n'est dans aucune fiche lue (lues = combien).
@@ -2350,11 +2396,10 @@ async function chercherRef(o) {
   if (e.idx.has(cle)) {
     const x = e.idx.get(cle);
     // Indexée avant que les caractéristiques soient gardées : sa fiche, une seule fois.
-    if (!e.carac.has(x.url)) { try { const r = await lire(x.url); if (r.ok && variantesAlibaba(r.texte).length) { e.carac.set(x.url, caracteristiquesAlibaba(r.texte)); _garderRefs(); } } catch (er) {} }
+    if (!e.carac.has(x.url)) { try { const r = await lireFicheAlibaba(x.url); if (r.ok && variantesAlibaba(r.texte).length) { e.carac.set(x.url, caracteristiquesAlibaba(r.texte)); _garderRefs(); } } catch (er) {} }
     return rendre(x);
   }
-  if (e.bloque && Date.now() - e.bloque < 15 * 60000) return { ok: false, motif: 'bloque' };
-  e.bloque = 0;
+  if (e.bloque) return { ok: false, motif: 'verification', url: e.bloqueUrl || '' };
   const mots = (Array.isArray(d.mots) ? d.mots : []).map((m) => normal(m)).filter((m) => m.length >= 3);
   const duType = (p) => { const t = ' ' + normal(p.titre) + ' '; return mots.some((m) => t.indexOf(' ' + m) >= 0); };
   const l = cat.produits.filter((p) => !e.vus.has(p.url));
@@ -2365,11 +2410,11 @@ async function chercherRef(o) {
   const ouvrier = async () => {
     while (!trouve && !e.bloque && k < file.length && Date.now() < fin) {
       const p = file[k++];
-      if (n++) await new Promise((r) => setTimeout(r, 1500));
+      if (n++) await new Promise((r) => setTimeout(r, n % 20 === 0 ? 20000 : 2000));   // une pause toutes les 20 fiches
       let h = '';
-      try { const r = await lire(p.url); h = r.ok ? String(r.texte || '') : ''; } catch (er) { h = ''; }
+      try { const r = await lireFicheAlibaba(p.url); h = String((r && r.texte) || ''); if (r && !r.ok && !_PUNIT.test(h)) h = ''; } catch (er) { h = ''; }
       const vs = variantesAlibaba(h);
-      if (!vs.length && /punish|captcha|slide to verify|_____tmd_____/i.test(h)) { e.bloque = Date.now(); return; }
+      if (!vs.length && _PUNIT.test(h)) { e.bloque = Date.now(); e.bloqueUrl = p.url; k--; return; }   // cette fiche sera relue après la vérification
       e.vus.add(p.url);
       if (h) e.carac.set(p.url, caracteristiquesAlibaba(h));
       vs.forEach((v) => { const c = _cleRef(v.nom); if (c.length >= 4 && !e.idx.has(c)) e.idx.set(c, { url: p.url, titre: p.titre, prix: p.prix, image: v.image, variante: v.nom }); });
@@ -2384,7 +2429,7 @@ async function chercherRef(o) {
   await ouvrier();
   _garderRefs();
   if (trouve) return rendre(trouve);
-  if (e.bloque) return { ok: false, motif: 'bloque' };
+  if (e.bloque) { _garderRefs(); return { ok: false, motif: 'verification', url: e.bloqueUrl || '' }; }
   return { ok: true, trouve: false, lues: e.vus.size, total: cat.produits.length };
 }
 
@@ -2443,7 +2488,7 @@ module.exports = {
   // (2026-12-13) la recherche par photo et la lecture des fichiers de produits
   comparerPhotos, lireFichier,
   // (2026-12-20) le catalogue d'un fournisseur, et la recherche par image d'Alibaba dans un volet
-  catalogue, comparerCatalogue, rechercheImage, rechercheImageChoix, chercherRef,
+  catalogue, comparerCatalogue, rechercheImage, rechercheImageChoix, chercherRef, verifierAlibaba,
   // Les pièces pures, pour le banc.
   _purs: { texteDeHtml, decoder, attributs, urlSure, memeSite, domaineDe, similarite, imageGrande, imagesUniques, jsonLd,
     analyserProduitHtml, shopifyVersFiche, wooVersFiche, liensProduits, adresseRecherche, prixNombre, composition, origineDe, paliersDe, seuilsLivraison, codesPromo, phrasesOffres, liensPanier, valeurCorrespond, scoreBoutonAjout, selecteurSage, _scriptRobot, iconesDe,
