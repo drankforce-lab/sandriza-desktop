@@ -226,8 +226,8 @@ function projetPerdu(ctx, dossier, maintenant) {
     const rendus = items.filter((y) => estRendu(y) && sansExt(y.name) === n + '-studio');
     if (rendus.length && originaux.filter((y) => sansExt(y.name) === n).length === 1) {
       const y = rendus[rendus.length - 1];
-      p.studio = { geste: 'fantome', propose: 'fantome', raison: '', palier: 'standard', etat: 'fait', essais: 1, choix: 'resultat',
-        resultat: { id: y.id, code: y.code || '', apercu: url(y) }, qc: { verdict: 'ok', controles: [] } };
+      p.studio = { geste: 'fantome', propose: 'fantome', raison: '', palier: 'standard', etat: 'fait', essais: 1,
+        resultat: { id: y.id, code: y.code || '', apercu: url(y) }, qc: { verdict: 'att', controles: [{ cle: 'regard', r: 'att', v: {} }] } };
     }
     return p;
   });

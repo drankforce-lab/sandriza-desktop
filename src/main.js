@@ -1766,6 +1766,25 @@ const fermerSessionNatif = async (raison) => {
     return { ok: true };
   } finally { _fermetureNatifEnCours = false; }
 };
+/* ══ UNE GÉNÉRATION EN COURS, C'EST DE L'ACTIVITÉ (2026-12-22, sa demande : « pendant la génération l'application doit considérer
+   l'activité et ne pas se déconnecter ») ══ Seuls la souris et le clavier comptaient : un lot du Studio qui tourne sans qu'on y
+   touche finissait par fermer la session au milieu. Un traitement demandé par une FENÊTRE (PAYANTS, dépôt, publication), ou
+   une génération de la file encore en cours, remet le compteur à zéro ; à sa fin, le délai normal repart en entier.
+   ⚠ Rien ne tient la session pour toujours : un appel resté sans réponse cesse de compter après 30 min, une génération
+   après 2 h. Les tâches de fond automatiques (sans fenêtre) ne comptent pas. */
+const _travail = { ops: new Map(), n: 0, vu: 0 };
+const TRAVAIL_AUSSI = /^importphotos:(deposer|publierUn|enLigne)$/;
+const debuterTravail = (nom, emetteur) => {
+  if (!emetteur || !(PAYANTS.has(nom) || TRAVAIL_AUSSI.test(nom))) return () => {};
+  const k = ++_travail.n; _travail.ops.set(k, Date.now()); _travail.vu = Date.now();
+  return () => { _travail.ops.delete(k); _travail.vu = Date.now(); };
+};
+const travailEnCours = () => {
+  const m = Date.now();
+  for (const [k, t] of _travail.ops) { if (m - t > 30 * 60000) _travail.ops.delete(k); }
+  if (_travail.ops.size) return true;
+  try { return (ctxMoteur().etat.gen.liste || []).some((g) => g && g.etat === 'cours' && m - (Number(g.debut) || 0) < 2 * 3600000); } catch (e) { return false; }
+};
 let _inactNatifT = null;
 const _inactNatifCfg = () => {
   let c = {}; try { c = JSON.parse(memoireNative().get('elg_inactivity_cfg') || '{}') || {}; } catch (e) { c = {}; }
@@ -1779,7 +1798,8 @@ const inactiviteNatifSurveiller = () => {
     try {
       if (!natifAllume() || !_modele || !_modele.connecte) { if (decompteWin) fermerDecompte(); return; }
       const { powerMonitor } = require('electron');
-      const inactif = powerMonitor.getSystemIdleTime();   // secondes
+      if (travailEnCours()) _travail.vu = Date.now();
+      const inactif = Math.min(powerMonitor.getSystemIdleTime(), Math.floor((Date.now() - _travail.vu) / 1000));   // secondes
       const cfg = _inactNatifCfg();
       const ouvert = !!(decompteWin && !decompteWin.isDestroyed());
       /* ⚠ L'ÉCHÉANCE ABSOLUE (2026-12-04) : passé le délai ET le décompte, la session se ferme ICI, sans dépendre de la
@@ -5886,12 +5906,14 @@ async function executerOpSite(nom, args, emetteur) {
     try { if (r && r.ok && ['twilio', 'tnb', 'fal', 'claude'].every((k) => !r[k] || r[k].erreur)) return { ok: false, motif: 'aucun_service' }; } catch (e) {}
     return r;
   }
+  const finTravail = debuterTravail(nom, emetteur);
   const payant = !!(emetteur && !emetteur.isDestroyed() && PAYANTS.has(nom));
-  if (!payant) return executerOpSite0(nom, args, emetteur);
+  if (!payant) { try { return await executerOpSite0(nom, args, emetteur); } finally { finTravail(); } }
   const id = emetteur.id;
   payantsEnCours.set(id, payantsDe(id) + 1);
   try { return await executerOpSite0(nom, args, emetteur); }
   finally {
+    finTravail();
     const n = payantsDe(id) - 1;
     if (n > 0) payantsEnCours.set(id, n);
     else {

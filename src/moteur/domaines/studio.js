@@ -221,6 +221,20 @@ async function studioSource(ctx, photoId) {
    4. le détourage du rendu et la finition au poste. Suivi dans la file des Générations (quatre étapes, son coût). */
 const FANT_ETAPES = ['Contrôle du prix', 'Retrait du mannequin chez The New Black', 'Couleur fidèle', 'Détourage et finition'];
 const COULEUR_REFUS = { source_decor_non_uni: 'décor de la photo d’origine trop chargé', source_sans_vetement: 'vêtement introuvable sur la photo d’origine', rendu_sans_vetement: 'vêtement introuvable sur le rendu' };
+/* CE QU'EST LA PIÈCE, en anglais, d'après un ou plusieurs textes (nom de vente, puis description) : le mot trouvé le PLUS TÔT
+   dans le premier texte parlant — « Robe à manches cape » est une robe, « Nuit de velours » passe à la description. */
+const MOTS_EN = [[/ch[âa]le|[ée]tole|pashmina/i, 'shawl'], [/poncho/i, 'poncho'], [/\bcape\b/i, 'cape'], [/foulard|[ée]charpe/i, 'scarf'],
+  [/kimono/i, 'kimono'], [/gilet|cardigan/i, 'cardigan'], [/manteau|parka|trench/i, 'coat'], [/veste|blazer|blouson/i, 'jacket'], [/combinaison|combishort/i, 'jumpsuit'],
+  [/salopette/i, 'overalls'], [/robe/i, 'dress'], [/jupe/i, 'skirt'], [/bermuda|\bshort/i, 'shorts'], [/legging/i, 'leggings'], [/pantalon|jean/i, 'pants'],
+  [/chandail|pull|tricot/i, 'sweater'], [/tunique/i, 'tunic'], [/chemisier|blouse|chemise/i, 'blouse'], [/\bhauts?\b|t-shirt|camisole|d[ée]bardeur|\btop\b/i, 'top']];
+function pieceEn(...textes) {
+  for (const t of textes) {
+    let quoi = '', ou = 1e9;
+    MOTS_EN.forEach(([r, en]) => { const m = r.exec(String(t || '')); if (m && m.index < ou) { ou = m.index; quoi = en; } });
+    if (quoi) return quoi;
+  }
+  return '';
+}
 async function fantomeSuivi(ctx, image, corps, s) {
   const GN = require('../generations');
   const t0 = ctx.maintenant();
@@ -267,7 +281,7 @@ async function fantomeParTnb(ctx, image, corps, suivi) {
   try { envoi = await GN.tnbPreparer(ctx, image); } catch (e) { return { ok: false, motif: 'photo_absente', detail: 'image illisible' }; }
   const lance = await tnbAppel(ctx, 'lancer', { image: envoi.image, ratio: envoi.ratio, palier,
     prixAnnonce: corps.prixAnnonce != null ? Number(corps.prixAnnonce) : undefined,
-    defroisser: corps.defroisser ? true : undefined, vue: corps.vue || undefined, vetement: corps.vetement || undefined,
+    defroisser: corps.defroisser ? true : undefined, vue: corps.vue || undefined, vetement: corps.vetement || undefined, correction: corps.correction || undefined,
     photo: meta3.photo, photoCode: meta3.code, photoNom: meta3.nom, produit: String(corps.produit || '') });
   if (!lance.ok) return lance.motif === 'prix_change'
     ? { ok: false, motif: 'prix_change', prixReel: lance.prixReel, prixAnnonce: lance.prixAnnonce }
@@ -547,8 +561,12 @@ module.exports = {
     if (s.fondTransparent) corps.fondTransparent = true;
     if (s.defroisser) corps.defroisser = true;
     // (2026-12-20) L'ANGLE de la photo d'origine (cote, trois_quarts, dos) : The New Black la refait EN GARDANT cet angle
+    // (2026-12-22) le Studio et la fiche disent le RÔLE de la photo : « dos » donne son angle, le nom du produit dit la pièce
     if (['cote', 'trois_quarts', 'dos'].indexOf(String(s.vue || '')) >= 0) corps.vue = String(s.vue);
-    if (s.vetement) corps.vetement = String(s.vetement).slice(0, 120);   // (2026-12-20) ce qu'est la pièce : un châle n'est pas un gilet
+    else if (!s.vue && String(s.role || '') === 'dos') corps.vue = 'dos';
+    if (s.correction) corps.correction = String(s.correction).slice(0, 400);
+    if (!s.vetement && s.produitNom && s.produitNom !== 'Importation de photos') { const en = pieceEn(s.produitNom); if (en) corps.vetement = (en + ' (' + String(s.produitNom).trim() + ')').slice(0, 260); }
+    if (s.vetement) corps.vetement = String(s.vetement).slice(0, 260);   // (2026-12-20) ce qu'est la pièce : un châle n'est pas un gilet
     /* = pont.js studioTraiter. (2026-12-04) FICHES D'ENSEMBLE, lot 2 : le mannequin virtuel porte TOUTES les pièces — la face des pièces 2 et 3
        part avec la principale, dans la MÊME génération (product_images de The New Black). Données locales seulement. */
     if (corps.geste === 'humain' && Array.isArray(s.imagesEnsemble)) {
@@ -696,3 +714,5 @@ module.exports = {
     return recettesEcrire(ctx, reste);
   },
 };
+// outils partagés (non énumérables : ce ne sont pas des opérations)
+Object.defineProperty(module.exports, 'interne', { value: { pieceEn }, enumerable: false });

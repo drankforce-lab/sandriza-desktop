@@ -858,7 +858,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     ensemble_mannequin: '${T("Ensemble sur mannequin : isoler toutes ses pièces")}', ensemble_fond: '${T("Ensemble, fond chargé : le rendre uni")}'
   };
   var CTRL = { resolution: '${T("Résolution")}', fond: '${T("Fond")}', cadrage: '${T("Cadrage")}', nettete: '${T("Netteté")}',
-    couleur: '${T("Couleur fidèle")}', mannequin: '${T("Restes du mannequin")}', forme: '${T("Forme conservée")}', bords: '${T("Bords")}',
+    couleur: '${T("Couleur fidèle")}', mannequin: '${T("Restes du mannequin")}', forme: '${T("Forme conservée")}', silhouette: '${T("Silhouette et proportions")}', bords: '${T("Bords")}',
     details: '${T("Détails")}', couleurVue: '${T("Couleur, au regard")}', regard: '${T("Regard de l’IA")}', pixels: '${T("Mesure de l’image")}',
     ensemble: '${T("Pièces de l’ensemble")}', vue: '${T("Angle et nature de la pièce")}', motif: '${T("Motif fidèle")}', anomalie: '${T("Personne crédible")}' };
   var SIGNE = { ok: '✓', att: '!', non: '✕' };
@@ -875,6 +875,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         return v.teinte == null ? '${T("Couleur reprise de l’original")}' : '${T("Écart de teinte")} ' + v.teinte + '°';
       case 'mannequin': return c.r === 'ok' ? '${T("Aucun reste détecté")}' : '${T("Reste visible")}' + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'forme': return v.manque ? '${T("Partie manquante")}' + (v.ou ? ' : ' + esc(v.ou) : '') : (v.invente ? '${T("Élément ajouté qui n’existe pas")}' + (v.ou ? ' : ' + esc(v.ou) : '') : '${T("Silhouette conservée à")} ' + v.pct + ' %');
+      case 'silhouette': return c.r === 'ok' ? '${T("Mêmes proportions que l’original")}' : (v.ecart > 14 ? (v.etroit ? '${T("Plus étroite que l’original")}' : '${T("Plus large que l’original")}') + ' (' + v.ecart + ' %)' : (c.r === 'non' ? '${T("La pièce a été redessinée : côtés, longueur ou ourlet")}' : '${T("Non mesurée : comparez les deux photos")}'));
       case 'ensemble': return v.n + ' / ' + v.total + ' ${T("pièces gardées")}' + (c.r === 'non' ? ' — ${T("une pièce a disparu")}' : '');
       case 'vue': return c.r === 'ok' ? '${T("Même angle, même pièce")}' : (v.nature ? '${T("La pièce a changé de nature (ex. : châle devenu gilet ou poncho)")}' : '${T("L’angle a changé : une partie a été inventée")}') + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'motif': return '${T("Le motif a été redessiné (taille, contraste ou forme des motifs)")}' + (v.ou ? ' : ' + esc(v.ou) : '');

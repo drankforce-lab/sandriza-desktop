@@ -4009,7 +4009,9 @@ function pageProduit(id, importId) {
        var autres = p.ens ? ensFaces().slice(1, 3) : [], locales = [];
        var chargerAutres = function(k, fini){ if (k >= autres.length) { fini(); return; } stmSource(autres[k], function(d){ locales.push(d); chargerAutres(k + 1, fini); }); };
        chargerAutres(0, function(){
-        var saisie = stmSaisie(img); if (locales.length) saisie.imagesEnsemble = locales;
+        // (2026-12-22) la photo du DOS part avec son angle, et se porte de dos : sinon le générateur invente un devant
+        var saisie = stmSaisie(img); saisie.role = p.role; if (p.role === 'dos' && saisie.options) saisie.options.pose = 'back';
+        if (locales.length) saisie.imagesEnsemble = locales;
         P.appeler('studio:traiter', saisie).then(function(r){
           if (!STM) return;
           if (!r || !r.ok) { STM.etats[p.role] = '✗ ' + expliquer(r); echec = true; suite(liste.length); return; }

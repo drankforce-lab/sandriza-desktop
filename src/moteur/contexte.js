@@ -695,7 +695,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
   }
 
   // l'identité native (staff.js copié : session, droits, rôles) — le menu natif s'en sert pour filtrer ses entrées
-  return { identite: () => (natif ? id() : null), ouvrir, session, droit, fermerImages: () => { try { if (pageImages && !pageImages.isDestroyed()) pageImages.destroy(); } catch (e) {} } };
+  return { identite: () => (natif ? id() : null), ouvrir, session, droit, etat, fermerImages: () => { try { if (pageImages && !pageImages.isDestroyed()) pageImages.destroy(); } catch (e) {} } };
 }
 
 module.exports = { creer, MagasinPage };

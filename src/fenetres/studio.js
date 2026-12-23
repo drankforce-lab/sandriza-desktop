@@ -4163,7 +4163,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
 
   function saisie(apercu){
     var s = { geste: VOIE, preset: presetEnvoye(), apercu: apercu };
-    if (PROD) { s.produit = PROD.provisoire ? '' : PROD.id; s.produitNom = PROD.nom; s.produitSku = PROD.sku; }
+    if (PROD) { s.produit = PROD.provisoire ? '' : PROD.id; s.produitNom = PROD.nom; s.produitSku = PROD.sku; s.role = ROLE; }
     if (transparentChoisi()) s.fondTransparent = true;
     if (VOIE === 'fantome') { s.palier = FANT_PALIER; if (DEFROISSER) s.defroisser = true; }
     if ((!apercu || VOIE === 'fantome') && PRIX_ANNONCE != null) s.prixAnnonce = PRIX_ANNONCE;
