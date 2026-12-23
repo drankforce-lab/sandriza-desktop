@@ -120,6 +120,10 @@ const image = (t) => 'data:image/png;base64,' + Buffer.from(t).toString('base64'
     const loc = r.lot.photos.find((z) => z.local);
     acte('la photo restée au poste est montée au serveur, le fichier est parti', !!loc.src && !loc.fichier && !fs.existsSync(path.join(C.dossierImportPhotos, dossier)), loc);
     const g = await IP['importphotos:grande'](A2, dossier, loc.id);
+    // le stockage est simulé : chaque adresse rend sa propre image
+    const postVrai = C.post; C.post = (u, c) => (u === 'r2-upload.php' && c.action === 'fetch' ? Promise.resolve({ httpOk: true, json: { ok: true, dataUrl: image(c.url) } }) : postVrai(u, c));
+    const gr = await IP['importphotos:grande'](C, dossier, 'ph_1', 'resultat'), go = await IP['importphotos:grande'](C, dossier, 'ph_1');
+    acte('en grand : le résultat du Studio et l’original sont deux images', gr.ok && go.ok && gr.image === image('https://photos.test/phototheque/3') && go.image === image('https://photos.test/phototheque/1'), [gr, go]);
     acte('… et se lit d’un autre poste', g.ok && g.image === image('perdueipl_aaa1'), g);
   } catch (e) { acte('déroulement', false, String((e && e.stack) || e)); }
   finally { ph.kill(); tu.kill(); await attendre(300); try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {} }

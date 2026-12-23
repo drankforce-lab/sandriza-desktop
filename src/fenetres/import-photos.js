@@ -144,10 +144,14 @@ select.fant{color:var(--tx)}
 .ph{width:7.4rem;display:flex;flex-direction:column;gap:.2rem;font-size:.72rem}
 .ph-im{position:relative;width:7.4rem;height:9.4rem}
 /* (2026-12-20) La photo en grand : un clic sur une vignette. */
-img.im[data-zph]{cursor:zoom-in}
+img[data-zph]{cursor:zoom-in}
 #ip-zoom.voile{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(6,9,15,.82)}
 #ip-zoom .iz-boite{position:relative;display:flex;flex-direction:column;align-items:center;gap:.6rem;max-width:96vw;max-height:96vh}
 #ip-zoom img{max-width:min(92vw,1280px);max-height:84vh;object-fit:contain;border-radius:10px;background:#fff;display:block}
+#ip-zoom .iz-deux{display:flex;gap:1rem;align-items:center;justify-content:center}
+#ip-zoom .iz-un{position:relative;display:flex}
+#ip-zoom .iz-deux img{max-width:43vw}
+#ip-zoom .iz-lb{position:absolute;top:.6rem;left:.6rem;padding:.1rem .6rem;border-radius:6px;background:rgba(10,14,22,.8);color:#e8e6e1;font-size:.8rem;font-weight:600}
 #ip-zoom .iz-vide{color:#cfd6e0;padding:3rem}
 #ip-zoom .iz-nav{position:fixed;top:50%;transform:translateY(-50%);width:2.8rem;height:2.8rem;border-radius:50%;font-size:1.6rem;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
 #ip-zoom .iz-nav.g{left:1rem}
@@ -571,9 +575,26 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
      l ouvre presque plein écran : la vignette d abord, puis le JPEG de 1 280 px (importphotos:grande) dès qu il arrive.
      ← → pour les voisines (dans l ordre du lot), Échap ou un clic à côté pour fermer. Un glisser-déposer ne déclenche
      pas de clic : le tri par glisser reste intact. Hors du corps de la page : les redessins ne la ferment pas. */
-  var GRANDE = {}, ZPH = null;
-  function zphListe(){ return (LOT && LOT.photos ? LOT.photos.slice() : []).sort(function(a, b){ return (a.ordre || 0) - (b.ordre || 0); }); }
-  function zphOuvrir(id){ ZPH = id; zphDessiner(); }
+  var GRANDE = {}, ZPH = null, ZPH_ETAPE = '';
+  /* (2026-12-23, sa demande : « à cette étape aussi je devrais pouvoir agrandir les photos ») AU STUDIO ET AU CONTRÔLE : les
+     voisines suivent l ordre de l écran, et une photo déjà traitée montre l original et le résultat côte à côte. */
+  function zphListe(){
+    if (LOT && ZPH_ETAPE === 'studio') return ordreEcran().filter(function(p){ return p.role !== 'ecarter'; });
+    if (LOT && ZPH_ETAPE === 'qc') return aRegarder();
+    return (LOT && LOT.photos ? LOT.photos.slice() : []).sort(function(a, b){ return (a.ordre || 0) - (b.ordre || 0); });
+  }
+  function zphOuvrir(id, etape){ ZPH = id; ZPH_ETAPE = etape || '';
+    Object.keys(GRANDE).forEach(function(k){ if (GRANDE[k] === false) delete GRANDE[k]; });   // rouvrir = réessayer
+    zphDessiner(); }
+  // la version nette d une image, demandée UNE fois ; un échec garde la vignette, sans « chargement » sans fin
+  function zphNette(cle, id, quoi){
+    if (GRANDE[cle] != null) return;
+    GRANDE[cle] = '';
+    appeler('importphotos:grande', [LOT.id, id, quoi]).then(function(r){
+      if (r && r.ok && r.image) GRANDE[cle] = r.image; else GRANDE[cle] = false;
+      if (ZPH === id) zphDessiner();
+    }, function(){ GRANDE[cle] = false; if (ZPH === id) zphDessiner(); });
+  }
   function zphFermer(){ ZPH = null; var v = document.getElementById('ip-zoom'); if (v) v.remove(); }
   function zphPas(d){
     var l = zphListe(), i = l.map(function(p){ return p.id; }).indexOf(ZPH);
@@ -599,18 +620,18 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (a.nom) info.push(a.nom);
     if ((a.couleurs || []).length) info.push(a.couleurs.join(', '));
     var u = GRANDE[p.id] || VIGN[p.id] || p.apercu || '';
+    var res = ZPH_ETAPE && p.studio && p.studio.resultat, cR = res ? 'res:' + res.id : '';
+    if (cR) zphNette(cR, p.id, 'resultat');
+    zphNette(p.id, p.id, '');
+    var charge = GRANDE[p.id] === '' || (cR && GRANDE[cR] === ''), uR = cR ? (GRANDE[cR] || res.apercu || '') : '';
+    var vue = function(src, lib){ return '<span class="iz-un"><span class="iz-lb">' + lib + '</span>' + (src ? '<img src="' + esc(src) + '" alt="">' : '<span class="iz-vide">${T("Photo illisible")}</span>') + '</span>'; };
     v.innerHTML = '<div class="iz-boite" role="dialog" aria-label="${T("Photo en grand")}">'
       + '<button type="button" class="iz-nav g" data-zar aria-label="${T("Photo précédente")}">‹</button>'
-      + (u ? '<img src="' + esc(u) + '" alt="">' : '<span class="iz-vide">${T("Photo illisible")}</span>')
+      + (res ? '<div class="iz-deux">' + vue(u, '${T("Avant")}') + vue(uR, '${T("Après")}') + '</div>'
+        : (u ? '<img src="' + esc(u) + '" alt="">' : '<span class="iz-vide">${T("Photo illisible")}</span>'))
       + '<button type="button" class="iz-nav d" data-zav aria-label="${T("Photo suivante")}">›</button>'
-      + '<div class="iz-pied"><span>' + esc(info.join(' · ')) + (GRANDE[p.id] ? '' : ' · ${T("chargement de la version nette…")}') + '</span>'
+      + '<div class="iz-pied"><span>' + esc(info.join(' · ')) + (charge ? ' · ${T("chargement de la version nette…")}' : '') + '</span>'
       + '<button type="button" data-zfer>${T("Fermer")}</button></div></div>';
-    if (!GRANDE[p.id] && LOT) {
-      var id = p.id;
-      appeler('importphotos:grande', [LOT.id, id]).then(function(r){
-        if (r && r.ok && r.image) { GRANDE[id] = r.image; if (ZPH === id) zphDessiner(); }
-      });
-    }
   }
   document.addEventListener('keydown', function(ev){
     if (!ZPH) return;
@@ -962,7 +983,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         var u = (s.resultat && s.resultat.apercu) || VIGN[p.id] || p.apercu || '';
         var echec = s.etat === 'echec' && s.choix !== 'original' ? (MOTIFS[s.motif] || s.detail || s.motif || '') : '';
         var titre = 'n° ' + p.ordre + ' · ' + libDe(ROLES, p.role) + (RAISONS[s.raison] ? ' — ' + RAISONS[s.raison] : '') + (echec ? ' — ' + echec : '');
-        h += '<div class="st-ph' + (s.geste === 'aucun' ? ' sans' : '') + '"><div class="ph-im" title="' + esc(titre) + '">' + (u ? '<img class="im" src="' + esc(u) + '" alt="" loading="lazy">' : '<span class="im"></span>')
+        h += '<div class="st-ph' + (s.geste === 'aucun' ? ' sans' : '') + '"><div class="ph-im" title="' + esc(titre) + '">' + (u ? '<img class="im" data-zph="' + esc(p.id) + '" data-zet="studio" src="' + esc(u) + '" alt="" loading="lazy">' : '<span class="im"></span>')
           + '<span class="ph-n">' + p.ordre + '</span>'
           + (s.geste === s.propose && s.geste !== 'aucun' && !e ? '<span class="pr">${T("Proposé")}</span>' : '')
           + (s.etat === 'cours' ? pctHtml(p.id) : (e ? '<span class="ph-bd"><span class="' + e[0] + '">' + esc(e[1]) + '</span></span>' : ''))
@@ -1039,8 +1060,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       + '<span class="tr">' + esc(libDe(GESTES, s.geste)) + (s.geste === 'fantome' ? ' · ' + esc(libDe(PALIERS, s.palierFait || s.palier)) : '') + (s.repris ? ' · ${T("refaite automatiquement après un premier refus")}' : '') + '</span>'
       + '<span class="qc-nav"><button type="button"' + (prec ? ' data-qcsel="' + esc(prec.id) + '"' : ' disabled') + '>‹ ${T("Précédente")}</button>' + (iSel + 1) + ' / ' + L.length
       + '<button type="button"' + (suiv ? ' data-qcsel="' + esc(suiv.id) + '"' : ' disabled') + '>${T("Suivante")} ›</button></span></div>'
-      + '<div class="qc-av"><div class="cadre"><span class="lb">${T("Avant")}</span>' + ((VIGN[sel.id] || sel.apercu) ? '<img src="' + esc(VIGN[sel.id] || sel.apercu) + '" alt="${T("Avant (votre photo)")}">' : '') + '</div>'
-      + '<div class="cadre blanc"><span class="lb">${T("Après")}</span>' + (s.resultat && s.resultat.apercu ? '<img src="' + esc(s.resultat.apercu) + '" alt="${T("Après (Studio)")}">' : '<span style="color:#5a6574;font-size:.85rem">' + (s.choix === 'original' ? '${T("Original gardé")}' : esc(MOTIFS[s.motif] || s.detail || '${T("Aucun résultat")}')) + '</span>') + '</div></div></div>';
+      + '<div class="qc-av"><div class="cadre"><span class="lb">${T("Avant")}</span>' + ((VIGN[sel.id] || sel.apercu) ? '<img data-zph="' + esc(sel.id) + '" data-zet="qc" src="' + esc(VIGN[sel.id] || sel.apercu) + '" alt="${T("Avant (votre photo)")}">' : '') + '</div>'
+      + '<div class="cadre blanc"><span class="lb">${T("Après")}</span>' + (s.resultat && s.resultat.apercu ? '<img data-zph="' + esc(sel.id) + '" data-zet="qc" src="' + esc(s.resultat.apercu) + '" alt="${T("Après (Studio)")}">' : '<span style="color:#5a6574;font-size:.85rem">' + (s.choix === 'original' ? '${T("Original gardé")}' : esc(MOTIFS[s.motif] || s.detail || '${T("Aucun résultat")}')) + '</span>') + '</div></div></div>';
     var C = (s.qc && s.qc.controles) || [], eS = etatSt(sel) || ['att', ''];
     var bons = C.filter(function(c){ return c.r === 'ok'; }), autres = C.filter(function(c){ return c.r !== 'ok'; });
     var ctl = function(c){ return '<div class="ctl"><span class="sg ' + c.r + '">' + SIGNE[c.r] + '</span><span><span class="lbc">' + esc(CTRL[c.cle] || c.cle) + '</span><br><span class="ms">' + mesure(c) + '</span></span></div>'; };
@@ -1972,7 +1993,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   });
   document.addEventListener('click', function(ev){
     var zi = ev.target && ev.target.closest && ev.target.closest('img[data-zph]');
-    if (zi && !document.getElementById('ip-zoom')) { ev.preventDefault(); zphOuvrir(zi.getAttribute('data-zph')); return; }
+    if (zi && !document.getElementById('ip-zoom')) { ev.preventDefault(); zphOuvrir(zi.getAttribute('data-zph'), zi.getAttribute('data-zet')); return; }
     var b = ev.target.closest('button'); if (!b || b.disabled) return;
     var a = b.getAttribute('data-a');
     if (a === 'photos') { fPhotos.click(); return; }

@@ -583,13 +583,21 @@ module.exports = {
 
   /* (2026-12-20, « à cette étape, on doit pouvoir agrandir les photos pour mieux voir ») Une photo en GRAND : le JPEG de
      1 280 px de l'analyse (gardé en mémoire, sinon refait depuis le fichier local ou le stockage). */
-  'importphotos:grande': (ctx, lotId, photoId) => garde(ctx, async () => {
+  // (2026-12-23) quoi = 'resultat' : l'image rendue par le Studio, lue dans la Photothèque, au lieu de l'original
+  'importphotos:grande': (ctx, lotId, photoId, quoi) => garde(ctx, async () => {
     const o = lire(ctx), lot = trouver(o, lotId);
     if (!lot) return non('lot_introuvable');
     const p = lot.photos.find((x) => x.id === String(photoId || ''));
     if (!p) return non('photo_introuvable');
+    let vise = p;
+    if (quoi === 'resultat') {
+      const s = p.studio && p.studio.resultat;
+      if (!s) return non('photo_introuvable');
+      const it = require('../photos-donnees').lireAvecMemoire(ctx).items.find((x) => x.id === s.id);
+      vise = { id: 'res:' + s.id, src: (it && it.src) || s.apercu || '' };
+    }
     let j = '';
-    try { j = await jpegDe(ctx, p); } catch (e) { j = ''; }
+    try { j = await jpegDe(ctx, vise); } catch (e) { j = ''; }
     return j ? { ok: true, image: j } : non('photo_illisible');
   }),
 
