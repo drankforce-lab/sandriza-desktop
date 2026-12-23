@@ -1229,6 +1229,8 @@ function szPagesAjuster(c){
   for (var i = 0; i < els.length; i++) els[i].style.display = '';
   if (!els.length) { pied.innerHTML = ''; pied.style.display = 'none'; return; }
   pied.style.display = '';
+  // (2026-12-22) une fenetre peut ajuster la taille de ses cartes a la place REELLE, juste avant la mesure
+  if (window.szPagesAvant && window.szPagesAvant[cle]) { try { window.szPagesAvant[cle](c, els); } catch (x) {} }
   // Hauteur offerte : du haut du premier element au bas visible du conteneur.
   var rc = c.getBoundingClientRect();
   var bas = rc.top + c.clientHeight - (parseFloat(getComputedStyle(c).paddingBottom) || 0);

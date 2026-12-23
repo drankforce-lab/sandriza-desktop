@@ -140,6 +140,11 @@ const MODELE_QC = 'claude-sonnet-5';
 // ── la proposition, d'après l'analyse : la raison part en CODE (la fenêtre l'écrit) ──
 function proposer(p, g) {
   const a = p.analyse || {}, genre = (g && g.genre) || a.genre || 'autre';
+  /* (2026-12-22, son signalement : « pourquoi mes vues de détail ou portées se placent à aucun traitement ») Une vue de côté
+     sur mannequin passait pour « portée » (la main du mannequin) ou « détail » : un vêtement porté, ou vu en entier, s'isole
+     comme les autres. Le vrai gros plan et l'étiquette restent tels quels. */
+  const entier = p.role === 'porte' || (p.role === 'detail' && (a.mannequin || (['cote', 'trois_quarts'].indexOf(a.vue) >= 0 && !a.coupee)));
+  if (entier && (genre === 'vetement' || (g && g.ensemble))) return { geste: 'fantome', raison: g && g.ensemble && !(p.piece > 0) ? 'ensemble_mannequin' : 'mannequin' };
   if (['ecarter', 'etiquette', 'detail', 'porte'].indexOf(p.role) >= 0) return { geste: 'aucun', raison: 'role_' + (p.role || 'autre') };
   /* (2026-12-07) L'ENSEMBLE COMPLET sur une photo : jamais « à plat » (deux pièces ne se posent pas en une) ; sur
      mannequin, on l'isole avec TOUTES ses pièces — le contrôle de qualité compte qu'aucune n'a disparu. */
@@ -162,8 +167,13 @@ function planDe(lot) {
   const G = {}; (lot.groupes || []).forEach((g) => { G[g.id] = g; });
   lot.studio = Object.assign({ fond: 'blanc', reprise: true }, lot.studio || {});
   lot.photos.forEach((p) => {
-    if (p.studio && p.studio.geste) return;
+    const s = p.studio;
+    // un plan fait AVANT cette règle : la proposition se refait une seule fois, là où personne n'a rien choisi
+    const vieux = s && s.geste === 'aucun' && s.propose === 'aucun' && s.etat === 'sans' && /^role_(detail|porte)$/.test(s.raison || '')
+      && (lot.etape === 'confirme' || lot.etape === 'studio');
+    if (s && s.geste && !vieux) return;
     const pr = proposer(p, G[p.groupe]);
+    if (vieux && pr.geste === 'aucun') return;
     p.studio = { geste: pr.geste, propose: pr.geste, raison: pr.raison, palier: 'standard', etat: pr.geste === 'aucun' ? 'sans' : 'a_faire', essais: 0 };
   });
   lot.photos.forEach((p) => { if (p.studio && VUES.indexOf(p.studio.vue) < 0) p.studio.vue = vueDe(p); });

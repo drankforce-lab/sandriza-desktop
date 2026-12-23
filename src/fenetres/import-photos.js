@@ -247,14 +247,17 @@ img.im[data-zph]{cursor:zoom-in}
 /* le Studio (lot 2) */
 /* (2026-12-07, sa demande « plus épurée aussi ») : la même langue que le regroupement — une barre d options
    discrète, des cartes compactes, l état et la proposition POSÉS SUR la photo, la raison au survol. */
+/* (2026-12-22, son signalement : « en plein écran je devrais avoir encore plus de place ») le socle grossit tout de 12,5 %
+   en plein écran ; ici, la place gagnée sert à montrer PLUS de pièces, à taille normale. */
+html.sz-zoom-fen:root{font-size:100%}
 .st-opts{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .9rem;font-size:.8rem;color:var(--tx2)}
 .st-opts label{display:flex;align-items:center;gap:.35rem}
 .st-opts select{font-size:.86rem;padding:.2rem .45rem}
 /* (2026-12-07) assez larges pour que « Isoler du mannequin » se lise en entier dans sa liste */
 /* (2026-12-21, sa demande : « réduire les vignettes un peu pour avoir 2 sections de hauteur dans chaque page ») */
 .st-ph{width:8.8rem;display:flex;flex-direction:column;gap:.15rem;font-size:.74rem}
-.st-ph .ph-im{position:relative;width:8.8rem;height:10.4rem}
-.st-ph .im{width:8.8rem;height:10.4rem;border-radius:8px;background:var(--v05);object-fit:cover;display:block}
+.st-ph .ph-im{position:relative;width:8.8rem;height:var(--st-h,10.4rem)}
+.st-ph .im{width:8.8rem;height:var(--st-h,10.4rem);border-radius:8px;background:var(--v05);object-fit:cover;display:block}
 .st-ph.sans .im{opacity:.5}
 /* (2026-12-20) L'étape « Mannequin virtuel » : une carte par photo, ses détails. */
 .st-ph .mq-r{color:var(--tx2);font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -269,7 +272,10 @@ img.im[data-zph]{cursor:zoom-in}
 .mq-g select,.mq-g input,.mq-x textarea{font-size:.84rem;padding:.25rem .45rem}
 .mq-x{display:flex;flex-direction:column;gap:.15rem;font-size:.74rem;color:var(--tx2)}
 .mq-x textarea{min-height:2.6rem;resize:vertical;font-family:inherit}
-.st-ph select{width:100%;font-size:.76rem;min-height:1.75rem;padding:.15rem 0 .15rem .1rem;text-align:center}
+.st-ph select{width:100%;font-size:.74rem;min-height:1.6rem;padding:.1rem 0;text-align:center;letter-spacing:-.02em}
+/* (2026-12-22) des cartes un peu plus serrées : trois pièces de front en plein écran */
+[data-pages="ip-studio"] .piece{padding-left:.5rem;padding-right:.5rem}
+[data-pages="ip-studio"] .p-photos{gap:.35rem}
 .st-ph .pr{position:absolute;top:.3rem;right:.3rem;padding:0 .4rem;border-radius:6px;background:rgba(201,169,126,.92);color:#1a1208;font-size:.62rem;font-weight:700}
 .st-ph .ph-bd span.ok{color:#86efac}.st-ph .ph-bd span.non{color:#fca5a5}
 .piece .p-cpt{flex:0 0 auto;font-size:.72rem;color:var(--tx2);white-space:nowrap}
@@ -924,7 +930,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var parG = {}; LOT.photos.forEach(function(p){ if (p.role !== 'ecarter') (parG[p.groupe] = parG[p.groupe] || []).push(p); });
     var h = barreProg();
     var dis = OCCUPE ? ' disabled' : '';
-    h += '<div class="st-opts"><span style="flex:1;min-width:16rem">${T("Choisissez le traitement de chaque photo. Le coût s’affiche avant, et chaque résultat passe au contrôle de qualité.")}</span>'
+    h += '<div class="st-opts"><span style="flex:1;min-width:16rem">${T("Choisissez le traitement de chaque photo : le coût s’affiche avant.")}</span>'
       + '<label>${T("Fond :")} <select class="fant" id="st-fond"' + dis + '>' + opts([['blanc', '${T("Blanc")}'], ['clair', '${T("Clair, comme le Studio")}']], st.fond || 'blanc') + '</select></label>'
       + '<label title="${T("Refaire une fois, au palier supérieur, une photo refusée au contrôle")}"><input type="checkbox" id="st-reprise"' + (st.reprise !== false ? ' checked' : '') + dis + '> ${T("Refaire si refusée")}</label>'
       + '<button type="button" class="lien" data-a="st-propose"' + dis + '>${T("Reprendre les propositions")}</button>'
@@ -933,13 +939,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     G.forEach(function(g, i){
       var ph = parG[g.id] || [];
       if (!ph.length) return;
-      var nT = ph.filter(function(p){ return p.studio && p.studio.geste && p.studio.geste !== 'aucun'; }).length;
+      /* (2026-12-22) « à traiter » = ce qui reste à payer : une photo déjà réussie n'y compte plus */
+      var nEt = function(l){ return ph.filter(function(p){ return p.studio && l.indexOf(p.studio.etat) >= 0; }).length; };
+      var nT = nEt(['a_faire']), nG = nEt(['fait', 'cours']), nE = nEt(['echec']);
       /* (2026-12-07) L'ENSEMBLE AU STUDIO : ses photos rangées — l'ensemble complet d'abord, puis chaque pièce —, chacune
          nommée sous l'image ; une pièce sans photo seule est signalée (la fiche d'ensemble en exige une). */
       var ens = g.ensemble && g.ensemble.pieces ? g.ensemble.pieces : null;
       if (ens) ph = ph.slice().sort(function(a, b){ return ((a.piece || 0) - (b.piece || 0)) || (a.ordre - b.ordre); });
       h += '<div class="piece"><div class="p-tete"><span class="p-num">' + (i + 1) + '</span><span class="nom-p" style="flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + esc(g.nom) + '">' + esc(g.nom) + '</span>'
-        + '<span class="p-cpt">' + (nT ? nT + ' ${T("à traiter")}' : '${T("telle quelle")}') + '</span></div>';
+        + '<span class="p-cpt">' + (nT ? nT + ' ${T("à traiter")}' : nE ? nE + ' ${T("à reprendre")}' : nG ? nG + ' ${T("générée(s)")}' : '${T("telle quelle")}') + '</span></div>';
       if (ens) {
         var sansSeule = ens.filter(function(x, k){ return !ph.some(function(p){ return p.piece === k + 1 && p.role !== 'etiquette'; }); });
         h += '<div class="p-ens st-ens"><span class="ens-t">${T("Ensemble")} · ' + ens.length + ' ${T("pièces")}</span>'
@@ -988,6 +996,27 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     }
     pied.innerHTML = b;
   }
+
+  /* (2026-12-22, sa demande : « voir deux rangées de vignettes à cette étape ») LA HAUTEUR DES PHOTOS SE MESURE : la plus
+     grande qui laisse DEUX rangées de cartes dans la place réelle (écran, pied, barre du haut). Sous 6 rem, une photo ne se
+     lit plus : on garde alors la grande taille. */
+  window.szPagesAvant = window.szPagesAvant || {};
+  window.szPagesAvant['ip-studio'] = function(c, els){
+    c.style.removeProperty('--st-h');
+    var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, reste = 0, im = 0;
+    for (var i = 0; i < els.length; i++) {
+      var ph = els[i].querySelectorAll('.st-ph');
+      if (!ph.length || els[i].querySelector('.st-ens')) continue;               // la bande d'un ensemble : une carte à part
+      var h0 = ph[0].getBoundingClientRect(), hz = ph[ph.length - 1].getBoundingClientRect();
+      if (Math.abs(hz.top - h0.top) > 2) continue;                                // photos sur plusieurs lignes : carte haute
+      im = ph[0].querySelector('.ph-im').getBoundingClientRect().height;
+      reste = Math.max(reste, els[i].getBoundingClientRect().height - im);
+    }
+    if (!im) return;
+    var ecart = parseFloat(getComputedStyle(c).rowGap) || 0;
+    var cible = Math.floor((c.clientHeight - ecart) / 2 - reste - 1);
+    if (cible < im && cible >= 6 * rem) c.style.setProperty('--st-h', cible + 'px');
+  };
 
   function vueQualite(){
     var L = aRegarder();
