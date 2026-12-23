@@ -36,6 +36,8 @@ module.exports = {
   "Le service d’analyse IA est injoignable.": "The AI analysis service cannot be reached.",
   "L’analyse IA a échoué.": "The AI analysis failed.",
   "Le dépôt de la photo a échoué.": "The photo upload failed.",
+  "Un collègue vient de modifier la même chose dans ce lot : votre dernier geste n’a pas été enregistré. Le lot a été relu.": "A colleague just changed the same thing in this batch: your last action was not saved. The batch has been reloaded.",
+  "Le serveur n’a pas confirmé l’enregistrement : vérifiez la connexion, puis réessayez.": "The server did not confirm the save: check the connection, then try again.",
   "L’opération a échoué.": "The operation failed.",
   "Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ": "Unexpected error — try again; if it persists, send this code: ",
   "Face": "Front",

@@ -63,7 +63,7 @@ if (m) {
   const cnxDire = (t) => journal.push(t);
   // eslint-disable-next-line no-new-func
   const f = new Function('fenetresNatives', 'ancrees', 'mainWindow', 'cnxDire', 'etat',
-    m[0].replace(/ancreeVisible = null; vueVoilee = null;/, 'etat.av = null; etat.vv = null;')
+    'let _demandeDock = 0, _moduleVoulu = "";\n' + m[0].replace(/ancreeVisible = null; vueVoilee = null;/, 'etat.av = null; etat.vv = null;')
     + '\nreturn _fermerFenetresDeSession();');
   const etat = { av: ancreeVisible, vv: vueVoilee };
   let n = -1, erreur = null;

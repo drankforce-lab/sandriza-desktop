@@ -34,7 +34,7 @@ async function relireObjet(ctx, url) {                                 // fetchO
   cache.set(url, j.dataUrl);
   return j.dataUrl;
 }
-const R2_DOSSIERS = /\/(receipts|products|logos|docs|backups|returns|divers|accounting|reviews|phototheque|brut3d)\//;
+const R2_DOSSIERS = /\/(receipts|products|logos|docs|backups|returns|divers|accounting|reviews|phototheque|brut3d|import-attente)\//;
 async function effacerObjet(ctx, urlOuCle, groupe) {                   // deleteObject
   if (typeof urlOuCle !== 'string' || !urlOuCle || !R2_DOSSIERS.test(urlOuCle)) return false;
   try {

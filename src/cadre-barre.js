@@ -95,6 +95,9 @@ function amorceCadre(APPBAR) {
     memo = Object.assign({}, x.memo || {});
     var h = document.documentElement;
     if (x.sombre) h.setAttribute('data-admin-ui', 'dark'); else h.removeAttribute('data-admin-ui');
+    /* (2026-12-22, sa capture : « Configuration Affichage Aide ? » sur l'écran de chargement, « à retirer ») sans session, la
+       barre n'a que les menus de la connexion — or l'écran de connexion a les siens et couvre celle-ci. Ici, on charge. */
+    h.classList.toggle('sz-chargement', !x.session && !x.menusLibres);
     if (x.teinte) h.setAttribute('data-sz-teinte', String(x.teinte));
     try { if (window.AppBar && window.AppBar.dessiner) window.AppBar.dessiner(); } catch (e) {}
   };

@@ -5246,13 +5246,13 @@ const LIMITES_PONT = {
   'import:comparerCatalogue': 300000, 'import:chercherRef': 300000, 'import:verifierAlibaba': 660000, 'import:catalogue': 300000, 'import:rechercheImage': 60000, 'import:comparerPhotos': 120000,
   /* (2026-12-07) L importation de photos : une photo est compressée PUIS déposée (comme photos:importer) ; l analyse
      envoie 4 photos au relais Claude (jusqu à 90 s chez lui) ; le regroupement relit tout le lot en texte. */
-  'importphotos:etat': 15000, 'importphotos:nouveau': 15000, 'importphotos:ajouter': 60000, 'importphotos:vignettes': 30000, 'importphotos:grande': 30000, 'importphotos:deposer': 120000, 'importphotos:analyser': 150000,
-  'importphotos:regrouper': 150000, 'importphotos:modifier': 15000, 'importphotos:retirerLot': 15000,
+  'importphotos:etat': 60000, 'importphotos:nouveau': 30000, 'importphotos:ajouter': 120000, 'importphotos:vignettes': 30000, 'importphotos:grande': 30000, 'importphotos:deposer': 120000, 'importphotos:analyser': 150000,
+  'importphotos:regrouper': 150000, 'importphotos:modifier': 45000, 'importphotos:retirerLot': 30000,
   // (2026-12-07) le lecteur HEIC : décodage libheif (WebAssembly) d une photo d iPhone de 12 Mpx, puis JPEG
   'importphotos:heic': 60000,
   /* (2026-12-07, lot 2) Le Studio d une photo : jusqu à DEUX générations The New Black (une reprise au palier supérieur), le
      détourage, le rangement et le contrôle de qualité (Claude regarde l avant et l après) — 15 minutes au plus. */
-  'importphotos:studioUn': 900000, 'importphotos:studioEstimer': 150000, 'importphotos:avancement': 15000, 'importphotos:studioPlan': 30000,
+  'importphotos:studioUn': 900000, 'importphotos:studioEstimer': 150000, 'importphotos:avancement': 30000, 'importphotos:studioPlan': 30000,
   'importphotos:studioChoisir': 30000, 'importphotos:qualiteDecider': 45000, 'importphotos:studioTerminer': 30000, 'importphotos:studioRouvrir': 30000,
   // (2026-12-07) lot 3 : la fiche construite (rediger = Claude regarde jusqu'à 4 photos ; une seconde demande si une fibre est nommée)
   'importphotos:fichesPlan': 30000, 'importphotos:questions': 30000, 'importphotos:rediger': 240000, 'importphotos:ficheModifier': 30000,
@@ -5260,8 +5260,8 @@ const LIMITES_PONT = {
   // (2026-12-07) lot 4 : le rendu (l'aperçu du site), ses mesures (relit chaque photo), la création (produit:enregistrer, cabine comprise),
   // la page en ligne relue sur .com et .ca (deux pages + un HEAD par photo)
   'importphotos:publication': 30000, 'importphotos:rendu': 60000, 'importphotos:renduControler': 120000, 'importphotos:verifier': 300000,
-  'importphotos:verifReglage': 15000, 'importphotos:approuver': 15000, 'importphotos:publierUn': 180000, 'importphotos:enLigne': 120000,
-  'importphotos:terminer': 15000,
+  'importphotos:verifReglage': 30000, 'importphotos:approuver': 30000, 'importphotos:publierUn': 180000, 'importphotos:enLigne': 120000,
+  'importphotos:terminer': 30000,
   /* La seconde vie : une reprise traitée attend le serveur (crédit) ; les réglages, le verdict du nuage. */
   'secondevie:donnees': 15000, 'secondevie:traiter': 45000, 'secondevie:regler': 30000,
   /* Les rappels se lisent en local ; les ecritures passent par le nuage. */
@@ -5938,6 +5938,10 @@ const memoireNative = () => {
    propose plus la clé (clePosteConnue lit elg_staff_cle_poste). Ce sont aussi les clés que la fermeture de session GARDE. */
 const CLES_DU_POSTE = ['elg_staff_remember_user', 'elg_cnx_fermeture', 'elg_login_theme', 'elg_brand_name', 'elg_logo_letter',
   'elg_logo_login', 'elg_logo_admin', 'elg_staff_cle_poste', 'elg_staff_cle_poste_ids', 'elg_staff_cle_refus', 'elg_staff_prenoms'];
+/* (2026-12-22) CE QUI N'A PAS ENCORE DE COPIE AU SERVEUR, et que la fin de session effaçait comme le projet d'importation : les
+   ventes hors ligne pas encore envoyées, les vidéos et images déjà payées, les files en cours. Gardé ICI en attendant que
+   chacune vive au serveur (sa règle : rien au poste) — retirer une clé de cette liste seulement quand c'est fait. */
+const CLES_SANS_COPIE = ['elg_caisse_file', 'elg_videos_ia', 'elg_img_collection', 'sz_studio_retours', 'sz_generations', 'elg_photo_lots', 'sz_import_photos'];
 /* LA REPRISE, une fois par poste : une vue CACHÉE de la session par défaut (celle du mode classique) ouvre robots.txt de
    l'adresse de la boutique — un texte, aucun script du site ne s'exécute — et lit ces clés-là, rien d'autre. Une clé
    déjà présente dans la mémoire native n'est jamais écrasée. Hors ligne : on réessaiera au lancement suivant. 6 s au plus. */
@@ -6127,9 +6131,10 @@ const effetsNatifs = () => ({
   sessionFermee: () => {
     try { _fermerFenetresDeSession(); } catch (e) {}
     // (2026-12-02) la liste des clés de ce poste et les prénoms restent aussi : sans elles, l'écran ne proposait plus la clé
-    try { memoireNative().oublierSauf(CLES_DU_POSTE.concat(['sz_reprise_classique'])); } catch (e) {}
+    try { memoireNative().oublierSauf(CLES_DU_POSTE.concat(CLES_SANS_COPIE, ['sz_reprise_classique'])); } catch (e) {}
     try { connexionMontrer(); } catch (e) {}
     menuNatifEnvoyer();
+    cadreEtatPousser();   // (2026-12-22) sous la connexion, la barre ne garde pas les menus de la personne partie
   },
   // l'avertissement d'inactivité : la fenêtre native du décompte, toujours au-dessus
   /* ⚠ (2026-12-04, sa remarque : « le message d'inactivité est apparu et s'est fermé en une fraction de seconde ») le cœur
@@ -6146,7 +6151,9 @@ const effetsNatifs = () => ({
   // la fenêtre de maintenance (preload ouvrirMaintenance → fenetre:maintenance)
   ouvrirMaintenance: () => appelCoquille('fenetre:maintenance'),
   // staff.js connexionOuvrir : la connexion réussie referme la fenêtre de connexion
-  fermerConnexion: () => { try { connexionRetirer(); } catch (e) {} menuNatifEnvoyer(); },
+  fermerConnexion: () => { try { connexionRetirer(); } catch (e) {} menuNatifEnvoyer();
+    // les boutons _ □ ✕ reprennent la couleur de l'écran de chargement (celle de la connexion restait)
+    try { const wc = _vivant(vueCadre); if (wc) wc.executeJavaScript('window.AppBar && window.AppBar.bande && window.AppBar.bande()').catch(() => {}); } catch (e) {} },
 });
 const ctxMoteur = () => (_ctxMoteur || (_ctxMoteur = require('./moteur/contexte').creer({ siteWC: () => (natifAllume() ? null : siteWC()), appUrl, BrowserWindow,
   natif: natifAllume() ? { memoire: memoireNative(), transport: (u, i) => session.defaultSession.fetch(u, i), effets: effetsNatifs(), impression: impressionNative(), journal: (x) => cnxDire(x),
@@ -6216,6 +6223,8 @@ const cadreEtatInstantane = () => {
     const M = memoireNative();
     for (const k of require('./cadre-barre').CLES_BARRE) { const v = M.get(k); if (v != null) etat.memo[k] = String(v); }
   } catch (e) {}
+  // (2026-12-22) la connexion n'a pas pu s'afficher : la barre garde alors ses menus libres (Aide, mises à jour)
+  etat.menusLibres = _cnxEchec;
   if (!natifAllume()) return etat;
   try {
     const S = ctxMoteur().identite();
@@ -6310,6 +6319,8 @@ async function moteurSessionNative() {
   _finLent();
   try { menuNatifEnvoyer(); } catch (e) {}
   cadreEtatPousser();
+  // un module déjà ouvert pendant le chargement : on y reste
+  if (_moduleVoulu && _moduleVoulu !== 'tableau') { cnxDire('mode natif : « ' + _moduleVoulu + ' » déjà ouvert — le tableau de bord ne s’impose pas'); return; }
   try { const ok = await _dockOuvrir('tableau', 'ancre'); cnxDire('mode natif : tableau de bord ' + (ok === false ? 'NON ouvert' : 'ouvert')); } catch (e) { cnxDire('mode natif : tableau de bord — ' + ((e && e.message) || e)); }
 }
 let _natifRepris = false;
@@ -6981,6 +6992,12 @@ const _clavierVue = (view) => {
     view.webContents.focus();
   } catch (e) {}
 };
+/* ══ LE DERNIER MODULE DEMANDÉ GAGNE (2026-12-22) ══
+   Son signalement : « quand le tableau de bord est en chargement, si j'ouvre un autre module, il me ramène à lui ».
+   Une ouverture attend le contenu de sa vue (plusieurs secondes au démarrage), puis se posait sans regarder si un autre
+   module avait été demandé entre-temps. Chaque demande ancrée prend un numéro ; au moment de se poser, une demande
+   dépassée laisse sa vue prête, mais CACHÉE. `_moduleVoulu` : ce que la personne a ouvert depuis le début de la séance. */
+let _demandeDock = 0, _moduleVoulu = '';
 const _dockOuvrir = async (cle, etat) => {
   const defs = PAGES_ANCRABLES();
   const c = String(cle || '');
@@ -7007,12 +7024,14 @@ const _dockOuvrir = async (cle, etat) => {
      POSE : on ne le cache plus AVANT d'attendre le suivant (le fond vide et « chargement du module » venaient de ce trou). */
   const cacherLesAutres = () => ancrees.forEach((x, k) => { if (k !== c && !x.fenetre && x.view) { try { x.view.setVisible(false); } catch {} } });
   let a = ancrees.get(c);
+  let demande = 0;   // 0 : une fenêtre détachée ne dispute pas la zone
   if (a && a.fenetre && !a.fenetre.isDestroyed()) {
     // Deja detachee : le reclic la ramene au premier plan.
     if (a.fenetre.isMinimized()) a.fenetre.restore();
     a.fenetre.show(); a.fenetre.focus();
     return { ok: true, deja: 'detachee' };
   }
+  if (etatVoulu !== 'detache') { demande = ++_demandeDock; _moduleVoulu = c; }
   if (!a || !a.view || a.view.webContents.isDestroyed()) {
     const view = new WebContentsView({ webPreferences: {
       preload: path.join(__dirname, 'pont-preload.js'), minimumFontSize: 11,
@@ -7083,6 +7102,7 @@ const _dockOuvrir = async (cle, etat) => {
        attendre ; szRevenir la relit quand meme, en arriere-plan. */
     await _attendreContenu(a.view, 'window.szRevenir ? (function(p){ return document.querySelector(".sz-squel, #corps > .vide, .corps > .vide") ? p : null; })(window.szRevenir()) : null');
   }
+  if (demande && demande !== _demandeDock) { cnxDire('ouverture de « ' + c + ' » dépassée par « ' + (_moduleVoulu || 'aucun') + ' » : la vue reste prête, cachée'); return { ok: true, depassee: true }; }
   if (etatVoulu === 'detache') {
     // L ecran a ete LAISSE detache : on le rouvre tel quel. Le site montre
     // l ecriteau << detache >> dans la zone (dock:detachee).
@@ -7134,6 +7154,7 @@ ipcMain.on('dock:cacher', (e) => {
   if (!_deLaPrincipale(e)) return;
   ancrees.forEach((a) => { if (!a.fenetre && a.view) { try { a.view.setVisible(false); } catch {} } });
   ancreeVisible = null; vueVoilee = null;
+  _demandeDock++; _moduleVoulu = '';
 });
 // LE VOILE DU MENU DE L APPLICATION : masquer puis remontrer la vue ancree
 // SANS la recharger. Les panneaux du menu vivent dans la PAGE, donc sous la
@@ -7214,7 +7235,7 @@ ipcMain.handle('dock:ancrer', (e) => {
     const b = boundsAncrage();
     if (b) { try { a.view.setBounds(b); } catch {} }
     a.view.webContents.executeJavaScript('window.szModeAncre && window.szModeAncre(true);', true).catch(() => {});
-    ancreeVisible = c; vueVoilee = null;
+    ancreeVisible = c; vueVoilee = null; _demandeDock++; _moduleVoulu = c;
     mainWindow.show(); mainWindow.focus();
     try { a.view.webContents.focus(); } catch {}
     try { cadreWC().send('dock:ancree', c); } catch {}
@@ -7786,7 +7807,7 @@ function _fermerFenetresDeSession(){
     ancrees.delete(c);
   }
   try { _finPleineAncree(); } catch (e) {}
-  ancreeVisible = null; vueVoilee = null;
+  ancreeVisible = null; vueVoilee = null; _demandeDock++; _moduleVoulu = '';
   try { cnxDire('deconnexion : ' + n + ' ecran(s) de session ferme(s)'); } catch (e) {}
   return n;
 }
@@ -8043,6 +8064,7 @@ const taches = require('./taches');
    tous deux ici. Deux chemins vers la même fenêtre finissent par diverger, c'est
    écrit noir sur blanc pour `montrerAdministration`. */
 let vueConnexion = null;
+let _cnxEchec = false;   // l'écran de connexion n'a pas pu se charger (voir cadreEtatInstantane)
 
 /* ══ UN JOURNAL POUR CET ÉCRAN, ET SEULEMENT POUR LUI ══════════════════════
    ⚠⚠ TROIS VERSIONS ONT CHERCHÉ CE DÉFAUT SUR DES CAPTURES D ÉCRAN. Il a écrit
@@ -8185,7 +8207,7 @@ const connexionMontrer = () => {
   /* UN FOND DÈS LA CRÉATION : sans lui la vue est BLANCHE avant sa première
      peinture, et un rectangle blanc plein cadre se lit comme une panne. */
   try { view.setBackgroundColor('#191238'); } catch (e) {}
-  vueConnexion = view;
+  vueConnexion = view; _cnxEchec = false;
   /* ══════════════════════════════════════════════════════════════════════════
      ⚠⚠ ON ATTACHE TOUT DE SUITE — LA DEUXIÈME CORRECTION, ET LA PLUS IMPORTANTE
      ═══════════════════════════════════════════════════════════════════════════
@@ -8264,6 +8286,7 @@ const connexionMontrer = () => {
       if (principal === false) return;         // un sous-cadre ne condamne rien
       cnxDire("did-fail-load " + code + " " + desc + " — on rend la place a l ecran web");
       connexionRetirer();
+      _cnxEchec = true; cadreEtatPousser();
     });
   } catch (e) {}
   try {

@@ -516,6 +516,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     ia_injoignable:    '${T("Le service d’analyse IA est injoignable.")}',
     ia:                '${T("L’analyse IA a échoué.")}',
     import:            '${T("Le dépôt de la photo a échoué.")}',
+    lot_modifie:       '${T("Un collègue vient de modifier la même chose dans ce lot : votre dernier geste n’a pas été enregistré. Le lot a été relu.")}',
+    serveur_injoignable: '${T("Le serveur n’a pas confirmé l’enregistrement : vérifiez la connexion, puis réessayez.")}',
     echec:             '${T("L’opération a échoué.")}'
   };
   function expliquer(r){ var m = r && r.motif; return (MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.')) + (r && r.detail && m === 'ia' ? ' (' + esc(r.detail) + ')' : ''); }
@@ -1916,6 +1918,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       if (r.ok && r.lot) { LOT = r.lot; dessiner(); return r; }
       if (r.motif === 'piece_sans_photo' && r.pieces) dire(MOTIFS.piece_sans_photo + ' (' + esc(r.pieces.join(', ')) + ')', 'err');
       else dire(expliquer(r), 'err');
+      if (r.motif === 'lot_modifie') return charger(LOT.id).then(function(){ dire(expliquer(r), 'att'); return r; });
       dessiner();
       return r;
     });

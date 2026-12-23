@@ -145,7 +145,7 @@ async function traiterUn(ctx, id, quoi, options) {
 }
 /* photos.js _photoImporterCoeur : une image donnée importée — compressée (les chiffres rendus), refusée si DÉJÀ là (au
    contenu, avant tout travail : on rend le code de celle qui existe), déposée, rangée ; les étapes rendues. */
-async function importerUn(ctx, nom, image, octetsOrigine) {
+async function importerUn(ctx, nom, image, octetsOrigine, empConnue) {
   if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
   const brut = String(image || '');
   if (brut.indexOf('data:image/') !== 0) return { ok: false, motif: 'image_absente' };
@@ -160,7 +160,7 @@ async function importerUn(ctx, nom, image, octetsOrigine) {
     img = brut;
     etapes.push({ nom: 'compression', ok: false, avant, apres: avant, ms: ctx.maintenant() - t0, detail: 'image gardée telle quelle' });
   }
-  const emp = PH.empreinte(brut);
+  const emp = empConnue || PH.empreinte(brut);   // l'importation connaît l'empreinte du fichier d'origine (avant sa mise au net)
   const vieille = emp ? (PH.lire(ctx.magasin).items.find((x) => x.empreinte === emp) || null) : null;
   if (vieille) return { ok: true, doublon: true, code: vieille.code, nom: vieille.name, photo: PH.ligne(vieille, PH.indexFiches(D.produits(ctx.magasin))) };
   let it = null;

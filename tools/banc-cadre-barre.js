@@ -50,5 +50,12 @@ acte('… et REVIENT si appbar.js lève ou ne pose jamais #sz-menubar', /catch \
 const C = fs.readFileSync(path.join(R, 'src', 'fenetres', 'cadre.js'), 'utf8');
 acte('le cadre ancre la barre sur .admin-layout autour de la zone', C.includes('<div class="admin-layout" id="sz-layout"><div id="ancrage" class="zone">'));
 
+// (2026-12-22) l'écran de chargement sans menus, et le dernier module demandé qui gagne
+acte('sans session, la barre du cadre est masquée (sauf si la connexion n’a pas pu se charger)', am.includes("classList.toggle('sz-chargement', !x.session && !x.menusLibres)") && C.includes('html.sz-chargement #sz-menubar>*{visibility:hidden!important}') && /connexionRetirer\(\);\s*_cnxEchec = true; cadreEtatPousser\(\);/.test(M));
+const dO = M.slice(M.indexOf('const _dockOuvrir = async'), M.indexOf("ipcMain.on('dock:cacher'"));
+const iG = dO.indexOf('demande !== _demandeDock');
+acte('une ouverture dépassée par une autre ne se pose pas à l’écran', iG > 0 && dO.lastIndexOf('await _attendreContenu') < iG && dO.indexOf('cacherLesAutres();', iG) > iG && dO.indexOf('.setVisible(true)') > iG, String(iG));
+acte('le tableau de bord du démarrage cède au module déjà ouvert', /if \(_moduleVoulu && _moduleVoulu !== 'tableau'\)[^\n]*return; \}\s*try \{ const ok = await _dockOuvrir\('tableau'/.test(M));
+
 console.log(fautes ? '✗ BARRE DU CADRE : ' + fautes + ' faute(s)' : '✓ BARRE DU CADRE : tout est juste');
 process.exit(fautes ? 1 : 0);

@@ -31,7 +31,7 @@
 const { non } = require('../outils');
 const CLES = require('../cles.json');
 
-const CLE = 'sz_import_photos', MAX_LOTS = 20, MAX_PHOTOS = 300, MODELE = 'claude-sonnet-5';
+const CLE = 'sz_import_photos', MAX_PHOTOS = 300, MODELE = 'claude-sonnet-5';
 const GENRES = ['vetement', 'bijou', 'accessoire', 'chaussure', 'etiquette', 'autre'];
 const ROLES = ['face', 'dos', 'detail', 'porte', 'etiquette', 'plat', 'ecarter'];
 const CATS = Object.keys(CLES.CAT_LABELS || {});
@@ -74,14 +74,219 @@ const txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().sli
 // (2026-12-08, sa demande) le nom d'une pièce commence par une MAJUSCULE (« Veste à capuche zippée »)
 const maj = (v) => { const t = String(v == null ? '' : v); return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; };
 
+/* ══ LES PROJETS VIVENT AU SERVEUR (2026-12-22) ══════════════════════════════════════════════════════════════════
+   Son projet a disparu : il n'était que dans la mémoire du poste, et la fin de session l'oublie. Sa règle : « tout doit se
+   stocker et se conserver côté serveur uniquement ». Le lot est une ligne versionnée (turso-proxy.php, import_lot) ; ses
+   photos en attente sont au stockage (dossier import-attente). Ici, seulement une copie de travail en MÉMOIRE VIVE :
+     · garde() relit les versions avant chaque opération, et n'en rend le résultat qu'une fois le lot PRIS par le serveur ;
+     · lire()/ecrire() restent immédiats ; chaque écriture ne porte que CE QUE L'OPÉRATION A CHANGÉ (fusion à trois voies),
+       si bien que deux opérations — ou deux postes — sur le même lot ne s'effacent pas ;
+     · le MÊME champ changé des deux côtés : la version du serveur reste, et l'opération est refusée (lot_modifie). */
+const MAG = (ctx) => ctx.etat.__ipLots || (ctx.etat.__ipLots = { lots: new Map(), lu: 0, file: Promise.resolve(), migre: false, refus: [] });
+const estObjet = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const listeAId = (v) => Array.isArray(v) && v.every((x) => estObjet(x) && x.id != null);
+const memeJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const COMPTEURS = ['cout', 'coutStudio'];
+/** base = ce que nous avions lu ; nous, eux = les deux versions d'aujourd'hui. `conflits` reçoit les champs disputés. */
+function fusion(base, nous, eux, conflits, chemin) {
+  if (memeJson(nous, base) || memeJson(nous, eux)) return eux;
+  if (memeJson(eux, base)) return nous;
+  if (listeAId(nous) && listeAId(eux) && (base == null || listeAId(base))) {
+    const B = new Map((base || []).map((x) => [x.id, x])), E = new Map(eux.map((x) => [x.id, x])), N = new Map(nous.map((x) => [x.id, x]));
+    const out = [];
+    nous.forEach((x) => {
+      if (E.has(x.id)) out.push(fusion(B.get(x.id), x, E.get(x.id), conflits, chemin + '/' + x.id));
+      else if (!B.has(x.id)) out.push(x);                                            // ajouté ici
+      else if (!memeJson(x, B.get(x.id))) { conflits.push(chemin + '/' + x.id); }     // retiré là-bas, changé ici
+    });
+    eux.forEach((x) => { if (!N.has(x.id) && !B.has(x.id)) out.push(x); else if (!N.has(x.id) && !memeJson(x, B.get(x.id))) { conflits.push(chemin + '/' + x.id); out.push(x); } });
+    return out;
+  }
+  if (estObjet(nous) && estObjet(eux) && (base == null || estObjet(base))) {
+    const b = base || {}, out = {};
+    new Set(Object.keys(eux).concat(Object.keys(nous))).forEach((k) => {
+      if (COMPTEURS.indexOf(k) >= 0) { out[k] = Math.round(((Number(eux[k]) || 0) + (Number(nous[k]) || 0) - (Number(b[k]) || 0)) * 10000) / 10000; return; }
+      const v = fusion(b[k], nous[k], eux[k], conflits, chemin + '/' + k);
+      if (v !== undefined) out[k] = v;
+    });
+    return out;
+  }
+  conflits.push(chemin);
+  return eux;
+}
+// une copie de travail : ce que l'opération lit, avec la version lue de chaque lot (pour n'écrire que ses changements)
 function lire(ctx) {
-  try { const o = JSON.parse(ctx.magasin.get(CLE) || 'null'); if (o && Array.isArray(o.lots)) return o; } catch (e) {}
-  return { lots: [] };
+  const L = [...MAG(ctx).lots.values()].filter((x) => x.json).map((x) => [x.json, JSON.parse(x.json)]);
+  const o = { lots: L.map((x) => x[1]).sort((a, b) => (b.cree || 0) - (a.cree || 0)) };
+  Object.defineProperty(o, '_lu', { value: new Map(L.map((x) => [x[1].id, x[0]])), enumerable: false });
+  return o;
 }
 function ecrire(ctx, o) {
-  o.lots = o.lots.slice(0, MAX_LOTS);
-  ctx.magasin.set(CLE, JSON.stringify(o));
+  const M = MAG(ctx);
+  o.lots.forEach((lot) => {
+    const j = JSON.stringify(lot), lu = o._lu.get(lot.id);
+    if (j === lu) return;
+    const la = M.lots.get(lot.id);
+    if (!la) { if (lu) return; M.lots.set(lot.id, { json: j, serveur: '', version: 0 }); }        // lot neuf (un lot retiré entre-temps ne revient pas)
+    else if (la.json === lu) la.json = j;
+    // une autre opération de CE poste a écrit entre-temps : les deux changements tiennent ; même champ → le dernier geste
+    else la.json = JSON.stringify(fusionLocale(lu ? JSON.parse(lu) : null, lot, JSON.parse(la.json)));
+    o._lu.set(lot.id, j);
+  });
+  envoyer(ctx).catch(() => {});   // part tout de suite ; garde() en attend le verdict
 }
+const fusionLocale = (base, nous, eux) => { const c = []; const f = fusion(base, nous, eux, c, ''); return c.length ? nous : f; };
+/** Pousser ce qui a changé ; rend '' ou le motif du refus. En file : un envoi à la fois. */
+function envoyer(ctx) {
+  const M = MAG(ctx);
+  const tour = M.file.then(async () => {
+    let motif = '';
+    for (const [id, x] of [...M.lots]) {
+      for (let essai = 0; x.json !== x.serveur; essai++) {
+        if (essai > 5) { motif = 'lot_modifie'; break; }
+        const part = x.json;
+        let r;
+        try { r = await ctx.turso('import_lot', { geste: 'ecrire', id, version: x.version, donnees: part }); }
+        catch (e) {
+          motif = /droit_insuffisant|lecture_seule/.test(String((e && e.message) || e)) ? 'droit' : 'serveur_injoignable';
+          // le serveur ne le prendra jamais : la copie revient à la sienne
+          if (motif === 'droit') { if (x.serveur) x.json = x.serveur; else M.lots.delete(id); M.refus.push(motif); }
+          break; }
+        if (!r || !r.ok) { motif = 'serveur_injoignable'; break; }
+        if (!r.conflit) { x.serveur = part; x.version = r.version; continue; }
+        if (r.retire || !r.donnees) { M.lots.delete(id); motif = 'lot_introuvable'; M.refus.push(motif); break; }   // oublié par un collègue
+        const c = [];
+        const f = fusion(x.serveur ? JSON.parse(x.serveur) : null, JSON.parse(x.json), JSON.parse(r.donnees), c, '');
+        x.serveur = r.donnees; x.version = r.version; x.json = JSON.stringify(f);
+        if (memeJson(f, JSON.parse(r.donnees))) x.json = x.serveur;
+        if (c.length) { motif = 'lot_modifie'; M.refus.push(motif); }
+      }
+    }
+    return motif;
+  });
+  M.file = tour.catch(() => '');
+  return tour;
+}
+/** Les versions du serveur ; ne relit que ce qui a changé. Une copie qui attend d'être envoyée n'est jamais remplacée. */
+async function synchro(ctx) {
+  const M = MAG(ctx);
+  if (M.lu && ctx.maintenant() - M.lu < 1500 && ctx.maintenant() >= M.lu) return;
+  const r = await ctx.turso('import_lot', { geste: 'liste' });
+  if (!r || !r.ok) throw new Error('import_lot');
+  const vus = new Map((r.lots || []).map((l) => [l.id, l]));
+  M.connus = new Set(vus.keys());
+  const vivants = (r.lots || []).filter((l) => !l.retire);
+  const aLire = vivants.filter((l) => { const x = M.lots.get(l.id); return !x || (x.version < l.version && x.json === x.serveur); }).map((l) => l.id);
+  for (let i = 0; i < aLire.length; i += 5) {
+    const q = await ctx.turso('import_lot', { geste: 'lire', ids: aLire.slice(i, i + 5) });
+    if (!q || !q.ok) throw new Error('import_lot');
+    (q.lots || []).forEach((l) => {
+      const x = M.lots.get(l.id);
+      if (l.retire || (x && (x.json !== x.serveur || x.version >= l.version))) return;
+      try { JSON.parse(l.donnees); } catch (e) { return; }
+      M.lots.set(l.id, { json: l.donnees, serveur: l.donnees, version: l.version });
+    });
+  }
+  [...M.lots].forEach(([id, x]) => { const v = vus.get(id); if (v && v.retire) M.lots.delete(id); });
+  M.lu = ctx.maintenant();
+}
+const DOSSIER_ATTENTE = 'import-attente';
+const PEcr = () => require('../produits-ecriture');
+// les fichiers d'une photo en attente, retirés du stockage (corbeille du serveur, 30 jours) — sans attendre
+function oublierAttente(ctx, photos) {
+  const urls = [];
+  (photos || []).forEach((p) => { [p.src, p.apercu].forEach((u) => { if (u && String(u).indexOf('/' + DOSSIER_ATTENTE + '/') >= 0) urls.push(u); }); });
+  (async () => { for (const u of urls) { try { await PEcr().effacerObjet(ctx, u); } catch (e) {} } })();
+}
+
+/* ══ CE QUI ÉTAIT RESTÉ AU POSTE, REPRIS UNE FOIS ════════════════════════════════════════════════════════════════
+   1. les lots de l'ancienne mémoire locale ; 2. les projets PERDUS : un dossier import-photos/<lot> dont plus aucun lot ne
+   parle (la fin de session avait effacé le lot, jamais ses photos). Le lot renaît avec ses photos en attente, celles déjà
+   entrées dans la Photothèque sous son numéro, et les rendus du Studio déjà payés. Le regroupement, lui, est à refaire.
+   Les fichiers montent ensuite au stockage, un à un ; chacun ne quitte le poste qu'une fois le serveur à jour. */
+function projetPerdu(ctx, dossier, maintenant) {
+  const m = /^ip_([a-z0-9]{8})([a-z0-9]{1,2})$/.exec(dossier);
+  if (!m) return null;
+  const cree = parseInt(m[1], 36);
+  if (!(cree > 1.6e12 && cree <= maintenant)) return null;
+  const base = path.join(racineAttente(ctx), dossier);
+  let fichiers = [];
+  try { fichiers = fs.readdirSync(base).filter((f) => /^ipl_[a-z0-9]+\.txt$/.test(f)).sort(); } catch (e) { return null; }
+  const PH = require('../photos-donnees');
+  const lotPh = 'lot_' + m[1];
+  const items = PH.lire(ctx.magasin).items.filter((x) => x && x.lotId === lotPh && !x.linkedId).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  if (!fichiers.length && !items.length) return null;
+  const sansExt = (n) => String(n || '').replace(/[.][a-z0-9]+$/i, '');
+  const estRendu = (x) => /-studio$/.test(sansExt(x.name));
+  const url = (x) => { const u = String(x.humain || x.fantome || x.result || x.transparent || x.src || ''); return /^https:/.test(u) ? u : ''; };
+  const originaux = items.filter((x) => !estRendu(x));
+  const photos = originaux.map((x) => {
+    const p = { id: x.id, code: x.code || '', nom: x.name || 'photo', apercu: url(x), ordre: 0, analyse: null, groupe: null, role: '', doublon: false };
+    const n = sansExt(x.name);
+    const rendus = items.filter((y) => estRendu(y) && sansExt(y.name) === n + '-studio');
+    if (rendus.length && originaux.filter((y) => sansExt(y.name) === n).length === 1) {
+      const y = rendus[rendus.length - 1];
+      p.studio = { geste: 'fantome', propose: 'fantome', raison: '', palier: 'standard', etat: 'fait', essais: 1, choix: 'resultat',
+        resultat: { id: y.id, code: y.code || '', apercu: url(y) }, qc: { verdict: 'ok', controles: [] } };
+    }
+    return p;
+  });
+  fichiers.forEach((f, i) => {
+    // le tri était fait (des photos sont déjà en Photothèque) : celles restées au poste étaient les écartées
+    photos.push({ id: f.replace(/\.txt$/, ''), code: '', nom: 'photo ' + (i + 1), apercu: '', ordre: 0, analyse: null, groupe: null, role: '',
+      doublon: false, local: true, fichier: path.join(base, f), ecarteeAvant: originaux.length > 0 });
+  });
+  photos.forEach((p, i) => { p.ordre = i + 1; });
+  const d = new Date(cree);
+  const date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  return { id: dossier, nom: 'Import photos — ' + date + ' (retrouvé)', cree, etape: 'depot', photos: photos.slice(0, MAX_PHOTOS), groupes: [], cout: 0,
+    seq: 0, lotPhototheque: lotPh, retrouve: true };
+}
+async function reprendrePoste(ctx) {
+  const M = MAG(ctx);
+  if (M.migre) return;
+  // la Photothèque doit être chargée : un projet reconstruit sans elle serait amputé
+  if (!require('../photos-donnees').lire(ctx.magasin).charge) return;
+  M.migre = true;
+  const o = lire(ctx);
+  let vieux = [];
+  try { const v = JSON.parse(ctx.magasin.get(CLE) || 'null'); vieux = v && Array.isArray(v.lots) ? v.lots : []; } catch (e) { vieux = []; }
+  const connu = (id) => (M.connus && M.connus.has(id)) || M.lots.has(id);
+  const neufs = vieux.filter((l) => l && l.id && Array.isArray(l.photos) && !connu(l.id));
+  let dossiers = [];
+  try { dossiers = fs.readdirSync(racineAttente(ctx)); } catch (e) { dossiers = []; }
+  dossiers.forEach((d) => {
+    if (connu(d) || neufs.some((l) => l.id === d)) return;
+    const l = projetPerdu(ctx, d, ctx.maintenant());
+    if (l) neufs.push(l);
+  });
+  if (neufs.length) { neufs.forEach((l) => o.lots.push(l)); ecrire(ctx, o); }
+  if ((await envoyer(ctx)) === 'serveur_injoignable') { M.migre = false; return; }
+  if (vieux.length) ctx.magasin.del(CLE);
+  monterFichiers(ctx).catch(() => {});
+}
+async function monterFichiers(ctx) {
+  for (const l of lire(ctx).lots) {
+    for (const p of l.photos.filter((x) => x.local && x.fichier)) {
+      const brut = lireLocal(p);
+      if (!brut) continue;   // le fichier est sur un autre poste : c'est lui qui le montera
+      let src = '', apercu = '';
+      try {
+        src = await PEcr().deposer(ctx, await normal(ctx, brut), DOSSIER_ATTENTE);
+        let v = ''; try { v = fs.readFileSync(p.fichier + '.v', 'utf8'); } catch (e) { v = ''; }
+        apercu = /^data:image\//.test(v) ? await PEcr().deposer(ctx, v, DOSSIER_ATTENTE) : src;
+      } catch (e) { return; }    // réseau coupé : la suite au prochain démarrage, les fichiers sont intacts
+      const o = lire(ctx), lot = trouver(o, l.id), q = lot && lot.photos.find((x) => x.id === p.id);
+      if (!q || !q.local || !q.fichier) { oublierAttente(ctx, [{ src, apercu }]); continue; }
+      q.src = src; q.apercu = apercu; q.empPhoto = require('../photos-donnees').empreinte(brut); delete q.fichier;
+      ecrire(ctx, o);
+      if (await envoyer(ctx)) return;
+      oublierLocal(p);
+    }
+    try { fs.rmdirSync(dossierLot(ctx, l.id)); } catch (e) {}   // vide seulement
+  }
+}
+const normal = async (ctx, d) => { try { return (await ctx.images.normaliser(d)) || d; } catch (e) { return d; } };
 const trouver = (o, id) => o.lots.find((l) => l.id === String(id || '')) || null;
 const resume = (l) => ({ id: l.id, nom: l.nom, cree: l.cree, etape: l.etape, photos: l.photos.length,
   pieces: (l.groupes || []).length, analysees: l.photos.filter((p) => p.analyse).length, cout: l.cout || 0 });
@@ -95,7 +300,7 @@ function garderJpeg(ctx, id, j) {
 async function jpegDe(ctx, p) {
   const c = cache(ctx);
   if (c.has(p.id)) return c.get(p.id);
-  let s = p.local ? lireLocal(p) : String(p.src || p.apercu || '');
+  let s = p.fichier ? lireLocal(p) : String(p.src || p.apercu || '');
   if (!s) return '';
   if (!/^data:/.test(s)) {
     const r = await ctx.post('r2-upload.php', { session: (await ctx.jeton()) || null, action: 'fetch', url: s });
@@ -111,7 +316,15 @@ async function jpegDe(ctx, p) {
 async function garde(ctx, f) {
   if (!(await ctx.session())) return non('session');
   if (!(await ctx.droit('products:add'))) return non('droit');
-  try { return (await f()) || { ok: true }; } catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  try { await synchro(ctx); } catch (e) { return non('serveur_injoignable'); }
+  try { await reprendrePoste(ctx); } catch (e) {}
+  // un refus peut tomber dans l'envoi lancé par ecrire(), avant celui qu'on attend ici : on les compte depuis le début
+  const M = MAG(ctx), nRefus = M.refus.length;
+  let r;
+  try { r = (await f()) || { ok: true }; } catch (e) { r = { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  // rien n'est « fait » tant que le serveur ne l'a pas pris
+  const motif = (await envoyer(ctx)) || M.refus.slice(nRefus).pop() || '';
+  return motif && r.ok ? non(motif) : r;
 }
 
 async function demander(ctx, corps) {
@@ -244,8 +457,10 @@ function poserGroupes(lot, bruts) {
     groupes.push({ id, nom: maj(a.piece || p.nom), genre: a.genre === 'etiquette' ? 'autre' : (a.genre || 'autre'), categorie: a.categorie || null,
       type: a.type || 'autre', couleur: (a.couleurs || [])[0] || '', confiance: 30, raison: 'Photo restée seule : à rattacher ou à garder telle quelle.' });
   });
+  // (2026-12-22) un projet retrouvé : les photos écartées au premier tri le restent, à portée de main
+  lot.photos.forEach((p) => { if (p.ecarteeAvant) p.role = 'ecarter'; });
   lot.groupes = groupes;
-  lot.seq = k;
+  lot.seq = Math.max(lot.seq || 0, k);
 }
 
 // les photos d'une pièce, dans l'ordre du lot ; une pièce vidée disparaît
@@ -333,19 +548,23 @@ module.exports = {
     const empreinte = crypto.createHash('sha256').update(Buffer.from(m[1], 'base64')).digest('hex');
     const deja = lot.photos.find((p) => p.empreinte === empreinte);
     if (deja) return { ok: true, photo: deja, dejaDansLeLot: true };
-    const id = 'ipl_' + ctx.maintenant().toString(36) + (++lot.seq).toString(36);
-    const dos = dossierLot(ctx, lot.id);
-    const fichier = path.join(dos, id + '.txt');
+    // au stockage AVANT d'entrer dans le lot : une photo du lot a toujours son fichier, sur tous les postes
+    let src = '', apercu = '';
     try {
-      fs.mkdirSync(dos, { recursive: true });
-      fs.writeFileSync(fichier, brut);
-      if (/^data:image\//.test(String(vign || ''))) fs.writeFileSync(fichier + '.v', String(vign));
+      src = await PEcr().deposer(ctx, await normal(ctx, brut), DOSSIER_ATTENTE);
+      apercu = /^data:image\//.test(String(vign || '')) ? await PEcr().deposer(ctx, String(vign), DOSSIER_ATTENTE) : src;
     } catch (e) { return non('lecture', { detail: String((e && e.message) || e).slice(0, 160) }); }
-    const ph = { id, code: '', nom: txt(nom, 120) || 'photo', apercu: '', ordre: lot.photos.length + 1,
-      analyse: null, groupe: null, role: '', doublon: false, local: true, fichier, empreinte, octets: parseInt(octets, 10) || 0 };
-    lot.photos.push(ph);
-    lot.etape = 'depot';
-    ecrire(ctx, o);
+    // relu APRÈS l'envoi (plusieurs secondes)
+    const o2 = lire(ctx), lot2 = trouver(o2, lotId);
+    const refus = !lot2 ? 'lot_introuvable' : FIGES.indexOf(lot2.etape) >= 0 ? 'lot_fige' : '';
+    const deja2 = lot2 && lot2.photos.find((p) => p.empreinte === empreinte);
+    if (refus || deja2) { oublierAttente(ctx, [{ src, apercu }]); return refus ? non(refus) : { ok: true, photo: deja2, dejaDansLeLot: true }; }
+    const id = 'ipl_' + ctx.maintenant().toString(36) + Math.floor((ctx.aleatoire || Math.random)() * 1679616).toString(36).padStart(4, '0');
+    const ph = { id, code: '', nom: txt(nom, 120) || 'photo', src, apercu, ordre: lot2.photos.reduce((n, p) => Math.max(n, p.ordre || 0), 0) + 1,
+      analyse: null, groupe: null, role: '', doublon: false, local: true, empreinte, empPhoto: require('../photos-donnees').empreinte(brut), octets: parseInt(octets, 10) || 0 };
+    lot2.photos.push(ph);
+    lot2.etape = 'depot';
+    ecrire(ctx, o2);
     try { const j = await ctx.images.versJpeg(brut); if (j) garderJpeg(ctx, id, j); } catch (e) {}
     return { ok: true, photo: ph, dejaDansLeLot: false };
   }),
@@ -356,7 +575,7 @@ module.exports = {
     if (!lot) return non('lot_introuvable');
     const out = {};
     (Array.isArray(ids) ? ids : []).slice(0, 60).forEach((id) => {
-      const p = lot.photos.find((x) => x.id === String(id)); if (!p || !p.local) return;
+      const p = lot.photos.find((x) => x.id === String(id)); if (!p || !p.fichier) return;
       try { out[p.id] = fs.readFileSync(p.fichier + '.v', 'utf8'); } catch (e) {}
     });
     return { ok: true, vignettes: out };
@@ -384,12 +603,13 @@ module.exports = {
     if (!p) return non('photo_introuvable');
     if (!p.local) return { ok: true, ancien: p.id, photo: p, deja: true };
     if (p.role === 'ecarter') return non('photo_ecartee');
-    const brut = lireLocal(p);
+    let brut = '';
+    try { brut = p.fichier ? lireLocal(p) : await PEcr().relireObjet(ctx, p.src); } catch (e) { brut = ''; }
     if (!brut) return non('photo_absente');
     const avant = ctx.etat.lotCourant || null;
     ctx.etat.lotCourant = { id: lot.lotPhototheque, nom: lot.nom, source: 'Import photos', ts: lot.cree };
     let r;
-    try { r = await require('./photos').interne.importerUn(ctx, p.nom, brut, p.octets || 0); }
+    try { r = await require('./photos').interne.importerUn(ctx, p.nom, brut, p.octets || 0, p.empPhoto); }
     finally { ctx.etat.lotCourant = avant; }
     if (!r || !r.ok || !r.photo) return r || non('import');
     // relu APRÈS l'import (plusieurs secondes) : une autre écriture du lot ne se perd pas
@@ -398,12 +618,13 @@ module.exports = {
     const q = lot2.photos.find((x) => x.id === p.id);
     if (!q) return non('photo_introuvable');
     const ancien = q.id, ph = r.photo;
-    const local = { fichier: q.fichier };
+    const local = { fichier: q.fichier }, attente = { src: q.src, apercu: q.apercu };
     q.id = ph.id; q.code = ph.code || ''; q.apercu = ph.apercu || ''; q.doublon = !!r.doublon;
-    delete q.local; delete q.fichier;
+    delete q.local; delete q.fichier; delete q.src; delete q.empPhoto; delete q.ecarteeAvant;
     ecrire(ctx, o2);
+    if (await envoyer(ctx) === 'serveur_injoignable') return non('serveur_injoignable');   // les fichiers d'attente restent
     const c = cache(ctx); if (c.has(ancien)) { garderJpeg(ctx, q.id, c.get(ancien)); c.delete(ancien); }
-    oublierLocal(local);
+    if (local.fichier) oublierLocal(local); else oublierAttente(ctx, [attente]);
     return { ok: true, ancien, photo: q, doublon: !!r.doublon, reste: aDeposer(lot2).length };
   }),
 
@@ -494,7 +715,7 @@ module.exports = {
     if (FIGES.indexOf(lot.etape) >= 0 && c.quoi !== 'rouvrir') return non('lot_fige');
     if (c.quoi === 'role') {
       const p = photo(c.photo); if (!p) return non('photo_introuvable');
-      p.role = un(c.role, ROLES, p.role);
+      p.role = un(c.role, ROLES, p.role); delete p.ecarteeAvant;
     } else if (c.quoi === 'deplacer') {
       const p = photo(c.photo); if (!p) return non('photo_introuvable');
       if (c.groupe === 'nouveau') {
@@ -567,7 +788,7 @@ module.exports = {
       const g = groupe(c.groupe); if (!g) return non('piece_introuvable');
       g.confiance = 100; g.raison = '';
     } else if (c.quoi === 'retirerPhoto') {
-      const p = photo(c.photo); if (p && p.local) oublierLocal(p);
+      const p = photo(c.photo); if (p && p.local) { if (p.fichier) oublierLocal(p); else oublierAttente(ctx, [p]); }
       lot.photos = lot.photos.filter((p) => p.id !== String(c.photo || ''));
     } else if (c.quoi === 'confirmer') {
       ranger(lot);
@@ -587,14 +808,17 @@ module.exports = {
   }),
 
   'importphotos:retirerLot': (ctx, lotId) => garde(ctx, async () => {
-    const o = lire(ctx);
-    const n = o.lots.length;
-    o.lots = o.lots.filter((l) => l.id !== String(lotId || ''));
-    if (o.lots.length === n) return non('lot_introuvable');
-    ecrire(ctx, o);
+    const lot = trouver(lire(ctx), lotId);
+    if (!lot) return non('lot_introuvable');
+    await envoyer(ctx);
+    let r = null;
+    try { r = await ctx.turso('import_lot', { geste: 'retirer', id: lot.id }); } catch (e) { r = null; }
+    if (!r || !r.ok) return non('serveur_injoignable');
+    MAG(ctx).lots.delete(lot.id);
+    oublierAttente(ctx, lot.photos.filter((p) => p.local));
     oublierDossier(ctx, lotId);
     return { ok: true };
   }),
 };
 // Les outils du lot 1, pour le lot 2 (import-photos-studio.js) — non énumérables : ce ne sont pas des opérations.
-Object.defineProperty(module.exports, 'interne', { value: { ENS_TYPES, lire, ecrire, trouver, garde, demander, jpegDe, garderJpeg, txt, un, aDeposer, oublierDossier }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { ENS_TYPES, lire, ecrire, trouver, garde, demander, jpegDe, garderJpeg, txt, un, aDeposer, oublierDossier, oublierAttente, fusion, MAG }, enumerable: false });
