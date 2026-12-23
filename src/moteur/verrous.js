@@ -29,7 +29,13 @@ function creer() {
       h.timer = setInterval(async () => {
         if (tenus.get(cle(h.scope, h.id)) !== h) { clearInterval(h.timer); return; }
         if (h.fenetre && ctx.maintenant() - (h.touche || 0) > 20 * 60000) { clearInterval(h.timer); tenus.delete(cle(h.scope, h.id)); return; }
-        renouveler(ctx, h.scope, h.id, await nomMoi(ctx));
+        /* (2026-12-22, audit) LE REFUS SE LIT : un verrou passé à un collègue (poste en veille, coupure) n'est plus à nous — on
+           cesse de le croire et on le dit, au lieu de laisser quelqu'un travailler sans protection. */
+        const r = await renouveler(ctx, h.scope, h.id, await nomMoi(ctx));
+        if (r && r.ok === false && !r.offline && tenus.get(cle(h.scope, h.id)) === h) {
+          clearInterval(h.timer); tenus.delete(cle(h.scope, h.id));
+          if (ctx.avis) ctx.avis('🔒 ' + verrouNom(ctx, r.heldBy && r.heldBy.staffId, r.heldBy && r.heldBy.staffName) + ' a repris une fiche que vous aviez ouverte : rouvrez-la avant de continuer.', 'warning', 13000);
+        }
       }, RENOUVELER_MS);
       if (h.timer && h.timer.unref) h.timer.unref();
     }

@@ -168,6 +168,7 @@ module.exports = {
   'Rejet confirmé.': 'Rejection confirmed.',
   'Une modification de cette demande': 'A change to this request',
   'Demande mise à jour.': 'Request updated.',
+  'Le serveur n’a pas enregistré la demande : votre saisie est gardée, recommencez.': 'The server did not save the request: your entry is kept, please try again.',
   'Courriel envoyé.': 'Email sent.',
   'Courriel NON envoyé :': 'Email NOT sent:',
   '» (étape Traitement).': '» (Processing step).',

@@ -6131,6 +6131,7 @@ const effetsNatifs = () => ({
   sessionFermee: () => {
     try { _fermerFenetresDeSession(); } catch (e) {}
     // (2026-12-02) la liste des clés de ce poste et les prénoms restent aussi : sans elles, l'écran ne proposait plus la clé
+    _suiviPret = false; try { require('./moteur/serveur').ombre.vider(); } catch (e) {}   // l'ombre part avec la session
     try { memoireNative().oublierSauf(CLES_DU_POSTE.concat(CLES_SANS_COPIE, ['sz_reprise_classique'])); } catch (e) {}
     try { connexionMontrer(); } catch (e) {}
     menuNatifEnvoyer();
@@ -6314,6 +6315,7 @@ async function moteurSessionNative() {
   const _tm = Date.now();
   try {
     const r = await executerOpSite0('memoire:charger', [{ prive: true }], null);
+    _suiviPret = !(r && r.ok === false);
     cnxDire('mode natif : mémoire chargée en ' + (Date.now() - _tm) + ' ms (démarrage : ' + (Date.now() - _t0) + ' ms) — ' + JSON.stringify(r && r.ok === false ? r : { ok: true }).slice(0, 160));
   } catch (e) { cnxDire('mode natif : mémoire NON chargée — ' + ((e && e.message) || e)); }
   _finLent();
@@ -6342,6 +6344,26 @@ async function moteurDemarrageNatif() {
     }
   } catch (e) { _natifRepris = false; }
 }
+const _OP_LIT = new RegExp(require('./moteur/cles.json').OP_LECTURE);
+/* ══ LE SUIVI EN DIRECT DES COLLÈGUES (2026-12-22) ══ Toutes les 12 s, personne connectée : ce qui a changé au serveur entre
+   dans la mémoire, et les fenêtres concernées se redessinent (szActualiser — les listes ; un formulaire ouvert n'est pas touché). */
+const SUIVI_FENETRES = {
+  orders: ['tableau', 'factures', 'clients', 'retours', 'archives', 'commandes', 'expeditions'], invoices: ['factures', 'tableau'], refunds: ['tableau', 'factures', 'commandes'],
+  products: ['inventaire', 'tableau', 'produits', 'codesbarres', 'archives'], users: ['clients', 'tableau'], store_credits: ['clients'],
+  return_reqs: ['retours', 'tableau'], collections: ['collections'], suppliers: ['fournisseurs'], pickups: ['ramassages'], rec_manual: ['recommandations'], rec_rules: ['recommandations'],
+};
+let _suiviT = null, _suiviEnVol = false, _suiviPret = false;
+async function suivreCollegues() {
+  if (_suiviEnVol || !_suiviPret || !natifAllume() || !_modele || !_modele.connecte) return;
+  _suiviEnVol = true;
+  try {
+    const r = await executerOpSite0('memoire:suivre', [], null);
+    const t = (r && r.touche) || []; if (!t.length) return;
+    const f = new Set(); (t.includes('*') ? Object.keys(SUIVI_FENETRES) : t).forEach((k) => (SUIVI_FENETRES[k] || []).forEach((x) => f.add(x)));
+    if (f.size) actualiserFenetres([...f], null);
+  } catch (e) {} finally { _suiviEnVol = false; }
+}
+app.whenReady().then(() => { if (!_suiviT) _suiviT = setInterval(suivreCollegues, 12000); }).catch(() => {});
 async function executerOpSite0(nom, args, emetteur) {
   _opsSiteEnVol++;
   try {
@@ -6349,7 +6371,9 @@ async function executerOpSite0(nom, args, emetteur) {
     if (MOTEUR.actif(nom)) {
       // un contexte NEUF par opération (le stockage de la page lu d'un coup), refermé après : ses écritures y sont reposées
       const ctx = await ctxMoteur().ouvrir();
-      try { return await MOTEUR.executer(nom, args, ctx); } finally { try { await ctx.fermer(); } catch (e) {} }
+      // au NOM de la fenêtre qui demande : la base de ses écritures est ce qu'ELLE a lu (serveur.js, l'ombre)
+      const quiF = emetteur && !emetteur.isDestroyed() ? 'w' + emetteur.id : '';
+      try { return await require('./moteur/serveur').auNomDe(quiF, _OP_LIT.test(nom), () => MOTEUR.executer(nom, args, ctx)); } finally { try { await ctx.fermer(); } catch (e) {} }
     }
     if (natifAllume()) return { ok: false, motif: 'pas_encore_natif', detail: nom };
     return await _executerOpSite0Corps(nom, args, emetteur);

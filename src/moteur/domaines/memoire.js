@@ -14,6 +14,8 @@ module.exports = {
   'memoire:charger': async (ctx, opts) => {
     if (!(await ctx.session())) return non('session');
     const A = await E.preparer(ctx, inst(ctx));
+    // (2026-12-22) le repère du suivi se prend AVANT de lire : rien de ce qui change pendant le chargement n'est manqué
+    if (opts && opts.prive) try { const s = await ctx.turso('lock_list', { scopes: ['suivi'], rev: -1, suivi: true }); if (s && s.rev >= 0) ctx.etat.__suiviRev = s.rev; } catch (e0) {}
     try {
       const r = await A.TursoDB.fetchAll();
       /* (2026-12-02, sa capture : Photos bloquée sur « Lecture de la photothèque… ») LA PARTIE PRIVÉE : photothèque,
@@ -26,5 +28,55 @@ module.exports = {
       return r === undefined ? { ok: true } : r;
     }
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
+  },
+
+  /* ══ LE SUIVI EN DIRECT (2026-12-22, audit multi-poste) ══ L'application ne relisait rien après la connexion : la commande, le
+     prix ou le stock changés par un collègue restaient invisibles jusqu'au lendemain. Ici, quelques fois par minute : ce qui a
+     changé depuis le dernier passage (lock_list, `rev`), appliqué à la mémoire — fiche par fiche, clé par clé. Rend `touche` :
+     les tables et clés dont le CONTENU a vraiment changé (l'écho de nos propres écritures ne redessine rien). */
+  'memoire:suivre': async (ctx) => {
+    if (!(await ctx.session())) return non('session');
+    const ombre = ctx.ombre || require('../serveur').ombre, CLES = require('../cles.json'), M = ctx.magasin, etat = ctx.etat;
+    let r;
+    try { r = await ctx.turso('lock_list', { scopes: ['suivi'], rev: etat.__suiviRev >= 0 ? etat.__suiviRev : -1, suivi: true, cfgk: true }); }
+    catch (e) { return { ok: false, motif: 'reseau' }; }
+    if (!r || r.revError || !(r.rev >= 0)) return { ok: false, motif: 'reseau' };
+    if (r.reload || etat.__suiviRev === undefined || r.rev < etat.__suiviRev) {   // trop de retard (portable resté fermé) : tout relire
+      const c = await module.exports['memoire:charger'](ctx, { prive: true });
+      return c && c.ok === false ? c : { ok: true, touche: ['*'] };
+    }
+    const touche = new Set(), lire = (k) => { try { return JSON.parse(M.get(k)); } catch (e) { return null; } };
+    const lots = new Map(), cles = new Set();
+    for (const e of r.changes || []) {
+      if (e.kind === 'cfgk') { cles.add(e.name); continue; }
+      const k = e.kind === 'tbl' ? 'elg_' + e.name : (CLES.CFG_MAP[e.name] || 'elg_' + e.name);
+      if (ombre.files.has(e.kind === 'tbl' ? 't|' + e.name + '|' + e.id : 'e|' + e.name + '||' + e.id)) continue;   // nous l'écrivons en ce moment
+      let v = null; if (e.op !== 'remove') { v = e.kind === 'tbl' ? null : e.item; if (e.kind === 'tbl') try { v = JSON.parse(e.itemRaw); } catch (x) { continue; } if (!v) continue; }
+      if (!lots.has(k)) lots.set(k, { nom: e.name, m: new Map() });
+      lots.get(k).m.set(String(e.id), v);
+    }
+    for (const [k, { nom, m }] of lots) {
+      const l = lire(k); if (!Array.isArray(l)) continue;   // jamais lue par ce rôle : on n'en fabrique pas une liste partielle
+      let change = false; const vus = new Set();
+      const n = [];
+      for (const x of l) {
+        const id = x && String(x.id); if (!m.has(id)) { n.push(x); continue; }
+        vus.add(id); const v = m.get(id);
+        if (v === null) { change = true; continue; }
+        if (JSON.stringify(v) !== JSON.stringify(x)) change = true;
+        n.push(v);
+      }
+      for (const [id, v] of m) if (v && !vus.has(id)) { n.push(v); change = true; }
+      if (change) { M.set(k, JSON.stringify(n)); touche.add(nom); }
+    }
+    const aLire = [...cles].filter((k) => !ombre.files.has('c|' + k) && ![...ombre.files.keys()].some((f) => f.startsWith('e|' + k + '|')));
+    if (aLire.length) {
+      let j; try { j = await ctx.turso('config_relire', { cles: aLire.slice(0, 60) }); } catch (e) { return { ok: false, motif: 'reseau', touche: [...touche] }; }   // le repère n'avance pas : on y revient
+      const cfg = (j && j.config) || {};
+      Object.keys(cfg).forEach((c) => { const k = CLES.CFG_MAP[c] || (c.indexOf('bank_rec_') === 0 ? 'elg_bankrec_' + c.slice(9) : 'elg_' + c); if (M.get(k) !== String(cfg[c])) { M.set(k, cfg[c]); touche.add(c); } });
+    }
+    if (cles.size !== aLire.length) return { ok: true, touche: [...touche] };   // une clé en cours d'écriture : relue au prochain passage
+    etat.__suiviRev = r.rev;
+    return { ok: true, touche: [...touche] };
   },
 };

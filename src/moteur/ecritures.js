@@ -21,12 +21,15 @@ const estRefus = (e) => {
     || m.indexOf('photos_nip_') >= 0
     || m === 'numero_pris' || m === 'id_existe' || m === 'sku_pris'
     || m === 'cabine_requise'
+    || m === 'conflit' || m === 'conflict' || m === 'fiche_supprimee' || m === 'entree_supprimee'
     || m === 'modele_modifie' || m === 'modele_absent';
 };
 // data.js refusLisible — les textes du site, mot pour mot.
 const refusLisible = (e) => {
   const d = (e && e.data) || {}, code = d.error || String((e && e.message) || '');
   if (code === 'plafond_atteint') return d.message || ('La liste « ' + (d.cle || '?') + ' » est pleine (' + (d.plafond || '?') + ' entrées) : rien n’a été ajouté ni effacé. Faites le ménage des anciennes entrées, puis recommencez.');
+  if (d.fusion || code === 'conflict') return 'Un collègue a modifié la même information entre-temps : rien n’a été écrasé, votre changement n’est pas enregistré. Rouvrez la fiche et reprenez-le.';
+  if (code === 'fiche_supprimee' || code === 'entree_supprimee') return 'Un collègue a supprimé cette fiche entre-temps : elle n’a pas été recréée.';
   if (code === 'conflit') return 'Un collègue modifiait la même liste au même moment : votre changement n’a pas été enregistré. Recommencez.';
   if (code === 'numero_pris') return 'Ce numéro venait d’être attribué ailleurs : rien n’a été écrasé. Recommencez.';
   if (code === 'id_existe') return 'Cet identifiant existe déjà : la fiche existante n’a pas été remplacée.';

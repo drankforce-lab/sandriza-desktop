@@ -773,6 +773,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     appeler('retour:enregistrer', [ID, saisie]).then(function(r){
       enCours = false;
       if (!r.ok) { dire(expliquer(r), 'err'); return; }
+      /* (2026-12-22, audit) le serveur n'a PAS pris la demande : le dire, et garder la saisie */
+      if (r.enregistre === false) { dire('${T("Le serveur n’a pas enregistré la demande : votre saisie est gardée, recommencez.")}' + (r.etiquetteErreur ? ' ' + r.etiquetteErreur : ''), 'err'); return; }
       var t = '${T("Demande mise à jour.")}';
       if (r.etiquetteErreur) t += ' ${T("Étiquette :")} ' + r.etiquetteErreur;
       if (r.avisFrais) t += ' ' + '${T("Une étiquette Postes Canada payée existait : reprenez-la (« Reprendre chez Postes Canada ») pour être remboursé.")}';

@@ -170,7 +170,34 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
   const acteur = async () => (await lirePage('(function(){try{var s=(typeof Staff!=="undefined"&&Staff.getCurrentStaff)?Staff.getCurrentStaff():null;if(!s)return "";var n=((s.firstName||"")+" "+(s.lastName||"")).trim();return n||s.email||""}catch(e){return ""}})()')) || '';
   const transport = (url, init) => { if (natif && natif.transport) return natif.transport(url, init); const wc = siteWC(); return (wc ? wc.session.fetch(url, init) : fetch(url, init)); };
   const base = () => { try { return new URL(appUrl()).origin + '/'; } catch (e) { return 'https://adm.sandriza.com/'; } };
-  const srv = () => serveur.creer({ base: base(), transport, jeton, acteur });
+  /* (2026-12-22, audit multi-poste) En mode natif, chaque écriture passe par L'OMBRE (serveur.js) : elle part avec la version
+     que le serveur avait donnée, et ce qu'il a fusionné ou refusé revient dans la mémoire de l'application. */
+  const suivi = natif && !natif.sansOmbre ? serveur.ombre : null;
+  const srv = () => serveur.creer({ base: base(), transport, jeton, acteur, suivi });
+  if (suivi) {
+    const CLES = require('./cles.json');
+    suivi.surFusion = (op, p, f) => {
+      const M = natif.memoire, lire = (k) => { try { return JSON.parse(M.get(k)); } catch (e) { return null; } };
+      if (op === 'upsert') {
+        const k = 'elg_' + p.table, l = lire(k); if (!Array.isArray(l)) return;
+        const i = l.findIndex((x) => x && String(x.id) === String(p.id)); if (i < 0) return;
+        l[i] = Object.assign({}, l[i], f); M.set(k, JSON.stringify(l)); return;
+      }
+      const k = CLES.CFG_MAP[p.key] || ('elg_' + p.key);
+      if (op === 'set_config') { M.set(k, typeof f === 'string' ? f : JSON.stringify(f)); return; }
+      const tout = lire(k); if (!tout) return;
+      const sous = p.sous || (p.key === 'blacklist' ? 'entries' : ''), id = String(op === 'config_entree' ? p.id : p.item.id);
+      const l = sous ? tout[sous] : tout; if (!l || typeof l !== 'object') return;
+      if (Array.isArray(l)) { const i = l.findIndex((x) => x && String(x.id) === id); if (i < 0) return; l[i] = f; } else l[id] = f;
+      M.set(k, JSON.stringify(tout));
+    };
+    let dit = '', ditA = 0;   // le même refus, redemandé aussitôt par l'appelant, ne se dit qu'une fois
+    suivi.surRefus = (op, p, d) => {
+      const t = '⛔ ' + require('./ecritures').refusLisible({ data: d });
+      if (t === dit && Date.now() - ditA < 5000) return; dit = t; ditA = Date.now();
+      if (natif.effets && natif.effets.avis) natif.effets.avis(t, 'error', 13000);
+    };
+  }
 
   // Les effets d'autres domaines, confiés à la page (chacun rend ce que rendrait la fonction du site).
   const enPage = (corps) => lirePage('(async function(){try{' + corps + '}catch(e){return null}})()');
