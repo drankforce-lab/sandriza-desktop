@@ -283,7 +283,7 @@ async function supprimerCommande(ctx, id, contexte) {
   if (creditsRendus.length) {
     const vrais = new Map((await Promise.all(creditsRendus)).filter(Boolean).map((c) => [c.id, c]));
     if (vrais.size) ECR.ecrireCle(ctx, 'elg_store_credits', JSON.stringify(credits(ctx).map((c) => vrais.get(c.id) || c)));
-    if (creditsRates.length) { try { ctx.avis('⚠ Le crédit ' + creditsRates.join(', ') + ' n’a PAS été rendu à la cliente : le serveur ne l’a pas pris. Corrigez-le dans sa fiche.', 'error', 12000); } catch (e) {} }
+    if (creditsRates.length) { try { ctx.avis('⚠ Le crédit ' + creditsRates.join(', ') + ' n’a PAS été rendu au client : le serveur ne l’a pas pris. Corrigez-le dans sa fiche.', 'error', 12000); } catch (e) {} }
   }
   // 3. les remboursements
   rembs.forEach((r) => { retirer(ctx, 'refunds', r.id).catch(() => {}); });
