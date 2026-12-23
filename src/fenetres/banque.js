@@ -980,7 +980,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('banque')}${JS_BROUILLON()}
       charger();
     });
   }
+  var CREE = false;   // (2026-12-22) deux clics : une seule conciliation
   function creer(){
+    if (CREE) return;
+    CREE = true;
     // ⚠ Aucun prompt() : l ancien ecran en posait un, et une boite du systeme
     // bloque le processus. Le nom se corrige de toute facon en deux clics.
     /* ⚠ Le nom PAR DEFAUT d une conciliation : c est une DONNEE, enregistree et
@@ -989,6 +992,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('banque')}${JS_BROUILLON()}
     var nom = '${T("Conciliation ")}' + new Date().toLocaleDateString('${LIEU()}');
     dire('${T("Création…")}');
     appeler('banque:creer', [ANNEE, nom]).then(function(r){
+      CREE = false;
       if (!r.ok) { dire(expliquer(r), 'err'); return; }
       REC = r.id; VUE = 'releve';
       dire('${T("Conciliation créée.")}', 'bon');

@@ -123,14 +123,22 @@ async function balayerExpires(ctx) {
 }
 // data.js sweepReturnArchive : les dossiers terminés depuis plus de 45 jours passent aux archives.
 const TERMINAUX = ['refunded', 'completed', 'rejected'];
-function archiver(ctx) {
+async function archiver(ctx) {
+  if (ctx.etat.__archivageRetours) return;
   const actifs = liste(ctx.magasin, RET);
   const limite = ctx.maintenant() - 45 * 86400000;
   const a = actifs.filter((r) => (TERMINAUX.includes(r.status) || r.autoRejectedExpired) && new Date(r.processedAt || r.updatedAt || r.createdAt).getTime() < limite);
   if (!a.length) return;
   const now = new Date(ctx.maintenant()).toISOString();
-  listePrivee(ctx, RET, 'return_reqs', actifs.filter((r) => !a.includes(r)));
-  listePrivee(ctx, ARCH, 'return_reqs_archive', archive(ctx.magasin).concat(a.map((r) => Object.assign({}, r, { archivedAt: r.archivedAt || now }))));
+  /* (2026-12-22) L'ARCHIVE D'ABORD, le retrait ENSUITE et seulement si elle est prise : l'inverse perdait le dossier quand la seconde
+     écriture échouait. Un dossier déjà archivé par un autre poste n'est pas doublé. */
+  ctx.etat.__archivageRetours = true;
+  try {
+    const arch = archive(ctx.magasin), dedans = new Set(arch.map((r) => r.id));
+    if (!(await listePrivee(ctx, ARCH, 'return_reqs_archive', arch.concat(a.filter((r) => !dedans.has(r.id)).map((r) => Object.assign({}, r, { archivedAt: r.archivedAt || now })))))) return;
+    const ids = new Set(a.map((r) => r.id));
+    await listePrivee(ctx, RET, 'return_reqs', liste(ctx.magasin, RET).filter((r) => !ids.has(r.id)));
+  } finally { ctx.etat.__archivageRetours = false; }
 }
 const ONGLETS = ['pending', 'approved', 'in_transit', 'expiring_soon', 'received', 'disputed', 'rejected', 'completed', 'all'];
 const LIBELLES = { awaiting_photo: 'Photo requise', pending: 'En attente', approved: 'Approuvée', rejected: 'Rejetée', in_transit: 'En transit', received: 'Reçu — en traitement',
@@ -308,7 +316,7 @@ module.exports = {
     let d;
     try {
       balayerExpires(ctx).catch(() => {});
-      archiver(ctx);
+      archiver(ctx).catch(() => {});
       const tous = demandes(ctx.magasin);
       const fin = (r) => ['refunded', 'completed'].includes(r.status);
       const counts = { pending: tous.filter((r) => r.status === 'pending').length, approved: tous.filter((r) => r.status === 'approved').length,
@@ -411,14 +419,14 @@ module.exports = {
         return { ok: false, motif: refundId ? 'statut_non_enregistre' : 'refus_serveur', refundId, squareErreur, credit: credit ? { numero: credit.creditNumber, montant: credit.amount } : null };
       }
       const nonRestockes = [];
-      for (const n of notes) {
+      for (const [rang, n] of notes.entries()) {
         if (!n.backToStock) continue;
         const p = D.produit(ctx.magasin, n.productId);
         if (!p) { nonRestockes.push((n.name || n.productId) + ' (produit introuvable)'); continue; }
         const cle = [n.size, n.color].filter(Boolean).join('-'), st = p.stock || {};
         const ok = cle && (Object.prototype.hasOwnProperty.call(st, cle) || ((p.sizes || []).indexOf(n.size) >= 0 && (p.colors || []).indexOf(n.color) >= 0));
         if (!ok) { nonRestockes.push((n.name || n.productId) + ' (variante inconnue' + (cle ? ' : ' + cle : '') + ')'); continue; }
-        if (!(await PE.ajusterStock(ctx, n.productId, { [cle]: n.qty }, 'retour ' + (r.id || id)))) nonRestockes.push((n.name || n.productId) + ' (le serveur n’a pas pris la remise en stock)');
+        if (!(await PE.ajusterStock(ctx, n.productId, { [cle]: n.qty }, 'retour ' + (r.id || id), 'retour:' + id + ':' + rang))) nonRestockes.push((n.name || n.productId) + ' (le serveur n’a pas pris la remise en stock)');
       }
       badges(ctx);
       const c = await courriel(ctx, id, final, '', credit);

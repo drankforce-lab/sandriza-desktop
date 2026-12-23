@@ -533,7 +533,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     try { P.appeler('verrou:rendre', 'orders', ID); } catch (e) {}   // (2026-10-19) [portée, id] : cette commande-ci
   }
   window.addEventListener('beforeunload', function(){ rendreVerrou(); });
-  window.szRevenir = function(){ QTE = {}; TOT = null; NIP_OK = false; NIP_SAISI = ''; recharger(); };
+  // (2026-12-22) des quantites deja choisies ou un NIP tape restent : le serveur rejuge les plafonds de toute facon
+  window.szRevenir = function(){ if (NIP_SAISI || Object.keys(QTE).some(function(k){ return QTE[k] > 0; })) return; QTE = {}; TOT = null; NIP_OK = false; NIP_SAISI = ''; recharger(); };
 
   function voile(html, apres){
     var v = document.createElement('div');

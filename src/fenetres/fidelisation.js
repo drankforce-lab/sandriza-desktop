@@ -1591,10 +1591,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
   });
   szBrouillonEcouter();
 
+  var SONDAGE_PART = false;   // (2026-12-22) deux clics : un seul sondage
   function enregistrerSondage(){
-    moissonner();
+    if (SONDAGE_PART) return;
+    moissonner(); SONDAGE_PART = true;
     dire('${T("Enregistrement…")}');
     appeler('fidelisation:sondage:ecrire', [EDIT]).then(function(r){
+      SONDAGE_PART = false;
       if (!r || !r.ok) { dire('${T("Échec : ")}' + expliquer(r), 'err'); return; }
       szBrouillonJeter();
       EDIT = null; FORM = null;
@@ -1863,7 +1866,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
     if (ONGLET === 'parrainage' && PAR && !PARCHARGE && !parOccupe()) chargerPar();
     if ((ONGLET === 'paliers' || ONGLET === 'anticipe') && PAL && !palOccupe()) chargerPal();
   };
-  window.szRevenir = function(){ if (!DETAIL) charger(); };
+  window.szRevenir = function(){ if (!EDIT) window.szActualiser(); };   // (2026-12-22) les memes gardes, et jamais par-dessus l editeur
 
   /* ── MODE ANCRE ── Le meme bouton que les autres ecrans. */
   window.szModeAncre = function(actif){

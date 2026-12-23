@@ -414,7 +414,7 @@ function pageMaintenance() {
      ailleurs pendant qu elle etait derriere. Une minuterie, elle, refermerait le
      selecteur de date : c est exactement le defaut qui a fait sortir ce
      formulaire de la fenetre Personnel connecte. */
-  window.szRevenir = function(){ charger(); };
+  window.szRevenir = function(){ if (!saisieModifiee()) charger(); };   // (2026-12-22) jamais par-dessus une saisie
   window.szActualiser = function(){};
 
   /* (2026-10-25, audit) ECHAP NE JETTE PAS UNE SAISIE. Debut, fin, message et NIP tapes se perdaient sur

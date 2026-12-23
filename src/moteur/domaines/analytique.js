@@ -7,13 +7,15 @@
    L'export CSV d'un segment se dessine dans la page (document/Blob) : il passe par elle (appelPage), comme au pont. */
 const { non } = require('../outils');
 const E = require('../site-env');
+const ECR = require('../ecritures');
 
 const inst = (ctx) => E.instance(ctx, 'analytique', ['analytics', 'analytics:edit'], (env) => require('../analytique-coeur')(env), (env) => {
   const C = env.C;
   const lieu = () => C().etat.__lieuPage || {};
   const location = { get hostname() { return lieu().hostname || ''; }, get origin() { return lieu().origin || ''; }, get href() { return lieu().href || ''; } };
   // social.js triggerPattern : la publication de la campagne, composée et mise en file par la page (effet `social`)
-  const Social = { triggerPattern: (type, c) => { const x = C(); if (x.effets && x.effets.social) x.effets.social(type, c); } };
+  // (2026-12-22) pendant un lancement, elle attend que le serveur ait pris la campagne (campagne, plus bas)
+  const Social = { triggerPattern: (type, c) => { const x = C(); if (x.etat.__socialAttente) { x.etat.__socialAttente.push([type, c]); return; } if (x.effets && x.effets.social) x.effets.social(type, c); } };
   return { window: { location }, Social };
 });
 async function A(ctx) {
@@ -28,6 +30,21 @@ const an = (nom, prep) => async (ctx, f) => {
   try { return forme((await A(ctx))[nom](...prep(f))); }
   catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
 };
+/* (2026-12-22, audit multi-poste) UNE CAMPAGNE SE PUBLIE APRÈS LE OUI DU SERVEUR : deux postes qui la lançaient ensemble publiaient deux
+   fois. Le second reçoit un conflit (sentAt déjà posé) et rien ne part de chez lui. */
+const campagne = (nom, prep) => async (ctx, f) => {
+  if (ctx.etat.__socialAttente) return { ok: false, motif: 'deja_lancee' };
+  const file = ctx.etat.__socialAttente = [];
+  let r;
+  try {
+    r = await an(nom, prep)(ctx, f);
+    if (r && r.ok && file.length && !(await ECR.verdictConfig(ctx, 'elg_campaigns'))) {
+      return { ok: false, motif: 'echec', detail: 'le serveur n’a pas pris la campagne (un collègue l’a peut-être lancée au même moment) — rien n’a été publié' };
+    }
+  } finally { ctx.etat.__socialAttente = null; }
+  if (r && r.ok && ctx.effets && ctx.effets.social) file.forEach((x) => ctx.effets.social(x[0], x[1]));
+  return r;
+};
 const seg = (f) => [(f && f.seg) || 'all'];
 const id = (f) => [String((f && f.id) || '')];
 
@@ -40,8 +57,8 @@ module.exports = {
   'analytics:campaigns': an('_analyticsCampaignsCoeur', () => []),
   'analytics:campForm': an('_analyticsCampFormCoeur', seg),
   'analytics:audience': an('_analyticsAudienceCoeur', seg),
-  'analytics:campSave': an('_analyticsCampSaveCoeur', (d) => [d || {}, (d && d.launch) !== false]),
-  'analytics:campLaunch': an('_analyticsCampLaunchCoeur', id),
+  'analytics:campSave': campagne('_analyticsCampSaveCoeur', (d) => [d || {}, (d && d.launch) !== false]),
+  'analytics:campLaunch': campagne('_analyticsCampLaunchCoeur', id),
   'analytics:campDelete': an('_analyticsCampDeleteCoeur', id),
   // Le fichier CSV : la page le compose et le remet (lien de téléchargement), comme au pont.
   'analytics:segExport': async (ctx, f) => {

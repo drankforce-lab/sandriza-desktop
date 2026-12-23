@@ -229,7 +229,9 @@ async function supprimerCommande(ctx, id, contexte) {
     try { await configEntree(ctx, 'orders_corbeille', dossier.id, null); } catch (e2) {}
     corbeillePoser(ctx, corbeille(ctx).filter((x) => x.id !== dossier.id));
     const m = String((e && e.message) || e);
-    const detail = /gardien|423|verrou/i.test(m)
+    const detail = /suppression_en_cours/.test(m) ? 'un collègue supprime cette commande en ce moment — rien n’a été fait ici'
+      : /commande_introuvable/.test(m) ? 'cette commande a déjà été supprimée par un collègue — rien n’a été fait ici'
+      : /gardien|423|verrou/i.test(m)
       ? 'le gardien de sécurité a verrouillé le compte (trop de suppressions en peu de temps) — rien n’a été supprimé'
       : /unauthorized|401/i.test(m) ? 'votre session a été fermée par le serveur — reconnectez-vous ; rien n’a été supprimé'
       : 'le serveur a refusé la suppression (' + m + ') — rien n’a été supprimé';
@@ -266,16 +268,23 @@ async function supprimerCommande(ctx, id, contexte) {
   const garderRemb = (r) => !_rembAvant.has(r.id) && !!(dossier.square && dossier.square.etat === 'initie');
   const rembs = remboursementsDe(ctx.magasin, id).filter((r) => !garderRemb(r));
   const rembIds = new Set(rembs.map((r) => r.id));
+  const creditsRendus = [], creditsRates = [];
   const majCredits = credits(ctx).map((c) => {
     if (rembIds.has(c.refundId)) { retirer(ctx, 'store_credits', c.id).catch(() => {}); return null; }
     const ici = (c.usages || []).filter((u) => u.orderId === id);
     if (!ici.length) return c;
     const rendu = ici.reduce((s, u) => s + (u.amount || 0), 0);
     const maj = Object.assign({}, c, { remaining: parseFloat((c.remaining + rendu).toFixed(2)), usages: c.usages.filter((u) => u.orderId !== id) });
-    ECR.fiable(ctx, 'upsert', { table: 'store_credits', id: c.id, data: JSON.stringify(maj) }, 'table store_credits').catch(() => {});
+    // (2026-12-22, audit multi-poste) rendu PAR LE SERVEUR, sur le solde du moment : la fiche entière envoyée d'ici remettait ce que la cliente avait dépensé entre-temps
+    creditsRendus.push(ECR.fiable(ctx, 'credit_rendre', { id: c.id, orderId: id }, 'crédit boutique ' + (c.creditNumber || c.id)).then((r) => (r && r.credit) || null, () => { creditsRates.push(c.creditNumber || c.id); return null; }));
     return maj;
   }).filter(Boolean);
   ECR.ecrireCle(ctx, 'elg_store_credits', JSON.stringify(majCredits));
+  if (creditsRendus.length) {
+    const vrais = new Map((await Promise.all(creditsRendus)).filter(Boolean).map((c) => [c.id, c]));
+    if (vrais.size) ECR.ecrireCle(ctx, 'elg_store_credits', JSON.stringify(credits(ctx).map((c) => vrais.get(c.id) || c)));
+    if (creditsRates.length) { try { ctx.avis('⚠ Le crédit ' + creditsRates.join(', ') + ' n’a PAS été rendu à la cliente : le serveur ne l’a pas pris. Corrigez-le dans sa fiche.', 'error', 12000); } catch (e) {} }
+  }
   // 3. les remboursements
   rembs.forEach((r) => { retirer(ctx, 'refunds', r.id).catch(() => {}); });
   ECR.ecrireCle(ctx, 'elg_refunds', JSON.stringify(lireCle(ctx, 'elg_refunds').filter((r) => r.orderId !== id || garderRemb(r))));
@@ -865,7 +874,7 @@ module.exports = {
     const rang = { pending: 0, confirmed: 1, preparing: 2, verification: 3, shipped: 4, delivered: 5, cancelled: 9 };
     if ((rang[o.status] || 0) >= (rang[s] || 0)) return { ok: true, inchange: true, statut: o.status };
     try {
-      F.commandeMaj(ctx, String(id || ''), { status: s });
+      F.commandeMaj(ctx, String(id || ''), { status: s }, { status: o.status });   // (2026-12-22) si le statut n'a pas bougé ailleurs
       if (!(await F.verdict(ctx, 'orders', String(id || '')))) return { ok: false, motif: 'echec', detail: 'le serveur n’a pas pris le statut' };
       journal(ctx, 'Commande ' + (o.orderNumber || id) + ' : passée à « ' + (s === 'verification' ? 'Vérification' : 'En préparation') + ' » (assistant de préparation)', { section: 'orders' });
     } catch (e) { return non('echec'); }
@@ -935,7 +944,7 @@ module.exports = {
           (parProduit[item.productId] = parProduit[item.productId] || []).push({ productId: item.productId, cle, avant, apres: avant + q, quantite: q });
         });
         for (const pid of Object.keys(deltas)) {
-          if (await PE.ajusterStock(ctx, pid, deltas[pid], 'commande ' + (o.orderNumber || id) + ' supprimée')) mouvements.push(...parProduit[pid]);
+          if (await PE.ajusterStock(ctx, pid, deltas[pid], 'commande ' + (o.orderNumber || id) + ' supprimée', 'suppr:' + id + ':' + pid)) mouvements.push(...parProduit[pid]);
           else { try { ctx.avis('⚠ Le stock de « ' + ((D.produit(ctx.magasin, pid) || {}).name || pid) + ' » n’a PAS été remis : le serveur ne l’a pas pris. Corrigez-le dans Inventaire.', 'error', 12000); } catch (e) {} }
         }
         if (o.squarePaymentId) {

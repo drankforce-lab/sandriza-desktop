@@ -28,10 +28,13 @@ function creer() {
       h.touche = ctx.maintenant();
       h.timer = setInterval(async () => {
         if (tenus.get(cle(h.scope, h.id)) !== h) { clearInterval(h.timer); return; }
-        if (h.fenetre && ctx.maintenant() - (h.touche || 0) > 20 * 60000) { clearInterval(h.timer); tenus.delete(cle(h.scope, h.id)); return; }
+        if (h.fenetre && ctx.maintenant() - (h.touche || 0) > 20 * 60000) { clearInterval(h.timer); tenus.delete(cle(h.scope, h.id));
+          if (ctx.avis) ctx.avis('🔓 Une fiche ouverte depuis plus de 20 minutes n’est plus réservée pour vous : un collègue peut la modifier. Rouvrez-la avant de continuer.', 'warning', 15000);
+          return; }
         /* (2026-12-22, audit) LE REFUS SE LIT : un verrou passé à un collègue (poste en veille, coupure) n'est plus à nous — on
            cesse de le croire et on le dit, au lieu de laisser quelqu'un travailler sans protection. */
         const r = await renouveler(ctx, h.scope, h.id, await nomMoi(ctx));
+        if (r && r.ok) h.vu = ctx.maintenant();
         if (r && r.ok === false && !r.offline && tenus.get(cle(h.scope, h.id)) === h) {
           clearInterval(h.timer); tenus.delete(cle(h.scope, h.id));
           if (ctx.avis) ctx.avis('🔒 ' + verrouNom(ctx, r.heldBy && r.heldBy.staffId, r.heldBy && r.heldBy.staffName) + ' a repris une fiche que vous aviez ouverte : rouvrez-la avant de continuer.', 'warning', 13000);
@@ -56,13 +59,20 @@ function creer() {
   async function prendreVerrou(ctx, scope, id) {                        // _lockTake(scope, id, { fenetre: true })
     scope = String(scope); id = String(id);
     const deja = tenus.get(cle(scope, id));
+    /* (2026-12-22) APRÈS UNE VEILLE, le verrou a pu expirer et passer à un collègue : on ne répond « à moi » que si le serveur l'a confirmé
+       depuis moins de 75 s ; sinon on le redemande. */
+    if (deja && ctx.maintenant() - (deja.vu || 0) > 75000) {
+      const r = await acquerir(ctx, scope, id, await nomMoi(ctx));
+      if (r && r.ok) deja.vu = ctx.maintenant();
+      else if (!(r && r.offline)) { clearInterval(deja.timer); tenus.delete(cle(scope, id)); return { mine: false, heldBy: r && r.heldBy }; }
+    }
     if (deja) { deja.fenetre = true; deja.touche = ctx.maintenant(); demarrerRenouvellement(ctx, scope, id); return { mine: true }; }
     const r = await acquerir(ctx, scope, id, await nomMoi(ctx));
     if (!r || !r.ok) {
       if (r && r.offline) return { mine: true, offline: true };
       return { mine: false, heldBy: r && r.heldBy };
     }
-    tenus.set(cle(scope, id), { scope, id, timer: null, fenetre: true });
+    tenus.set(cle(scope, id), { scope, id, timer: null, fenetre: true, vu: ctx.maintenant() });
     demarrerRenouvellement(ctx, scope, id);
     return { mine: true };
   }

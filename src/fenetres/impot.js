@@ -882,8 +882,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('impot')}
   }
 
   /* ⚠ JAMAIS PENDANT LA COMPOSITION D UN DOCUMENT. */
-  window.szActualiser = function(){ if (!OCCUPE) charger(); };
-  window.szRevenir = function(){ if (!OCCUPE) charger(); };
+  /* (2026-12-22) Ni par-dessus une saisie : un champ dont la valeur differe de celle posee au dessin. */
+  function saisieEnCours(){
+    var l = document.querySelectorAll('input.t, textarea');
+    for (var i = 0; i < l.length; i++) if (l[i].value !== l[i].defaultValue) return true;
+    return false;
+  }
+  window.szActualiser = function(){ if (!OCCUPE && !saisieEnCours()) charger(); };
+  window.szRevenir = window.szActualiser;
 
   /* ── MODE ANCRE ── Le meme bouton que les autres ecrans. */
   window.szModeAncre = function(actif){

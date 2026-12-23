@@ -285,7 +285,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       D = r; if (!garder) dire(''); dessiner();
     });
   }
-  window.szRevenir = function(){ charger(true); };
+  window.szRevenir = function(){ if (VUE !== 'reglages') charger(true); };   // (2026-12-22) les reglages en cours de saisie restent
   document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') { ev.preventDefault(); P.fermer(); } });
   charger(false);
 })();

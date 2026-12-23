@@ -1617,7 +1617,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('sociaux')}
   });
   szBrouillonEcouter();
 
+  var PATRON_PART = false;   // (2026-12-22) deux clics : un seul patron
   function enregistrerPatron(){
+    if (PATRON_PART) return;
+    PATRON_PART = true;
     var v = function(id){ var el = document.getElementById(id); return el ? el.value : ''; };
     var nets = [];
     var cs = document.querySelectorAll('[data-net]');
@@ -1629,6 +1632,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('sociaux')}
       nom: v('pa-nom'), gabarit: v('pa-gab'), declencheur: v('pa-decl'),
       reseaux: nets, motsCles: v('pa-tags'), image: !!(img && img.checked)
     }]).then(function(r){
+      PATRON_PART = false;
       if (!r || !r.ok) { dire('${T("Échec : ")}' + expliquer(r), 'err'); return; }
       szBrouillonJeter(); PAT = r; EDIT = null; dessiner();
       dire('${T("Patron enregistré.")}', 'bon');

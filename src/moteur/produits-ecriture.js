@@ -91,11 +91,13 @@ function produitMaj(ctx, id, donnees) {                                // update
   }).catch(() => {});
   return prods[i];
 }
-async function stockAjuster(ctx, productId, deltas, motif) {           // TursoDB.stockAjuster
-  try { return await ECR.fiable(ctx, 'stock_ajuster', { productId, deltas, motif }, 'stock'); }
+/* `geste` (2026-12-22, audit multi-poste) : le nom unique d'une remise en stock (retour, suppression). Le serveur ne l'applique qu'une fois,
+   quel que soit le poste ou le nombre d'essais. */
+async function stockAjuster(ctx, productId, deltas, motif, geste) {    // TursoDB.stockAjuster
+  try { return await ECR.fiable(ctx, 'stock_ajuster', Object.assign({ productId, deltas, motif }, geste ? { geste } : {}), 'stock'); }
   catch (e) { return { ok: false, erreur: (e && e.message) || 'échec' }; }
 }
-async function ajusterStock(ctx, productId, deltas, motif) {           // DB.ajusterStock
+async function ajusterStock(ctx, productId, deltas, motif, geste) {    // DB.ajusterStock
   const prods = D.produits(ctx.magasin); const i = prods.findIndex((p) => p.id === productId);
   if (i < 0) return false;
   const avant = prods[i].stock;
@@ -106,7 +108,7 @@ async function ajusterStock(ctx, productId, deltas, motif) {           // DB.aju
     st[k] = (v && typeof v === 'object') ? Object.assign({}, v, { qty: n }) : n;
   });
   produitLocal(ctx, productId, { stock: st });
-  const r = await stockAjuster(ctx, productId, deltas, motif || 'ajustement');
+  const r = await stockAjuster(ctx, productId, deltas, motif || 'ajustement', geste);
   if (r && r.ok) { if (r.stock && typeof r.stock === 'object') produitLocal(ctx, productId, { stock: r.stock }); return true; }
   produitLocal(ctx, productId, { stock: avant });
   return false;
@@ -372,10 +374,11 @@ async function sauvegarderFiche(ctx, id, data, opts, histFmt) {
 async function produitsLot(ctx, changes) {
   const prods = D.produits(ctx.magasin);
   const rang = new Map(); prods.forEach((p, i) => rang.set(p.id, i));
-  const faits = [];
+  const faits = [], avant = new Map();
   (Array.isArray(changes) ? changes : []).forEach((c) => {
     const i = c && rang.get(c.id);
     if (i === undefined || !c.data || typeof c.data !== 'object') return;
+    if (!avant.has(c.id)) avant.set(c.id, prods[i]);
     prods[i] = Object.assign({}, prods[i], c.data);
     faits.push({ id: c.id, data: c.data, ligne: prods[i] });
   });
@@ -396,6 +399,20 @@ async function produitsLot(ctx, changes) {
     }
   };
   await Promise.all([0, 1, 2, 3].map(travailleur));
+  /* (2026-12-22, audit multi-poste) CE QUE LE SERVEUR A REFUSÉ NE RESTE PAS À L'ÉCRAN : un SKU pris par un collègue restait affiché ici
+     comme s'il était le bon (étiquettes imprimées en double). Seuls les champs envoyés reviennent, s'ils n'ont pas rechangé. */
+  if (echecs.length) {
+    try {
+      const cur = D.produits(ctx.magasin);
+      faits.filter((f) => echecs.includes(f.id)).forEach((f) => {
+        const i = cur.findIndex((p) => p.id === f.id), av = avant.get(f.id); if (i < 0 || !av) return;
+        const l = Object.assign({}, cur[i]);
+        Object.keys(f.data).forEach((k) => { if (jsonStable(l[k]) !== jsonStable(f.data[k])) return; if (k in av) l[k] = av[k]; else delete l[k]; });
+        cur[i] = l;
+      });
+      poserLocal(ctx, cur);
+    } catch (e) {}
+  }
   if (echecs.length) { try { ECR.signalerEchec(ctx, echecs.length + ' produit(s) d’un lot', 'non confirmés par le serveur'); } catch (e) {} }
   return { ok: echecs.length === 0 && local, demandes: faits.length, confirmes, echecs, local };
 }

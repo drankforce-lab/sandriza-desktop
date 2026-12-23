@@ -109,7 +109,8 @@ async function expedierEcrire(ctx, id, saisie) {
   const st = ctx.staff ? ctx.staff() : null;
   const par = st ? ((st.firstName || '') + ' ' + (st.lastName || '')).trim() : '';
   const maint = new Date(ctx.maintenant()).toISOString();
-  const o = F.commandeMaj(ctx, id, { status: 'shipped', carrier, trackingNumber: tracking, shippedAt: maint, completedAt: maint, completedBy: par });
+  const o = F.commandeMaj(ctx, id, { status: 'shipped', carrier, trackingNumber: tracking, shippedAt: maint, completedAt: maint, completedBy: par },
+    { status: avant, trackingNumber: o0.trackingNumber === undefined ? null : o0.trackingNumber });   // (2026-12-22) deux postes : un seul expédie, un seul courriel part
   if (!(await F.verdict(ctx, 'orders', id))) {
     try { const cur = F.lire(ctx, 'orders'); const j = cur.findIndex((x) => x.id === id); if (j >= 0) { cur[j] = o0; F.poser(ctx, 'orders', cur); } } catch (e) {}
     return { ok: false, motif: 'nuage' };
@@ -221,7 +222,14 @@ async function cpRamassage(ctx, cp, opt) {
 }
 // DB.addPickup / updatePickup : la liste locale posée, puis L'ENTRÉE seule au serveur (en tête de liste).
 const ramassages = (mg) => liste(mg, 'elg_pickups');
-const ramassageEcrire = (ctx, l, rec) => { ctx.magasin.set('elg_pickups', JSON.stringify(l)); ECR.fiable(ctx, 'config_list_upsert', { key: 'pickups', item: rec, position: 'prepend' }, 'liste : pickups').catch(() => {}); };
+/* (2026-12-22) L'ÉCHEC SE DIT : le transporteur a pris (ou annulé) le ramassage, mais les collègues ne le verraient pas. */
+const ramassageEcrire = (ctx, l, rec) => {
+  ctx.magasin.set('elg_pickups', JSON.stringify(l));
+  return ECR.fiable(ctx, 'config_list_upsert', { key: 'pickups', item: rec, position: 'prepend' }, 'liste : pickups').then(() => true, () => {
+    try { ctx.avis('⚠ Le ramassage' + (rec.confirmationCode ? ' ' + rec.confirmationCode : '') + (rec.status === 'cancelled' ? ' est annulé' : ' est confirmé') + ' chez le transporteur, mais il n’a pas pu être enregistré pour vos collègues : notez-le.', 'error', 15000); } catch (e) {}
+    return false;
+  });
+};
 const parQui = (ctx) => { const s = ctx.staff ? ctx.staff() : null; return s ? ((s.firstName || '') + ' ' + (s.lastName || '')).trim() : ''; };
 async function lireJson(r) { try { return JSON.parse(r.texte); } catch (e) { return null; } }
 

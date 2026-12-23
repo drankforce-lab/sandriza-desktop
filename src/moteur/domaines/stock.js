@@ -339,7 +339,9 @@ module.exports = {
     if (p2.sku) return { ok: true, sku: p2.sku, deja: true };
     const sku = D.prochainSku(ctx.magasin, p2.category);
     if (!sku) return non('categorie_sans_code');
-    PE.produitMaj(ctx, p2.id, { sku });
+    // (2026-12-22) la réponse du serveur est attendue : ce SKU a pu être pris par un collègue au même moment
+    const v = await lot(ctx, [{ id: p2.id, data: { sku } }]);
+    if (!v.ok) return v;
     return { ok: true, sku };
   },
   // pont.js stockSkuTous : un SKU pour chaque produit qui n'en a pas.
