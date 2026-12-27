@@ -460,12 +460,12 @@ async function retirerResultat(ctx, res) {
 }
 
 /* ── UNE photo : le traitement, le rangement, le contrôle ── */
-async function traiterPhoto(ctx, lot, p, palierForce) {
+// tnbId : la FINITION seule est refaite, sur le rendu déjà payé (aucun crédit) ; le contrôle de qualité d'avant reste
+async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   const s = p.studio, geste = s.geste, palier = palierForce || s.palier || 'standard';
   const fond = FONDS[(lot.studio && lot.studio.fond) || 'blanc'] || FONDS.blanc;
   const ST = require('./studio');
-  let png = '';
-  let cout = 0;
+  let png = '', cout = 0, contourFait = false, idRendu = '';
   const original = await originalPlein(ctx, p);
   if (geste === 'detourage') {
     try { png = await chargeable(ctx, await PH.detourerIA(ctx, original, { photo: p.id, code: p.code || '', nom: p.nom || '' })); }
@@ -475,20 +475,21 @@ async function traiterPhoto(ctx, lot, p, palierForce) {
     const r = await ST['studio:traiter'](ctx, Object.assign({ photoId: p.id, geste, palier, prixAnnonce: (s.prixAnnonce != null && (!palierForce || palierForce === s.palier)) ? s.prixAnnonce : undefined,
       photo: p.id, photoCode: p.code || '', photoNom: p.nom || '', produitNom: 'Importation de photos', discret: true },
       // (2026-12-20) le mannequin virtuel garde SA scène : aucun fond transparent, les détails choisis à l'étape « Mannequin »
-      { vetement: vetementDe(lot, p), vue: vueDe(p), correction: s.correction || '' },
+      { vetement: vetementDe(lot, p), vue: vueDe(p), correction: s.correction || '' }, tnbId ? { tnbId, prixAnnonce: undefined } : {},
       geste === 'humain' ? { options: optionsMannequin(s.mannequin) } : { fondTransparent: true },
       // (2026-12-20) ce qu'est la pièce, et son angle : la voie Free Prompt quand il le faut (même barème que l'estimation)
       geste === 'fantome' ? { defroisser: libreDe(lot, p) } : {}));
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : { ok: false, motif: 'echec' };
     png = await chargeable(ctx, r.image);
-    cout = Number(s.prixUnite) || 0;
+    contourFait = geste === 'fantome' && !!r.transparent; idRendu = r.tnbId || '';
+    cout = tnbId ? 0.004 : (Number(s.prixUnite) || 0);
     if (geste === 'plat' && !r.transparent) {
       try { png = await chargeable(ctx, await PH.detourerIA(ctx, png, { photo: p.id, code: p.code || '', nom: p.nom || '' })); cout += 0.002; } catch (e) { /* le fond de The New Black reste */ }
     }
   }
   // la finition du Studio (îlots, contour, cadrage serré) et le fond choisi
   let fini = png;
-  if (geste !== 'humain') { try { const f = await ctx.images.finirFantome(png, fond); if (f && f.image) fini = f.image; } catch (e) {} }
+  if (geste !== 'humain') { try { const f = await ctx.images.finirFantome(png, fond, contourFait); if (f && f.image) fini = f.image; } catch (e) {} }
   // rangé dans la Photothèque, sous le lot de l'import (cadré 3:4 par studio:enregistrer)
   const avant = ctx.etat.lotCourant || null;
   ctx.etat.lotCourant = { id: lot.lotPhototheque, nom: lot.nom, source: 'Import photos', ts: lot.cree };
@@ -497,6 +498,7 @@ async function traiterPhoto(ctx, lot, p, palierForce) {
   finally { ctx.etat.lotCourant = avant; }
   if (!en || !en.ok || !en.photo) return en || non('echec');
   const resultat = { id: en.photo.id, code: en.photo.code, apercu: en.photo.apercu || en.url || '' };
+  if (tnbId) return { ok: true, resultat, cout, tnbId: idRendu || tnbId };
   // le contrôle : au pixel, la couleur, le regard
   let px = null, teinte = null, vu = null;
   try { px = await ctx.images.executer(QUALITE_PIXELS.toString(), fini, original); } catch (e) { px = { err: 'executer' }; }
@@ -506,9 +508,12 @@ async function traiterPhoto(ctx, lot, p, palierForce) {
     vu = (a1 && a2) ? await regardIA(ctx, a1, a2, geste, vueEnsemble(lot, p), vetementDe(lot, p)) : { ok: false, motif: 'photo_illisible' };
   } catch (e) { vu = { ok: false, motif: 'echec' }; }
   const qc = juger(px, teinte, vu, vueEnsemble(lot, p), geste);
-  return { ok: true, resultat, qc, palier, cout, coutIA: (vu && vu.ok && vu.cout) || 0, vignette: '',
+  return { ok: true, resultat, qc, palier, cout, tnbId: idRendu, coutIA: (vu && vu.ok && vu.cout) || 0, vignette: '',
     vueOrigine: (vu && vu.ok && vu.v.vueOrigine) || '' };
 }
+
+// la version de la finition : 2 = les franges gardées brin par brin (2026-12-27)
+const FINITION = 2;
 
 function relire(ctx, lotId) {
   const o = IP().lire(ctx), lot = IP().trouver(o, lotId);
@@ -543,7 +548,7 @@ module.exports = {
       // ce qui n'allait pas part avec la reprise ; si le contrôle n'avait rien vu, c'est la personne qui a jugé
       p.studio.correction = correctionDe(p.studio.qc) || (p.studio.resultat ? 'the result did not match the source photo; stay strictly faithful to its shape, proportions, length and hem' : '');
       if (p.studio.resultat) await retirerResultat(ctx, p.studio.resultat);
-      ['resultat', 'choix', 'qc', 'motif', 'detail', 'prixAnnonce'].forEach((k) => { delete p.studio[k]; });
+      ['resultat', 'choix', 'qc', 'motif', 'detail', 'prixAnnonce', 'tnbId', 'finition'].forEach((k) => { delete p.studio[k]; });
       p.studio.essais = 0;
       if (p.studio.geste === 'aucun') p.studio.geste = p.studio.propose && p.studio.propose !== 'aucun' ? p.studio.propose : 'fantome';
       p.studio.etat = 'a_faire';
@@ -654,12 +659,41 @@ module.exports = {
     if (ancien && ancien.id !== r.resultat.id) await retirerResultat(ctx, ancien);
     p.studio.etat = 'fait'; delete p.studio.motif; delete p.studio.detail; delete p.studio.choix;
     p.studio.resultat = r.resultat; p.studio.qc = r.qc; p.studio.palierFait = r.palier;
+    if (r.tnbId) p.studio.tnbId = r.tnbId; else delete p.studio.tnbId;
+    p.studio.finition = FINITION;
     p.studio.essais = (p.studio.essais || 0) + 1; delete p.studio.repris; delete p.studio.premierQc; delete p.studio.repriseRatee;
     if (r.qc.verdict === 'ok') p.studio.choix = 'resultat';   // réussie : acceptée d'office (elle peut revenir dessus)
     lot.coutStudio = Math.round(((lot.coutStudio || 0) + r.cout) * 10000) / 10000;
     lot.cout = Math.round(((lot.cout || 0) + r.coutIA) * 10000) / 10000;
     if (lot.etape === 'confirme') lot.etape = 'studio';
     IP().ecrire(ctx, o);
+    return { ok: true, photo: p, cout: r.cout };
+  }),
+
+  /* (2026-12-27, sa demande : « je ne veux pas repayer de crédit… corrige toutes les photos déjà traitées ») LA FINITION SEULE :
+     le rendu déjà payé est relu chez The New Black, détouré et fini de nouveau. AUCUNE génération ; sa décision et le
+     contrôle restent ; en cas d'échec, le résultat d'avant reste en place. */
+  'importphotos:refaireFinition': (ctx, lotId, photoId) => IP().garde(ctx, async () => {
+    if (!(await ctx.droit('photos:edit'))) return non('droit_photos');
+    let { o, lot } = relire(ctx, lotId);
+    if (!lot) return non('lot_introuvable');
+    if (['studio', 'studio_fini'].indexOf(lot.etape) < 0) return non('studio_ferme');
+    let p = lot.photos.find((x) => x.id === String(photoId || ''));
+    if (!p) return non('photo_introuvable');
+    const ancien = p.studio && p.studio.resultat;
+    if (!ancien || p.studio.geste !== 'fantome' || p.studio.etat !== 'fait') return non('rien_a_faire');
+    let id = p.studio.tnbId || '';
+    if (!id) { const d = await require('./studio').interne.dernierRendu(ctx, p.id); if (!d.ok) return d; id = d.id; }
+    const r = await traiterPhoto(ctx, lot, p, p.studio.palierFait || null, id);
+    if (!r.ok) return r;
+    ({ o, lot } = relire(ctx, lotId));
+    p = lot && lot.photos.find((x) => x.id === String(photoId || ''));
+    // entre-temps, la photo a été reprise ou refaite ailleurs : ce résultat-ci n'a plus sa place
+    if (!p || !p.studio.resultat || p.studio.resultat.id !== ancien.id) { await retirerResultat(ctx, r.resultat); return non('lot_modifie'); }
+    p.studio.resultat = r.resultat; p.studio.tnbId = r.tnbId; p.studio.finition = FINITION;
+    lot.coutStudio = Math.round(((lot.coutStudio || 0) + r.cout) * 10000) / 10000;
+    IP().ecrire(ctx, o);
+    if (ancien.id !== r.resultat.id) await retirerResultat(ctx, ancien);
     return { ok: true, photo: p, cout: r.cout };
   }),
 

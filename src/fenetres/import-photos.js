@@ -476,6 +476,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     rien_a_importer:   '${T("Toutes les photos sont écartées : gardez-en au moins une.")}',
     photo_ecartee:     '${T("Cette photo est écartée : elle n’est pas importée.")}',
     lecture:           '${T("La photo n’a pas pu être gardée sur ce poste.")}',
+    rendu_introuvable: '${T("Le rendu déjà payé de cette photo n’a pas été retrouvé.")}',
+    studio_ferme:      '${T("Le Studio de ce lot est terminé : rouvrez-le d’abord.")}',
     rien_a_faire:      '${T("Aucun traitement choisi pour cette photo.")}',
     studio_en_attente: '${T("Des photos attendent encore le Studio.")}',
     qualite_a_decider: '${T("Des photos attendent votre décision au contrôle de qualité.")}',
@@ -1011,6 +1013,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
     else {
       b += '<button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="rouvrir">${T("Rouvrir le regroupement")}</button>';
+      b += btnFinition();
       if (aRegarder().length) b += '<button type="button" data-a="qc">${T("Contrôle de qualité")}</button>';
       if (n) b += '<button type="button" class="prim" data-a="st-lancer"' + (ESTIME ? '' : ' disabled') + '>${T("Lancer le Studio")}' + (ESTIME ? ' · ' + dollars(ESTIME.total) : '') + '</button>';
       else b += '<button type="button" class="prim" data-a="st-terminer">' + (traitables().length ? '${T("Terminer le Studio")}' : '${T("Continuer sans Studio")}') + '</button>';
@@ -1089,7 +1092,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       + (LOT.coutStudio ? ' · ${T("Studio")} ' + dollars(LOT.coutStudio) : '') + '</span>';
     if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
     else {
-      b += '<button type="button" data-a="st-plan">${T("Retour au Studio")}</button>';
+      b += btnFinition() + '<button type="button" data-a="st-plan">${T("Retour au Studio")}</button>';
       if (aFaire().length) b += '<button type="button" data-a="st-plan">${T("Photos encore à traiter")} (' + aFaire().length + ')</button>';
       b += '<button type="button" class="prim" data-a="st-terminer"' + (n || aFaire().length ? ' disabled' : '') + '>${T("Terminer le Studio")}</button>';
     }
@@ -1100,7 +1103,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var L = aRegarder(), res = L.filter(function(p){ return p.studio.choix === 'resultat'; }).length;
     corps.innerHTML = '<div class="fige">${T("Studio terminé.")} <b>' + res + ' ${T("photo(s) traitée(s) retenue(s)")}</b>, ' + (L.length - res) + ' ${T("original(aux) gardé(s)")}'
       + (LOT.coutStudio ? ' · ${T("coût du Studio")} ' + dollars(LOT.coutStudio) : '') + '. ${T("Les photos retenues sont dans la Photothèque, sous le lot de cet import. Étape suivante : les fiches — on vous demande seulement ce qu’une photo ne peut pas savoir.")}</div>';
-    pied.innerHTML = '<span class="msg" id="msg"></span><button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="st-rouvrir">${T("Rouvrir le Studio")}</button>'
+    pied.innerHTML = '<span class="msg" id="msg"></span><button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="st-rouvrir">${T("Rouvrir le Studio")}</button>' + btnFinition()
       + '<button type="button" class="prim" data-a="fiches">${T("Construire les fiches")}</button>';
   }
 
@@ -1673,7 +1676,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var PCT = {}, T_PCT = 0;
   function pctTexte(a){
     if (!a || a.phase === 'attente') return ['…', '${T("préparation")}', 3];
-    if (a.phase === 'controle') return ['✓', '${T("contrôle de qualité…")}', 100];
+    if (a.phase === 'controle') return FINITION ? ['✓', '${T("finition")}', 100] : ['✓', '${T("contrôle de qualité…")}', 100];
+    if (FINITION) return [a.pct + ' %', '${T("finition")}', a.pct];
     return [a.pct + ' %', a.essai > 1 ? '${T("2ᵉ essai")}' : '${T("génération")}', a.pct];
   }
   function pctHtml(id){
@@ -1694,6 +1698,43 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     }, 1500);
   }
   function majPhoto(np){ LOT.photos.forEach(function(p, j){ if (p.id === np.id) LOT.photos[j] = np; }); }
+  /* (2026-12-27, sa demande : « corrige toutes les photos déjà traitées », sans repayer de crédit) la finition d'avant
+     collait les franges : elle est refaite, photo par photo, sur le rendu déjà payé. */
+  var FINITION = false;
+  function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.geste === 'fantome' && s.etat === 'fait' && s.resultat && s.finition !== 2; }) : []; }
+  function btnFinition(){ var n = aFinir().length; return n ? '<button type="button" data-a="st-finition" title="${T("La découpe est refaite sur les images déjà payées : aucun crédit The New Black.")}">${T("Corriger les franges")} (' + n + ')</button>' : ''; }
+  function confirmerFinition(){
+    var L = aFinir(); if (!L.length || OCCUPE) return;
+    szConfirmer({ titre: '${T("Corriger les franges ?")}', texte: L.length + ' ${T("photo(s) déjà traitée(s) : la découpe est refaite sur les images déjà payées. Vos décisions sont gardées.")}',
+      note: '${T("Aucun crédit The New Black. Détourage :")} ' + dollars(Math.round(L.length * 0.4) / 100) + ' ${T("environ")}.', oui: '${T("Corriger")}' })
+      .then(function(oui){ if (oui) lancerFinition(L); });
+  }
+  function lancerFinition(L){
+    OCCUPE = true; ARRET = false; FINITION = true;
+    PROG = { quoi: '${T("Correction des franges")}', i: 0, n: L.length };
+    var faites = 0, rates = [], arret = null;
+    (function une(k){
+      if (k >= L.length || ARRET || arret) {
+        OCCUPE = false; FINITION = false; PROG = null; clearInterval(T_PCT);
+        charger(LOT.id).then(function(){
+          if (arret) dire(expliquer(arret), 'err');
+          else if (rates.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]), 'att');
+          else dire(faites + ' ${T("photo(s) corrigée(s)")}', 'bon');
+        });
+        return;
+      }
+      var id = L[k].id, p = LOT.photos.filter(function(x){ return x.id === id; })[0];
+      if (!p) { une(k + 1); return; }
+      PROG.quoi = '${T("Correction des franges")} · ' + nomPhoto(p);
+      p.studio.etat = 'cours'; suivrePct(id); dessiner();
+      appeler('importphotos:refaireFinition', [LOT.id, id]).then(function(r){
+        clearInterval(T_PCT); delete PCT[id]; p.studio.etat = 'fait';
+        if (r.ok && r.photo) { majPhoto(r.photo); faites++; } else rates.push(r);
+        if (!r.ok && ['plafond', 'session', 'droit', 'droit_photos', 'cle_absente', 'maj_en_cours', 'studio_ferme', 'operation_inconnue'].indexOf(r.motif) >= 0) arret = r;
+        PROG.i = k + 1; une(k + 1);
+      });
+    })(0);
+  }
   function lancerStudio(liste, palier){
     OCCUPE = true; ARRET = false;
     PROG = { quoi: '${T("Studio")}', i: 0, n: liste.length,
@@ -2018,6 +2059,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     }
     if (a === 'mq-tous') { var mp = LOT.photos.filter(function(x){ return x.id === b.getAttribute('data-mqtous'); })[0]; if (mp) studioChoisir({ mannequinTous: mqDe(mp) }).then(function(){ dire('${T("Réglages copiés sur toutes les photos en mannequin virtuel.")}', 'bon'); }); return; }
     if (a === 'st-propose') { studioChoisir({ tous: 'propose' }); return; }
+    if (a === 'st-finition') { confirmerFinition(); return; }
     if (a === 'st-aucun') { studioChoisir({ tous: 'aucun' }); return; }
     // (2026-12-20) au moins une photo en mannequin virtuel : l'étape de ses détails AVANT la génération
     if (a === 'st-lancer') { if (VUE_ST !== 'mannequin' && mqHumains().length) { VUE_ST = 'mannequin'; dessiner(); corps.scrollTop = 0; return; } confirmerLancement(); return; }

@@ -1,0 +1,72 @@
+'use strict';
+/* LA FINITION REFAITE SANS CRÉDIT (2026-12-27) — le vrai importphotos:refaireFinition, le vrai studio:traiter et le vrai
+   tnb-proxy.php (php -S), faux The New Black qui COMPTE les générations. Rien ne sort de 127.0.0.1. */
+const { spawn } = require('child_process'), http = require('http'), path = require('path'), fs = require('fs'), os = require('os');
+const SITE = process.env.SZ_SITE || path.resolve(__dirname, '..', '..', 'sandriza');
+if (!fs.existsSync(path.join(SITE, 'tnb-proxy.php'))) { console.log('· dépôt du site absent : banc sauté'); process.exit(0); }
+const PT = 20000 + Math.floor(Math.random() * 20000), PP = PT + 1, PN = PT + 2;
+let ko = 0, n = 0; const v = (nom, c, d) => { n++; if (!c) { ko++; console.log('  ✗ ' + nom + ' → ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 900)); } };
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+let recu = null, lances = 0; const lus = [];
+const tnb = http.createServer((q, r) => { let b = ''; q.on('data', (d) => { b += d; }).on('end', () => { r.setHeader('Content-Type', 'application/json');
+  if (q.url === '/workflows') return r.end('{"workflows":[]}');
+  if (q.url === '/media/upload') return r.end('{"url":"https://cloud.thenewblack.ai/storage/v1/object/public/essai/x.png"}');
+  if (/^\/generations\//.test(q.url)) { lus.push(q.url.split('/').pop()); return r.end(JSON.stringify({ status: 'succeeded', result: { url: 'http://127.0.0.1:' + PN + '/rendu.png' } })); }
+  if (q.url === '/rendu.png') { r.setHeader('Content-Type', 'image/png'); return r.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')); }
+  if (q.url === '/generate') { lances++; recu = JSON.parse(b); r.statusCode = 422; return r.end('{"error":"banc"}'); }
+  r.end('{}'); }); });
+const PH = require('../src/moteur/photos-donnees'), I = require('../src/moteur/domaines/import-photos-studio').interne, ST = require('../src/moteur/domaines/studio');
+const IMG = 'data:image/png;base64,' + Buffer.alloc(300, 7).toString('base64');
+PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe = (x) => x;
+(async () => {
+  const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'szcons-'));
+  const tu = spawn(process.execPath, [path.join(SITE, 'tools/check/banc-fondations-serveur/faux-turso-sabotage.js'), String(PT)], { stdio: 'ignore' });
+  await new Promise((f) => tnb.listen(PN, '127.0.0.1', f));
+  const env = Object.assign({}, process.env, { TURSO_URL: 'http://127.0.0.1:' + PT, TURSO_TOKEN: 'essai', SZ_TNB_API_ESSAI: 'http://127.0.0.1:' + PN, TEMP: TMP, TMP, TMPDIR: TMP });
+  const ph = spawn(process.env.PHP_BIN || 'php', ['-d', 'display_errors=stderr', '-S', '127.0.0.1:' + PP, '-t', SITE], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+  let jp = ''; ph.stderr.on('data', (d) => { jp += d; });
+  try {
+    await attendre(1500);
+    const sql = (q, a) => fetch('http://127.0.0.1:' + PT + '/_sql', { method: 'POST', body: JSON.stringify({ sql: q, args: a }) });
+    const poser = (k, x) => sql('INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)', [k, JSON.stringify(x)]);
+    let jeton = '';
+    const poste = async (u, c) => { const r = await fetch('http://127.0.0.1:' + PP + '/' + u, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: 'elg_adm=' + jeton }, body: JSON.stringify(c) });
+      const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {} return { httpOk: r.ok, status: r.status, json: j, illisible: !j, brut: t }; };
+    await poser('staff_users', [{ id: 'sa1', username: 'super', email: 's@x.test', role: 'superadmin', active: true, password: 'Pw!12345', mfaExempt: true }]); await poser('tnb_cle', 'cle_essai');
+    jeton = (await poste('turso-proxy.php', { op: 'staff_verify_password', identifier: 'super', password: 'Pw!12345' })).json.token;
+    await poste('turso-proxy.php', { op: 'session_activate', session: jeton });
+    let format = '3:2'; const mem = {};
+    const ctx = { session: async () => ({ id: 'sa1', firstName: 'S', lastName: 'P' }), droit: async () => true, maintenant: () => Date.now(), aleatoire: Math.random, etat: {}, post: poste,
+      magasin: { get: (k) => mem[k] || null, set: (k, x) => { mem[k] = x; } }, images: { tnbPreparer: async (image) => ({ image, ratio: format }), vignetteFile: async () => null } };
+    const envoyer = async (f) => { recu = null; const r = await f(); return { recu, r }; };
+    const lotDe = (g, ph) => ({ studio: { fond: 'blanc' }, groupes: [Object.assign({ id: 'g1', genre: 'vetement' }, g)], photos: [Object.assign({ id: 'p1', groupe: 'g1', piece: 0, analyse: {} }, ph)] });
+    const texte = (c) => (c ? (c.prompt || (c.fields && (c.fields.garmenttorecreate || c.fields.seg_features)) || '') : '');
+
+    const DOM = require('../src/moteur/domaines/import-photos-studio'), IP = require('../src/moteur/domaines/import-photos').interne;
+    const o = { lots: [] }, retires = []; let nr = 0, finis = [];
+    Object.assign(IP, { garde: (c, f) => f(), lire: () => o, trouver: (x, id) => x.lots.find((l) => l.id === id), ecrire: () => {}, demander: async () => { throw new Error('IA appelée'); } });
+    PH.detourerIA = async (c, d) => d;
+    ST['studio:enregistrer'] = async () => ({ ok: true, photo: { id: 'neuf' + (++nr), code: 'N', apercu: IMG } });
+    require('../src/moteur/domaines/photos')['photos:supprimer'] = async (c, id) => { retires.push(id); return { ok: true }; };
+    ctx.images = Object.assign(ctx.images, { finirFantome: async (d, fond, deja) => { finis.push([fond, !!deja]); return { image: d, largeur: 10, hauteur: 10 }; }, assortirCouleur: async () => null, versJpeg: async (d) => d });
+    const photo = (id, x) => ({ id, nom: id, groupe: 'g1', role: 'face', analyse: {}, studio: Object.assign({ geste: 'fantome', palier: 'standard', palierFait: 'standard', etat: 'fait', choix: 'resultat', qc: { verdict: 'non', controles: [] }, resultat: { id: 'vieux-' + id } }, x) });
+    PH.lireAvecMemoire = () => ({ items: ['p1', 'p2', 'p3', 'p4'].map((id) => ({ id, src: IMG })) });
+    o.lots = [{ id: 'L', nom: 'L', etape: 'studio', studio: { fond: 'blanc' }, groupes: [{ id: 'g1', nom: 'Châle', genre: 'vetement' }], photos: [photo('p1'), photo('p2', { tnbId: 'gen_connu_2' }), photo('p3'), photo('p4', { geste: 'plat' })] }];
+    const op = (id) => DOM['importphotos:refaireFinition'](ctx, 'L', id), P = (id) => o.lots[0].photos.find((x) => x.id === id).studio;
+    await op('p3');   // crée les colonnes du journal
+    const ev = (ph, id, ok, geste) => sql("INSERT INTO fal_events (au, modele, geste, qui, ms, ok, erreur, cout, detail, photo) VALUES ('2026-12-27', 'tnb/x/standard', ?, 'x', 1, ?, '', 0.07, ?, ?)", [geste || 'fantome', ok, 'tnb:' + id, ph]);
+    await ev('p1', 'gen_ancien_1', 1); await ev('p1', 'gen_garde_1', 1); await ev('p1', 'gen_rate_1', 0); await ev('p2', 'gen_autre_2', 1);
+    let r = await op('p1');
+    v('photo déjà traitée : corrigée depuis SA dernière génération réussie', r.ok && lus[lus.length - 1] === 'gen_garde_1' && P('p1').resultat.id !== 'vieux-p1' && P('p1').finition === 2, { r, lus });
+    v('sa décision et son contrôle restent', P('p1').choix === 'resultat' && P('p1').qc.verdict === 'non', P('p1'));
+    v('l’ancienne découpe est retirée, le coût est celui du détourage seul', retires.join() === 'vieux-p1' && o.lots[0].coutStudio === 0.004, [retires, o.lots[0].coutStudio]);
+    v('le contour n’est lissé qu’une fois', JSON.stringify(finis) === '[["",false],["#FFFFFF",true]]' || (finis.length === 2 && !finis[0][1] && finis[1][1]), finis);
+    r = await op('p2'); v('numéro connu : utilisé tel quel', r.ok && lus[lus.length - 1] === 'gen_connu_2', { r, lus });
+    r = await op('p3'); v('aucun rendu retrouvé : dit, et le résultat d’avant reste', !r.ok && r.motif === 'rendu_introuvable' && P('p3').resultat.id === 'vieux-p3', r);
+    r = await op('p4'); v('un autre traitement n’est pas touché', !r.ok && r.motif === 'rien_a_faire', r);
+    v('AUCUNE génération lancée : zéro crédit', lances === 0, lances);
+  } catch (e) { v('déroulement', false, String((e && e.stack) || e)); }
+  finally { ph.kill(); tu.kill(); tnb.close(); await attendre(300); try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {} }
+  const f = jp.split('\n').filter((l) => /Fatal|Warning|Parse/.test(l)); if (f.length) { ko++; console.log(f.slice(0, 4).join('\n')); }
+  console.log(ko ? '✗ FINITION GRATUITE : ' + ko + ' faute(s) sur ' + n : '✓ FINITION GRATUITE : ' + n + ' contrôles'); process.exit(ko ? 1 : 0);
+})();

@@ -219,8 +219,40 @@ const PHOTO_POSTE = `async (donnee) => {
    de sa taille restent) ; 2. le CONTOUR (opacité floutée puis raffermie en S) ; la couleur des bords reprise de
    l'intérieur ; 3. le CADRAGE serré (marge 3 %, pleine résolution ; agrandi par paliers ×1,5 jusqu'à 2048, ×2 au plus) ;
    4. le FOND : la couleur de l'ambiance, ou rien. Rend { image, largeur, hauteur } ou { err }. */
-const FINIR_FANTOME = `async (donnee, fond) => {
+/* (2026-12-27, sa capture : les franges d'un châle collées en paquets arrondis) LE CONTOUR QUI RESPECTE LES DÉTAILS FINS.
+   Le flou raffermi lisse un bord droit, mais bouchait 1 vide sur 5 entre des brins de quelques pixels. Là où il s'écarte
+   durablement du détourage (franges, dentelle), c'est le DÉTOURAGE qui reste ; et les restes de fond blanc coincés entre
+   les brins partent — jamais sur une pièce elle-même blanche. Pure (aucun canevas) : tools/banc-franges.js l'éprouve.
+   px : RVBA du détourage ; bl : son masque flouté (RVBA). Rend { alpha, halo } — halo : couleur à reprendre de l'intérieur. */
+function affinerContour(px, W, H, bl) {
+  const N = W * H, alpha = new Uint8ClampedArray(N), halo = new Uint8Array(N), ecart = new Float32Array(N), zone = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const t = Math.max(0, Math.min(1, (bl[i * 4] / 255 - 0.3) / 0.4));
+    alpha[i] = Math.round(255 * t * t * (3 - 2 * t)); ecart[i] = Math.abs(alpha[i] - px[i * 4 + 3]) / 255;
+  }
+  // la moyenne de l'écart autour de chaque point (deux passes glissantes)
+  const R = Math.max(6, Math.round(Math.max(W, H) / 70)), n = 2 * R + 1, tmp = new Float32Array(N);
+  for (let y = 0; y < H; y++) { let s = 0; for (let x = -R; x < W; x++) { if (x + R < W) s += ecart[y * W + x + R]; if (x - R - 1 >= 0) s -= ecart[y * W + x - R - 1]; if (x >= 0) tmp[y * W + x] = s / n; } }
+  for (let x = 0; x < W; x++) { let s = 0; for (let y = -R; y < H; y++) { if (y + R < H) s += tmp[(y + R) * W + x]; if (y - R - 1 >= 0) s -= tmp[(y - R - 1) * W + x]; if (y >= 0) zone[y * W + x] = Math.max(0, Math.min(1, (s / n - 0.035) / 0.035)); } }
+  for (let i = 0; i < N; i++) if (zone[i] > 0) alpha[i] = Math.round(alpha[i] + (px[i * 4 + 3] - alpha[i]) * zone[i]);
+  const blanc = (i) => { const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2], mi = Math.min(r, g, b); return mi >= 215 && Math.max(r, g, b) - mi <= 22; };
+  let plein = 0, clair = 0;
+  for (let i = 0; i < N; i++) if (px[i * 4 + 3] >= 250 && zone[i] === 0) { plein++; if (blanc(i)) clair++; }
+  if (plein && clair / plein < 0.15) {
+    const pile = new Int32Array(N), vu = new Uint8Array(N); let sp = 0;
+    const voisins = (i, f) => { const x = i % W; if (x > 0) f(i - 1); if (x < W - 1) f(i + 1); if (i >= W) f(i - W); if (i < N - W) f(i + W); };
+    for (let i = 0; i < N; i++) if (zone[i] > 0.5 && alpha[i] < 40) { vu[i] = 1; pile[sp++] = i; }
+    const retires = [];
+    while (sp) voisins(pile[--sp], (j) => { if (!vu[j] && zone[j] > 0.5 && blanc(j)) { vu[j] = 1; alpha[j] = 0; retires.push(j); pile[sp++] = j; } });
+    // le bord du brin découvert : à demi transparent, sa couleur reprise de l'intérieur (pas de liseré blanc)
+    retires.forEach((i) => voisins(i, (j) => { if (!vu[j] && !halo[j] && alpha[j] > 150) { halo[j] = 1; alpha[j] = 150; } }));
+  }
+  return { alpha, halo };
+}
+// deja : le contour est déjà fait (vêtement sans mannequin du Studio) — seulement le cadrage et le fond
+const FINIR_FANTOME = `async (donnee, fond, deja) => {
   ${CHARGER}
+  const affiner = ${affinerContour.toString()};
   try {
     const im = await charger(donnee), W = im.naturalWidth, H = im.naturalHeight;
     const a = document.createElement('canvas'); a.width = W; a.height = H;
@@ -243,27 +275,30 @@ const FINIR_FANTOME = `async (donnee, fond) => {
       let plus = 0; for (let n = 1; n < tailles.length; n++) if (tailles[n] > plus) plus = tailles[n];
       if (plus > 0) for (let i = 0; i < W * H; i++) { if (etq[i] && tailles[etq[i]] < plus * 0.02) px[i * 4 + 3] = 0; }
     }
-    const m = document.createElement('canvas'); m.width = W; m.height = H;
-    const gm = m.getContext('2d'), md = gm.createImageData(W, H);
-    for (let i = 0; i < px.length; i += 4) { md.data[i] = md.data[i + 1] = md.data[i + 2] = px[i + 3]; md.data[i + 3] = 255; }
-    gm.putImageData(md, 0, 0);
-    const b = document.createElement('canvas'); b.width = W; b.height = H;
-    const flou = 'blur(' + Math.max(2, Math.round(Math.max(W, H) / 350)) + 'px)';
-    const gb = b.getContext('2d'); gb.filter = flou; gb.drawImage(m, 0, 0);
-    const bl = gb.getImageData(0, 0, W, H).data;
-    const ci = document.createElement('canvas'); ci.width = W; ci.height = H;
-    const gci = ci.getContext('2d'), cid = gci.createImageData(W, H);
-    for (let i = 0; i < px.length; i += 4) { if (px[i + 3] >= 250) { cid.data[i] = px[i]; cid.data[i + 1] = px[i + 1]; cid.data[i + 2] = px[i + 2]; cid.data[i + 3] = 255; } }
-    gci.putImageData(cid, 0, 0);
-    const cb = document.createElement('canvas'); cb.width = W; cb.height = H;
-    const gcb = cb.getContext('2d'); gcb.filter = flou; gcb.drawImage(ci, 0, 0);
-    const col = gcb.getImageData(0, 0, W, H).data;
     let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    if (!deja) {
+      const m = document.createElement('canvas'); m.width = W; m.height = H;
+      const gm = m.getContext('2d'), md = gm.createImageData(W, H);
+      for (let i = 0; i < px.length; i += 4) { md.data[i] = md.data[i + 1] = md.data[i + 2] = px[i + 3]; md.data[i + 3] = 255; }
+      gm.putImageData(md, 0, 0);
+      const b = document.createElement('canvas'); b.width = W; b.height = H;
+      const flou = 'blur(' + Math.max(2, Math.round(Math.max(W, H) / 350)) + 'px)';
+      const gb = b.getContext('2d'); gb.filter = flou; gb.drawImage(m, 0, 0);
+      const net = affiner(px, W, H, gb.getImageData(0, 0, W, H).data);
+      const ci = document.createElement('canvas'); ci.width = W; ci.height = H;
+      const gci = ci.getContext('2d'), cid = gci.createImageData(W, H);
+      for (let i = 0; i < px.length; i += 4) { if (px[i + 3] >= 250 && !net.halo[i / 4]) { cid.data[i] = px[i]; cid.data[i + 1] = px[i + 1]; cid.data[i + 2] = px[i + 2]; cid.data[i + 3] = 255; } }
+      gci.putImageData(cid, 0, 0);
+      const cb = document.createElement('canvas'); cb.width = W; cb.height = H;
+      const gcb = cb.getContext('2d'); gcb.filter = flou; gcb.drawImage(ci, 0, 0);
+      const col = gcb.getImageData(0, 0, W, H).data;
+      for (let i = 0; i < px.length; i += 4) {
+        if ((px[i + 3] < 250 || net.halo[i / 4]) && col[i + 3] > 0) { px[i] = col[i]; px[i + 1] = col[i + 1]; px[i + 2] = col[i + 2]; }
+        px[i + 3] = net.alpha[i / 4];
+      }
+    }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4, t = Math.max(0, Math.min(1, (bl[i] / 255 - 0.3) / 0.4)), al = Math.round(255 * t * t * (3 - 2 * t));
-      if (px[i + 3] < 250 && col[i + 3] > 0) { px[i] = col[i]; px[i + 1] = col[i + 1]; px[i + 2] = col[i + 2]; }
-      px[i + 3] = al;
-      if (al > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (px[(y * W + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     }
     ga.putImageData(src, 0, 0);
     if (x1 < 0) throw new Error('vide');
@@ -328,4 +363,4 @@ const VIGNETTE_ATL = `async (donnee) => {
   } catch (e) { return { err: String((e && e.message) || e) }; }
 }`;
 
-module.exports = { VIGNETTE_ATL, COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP, TNB_PREPARER, PHOTO_POSTE, FINIR_FANTOME, VIGNETTE_FILE, COL_DERIVE };
+module.exports = { VIGNETTE_ATL, COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP, TNB_PREPARER, PHOTO_POSTE, FINIR_FANTOME, affinerContour, VIGNETTE_FILE, COL_DERIVE };

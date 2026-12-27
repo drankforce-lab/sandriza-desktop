@@ -270,7 +270,9 @@ async function fantomeSuivi(ctx, image, corps, s) {
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function fantomeParTnb(ctx, image, corps, suivi) {
   const palier = corps.palier || 'standard';
-  const est = await appel(ctx, { action: 'estimer', geste: 'fantome', nb: 1, preset: corps.preset || '', palier, defroisser: !!corps.defroisser });
+  // (2026-12-27) tnbId : le rendu DÉJÀ PAYÉ est relu, seule la finition est refaite — aucune génération, aucun crédit
+  const relu = corps.tnbId || '';
+  const est = relu ? null : await appel(ctx, { action: 'estimer', geste: 'fantome', nb: 1, preset: corps.preset || '', palier, defroisser: !!corps.defroisser });
   if (est && est.ok && corps.prixAnnonce != null && Math.abs(Number(est.coutMax) - Number(corps.prixAnnonce)) >= 0.001) {
     return { ok: false, motif: 'prix_change', prixReel: est.coutMax, prixAnnonce: corps.prixAnnonce, appels: est.appelsMax };
   }
@@ -278,8 +280,8 @@ async function fantomeParTnb(ctx, image, corps, suivi) {
   const meta3 = { photo: corps.photo || '', code: corps.photoCode || '', nom: corps.photoNom || '' };
   const GN = require('../generations');
   let envoi;
-  try { envoi = await GN.tnbPreparer(ctx, image); } catch (e) { return { ok: false, motif: 'photo_absente', detail: 'image illisible' }; }
-  const lance = await tnbAppel(ctx, 'lancer', { image: envoi.image, ratio: envoi.ratio, palier,
+  if (!relu) try { envoi = await GN.tnbPreparer(ctx, image); } catch (e) { return { ok: false, motif: 'photo_absente', detail: 'image illisible' }; }
+  const lance = relu ? { ok: true, id: relu } : await tnbAppel(ctx, 'lancer', { image: envoi.image, ratio: envoi.ratio, palier,
     prixAnnonce: corps.prixAnnonce != null ? Number(corps.prixAnnonce) : undefined,
     defroisser: corps.defroisser ? true : undefined, vue: corps.vue || undefined, vetement: corps.vetement || undefined, correction: corps.correction || undefined,
     photo: meta3.photo, photoCode: meta3.code, photoNom: meta3.nom, produit: String(corps.produit || '') });
@@ -289,11 +291,12 @@ async function fantomeParTnb(ctx, image, corps, suivi) {
   let rendu = null;
   const fin = ctx.maintenant() + 270000;
   while (ctx.maintenant() < fin) {
-    await attendre(3000);
+    if (!relu) await attendre(3000);
     if (suivi && suivi.arret()) return { ok: false, motif: 'interrompu' };
     const e = await tnbAppel(ctx, 'etat', { id: lance.id });
     if (!e.ok && e.motif !== 'tnb_injoignable') return { ok: false, motif: e.motif || 'tnb_echec', detail: e.detail };
     if (e.ok && e.image) { rendu = e; break; }
+    if (relu) await attendre(3000);
   }
   if (!rendu) return { ok: false, motif: 'tnb_delai', detail: 'génération ' + lance.id };
   const emp = /^[0-9a-f]{64}$/.test(String(rendu.empreinte || '')) ? String(rendu.empreinte) : '';
@@ -330,11 +333,14 @@ async function fantomeParTnb(ctx, image, corps, suivi) {
   try {
     const f = leve(await ctx.images.finirFantome(await chargeable(ctx, png), fond));
     marquerAccordee(ctx, f.image);
-    return { ok: true, image: f.image, voie: 'tnb', palier, essai: false, largeur: f.largeur, hauteur: f.hauteur, transparent: !fond, couleurCorrigee, couleurMotif, empreinte: emp,
+    return { ok: true, tnbId: lance.id, image: f.image, voie: 'tnb', palier, essai: false, largeur: f.largeur, hauteur: f.hauteur, transparent: !fond, couleurCorrigee, couleurMotif, empreinte: emp,
       upNote: (corps.finition && (corps.finition.upscale || corps.finition.fond || corps.finition.ombre || corps.finition.lumiere))
         ? 'Vêtement sans mannequin par The New Black : fond uni de l’ambiance ; décor, ombre, lumière et agrandissement IA ne s’appliquent pas à ce traitement.' : '' };
-  } catch (e) { return { ok: true, image: png, voie: 'tnb', palier, essai: false, empreinte: emp }; }
+  } catch (e) { return { ok: true, tnbId: lance.id, image: png, voie: 'tnb', palier, essai: false, empreinte: emp }; }
 }
+
+/* Le numéro de la dernière génération payée d'une photo (journal du serveur) : { ok, id }. */
+const dernierRendu = (ctx, photo) => tnbAppel(ctx, 'dernierRendu', { photo });
 
 module.exports = {
   'studio:presets': async (ctx) => {
@@ -564,6 +570,7 @@ module.exports = {
     // (2026-12-22) le Studio et la fiche disent le RÔLE de la photo : « dos » donne son angle, le nom du produit dit la pièce
     if (['cote', 'trois_quarts', 'dos'].indexOf(String(s.vue || '')) >= 0) corps.vue = String(s.vue);
     else if (!s.vue && String(s.role || '') === 'dos') corps.vue = 'dos';
+    if (/^[A-Za-z0-9_-]{8,80}$/.test(String(s.tnbId || ''))) corps.tnbId = String(s.tnbId);
     if (s.correction) corps.correction = String(s.correction).slice(0, 400);
     if (!s.vetement && s.produitNom && s.produitNom !== 'Importation de photos') { const en = pieceEn(s.produitNom); if (en) corps.vetement = (en + ' (' + String(s.produitNom).trim() + ')').slice(0, 260); }
     if (s.vetement) corps.vetement = String(s.vetement).slice(0, 260);   // (2026-12-20) ce qu'est la pièce : un châle n'est pas un gilet
@@ -715,4 +722,4 @@ module.exports = {
   },
 };
 // outils partagés (non énumérables : ce ne sont pas des opérations)
-Object.defineProperty(module.exports, 'interne', { value: { pieceEn }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { pieceEn, dernierRendu }, enumerable: false });
