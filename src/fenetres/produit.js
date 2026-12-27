@@ -1264,7 +1264,7 @@ function pageProduit(id, importId) {
     if (FICHE) remplir(FICHE);
     else {
       document.getElementById('p-actif').checked = true;
-      poser('p-seuil', String(CTX.seuilDefaut));
+      SEUIL_DIT = String(CTX.seuilDefaut); poser('p-seuil', SEUIL_DIT);
       poser('p-regime', 'normal');
       poser('p-retours', 'ok');
       // Une categorie deja choisie n emet aucun evenement : on demande le code
@@ -1361,7 +1361,18 @@ function pageProduit(id, importId) {
       z.querySelectorAll('[data-v]').forEach(function(b){ if (b.classList) b.classList.toggle('on', b.getAttribute('data-v') === se.value); });
     });
   }
+  /* (2026-12-27, sa règle) À la CRÉATION, le seuil d alerte suit la quantité saisie, tant qu on n y a pas touché. SEUIL_DIT : la
+     valeur posée ici ; une autre valeur dans le champ est la sienne, et elle reste. */
+  var SEUIL_DIT;
+  function seuilAuto(){ return !ID && SEUIL_DIT != null && String(val('p-seuil')) === SEUIL_DIT; }
+  function seuilSuivre(){
+    if (!seuilAuto()) return;
+    var l = Object.keys(STOCK).map(function(k){ return parseInt(STOCK[k], 10) || 0; }).filter(function(n){ return n > 0; });
+    var s = String(l.length ? Math.min.apply(null, l) : CTX.seuilDefaut);
+    if (s !== SEUIL_DIT) { SEUIL_DIT = s; poser('p-seuil', s); }
+  }
   function majFiche(){
+    if (CTX) seuilSuivre();
     majPuces();
     majCabine();
     var z = document.getElementById('pf-fiche');
@@ -5071,7 +5082,7 @@ function pageProduit(id, importId) {
         desc: val('p-desc'), genre: val('p-genre'), age: val('p-age'), style: val('p-style'),
         guide: val('p-guide'), etiq: val('p-etiq'), fourn: val('p-fourn'), ajust: val('p-ajust'),
         prix: val('p-prix'), solde: val('p-solde'), cout: val('p-cout'),
-        poids: val('p-poids'), unite: val('p-unite'), seuil: val('p-seuil'),
+        poids: val('p-poids'), unite: val('p-unite'), seuil: val('p-seuil'), seuilAuto: seuilAuto(),
         limclient: val('p-limclient'), compo: val('p-compo'), entAutre: val('p-ent-autre'),
         regime: val('p-regime'), retours: val('p-retours'), actif: coché('p-actif'),
         direct: coché('p-direct'), anticipe: coché('p-anticipe'), publie: val('p-publie'),
@@ -5119,7 +5130,7 @@ function pageProduit(id, importId) {
     poser('p-guide', f.guide); poser('p-etiq', f.etiq); poser('p-fourn', f.fourn);
     poser('p-ajust', f.ajust || '');
     poser('p-prix', f.prix); poser('p-solde', f.solde); poser('p-cout', f.cout);
-    poser('p-poids', f.poids); poser('p-seuil', f.seuil);
+    poser('p-poids', f.poids); poser('p-seuil', f.seuil); SEUIL_DIT = f.seuilAuto ? String(f.seuil) : null;
     poser('p-limclient', f.limclient || '');
     poser('p-compo', f.compo || ''); poser('p-ent-autre', f.entAutre || ''); majCompo();
     ENT = new Set(Array.isArray(d.ent) ? d.ent.map(String) : []);
@@ -5572,7 +5583,7 @@ function pageProduit(id, importId) {
       salePrice: argentNombre(val('p-solde')),
       acquisitionCost: argentNombre(val('p-cout')),
       weight: enKg(val('p-poids'), val('p-unite')),
-      lowStock: parseInt(val('p-seuil'), 10),
+      lowStock: parseInt(val('p-seuil'), 10), seuilAuto: seuilAuto(),
       buyMaxClient: (parseInt(val('p-limclient'), 10) >= 1) ? parseInt(val('p-limclient'), 10) : null,
       active: coché('p-actif'), regime: val('p-regime'), retours: val('p-retours'),
       // L acces anticipe des paliers (2026-10-07) : le pont exige la date quand il est coche.

@@ -70,6 +70,21 @@ function ensembleNormaliser(e) {
   return { ensemble: { pieces } };
 }
 
+/* (2026-12-27, sa règle : « le seuil doit, à la création de la fiche, être identique à la quantité du produit ») Le stock se compare au
+   seuil TAILLE PAR TAILLE, et l'alerte sonne en dessous : chaque variante prend donc sa propre quantité (le total mettrait toute fiche
+   à plusieurs tailles en alerte dès sa création). lowStock = la plus petite ; les autres à part (lowStockVar). */
+function seuilsDeCreation(d) {
+  const q = {};
+  (Array.isArray(d.sizes) ? d.sizes : []).forEach((s) => (Array.isArray(d.colors) ? d.colors : []).forEach((c) => {
+    const k = s + '-' + c, n = parseInt((d.stock || {})[k], 10) || 0; if (n > 0) q[k] = n; }));
+  const l = Object.values(q); if (!l.length) return null;
+  const bas = Math.min(...l), parVar = {};
+  Object.keys(q).forEach((k) => { if (q[k] !== bas) parVar[k] = q[k]; });
+  // une taille créée sans stock n'est pas « à commander »
+  (Array.isArray(d.sizes) ? d.sizes : []).forEach((s) => (Array.isArray(d.colors) ? d.colors : []).forEach((c) => { const k = s + '-' + c; if (!q[k] && d.stock && k in d.stock) parVar[k] = 0; }));
+  return Object.assign({ lowStock: bas }, Object.keys(parVar).length ? { lowStockVar: parVar } : {});
+}
+
 async function produitEnregistrer(ctx, id, saisie) {
   if (!(await ctx.session())) return non('session');
   const modif = !!id;
@@ -218,6 +233,7 @@ async function produitEnregistrer(ctx, id, saisie) {
     belowCostReason: String(d.belowCostReason || ''),
   };
   Object.assign(fiche, medias);
+  if (!modif && d.seuilAuto) Object.assign(fiche, seuilsDeCreation(d) || {});
   if ('refFournisseur' in d) fiche.refFournisseur = String(d.refFournisseur || '').trim().slice(0, 60) || null;
   if ('sourceFournisseur' in d) { const sf = String(d.sourceFournisseur || '').trim(); fiche.sourceFournisseur = (/^https?:\/\/[^\s"'<>]+$/i.test(sf) && sf.length <= 1000) ? sf : null; }
   const impAvant = (!modif && d.importId) ? [fiche.image].concat(Array.isArray(fiche.additionalImages) ? fiche.additionalImages
@@ -287,3 +303,4 @@ async function produitEnregistrer(ctx, id, saisie) {
 }
 
 module.exports = { 'produit:enregistrer': produitEnregistrer };
+Object.defineProperty(module.exports, 'interne', { value: { seuilsDeCreation }, enumerable: false });

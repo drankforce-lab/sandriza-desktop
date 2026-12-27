@@ -2958,7 +2958,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
             name: p.name, category: p.category, sku: (s && s.ok && s.sku) || '', brand: p.brand || '', description: p.description || '',
             style: p.style || '', sizeGuideId: p.sizeGuideId || '', tag: p.tag || '', supplierId: p.supplierId || '',
             entretien: p.entretien || null, price: p.price, acquisitionCost: p.acquisitionCost, weight: p.weight,
-            lowStock: SEUIL, active: p.active !== false, regime: 'normal', retours: 'ok', precommande: p.precommande || null,
+            lowStock: SEUIL, seuilAuto: true, active: p.active !== false, regime: 'normal', retours: 'ok', precommande: p.precommande || null,
             sizes: p.sizes || [], colors: p.colors || [], image: ims[0], additionalImages: ims.slice(1, 6), colorVariants: cv,
             stock: p.stock || {}, stockLoc: p.stockLoc || {}, mesuresVetement: p.mesuresVetement || null,
             importId: id, refFournisseur: p.refFournisseur || '', sourceFournisseur: p.sourceFournisseur || ''

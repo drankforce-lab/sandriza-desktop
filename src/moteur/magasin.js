@@ -7,7 +7,8 @@
    cliente (adresse gardée localement, commandes en grâce) et la file hors ligne de la caisse ne la concernent pas ici.
    Valeurs gardées en CHAÎNES, comme localStorage. */
 const CLES = require('./cles.json');
-const PRIV_PRODUITS = ['acquisitionCost', 'belowCostReason', 'warehouseLocations'];
+// = turso-proxy.php PRODUCT_PRIVATE_FIELDS, en entier (2026-12-27 : la référence et l'adresse du fournisseur manquaient ici)
+const PRIV_PRODUITS = ['acquisitionCost', 'belowCostReason', 'warehouseLocations', 'refFournisseur', 'sourceFournisseur'];
 const lireLigne = (row) => { try { return JSON.parse((row[0] && row[0].value !== undefined) ? row[0].value : row[0]); } catch (e) { return null; } };
 const val = (c) => (c && c.value !== undefined) ? c.value : c;
 

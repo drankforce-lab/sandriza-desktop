@@ -1250,7 +1250,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       case 'entrepot': return c.r === 'ok' ? '' : '${T("À choisir : le stock de la boutique est rangé par entrepôt")}';
       case 'couleur': return c.r === 'non' ? '${T("À choisir")}' : (v.quoi === 'nouvelle' ? '${T("Nouvelle couleur pour la boutique :")} ' + esc(v.couleur) : esc(v.couleur));
       case 'poids': return c.r === 'non' ? '${T("À saisir")}' : v.g + ' g' + (SRC_F[v.source] && v.source !== 'saisi' ? ' · ' + SRC_F[v.source] : '');
-      case 'cabine': return '${T("Fiche créée sans la cabine ; son calque se génère ensuite depuis Produits")}';
+      case 'cabine': return '${T("Préparée juste après la création, si la case reste cochée")}';
       case 'doublon': return c.r === 'ok' ? '${T("Aucun produit semblable dans la boutique")}' : '${T("Semblable à")} « ' + esc(v.nom) + ' »' + (v.sku ? ' (' + esc(v.sku) + ')' : '');
       default: return '';
     }
@@ -1881,7 +1881,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         if (x.c === 'couleur') return esc(x.v);
         if (x.c === 'composition') return '${T("composition confirmée sur l’étiquette")}';
         if (x.c === 'tailles') return x.n + ' ${T("taille(s)")} · ' + x.q + ' ${T("en stock")}';
-        if (x.c === 'sans_cabine') return '${T("créée sans la cabine d’essayage")}';
+        if (x.c === 'cabine') return '<span style="color:var(--tx-ok)">${T("dos placé, cabine prête")}</span>';
+        if (x.c === 'sans_cabine') return '<span style="color:var(--tx-att)">' + (CAB_MOTS[CAB_R[l.groupe]] || '${T("cabine d’essayage à préparer")}') + '</span>';
         if (x.c === 'sku') return esc(x.v);
         if (x.c === 'ensemble') return '<span style="color:var(--tx)">${T("Ensemble :")} ' + esc((x.pieces || []).join(' + ')) + '</span>';
         if (x.c === 'ens_simple') return '<span style="color:var(--tx-att)">' + (x.quoi === 'perdu' ? '${T("créée en pièce simple : la boutique n’a pas gardé l’ensemble")}'
@@ -1899,6 +1900,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     corps.innerHTML = h;
     var c = t.couts || {};
     var b = '<span class="msg" id="msg">${T("Coût du lot :")} ' + dollars(c.total || 0) + ' (${T("Studio")} ' + dollars(c.studio || 0) + ' · ${T("analyse")} ' + dollars(c.analyse || 0) + ' · ${T("rédaction")} ' + dollars(c.fiches || 0) + ')</span>';
+    var nCab = R.lignes.filter(function(l){ return l.cabine === 'a_faire'; }).length;
+    if (nCab) b += '<button type="button" data-a="p-cabine">${T("Placer le dos et préparer la cabine")} (' + nCab + ')</button>';
     b += '<button type="button" data-a="p-copier">${T("Copier le résumé")}</button>';
     if (LOT.etape !== 'termine') b += '<button type="button" data-a="p-verif">${T("Vérification")}</button><button type="button" data-a="p-terminer">${T("Terminer le lot")}</button>';
     b += '<button type="button" class="prim" data-a="accueil">${T("Nouveau lot")}</button>';
@@ -1931,7 +1934,61 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var creees = gardeesP().filter(function(id){ return fiches()[id].produitId && !relueF(fiches()[id]); });
     if (arret || ARRET || !creees.length) { OCCUPE = false; PROG = null; dessiner(); if (arret) dire(expliquer(arret), 'err'); return; }
     // la boutique de test est à jour aussitôt : relue sans attendre
-    relireEnLigne(creees, function(){ OCCUPE = false; PROG = null; VUE_P = 'resume'; dessiner(); dire('${T("Fiches créées et relues sur le site démo. Pour la vraie boutique : le bouton Publier, à gauche.")}', 'bon'); });
+    relireEnLigne(creees, function(){
+      var aCab = CAB_PRIX && !ARRET ? CAB_PRIX.pieces.filter(function(id){ return fiches()[id] && fiches()[id].produitId; }) : [];
+      if (aCab.length) { var pr = CAB_PRIX.prix; CAB_PRIX = null; cabineSuite(aCab, pr); return; }
+      OCCUPE = false; PROG = null; VUE_P = 'resume'; dessiner(); dire('${T("Fiches créées et relues sur le site démo. Pour la vraie boutique : le bouton Publier, à gauche.")}', 'bon'); });
+  }
+  /* (2026-12-27, « ça doit être automatisé aussi ») LA CABINE, à la suite de la création : trois pièces à la fois, chacune
+     suivie jusqu'au bout, puis son dos désigné. CAB_PRIX : le prix annoncé et accepté avant « Créer » ; null = pas demandé. */
+  var CAB_PRIX = null, CAB_R = {}, CAB_DEVIS = false;
+  var CAB_MOTS = { cours: '${T("cabine encore en préparation : relancez dans quelques minutes, rien n’est repayé")}', ratee: '${T("un essayage est sorti raté : à reprendre depuis la fiche")}',
+    echouee: '${T("un essayage a échoué, sans être facturé : à relancer")}', non_reconnue: '${T("face ou dos non reconnus comme photos du Studio : à confirmer depuis la fiche")}',
+    identiques: '${T("la face et le dos viennent de la même photo")}', dos_inconnu: '${T("photos changées depuis l’importation : choisissez le dos dans la fiche")}',
+    dos_refuse: '${T("la fiche n’a pas accepté le dos : réessayez")}' };
+  function cabTexte(d){ return d.pieces.length + ' ${T("pièce(s), face et dos : au plus")} ' + szNombre(d.credits) + ' ${T("crédits")} (' + dollars(d.dollars) + ')'; }
+  function cabineListe(ids, prix, fin){
+    var file = ids.slice(), actifs = 0, faits = 0, arret = null, lot = LOT.id;
+    var montrer = function(){ PROG = { quoi: '${T("Cabine d’essayage : environ deux minutes par pièce")}', i: faits, n: ids.length }; dessiner(); };
+    var fini = function(id, e){ CAB_R[id] = e; actifs--; faits++; montrer(); suite(); };
+    var tour = function(id, lancer, k){
+      appeler('importphotos:cabinePiece', [lot, id, { lancer: lancer, prix: prix }]).then(function(r){
+        var encore = r.ok ? r.etat === 'cours' : (!lancer && ['cabine_injoignable', 'echec', 'serveur_injoignable', 'delai'].indexOf(r.motif) >= 0);
+        if (encore && k < 100) { setTimeout(function(){ tour(id, false, k + 1); }, 6000); return; }
+        if (!r.ok && r.motif !== 'dos_refuse' && r.motif !== 'produit_introuvable') arret = arret || r;   // prix changé, plafond atteint… : plus rien ne part
+        fini(id, r.ok ? r.etat : r.motif);
+      });
+    };
+    var suite = function(){
+      while (!arret && !ARRET && actifs < 3 && file.length) { actifs++; tour(file.shift(), true, 0); }
+      if (!actifs) fin(arret);
+    };
+    montrer(); suite();
+  }
+  function cabineSuite(ids, prix){
+    cabineListe(ids, prix, function(arret){
+      OCCUPE = false; PROG = null; VUE_P = 'resume';
+      chargerPU().then(function(){
+        var n = ids.filter(function(id){ return CAB_R[id] === 'faite'; }).length;
+        if (arret) dire('${T("Cabine interrompue :")} ' + expliquer(arret) + (arret.detail ? ' (' + arret.detail + ')' : ''), 'err');
+        else dire(n + ' / ' + ids.length + ' ${T("pièce(s) : dos placé, cabine prête.")}', n === ids.length ? 'bon' : 'att');
+      });
+    });
+  }
+  function cabineReprendre(){
+    if (OCCUPE || CAB_DEVIS) return;
+    CAB_DEVIS = true; dire('${T("Calcul du coût…")}');
+    appeler('importphotos:cabineDevis', [LOT.id, true]).then(function(d){
+      CAB_DEVIS = false;
+      if (!d.ok) { dire(expliquer(d), 'err'); return; }
+      if (!d.pieces.length) { dire('${T("Aucune pièce prête pour la cabine : la face et le dos doivent venir du Studio, « sans mannequin ».")}', 'att'); return; }
+      if (d.ouverte !== false && d.prix == null) { dire(MOTIFS.cabine_injoignable, 'err'); return; }
+      szConfirmer({ titre: '${T("Placer le dos et préparer la cabine ?")}', texte: d.ouverte === false ? '${T("La cabine est fermée : le dos est placé, sans aucun essayage.")}' : cabTexte(d) + '. ${T("Ce qui est déjà payé ne l’est pas deux fois.")}',
+        note: d.sans.length ? '${T("Laissées de côté, sans photo du Studio :")} ' + d.sans.join(', ') : '', oui: '${T("Lancer")}' }).then(function(oui){
+          if (!oui || OCCUPE) return;
+          OCCUPE = true; ARRET = false; VUE_P = 'verif'; cabineSuite(d.pieces, d.prix);
+        });
+    });
   }
   // relue sur le site démo ; une relecture d'avant, faite sur la vraie boutique, ne compte pas
   function relueF(f){ return f && f.enLigne && f.enLigne.demo ? f.enLigne : null; }
@@ -2395,12 +2452,22 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (a === 'p-publier') {
       var ids = gardeesP().filter(function(id){ var f = fiches()[id]; return !f.produitId && f.verif && f.verif.verdict === 'prete'; });
       var avert = 0; ids.forEach(function(id){ avert += ((fiches()[id].verif.details) || []).filter(function(d){ return d.r === 'att'; }).length; });
-      szConfirmer({ titre: '${T("Créer les fiches ?")}', texte: ids.length + ' ${T("fiche(s) seront créées et relues sur le site démo. Elles paraîtront sur la vraie boutique au bouton Publier, à gauche.")}',
-        note: avert ? avert + ' ${T("avertissement(s) lu(s) et accepté(s).")}' : '', oui: '${T("Créer")}' })
-        .then(function(oui){ if (oui) publierListe(ids); });
+      if (CAB_DEVIS) return;
+      CAB_DEVIS = true; CAB_PRIX = null; dire('${T("Calcul du coût…")}');
+      appeler('importphotos:cabineDevis', [LOT.id]).then(function(d){
+      CAB_DEVIS = false; dire('');
+      var cab = d.ok && d.pieces.length && (d.prix != null || d.ouverte === false) ? d : null;
+      var q = { titre: '${T("Créer les fiches ?")}', texte: ids.length + ' ${T("fiche(s) seront créées et relues sur le site démo. Elles paraîtront sur la vraie boutique au bouton Publier, à gauche.")}',
+        note: (avert ? avert + ' ${T("avertissement(s) lu(s) et accepté(s).")}' : '') + (d.ok ? '' : ' ' + MOTIFS.cabine_injoignable), oui: '${T("Créer")}' };
+      if (!cab) { szConfirmer(q).then(function(oui){ if (oui) publierListe(ids); }); return; }
+      if (cab.ouverte !== false) q.details = [['${T("Cabine d’essayage")}', cabTexte(cab)]];
+      q.caseLib = '${T("Placer le dos et préparer la cabine tout de suite")}'; q.caseValeur = true;
+      szConfirmerCase(q).then(function(r){ if (!r.oui) return; CAB_PRIX = r.coche ? cab : null; publierListe(ids); });
+      });
       return;
     }
     if (a === 'p-demo') { if (OCCUPE) return; OCCUPE = true; ARRET = false; relireEnLigne(gardeesP().filter(function(id){ return fiches()[id].produitId && !relueF(fiches()[id]); }), function(){ OCCUPE = false; PROG = null; dessiner(); }); return; }
+    if (a === 'p-cabine') { cabineReprendre(); return; }
     if (a === 'p-terminer') { appeler('importphotos:terminer', [LOT.id]).then(function(r){ if (recevoirP(r)) dire('${T("Lot terminé.")}', 'bon'); }); return; }
     if (a === 'p-copier') {
       try { navigator.clipboard.writeText(texteResume()).then(function(){ dire('${T("Résumé copié.")}', 'bon'); }, function(){ dire('${T("Le résumé n’a pas pu être copié.")}', 'err'); }); }

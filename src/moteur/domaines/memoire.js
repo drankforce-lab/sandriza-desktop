@@ -10,6 +10,15 @@ const { non } = require('../outils');
 
 const inst = (ctx) => E.instance(ctx, 'memoire', [], (env) => require('../memoire-coeur')(env));
 
+/* (2026-12-27, ses captures : « mes coûts d'achat ne se sont pas ajoutés… l'entrepôt non plus n'a pas suivi ») LES CHAMPS PRIVÉS DES
+   PRODUITS (coût, emplacements, fournisseur) : fetch_all les retire pour tout le monde, personnel compris, et le démarrage natif ne
+   les relisait jamais — vides dans la fiche après chaque connexion, alors que le serveur les a. Un échec se retente au suivi. */
+async function produitsPrives(ctx) {
+  if (!ctx.magasin || !ctx.magasin.appliquerProduitsComplets) return;
+  ctx.etat.__prodPrives = false;
+  try { const j = await ctx.turso('products_fetch_full', {}); if (j && Array.isArray(j.products)) { ctx.magasin.appliquerProduitsComplets(j); ctx.etat.__prodPrives = true; } } catch (e) {}
+}
+
 module.exports = {
   'memoire:charger': async (ctx, opts) => {
     if (!(await ctx.session())) return non('session');
@@ -18,6 +27,7 @@ module.exports = {
     if (opts && opts.prive) try { const s = await ctx.turso('lock_list', { scopes: ['suivi'], rev: -1, suivi: true }); if (s && s.rev >= 0) ctx.etat.__suiviRev = s.rev; } catch (e0) {}
     try {
       const r = await A.TursoDB.fetchAll();
+      if (opts && opts.prive) await produitsPrives(ctx);
       /* (2026-12-02, sa capture : Photos bloquée sur « Lecture de la photothèque… ») LA PARTIE PRIVÉE : photothèque,
          cartes-cadeaux, ramassages, dépenses… ne viennent PAS par fetch_all (retirées du public) mais par
          admin_private_config — ce que la page fait après la connexion (data.js privateConfigEnsure) et que le chargement
@@ -45,7 +55,8 @@ module.exports = {
       const c = await module.exports['memoire:charger'](ctx, { prive: true });
       return c && c.ok === false ? c : { ok: true, touche: ['*'] };
     }
-    const touche = new Set(), lire = (k) => { try { return JSON.parse(M.get(k)); } catch (e) { return null; } };
+    const repris = etat.__prodPrives === false && (await produitsPrives(ctx), etat.__prodPrives);
+    const touche = new Set(repris ? ['products'] : []), lire = (k) => { try { return JSON.parse(M.get(k)); } catch (e) { return null; } };
     const lots = new Map(), cles = new Set();
     for (const e of r.changes || []) {
       if (e.kind === 'cfgk') { cles.add(e.name); continue; }

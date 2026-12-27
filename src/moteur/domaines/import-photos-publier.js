@@ -27,6 +27,7 @@ const { non } = require('../outils');
 const CLES = require('../cles.json');
 const D = require('../donnees');
 const PE = require('../produits-ecriture');
+const CAB = require('../cabine');
 const IP = () => require('./import-photos').interne;
 const FI = () => require('./import-photos-fiche').interne;
 
@@ -235,7 +236,10 @@ function resumeDe(ctx, lot) {
     if (f.couleurs && f.couleurs[0]) faits.push({ c: 'couleur', v: f.couleurs[0] });
     if (f.entretien && f.entretien.confirmee && f.entretien.source === 'etiquette') faits.push({ c: 'composition' });
     if ((f.tailles || []).length) faits.push({ c: 'tailles', n: f.tailles.length, q: (f.tailles || []).reduce((x, t) => x + (Number(f.stock[t]) || 0), 0) });
-    if (f.publication && f.publication.sansCabine) faits.push({ c: 'sans_cabine' });
+    // la cabine se lit sur la FICHE (elle a pu être préparée depuis), pas sur ce qui était vrai à la création
+    const pc = f.produitId ? D.produit(ctx.magasin, f.produitId) : null;
+    const cabine = pc && ph.some((x) => x.role === 'dos') && CAB.cabineRequise(pc.category, pc.name) ? (pc.photoDos ? 'faite' : 'a_faire') : '';
+    if (cabine) faits.push({ c: cabine === 'faite' ? 'cabine' : 'sans_cabine' });
     if (f.sku) faits.push({ c: 'sku', v: f.sku });
     // (2026-12-07) l'ensemble : vendu en ensemble (ses pièces), ou parti en pièce simple (pourquoi)
     const ens = FI().ensembleDe(lot, f, true);
@@ -246,7 +250,7 @@ function resumeDe(ctx, lot) {
       if (ens.pieces.every((x) => x.faceId) && !perdu) { ensN = ens.pieces.length; faits.unshift({ c: 'ensemble', pieces: ens.pieces.map((x) => x.nom) }); }
       else faits.unshift({ c: 'ens_simple', quoi: perdu ? 'perdu' : 'sans_face', sans: ens.pieces.filter((x) => !x.faceId).map((x) => x.nom) });
     }
-    lignes.push({ groupe: k, nom: f.nom || '', etat, ensemble: ensN, produitId: f.produitId || '', photos: ph.length, studio: g, image: (ph[0] && ph[0].url) || '',
+    lignes.push({ groupe: k, nom: f.nom || '', etat, cabine, ensemble: ensN, produitId: f.produitId || '', photos: ph.length, studio: g, image: (ph[0] && ph[0].url) || '',
       motif: (f.publication && f.publication.motif) || '', detail: (f.publication && f.publication.detail) || '', faits,
       enLigne: relue(f), verif: v ? { cases: v.cases, details: v.details } : null });
   });
@@ -291,7 +295,82 @@ async function cabineDos(ctx, produitId, lier) {
   return non('dos_inconnu');
 }
 
+/* ══ LA CABINE, TOUTE SEULE (2026-12-27, sa demande : « mes photos de dos ne se sont pas définies automatiquement… et ça doit être
+   automatisé aussi ») ══ Le serveur n'accepte un dos désigné que si la cabine est prête (lib-cabine.php) : la fiche est donc créée,
+   les deux essayages partent (PAYANTS, au prix annoncé avant « Créer »), puis le dos est désigné. Un essayage raté n'est JAMAIS repris ici. */
+const parFantome = (lot, id) => { const s = (lot.photos.find((x) => x.id === id) || {}).studio || {}; return s.choix === 'resultat' && s.geste === 'fantome'; };
+async function cabineDevis(ctx, lot, creees) {
+  const pieces = [], sans = [];
+  for (const k of gardees(lot)) {
+    const f = lot.fiches[k], p = f.produitId ? D.produit(ctx.magasin, f.produitId) : null;
+    if (creees ? (!p || p.photoDos) : f.produitId) continue;
+    if (!CAB.cabineRequise(p ? p.category : f.categorie, p ? p.name : f.nom)) continue;
+    const ph = FI().photosFiche(lot, f).filter((x) => x.url), dos = ph.find((x) => x.role === 'dos');
+    if (!dos || ph[0] === dos) continue;
+    if (parFantome(lot, ph[0].id) && parFantome(lot, dos.id)) pieces.push({ id: k, face: ph[0].url, dos: dos.url }); else sans.push(f.nom || '');
+  }
+  const r = { ok: true, pieces: pieces.map((x) => x.id), sans, prix: null, credits: 0, dollars: 0 };
+  for (const x of pieces.slice(0, 3)) {
+    const t = await CAB.cabineTableau(ctx, x.face, x.dos, 'fd');
+    if (t.ok && !t.ouverte) return Object.assign(r, { ouverte: false });
+    if (!t.ok || t.prixParEssai == null) continue;
+    const n = pieces.length * (t.angles || []).filter((a) => a.exige).length;
+    return Object.assign(r, { ouverte: true, prix: t.prixParEssai, credits: n * t.creditsParEssai, dollars: Math.round(n * t.prixParEssai * 1000) / 1000 });
+  }
+  return r;   // aucun prix lu : rien ne peut être annoncé, donc rien ne se lance
+}
+/* UNE pièce, un pas à la fois ; rappelée tant que l'état est « cours ». lancer : la première fois seulement — un essayage échoué
+   entre-temps n'est donc jamais relancé tout seul. Ce qui est déjà payé ne l'est pas deux fois (le serveur le refuse). */
+async function cabinePiece(ctx, lotId, gid, opts) {
+  const { lot } = relire(ctx, lotId), o = (opts && typeof opts === 'object') ? opts : {};
+  if (!lot) return non('lot_introuvable');
+  const f = (lot.fiches || {})[String(gid || '')], p = f && f.produitId ? D.produit(ctx.magasin, f.produitId) : null;
+  if (!p) return non('produit_introuvable');
+  const etat = (e) => ({ ok: true, etat: e });
+  if (p.photoDos) return etat('faite');
+  const d = await cabineDos(ctx, f.produitId, !!o.lancer);
+  if (!d.ok) return etat('dos_inconnu');
+  const q = { face: String(p.image || ''), dos: d.dos, vues: p.cabineVues }, OPS = require('./cabine');
+  const designer = async () => {
+    const r = await PE.upsertPatch(ctx, 'products', p.id, { photoDos: d.dos }, null);
+    if (!(r && r.ok)) return non('dos_refuse', { detail: String((r && r.erreur) || '').slice(0, 200) });
+    PE.produitLocal(ctx, p.id, { photoDos: d.dos });
+    return etat('faite');
+  };
+  if (!CAB.cabineRequise(p.category, p.name)) return designer();
+  const lire = () => CAB.cabineTableau(ctx, q.face, q.dos, q.vues);
+  let t = await lire();
+  if (!t.ok) return non('cabine_injoignable', { detail: t.detail || t.motif });
+  if (!t.ouverte) return designer();
+  if (t.photosManquantes || !(t.face && t.face.reconnue) || !(t.dos && t.dos.reconnue)) return etat('non_reconnue');
+  if (t.identiques) return etat('identiques');
+  const de = (e) => (t.angles || []).filter((a) => a.exige && a.etat === e);
+  if (!t.pret) {
+    if (de('rejete').length) return etat('ratee');
+    if (o.lancer) {
+      for (const a of de('a_faire')) {
+        const r = await OPS['cabine:essayer'](ctx, Object.assign({ angle: a.angle, prixAnnonce: o.prix, produit: p.id }, q));
+        if (!(r && r.ok)) return non((r && r.motif) || 'echec', { detail: (r && r.detail) || '' });
+      }
+      return etat('cours');
+    }
+    for (const a of de('cours')) if (a.tnb) await OPS['cabine:suivre'](ctx, { id: a.tnb });
+    t = await lire();
+    if (!t.ok) return non('cabine_injoignable', { detail: t.detail || t.motif });
+    if (!t.pret) return etat(de('rejete').length ? 'ratee' : (de('cours').length ? 'cours' : 'echouee'));
+  }
+  const fin = await designer();
+  // les calques (gratuits) : manqués ici, ils se refont à l'ouverture de la fiche
+  if (fin.ok) try { await OPS['cabine:calquer'](ctx, Object.assign({ couleurs: [{ face: q.face, dos: q.dos }] }, q)); } catch (e) {}
+  return fin;
+}
+
 module.exports = {
+  'importphotos:cabineDevis': (ctx, lotId, creees) => IP().garde(ctx, async () => {
+    const { lot } = relire(ctx, lotId);
+    return lot ? cabineDevis(ctx, lot, !!creees) : non('lot_introuvable');
+  }),
+  'importphotos:cabinePiece': (ctx, lotId, gid, opts) => IP().garde(ctx, () => cabinePiece(ctx, lotId, gid, opts)),
   'importphotos:cabineDos': (ctx, produitId, lier) => IP().garde(ctx, () => cabineDos(ctx, produitId, !!lier)),
 
   'importphotos:publication': (ctx, lotId) => IP().garde(ctx, async () => {
@@ -387,10 +466,11 @@ module.exports = {
     if (v.verdict === 'bloquee') return non('fiche_bloquee', { details: v.details.filter((d) => d.r === 'non') });
     const s = FI().versSaisie(lot, f);
     const o2 = (opts && typeof opts === 'object') ? opts : {};
-    const saisie = Object.assign({}, s, { active: true, regime: 'normal', sku: D.prochainSku(ctx.magasin, s.category) || '' });
+    const saisie = Object.assign({}, s, { active: true, regime: 'normal', seuilAuto: true, sku: D.prochainSku(ctx.magasin, s.category) || '' });
     // le calque de la cabine n'existe jamais à l'importation : la photo de dos reste sur la fiche, la cabine se prépare après
-    const sansCabine = !!(o2.sansCabine && saisie.photoDos);
-    if (o2.sansCabine || !saisie.photoDos) delete saisie.photoDos;
+    // (2026-12-27) un article que la cabine n'exige pas (écharpe, sac…) garde son dos dès la création
+    const sansCabine = !!(o2.sansCabine && saisie.photoDos && CAB.cabineRequise(saisie.category, saisie.name));
+    if (sansCabine || !saisie.photoDos) delete saisie.photoDos;
     let r;
     try { r = await require('./produit-enregistrer')['produit:enregistrer'](ctx, null, saisie); }
     catch (e) { r = { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }

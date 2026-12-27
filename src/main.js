@@ -5280,7 +5280,7 @@ const LIMITES_PONT = {
   'importphotos:ficheValider': 30000, 'importphotos:fichesTerminer': 30000, 'importphotos:fichesRouvrir': 30000,
   // (2026-12-07) lot 4 : le rendu (l'aperçu du site), ses mesures (relit chaque photo), la création (produit:enregistrer, cabine comprise),
   // la page en ligne relue sur .com et .ca (deux pages + un HEAD par photo)
-  'importphotos:publication': 30000, 'importphotos:cabineDos': 90000, 'importphotos:rendu': 60000, 'importphotos:renduControler': 120000, 'importphotos:verifier': 300000,
+  'importphotos:publication': 30000, 'importphotos:cabineDos': 90000, 'importphotos:cabineDevis': 120000, 'importphotos:cabinePiece': 420000, 'importphotos:rendu': 60000, 'importphotos:renduControler': 120000, 'importphotos:verifier': 300000,
   'importphotos:verifReglage': 30000, 'importphotos:approuver': 30000, 'importphotos:publierUn': 180000, 'importphotos:enLigne': 120000,
   'importphotos:terminer': 30000,
   /* La seconde vie : une reprise traitée attend le serveur (crédit) ; les réglages, le verdict du nuage. */
@@ -5858,7 +5858,7 @@ const PAYANTS = new Set([
   'promo:lot', 'atelier:apercu3d', 'produit:mesureMasque', 'chaines:traiter', 'liquidation:lot',
   'produit:grosPlanZone', 'produit:grosPlan', 'generations:lancer3d',
   'atelier:modele3dLancer', 'atelier:renduTnb', 'atelier:rendrePhoto', 'produit:photoIa', 'fibres:analyser',
-  'cabine:essayer', 'importphotos:analyser', 'importphotos:regrouper', 'importphotos:studioUn', 'importphotos:refaireFinition', 'importphotos:rediger',
+  'cabine:essayer', 'importphotos:analyser', 'importphotos:regrouper', 'importphotos:studioUn', 'importphotos:refaireFinition', 'importphotos:rediger', 'importphotos:cabinePiece',
 ]);
 const payantsEnCours = new Map();   // wc.id -> nombre d opérations payantes en vol
 const fermerApres = new Map();      // wc.id -> () => fermer, quand la personne a demandé à fermer pendant ce temps
