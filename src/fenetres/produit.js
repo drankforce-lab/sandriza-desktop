@@ -207,12 +207,13 @@ html.photos-verrou #p-360-choisir,html.photos-verrou #p-360-retirer,html.photos-
 .ent-vider{font-size:.78rem}
 /* En colonnes (et non en grille) : les groupes se tassent l un sous l autre — « Lavage » et ses neuf
    consignes ne laissent plus un trou sous « Javellisant », et l etape tient dans l ecran. */
-#p-ent{columns:3 250px;column-gap:.7rem}
-.ent-groupe{border:1px solid var(--v10);border-radius:11px;padding:.5rem .55rem .45rem;background:var(--v03);break-inside:avoid;margin:0 0 .7rem;display:inline-block;width:100%;box-sizing:border-box}
+/* trois colonnes aussi dans la fenêtre à sa taille d ouverture (980 px) : à deux, les dernières consignes sortaient par le bas */
+#p-ent{columns:3 200px;column-gap:.6rem}
+.ent-groupe{border:1px solid var(--v10);border-radius:11px;padding:.5rem .55rem .45rem;background:var(--v03);break-inside:avoid;margin:0 0 .5rem;display:inline-block;width:100%;box-sizing:border-box}
 .ent-groupe h3{display:flex;justify-content:space-between;align-items:center;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--tx2);margin:0 0 .35rem;padding:0 .2rem;font-weight:700}
 .ent-groupe h3 .n{font-size:.7rem;letter-spacing:0;text-transform:none;font-weight:700;color:var(--tx);background:rgba(var(--or-rgb),.2);border-radius:999px;padding:.05rem .45rem}
 .ent-grille{display:flex;flex-direction:column;gap:2px}
-.ent-grille label{display:flex;align-items:center;gap:.5rem;font-size:.8rem;line-height:1.2;cursor:pointer;padding:.22rem .35rem;border-radius:7px;border:1px solid transparent;min-width:0}
+.ent-grille label{display:flex;align-items:center;gap:.5rem;font-size:.8rem;line-height:1.2;cursor:pointer;padding:.1rem .35rem;border-radius:7px;border:1px solid transparent;min-width:0}
 .ent-grille label span{min-width:0;overflow-wrap:anywhere}
 .ent-grille label:hover{background:var(--v05)}
 .ent-grille label.on{background:rgba(var(--or-rgb),.13);border-color:rgba(var(--or-rgb),.45)}
@@ -402,6 +403,8 @@ table.mesv .mv-cm input{width:4.2rem;height:auto;min-height:0;border:0;border-ra
 .stm-regl label{display:flex;align-items:center;gap:.45rem}
 /* Une section MODIFIÉE depuis l ouverture : un point dans son onglet, jusqu à l enregistrement. */
 #pas button.modif .n{box-shadow:0 0 0 2px var(--or)}
+/* barre serrée : l'anneau du numéro suffit, le point prend la place d'une étape */
+#pas.serre button.modif::after{display:none!important}
 #pas button.modif::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--or);margin-left:.4rem;vertical-align:middle}
 .mesv-pages{display:flex;align-items:center;justify-content:flex-end;gap:.5rem;margin-top:.5rem;font-size:.8rem;color:var(--tx2)}
 /* La grille des photos par couleur (étape à part) : autant de colonnes que la largeur en
@@ -548,7 +551,17 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 .pf-duo{margin-top:0;align-items:stretch}
 .pf-duo>.carte{margin:0}
 .prixgrille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem .9rem;align-items:start}
-@media (max-width:980px){.cote{grid-template-columns:minmax(0,1fr)}}
+/* (2026-12-27, ses captures : champs déformés, « Seconde main » coupée) La fenêtre s'ouvre à 980 px : à ce seuil tout s'empilait et la
+   dernière carte sortait par le bas (le corps ne défile pas). Deux colonnes jusqu'à 720 px. Tous les champs d'une ligne ont la même
+   hauteur (une date était plus haute), un champ seul prend la ligne, et une case ne touche plus le champ qui la suit. */
+@media (max-width:720px){.cote{grid-template-columns:minmax(0,1fr)}}
+.etape .ch>label:first-child + input:not([type=checkbox]):not([type=radio]),.etape .ch>label:first-child + select{height:3.35rem;box-sizing:border-box}
+.etape .ch>label:first-child + input[type=date]::-webkit-datetime-edit{padding:0;line-height:1.2}
+.etape .ch>label:first-child + input[type=date]::-webkit-calendar-picker-indicator{margin:0;padding:0}
+.bascules + .grille{margin-top:.7rem}
+.grille + .bascules{margin-top:.75rem}
+.pf-marche .grille>.ch:only-child{grid-column:1 / -1}
+@media (max-height:700px){.pf-marche.on{overflow-y:auto}.pf-marche>*{flex:0 0 auto}}
 /* ALIGNEMENT (2026-10-04, sa capture) : le libelle etait un flex — l etoile partait au bout de la colonne et un libelle sur deux lignes descendait son champ. Libelle en texte, et les trois champs partagent leurs RANGEES (subgrid) : les cases restent sur une meme ligne. */
 .prixgrille{grid-template-rows:auto auto}
 .prixgrille .ch{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:.3rem}
@@ -611,10 +624,10 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 .ligne-photos>.pf-outils{grid-column:2!important;display:flex;flex-direction:column;gap:.65rem;min-width:0}
 /* (2026-11-29, sa capture : la carte « Cabine d'essayage » coupée au bas de la fiche, ses vignettes sous la barre des boutons)
    Aperçu 3D et Vidéo, deux cartes courtes, partagent UNE rangée ; la place gagnée revient à la cabine. */
-.ligne-photos>.pf-outils{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start}
+.ligne-photos>.pf-outils{gap:.5rem!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start}
 .ligne-photos>.pf-outils>*{grid-column:1 / -1}
 .ligne-photos>.pf-outils>#p-3d-carte,.ligne-photos>.pf-outils>#p-vidia-carte{grid-column:auto}
-.ligne-photos .pf-cab .cab-v img{width:50px;height:75px}
+.ligne-photos .pf-cab .cab-v img{width:46px;height:69px}
 .ligne-photos .pf-cab .cab-v{margin:.3rem 0}
 .pf-gauche .vue-principale{width:auto!important}
 .pf-gauche .vue-principale .vign{width:100%!important;height:var(--pv-main-h,29rem)!important;border-radius:16px}
@@ -639,7 +652,7 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 .vue .vmenu-l button:disabled{opacity:.4}
 .vue .depl,.vue .afibre,.pv-demarquer{display:none!important}
 .pf-outils-t{font-size:.95rem;font-weight:800;color:var(--tx)}
-.pf-outils .pf-3d,.pf-outils .pv-fibre{margin:0!important;padding:.85rem 1rem!important;border-radius:16px!important;background:var(--f-carte)!important;border:1px solid var(--v08)!important;box-shadow:0 14px 30px -22px rgba(0,0,0,.5)}
+.pf-outils .pf-3d,.pf-outils .pv-fibre{margin:0!important;padding:.6rem .9rem!important;border-radius:16px!important;background:var(--f-carte)!important;border:1px solid var(--v08)!important;box-shadow:0 14px 30px -22px rgba(0,0,0,.5)}
 .pf-outils .pv-fibre .pv-t{font-size:.85rem;font-weight:700;color:var(--tx)}
 .outil-t{display:flex;align-items:center;gap:.65rem;margin-bottom:.35rem}
 .outil-t b{font-size:.88rem;font-weight:700}
@@ -658,9 +671,10 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 /* — Photos : des tailles FIXES, calculées par le CSS seul (plus de calcul après l'ouverture, donc plus de saut). La
      principale garde le format 3:4 ; sa colonne prend la plus petite de deux limites : 44 % de la largeur, ou ce que la
      hauteur de la fenêtre permet. */
-.ligne-photos{grid-template-columns:min(44%,calc((100vh - 29rem) * .75)) minmax(0,1fr)!important}
+.ligne-photos{grid-template-columns:min(44%,calc((100vh - 32rem) * .75)) minmax(0,1fr)!important}
 .pf-gauche .vue-principale .vign{width:100%!important;height:auto!important;aspect-ratio:3 / 4}
-.pf-outils .pf-med-l button,.pf-outils .pv-fibre-g button{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* le prix se lit en entier : le libellé passe à la ligne au lieu d'être coupé (« Générer une vidé… », 2026-12-27) */
+.pf-outils .pf-med-l button,.pf-outils .pv-fibre-g button{white-space:normal;max-width:100%;line-height:1.25;font-size:.82rem;padding:.42rem .7rem;height:auto}
 /* L'aperçu 3D : une rangée de boutons, l'état en pastille dans le titre, le texte seulement quand il faut agir. */
 #p-3d-carte{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
 #p-3d-carte>.outil-t,#p-3d-carte>ol,#p-3d-carte>#p-3d-attente{flex:1 1 100%}
@@ -1148,7 +1162,7 @@ function pageProduit(id, importId) {
     // permettaient « vente finale ET aucun retour ET liquidation » — une
     // combinaison que l editeur du site ne peut pas produire et que la boutique
     // ne sait pas afficher. D ou deux menus dont les valeurs se contraignent.
-    h.push('<div class="etape"><div class="carte"><h2>${T("Mise en marché")}</h2><div class="bascules">'
+    h.push('<div class="etape pf-marche"><div class="carte"><h2>${T("Mise en marché")}</h2><div class="bascules">'
       + bascule('p-actif', '${T("Produit actif (visible en boutique)")}')
       /* (2026-10-26, sa demande) METTRE EN VENTE DIRECTEMENT : le produit sort de l'accès anticipé automatique (48 h
          réservées aux paliers de fidélité) et paraît à tous dès l'enregistrement. Champ de la fiche : anticipeExclu. */
@@ -1209,8 +1223,8 @@ function pageProduit(id, importId) {
       // L ACCES ANTICIPE DES PALIERS DE FIDELITE (2026-10-07) : avant la date, le
       // produit n est visible qu aux paliers qui y ont droit (Fidelisation > Paliers).
       // Paliers eteints : la marque est ignoree, le produit est visible de tous.
-      + '<div class="pf-aj">' + bascule('p-anticipe', '${T("Accès anticipé (paliers de fidélité)")}')
-      + ch('p-publie', '${T("Ouvert à tous le")}', { type: 'date' }) + '</div>'
+      + '<div class="bascules">' + bascule('p-anticipe', '${T("Accès anticipé (paliers de fidélité)")}') + '</div>'
+      + '<div class="grille">' + ch('p-publie', '${T("Ouvert à tous le")}', { type: 'date' }) + '</div>'
       + '</div>'
       /* LA PRÉCOMMANDE (8.27.0, sa demande du 2026-11-05) : un interrupteur PAR PRODUIT, éteint par défaut — un
          article qui ne sera pas renouvelé le laisse éteint et reste « épuisé ». Allumé : une variante épuisée se
@@ -4928,8 +4942,9 @@ function pageProduit(id, importId) {
       var k = +b.getAttribute('data-etape');
       var m = !!MODIF[k] || (sig[k] != null && sig[k] !== SIG0[k]);
       b.classList.toggle('modif', m);
-      b.removeAttribute('title');
     });
+    Assist.ajusterFil();   // les points élargissent la barre : remesurer après eux (2026-12-27, « les étapes en haut sont coupées »)
+    if (!document.getElementById('pas').classList.contains('court')) document.querySelectorAll('#pas [data-etape]').forEach(function(b){ b.removeAttribute('title'); });
   }
   function majPastille(){
     var b = document.getElementById('btn-jrn'), n = document.getElementById('jrn-n');

@@ -231,6 +231,8 @@ button.prim:hover:not(:disabled){background:var(--or-clair);border-color:var(--o
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-att)}
 .actions{flex:0 0 auto;display:flex;gap:.4rem}
+/* (2026-12-27, sa capture) le message part en bulle et quitte le pied : sans lui, « space-between » jetait les boutons à GAUCHE. */
+.pied>.actions{margin-left:auto}
 
 /* Listes PAGINEES : hauteur fixe, jamais de glissiere. Le nombre de lignes est
    calcule par la fenetre selon la place reelle, pas devine a l avance. */
@@ -3322,6 +3324,7 @@ var Assist = {
       self._filResize = true;
       var tm = null;
       window.addEventListener('resize', function(){ clearTimeout(tm); tm = setTimeout(function(){ self.ajusterFil(); }, 120); });
+      try { document.fonts.ready.then(function(){ self.ajusterFil(); }); } catch (e) {}   // la vraie police est plus large que celle d attente
     }
   },
   /* (2026-10-25, sa capture « il faut faire attention à ce que ça ne tombe pas sur 2 lignes ») LA BARRE D ÉTAPES

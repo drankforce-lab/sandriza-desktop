@@ -38,7 +38,44 @@ const { spawn, spawnSync } = require('child_process');
 const RACINE = path.resolve(__dirname, '..');
 const DOS_FEN = path.join(RACINE, 'src', 'fenetres');
 const REPONSES = require('./reponses-fenetres.js');
-const COEUR = fs.readFileSync(path.join(__dirname, 'debordement-coeur.js'), 'utf8');
+/* --formulaire (2026-12-27, ses captures de la fiche produit) : ce que « hors de la fenêtre » ne voit pas. ROGNE : un contrôle
+   coupé par une zone qui ne défile pas (le corps, au-dessus du pied). HAUTEUR : des champs d'une même rangée de hauteurs
+   différentes. COLLE : une case à moins de 6 px du champ qui la suit. ETAPES : la barre coupée, points de modification posés. */
+const FORMULAIRE = process.argv.includes('--formulaire');
+const PLUS = `
+var _mesurer0 = mesurer;
+mesurer = function(racine, contexte){
+  _mesurer0(racine, contexte);
+  var C = [].slice.call(racine.querySelectorAll('button,input:not([type=hidden]),select,textarea')).filter(_visible), vu = {};
+  C.forEach(function(el){
+    var r = el.getBoundingClientRect(); if (_ancetreDefilant(el)) return;
+    for (var a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      var c = getComputedStyle(a); if (c.overflowY === 'visible' && c.overflowX === 'visible') continue;
+      var q = a.getBoundingClientRect(), b = Math.round(r.bottom - q.bottom), d = Math.round(r.right - q.right);
+      if (b > 1 || d > 1) { dit('FORM|' + contexte + '|ROGNE|' + _nomCourt(el) + ' bas+' + b + ' droite+' + d); break; }
+    }
+  });
+  [].slice.call(racine.querySelectorAll('.grille,.prixgrille,.cote')).filter(_visible).forEach(function(g){
+    var L = {};
+    [].slice.call(g.querySelectorAll('.ch>input:not([type=checkbox]),.ch>select')).filter(_visible).forEach(function(e){
+      var r = e.getBoundingClientRect(), k = Math.round(r.top / 4); (L[k] = L[k] || []).push([e.id, Math.round(r.height * 10) / 10]); });
+    Object.keys(L).forEach(function(k){ var h = L[k].map(function(x){ return x[1]; });
+      if (Math.max.apply(null, h) - Math.min.apply(null, h) > 1) { var s = JSON.stringify(L[k]).replace(/"/g, ''); if (!vu[s]) { vu[s] = 1; dit('FORM|' + contexte + '|HAUTEUR|' + s); } } });
+  });
+  var cs = C.filter(function(e){ return e.type === 'checkbox' && e.closest('label'); }), ch = C.filter(function(e){ return e.matches('.ch>input,.ch>select,.ch>textarea') && e.type !== 'checkbox'; });
+  cs.forEach(function(c){ var a = c.closest('label').getBoundingClientRect(); ch.forEach(function(f){ var b = f.getBoundingClientRect(), e = b.top - a.bottom;
+    if (e > -4 && e < 6 && b.left < a.right && b.right > a.left) dit('FORM|' + contexte + '|COLLE|' + (c.id || 'case') + ' / ' + f.id + ' ' + Math.round(e) + 'px'); }); });
+  var pas = document.getElementById('pas');
+  if (pas && _visible(pas)) {
+    // de vraies saisies dans cinq étapes : la fenêtre pose elle-même ses points de modification
+    [].slice.call(document.querySelectorAll('.etape')).slice(0, 5).forEach(function(e){ e.dispatchEvent(new Event('input', { bubbles: true })); });
+    var bs = [].slice.call(pas.querySelectorAll('button')), on = document.querySelector('.etape.on');
+    var dr = Math.round(bs[bs.length - 1].getBoundingClientRect().right - pas.getBoundingClientRect().right);
+    dit('FORM|' + contexte + '|' + (dr > 0 ? 'ETAPES' : 'etapes') + '|' + bs.length + ' etapes, droite ' + dr + ' px, ' + pas.className + ', ' + pas.querySelectorAll('.modif').length + ' modif, etape '
+      + [].indexOf.call(document.querySelectorAll('.etape'), on) + ', bas du contenu ' + Math.round([].reduce.call(on ? on.children : [], function(m, c){ return Math.max(m, c.getBoundingClientRect().bottom); }, 0)) + ' / ' + Math.round(on ? on.parentElement.getBoundingClientRect().bottom : 0));
+  }
+};`;
+const COEUR = fs.readFileSync(path.join(__dirname, 'debordement-coeur.js'), 'utf8') + (FORMULAIRE ? PLUS : '');
 const DETTE_F = path.join(__dirname, 'debordement-dette.json');
 
 const ARGS = process.argv.slice(2);
@@ -150,13 +187,14 @@ const prologue = (jeu) =>
    dessiner, et remesure ; chaque onglet a son propre contexte (« fenetre/mode#2:Libellé »). */
 const ONGLETS = OPT('--onglets');
 const MARCHE_ONGLETS = "(function(){\n"
-  + "  var sel='.onglets button,.ls-onglets button,.ed-seg button,.rf-tb > .rf-jet[data-onglet],button[data-onglet],a[data-onglet],button[data-vue],button[data-per]';\n"
+  + "  var sel='.onglets button,.ls-onglets button,.ed-seg button,.rf-tb > .rf-jet[data-onglet],button[data-onglet],a[data-onglet],button[data-vue],button[data-per],#pas button[data-etape]';\n"
   + "  var vus=[], tabs=[].slice.call(document.querySelectorAll(sel)).filter(function(b){ if(!b.offsetParent||b.disabled||vus.indexOf(b)>=0) return false; vus.push(b); return true; }).slice(0,10);\n"
   + "  var k=0;\n"
   + "  function suite(){\n"
   + "    if(k>=tabs.length){ try{ parent.postMessage('sz-fini','*'); }catch(e){} return; }\n"
   + "    var b=tabs[k++], lib=String(b.textContent||'').replace(/\s+/g,' ').trim().slice(0,16);\n"
-  + "    try{ if(document.contains(b)) b.click(); }catch(e){}\n"
+  // la barre d'étapes est redessinée à chaque clic : on retrouve l'étape par son numéro (sinon on remesure la première)
+  + "    try{ var e0=b.getAttribute('data-etape'); if(e0!==null) b=document.querySelector('#pas [data-etape=\"'+e0+'\"]')||b; if(document.contains(b)) b.click(); }catch(e){}\n"
   + "    setTimeout(function(){ try{ poserLesAnimations(); mesurer(document.body, __CONTEXTE__ + '#' + k + ':' + lib); }catch(e){} suite(); }, 400);\n"
   + "  }\n"
   + "  suite();\n"
@@ -415,6 +453,9 @@ function main() {
 }
 
 function rapport(lignes, nbFenetres, rates, lotsMorts, noms) {
+  lignes.filter((l) => l.startsWith('MESURE ')).forEach((l) => console.log('   ⚠ ' + l));
+  if (FORMULAIRE) { const f = lignes.filter((l) => l.startsWith('FORM|')); f.forEach((l) => console.log('   ' + l));
+    const k = f.filter((l) => /\|(ROGNE|HAUTEUR|COLLE|ETAPES)\|/.test(l)).length; console.log(k ? '   ✗ formulaire : ' + k + ' faute(s)' : f.length ? '   ✓ formulaire : tout est juste' : '   ✗ formulaire : RIEN mesuré'); if (k || !f.length) process.exitCode = 1; }
   const mes = [];
   for (const l of lignes) {
     if (!l.startsWith('DEB|')) continue;
