@@ -7,11 +7,12 @@ if (!fs.existsSync(path.join(SITE, 'tnb-proxy.php'))) { console.log('· dépôt 
 const PT = 20000 + Math.floor(Math.random() * 20000), PP = PT + 1, PN = PT + 2;
 let ko = 0, n = 0; const v = (nom, c, d) => { n++; if (!c) { ko++; console.log('  ✗ ' + nom + ' → ' + String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 900)); } };
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
-let recu = null, lances = 0; const lus = [];
-const tnb = http.createServer((q, r) => { let b = ''; q.on('data', (d) => { b += d; }).on('end', () => { r.setHeader('Content-Type', 'application/json');
+let recu = null, lances = 0; const lus = [], garde = {}, expires = new Set();
+const tnb = http.createServer((q, r) => { if (/^\/seau\//.test(q.url)) { const m = []; q.on('data', (d) => m.push(d)).on('end', () => { if (q.method === 'PUT') { garde[q.url] = Buffer.concat(m); return r.end(); } r.statusCode = garde[q.url] ? 200 : 404; r.end(garde[q.url] || ''); }); return; }
+  let b = ''; q.on('data', (d) => { b += d; }).on('end', () => { r.setHeader('Content-Type', 'application/json');
   if (q.url === '/workflows') return r.end('{"workflows":[]}');
   if (q.url === '/media/upload') return r.end('{"url":"https://cloud.thenewblack.ai/storage/v1/object/public/essai/x.png"}');
-  if (/^\/generations\//.test(q.url)) { lus.push(q.url.split('/').pop()); return r.end(JSON.stringify({ status: 'succeeded', result: { url: 'http://127.0.0.1:' + PN + '/rendu.png' } })); }
+  if (/^\/generations\//.test(q.url)) { const g = q.url.split('/').pop(); lus.push(g); if (expires.has(g)) return r.end('{"status":"succeeded","expired":true,"result":null}'); return r.end(JSON.stringify({ status: 'succeeded', result: { url: 'http://127.0.0.1:' + PN + '/rendu.png' } })); }
   if (q.url === '/rendu.png') { r.setHeader('Content-Type', 'image/png'); return r.end(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')); }
   if (q.url === '/generate') { lances++; recu = JSON.parse(b); r.statusCode = 422; return r.end('{"error":"banc"}'); }
   r.end('{}'); }); });
@@ -22,7 +23,7 @@ PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe 
   const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'szcons-'));
   const tu = spawn(process.execPath, [path.join(SITE, 'tools/check/banc-fondations-serveur/faux-turso-sabotage.js'), String(PT)], { stdio: 'ignore' });
   await new Promise((f) => tnb.listen(PN, '127.0.0.1', f));
-  const env = Object.assign({}, process.env, { TURSO_URL: 'http://127.0.0.1:' + PT, TURSO_TOKEN: 'essai', SZ_TNB_API_ESSAI: 'http://127.0.0.1:' + PN, TEMP: TMP, TMP, TMPDIR: TMP });
+  const env = Object.assign({}, process.env, { TURSO_URL: 'http://127.0.0.1:' + PT, TURSO_TOKEN: 'essai', SZ_TNB_API_ESSAI: 'http://127.0.0.1:' + PN, TEMP: TMP, TMP, TMPDIR: TMP, R2_ENDPOINT: 'http://127.0.0.1:' + PN, R2_BUCKET: 'seau', R2_ACCESS_KEY_ID: 'x', R2_SECRET_ACCESS_KEY: 'y' });
   const ph = spawn(process.env.PHP_BIN || 'php', ['-d', 'display_errors=stderr', '-S', '127.0.0.1:' + PP, '-t', SITE], { env, stdio: ['ignore', 'ignore', 'pipe'] });
   let jp = ''; ph.stderr.on('data', (d) => { jp += d; });
   try {
@@ -65,6 +66,12 @@ PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe 
     r = await op('p2'); v('numéro connu : utilisé tel quel', r.ok && lus[lus.length - 1] === 'gen_connu_2', { r, lus });
     r = await op('p3'); v('aucun rendu retrouvé : dit, et le résultat d’avant reste', !r.ok && r.motif === 'rendu_introuvable' && P('p3').resultat.id === 'vieux-p3', r);
     r = await op('p4'); v('un autre traitement n’est pas touché', !r.ok && r.motif === 'rien_a_faire', r);
+    v('aucun rendu retrouvé : la photo n’est plus proposée', P('p3').renduPerdu === true, P('p3'));
+    v('le rendu payé est gardé chez nous', !!garde['/seau/studio-rendus/gen_garde_1'], Object.keys(garde));
+    expires.add('gen_garde_1'); const av = P('p1').resultat.id; r = await op('p1');
+    v('effacé chez The New Black, mais gardé chez nous : corrigé quand même', r.ok && P('p1').resultat.id !== av, r);
+    expires.add('gen_connu_2'); delete garde['/seau/studio-rendus/gen_connu_2']; const a2 = P('p2').resultat.id; r = await op('p2');
+    v('effacé partout : dit clairement, noté, le résultat reste', !r.ok && r.motif === 'rendu_expire' && P('p2').renduPerdu === true && P('p2').resultat.id === a2, r);
     v('AUCUNE génération lancée : zéro crédit', lances === 0, lances);
   } catch (e) { v('déroulement', false, String((e && e.stack) || e)); }
   finally { ph.kill(); tu.kill(); tnb.close(); await attendre(300); try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {} }

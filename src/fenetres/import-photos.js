@@ -476,6 +476,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     rien_a_importer:   '${T("Toutes les photos sont écartées : gardez-en au moins une.")}',
     photo_ecartee:     '${T("Cette photo est écartée : elle n’est pas importée.")}',
     lecture:           '${T("La photo n’a pas pu être gardée sur ce poste.")}',
+    rendu_expire:      '${T("The New Black efface ses images après 48 heures : le rendu payé n’existe plus.")}',
     rendu_introuvable: '${T("Le rendu déjà payé de cette photo n’a pas été retrouvé.")}',
     studio_ferme:      '${T("Le Studio de ce lot est terminé : rouvrez-le d’abord.")}',
     rien_a_faire:      '${T("Aucun traitement choisi pour cette photo.")}',
@@ -532,7 +533,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     serveur_injoignable: '${T("Le serveur n’a pas confirmé l’enregistrement : vérifiez la connexion, puis réessayez.")}',
     echec:             '${T("L’opération a échoué.")}'
   };
-  function expliquer(r){ var m = r && r.motif; return (MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.')) + (r && r.detail && m === 'ia' ? ' (' + esc(r.detail) + ')' : ''); }
+  function expliquer(r){ var m = r && r.motif; return (MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.')) + (r && r.detail && (m === 'ia' || m === 'tnb_erreur') ? ' (' + esc(r.detail) + ')' : ''); }
   function appeler(op, args){
     var p;
     try { p = P.appeler.apply(P, [op].concat(args || [])); }
@@ -1701,7 +1702,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   /* (2026-12-27, sa demande : « corrige toutes les photos déjà traitées », sans repayer de crédit) la finition d'avant
      collait les franges : elle est refaite, photo par photo, sur le rendu déjà payé. */
   var FINITION = false;
-  function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.geste === 'fantome' && s.etat === 'fait' && s.resultat && s.finition !== 3; }) : []; }
+  function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.geste === 'fantome' && s.etat === 'fait' && s.resultat && s.finition !== 3 && !s.renduPerdu; }) : []; }
   function btnFinition(){ var n = aFinir().length; return n ? '<button type="button" data-a="st-finition" title="${T("La découpe est refaite sur les images déjà payées : aucun crédit The New Black.")}">${T("Corriger les franges")} (' + n + ')</button>' : ''; }
   function confirmerFinition(){
     var L = aFinir(); if (!L.length || OCCUPE) return;
@@ -1712,12 +1713,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function lancerFinition(L){
     OCCUPE = true; ARRET = false; FINITION = true;
     PROG = { quoi: '${T("Correction des franges")}', i: 0, n: L.length };
-    var faites = 0, rates = [], arret = null;
+    var faites = 0, rates = [], perdues = [], arret = null;
     (function une(k){
       if (k >= L.length || ARRET || arret) {
         OCCUPE = false; FINITION = false; PROG = null; clearInterval(T_PCT);
         charger(LOT.id).then(function(){
           if (arret) dire(expliquer(arret), 'err');
+          else if (perdues.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + perdues.length + ' ${T("impossible(s) sans nouveau crédit, laissées telles quelles : The New Black a effacé leur image (48 heures). Photos n°")} ' + perdues.join(', ') + (rates.length ? ' · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]) : ''), 'att');
           else if (rates.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]), 'att');
           else dire(faites + ' ${T("photo(s) corrigée(s)")}', 'bon');
         });
@@ -1729,7 +1731,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       p.studio.etat = 'cours'; suivrePct(id); dessiner();
       appeler('importphotos:refaireFinition', [LOT.id, id]).then(function(r){
         clearInterval(T_PCT); delete PCT[id]; p.studio.etat = 'fait';
-        if (r.ok && r.photo) { majPhoto(r.photo); faites++; } else rates.push(r);
+        if (r.ok && r.photo) { majPhoto(r.photo); faites++; }
+        else if (r.motif === 'rendu_expire' || r.motif === 'rendu_introuvable') { if (r.photo) majPhoto(r.photo); perdues.push(p.ordre); }
+        else { rates.push(r); if (rates.length >= 2 && !faites) arret = r; }
         if (!r.ok && ['plafond', 'session', 'droit', 'droit_photos', 'cle_absente', 'maj_en_cours', 'studio_ferme', 'operation_inconnue'].indexOf(r.motif) >= 0) arret = r;
         PROG.i = k + 1; une(k + 1);
       });

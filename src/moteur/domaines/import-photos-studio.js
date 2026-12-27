@@ -548,7 +548,7 @@ module.exports = {
       // ce qui n'allait pas part avec la reprise ; si le contrôle n'avait rien vu, c'est la personne qui a jugé
       p.studio.correction = correctionDe(p.studio.qc) || (p.studio.resultat ? 'the result did not match the source photo; stay strictly faithful to its shape, proportions, length and hem' : '');
       if (p.studio.resultat) await retirerResultat(ctx, p.studio.resultat);
-      ['resultat', 'choix', 'qc', 'motif', 'detail', 'prixAnnonce', 'tnbId', 'finition'].forEach((k) => { delete p.studio[k]; });
+      ['resultat', 'choix', 'qc', 'motif', 'detail', 'prixAnnonce', 'tnbId', 'finition', 'renduPerdu'].forEach((k) => { delete p.studio[k]; });
       p.studio.essais = 0;
       if (p.studio.geste === 'aucun') p.studio.geste = p.studio.propose && p.studio.propose !== 'aucun' ? p.studio.propose : 'fantome';
       p.studio.etat = 'a_faire';
@@ -660,6 +660,7 @@ module.exports = {
     p.studio.etat = 'fait'; delete p.studio.motif; delete p.studio.detail; delete p.studio.choix;
     p.studio.resultat = r.resultat; p.studio.qc = r.qc; p.studio.palierFait = r.palier;
     if (r.tnbId) p.studio.tnbId = r.tnbId; else delete p.studio.tnbId;
+    delete p.studio.renduPerdu;
     p.studio.finition = FINITION;
     p.studio.essais = (p.studio.essais || 0) + 1; delete p.studio.repris; delete p.studio.premierQc; delete p.studio.repriseRatee;
     if (r.qc.verdict === 'ok') p.studio.choix = 'resultat';   // réussie : acceptée d'office (elle peut revenir dessus)
@@ -682,10 +683,14 @@ module.exports = {
     if (!p) return non('photo_introuvable');
     const ancien = p.studio && p.studio.resultat;
     if (!ancien || p.studio.geste !== 'fantome' || p.studio.etat !== 'fait') return non('rien_a_faire');
+    // le rendu payé n'existe plus (The New Black l'efface après 48 h) : noté, le bouton ne propose plus cette photo
+    const perdu = (r) => { const x = relire(ctx, lotId), q = x.lot && x.lot.photos.find((y) => y.id === p.id);
+      if (!q || !q.studio || !q.studio.resultat || q.studio.resultat.id !== ancien.id) return r;
+      q.studio.renduPerdu = true; IP().ecrire(ctx, x.o); return Object.assign({}, r, { photo: q }); };
     let id = p.studio.tnbId || '';
-    if (!id) { const d = await require('./studio').interne.dernierRendu(ctx, p.id); if (!d.ok) return d; id = d.id; }
+    if (!id) { const d = await require('./studio').interne.dernierRendu(ctx, p.id); if (!d.ok) return d.motif === 'rendu_introuvable' ? perdu(d) : d; id = d.id; }
     const r = await traiterPhoto(ctx, lot, p, p.studio.palierFait || null, id);
-    if (!r.ok) return r;
+    if (!r.ok) return r.motif === 'rendu_expire' ? perdu(r) : r;
     ({ o, lot } = relire(ctx, lotId));
     p = lot && lot.photos.find((x) => x.id === String(photoId || ''));
     // entre-temps, la photo a été reprise ou refaite ailleurs : ce résultat-ci n'a plus sa place

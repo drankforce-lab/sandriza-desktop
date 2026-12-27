@@ -133,6 +133,8 @@ module.exports = {
   "Choisissez le traitement de chaque photo : le coût s’affiche avant.": "Choose the treatment for each photo: the cost is shown first.",
   "à reprendre": "to redo",
   "générée(s)": "generated",
+  "The New Black efface ses images après 48 heures : le rendu payé n’existe plus.": "The New Black deletes its images after 48 hours: the paid render no longer exists.",
+  "impossible(s) sans nouveau crédit, laissées telles quelles : The New Black a effacé leur image (48 heures). Photos n°": "not possible without a new credit, left as they were: The New Black deleted their image (48 hours). Photos no.",
   "Le rendu déjà payé de cette photo n’a pas été retrouvé.": "The render already paid for this photo was not found.",
   "Le Studio de ce lot est terminé : rouvrez-le d’abord.": "This batch’s Studio step is finished: reopen it first.",
   "finition": "finishing",
