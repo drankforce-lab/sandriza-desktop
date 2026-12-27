@@ -71,5 +71,9 @@ const j = (x) => JSON.stringify(x);
   v('écran : une case par taille choisie, avec sa valeur', /data-qps="M" value="4"/.test(X('Z.innerHTML')) && /data-qps="L" value=""/.test(X('Z.innerHTML')), X('Z.innerHTML'));
   X("QB.p.b.cout = '12,5'");
   X('vueQuestions()'); v('écran redessiné : rien de perdu', /value="12,5"/.test(corps.innerHTML), 0);
+  // la taille des cartes et le bloc commun : bornés, gardés sur le poste
+  X("var GL = {}; localStorage = { getItem: function(k){ return k in GL ? GL[k] : null; }, setItem: function(k, v){ GL[k] = v; } }; var pg = 0; window = { szPagesTout: function(){ pg++; } }; var PZ = {}; var B1 = {}, B2 = {}; document.querySelector = function(s){ return s === '.qp-l' ? { style: { setProperty: function(k, v){ PZ[k] = v; } } } : s.indexOf('q-moins') > 0 ? B1 : s.indexOf('q-plus') > 0 ? B2 : null; }; qZoom(0); var z0 = PZ['--qz']; for (var iz = 0; iz < 9; iz++) qZoom(1); var z1 = PZ['--qz'], d1 = B2.disabled; for (iz = 0; iz < 9; iz++) qZoom(-1);");
+  v('cartes : agrandies, réduites, bornées, gardées', X('z0') === 0.9 && X('z1') === 1.35 && X('d1') === true && X("PZ['--qz']") === 0.75 && X('B1.disabled') && X("GL.sz_ip_tuiles") === '0' && X('pg') === 18, [X('z0'), X('z1'), X('PZ'), X('GL'), X('pg')]);
+  X("GL.sz_ip_commun = '1'; vueQuestions();"); v('bloc commun replié : retenu, ses champs restent dans la page', /class="qc-com plie"/.test(corps.innerHTML) && /id="q-stock"/.test(corps.innerHTML), 0);
   console.log(ko ? '✗ RÉPONSES PAR PIÈCE : ' + ko + ' faute(s)' : '✓ RÉPONSES PAR PIÈCE : tout est juste'); process.exit(ko ? 1 : 0);
 })();

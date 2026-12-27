@@ -391,25 +391,42 @@ textarea:focus{outline:none;border-color:var(--or)}
 .qs .q .t{font-weight:600}
 .qs .q .d{font-size:.76rem;color:var(--tx2)}
 .qs .q input[type=text],.qs .q select{width:100%;min-width:0}
-.qc-com{padding:.65rem .8rem .75rem;border:1px solid var(--v08);border-radius:12px;background:var(--f-carte);display:flex;flex-direction:column;gap:.55rem}
-.qp-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .7rem;font-size:.8rem;color:var(--tx2)}
+/* (2026-12-27, sa demande : « on perd de l espace » et « pouvoir réduire ou agrandir les tuiles ») le bloc commun tient en
+   deux rangées et se replie ; la liste prend TOUTE la hauteur ; les cartes sont en em : --qz les réduit ou les agrandit d un bloc. */
+.qc-com{padding:.5rem .75rem .6rem;border:1px solid var(--v08);border-radius:12px;background:var(--f-carte);display:flex;flex-direction:column;gap:.45rem}
+.qc-com .qs{gap:.4rem .8rem}
+.qc-com .q{gap:.15rem;font-size:.76rem}
+.qc-com .q input[type=text],.qc-com .q select{font-size:.86rem;padding-top:.25rem;padding-bottom:.25rem;min-height:0}
+.qc-com .q.large{flex-direction:row;flex-wrap:wrap;align-items:center;gap:.25rem .7rem}
+.qc-com.plie{padding-bottom:.5rem}.qc-com.plie .qs,.qc-com:not(.plie) .qc-re{display:none}
+.qc-com .lien{margin-left:auto}
+.qc-re{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx)}
+.qp-h{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .7rem;font-size:.8rem;color:var(--tx2)}
 .qp-h b{font-size:.95rem;color:var(--tx)}
 #qp-r{margin-left:auto;font-weight:600}
-.qp-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,27rem),1fr));gap:.7rem;align-content:start}
-.qp{display:flex;gap:.7rem;min-width:0;padding:.6rem;border:1px solid var(--v08);border-radius:12px;background:var(--f-carte)}
-.qp-p{flex:0 0 auto;display:grid;grid-template-columns:auto auto;gap:.3rem;align-content:start}
-.qp-p img{width:3rem;height:4rem;border-radius:6px;object-fit:cover;background:var(--v05);cursor:zoom-in}
-.qp-p img:first-child{grid-row:span 2;width:6rem;height:8.3rem}
-.qp-d{flex:1;min-width:0;display:flex;flex-direction:column;gap:.45rem}
-.qp-t{display:flex;align-items:center;gap:.4rem;font-size:.88rem}
-.qp-e{flex:0 1 auto;font-size:.72rem;color:var(--tx-att)}.qp-e.ok{color:var(--tx-ok)}
-.qp-u{font-size:.78rem;color:var(--tx2)}
-.qp-c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;align-items:end}
-.qp-c label{display:flex;flex-direction:column;gap:.15rem;font-size:.72rem;color:var(--tx2)}
-.qp-c input{width:100%;min-width:0;font-size:.86rem;padding:.25rem .45rem}
-.qp-s{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;min-height:1.9rem;font-size:.72rem;color:var(--tx2)}
-.qp-s label{display:flex;align-items:center;gap:.25rem;font-weight:600;color:var(--tx)}
-.qp-s input{width:2.9rem;font-size:.84rem;padding:.2rem .3rem;text-align:center}
+.qp-z{display:flex;align-items:center;gap:.3rem}
+.qp-z button{min-width:1.9rem;padding:.1rem .45rem;font-size:1rem;line-height:1.2}
+.qp-l{flex:1 1 0;min-height:0;font-size:calc(var(--qz,.9)*1rem);display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,25em),1fr));gap:.6em;align-content:start}
+.qp{display:flex;gap:.65em;min-width:0;padding:.55em;border:1px solid var(--v08);border-radius:12px;background:var(--f-carte)}
+.qp-p{flex:0 0 5.6em;display:flex;flex-wrap:wrap;gap:.3em;align-content:flex-start}
+.qp-p img{width:2.65em;height:3.5em;border-radius:6px;object-fit:cover;background:var(--v05);cursor:zoom-in}
+.qp-p img:first-child{width:5.6em;height:7.4em}
+.qp-d{flex:1;min-width:0;display:flex;flex-direction:column;gap:.4em}
+.qp-t{display:flex;align-items:center;gap:.4em}
+.qp-t .fin-n{font-size:.88em}
+.qp-e{flex:0 0 auto;font-size:.74em;color:var(--tx-att)}.qp-e.ok{color:var(--tx-ok)}
+.qp-u{font-size:.78em;color:var(--tx2)}
+.qp .chips{gap:.25em}
+.qp .chip{font-size:.74em;padding:.08em .5em;min-height:0}
+.qp-c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45em;align-items:end;margin-top:auto}
+.qp-c label{display:flex;flex-direction:column;gap:.1em;min-width:0}
+.qp-c label span{font-size:.72em;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qp-c input{width:100%;min-width:0;min-height:0;font-size:.86em;padding:.2em .45em}
+.qp-s{display:flex;flex-wrap:wrap;align-items:center;gap:.25em .5em;min-height:1.7em}
+.qp-s>span{font-size:.72em;color:var(--tx2)}
+.qp-s label{display:flex;align-items:center;gap:.25em;font-weight:600;color:var(--tx)}
+.qp-s label span{font-size:.74em}
+.qp-s input{width:2.9em;min-height:0;font-size:.82em;padding:.12em .2em;text-align:center}
 .chip.com{border-style:dashed;border-color:var(--or);color:var(--tx)}
 .recap{display:flex;flex-direction:column;gap:.35rem}
 .recap .lot{font-size:.84rem}
@@ -1265,6 +1282,29 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (!qSien(id, 'cout') && !qCommun(id, 'cout')) m.push('${T("coût")}');
     return m;
   }
+  // la taille des cartes et le bloc commun replié : gardés sur ce poste
+  var QZ = [.75, .82, .9, 1, 1.15, 1.35];
+  function qGarde(k, v){ try { if (v === undefined) return localStorage.getItem('sz_ip_' + k); localStorage.setItem('sz_ip_' + k, String(v)); } catch (e) {} return null; }
+  function qNiveau(){ var v = qGarde('tuiles'), n = v === null ? 2 : parseInt(v, 10); return n >= 0 && n < QZ.length ? n : 2; }
+  function qZoom(pas){
+    var n = Math.max(0, Math.min(QZ.length - 1, qNiveau() + pas)); if (pas) qGarde('tuiles', n);
+    var c = document.querySelector('.qp-l'); if (c) c.style.setProperty('--qz', QZ[n]);
+    [['q-moins', 0], ['q-plus', QZ.length - 1]].forEach(function(x){ var e = document.querySelector('[data-a="' + x[0] + '"]'); if (e) e.disabled = n === x[1]; });
+    if (pas && window.szPagesTout) window.szPagesTout();
+  }
+  function qResume(){
+    var q = qBrouillon().q, l = (q.taillesVetements || []).concat(q.taillesChaussures || []), r = [];
+    if (l.length) r.push(l.join(', '));
+    [['stock', '${T("Quantité")}'], ['prix', '${T("Prix de vente")}'], ['cout', '${T("Coût")}'], ['marque', '${T("Marque")}']].forEach(function(x){ if (q[x[0]] != null && q[x[0]] !== '') r.push(x[1] + ' ' + q[x[0]]); });
+    return r.join(' · ') || '${T("Rien de commun pour l’instant.")}';
+  }
+  function qPlier(){
+    var c = document.querySelector('.qc-com'); if (!c) return;
+    var p = !c.classList.contains('plie'); c.classList.toggle('plie', p); qGarde('commun', p ? 1 : 0);
+    var b = c.querySelector('[data-a="q-plier"]'); b.textContent = p ? '${T("Ouvrir")}' : '${T("Réduire")}'; b.setAttribute('aria-expanded', p ? 'false' : 'true');
+    c.querySelector('.qc-re').textContent = qResume();
+    if (window.szPagesTout) window.szPagesTout();
+  }
   // met à jour les cartes SANS les redessiner : la frappe en cours garde son curseur
   function qMaj(){
     var pretes = 0, L = qPieces();
@@ -1281,12 +1321,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       if (z && z.getAttribute('data-l') !== cle) {
         z.setAttribute('data-l', cle);
         z.innerHTML = l.length ? '<span>${T("Quantité par taille")}</span>' + l.map(function(x){
-          return '<label>' + esc(x) + '<input type="text" inputmode="numeric" maxlength="4" data-qps="' + esc(x) + '" value="' + (qAUne(T[x]) ? esc(T[x]) : '') + '"></label>';
+          return '<label><span>' + esc(x) + '</span><input type="text" inputmode="numeric" maxlength="4" data-qps="' + esc(x) + '" value="' + (qAUne(T[x]) ? esc(T[x]) : '') + '"></label>';
         }).join('') : '<span>${T("Choisissez les tailles pour entrer la quantité de chacune.")}</span>';
       }
       if (z) z.querySelectorAll('[data-qps]').forEach(function(x){ x.placeholder = qSien(id, 'stock') || qCommun(id, 'stock') || '—'; });
       var m = qManque(id), e = c.querySelector('.qp-e');
-      e.className = 'qp-e ' + (m.length ? 'att' : 'ok'); e.textContent = m.length ? '${T("Manque :")} ' + m.join(', ') : '✓ ${T("Complète")}';
+      e.className = 'qp-e ' + (m.length ? 'att' : 'ok'); e.textContent = m.length ? m.length + ' ${T("à remplir")}' : '✓ ${T("Complète")}'; e.title = m.length ? '${T("Manque :")} ' + m.join(', ') : '';
       if (!m.length) pretes++;
     });
     var r = document.getElementById('qp-r'); if (r) r.textContent = pretes + ' / ' + L.length + ' ${T("pièce(s) complète(s)")}';
@@ -1303,7 +1343,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       }).join('') + '</div>';
     };
     var champ = function(id, lib, v, mode, ex){ return '<label class="q"><span class="t">' + lib + '</span><input type="text"' + (mode ? ' inputmode="' + mode + '"' : ' maxlength="60"') + ' id="' + id + '" value="' + v + '"' + (ex ? ' placeholder="' + ex + '"' : '') + '></label>'; };
-    var h = barreProg() + '<div class="qc-com"><div class="qp-h"><b>${T("Pour toutes les pièces")}</b><span>${T("Seulement ce qui est pareil partout. Le reste se remplit pièce par pièce, plus bas.")}</span></div><div class="qs">';
+    var plie = qGarde('commun') === '1';
+    var h = barreProg() + '<div class="qc-com' + (plie ? ' plie' : '') + '"><div class="qp-h"><b>${T("Pour toutes les pièces")}</b><span class="qc-re">' + esc(qResume()) + '</span>' + (plie ? '' : '<span>${T("Seulement ce qui est pareil partout.")}</span>') + '<button type="button" class="lien" data-a="q-plier" aria-expanded="' + !plie + '">' + (plie ? '${T("Ouvrir")}' : '${T("Réduire")}') + '</button></div><div class="qs">';
     if (fam.vetements || !fam.chaussures) h += '<div class="q large"><span class="t">${T("Tailles des vêtements")}</span>' + chips('data-qt="taillesVetements"', q.taillesVetements || []) + '</div>';
     if (fam.chaussures) h += '<div class="q large"><span class="t">${T("Tailles des chaussures")}</span>' + chips('data-qt="taillesChaussures"', q.taillesChaussures || []) + '</div>';
     h += champ('q-stock', '${T("Quantité par taille")}', val(q.stock), 'numeric', '${T("ex. 2")}');
@@ -1313,7 +1354,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     h += '<label class="q"><span class="t">${T("Genre")}</span><select id="q-genre">' + opts(ref.genres.map(function(g){ return [g.cle, g.libelle]; }), q.genre || 'femme') + '</select></label>';
     if (ref.entrepots.length) h += '<label class="q"><span class="t">${T("Entrepôt")}</span><select id="q-entrepot"><option value="">—</option>' + opts(ref.entrepots.map(function(w){ return [w.id, w.nom]; }), q.entrepot || '') + '</select></label>';
     h += '<label class="q"><span class="t">${T("Ton de la description")}</span><select id="q-ton">' + opts(TONS, q.ton || 'chaleureux') + '</select></label></div></div>';
-    h += '<div class="qp-h"><b>${T("Pièce par pièce")}</b><span>${T("Un champ vide prend la réponse commune, montrée en gris.")}</span><span id="qp-r"></span></div><div class="qp-l" data-pages="ip-questions">';
+    h += '<div class="qp-h"><b>${T("Pièce par pièce")}</b><span>${T("Un champ vide prend la réponse commune, montrée en gris.")}</span><span id="qp-r"></span><span class="qp-z">${T("Taille des cartes")} <button type="button" data-a="q-moins" title="${T("Réduire les cartes")}" aria-label="${T("Réduire les cartes")}">−</button><button type="button" data-a="q-plus" title="${T("Agrandir les cartes")}" aria-label="${T("Agrandir les cartes")}">+</button></span></div><div class="qp-l" data-pages="ip-questions">';
     L.forEach(function(id){
       var ph = LOT.photos.filter(function(p){ return p.groupe === id && p.role !== 'ecarter'; }).sort(function(x, y){ return x.ordre - y.ordre; });
       h += '<div class="qp" data-qp="' + esc(id) + '"><div class="qp-p">';
@@ -1326,11 +1367,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       var acc = famille(fiches()[id].categorie) === 'accessoires';
       if (!acc) h += '<div class="qp-s"></div>';
       h += '<div class="qp-c">' + [['stock', acc ? '${T("Quantité")}' : '${T("Même quantité partout")}', 'numeric'], ['prix', '${T("Prix de vente")}', 'decimal'], ['cout', '${T("Coût")}', 'decimal']].map(function(c){
-        return '<label>' + c[1] + '<input type="text" inputmode="' + c[2] + '" data-qpk="' + c[0] + '" value="' + esc(qSien(id, c[0])) + '"></label>';
+        return '<label><span>' + c[1] + '</span><input type="text" inputmode="' + c[2] + '" data-qpk="' + c[0] + '" value="' + esc(qSien(id, c[0])) + '"></label>';
       }).join('') + '</div></div></div>';
     });
     corps.innerHTML = h + '</div>';
-    qMaj();
+    qZoom(0); qMaj();
     var n = aRediger().length, est = n * ((FI && FI.estimeParFiche) || 0.03);
     var b = '<span class="msg" id="msg">' + (OCCUPE ? esc((PROG && PROG.quoi) || '') : (n ? n + ' ${T("fiche(s) à rédiger")} · ~' + dollars(est) : '')) + '</span>';
     if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
@@ -2258,6 +2299,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     }
     if (a === 'f-questions') { VUE_F = 'questions'; dessiner(); return; }
     if (a === 'f-fiche') { VUE_F = 'fiche'; dessiner(); return; }
+    if (a === 'q-moins' || a === 'q-plus') { qZoom(a === 'q-plus' ? 1 : -1); return; }
+    if (a === 'q-plier') { qPlier(); return; }
     if (a === 'q-garder') { enregistrerQuestions(false); return; }
     if (a === 'q-rediger') { enregistrerQuestions(true); return; }
     if (a === 'f-rediger') {
