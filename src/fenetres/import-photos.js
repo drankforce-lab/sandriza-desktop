@@ -1702,24 +1702,24 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   /* (2026-12-27, sa demande : « corrige toutes les photos déjà traitées », sans repayer de crédit) la finition d'avant
      collait les franges : elle est refaite, photo par photo, sur le rendu déjà payé. */
   var FINITION = false;
-  function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.geste === 'fantome' && s.etat === 'fait' && s.resultat && s.finition !== 3 && !s.renduPerdu; }) : []; }
-  function btnFinition(){ var n = aFinir().length; return n ? '<button type="button" data-a="st-finition" title="${T("La découpe est refaite sur les images déjà payées : aucun crédit The New Black.")}">${T("Corriger les franges")} (' + n + ')</button>' : ''; }
+  function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.geste === 'fantome' && s.etat === 'fait' && s.resultat && s.finition !== 4; }) : []; }
+  function btnFinition(){ var n = aFinir().length; return n ? '<button type="button" data-a="st-finition" title="${T("Luminosité, couleur et franges refaites sur les images déjà payées : aucun crédit The New Black.")}">${T("Corriger les photos")} (' + n + ')</button>' : ''; }
   function confirmerFinition(){
     var L = aFinir(); if (!L.length || OCCUPE) return;
-    szConfirmer({ titre: '${T("Corriger les franges ?")}', texte: L.length + ' ${T("photo(s) déjà traitée(s) : la découpe est refaite sur les images déjà payées. Vos décisions sont gardées.")}',
+    szConfirmer({ titre: '${T("Corriger les photos ?")}', texte: L.length + ' ${T("photo(s) déjà traitée(s) : luminosité, couleur et franges sont refaites sur les images déjà payées. Vos décisions sont gardées.")}',
       note: '${T("Aucun crédit The New Black. Détourage :")} ' + dollars(Math.round(L.length * 0.4) / 100) + ' ${T("environ")}.', oui: '${T("Corriger")}' })
       .then(function(oui){ if (oui) lancerFinition(L); });
   }
   function lancerFinition(L){
     OCCUPE = true; ARRET = false; FINITION = true;
-    PROG = { quoi: '${T("Correction des franges")}', i: 0, n: L.length };
+    PROG = { quoi: '${T("Correction des photos")}', i: 0, n: L.length };
     var faites = 0, rates = [], perdues = [], arret = null;
     (function une(k){
       if (k >= L.length || ARRET || arret) {
         OCCUPE = false; FINITION = false; PROG = null; clearInterval(T_PCT);
         charger(LOT.id).then(function(){
           if (arret) dire(expliquer(arret), 'err');
-          else if (perdues.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + perdues.length + ' ${T("impossible(s) sans nouveau crédit, laissées telles quelles : The New Black a effacé leur image (48 heures). Photos n°")} ' + perdues.join(', ') + (rates.length ? ' · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]) : ''), 'att');
+          else if (perdues.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + perdues.length + ' ${T("en luminosité seulement : The New Black a effacé leur image (48 heures), couleur et franges demanderaient un nouveau crédit. Photos n°")} ' + perdues.join(', ') + (rates.length ? ' · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]) : ''), 'att');
           else if (rates.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]), 'att');
           else dire(faites + ' ${T("photo(s) corrigée(s)")}', 'bon');
         });
@@ -1727,7 +1727,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       }
       var id = L[k].id, p = LOT.photos.filter(function(x){ return x.id === id; })[0];
       if (!p) { une(k + 1); return; }
-      PROG.quoi = '${T("Correction des franges")} · ' + nomPhoto(p);
+      PROG.quoi = '${T("Correction des photos")} · ' + nomPhoto(p);
       p.studio.etat = 'cours'; suivrePct(id); dessiner();
       appeler('importphotos:refaireFinition', [LOT.id, id]).then(function(r){
         clearInterval(T_PCT); delete PCT[id]; p.studio.etat = 'fait';

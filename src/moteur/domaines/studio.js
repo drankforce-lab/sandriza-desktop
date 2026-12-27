@@ -185,7 +185,7 @@ async function enregistrer(ctx, saisie) {
   if (!image) return non('photo_absente');
   try {
     if (s.cadrer !== false) { try { const c = await cadrer(ctx, image); if (c) image = c.image; } catch (e) { /* telle quelle */ } }
-    const r = await require('./photos').interne.importerUn(ctx, String(s.nom || 'studio'), image, parseInt(s.octets, 10) || 0);
+    const r = await require('./photos').interne.importerUn(ctx, String(s.nom || 'studio'), image, parseInt(s.octets, 10) || 0, '', true);
     if (r && r.ok && r.code && s.produit) {
       const e = await etiqueter(ctx, r.code, { produit: String(s.produit), produitNom: String(s.produitNom || ''), role: String(s.role || '') });
       if (e && e.ok) r.url = e.url;

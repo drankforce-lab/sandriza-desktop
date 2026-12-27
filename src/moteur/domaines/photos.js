@@ -145,7 +145,8 @@ async function traiterUn(ctx, id, quoi, options) {
 }
 /* photos.js _photoImporterCoeur : une image donnée importée — compressée (les chiffres rendus), refusée si DÉJÀ là (au
    contenu, avant tout travail : on rend le code de celle qui existe), déposée, rangée ; les étapes rendues. */
-async function importerUn(ctx, nom, image, octetsOrigine, empConnue) {
+// fidele : une image FINIE par le Studio, rangée sans retouche de lumière
+async function importerUn(ctx, nom, image, octetsOrigine, empConnue, fidele) {
   if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
   const brut = String(image || '');
   if (brut.indexOf('data:image/') !== 0) return { ok: false, motif: 'image_absente' };
@@ -154,7 +155,7 @@ async function importerUn(ctx, nom, image, octetsOrigine, empConnue) {
   let img = brut;
   const avant = PH.octets(brut);
   try {
-    img = await ctx.images.normaliser(brut);
+    img = await (fidele ? ctx.images.normaliser(brut, true) : ctx.images.normaliser(brut));
     etapes.push({ nom: 'compression', ok: true, avant, apres: PH.octets(img), ms: ctx.maintenant() - t0 });
   } catch (e) {
     img = brut;

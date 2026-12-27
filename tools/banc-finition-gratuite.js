@@ -49,8 +49,8 @@ PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe 
     PH.detourerIA = async (c, d) => d;
     ST['studio:enregistrer'] = async () => ({ ok: true, photo: { id: 'neuf' + (++nr), code: 'N', apercu: IMG } });
     require('../src/moteur/domaines/photos')['photos:supprimer'] = async (c, id) => { retires.push(id); return { ok: true }; };
-    ctx.images = Object.assign(ctx.images, { finirFantome: async (d, fond, deja, rendu) => { finis.push([fond, !!deja, /^data:image/.test(rendu || '')]); return { image: d, largeur: 10, hauteur: 10 }; }, assortirCouleur: async () => null, versJpeg: async (d) => d });
-    const photo = (id, x) => ({ id, nom: id, groupe: 'g1', role: 'face', analyse: {}, studio: Object.assign({ geste: 'fantome', palier: 'standard', palierFait: 'standard', etat: 'fait', choix: 'resultat', qc: { verdict: 'non', controles: [] }, resultat: { id: 'vieux-' + id } }, x) });
+    let nul = false; ctx.images = Object.assign(ctx.images, { eclaircir: async (d) => (nul ? { nul: true } : { image: d }), finirFantome: async (d, fond, deja, rendu) => { finis.push([fond, !!deja, /^data:image/.test(rendu || '')]); return { image: d, largeur: 10, hauteur: 10 }; }, assortirCouleur: async () => null, versJpeg: async (d) => d });
+    const photo = (id, x) => ({ id, nom: id, groupe: 'g1', role: 'face', analyse: {}, studio: Object.assign({ geste: 'fantome', palier: 'standard', palierFait: 'standard', etat: 'fait', choix: 'resultat', qc: { verdict: 'non', controles: [] }, resultat: { id: 'vieux-' + id, apercu: IMG } }, x) });
     PH.lireAvecMemoire = () => ({ items: ['p1', 'p2', 'p3', 'p4'].map((id) => ({ id, src: IMG })) });
     o.lots = [{ id: 'L', nom: 'L', etape: 'studio', studio: { fond: 'blanc' }, groupes: [{ id: 'g1', nom: 'Châle', genre: 'vetement' }], photos: [photo('p1'), photo('p2', { tnbId: 'gen_connu_2' }), photo('p3'), photo('p4', { geste: 'plat' })] }];
     const op = (id) => DOM['importphotos:refaireFinition'](ctx, 'L', id), P = (id) => o.lots[0].photos.find((x) => x.id === id).studio;
@@ -58,20 +58,20 @@ PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe 
     const ev = (ph, id, ok, geste) => sql("INSERT INTO fal_events (au, modele, geste, qui, ms, ok, erreur, cout, detail, photo) VALUES ('2026-12-27', 'tnb/x/standard', ?, 'x', 1, ?, '', 0.07, ?, ?)", [geste || 'fantome', ok, 'tnb:' + id, ph]);
     await ev('p1', 'gen_ancien_1', 1); await ev('p1', 'gen_garde_1', 1); await ev('p1', 'gen_rate_1', 0); await ev('p2', 'gen_autre_2', 1);
     let r = await op('p1');
-    v('photo déjà traitée : corrigée depuis SA dernière génération réussie', r.ok && lus[lus.length - 1] === 'gen_garde_1' && P('p1').resultat.id !== 'vieux-p1' && P('p1').finition === 3, { r, lus });
+    v('photo déjà traitée : corrigée depuis SA dernière génération réussie', r.ok && lus[lus.length - 1] === 'gen_garde_1' && P('p1').resultat.id !== 'vieux-p1' && P('p1').finition === 4, { r, lus });
     v('sa décision et son contrôle restent', P('p1').choix === 'resultat' && P('p1').qc.verdict === 'non', P('p1'));
-    v('l’ancienne découpe est retirée, le coût est celui du détourage seul', retires.join() === 'vieux-p1' && o.lots[0].coutStudio === 0.004, [retires, o.lots[0].coutStudio]);
+    v('l’ancienne découpe est retirée, le coût est celui du détourage seul', retires.join() === 'vieux-p3,vieux-p1' && o.lots[0].coutStudio === 0.004, [retires, o.lots[0].coutStudio]);
     v('le contour n’est lissé qu’une fois', finis.length === 2 && !finis[0][1] && finis[1][1], finis);
     v('le rendu payé sert à découper les franges', finis[0][2] === true, finis);
     r = await op('p2'); v('numéro connu : utilisé tel quel', r.ok && lus[lus.length - 1] === 'gen_connu_2', { r, lus });
-    r = await op('p3'); v('aucun rendu retrouvé : dit, et le résultat d’avant reste', !r.ok && r.motif === 'rendu_introuvable' && P('p3').resultat.id === 'vieux-p3', r);
+    r = await op('p3'); v('aucun rendu retrouvé : dit, et la luminosité seule est corrigée', !r.ok && r.motif === 'rendu_introuvable' && r.eclaircie === true && P('p3').finition === 4 && P('p3').resultat.id !== 'vieux-p3', r);
     r = await op('p4'); v('un autre traitement n’est pas touché', !r.ok && r.motif === 'rien_a_faire', r);
     v('aucun rendu retrouvé : la photo n’est plus proposée', P('p3').renduPerdu === true, P('p3'));
     v('le rendu payé est gardé chez nous', !!garde['/seau/studio-rendus/gen_garde_1'], Object.keys(garde));
     expires.add('gen_garde_1'); const av = P('p1').resultat.id; r = await op('p1');
     v('effacé chez The New Black, mais gardé chez nous : corrigé quand même', r.ok && P('p1').resultat.id !== av, r);
     expires.add('gen_connu_2'); delete garde['/seau/studio-rendus/gen_connu_2']; const a2 = P('p2').resultat.id; r = await op('p2');
-    v('effacé partout : dit clairement, noté, le résultat reste', !r.ok && r.motif === 'rendu_expire' && P('p2').renduPerdu === true && P('p2').resultat.id === a2, r);
+    v('effacé partout : dit clairement, noté, luminosité corrigée', !r.ok && r.motif === 'rendu_expire' && P('p2').renduPerdu === true && P('p2').resultat.id !== a2, r);
     v('AUCUNE génération lancée : zéro crédit', lances === 0, lances);
   } catch (e) { v('déroulement', false, String((e && e.stack) || e)); }
   finally { ph.kill(); tu.kill(); tnb.close(); await attendre(300); try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {} }

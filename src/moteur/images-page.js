@@ -478,7 +478,9 @@ const TEINTER = `(src, hex) => new Promise((res) => {
 
 /* NORMALISER (imagetools.js normalizeImage) : redressée selon l'EXIF, réduite à 1 400 × 1 867, rehaussée, WebP 0,92.
    Une image illisible revient telle quelle. Les aides sont recopiées du site (cles.json SRC). */
-const NORMALISER = `(base64) => new Promise((resolve) => {
+/* fidele : redressée et réduite SEULEMENT. _enhance vise une photo d'appareil : sur une image FINIE (fond blanc), il assombrit
+   le tout, et d'autant plus que le blanc domine — chaque photo sortait à un niveau différent (2026-12-27). */
+const NORMALISER = `(base64, fidele) => new Promise((resolve) => {
   const W = 1400, H = 1867, Q = 0.92;
   const _exifOrientation = (donnee) => {
     try {
@@ -590,7 +592,7 @@ const NORMALISER = `(base64) => new Promise((resolve) => {
   let fait = false;
   const draw = () => {
     if (fait) return; fait = true;
-    try { resolve(_enhance(_resize(_redresser(_canevasDe(img), orient))).toDataURL('image/webp', Q)); }
+    try { const c = _resize(_redresser(_canevasDe(img), orient)); resolve((fidele ? c : _enhance(c)).toDataURL('image/webp', Q)); }
     catch (e) { resolve(base64); }
   };
   img.onload = draw;

@@ -317,6 +317,24 @@ function brinsSurBlanc(px, W, H, alpha, brut) {
   return { pris, rvb };
 }
 // deja : le contour est déjà fait (vêtement sans mannequin du Studio) — seulement le cadrage et le fond
+/* (2026-12-27) UNE IMAGE FINIE ASSOMBRIE À SON RANGEMENT (fond « blanc » à 225-240 selon la photo) : le fond revient au blanc et
+   le vêtement suit, dans la même proportion. { nul } si le fond est déjà blanc, ou n'est pas un gris clair uni. */
+const ECLAIRCIR = `async (donnee) => {
+  ${CHARGER}
+  try {
+    const im = await charger(donnee), W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0); const im2 = g.getImageData(0, 0, W, H), d = im2.data, b = [[], [], []];
+    const voir = (x, y) => { for (let k = 0; k < 3; k++) b[k].push(d[(y * W + x) * 4 + k]); };
+    for (let x = 0; x < W; x++) { voir(x, 0); voir(x, H - 1); } for (let y = 0; y < H; y++) { voir(0, y); voir(W - 1, y); }
+    const f = b.map((v) => v.slice().sort((p, q) => p - q)[v.length >> 1]), n = b[0].length; let uni = 0;
+    for (let i = 0; i < n; i++) if (Math.max(Math.abs(b[0][i] - f[0]), Math.abs(b[1][i] - f[1]), Math.abs(b[2][i] - f[2])) <= 6) uni++;
+    if (Math.min(...f) >= 253 || Math.min(...f) < 195 || Math.max(...f) - Math.min(...f) > 6 || uni < n * 0.9) return { nul: true };
+    const t = f.map((v) => { const l = new Uint8ClampedArray(256); for (let i = 0; i < 256; i++) l[i] = Math.round(i * 255 / v); return l; });
+    for (let i = 0; i < d.length; i += 4) { d[i] = t[0][d[i]]; d[i + 1] = t[1][d[i + 1]]; d[i + 2] = t[2][d[i + 2]]; }
+    g.putImageData(im2, 0, 0); return { image: c.toDataURL('image/png'), fond: f };
+  } catch (e) { return { err: String((e && e.message) || e) }; }
+}`;
+
 const FINIR_FANTOME = `async (donnee, fond, deja, rendu) => {
   ${CHARGER}
   ${brinsSurBlanc.toString()}
@@ -436,4 +454,4 @@ const VIGNETTE_ATL = `async (donnee) => {
   } catch (e) { return { err: String((e && e.message) || e) }; }
 }`;
 
-module.exports = { VIGNETTE_ATL, COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP, TNB_PREPARER, PHOTO_POSTE, FINIR_FANTOME, affinerContour, brinsSurBlanc, VIGNETTE_FILE, COL_DERIVE };
+module.exports = { VIGNETTE_ATL, COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP, TNB_PREPARER, PHOTO_POSTE, FINIR_FANTOME, ECLAIRCIR, affinerContour, brinsSurBlanc, VIGNETTE_FILE, COL_DERIVE };

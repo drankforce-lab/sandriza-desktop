@@ -459,6 +459,13 @@ async function retirerResultat(ctx, res) {
   try { await require('./photos')['photos:supprimer'](ctx, res.id, true); } catch (e) {}
 }
 
+async function ranger(ctx, lot, p, image) {
+  const avant = ctx.etat.lotCourant || null;
+  ctx.etat.lotCourant = { id: lot.lotPhototheque, nom: lot.nom, source: 'Import photos', ts: lot.cree };
+  try { return await require('./studio')['studio:enregistrer'](ctx, { image, nom: String(p.nom || 'photo').replace(/[.][a-z0-9]+$/i, '') + '-studio' }); }
+  finally { ctx.etat.lotCourant = avant; }
+}
+
 /* ── UNE photo : le traitement, le rangement, le contrôle ── */
 // tnbId : la FINITION seule est refaite, sur le rendu déjà payé (aucun crédit) ; le contrôle de qualité d'avant reste
 async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
@@ -491,11 +498,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   let fini = png;
   if (geste !== 'humain') { try { const f = await ctx.images.finirFantome(png, fond, contourFait); if (f && f.image) fini = f.image; } catch (e) {} }
   // rangé dans la Photothèque, sous le lot de l'import (cadré 3:4 par studio:enregistrer)
-  const avant = ctx.etat.lotCourant || null;
-  ctx.etat.lotCourant = { id: lot.lotPhototheque, nom: lot.nom, source: 'Import photos', ts: lot.cree };
-  let en;
-  try { en = await ST['studio:enregistrer'](ctx, { image: fini, nom: String(p.nom || 'photo').replace(/[.][a-z0-9]+$/i, '') + '-studio' }); }
-  finally { ctx.etat.lotCourant = avant; }
+  const en = await ranger(ctx, lot, p, fini);
   if (!en || !en.ok || !en.photo) return en || non('echec');
   const resultat = { id: en.photo.id, code: en.photo.code, apercu: en.photo.apercu || en.url || '' };
   if (tnbId) return { ok: true, resultat, cout, tnbId: idRendu || tnbId };
@@ -512,8 +515,9 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
     vueOrigine: (vu && vu.ok && vu.v.vueOrigine) || '' };
 }
 
-// la version de la finition (2026-12-27) : 2 = contour qui respecte les brins ; 3 = franges découpées sur le rendu payé, contre son fond blanc
-const FINITION = 3;
+// la version de la finition (2026-12-27) : 2 = contour qui respecte les brins ; 3 = franges découpées sur le rendu payé, contre son fond blanc ;
+// 4 = même luminosité partout (plus d'assombrissement au rangement), couleur suivie teinte par teinte
+const FINITION = 4;
 
 function relire(ctx, lotId) {
   const o = IP().lire(ctx), lot = IP().trouver(o, lotId);
@@ -683,10 +687,22 @@ module.exports = {
     if (!p) return non('photo_introuvable');
     const ancien = p.studio && p.studio.resultat;
     if (!ancien || p.studio.geste !== 'fantome' || p.studio.etat !== 'fait') return non('rien_a_faire');
-    // le rendu payé n'existe plus (The New Black l'efface après 48 h) : noté, le bouton ne propose plus cette photo
-    const perdu = (r) => { const x = relire(ctx, lotId), q = x.lot && x.lot.photos.find((y) => y.id === p.id);
-      if (!q || !q.studio || !q.studio.resultat || q.studio.resultat.id !== ancien.id) return r;
-      q.studio.renduPerdu = true; IP().ecrire(ctx, x.o); return Object.assign({}, r, { photo: q }); };
+    /* le rendu payé n'existe plus (The New Black l'efface après 48 h) : la découpe et la couleur restent, mais la LUMINOSITÉ se
+       remet au niveau des autres sur l'image rangée ; noté, le bouton ne propose plus cette photo */
+    const perdu = async (r) => {
+      let neuf = null, clair = false;
+      try {
+        const it = PH.lireAvecMemoire(ctx).items.find((y) => y.id === ancien.id);
+        const f = await ctx.images.eclaircir(await chargeable(ctx, (it && it.src) || ancien.apercu || ''));
+        if (f && f.nul) clair = true;
+        if (f && f.image) { const en = await ranger(ctx, lot, p, f.image); if (en && en.ok && en.photo) { neuf = { id: en.photo.id, code: en.photo.code, apercu: en.photo.apercu || en.url || '' }; clair = true; } }
+      } catch (e) { neuf = null; }
+      if (!clair) return r;   // rien n'a pu être relu : la photo reste proposée
+      const x = relire(ctx, lotId), q = x.lot && x.lot.photos.find((y) => y.id === p.id);
+      if (!q || !q.studio || !q.studio.resultat || q.studio.resultat.id !== ancien.id) { if (neuf) await retirerResultat(ctx, neuf); return non('lot_modifie'); }
+      q.studio.renduPerdu = true; q.studio.finition = FINITION; if (neuf) q.studio.resultat = neuf;
+      IP().ecrire(ctx, x.o); if (neuf && neuf.id !== ancien.id) await retirerResultat(ctx, ancien);
+      return Object.assign({}, r, { photo: q, eclaircie: !!neuf }); };
     let id = p.studio.tnbId || '';
     if (!id) { const d = await require('./studio').interne.dernierRendu(ctx, p.id); if (!d.ok) return d.motif === 'rendu_introuvable' ? perdu(d) : d; id = d.id; }
     const r = await traiterPhoto(ctx, lot, p, p.studio.palierFait || null, id);

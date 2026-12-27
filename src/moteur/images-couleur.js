@@ -1,13 +1,11 @@
 'use strict';
 /* ══ LA COULEUR DU VÊTEMENT SANS MANNEQUIN — réécrite d'après couleurfantome.js (assortirImages) ══
    Le rendu « sans mannequin » de The New Black revient parfois d'une autre teinte (un suède caramel rendu kaki pâle).
-   On reprend la couleur du vêtement ENVOYÉ : sur les seuls pixels du vêtement (le fond n'est jamais touché), un transfert
-   de Reinhard en CIELAB — a, b entièrement (rapport d'écarts borné 0,5–2) ; L ramenée à 85 % (±30), son écart à moitié
-   (0,8–1,25) : le modelé reste celui du rendu. Une source sur un DÉCOR non uni n'est jamais utilisée (on peindrait le
+   On reprend la couleur du vêtement ENVOYÉ, couleur par couleur, sur les seuls pixels du vêtement (le fond n'est jamais touché). Une source sur un DÉCOR non uni n'est jamais utilisée (on peindrait le
    vêtement de la couleur du décor). Rien à repeindre (décor non uni, vêtement introuvable, déjà fidèle) → { motif } sans image :
    le rendu reste tel quel, et la raison voyage (couleurfantome.js surRefus).
    Comme les autres routines du moteur : une CHAÎNE évaluée dans une page (le canevas n'existe que là), qui rend
-   { image, avant, apres } ou null — et { err } si une image ne se lit pas. Les octets doivent être identiques au site. */
+   { image, avant, apres } ou null — et { err } si une image ne se lit pas. */
 const ASSORTIR_COULEUR = `(srcSource, srcRendu) => new Promise((resolve) => {
   const LIN = new Float64Array(256);
   for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
@@ -92,77 +90,78 @@ const ASSORTIR_COULEUR = `(srcSource, srcRendu) => new Promise((resolve) => {
     return { poids, interieur, alpha: false, fond, fiable };
   };
 
-  // Les statistiques CIELAB de l'intérieur du vêtement, resserrées autour du groupe dominant (la clarté compte moitié).
-  const D_GROUPE = (p, c) => Math.hypot((p[0] - c[0]) * 0.5, p[1] - c[1], p[2] - c[2]);
-  const N_MIN = 150;
-  const statistiques = (img, masque) => {
-    const d = img.data, N = img.width * img.height;
-    let total = 0; for (let p = 0; p < N; p++) if (masque.interieur[p]) total++;
-    if (total < N_MIN) return null;
-    const pas = Math.max(1, Math.floor(total / 200000)), labs = [];
-    for (let p = 0, k = 0; p < N; p++) {
-      if (!masque.interieur[p]) continue;
-      if ((k++ % pas) !== 0) continue;
-      const i = p * 4; labs.push(versLab(d[i], d[i + 1], d[i + 2]));
-    }
-    const mediane = (sel) => [0, 1, 2].map((c) => { const v = sel.map((x) => x[c]).sort((a, b) => a - b); return v[v.length >> 1]; });
-    let centre = mediane(labs), sel = labs;
-    for (const r of [40, 30, 25]) {
-      const s2 = labs.filter((x) => D_GROUPE(x, centre) <= r);
-      if (s2.length < N_MIN / 2) break;
-      sel = s2; centre = mediane(sel);
-    }
-    const groupe = sel.length >= labs.length * 0.35;
-    if (!groupe) sel = labs;
-    const moy = [0, 0, 0], ec = [0, 0, 0];
-    sel.forEach((x) => { for (let c = 0; c < 3; c++) moy[c] += x[c]; });
-    for (let c = 0; c < 3; c++) moy[c] /= sel.length;
-    sel.forEach((x) => { for (let c = 0; c < 3; c++) ec[c] += (x[c] - moy[c]) * (x[c] - moy[c]); });
-    for (let c = 0; c < 3; c++) ec[c] = Math.sqrt(ec[c] / sel.length);
-    const rayon = Math.max(30, 2.5 * Math.hypot(ec[0] * 0.5, ec[1], ec[2]));
-    return { moy, ecart: ec, centre, rayon, groupe, n: total };
+  const N_MIN = 150, borne = (x, a, b) => Math.max(a, Math.min(b, x));
+  /* (2026-12-27, sa capture : une toile rouge et crème rendue vert menthe) UNE PIÈCE À PLUSIEURS COULEURS ne se décale pas d'un
+     bloc : chaque couleur du rendu est appariée à la SIENNE sur l'original (teinte et place dans la pièce), et ne suit que
+     son propre écart. Si le résultat n'est pas plus près de l'original, le rendu reste tel quel. */
+  const echantillon = (img, masque, n, sauf) => {
+    const W = img.width, H = img.height, d = img.data; let l = [];
+    let x0 = W, y0 = H, x1 = 0, y1 = 0;
+    for (let p = 0; p < W * H; p++) if (masque.interieur[p]) { const x = p % W, y = (p - x) / W; l.push(p); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (l.length < N_MIN) return null;
+    // une fourrure blanche se confond avec le fond blanc du rendu : on ne l'y mesure pas, on ne la compare donc pas non plus
+    if (sauf) { const v = l.filter((p) => dist76(versLab(d[p * 4], d[p * 4 + 1], d[p * 4 + 2]), sauf) >= TOL_FOND + 3); if (v.length > l.length * 0.15 && v.length >= N_MIN) l = v; }
+    let g = 12345; const o = [];
+    for (let k = 0; k < n; k++) { g = (g * 16807) % 2147483647; const p = l[Math.min(l.length - 1, Math.floor((k + g / 2147483647) * l.length / n))], x = p % W, y = (p - x) / W;
+      const q = versLab(d[p * 4], d[p * 4 + 1], d[p * 4 + 2]); q.push(35 * (x - x0) / Math.max(1, x1 - x0), 35 * (y - y0) / Math.max(1, y1 - y0)); o.push(q); }
+    return o;
   };
-  const borne = (x, a, b) => Math.max(a, Math.min(b, x));
-  const RG = { partL: 0.85, decalageLMax: 30, partEcartL: 0.5, ecartL: [0.8, 1.25], ecartAB: [0.5, 2], decalageABMax: 60 };
-  const reglages = (src, ren) => {
-    const k = [1, 1, 1];
-    const kL = ren.ecart[0] > 1.5 ? borne(src.ecart[0] / ren.ecart[0], RG.ecartL[0], RG.ecartL[1]) : 1;
-    k[0] = 1 + (kL - 1) * RG.partEcartL;
-    for (const c of [1, 2]) k[c] = ren.ecart[c] > 1.5 ? borne(src.ecart[c] / ren.ecart[c], RG.ecartAB[0], RG.ecartAB[1]) : 1;
-    let dA = src.moy[1] - ren.moy[1], dB = src.moy[2] - ren.moy[2];
-    const nAB = Math.hypot(dA, dB); if (nAB > RG.decalageABMax) { dA *= RG.decalageABMax / nAB; dB *= RG.decalageABMax / nAB; }
-    const cible = [ren.moy[0] + borne(src.moy[0] - ren.moy[0], -RG.decalageLMax, RG.decalageLMax) * RG.partL, ren.moy[1] + dA, ren.moy[2] + dB];
-    return { k, cible, depart: ren.moy.slice() };
-  };
-  const transferer = (img, masque, ren, rg) => {
-    const d = img.data, N = img.width * img.height, out = new Uint8ClampedArray(d);
-    for (let p = 0; p < N; p++) {
-      let w = masque.poids[p]; if (w <= 0) continue;
-      const i = p * 4, lab = versLab(d[i], d[i + 1], d[i + 2]);
-      if (ren.groupe) { const dc = D_GROUPE(lab, ren.centre); if (dc > ren.rayon) w *= 1 - lisse(dc, ren.rayon, ren.rayon + 30); }
-      if (w <= 0.002) continue;
-      const L = borne(rg.cible[0] + (lab[0] - rg.depart[0]) * rg.k[0], 0, 100);
-      const a = borne(rg.cible[1] + (lab[1] - rg.depart[1]) * rg.k[1], -128, 127);
-      const b = borne(rg.cible[2] + (lab[2] - rg.depart[2]) * rg.k[2], -128, 127);
-      const rgb = depuisLab(L, a, b);
-      for (let c = 0; c < 3; c++) out[i + c] = Math.round(d[i + c] + (rgb[c] - d[i + c]) * w);
+  // l'appariement au moindre écart total (méthode hongroise)
+  const apparier = (A, B) => {
+    const n = A.length, INF = 1e18, u = new Float64Array(n + 1), v = new Float64Array(n + 1), p = new Int32Array(n + 1), way = new Int32Array(n + 1);
+    const cout = (a, b) => { let s = 0; for (let c = 0; c < 5; c++) s += (a[c] - b[c]) * (a[c] - b[c]); return s; };
+    for (let i = 1; i <= n; i++) {
+      p[0] = i; let j0 = 0; const minv = new Float64Array(n + 1).fill(INF), used = new Uint8Array(n + 1);
+      do { used[j0] = 1; const i0 = p[j0]; let delta = INF, j1 = 0;
+        for (let j = 1; j <= n; j++) if (!used[j]) { const c = cout(A[i0 - 1], B[j - 1]) - u[i0] - v[j]; if (c < minv[j]) { minv[j] = c; way[j] = j0; } if (minv[j] < delta) { delta = minv[j]; j1 = j; } }
+        for (let j = 0; j <= n; j++) { if (used[j]) { u[p[j]] += delta; v[j] -= delta; } else minv[j] -= delta; }
+        j0 = j1; } while (p[j0] !== 0);
+      do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
     }
-    return out;
+    const o = new Int32Array(n); for (let j = 1; j <= n; j++) o[p[j] - 1] = j - 1; return o;
   };
+  const mediane1 = (v) => { const s = v.slice().sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; };
   const assortir = (source, rendu, renduMesure) => {
     const ms = masqueVetement(source);
     if (!ms.fiable) return { change: false, motif: 'source_decor_non_uni' };
-    const ss = statistiques(source, ms);
-    if (!ss) return { change: false, motif: 'source_sans_vetement' };
-    const mesure = renduMesure || rendu, mm = mesure === rendu ? null : masqueVetement(mesure);
-    const mr = masqueVetement(rendu), sr = statistiques(mesure, mm || mr);
-    if (!sr) return { change: false, motif: 'rendu_sans_vetement' };
-    const avant = deltaE2000(ss.moy, sr.moy);
-    const rg = reglages(ss, sr);
-    if (avant < 1 && rg.k.every((x) => Math.abs(x - 1) < 0.05)) return { change: false, motif: 'deja_fidele' };
-    const data = transferer(rendu, mr, sr, rg);
-    const sa = statistiques({ data, width: rendu.width, height: rendu.height }, mr);
-    return { change: true, data, avant, apres: sa ? deltaE2000(ss.moy, sa.moy) : null };
+    const mesure = renduMesure || rendu, mr = masqueVetement(rendu), mm = mesure === rendu ? mr : masqueVetement(mesure);
+    const S = echantillon(source, ms, 420, mm.fond);
+    if (!S) return { change: false, motif: 'source_sans_vetement' };
+    const A = echantillon(mesure, mm, 420, mm.fond);
+    if (!A) return { change: false, motif: 'rendu_sans_vetement' };
+    const paire = apparier(A, S), n = A.length;
+    // les couleurs du rendu : au plus 6 groupes, partis des plus éloignées
+    const C = [[mediane1(A.map((q) => q[0])), mediane1(A.map((q) => q[1])), mediane1(A.map((q) => q[2]))]];
+    while (C.length < 6) { let m = 0, k = -1; A.forEach((q, i) => { const e = Math.min(...C.map((c) => dist76(q, c))); if (e > m) { m = e; k = i; } }); if (m < 14) break; C.push(A[k].slice(0, 3)); }
+    let G = [];
+    for (let t = 0; t < 12; t++) {
+      G = C.map(() => []); A.forEach((q, i) => { let m = 1e9, k = 0; C.forEach((c, j) => { const e = dist76(q, c); if (e < m) { m = e; k = j; } }); G[k].push(i); });
+      G.forEach((g, k) => { if (g.length) for (let c = 0; c < 3; c++) C[k][c] = g.reduce((s, i) => s + A[i][c], 0) / g.length; });
+    }
+    const groupes = [];
+    G.forEach((g, k) => { if (g.length < n * 0.02) return;
+      const D = [0, 1, 2].map((c) => mediane1(g.map((i) => S[paire[i]][c] - A[i][c])));
+      const flou = mediane1(g.map((i) => Math.hypot(S[paire[i]][1] - A[i][1] - D[1], S[paire[i]][2] - A[i][2] - D[2])));
+      // des paires qui se contredisent ne prouvent rien ; la clarté ne suit qu'à moitié : la lumière du rendu est la même partout
+      const nab = Math.hypot(D[1], D[2]), sur = nab > 0 ? borne(nab / (flou + 0.01), 0, 1) * Math.min(1, 45 / nab) : 0;
+      groupes.push({ c: C[k], n: g.length, d: [borne(D[0] * 0.5, -10, 10), D[1] * sur, D[2] * sur] }); });
+    if (!groupes.length) return { change: false, motif: 'rendu_sans_vetement' };
+    const corriger = (q) => { let s = 0, a = 0, b = 0, l = 0, m = 1e9; const e = groupes.map((g) => { const x = dist76(q, g.c); if (x < m) m = x; return x; });
+      groupes.forEach((g, k) => { const w = Math.exp((m * m - e[k] * e[k]) / 200); s += w; l += w * g.d[0]; a += w * g.d[1]; b += w * g.d[2]; });
+      return [borne(q[0] + l / s, 0, 100), q[1] + a / s, q[2] + b / s]; };
+    const moyen = (T) => T.reduce((s, q, i) => s + deltaE2000(q, S[paire[i]]), 0) / n;
+    const teinte = (T) => T.reduce((s, q, i) => s + Math.hypot(q[1] - S[paire[i]][1], q[2] - S[paire[i]][2]), 0) / n;
+    const T = A.map(corriger), avant = moyen(A), apres = moyen(T);
+    if (Math.max(...groupes.map((g) => Math.hypot(g.d[0], g.d[1], g.d[2]))) < 1.5 || apres > avant * 0.97 || teinte(T) > teinte(A) + 0.3) return { change: false, motif: 'deja_fidele' };
+    const d = rendu.data, N = rendu.width * rendu.height, out = new Uint8ClampedArray(d), vus = new Map();
+    for (let p = 0; p < N; p++) {
+      const w = mr.poids[p]; if (w <= 0.002) continue;
+      const i = p * 4, cle = (d[i] >> 1) << 14 | (d[i + 1] >> 1) << 7 | (d[i + 2] >> 1);
+      let e = vus.get(cle);
+      if (!e) { const q = versLab(d[i], d[i + 1], d[i + 2]), r = corriger(q), z = depuisLab(r[0], r[1], r[2]); e = [z[0] - d[i], z[1] - d[i + 1], z[2] - d[i + 2]]; vus.set(cle, e); }
+      for (let c = 0; c < 3; c++) out[i + c] = Math.round(d[i + c] + e[c] * w);
+    }
+    return { change: true, data: out, avant, apres };
   };
 
   const charger = (s) => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ko(new Error('photo_illisible')); im.src = s; });
