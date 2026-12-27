@@ -152,7 +152,7 @@ async function cotéNatif(s) {
       colWebp: async (d) => evalPage('(' + IS.COL_WEBP + ')(' + JSON.stringify(d) + ')'),
       tnbPreparer: async (d, c) => evalPage('(' + IS.TNB_PREPARER + ')(' + JSON.stringify(d) + ',' + JSON.stringify(c) + ')'),
       photoPoste: async (d) => evalPage('(' + IS.PHOTO_POSTE + ')(' + JSON.stringify(d) + ')'),
-      finirFantome: async (d, f, dj) => evalPage('(' + IS.FINIR_FANTOME + ')(' + JSON.stringify(d) + ',' + JSON.stringify(f) + ',' + !!dj + ')'),
+      finirFantome: async (d, f, dj, re) => evalPage('(' + IS.FINIR_FANTOME + ')(' + JSON.stringify(d) + ',' + JSON.stringify(f) + ',' + !!dj + ',' + JSON.stringify(re || '') + ')'),
       vignetteFile: async (d) => evalPage('(' + IS.VIGNETTE_FILE + ')(' + JSON.stringify(d) + ')'),
       vignetteAtelier: async (d) => evalPage('(' + IS.VIGNETTE_ATL + ')(' + JSON.stringify(d) + ')'),
       executer: async (src, ...args) => evalPage('(' + src + ')(' + args.map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ')'),

@@ -30,6 +30,18 @@ v('pièce BLANCHE : rien n’est retiré', m === 0, m + ' pixel(s)');
 const dent = new Float32Array(N); for (let y = 200; y < 800; y++) for (let x = 300 + al(0, 1); x < 700; x++) dent[y * W + x] = 1;
 r = jouer(dent, brun); let e = 0; for (let y = 260; y < 740; y++) for (let x = 290; x < 312; x++) e = Math.max(e, Math.abs(r.alpha[y * W + x] - r.avant[y * W + x]));
 v('un bord droit reste lissé comme avant', e <= 2, 'écart max ' + e.toFixed(0) + ' / 255');
+// LE DÉTOURAGE QUI REMPLIT LES VIDES (sa 2e capture) : le rendu sur fond blanc fait foi
+const surBlanc = (rvb) => { const b = new Uint8ClampedArray(N * 4); for (let i = 0; i < N; i++) { const c = rvb(i); for (let k = 0; k < 3; k++) b[i * 4 + k] = c[k] * vrai[i] + 254 * (1 - vrai[i]); b[i * 4 + 3] = 255; } return b; };
+const voile = flou(vrai, 5).map((x) => Math.max(0, Math.min(1, (x - 0.1) / 0.3)));
+const avecRendu = (rvb) => { const b = surBlanc(rvb), px = b.slice(), bl = new Uint8ClampedArray(N * 4), q = flou(voile, 3); for (let i = 0; i < N; i++) { px[i * 4 + 3] = voile[i] * 255; bl[i * 4] = q[i] * 255; }
+  const t0 = Date.now(), r0 = affinerContour(px, W, H, bl), o = affinerContour(px, W, H, bl, b); o.ms = Date.now() - t0; o.sans = r0.alpha; return o; };
+r = avecRendu(brun); b0 = bilan(r.sans); b = bilan(r.alpha);
+v('vides remplis par le détourage : découpés sur le rendu', r.pris && b[0] < 1 && b[1] < 1, 'avant ' + dit(b0) + ' → ' + dit(b) + ' (' + r.ms + ' ms)');
+let sale = 0, tot = 0; for (let i = 0; i < N; i++) if (r.pris[i] && r.alpha[i] > 60 && ++tot) for (let k = 0; k < 3; k++) if (Math.abs(r.rvb[i * 3 + k] - brun()[k]) > 45) { sale++; break; }
+v('la couleur des brins est la leur (ni liseré, ni point de couleur)', sale / tot < 0.03, (100 * sale / tot).toFixed(1) + ' % des pixels, aux croisements');
+r = avecRendu((i) => (Math.floor(i / W) % 40 < 8 ? [253, 253, 252] : brun())); let perce = 0; for (let y = 230; y < 540; y++) for (let x = 340; x < 660; x++) if (r.alpha[y * W + x] < 250) perce++;
+v('rayures blanches du tissu : jamais percées', perce === 0, perce + ' pixel(s)');
+r = avecRendu(() => [251, 250, 249]); v('pièce blanche : cette découpe s’abstient', !r.pris);
 // la routine ENTIÈRE, sur un canevas imité (pixels non prémultipliés, flou, agrandissement au plus proche)
 (async () => {
   class Toile { constructor() { this.width = 0; this.height = 0; } get d() { if (!this._d || this._d.length !== this.width * this.height * 4) this._d = new Uint8ClampedArray(this.width * this.height * 4); return this._d; }
@@ -43,6 +55,7 @@ v('un bord droit reste lissé comme avant', e <= 2, 'écart max ' + e.toFixed(0)
   const im = new Toile(); im.width = W; im.height = H; for (let k = 0; k < N; k++) { im.d.set(vrai[k] < 0.5 ? [250, 250, 249] : [150, 125, 90], k * 4); im.d[k * 4 + 3] = mou[k] * 255; }
   im.naturalWidth = W; im.naturalHeight = H;
   const faire = new Function('document', 'Image', 'return (' + FINIR_FANTOME + ')')({ createElement: () => new Toile() }, class { set src(x) { Object.setPrototypeOf(this, im); this.onload(); } });
+  const f0 = await faire('data:image/png;base64,A', '', false, 'data:image/png;base64,B'); v('la routine entière accepte le rendu', !f0.err && f0.hauteur > 900, f0.err);
   const f1 = await faire('data:image/png;base64,A', ''), f2 = f1.err ? f1 : await faire('data:image/png;base64,A', '#FFFFFF', true);
   v('la routine entière rend une image cadrée', !f1.err && f1.hauteur > 900 && f1.largeur > 700, f1.err || f1.largeur + ' × ' + f1.hauteur);
   v('… et « contour déjà fait » pose seulement le fond', !f2.err && f2.image.d[3] === 255 && f2.image.d[0] === 255, f2.err);

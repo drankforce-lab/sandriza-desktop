@@ -224,7 +224,7 @@ const PHOTO_POSTE = `async (donnee) => {
    durablement du détourage (franges, dentelle), c'est le DÉTOURAGE qui reste ; et les restes de fond blanc coincés entre
    les brins partent — jamais sur une pièce elle-même blanche. Pure (aucun canevas) : tools/banc-franges.js l'éprouve.
    px : RVBA du détourage ; bl : son masque flouté (RVBA). Rend { alpha, halo } — halo : couleur à reprendre de l'intérieur. */
-function affinerContour(px, W, H, bl) {
+function affinerContour(px, W, H, bl, brut) {
   const N = W * H, alpha = new Uint8ClampedArray(N), halo = new Uint8Array(N), ecart = new Float32Array(N), zone = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     const t = Math.max(0, Math.min(1, (bl[i * 4] / 255 - 0.3) / 0.4));
@@ -247,11 +247,79 @@ function affinerContour(px, W, H, bl) {
     // le bord du brin découvert : à demi transparent, sa couleur reprise de l'intérieur (pas de liseré blanc)
     retires.forEach((i) => voisins(i, (j) => { if (!vu[j] && !halo[j] && alpha[j] > 150) { halo[j] = 1; alpha[j] = 150; } }));
   }
-  return { alpha, halo };
+  const net = brut ? brinsSurBlanc(px, W, H, alpha, brut) : null;
+  if (net) for (let i = 0; i < N; i++) if (net.pris[i]) halo[i] = 0;
+  return { alpha, halo, pris: net && net.pris, rvb: net && net.rvb };
+}
+/* (2026-12-27, sa 2e capture : un voile beige et des points jaunes entre les brins) LE DÉTOURAGE LUI-MÊME remplit les vides d'une
+   frange. Mais le rendu payé (brut) est sur un fond BLANC UNI : dans les détails fins, l'opacité et la couleur se calculent
+   contre ce fond connu, brin par brin. Le fond = ce qui se rejoint depuis le bord de l'image sans quitter le blanc, plus les
+   vides purs enfermés entre deux brins croisés. Rien n'est fait si le fond n'est pas uni ou si la pièce est elle-même blanche.
+   Écrit dans alpha ; rend { pris, rvb } (les pixels dont la couleur vient d'ici) ou null. */
+function brinsSurBlanc(px, W, H, alpha, brut) {
+  const N = W * H, bords = [[], [], []];
+  for (let x = 0; x < W; x++) for (const y of [0, H - 1]) for (let c = 0; c < 3; c++) bords[c].push(brut[(y * W + x) * 4 + c]);
+  for (let y = 0; y < H; y++) for (const x of [0, W - 1]) for (let c = 0; c < 3; c++) bords[c].push(brut[(y * W + x) * 4 + c]);
+  const F = bords.map((b) => { const s = b.slice().sort((p, q) => p - q); return s[s.length >> 1]; });
+  if (Math.min(F[0], F[1], F[2]) < 225) return null;
+  let uni = 0; for (let k = 0; k < bords[0].length; k++) if (Math.max(Math.abs(bords[0][k] - F[0]), Math.abs(bords[1][k] - F[1]), Math.abs(bords[2][k] - F[2])) <= 10) uni++;
+  if (uni < bords[0].length * 0.85) return null;
+  // l'écart au fond ; une ombre grise et pâle compte comme le fond
+  const d = new Uint8Array(N), passe = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    const e0 = F[0] - brut[i * 4], e1 = F[1] - brut[i * 4 + 1], e2 = F[2] - brut[i * 4 + 2], m = Math.max(Math.abs(e0), Math.abs(e1), Math.abs(e2));
+    d[i] = m; passe[i] = m <= 12 || (m <= 26 && Math.max(e0, e1, e2) - Math.min(e0, e1, e2) <= 5) ? 1 : 0;
+  }
+  const fond = new Uint8Array(N), pile = new Int32Array(N); let sp = 0;
+  const pousser = (i) => { if (passe[i] && !fond[i]) { fond[i] = 1; pile[sp++] = i; } };
+  for (let x = 0; x < W; x++) { pousser(x); pousser(N - 1 - x); } for (let y = 0; y < H; y++) { pousser(y * W); pousser(y * W + W - 1); }
+  const vider = () => { while (sp) { const i = pile[--sp], x = i % W; if (x > 0) pousser(i - 1); if (x < W - 1) pousser(i + 1); if (i >= W) pousser(i - W); if (i < N - W) pousser(i + W); } };
+  vider();
+  // les détails fins, vus sur le rendu lui-même : là où un léger flou de sa silhouette s'en écarte durablement
+  const glisser = (a, R) => { const n = 2 * R + 1, t = new Float32Array(N), o = new Float32Array(N);
+    for (let y = 0; y < H; y++) { let s = 0; for (let x = -R; x < W; x++) { if (x + R < W) s += a[y * W + x + R]; if (x - R - 1 >= 0) s -= a[y * W + x - R - 1]; if (x >= 0) t[y * W + x] = s / n; } }
+    for (let x = 0; x < W; x++) { let s = 0; for (let y = -R; y < H; y++) { if (y + R < H) s += t[(y + R) * W + x]; if (y - R - 1 >= 0) s -= t[(y - R - 1) * W + x]; if (y >= 0) o[y * W + x] = s / n; } }
+    return o; };
+  const fins = (purs) => { const M = new Float32Array(N); for (let i = 0; i < N; i++) M[i] = fond[i] || (purs && d[i] <= 5) ? 0 : 1;
+    const f = glisser(glisser(M, 3), 3); for (let i = 0; i < N; i++) M[i] = Math.abs(M[i] - f[i]);
+    return glisser(M, Math.max(8, Math.round(Math.max(W, H) / 60))); };
+  let Z = fins();
+  const SEUIL = 0.075;
+  // le « fond » qui coule loin dans le tissu, hors des détails fins : une pièce blanche — on n'y touche pas
+  let plein = 0, fuite = 0;
+  for (let i = 0; i < N; i++) if (px[i * 4 + 3] >= 250 && Z[i] < SEUIL) { plein++; if (fond[i]) fuite++; }
+  if (!plein || fuite / plein > 0.01) return null;
+  // les vides enfermés : du blanc PUR, dans une zone fine seulement (jamais une rayure blanche du tissu, qui a sa matière)
+  const vu = new Uint8Array(N), trou = new Uint8Array(N), comp = [], Zp = fins(true), pre = glisser(Float32Array.from(fond), Math.max(8, Math.round(Math.max(W, H) * 0.03)));
+  for (let i0 = 0; i0 < N; i0++) {
+    if (vu[i0] || fond[i0] || d[i0] > 5 || Zp[i0] < SEUIL * 0.6) continue;
+    comp.length = 0; comp.push(i0); vu[i0] = 1; let sd = 0, sz = 0, proche = 0;
+    for (let k = 0; k < comp.length; k++) { const i = comp[k], x = i % W; sd += d[i]; sz += Zp[i]; if (pre[i] > 0.02) proche++;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) { if (j < 0 || j >= N || vu[j] || fond[j] || d[j] > 9) continue; vu[j] = 1; comp.push(j); } }
+    if (comp.length >= 3 && comp.length < N * 0.01 && sd / comp.length <= 5 && proche > 0 && sz / comp.length >= SEUIL * 0.5) comp.forEach((i) => { trou[i] = 1; fond[i] = 1; pile[sp++] = i; });
+  }
+  vider(); Z = fins();
+  // la distance au fond (0 à 4 pixels) : seul le bord d'un brin est à demi transparent, son cœur est plein
+  const dist = new Uint8Array(N).fill(9), pres = new Uint8Array(N).fill(9);
+  for (let i = 0; i < N; i++) { if (fond[i]) dist[i] = 0; else pres[i] = 0; }
+  for (let p = 1; p <= 4; p++) for (let i = W; i < N - W; i++) { for (const T of [dist, pres]) if (T[i] === 9 && (T[i - 1] === p - 1 || T[i + 1] === p - 1 || T[i - W] === p - 1 || T[i + W] === p - 1)) T[i] = p; }
+  const pris = new Uint8Array(N), rvb = new Uint8ClampedArray(N * 3);
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    const i = y * W + x; if (Z[i] < SEUIL && !trou[i] && !(fond[i] && pres[i] > 3 && Z[i] > SEUIL * 0.3)) continue;
+    pris[i] = 1;
+    if (fond[i] && pres[i] > 1) { alpha[i] = 0; continue; }
+    let a = 1;
+    if (dist[i] <= 2) { let fort = 0; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const q = d[i + v * W + u]; if (q > fort) fort = q; }
+      a = Math.max(0, Math.min(1, (d[i] - 5) / Math.max(20, Math.min(190, fort * 0.92) - 5))); }
+    alpha[i] = Math.round(255 * a);
+    for (let c = 0; c < 3; c++) rvb[i * 3 + c] = a > 0.04 ? (brut[i * 4 + c] - (1 - a) * F[c]) / a : brut[i * 4 + c];
+  }
+  return { pris, rvb };
 }
 // deja : le contour est déjà fait (vêtement sans mannequin du Studio) — seulement le cadrage et le fond
-const FINIR_FANTOME = `async (donnee, fond, deja) => {
+const FINIR_FANTOME = `async (donnee, fond, deja, rendu) => {
   ${CHARGER}
+  ${brinsSurBlanc.toString()}
   const affiner = ${affinerContour.toString()};
   try {
     const im = await charger(donnee), W = im.naturalWidth, H = im.naturalHeight;
@@ -284,7 +352,10 @@ const FINIR_FANTOME = `async (donnee, fond, deja) => {
       const b = document.createElement('canvas'); b.width = W; b.height = H;
       const flou = 'blur(' + Math.max(2, Math.round(Math.max(W, H) / 350)) + 'px)';
       const gb = b.getContext('2d'); gb.filter = flou; gb.drawImage(m, 0, 0);
-      const net = affiner(px, W, H, gb.getImageData(0, 0, W, H).data);
+      let brut = null;
+      if (rendu) { try { const ir = await charger(rendu), cr = document.createElement('canvas'); cr.width = W; cr.height = H;
+        const gr = cr.getContext('2d'); gr.drawImage(ir, 0, 0, W, H); brut = gr.getImageData(0, 0, W, H).data; } catch (e) { brut = null; } }
+      const net = affiner(px, W, H, gb.getImageData(0, 0, W, H).data, brut);
       const ci = document.createElement('canvas'); ci.width = W; ci.height = H;
       const gci = ci.getContext('2d'), cid = gci.createImageData(W, H);
       for (let i = 0; i < px.length; i += 4) { if (px[i + 3] >= 250 && !net.halo[i / 4]) { cid.data[i] = px[i]; cid.data[i + 1] = px[i + 1]; cid.data[i + 2] = px[i + 2]; cid.data[i + 3] = 255; } }
@@ -293,7 +364,9 @@ const FINIR_FANTOME = `async (donnee, fond, deja) => {
       const gcb = cb.getContext('2d'); gcb.filter = flou; gcb.drawImage(ci, 0, 0);
       const col = gcb.getImageData(0, 0, W, H).data;
       for (let i = 0; i < px.length; i += 4) {
-        if ((px[i + 3] < 250 || net.halo[i / 4]) && col[i + 3] > 0) { px[i] = col[i]; px[i + 1] = col[i + 1]; px[i + 2] = col[i + 2]; }
+        const j = i / 4;
+        if (net.pris && net.pris[j]) { px[i] = net.rvb[j * 3]; px[i + 1] = net.rvb[j * 3 + 1]; px[i + 2] = net.rvb[j * 3 + 2]; px[i + 3] = net.alpha[j]; continue; }
+        if ((px[i + 3] < 250 || net.halo[j]) && col[i + 3] > 40) { px[i] = col[i]; px[i + 1] = col[i + 1]; px[i + 2] = col[i + 2]; }
         px[i + 3] = net.alpha[i / 4];
       }
     }
@@ -363,4 +436,4 @@ const VIGNETTE_ATL = `async (donnee) => {
   } catch (e) { return { err: String((e && e.message) || e) }; }
 }`;
 
-module.exports = { VIGNETTE_ATL, COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP, TNB_PREPARER, PHOTO_POSTE, FINIR_FANTOME, affinerContour, VIGNETTE_FILE, COL_DERIVE };
+module.exports = { VIGNETTE_ATL, COUL_MESURE, HARMONISER, COULEUR_FIDELE, CADRER, COL_WEBP, TNB_PREPARER, PHOTO_POSTE, FINIR_FANTOME, affinerContour, brinsSurBlanc, VIGNETTE_FILE, COL_DERIVE };

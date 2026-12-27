@@ -512,8 +512,8 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
     vueOrigine: (vu && vu.ok && vu.v.vueOrigine) || '' };
 }
 
-// la version de la finition : 2 = les franges gardées brin par brin (2026-12-27)
-const FINITION = 2;
+// la version de la finition (2026-12-27) : 2 = contour qui respecte les brins ; 3 = franges découpées sur le rendu payé, contre son fond blanc
+const FINITION = 3;
 
 function relire(ctx, lotId) {
   const o = IP().lire(ctx), lot = IP().trouver(o, lotId);

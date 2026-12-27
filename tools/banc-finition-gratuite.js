@@ -48,7 +48,7 @@ PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe 
     PH.detourerIA = async (c, d) => d;
     ST['studio:enregistrer'] = async () => ({ ok: true, photo: { id: 'neuf' + (++nr), code: 'N', apercu: IMG } });
     require('../src/moteur/domaines/photos')['photos:supprimer'] = async (c, id) => { retires.push(id); return { ok: true }; };
-    ctx.images = Object.assign(ctx.images, { finirFantome: async (d, fond, deja) => { finis.push([fond, !!deja]); return { image: d, largeur: 10, hauteur: 10 }; }, assortirCouleur: async () => null, versJpeg: async (d) => d });
+    ctx.images = Object.assign(ctx.images, { finirFantome: async (d, fond, deja, rendu) => { finis.push([fond, !!deja, /^data:image/.test(rendu || '')]); return { image: d, largeur: 10, hauteur: 10 }; }, assortirCouleur: async () => null, versJpeg: async (d) => d });
     const photo = (id, x) => ({ id, nom: id, groupe: 'g1', role: 'face', analyse: {}, studio: Object.assign({ geste: 'fantome', palier: 'standard', palierFait: 'standard', etat: 'fait', choix: 'resultat', qc: { verdict: 'non', controles: [] }, resultat: { id: 'vieux-' + id } }, x) });
     PH.lireAvecMemoire = () => ({ items: ['p1', 'p2', 'p3', 'p4'].map((id) => ({ id, src: IMG })) });
     o.lots = [{ id: 'L', nom: 'L', etape: 'studio', studio: { fond: 'blanc' }, groupes: [{ id: 'g1', nom: 'Châle', genre: 'vetement' }], photos: [photo('p1'), photo('p2', { tnbId: 'gen_connu_2' }), photo('p3'), photo('p4', { geste: 'plat' })] }];
@@ -57,10 +57,11 @@ PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe 
     const ev = (ph, id, ok, geste) => sql("INSERT INTO fal_events (au, modele, geste, qui, ms, ok, erreur, cout, detail, photo) VALUES ('2026-12-27', 'tnb/x/standard', ?, 'x', 1, ?, '', 0.07, ?, ?)", [geste || 'fantome', ok, 'tnb:' + id, ph]);
     await ev('p1', 'gen_ancien_1', 1); await ev('p1', 'gen_garde_1', 1); await ev('p1', 'gen_rate_1', 0); await ev('p2', 'gen_autre_2', 1);
     let r = await op('p1');
-    v('photo déjà traitée : corrigée depuis SA dernière génération réussie', r.ok && lus[lus.length - 1] === 'gen_garde_1' && P('p1').resultat.id !== 'vieux-p1' && P('p1').finition === 2, { r, lus });
+    v('photo déjà traitée : corrigée depuis SA dernière génération réussie', r.ok && lus[lus.length - 1] === 'gen_garde_1' && P('p1').resultat.id !== 'vieux-p1' && P('p1').finition === 3, { r, lus });
     v('sa décision et son contrôle restent', P('p1').choix === 'resultat' && P('p1').qc.verdict === 'non', P('p1'));
     v('l’ancienne découpe est retirée, le coût est celui du détourage seul', retires.join() === 'vieux-p1' && o.lots[0].coutStudio === 0.004, [retires, o.lots[0].coutStudio]);
-    v('le contour n’est lissé qu’une fois', JSON.stringify(finis) === '[["",false],["#FFFFFF",true]]' || (finis.length === 2 && !finis[0][1] && finis[1][1]), finis);
+    v('le contour n’est lissé qu’une fois', finis.length === 2 && !finis[0][1] && finis[1][1], finis);
+    v('le rendu payé sert à découper les franges', finis[0][2] === true, finis);
     r = await op('p2'); v('numéro connu : utilisé tel quel', r.ok && lus[lus.length - 1] === 'gen_connu_2', { r, lus });
     r = await op('p3'); v('aucun rendu retrouvé : dit, et le résultat d’avant reste', !r.ok && r.motif === 'rendu_introuvable' && P('p3').resultat.id === 'vieux-p3', r);
     r = await op('p4'); v('un autre traitement n’est pas touché', !r.ok && r.motif === 'rien_a_faire', r);

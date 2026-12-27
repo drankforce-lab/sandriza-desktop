@@ -125,7 +125,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     colWebp: (d) => appel(IS.COL_WEBP, d),
     tnbPreparer: (d, cote) => appel(IS.TNB_PREPARER, d, cote),
     photoPoste: (d) => appel(IS.PHOTO_POSTE, d),
-    finirFantome: (d, fond, deja) => appel(IS.FINIR_FANTOME, d, fond, !!deja),
+    finirFantome: (d, fond, deja, rendu) => appel(IS.FINIR_FANTOME, d, fond, !!deja, rendu || ''),
     vignetteFile: (d) => appel(IS.VIGNETTE_FILE, d),
     vignetteAtelier: (d) => appel(IS.VIGNETTE_ATL, d),
     // une routine quelconque (l'Atelier y envoie ses passages au canevas, avec le code du site)

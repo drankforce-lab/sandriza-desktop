@@ -331,7 +331,9 @@ async function fantomeParTnb(ctx, image, corps, suivi) {
   }
   const fond = corps.fondTransparent ? '' : (ctx.etat.couleursAmbiances[corps.preset] || '#F4F2EE');
   try {
-    const f = leve(await ctx.images.finirFantome(await chargeable(ctx, png), fond));
+    // (2026-12-27) le rendu lui-même, sur son fond blanc uni, sert à découper les franges brin par brin
+    let surBlanc = ''; try { surBlanc = await chargeable(ctx, rendu.image); } catch (e) {}
+    const f = leve(await ctx.images.finirFantome(await chargeable(ctx, png), fond, false, surBlanc));
     marquerAccordee(ctx, f.image);
     return { ok: true, tnbId: lance.id, image: f.image, voie: 'tnb', palier, essai: false, largeur: f.largeur, hauteur: f.hauteur, transparent: !fond, couleurCorrigee, couleurMotif, empreinte: emp,
       upNote: (corps.finition && (corps.finition.upscale || corps.finition.fond || corps.finition.ombre || corps.finition.lumiere))
