@@ -34,6 +34,18 @@ const j = (x) => JSON.stringify(x);
   r = await Q(Object.assign({}, com, { pieces: { a: { tailles: ['S'] } } }));
   v('des quantités différentes par taille ne sont pas écrasées', j(F('d').stock) === '{"S":1,"M":7}', F('d').stock);
 
+  await Q(Object.assign({}, com, { pieces: { a: { tailles: ['S', 'M', 'L'], stock: '', stockT: { S: '2', M: '5', zz: '9' } } } }));
+  v('une quantité par taille ; la taille laissée vide prend la commune', j(F('a').stock) === '{"S":2,"M":5,"L":2}' && !('zz' in F('a').qteT), F('a'));
+  await Q(Object.assign({}, com, { stock: '1', pieces: { a: { stock: '8' } } }));
+  v('« même quantité partout » ne touche que les tailles sans la leur', j(F('a').stock) === '{"S":2,"M":5,"L":8}', F('a').stock);
+  await Q(Object.assign({}, com, { pieces: { a: { stock: '', stockT: { M: '' } } } }));
+  v('une taille vidée revient à la réponse commune, S garde la sienne', j(F('a').stock) === '{"S":2,"M":2,"L":2}' && F('a').saisi.stock, F('a'));
+  await D['importphotos:ficheModifier'](ctx, 'L', 'a', { stock: { S: 1, M: 2, L: 3 } });
+  await Q(Object.assign({}, com, { pieces: { a: { stockT: { L: '0' } } } }));
+  v('quantités changées dans la fiche : reprises ici, zéro permis', j(F('a').stock) === '{"S":1,"M":2,"L":0}', F('a').stock);
+  await Q(Object.assign({}, com, { pieces: { a: { stock: '', stockT: { S: '', M: '', L: '' }, tailles: ['S'] } } }));
+  v('tout vidé : la pièce ne garde rien', !F('a').saisi.stock && j(F('a').stock) === '{"S":2}', F('a'));
+
   // L'ÉCRAN : le vrai code, un faux document réduit à ce qu'il lit
   const src = fs.readFileSync(path.join(__dirname, '../src/fenetres/import-photos.js'), 'utf8').replace(/\r\n/g, '\n');
   const i = src.indexOf('  var QB = null;'), k = src.indexOf('  function vueFiche(){', i);
@@ -51,6 +63,13 @@ const j = (x) => JSON.stringify(x);
   X("var c0 = { getAttribute: function(){ return 'b'; } }; qSaisie({ value: ' 12,5 ', getAttribute: function(a){ return a === 'data-qpk' ? 'cout' : null; }, closest: function(){ return c0; } });");
   X("qSaisie({ getAttribute: function(a){ return a === 'data-v' ? 'L' : null; }, closest: function(){ return c0; } });");
   v('écran : la saisie est gardée, une taille s’ajoute à celles montrées', j(X('QB.p')) === '{"b":{"cout":"12,5","tailles":["M","L"]}}', X('QB.p'));
+  X("QB.q.stock = ''; QB.p = {}; lot0 = LOT.fiches.b; delete lot0.saisi.stock; lot0.qte = null; lot0.qteT = null; qSaisie({ value: '4', getAttribute: function(a){ return a === 'data-qps' ? 'M' : null; }, closest: function(){ return c0; } });");
+  v('écran : quantité par taille gardée, et « quantité » ne manque plus', j(X('QB.p.b.stockT')) === '{"M":"4"}' && X("qManque('b')").indexOf('quantité') < 0, [X('QB.p'), X("qManque('b')")]);
+  X("QB.p.b.tailles = ['M','L']"); v('écran : une taille sans quantité est signalée', X("qManque('b')").indexOf('quantité') >= 0, X("qManque('b')"));
+  // la vraie rangée de cases, telle que qMaj l'écrit
+  X("var Z = { a: {}, getAttribute: function(k){ return this.a[k]; }, setAttribute: function(k, x){ this.a[k] = x; }, querySelectorAll: function(){ return []; } }; var EE = {}; document.querySelector = function(s){ return s === '[data-qp=\"b\"]' ? { querySelectorAll: function(){ return []; }, querySelector: function(s2){ return s2 === '.qp-s' ? Z : EE; } } : null; }; qMaj();");
+  v('écran : une case par taille choisie, avec sa valeur', /data-qps="M" value="4"/.test(X('Z.innerHTML')) && /data-qps="L" value=""/.test(X('Z.innerHTML')), X('Z.innerHTML'));
+  X("QB.p.b.cout = '12,5'");
   X('vueQuestions()'); v('écran redessiné : rien de perdu', /value="12,5"/.test(corps.innerHTML), 0);
   console.log(ko ? '✗ RÉPONSES PAR PIÈCE : ' + ko + ' faute(s)' : '✓ RÉPONSES PAR PIÈCE : tout est juste'); process.exit(ko ? 1 : 0);
 })();

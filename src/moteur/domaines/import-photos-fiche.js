@@ -95,7 +95,7 @@ function appliquerQuestions(ctx, lot, f) {
   const tailles = fam === 'accessoires' ? ['TU'] : (fam === 'chaussures' ? (q.taillesChaussures || []) : (q.taillesVetements || []));
   pose('tailles', tailles.slice(), fam === 'accessoires' ? 'taille_unique' : 'lot');
   if (!f.saisi.stock) {
-    const n = entier(fam === 'accessoires' ? (q.stockAccessoires != null ? q.stockAccessoires : q.stock) : q.stock, 9999);
+    const n = qteCommune(lot, f);
     const st = {}; if (n != null) f.tailles.forEach((t) => { st[t] = n; });
     f.stock = st; f.sources.stock = 'lot';
   }
@@ -112,15 +112,30 @@ function appliquerQuestions(ctx, lot, f) {
 
 /* (2026-12-27) LA QUANTITÉ D'UNE PIÈCE, valable pour chacune de ses tailles : f.qte la garde tant qu'aucune taille n'a la
    sienne — sinon une quantité saisie AVANT les tailles se perdait. */
-function etalerQte(f) {
-  if (!f.saisi.stock || f.qte == null) return;
-  const st = {}; f.tailles.forEach((t) => { st[t] = f.qte; }); f.stock = st;
+/* (2026-12-27, sa demande : « la quantité différente par taille sur chaque carte ») f.qteT = la quantité propre à une taille ;
+   sans elle, celle de la pièce (f.qte), sinon la réponse commune. */
+function qteCommune(lot, f) {
+  const q = lot.questions || {};
+  return entier(familleDe(f.categorie) === 'accessoires' && q.stockAccessoires != null ? q.stockAccessoires : q.stock, 9999);
+}
+const aQteT = (f) => !!f.qteT && Object.keys(f.qteT).length > 0;
+function etalerQte(lot, f) {
+  if (!f.saisi.stock || (f.qte == null && !aQteT(f))) return;
+  const st = {}, reste = f.qte != null ? f.qte : qteCommune(lot, f);
+  f.tailles.forEach((t) => { const n = f.qteT && f.qteT[t] != null ? f.qteT[t] : reste; if (n != null) st[t] = n; });
+  f.stock = st;
 }
 /* Les réponses d'UNE pièce : remplie = à elle (« saisi ») ; vide = elle reprend la réponse commune. */
 function repondrePiece(f, d, tailles) {
   const poser = (k, v, vide) => { if (v == null) { delete f.saisi[k]; delete f.sources[k]; f[k] = vide; } else { f[k] = v; f.saisi[k] = true; f.sources[k] = 'saisi'; } };
   if (d.tailles !== undefined) { const l = tailles(d.tailles); poser('tailles', l.length ? l : null, []); }
-  if (d.stock !== undefined) { const n = entier(d.stock, 9999); f.qte = n; poser('stock', n == null ? null : {}, {}); }
+  if (d.stock !== undefined) f.qte = entier(d.stock, 9999);
+  if (d.stockT && typeof d.stockT === 'object') {
+    const T = Object.assign({}, f.qteT || {});
+    Object.keys(d.stockT).forEach((t) => { if (!tailles([t]).length) return; const n = entier(d.stockT[t], 9999); if (n == null) delete T[t]; else T[t] = n; });
+    f.qteT = T;
+  }
+  if (d.stock !== undefined || d.stockT) poser('stock', f.qte == null && !aQteT(f) ? null : {}, {});
   ['prix', 'cout'].forEach((k) => { if (d[k] !== undefined) poser(k, nombre(d[k], 100000), null); });
 }
 
@@ -440,10 +455,10 @@ module.exports = {
       if (f.produitId) return;
       // une quantité unie, saisie avant dans la fiche, suit aussi les nouvelles tailles
       const v = Object.values(f.stock || {});
-      if (f.saisi.stock && f.qte == null && v.length && v.every((x) => x === v[0])) f.qte = v[0];
+      if (f.saisi.stock && f.qte == null && !aQteT(f) && v.length) { if (v.every((x) => x === v[0])) f.qte = v[0]; else f.qteT = Object.assign({}, f.stock); }
       if (Object.prototype.hasOwnProperty.call(P, k) && P[k] && typeof P[k] === 'object') repondrePiece(f, P[k], tailles);
       appliquerQuestions(ctx, lot, f);
-      etalerQte(f);
+      etalerQte(lot, f);
     });
     Object.keys(lot.fiches).forEach((k) => { lot.fiches[k].validee = false; });
     IP().ecrire(ctx, o);
@@ -509,10 +524,10 @@ module.exports = {
     if (c.tailles != null) {
       f.tailles = (Array.isArray(c.tailles) ? c.tailles : []).map(String).filter((t, i, a) => ref.tailles.indexOf(t) >= 0 && a.indexOf(t) === i).slice(0, 20);
       saisir('tailles');
-      const st = {}; f.tailles.forEach((t) => { if (f.stock[t] != null) st[t] = f.stock[t]; }); f.stock = st; etalerQte(f);
+      const st = {}; f.tailles.forEach((t) => { if (f.stock[t] != null) st[t] = f.stock[t]; }); f.stock = st; etalerQte(lot, f);
     }
     if (c.stock != null) {
-      f.qte = null;
+      f.qte = null; f.qteT = null;
       const st = {};
       if (typeof c.stock === 'object') f.tailles.forEach((t) => { const n = entier(c.stock[t], 9999); if (n != null) st[t] = n; });
       else { const n = entier(c.stock, 9999); if (n != null) f.tailles.forEach((t) => { st[t] = n; }); }

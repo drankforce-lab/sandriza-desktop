@@ -407,6 +407,9 @@ textarea:focus{outline:none;border-color:var(--or)}
 .qp-c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;align-items:end}
 .qp-c label{display:flex;flex-direction:column;gap:.15rem;font-size:.72rem;color:var(--tx2)}
 .qp-c input{width:100%;min-width:0;font-size:.86rem;padding:.25rem .45rem}
+.qp-s{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;min-height:1.9rem;font-size:.72rem;color:var(--tx2)}
+.qp-s label{display:flex;align-items:center;gap:.25rem;font-weight:600;color:var(--tx)}
+.qp-s input{width:2.9rem;font-size:.84rem;padding:.2rem .3rem;text-align:center}
 .chip.com{border-style:dashed;border-color:var(--or);color:var(--tx)}
 .recap{display:flex;flex-direction:column;gap:.35rem}
 .recap .lot{font-size:.84rem}
@@ -1230,7 +1233,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var QB = null;
   function qBrouillon(){ if (!QB || QB.lot !== LOT.id) QB = { lot: LOT.id, q: Object.assign({}, LOT.questions || {}), p: {} }; return QB; }
   function qPieces(){ return ordreFiches().filter(function(id){ var f = fiches()[id]; return f.creer !== false && !f.produitId; }); }
-  function qUnie(f){ if (f.qte != null) return f.qte; var v = Object.keys(f.stock || {}).map(function(k){ return f.stock[k]; }); return v.length && v.every(function(x){ return x === v[0]; }) ? v[0] : null; }
+  function qPropres(f){ return !!f.qteT && Object.keys(f.qteT).length > 0; }
+  function qUnie(f){ if (f.qte != null || qPropres(f)) return f.qte; var v = Object.keys(f.stock || {}).map(function(k){ return f.stock[k]; }); return v.length && v.every(function(x){ return x === v[0]; }) ? v[0] : null; }
+  // la quantité propre à CHAQUE taille : la saisie en cours, sinon celle de la fiche (« '' » = celle de la pièce)
+  function qParTaille(id){
+    var f = fiches()[id], base = qPropres(f) ? f.qteT : (f.saisi.stock && qUnie(f) == null ? f.stock || {} : {});
+    return Object.assign({}, base, (qBrouillon().p[id] || {}).stockT || {});
+  }
+  function qAUne(v){ return v != null && String(v).trim() !== ''; }
+  function qTailles(id){ var s = qSien(id, 'tailles'); return s.length ? s : qCommun(id, 'tailles'); }
   function qSien(id, k){
     var d = (qBrouillon().p[id] || {})[k], f = fiches()[id];
     if (d !== undefined) return d;
@@ -1245,11 +1256,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (k === 'stock') return fam === 'accessoires' && q.stockAccessoires != null && q.stockAccessoires !== '' ? String(q.stockAccessoires) : (q.stock != null ? String(q.stock) : '');
     return typeof q[k] === 'string' ? q[k] : prixTxt(q[k]);
   }
-  function qVarie(id){ var f = fiches()[id]; return !!f.saisi.stock && (qBrouillon().p[id] || {}).stock === undefined && qUnie(f) == null && Object.keys(f.stock || {}).length > 0; }
   function qManque(id){
     var m = [];
     if (!qSien(id, 'tailles').length && !qCommun(id, 'tailles').length) m.push('${T("tailles")}');
-    if (!qSien(id, 'stock') && !qCommun(id, 'stock') && !qVarie(id)) m.push('${T("quantité")}');
+    var T = qParTaille(id), lt = qTailles(id);
+    if (!qSien(id, 'stock') && !qCommun(id, 'stock') && !(lt.length && lt.every(function(x){ return qAUne(T[x]); }))) m.push('${T("quantité")}');
     if (!qSien(id, 'prix') && !qCommun(id, 'prix')) m.push('${T("prix")}');
     if (!qSien(id, 'cout') && !qCommun(id, 'cout')) m.push('${T("coût")}');
     return m;
@@ -1264,7 +1275,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         var on = l.indexOf(x.getAttribute('data-v')) >= 0;
         x.className = 'chip' + (on ? (sien ? ' on' : ' com') : ''); x.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
-      c.querySelectorAll('[data-qpk]').forEach(function(x){ var k = x.getAttribute('data-qpk'); x.placeholder = k === 'stock' && qVarie(id) ? '${T("selon la taille")}' : (qCommun(id, k) || '—'); });
+      c.querySelectorAll('[data-qpk]').forEach(function(x){ var k = x.getAttribute('data-qpk'); x.placeholder = qCommun(id, k) || '—'; });
+      // une case par taille choisie ; la rangée n est réécrite que si les tailles changent (le curseur reste en place)
+      var z = c.querySelector('.qp-s'), T = qParTaille(id), cle = l.join('|');
+      if (z && z.getAttribute('data-l') !== cle) {
+        z.setAttribute('data-l', cle);
+        z.innerHTML = l.length ? '<span>${T("Quantité par taille")}</span>' + l.map(function(x){
+          return '<label>' + esc(x) + '<input type="text" inputmode="numeric" maxlength="4" data-qps="' + esc(x) + '" value="' + (qAUne(T[x]) ? esc(T[x]) : '') + '"></label>';
+        }).join('') : '<span>${T("Choisissez les tailles pour entrer la quantité de chacune.")}</span>';
+      }
+      if (z) z.querySelectorAll('[data-qps]').forEach(function(x){ x.placeholder = qSien(id, 'stock') || qCommun(id, 'stock') || '—'; });
       var m = qManque(id), e = c.querySelector('.qp-e');
       e.className = 'qp-e ' + (m.length ? 'att' : 'ok'); e.textContent = m.length ? '${T("Manque :")} ' + m.join(', ') : '✓ ${T("Complète")}';
       if (!m.length) pretes++;
@@ -1303,7 +1323,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       });
       h += '</div><div class="qp-d"><div class="qp-t"><span class="p-num">' + (ordreFiches().indexOf(id) + 1) + '</span><span class="fin-n" title="' + esc(nomPieceF(id)) + '">' + esc(nomPieceF(id)) + '</span><span class="qp-e"></span></div>';
       h += famille(fiches()[id].categorie) === 'accessoires' ? '<div class="qp-u">${T("Taille unique")}</div>' : chips('data-qpt="1"', []);
-      h += '<div class="qp-c">' + [['stock', '${T("Quantité par taille")}', 'numeric'], ['prix', '${T("Prix de vente")}', 'decimal'], ['cout', '${T("Coût")}', 'decimal']].map(function(c){
+      var acc = famille(fiches()[id].categorie) === 'accessoires';
+      if (!acc) h += '<div class="qp-s"></div>';
+      h += '<div class="qp-c">' + [['stock', acc ? '${T("Quantité")}' : '${T("Même quantité partout")}', 'numeric'], ['prix', '${T("Prix de vente")}', 'decimal'], ['cout', '${T("Coût")}', 'decimal']].map(function(c){
         return '<label>' + c[1] + '<input type="text" inputmode="' + c[2] + '" data-qpk="' + c[0] + '" value="' + esc(qSien(id, c[0])) + '"></label>';
       }).join('') + '</div></div></div>';
     });
@@ -1330,10 +1352,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   }
   function qSaisie(e){
     if (!LOT || !document.getElementById('q-stock')) return;
-    var B = qBrouillon(), k = e.getAttribute('data-qpk'), c = e.closest('[data-qp]');
+    var B = qBrouillon(), k = e.getAttribute('data-qpk'), ks = e.getAttribute('data-qps'), c = e.closest('[data-qp]');
     if (c) {
       var id = c.getAttribute('data-qp'), P = B.p[id] = B.p[id] || {};
       if (k) P[k] = e.value.trim();
+      else if (ks) { P.stockT = P.stockT || {}; P.stockT[ks] = e.value.trim(); }
       else {                                                             // une taille : on part de ce qui est montré
         var l = (qSien(id, 'tailles').length ? qSien(id, 'tailles') : qCommun(id, 'tailles')).slice(), t = e.getAttribute('data-v'), i = l.indexOf(t);
         if (i >= 0) l.splice(i, 1); else l.push(t);
@@ -1342,7 +1365,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     } else B.q = Object.assign(B.q, lireQuestions());
     qMaj();
   }
-  corps.addEventListener('input', function(ev){ if (ev.target.closest('.qc-com, [data-qpk]')) qSaisie(ev.target); });
+  corps.addEventListener('input', function(ev){ if (ev.target.closest('.qc-com, [data-qpk], [data-qps]')) qSaisie(ev.target); });
 
   function vueFiche(){
     var ids = ordreFiches();
