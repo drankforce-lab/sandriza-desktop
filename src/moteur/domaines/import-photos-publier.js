@@ -299,6 +299,30 @@ async function cabineDos(ctx, produitId, lier) {
    automatisé aussi ») ══ Le serveur n'accepte un dos désigné que si la cabine est prête (lib-cabine.php) : la fiche est donc créée,
    les deux essayages partent (PAYANTS, au prix annoncé avant « Créer »), puis le dos est désigné. Un essayage raté n'est JAMAIS repris ici. */
 const parFantome = (lot, id) => { const s = (lot.photos.find((x) => x.id === id) || {}).studio || {}; return s.choix === 'resultat' && s.geste === 'fantome'; };
+/* (2026-12-27, « mes coûts d'achat… l'entrepôt non plus… dans les fiches à corriger aussi ») RÉTABLIR ce que le lot sait et que la fiche
+   a perdu. Jugé sur la fiche RELUE AU SERVEUR (products_fetch_full), jamais sur la copie du poste ; seulement ce qui y est VIDE :
+   une valeur ressaisie n'est pas touchée. Emplacement : les tailles en stock qui n'en ont pas. */
+async function retablir(ctx, lot) {
+  const voulues = gardees(lot).map((k) => lot.fiches[k]).filter((f) => f.produitId && (f.cout > 0 || f.entrepot));
+  if (!voulues.length) return { ok: true, corrigees: [] };
+  let j; try { j = await ctx.turso('products_fetch_full', {}); } catch (e) { return non('reseau'); }
+  if (!j || !Array.isArray(j.products)) return non('reseau');
+  const connus = new Set((D.entrepots(ctx.magasin) || []).map((w) => String(w.id))), corrigees = [], echecs = [];
+  for (const f of voulues) {
+    const p = j.products.find((x) => x && String(x.id) === String(f.produitId)); if (!p) continue;
+    const patch = {};
+    if (f.cout > 0 && (p.acquisitionCost == null || p.acquisitionCost === '')) patch.acquisitionCost = f.cout;
+    if (f.entrepot && connus.has(String(f.entrepot))) {
+      const l = Object.assign({}, p.warehouseLocations && !Array.isArray(p.warehouseLocations) ? p.warehouseLocations : {}); let n = 0;
+      Object.keys(p.stock || {}).forEach((k) => { if (Number(p.stock[k]) > 0 && !l[k]) { l[k] = f.entrepot; n++; } });
+      if (n) patch.warehouseLocations = l;
+    }
+    if (!Object.keys(patch).length) continue;
+    const r = await PE.upsertPatch(ctx, 'products', p.id, patch, null);
+    if (r && r.ok) { PE.produitLocal(ctx, p.id, patch); corrigees.push(p.name || p.id); } else echecs.push(p.name || p.id);
+  }
+  return { ok: true, corrigees, echecs };
+}
 async function cabineDevis(ctx, lot, creees) {
   const pieces = [], sans = [];
   for (const k of gardees(lot)) {
@@ -369,6 +393,10 @@ module.exports = {
   'importphotos:cabineDevis': (ctx, lotId, creees) => IP().garde(ctx, async () => {
     const { lot } = relire(ctx, lotId);
     return lot ? cabineDevis(ctx, lot, !!creees) : non('lot_introuvable');
+  }),
+  'importphotos:retablir': (ctx, lotId) => IP().garde(ctx, async () => {
+    const { lot } = relire(ctx, lotId);
+    return lot ? retablir(ctx, lot) : non('lot_introuvable');
   }),
   'importphotos:cabinePiece': (ctx, lotId, gid, opts) => IP().garde(ctx, () => cabinePiece(ctx, lotId, gid, opts)),
   'importphotos:cabineDos': (ctx, produitId, lier) => IP().garde(ctx, () => cabineDos(ctx, produitId, !!lier)),

@@ -1680,7 +1680,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     return esc(CTRL_F[d.cle] || d.cle) + ' · ' + mesureF({ cle: d.cle, r: d.r, v: d.v || {} }, f);
   }
   function chargerPU(){
-    return appeler('importphotos:publication', [LOT.id]).then(function(r){ recevoirP(r); });
+    return appeler('importphotos:publication', [LOT.id]).then(function(r){ recevoirP(r); if (r && r.ok) retablirFiches(LOT.id); });
   }
   function recevoirP(r, sansDessin){
     if (!r || !r.ok) { if (r) dire(r.motif === 'fiche_bloquee' ? MOTIFS.fiche_bloquee : expliquer(r) + (r.detail && MOTIFS[r.motif] ? ' (' + esc(r.detail) + ')' : ''), 'err'); if (r && r.lot) { LOT = r.lot; PU = { etat: r.etat, ref: r.ref, moi: r.moi, resume: r.resume }; } if (!sansDessin) dessiner(); return false; }
@@ -1973,6 +1973,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         if (arret) dire('${T("Cabine interrompue :")} ' + expliquer(arret) + (arret.detail ? ' (' + arret.detail + ')' : ''), 'err');
         else dire(n + ' / ' + ids.length + ' ${T("pièce(s) : dos placé, cabine prête.")}', n === ids.length ? 'bon' : 'att');
       });
+    });
+  }
+  // coût et entrepôt perdus par des fiches déjà créées : remis depuis le lot, une fois par ouverture, seulement là où c'est vide
+  var RETABLI = {};
+  function retablirFiches(id){
+    if (OCCUPE || RETABLI[id] || !gardeesP().some(function(k){ var f = fiches()[k]; return f && f.produitId; })) return;
+    RETABLI[id] = true;
+    appeler('importphotos:retablir', [id]).then(function(r){
+      if (!r || !r.ok) { RETABLI[id] = false; return; }
+      if (r.echecs && r.echecs.length) dire('${T("Coût ou entrepôt non remis, à vérifier :")} ' + r.echecs.join(', '), 'err');
+      else if (r.corrigees.length) dire('${T("Coût et entrepôt remis dans :")} ' + r.corrigees.join(', '), 'bon');
     });
   }
   function cabineReprendre(){

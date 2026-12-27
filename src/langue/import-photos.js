@@ -840,4 +840,6 @@ module.exports = {
   "Laissées de côté, sans photo du Studio :": "Left out, no Studio photo:",
   "Placer le dos et préparer la cabine tout de suite": "Set the back photo and prepare the fitting room right away",
   "Préparée juste après la création, si la case reste cochée": "Prepared right after creation, if the box stays checked",
+  "Coût ou entrepôt non remis, à vérifier :": "Cost or warehouse not restored, please check:",
+  "Coût et entrepôt remis dans :": "Cost and warehouse restored in:",
 };

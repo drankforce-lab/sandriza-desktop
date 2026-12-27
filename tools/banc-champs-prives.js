@@ -34,5 +34,22 @@ const nu = () => { const o = Object.assign({}, plein); PRIV_PRODUITS.forEach((k)
   v('taille unique, 1 pièce : seuil 1', f1.lowStock === 1 && !f1.lowStockVar && !alerte(f1).length, f1);
   v('S 2, M 5 : chacune son seuil, aucune alerte à la création', f2.lowStock === 2 && f2.lowStockVar['M-noir'] === 5 && !alerte(f2).length, [f2, alerte(f2)]);
   f2.stock['M-noir'] = 4; v('une vente : cette taille est en alerte', alerte(f2).map((x) => x.key).join() === 'M-noir', alerte(f2));
+  // RÉTABLIR les fiches déjà créées
+  const IP = require('../src/moteur/domaines/import-photos').interne, OP = require('../src/moteur/domaines/import-photos-publier');
+  const fi = (id, cout) => ({ groupe: id, nom: id, categorie: 'manteaux', produitId: id, cout, entrepot: 'E1', stock: {}, tailles: [], couleurs: [], publication: { ok: true } });
+  const lot = { id: 'L', etape: 'publication', groupes: [{ id: 'V' }, { id: 'R' }], photos: [], fiches: { V: fi('V', 5), R: fi('R', 5) } };
+  Object.assign(IP, { garde: (c, f) => f(), lire: () => ({ lots: [lot] }), trouver: (o, id) => o.lots.find((l) => l.id === id) });
+  D.entrepots = () => [{ id: 'E1' }];
+  const serveur = [{ id: 'V', name: 'Vide', stock: { 'TU-a': 1, 'TU-b': 0 } }, { id: 'R', name: 'Ressaisie', acquisitionCost: 8, stock: { 'TU-a': 1 }, warehouseLocations: { 'TU-a': 'E9' } }], ec = [];
+  const c2 = Object.assign({}, ctx, { maintenant: () => Date.now(), droit: async () => true, jeton: async () => 'x', turso: async (op, c) => {
+    if (op === 'products_fetch_full') { if (serveur.panne) throw new Error('réseau'); return { products: serveur }; }
+    ec.push([op, c]); if (op === 'upsert') Object.assign(serveur.find((x) => x.id === c.id), JSON.parse(c.data)); return {}; } });
+  m.set('elg_products', JSON.stringify(serveur.map((x) => ({ id: x.id, name: x.name, stock: x.stock }))));
+  const RT = OP['importphotos:retablir']; let rr;
+  serveur.panne = true; rr = await RT(c2, 'L'); v('serveur illisible : rien n’est écrit', !rr.ok && !ec.length, rr); serveur.panne = false;
+  rr = await RT(c2, 'L');
+  v('la fiche vide retrouve coût et entrepôt, tailles en stock seulement', rr.corrigees.join() === 'Vide' && serveur[0].acquisitionCost === 5 && JSON.stringify(serveur[0].warehouseLocations) === '{"TU-a":"E1"}', [rr, serveur[0]]);
+  v('la fiche ressaisie n’est pas touchée', ec.length === 1 && serveur[1].acquisitionCost === 8 && serveur[1].warehouseLocations['TU-a'] === 'E9', ec);
+  rr = await RT(c2, 'L'); v('une seconde ouverture n’écrit rien', ec.length === 1 && !rr.corrigees.length, rr);
   console.log(ko ? '✗ ' + ko + ' faute(s)' : '✓ CHAMPS PRIVÉS : tout est juste'); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('✗ ' + e.stack); process.exit(1); });
