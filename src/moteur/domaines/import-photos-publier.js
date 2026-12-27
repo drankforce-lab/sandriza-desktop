@@ -15,7 +15,7 @@
      · importphotos:approuver        l'approbation, refusée à la personne qui a vérifié ;
      · importphotos:publierUn        UNE fiche créée par produit:enregistrer (les mêmes règles que l'éditeur : composition,
                                       emplacement, cabine…) ; la fiche reçoit son SKU ;
-     · importphotos:enLigne          la page EN LIGNE relue sur .com et .ca (/produit/<id>, la page des robots de partage
+     · importphotos:enLigne          la page relue sur le SITE DÉMO, test.sandriza.com (/produit/<id>, la page des robots de partage
                                       et de Google) : elle répond, porte le nom et le prix, l'image de partage ; chaque
                                       photo se charge depuis le stockage ;
      · importphotos:publication      l'état de ces trois étapes, et le RÉSUMÉ du lot ;
@@ -31,7 +31,11 @@ const IP = () => require('./import-photos').interne;
 const FI = () => require('./import-photos-fiche').interne;
 
 const ETAPES = ['fiches_pretes', 'rendu', 'verification', 'publication', 'termine'];
-const DOMAINES = ['https://www.sandriza.com', 'https://www.sandriza.ca'];
+/* (2026-12-27, sa remarque : « ce n'est pas publié ; si tu fais la vérification, tu dois la faire sur le site démo ») Une fiche
+   créée ici attend dans la boutique de TEST jusqu'au bouton « Publier » : la vraie boutique répond 404, et c'est normal. */
+const DEMO = 'https://test.sandriza.com';
+// Une relecture d'avant (faite sur la vraie boutique) ne compte pas.
+const relue = (f) => (f && f.enLigne && f.enLigne.demo ? f.enLigne : null);
 const UA_ROBOT = 'Mozilla/5.0 (compatible; Slackbot-LinkExpanding 1.0; +https://www.sandriza.com) Sandriza-verification';
 const COLONNES = {
   photos: ['photo', 'rangees', 'vues', 'ensemble'], qualite: ['qualite'], contenu: ['nom', 'categorie', 'description', 'couleur'],
@@ -177,21 +181,19 @@ async function lire(url, init) {
 async function verifierEnLigne(ctx, p) {
   const prix = Number(p.price) || 0;
   const formes = [prix.toFixed(2), prix.toFixed(2).replace('.', ','), String(prix)];
-  const res = { le: ctx.maintenant(), domaines: {}, photos: null };
-  for (const dom of DOMAINES) {
-    const r = await lire(dom + '/produit/' + encodeURIComponent(p.id), { headers: { 'User-Agent': UA_ROBOT, 'Accept': 'text/html' } });
-    const t = html2txt(r.texte);
-    const og = /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i.exec(r.texte) || /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i.exec(r.texte);
-    res.domaines[dom.replace(/^https:\/\/www\./, '')] = {
-      page: r.status === 200 ? 'ok' : 'non', status: r.status,
-      nom: r.status === 200 && t.indexOf(String(p.name || '')) >= 0 ? 'ok' : 'non',
-      prix: r.status === 200 && formes.some((x) => t.indexOf(x) >= 0) ? 'ok' : 'non',
-      partage: og ? 'ok' : 'non',
-    };
-  }
+  const res = { le: ctx.maintenant(), demo: true, domaines: {}, photos: null };
   const urls = [p.image].concat(Array.isArray(p.additionalImages) ? p.additionalImages : Object.values(p.additionalImages || {})).filter((u) => /^https:\/\//.test(String(u || '')));
-  let rates = 0;
-  for (const u of urls) { const r = await lire(u, { method: 'HEAD' }); if (r.status !== 200) rates++; }
+  const [r, ...tetes] = await Promise.all([lire(DEMO + '/produit/' + encodeURIComponent(p.id), { headers: { 'User-Agent': UA_ROBOT, 'Accept': 'text/html' } })]
+    .concat(urls.map((u) => lire(u, { method: 'HEAD' }))));
+  const t = html2txt(r.texte);
+  const og = /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i.exec(r.texte) || /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i.exec(r.texte);
+  res.domaines[DEMO.replace('https://', '')] = {
+    page: r.status === 200 ? 'ok' : 'non', status: r.status,
+    nom: r.status === 200 && t.indexOf(String(p.name || '')) >= 0 ? 'ok' : 'non',
+    prix: r.status === 200 && formes.some((x) => t.indexOf(x) >= 0) ? 'ok' : 'non',
+    partage: og ? 'ok' : 'non',
+  };
+  const rates = tetes.filter((x) => x.status !== 200).length;
   res.photos = { n: urls.length, rates, r: urls.length && !rates ? 'ok' : 'non' };
   // (2026-12-07) un ensemble : la photo de face (et de dos) de CHAQUE pièce, celles que montre le volet « L'ensemble »
   const ens = p.ensemble && Array.isArray(p.ensemble.pieces) ? p.ensemble.pieces : [];
@@ -224,7 +226,7 @@ function resumeDe(ctx, lot) {
     const f = lot.fiches[k];
     const ph = FI().photosFiche(lot, f);
     const v = f.verif || null;
-    const etat = f.creer === false ? 'laissee' : (f.produitId ? (f.enLigne && f.enLigne.r === 'non' ? 'en_ligne_a_voir' : 'creee')
+    const etat = f.creer === false ? 'laissee' : (f.produitId ? (relue(f) && relue(f).r === 'non' ? 'en_ligne_a_voir' : 'creee')
       : (f.publication && f.publication.motif ? 'refusee' : (v && v.verdict === 'bloquee' ? 'bloquee' : 'a_publier')));
     const faits = [];
     const g = ph.filter((p) => p.studio).length;
@@ -246,7 +248,7 @@ function resumeDe(ctx, lot) {
     }
     lignes.push({ groupe: k, nom: f.nom || '', etat, ensemble: ensN, produitId: f.produitId || '', photos: ph.length, studio: g, image: (ph[0] && ph[0].url) || '',
       motif: (f.publication && f.publication.motif) || '', detail: (f.publication && f.publication.detail) || '', faits,
-      enLigne: f.enLigne || null, verif: v ? { cases: v.cases, details: v.details } : null });
+      enLigne: relue(f), verif: v ? { cases: v.cases, details: v.details } : null });
   });
   const cout = (n) => Math.round((Number(n) || 0) * 100) / 100;
   return { lignes, totaux: { creees: lignes.filter((l) => l.produitId).length, ensembles: lignes.filter((l) => l.produitId && l.ensemble).length, aCompleter: lignes.filter((l) => !l.produitId && l.etat !== 'laissee').length,

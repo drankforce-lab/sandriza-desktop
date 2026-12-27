@@ -71,6 +71,14 @@ const S = { name: 'Cape <x>', category: 'manteaux', price: 49.99, description: '
   v('face et dos rattachés à leur rendu payé', r.reconnues === 2 && envois.map((x) => x.parent + '>' + x.image).join() === 'tnb:Tf>https://p/0,tnb:Td>' + att, envois);
   prod.additionalImages.push('https://p/3'); m.set('elg_products', JSON.stringify([prod])); delete ctx.etat.__produits;
   v('photos changées depuis : on ne devine pas', (await D2(Object.assign({}, ctx, { etat: {} }), 'P9')).motif === 'dos_inconnu');
+  // LA RELECTURE : sur le site démo seulement, une fiche créée n'est pas publiée
+  const VL = require('../src/moteur/domaines/import-photos-publier').interne.verifierEnLigne, f0 = global.fetch, lus = []; let statut = 200;
+  global.fetch = async (u) => { lus.push(u); return { status: /produit/.test(u) ? statut : 200, text: async () => '<meta property="og:image" content="https://p/0"><h1>Cape</h1>49,99 $' }; };
+  const pv = { id: 'P9', name: 'Cape', price: 49.99, image: 'https://p/0', additionalImages: ['https://p/1'] };
+  r = await VL(ctx, pv);
+  v('relue sur test.sandriza.com, jamais sur la vraie boutique', r.r === 'ok' && r.demo && lus.length === 3 && lus[0] === 'https://test.sandriza.com/produit/P9' && !lus.some((u) => /www\.sandriza/.test(u)), [r, lus]);
+  statut = 403; r = await VL(ctx, pv); v('accès refusé : dit, pas « réussi »', r.r === 'non' && r.domaines['test.sandriza.com'].status === 403, r);
+  global.fetch = f0;
   if (process.env.SZ_PAGE) fs.writeFileSync(process.env.SZ_PAGE, JSON.stringify({ html: (await P.dessiner(ctx, S, 'detail')).html, carte: c, css: f }));
   console.log(ko ? '✗ ' + ko + ' faute(s)' : '✓ PAGE PRODUIT : tout est juste'); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('✗ ' + e.stack); process.exit(1); });

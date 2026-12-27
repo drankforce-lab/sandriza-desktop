@@ -612,7 +612,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     ['${T("Contrôle de qualité")}', '${T("Restes de mannequin, bords, netteté, fond, couleur : refait si raté.")}'],
     ['${T("Fiche construite")}', '${T("Tout est proposé ; on vous demande seulement prix, coût, tailles, stock.")}'],
     ['${T("Contrôle de rendu")}', '${T("La fiche vue comme le client la verra : ordinateur, téléphone, liste, anglais.")}'],
-    ['${T("Vérification")}', '${T("Rien ne se publie sur un contrôle bloquant ; la page en ligne est revérifiée.")}'],
+    ['${T("Vérification")}', '${T("Rien ne se crée sur un contrôle bloquant ; la page est revérifiée sur le site démo.")}'],
     ['${T("Création et résumé")}', '${T("Une ligne par produit : ce qui a été fait et ce qui reste.")}']
   ];
   var ETQ_LOT = { confirme: '${T("confirmé")}', studio: '${T("Studio")}', studio_fini: '${T("Studio terminé")}', fiches: '${T("fiches en cours")}', fiches_pretes: '${T("fiches prêtes")}',
@@ -1647,7 +1647,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     ['prix_stock', '${T("Prix et stock")}'], ['rendu', '${T("Rendu")}'], ['doublon', '${T("Doublon")}'], ['cabine', '${T("Cabine")}']];
   var CTRL_R = { carte: '${T("Photo dans la carte")}', photos: '${T("Photos")}', nom: '${T("Nom")}', prix: '${T("Prix")}', couleur: '${T("Couleur")}',
     tailles: '${T("Tailles")}', description: '${T("Description")}', poids: '${T("Poids des images")}', partage: '${T("Partage et Google")}', anglais: '${T("Version anglaise")}', ensemble: '${T("Volet de l’ensemble")}' };
-  var ETAT_RS = { creee: ['ok', '${T("Créée")}'], en_ligne_a_voir: ['att', '${T("Créée · à revoir en ligne")}'], laissee: ['', '${T("Laissée de côté")}'],
+  var ETAT_RS = { creee: ['ok', '${T("Créée")}'], en_ligne_a_voir: ['att', '${T("Créée · à revoir")}'], laissee: ['', '${T("Laissée de côté")}'],
     refusee: ['non', '${T("Refusée à la création")}'], bloquee: ['non', '${T("Bloquée")}'], a_publier: ['att', '${T("À publier")}'] };
   var SIGNE2 = { ok: '✓', att: '!', non: '✕', na: '—' };
   function etatPU(id){ return (PU && PU.etat && PU.etat[id]) || etatDe(id); }
@@ -1833,14 +1833,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       else if (PU && PU.moi && V.par && PU.moi.id !== V.par.id) h += '<button type="button" class="prim" data-a="p-approuver">${T("Approuver la publication")}</button>';
       else h += '<div class="ln" style="color:var(--tx-att)">${T("En attente d’une seconde personne : elle se connecte à l’application sur ce poste, ouvre ce lot et approuve.")}</div>';
     }
-    h += '</div><div><span class="h">${T("Après la publication : vérifiée en ligne")}</span><span class="ln" style="color:var(--tx2)">${T("Chaque fiche créée est relue sur la vraie boutique (.com et .ca) : la page répond, porte le nom et le prix, l’aperçu de partage a sa photo, et chaque photo se charge depuis le stockage.")} ${T("Pour un ensemble : la photo de chaque pièce aussi.")}</span><div data-pages="ip-vligne" style="display:flex;flex-direction:column;gap:.3rem;flex:1;min-height:0">';
+    h += '</div><div><span class="h">${T("Fiches créées : vérifiées sur le site démo")}</span><span class="ln" style="color:var(--tx2)">${T("Chaque fiche créée est relue sur test.sandriza.com : la page répond, porte le nom et le prix, l’aperçu de partage a sa photo, et chaque photo se charge. La vraie boutique ne change qu’au bouton Publier, à gauche.")} ${T("Pour un ensemble : la photo de chaque pièce aussi.")}</span><div data-pages="ip-vligne" style="display:flex;flex-direction:column;gap:.3rem;flex:1;min-height:0">';
     ids.forEach(function(id){
       var f = fiches()[id];
       if (!f.produitId) return;
-      var e = f.enLigne;
+      var e = relueF(f);
       if (!e) { h += '<div class="ln"><b>' + esc(f.nom) + '</b> · <span style="color:var(--tx2)">${T("pas encore relue")}</span></div>'; return; }
       var t = Object.keys(e.domaines || {}).map(function(dm){ var x = e.domaines[dm]; var ok = x.page === 'ok' && x.nom === 'ok' && x.prix === 'ok' && x.partage === 'ok';
-        return '<span style="color:' + (ok ? 'var(--tx-ok)' : 'var(--tx-err)') + '">' + (ok ? '✓' : '✕') + ' ' + esc(dm) + '</span>' + (ok ? '' : ' (' + [x.page !== 'ok' ? '${T("page")} ' + x.status : '', x.page === 'ok' && x.nom !== 'ok' ? '${T("nom absent")}' : '', x.page === 'ok' && x.prix !== 'ok' ? '${T("prix absent")}' : '', x.page === 'ok' && x.partage !== 'ok' ? '${T("sans image de partage")}' : ''].filter(Boolean).join(', ') + ')'); }).join(' · ');
+        return '<span style="color:' + (ok ? 'var(--tx-ok)' : 'var(--tx-err)') + '">' + (ok ? '✓' : '✕') + ' ' + esc(dm) + '</span>' + (ok ? '' : ' (' + [x.page !== 'ok' ? (x.status === 403 ? '${T("accès refusé au site démo depuis ce poste : Base de données › Boutique de test")}' : (x.status ? '${T("page")} ' + x.status : '${T("le site démo ne répond pas")}')) : '', x.page === 'ok' && x.nom !== 'ok' ? '${T("nom absent")}' : '', x.page === 'ok' && x.prix !== 'ok' ? '${T("prix absent")}' : '', x.page === 'ok' && x.partage !== 'ok' ? '${T("sans image de partage")}' : ''].filter(Boolean).join(', ') + ')'); }).join(' · ');
       var ph = e.photos || { n: 0, rates: 0 };
       var ee = e.ensemble, pe = f.publication && f.publication.ensemble;
       var tE = ee ? ' · <span style="color:' + (ee.r === 'ok' ? 'var(--tx-ok)' : 'var(--tx-err)') + '">' + (ee.r === 'ok' ? '✓' : '✕') + ' ${T("ensemble")} ' + (ee.n - ee.rates) + ' / ' + ee.n + ' ${T("photos des pièces")}'
@@ -1858,7 +1858,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     else {
       b += '<button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="p-rendu">${T("Rendu")}</button>';
       if (ids.some(function(id){ return !fiches()[id].produitId; })) b += '<button type="button" data-a="p-verifier">${T("Relancer les contrôles")}</button>';
-      if (pretes.length) b += '<button type="button" class="prim" data-a="p-publier"' + (V.double && !V.approuve ? ' disabled title="${T("Une seconde personne doit approuver")}"' : '') + '>${T("Publier")} ' + pretes.length + ' ${T("fiche(s) vérifiée(s)")}</button>';
+      var aRelire = ids.filter(function(id){ return fiches()[id].produitId && !relueF(fiches()[id]); }).length;
+      if (aRelire) b += '<button type="button" data-a="p-demo">${T("Vérifier sur le site démo")} (' + aRelire + ')</button>';
+      if (pretes.length) b += '<button type="button" class="prim" data-a="p-publier"' + (V.double && !V.approuve ? ' disabled title="${T("Une seconde personne doit approuver")}"' : '') + '>${T("Créer")} ' + pretes.length + ' ${T("fiche(s) vérifiée(s)")}</button>';
       else if (creees) b += '<button type="button" class="prim" data-a="p-resume">${T("Voir le résumé")}</button>';
     }
     pied.innerHTML = b;
@@ -1887,7 +1889,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         return '';
       }).filter(Boolean).join(' · ');
       if (!l.produitId && l.motif) faits = esc(MOTIFS[l.motif] || l.motif) + (faits ? ' · ' + faits : '');
-      if (l.enLigne && l.enLigne.r === 'non') faits = '<span style="color:var(--tx-att)">${T("À revoir en ligne : la page ou une photo ne répond pas comme prévu")}</span> · ' + faits;
+      if (l.enLigne && l.enLigne.r === 'non') faits = '<span style="color:var(--tx-att)">${T("À revoir sur le site démo : la page ou une photo ne répond pas comme prévu")}</span> · ' + faits;
       h += '<div class="rs-l">' + (l.image ? '<img src="' + esc(l.image) + '" alt="">' : '<span class="im0"></span>') + '<span class="n" title="' + esc(l.nom) + '">' + (l.ensemble ? '<span class="vf-ens">${T("Ensemble")} · ' + l.ensemble + '</span>' : '') + esc(l.nom) + '</span>'
         + '<span><span class="verd ' + e[0] + '">' + e[1] + '</span></span><span class="f">' + l.photos + ' ${T("photo(s)")} · ' + faits + '</span>'
         + (l.produitId ? '<button type="button" data-produit="' + esc(l.produitId) + '">${T("Ouvrir le produit")}</button>' : (l.etat !== 'laissee' ? '<button type="button" data-corriger="' + esc(l.groupe) + '">${T("Compléter la fiche")}</button>' : ''))
@@ -1926,23 +1928,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     })(0);
   }
   function finPublication(arret){
-    var creees = gardeesP().filter(function(id){ return fiches()[id].produitId && !fiches()[id].enLigne; });
+    var creees = gardeesP().filter(function(id){ return fiches()[id].produitId && !relueF(fiches()[id]); });
     if (arret || ARRET || !creees.length) { OCCUPE = false; PROG = null; dessiner(); if (arret) dire(expliquer(arret), 'err'); return; }
-    // la page en ligne : laissée le temps de paraître, puis relue
-    var reste = 20;
-    PROG = { quoi: '${T("Vérification en ligne dans")} ' + reste + ' s', i: 0, n: creees.length };
-    dessiner();
-    var tic = setInterval(function(){
-      reste--;
-      if (reste > 0) { PROG.quoi = '${T("Vérification en ligne dans")} ' + reste + ' s'; var m = document.getElementById('msg'); if (m) m.textContent = PROG.quoi; return; }
-      clearInterval(tic);
-      relireEnLigne(creees, function(){ OCCUPE = false; PROG = null; VUE_P = 'resume'; dessiner(); dire('${T("Publication terminée : voici le résumé.")}', 'bon'); });
-    }, 1000);
+    // la boutique de test est à jour aussitôt : relue sans attendre
+    relireEnLigne(creees, function(){ OCCUPE = false; PROG = null; VUE_P = 'resume'; dessiner(); dire('${T("Fiches créées et relues sur le site démo. Pour la vraie boutique : le bouton Publier, à gauche.")}', 'bon'); });
   }
+  // relue sur le site démo ; une relecture d'avant, faite sur la vraie boutique, ne compte pas
+  function relueF(f){ return f && f.enLigne && f.enLigne.demo ? f.enLigne : null; }
   function relireEnLigne(ids, fin){
     (function une(k){
-      if (k >= ids.length) { fin(); return; }
-      PROG = { quoi: '${T("Vérification en ligne")} · ' + nomPieceF(ids[k]), i: k, n: ids.length }; dessiner();
+      if (k >= ids.length || ARRET) { fin(); return; }
+      PROG = { quoi: '${T("Vérification sur le site démo")} · ' + nomPieceF(ids[k]), i: k, n: ids.length }; dessiner();
       appeler('importphotos:enLigne', [LOT.id, ids[k]]).then(function(r){ recevoirP(r, true); une(k + 1); });
     })(0);
   }
@@ -2399,11 +2395,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (a === 'p-publier') {
       var ids = gardeesP().filter(function(id){ var f = fiches()[id]; return !f.produitId && f.verif && f.verif.verdict === 'prete'; });
       var avert = 0; ids.forEach(function(id){ avert += ((fiches()[id].verif.details) || []).filter(function(d){ return d.r === 'att'; }).length; });
-      szConfirmer({ titre: '${T("Publier les fiches ?")}', texte: ids.length + ' ${T("fiche(s) seront créées dans la boutique et mises en vente, puis relues en ligne.")}',
-        note: avert ? avert + ' ${T("avertissement(s) lu(s) et accepté(s).")}' : '', oui: '${T("Publier")}' })
+      szConfirmer({ titre: '${T("Créer les fiches ?")}', texte: ids.length + ' ${T("fiche(s) seront créées et relues sur le site démo. Elles paraîtront sur la vraie boutique au bouton Publier, à gauche.")}',
+        note: avert ? avert + ' ${T("avertissement(s) lu(s) et accepté(s).")}' : '', oui: '${T("Créer")}' })
         .then(function(oui){ if (oui) publierListe(ids); });
       return;
     }
+    if (a === 'p-demo') { if (OCCUPE) return; OCCUPE = true; ARRET = false; relireEnLigne(gardeesP().filter(function(id){ return fiches()[id].produitId && !relueF(fiches()[id]); }), function(){ OCCUPE = false; PROG = null; dessiner(); }); return; }
     if (a === 'p-terminer') { appeler('importphotos:terminer', [LOT.id]).then(function(r){ if (recevoirP(r)) dire('${T("Lot terminé.")}', 'bon'); }); return; }
     if (a === 'p-copier') {
       try { navigator.clipboard.writeText(texteResume()).then(function(){ dire('${T("Résumé copié.")}', 'bon'); }, function(){ dire('${T("Le résumé n’a pas pu être copié.")}', 'err'); }); }
@@ -2454,7 +2451,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var fpr = b.getAttribute('data-fprendu');
     if (fpr) { SEL_R = fpr; VUE_P = 'rendu'; if (!PU) chargerPU(); else dessiner(); return; }
     var rl = b.getAttribute('data-relire');
-    if (rl) { OCCUPE = true; relireEnLigne([rl], function(){ OCCUPE = false; PROG = null; dessiner(); }); return; }
+    if (rl) { if (OCCUPE) return; OCCUPE = true; ARRET = false; relireEnLigne([rl], function(){ OCCUPE = false; PROG = null; dessiner(); }); return; }
     var pr = b.getAttribute('data-produit');
     if (pr) { appeler('produits:ouvrir', [pr]).then(function(r){ if (!r || !r.ok) dire(expliquer(r), 'err'); }); return; }
     var fs = b.getAttribute('data-fsel');
