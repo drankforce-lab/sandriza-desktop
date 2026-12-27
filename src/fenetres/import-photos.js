@@ -385,11 +385,29 @@ textarea:focus{outline:none;border-color:var(--or)}
 .compo{display:flex;gap:.4rem;align-items:center}
 .compo input{flex:1}
 .fi-d{flex:0 0 18rem;padding:.8rem;display:flex;flex-direction:column;gap:.45rem;border-left:1px solid var(--v08);background:rgba(0,0,0,.12);min-height:0}
-.qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem 1.4rem;max-width:62rem}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.55rem .9rem}
+.qs .q.large{grid-column:1/-1}
 .qs .q{display:flex;flex-direction:column;gap:.3rem;font-size:.84rem}
 .qs .q .t{font-weight:600}
 .qs .q .d{font-size:.76rem;color:var(--tx2)}
-.qs .q input[type=text],.qs .q select{max-width:16rem}
+.qs .q input[type=text],.qs .q select{width:100%;min-width:0}
+.qc-com{padding:.65rem .8rem .75rem;border:1px solid var(--v08);border-radius:12px;background:var(--f-carte);display:flex;flex-direction:column;gap:.55rem}
+.qp-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .7rem;font-size:.8rem;color:var(--tx2)}
+.qp-h b{font-size:.95rem;color:var(--tx)}
+#qp-r{margin-left:auto;font-weight:600}
+.qp-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,27rem),1fr));gap:.7rem;align-content:start}
+.qp{display:flex;gap:.7rem;min-width:0;padding:.6rem;border:1px solid var(--v08);border-radius:12px;background:var(--f-carte)}
+.qp-p{flex:0 0 auto;display:grid;grid-template-columns:auto auto;gap:.3rem;align-content:start}
+.qp-p img{width:3rem;height:4rem;border-radius:6px;object-fit:cover;background:var(--v05);cursor:zoom-in}
+.qp-p img:first-child{grid-row:span 2;width:6rem;height:8.3rem}
+.qp-d{flex:1;min-width:0;display:flex;flex-direction:column;gap:.45rem}
+.qp-t{display:flex;align-items:center;gap:.4rem;font-size:.88rem}
+.qp-e{flex:0 1 auto;font-size:.72rem;color:var(--tx-att)}.qp-e.ok{color:var(--tx-ok)}
+.qp-u{font-size:.78rem;color:var(--tx2)}
+.qp-c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;align-items:end}
+.qp-c label{display:flex;flex-direction:column;gap:.15rem;font-size:.72rem;color:var(--tx2)}
+.qp-c input{width:100%;min-width:0;font-size:.86rem;padding:.25rem .45rem}
+.chip.com{border-style:dashed;border-color:var(--or);color:var(--tx)}
 .recap{display:flex;flex-direction:column;gap:.35rem}
 .recap .lot{font-size:.84rem}
 /* le rendu, la vérification, le résumé (lot 4) */
@@ -1206,35 +1224,97 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   }
   function champF(lib, f, k, vide, inner, cl){ return '<label class="fc' + (cl ? ' ' + cl : '') + '"><span>' + lib + ' ' + srcF(f, k, vide) + '</span>' + inner + '</label>'; }
 
+  /* (2026-12-27, sa demande : « avec les petites photos et surtout chaque groupe de vêtements peut avoir des tailles
+     différentes ») LES RÉPONSES COMMUNES en haut, puis UNE CARTE PAR PIÈCE. Un champ vide d une pièce prend la réponse
+     commune (montrée en gris) ; un champ rempli est à elle. QB = la saisie en cours, gardée si l écran se redessine. */
+  var QB = null;
+  function qBrouillon(){ if (!QB || QB.lot !== LOT.id) QB = { lot: LOT.id, q: Object.assign({}, LOT.questions || {}), p: {} }; return QB; }
+  function qPieces(){ return ordreFiches().filter(function(id){ var f = fiches()[id]; return f.creer !== false && !f.produitId; }); }
+  function qUnie(f){ if (f.qte != null) return f.qte; var v = Object.keys(f.stock || {}).map(function(k){ return f.stock[k]; }); return v.length && v.every(function(x){ return x === v[0]; }) ? v[0] : null; }
+  function qSien(id, k){
+    var d = (qBrouillon().p[id] || {})[k], f = fiches()[id];
+    if (d !== undefined) return d;
+    if (!f.saisi[k]) return k === 'tailles' ? [] : '';
+    if (k === 'tailles') return f.tailles || [];
+    if (k === 'stock') { var n = qUnie(f); return n == null ? '' : String(n); }
+    return prixTxt(f[k]);
+  }
+  function qCommun(id, k){
+    var q = qBrouillon().q, fam = famille(fiches()[id].categorie);
+    if (k === 'tailles') return fam === 'accessoires' ? ['TU'] : (fam === 'chaussures' ? q.taillesChaussures : q.taillesVetements) || [];
+    if (k === 'stock') return fam === 'accessoires' && q.stockAccessoires != null && q.stockAccessoires !== '' ? String(q.stockAccessoires) : (q.stock != null ? String(q.stock) : '');
+    return typeof q[k] === 'string' ? q[k] : prixTxt(q[k]);
+  }
+  function qVarie(id){ var f = fiches()[id]; return !!f.saisi.stock && (qBrouillon().p[id] || {}).stock === undefined && qUnie(f) == null && Object.keys(f.stock || {}).length > 0; }
+  function qManque(id){
+    var m = [];
+    if (!qSien(id, 'tailles').length && !qCommun(id, 'tailles').length) m.push('${T("tailles")}');
+    if (!qSien(id, 'stock') && !qCommun(id, 'stock') && !qVarie(id)) m.push('${T("quantité")}');
+    if (!qSien(id, 'prix') && !qCommun(id, 'prix')) m.push('${T("prix")}');
+    if (!qSien(id, 'cout') && !qCommun(id, 'cout')) m.push('${T("coût")}');
+    return m;
+  }
+  // met à jour les cartes SANS les redessiner : la frappe en cours garde son curseur
+  function qMaj(){
+    var pretes = 0, L = qPieces();
+    L.forEach(function(id){
+      var c = document.querySelector('[data-qp="' + id + '"]'); if (!c) return;
+      var s = qSien(id, 'tailles'), sien = s.length > 0, l = sien ? s : qCommun(id, 'tailles');
+      c.querySelectorAll('[data-qpt]').forEach(function(x){
+        var on = l.indexOf(x.getAttribute('data-v')) >= 0;
+        x.className = 'chip' + (on ? (sien ? ' on' : ' com') : ''); x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      c.querySelectorAll('[data-qpk]').forEach(function(x){ var k = x.getAttribute('data-qpk'); x.placeholder = k === 'stock' && qVarie(id) ? '${T("selon la taille")}' : (qCommun(id, k) || '—'); });
+      var m = qManque(id), e = c.querySelector('.qp-e');
+      e.className = 'qp-e ' + (m.length ? 'att' : 'ok'); e.textContent = m.length ? '${T("Manque :")} ' + m.join(', ') : '✓ ${T("Complète")}';
+      if (!m.length) pretes++;
+    });
+    var r = document.getElementById('qp-r'); if (r) r.textContent = pretes + ' / ' + L.length + ' ${T("pièce(s) complète(s)")}';
+  }
+
   function vueQuestions(){
-    var q = LOT.questions || {}, ref = (FI && FI.ref) || { tailles: [], genres: [], entrepots: [] };
+    var B = qBrouillon(), q = B.q, ref = (FI && FI.ref) || { tailles: [], genres: [], entrepots: [] }, L = qPieces();
     var fam = {}; ordreFiches().forEach(function(id){ fam[famille(fiches()[id].categorie)] = 1; });
-    var tailles = function(nom, choisies){
+    var val = function(v){ return v == null ? '' : esc(String(v)); }, valP = function(v){ return typeof v === 'string' ? esc(v) : prixTxt(v); };
+    var chips = function(attr, on){
       return '<div class="chips">' + ref.tailles.filter(function(t){ return t !== 'TU'; }).map(function(t){
-        var on = (choisies || []).indexOf(t) >= 0;
-        return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-qt="' + nom + '" data-v="' + esc(t) + '" aria-pressed="' + on + '">' + esc(t) + '</button>';
+        var o = on.indexOf(t) >= 0;
+        return '<button type="button" class="chip' + (o ? ' on' : '') + '" ' + attr + ' data-v="' + esc(t) + '" aria-pressed="' + o + '">' + esc(t) + '</button>';
       }).join('') + '</div>';
     };
-    var h = barreProg() + '<div style="font-size:.86rem;color:var(--tx2);max-width:62rem">${T("Ce qu’une photo ne peut pas savoir vous est demandé une seule fois pour tout le lot. Chaque fiche reste ajustable ensuite ; un champ changé dans une fiche n’est plus jamais remplacé par ces réponses.")}</div>';
-    h += '<div class="qs">';
-    if (fam.vetements || !fam.chaussures) h += '<div class="q"><span class="t">${T("Tailles des vêtements")}</span>' + tailles('taillesVetements', q.taillesVetements) + '</div>';
-    if (fam.chaussures) h += '<div class="q"><span class="t">${T("Tailles des chaussures")}</span>' + tailles('taillesChaussures', q.taillesChaussures) + '</div>';
-    h += '<div class="q"><span class="t">${T("Quantité par taille")}</span><input type="text" inputmode="numeric" id="q-stock" aria-label="${T("Quantité par taille")}" value="' + (q.stock != null ? q.stock : '') + '" placeholder="${T("ex. 2")}"></div>';
-    if (fam.accessoires) h += '<div class="q"><span class="t">${T("Quantité par bijou ou accessoire")}</span><span class="d">${T("Taille unique")}</span><input type="text" inputmode="numeric" id="q-stockacc" aria-label="${T("Quantité par bijou ou accessoire")}" value="' + (q.stockAccessoires != null ? q.stockAccessoires : '') + '" placeholder="${T("ex. 1")}"></div>';
-    h += '<div class="q"><span class="t">${T("Prix de vente")}</span><span class="d">${T("Facultatif : le même pour tout le lot, sinon fiche par fiche")}</span><input type="text" inputmode="decimal" id="q-prix" aria-label="${T("Prix de vente")}" value="' + prixTxt(q.prix) + '" placeholder="${T("ex. 89,00")}"></div>';
-    h += '<div class="q"><span class="t">${T("Coût")}</span><span class="d">${T("Facultatif : le même pour tout le lot, sinon fiche par fiche")}</span><input type="text" inputmode="decimal" id="q-cout" aria-label="${T("Coût")}" value="' + prixTxt(q.cout) + '" placeholder="${T("ex. 32,00")}"></div>';
-    h += '<div class="q"><span class="t">${T("Marque")}</span><input type="text" id="q-marque" aria-label="${T("Marque")}" value="' + esc(q.marque || '') + '" maxlength="60"></div>';
-    h += '<div class="q"><span class="t">${T("Genre")}</span><select id="q-genre" aria-label="${T("Genre")}">' + opts(ref.genres.map(function(g){ return [g.cle, g.libelle]; }), q.genre || 'femme') + '</select></div>';
-    if (ref.entrepots.length) h += '<div class="q"><span class="t">${T("Entrepôt")}</span><select id="q-entrepot" aria-label="${T("Entrepôt")}"><option value="">—</option>' + opts(ref.entrepots.map(function(w){ return [w.id, w.nom]; }), q.entrepot || '') + '</select></div>';
-    h += '<div class="q"><span class="t">${T("Ton de la description")}</span><select id="q-ton" aria-label="${T("Ton de la description")}">' + opts(TONS, q.ton || 'chaleureux') + '</select></div>';
-    h += '</div>';
-    corps.innerHTML = h;
+    var champ = function(id, lib, v, mode, ex){ return '<label class="q"><span class="t">' + lib + '</span><input type="text"' + (mode ? ' inputmode="' + mode + '"' : ' maxlength="60"') + ' id="' + id + '" value="' + v + '"' + (ex ? ' placeholder="' + ex + '"' : '') + '></label>'; };
+    var h = barreProg() + '<div class="qc-com"><div class="qp-h"><b>${T("Pour toutes les pièces")}</b><span>${T("Seulement ce qui est pareil partout. Le reste se remplit pièce par pièce, plus bas.")}</span></div><div class="qs">';
+    if (fam.vetements || !fam.chaussures) h += '<div class="q large"><span class="t">${T("Tailles des vêtements")}</span>' + chips('data-qt="taillesVetements"', q.taillesVetements || []) + '</div>';
+    if (fam.chaussures) h += '<div class="q large"><span class="t">${T("Tailles des chaussures")}</span>' + chips('data-qt="taillesChaussures"', q.taillesChaussures || []) + '</div>';
+    h += champ('q-stock', '${T("Quantité par taille")}', val(q.stock), 'numeric', '${T("ex. 2")}');
+    if (fam.accessoires) h += champ('q-stockacc', '${T("Quantité par bijou ou accessoire")}', val(q.stockAccessoires), 'numeric', '${T("ex. 1")}');
+    h += champ('q-prix', '${T("Prix de vente")}', valP(q.prix), 'decimal', '${T("ex. 89,00")}') + champ('q-cout', '${T("Coût")}', valP(q.cout), 'decimal', '${T("ex. 32,00")}');
+    h += champ('q-marque', '${T("Marque")}', esc(q.marque || ''), '');
+    h += '<label class="q"><span class="t">${T("Genre")}</span><select id="q-genre">' + opts(ref.genres.map(function(g){ return [g.cle, g.libelle]; }), q.genre || 'femme') + '</select></label>';
+    if (ref.entrepots.length) h += '<label class="q"><span class="t">${T("Entrepôt")}</span><select id="q-entrepot"><option value="">—</option>' + opts(ref.entrepots.map(function(w){ return [w.id, w.nom]; }), q.entrepot || '') + '</select></label>';
+    h += '<label class="q"><span class="t">${T("Ton de la description")}</span><select id="q-ton">' + opts(TONS, q.ton || 'chaleureux') + '</select></label></div></div>';
+    h += '<div class="qp-h"><b>${T("Pièce par pièce")}</b><span>${T("Un champ vide prend la réponse commune, montrée en gris.")}</span><span id="qp-r"></span></div><div class="qp-l" data-pages="ip-questions">';
+    L.forEach(function(id){
+      var ph = LOT.photos.filter(function(p){ return p.groupe === id && p.role !== 'ecarter'; }).sort(function(x, y){ return x.ordre - y.ordre; });
+      h += '<div class="qp" data-qp="' + esc(id) + '"><div class="qp-p">';
+      ph.slice(0, 3).forEach(function(p){
+        var s = p.studio || {}, u = (s.choix === 'resultat' && s.resultat && s.resultat.apercu) || VIGN[p.id] || p.apercu || '';
+        if (u) h += '<img data-zph="' + esc(p.id) + '" data-zet="studio" src="' + esc(u) + '" alt="' + esc(nomPhoto(p)) + '" loading="lazy">';
+      });
+      h += '</div><div class="qp-d"><div class="qp-t"><span class="p-num">' + (ordreFiches().indexOf(id) + 1) + '</span><span class="fin-n" title="' + esc(nomPieceF(id)) + '">' + esc(nomPieceF(id)) + '</span><span class="qp-e"></span></div>';
+      h += famille(fiches()[id].categorie) === 'accessoires' ? '<div class="qp-u">${T("Taille unique")}</div>' : chips('data-qpt="1"', []);
+      h += '<div class="qp-c">' + [['stock', '${T("Quantité par taille")}', 'numeric'], ['prix', '${T("Prix de vente")}', 'decimal'], ['cout', '${T("Coût")}', 'decimal']].map(function(c){
+        return '<label>' + c[1] + '<input type="text" inputmode="' + c[2] + '" data-qpk="' + c[0] + '" value="' + esc(qSien(id, c[0])) + '"></label>';
+      }).join('') + '</div></div></div>';
+    });
+    corps.innerHTML = h + '</div>';
+    qMaj();
     var n = aRediger().length, est = n * ((FI && FI.estimeParFiche) || 0.03);
     var b = '<span class="msg" id="msg">' + (OCCUPE ? esc((PROG && PROG.quoi) || '') : (n ? n + ' ${T("fiche(s) à rédiger")} · ~' + dollars(est) : '')) + '</span>';
     if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
     else {
       b += '<button type="button" data-a="accueil">${T("Lots")}</button>';
-      if (q.repondu) b += '<button type="button" data-a="f-fiche">${T("Retour aux fiches")}</button>';
+      if ((LOT.questions || {}).repondu) b += '<button type="button" data-a="f-fiche">${T("Retour aux fiches")}</button>';
       b += '<button type="button" data-a="q-garder">${T("Enregistrer sans rédiger")}</button>';
       b += '<button type="button" class="prim" data-a="q-rediger">' + (n ? '${T("Enregistrer et rédiger les fiches")} · ~' + dollars(est) : '${T("Enregistrer")}') + '</button>';
     }
@@ -1248,6 +1328,21 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       stock: val('q-stock'), stockAccessoires: val('q-stockacc'), prix: val('q-prix'), cout: val('q-cout'), marque: val('q-marque') || '',
       genre: val('q-genre') || 'femme', entrepot: val('q-entrepot') || '', ton: val('q-ton') || 'chaleureux' };
   }
+  function qSaisie(e){
+    if (!LOT || !document.getElementById('q-stock')) return;
+    var B = qBrouillon(), k = e.getAttribute('data-qpk'), c = e.closest('[data-qp]');
+    if (c) {
+      var id = c.getAttribute('data-qp'), P = B.p[id] = B.p[id] || {};
+      if (k) P[k] = e.value.trim();
+      else {                                                             // une taille : on part de ce qui est montré
+        var l = (qSien(id, 'tailles').length ? qSien(id, 'tailles') : qCommun(id, 'tailles')).slice(), t = e.getAttribute('data-v'), i = l.indexOf(t);
+        if (i >= 0) l.splice(i, 1); else l.push(t);
+        P.tailles = ((FI && FI.ref && FI.ref.tailles) || []).filter(function(x){ return l.indexOf(x) >= 0; });
+      }
+    } else B.q = Object.assign(B.q, lireQuestions());
+    qMaj();
+  }
+  corps.addEventListener('input', function(ev){ if (ev.target.closest('.qc-com, [data-qpk]')) qSaisie(ev.target); });
 
   function vueFiche(){
     var ids = ordreFiches();
@@ -1407,11 +1502,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     })(0);
   }
   function enregistrerQuestions(rediger){
-    var q = lireQuestions();
+    var q = Object.assign(lireQuestions(), { pieces: qBrouillon().p });
     return appeler('importphotos:questions', [LOT.id, q]).then(function(r){
       if (!recevoirF(r, true)) return;
+      QB = null;
       var ids = aRediger();
-      if (!rediger || !ids.length) { VUE_F = 'fiche'; dessiner(); dire('${T("Réponses enregistrées pour tout le lot.")}', 'bon'); return; }
+      if (!rediger || !ids.length) { VUE_F = 'fiche'; dessiner(); dire('${T("Réponses enregistrées.")}', 'bon'); return; }
       szConfirmer({ titre: '${T("Rédiger les fiches ?")}', texte: ids.length + ' ${T("fiche(s) rédigée(s) d’après leurs photos : nom, description, style, poids estimé, et — si une étiquette est photographiée — composition et entretien lus, à confirmer.")}',
         note: '${T("Coût estimé :")} ~' + dollars(ids.length * (FI.estimeParFiche || 0.03)) + '.', oui: '${T("Rédiger")}' })
         .then(function(oui){ if (oui) redigerListe(ids); else { VUE_F = 'fiche'; dessiner(); } });
@@ -2182,7 +2278,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var fs = b.getAttribute('data-fsel');
     if (fs) { SEL_F = fs; dessiner(); return; }
     var qt = b.getAttribute('data-qt');
-    if (qt) { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false'); return; }
+    if (qt) { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false'); qSaisie(b); return; }
+    if (b.hasAttribute('data-qpt')) { qSaisie(b); return; }
     var ft = b.getAttribute('data-ftaille');
     if (ft) { var ff = fiches()[SEL_F]; if (!ff) return; var tl = ff.tailles.slice(), j = tl.indexOf(ft); if (j >= 0) tl.splice(j, 1); else tl.push(ft); ficheModifier({ tailles: tl }); return; }
     var fen = b.getAttribute('data-fens');

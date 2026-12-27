@@ -34,7 +34,7 @@ const MAX_PHOTOS_FICHE = 6;   // 1 principale + 5, la règle de la boutique
 const COUT_REDACTION = 0.03;  // l'estimation montrée AVANT (le coût réel vient du relais)
 
 const familleDe = (cat) => (cat === 'accessoires' ? 'accessoires' : cat === 'chaussures' ? 'chaussures' : 'vetements');
-const nombre = (v, max) => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return (n > 0 && n <= (max || 1e6)) ? Math.round(n * 100) / 100 : null; };
+const nombre = (v, max) => { const n = parseFloat(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return (n > 0 && n <= (max || 1e6)) ? Math.round(n * 100) / 100 : null; };
 const entier = (v, max) => { const n = parseInt(v, 10); return (n >= 0 && n <= (max || 1e5)) ? n : null; };
 const sansAccent = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const normal = (t) => sansAccent(t).replace(/[^a-z0-9]+/g, ' ').trim();
@@ -108,6 +108,20 @@ function appliquerQuestions(ctx, lot, f) {
     const kg = D.poidsDefaut(ctx.magasin, { category: f.categorie });
     f.poidsG = Math.round(kg * 1000); f.poidsSource = 'categorie'; f.sources.poidsG = 'categorie';
   }
+}
+
+/* (2026-12-27) LA QUANTITÉ D'UNE PIÈCE, valable pour chacune de ses tailles : f.qte la garde tant qu'aucune taille n'a la
+   sienne — sinon une quantité saisie AVANT les tailles se perdait. */
+function etalerQte(f) {
+  if (!f.saisi.stock || f.qte == null) return;
+  const st = {}; f.tailles.forEach((t) => { st[t] = f.qte; }); f.stock = st;
+}
+/* Les réponses d'UNE pièce : remplie = à elle (« saisi ») ; vide = elle reprend la réponse commune. */
+function repondrePiece(f, d, tailles) {
+  const poser = (k, v, vide) => { if (v == null) { delete f.saisi[k]; delete f.sources[k]; f[k] = vide; } else { f[k] = v; f.saisi[k] = true; f.sources[k] = 'saisi'; } };
+  if (d.tailles !== undefined) { const l = tailles(d.tailles); poser('tailles', l.length ? l : null, []); }
+  if (d.stock !== undefined) { const n = entier(d.stock, 9999); f.qte = n; poser('stock', n == null ? null : {}, {}); }
+  ['prix', 'cout'].forEach((k) => { if (d[k] !== undefined) poser(k, nombre(d[k], 100000), null); });
 }
 
 function construire(ctx, lot) {
@@ -420,6 +434,17 @@ module.exports = {
     };
     lot.questions = nq;
     construire(ctx, lot);
+    const P = d.pieces && typeof d.pieces === 'object' ? d.pieces : {};
+    Object.keys(lot.fiches).forEach((k) => {
+      const f = lot.fiches[k];
+      if (f.produitId) return;
+      // une quantité unie, saisie avant dans la fiche, suit aussi les nouvelles tailles
+      const v = Object.values(f.stock || {});
+      if (f.saisi.stock && f.qte == null && v.length && v.every((x) => x === v[0])) f.qte = v[0];
+      if (Object.prototype.hasOwnProperty.call(P, k) && P[k] && typeof P[k] === 'object') repondrePiece(f, P[k], tailles);
+      appliquerQuestions(ctx, lot, f);
+      etalerQte(f);
+    });
     Object.keys(lot.fiches).forEach((k) => { lot.fiches[k].validee = false; });
     IP().ecrire(ctx, o);
     return reponse(ctx, lot);
@@ -484,9 +509,10 @@ module.exports = {
     if (c.tailles != null) {
       f.tailles = (Array.isArray(c.tailles) ? c.tailles : []).map(String).filter((t, i, a) => ref.tailles.indexOf(t) >= 0 && a.indexOf(t) === i).slice(0, 20);
       saisir('tailles');
-      const st = {}; f.tailles.forEach((t) => { if (f.stock[t] != null) st[t] = f.stock[t]; }); f.stock = st;
+      const st = {}; f.tailles.forEach((t) => { if (f.stock[t] != null) st[t] = f.stock[t]; }); f.stock = st; etalerQte(f);
     }
     if (c.stock != null) {
+      f.qte = null;
       const st = {};
       if (typeof c.stock === 'object') f.tailles.forEach((t) => { const n = entier(c.stock[t], 9999); if (n != null) st[t] = n; });
       else { const n = entier(c.stock, 9999); if (n != null) f.tailles.forEach((t) => { st[t] = n; }); }
