@@ -6212,13 +6212,18 @@ const JEU = {
       ],
       reachat: { lowStockDefault: 3, buyMax: 10, regles: 4, exceptions: 2 },
     };
-    var mk = function(id){ return { nom: 'onglet ' + (id || 'tailles'), id: id, reponses: { identite: IDENTITE, 'invmeta:donnees': donnees } }; };
+    var groupes = { ok: true, groupes: [
+        { id: 'vetements', nom: 'Vêtements', sections: ['robes', 'hauts'], tailles: [{ nom: 'XS', used: 3 }, { nom: 'S', used: 5 }, { nom: 'M', used: 5 }, { nom: 'TU', used: 0 }] },
+        { id: 'accessoires', nom: 'Accessoires', sections: [], tailles: [{ nom: 'TU', used: 0 }] }],
+      sections: [{ cle: 'robes', nom: 'Robes', produits: 7 }, { cle: 'hauts', nom: 'Hauts & Blouses', produits: 3 }, { cle: 'accessoires', nom: 'Accessoires', produits: 1 }],
+      sans: [{ nom: 'OS', used: 0 }], series: [{ cle: 'lettres', nom: 'Lettres', tailles: ['S', 'M'] }, { cle: 'unique', nom: 'Taille unique', tailles: ['TU'] }] };
+    var mk = function(id){ return { nom: 'onglet ' + (id || 'tailles'), id: id, reponses: { identite: IDENTITE, 'invmeta:donnees': donnees, 'invmeta:groupes': groupes } }; };
     return [
       mk(''), mk('genres'), mk('colors'), mk('labels'), mk('categories'), mk('reachat'),
       { nom: 'ligne d ajout attribut', id: 'attr-nouveau', reponses: { identite: IDENTITE, 'invmeta:donnees': donnees } },
       { nom: 'ligne d ajout categorie', id: 'cat-nouvelle', reponses: { identite: IDENTITE, 'invmeta:donnees': donnees } },
       { nom: 'lecture seule', id: '', reponses: { identite: IDENTITE,
-        'invmeta:donnees': Object.assign({}, donnees, { peut: { vue: true, edit: false, ajout: false, supprime: false } }) } },
+        'invmeta:donnees': Object.assign({}, donnees, { peut: { vue: true, edit: false, ajout: false, supprime: false } }), 'invmeta:groupes': groupes } },
       { nom: 'refus de droit', id: '', reponses: { 'invmeta:donnees': { ok: false, motif: 'droit' } } },
     ];
   })(),

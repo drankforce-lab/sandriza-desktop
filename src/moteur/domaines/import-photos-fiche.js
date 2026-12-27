@@ -49,7 +49,7 @@ const anglicismesDans = (t) => {
 function referentiel(ctx) {
   const mg = ctx.magasin, meta = D.invMeta(mg);
   return {
-    tailles: (meta.sizes || []).map(String),
+    tailles: (meta.sizes || []).map(String), taillesPar: D.taillesParSection(mg),
     couleurs: D.nomsCouleurs(mg),
     styles: (meta.styles || []).map((s) => ({ cle: String(s.key), libelle: String(s.label || s.key) })),
     genres: (meta.genres || []).map((g) => ({ cle: String(g.key), libelle: String(g.label || g.key) })),

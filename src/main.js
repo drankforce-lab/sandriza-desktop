@@ -5185,6 +5185,7 @@ const LIMITES_PONT = {
   'catalogio:rapport': 30000, 'catalogio:avis': 120000, 'catalogio:reinit': 10000,
   /* Attributs produits : chaque geste ecrit une config invMeta/invCats (rapide),
      mais `donnees` recalcule l'usage de chaque valeur sur TOUS les produits. */
+  'invmeta:groupes': 30000, 'invmeta:groupeGeste': 30000, 'produit:taillesSections': 15000,
   'invmeta:donnees': 30000, 'invmeta:sizeAdd': 20000, 'invmeta:sizeRemove': 20000,
   'invmeta:attrAdd': 20000, 'invmeta:attrRemove': 20000, 'invmeta:labelAdd': 20000,
   'invmeta:labelRemove': 20000, 'invmeta:colorAdd': 20000, 'invmeta:colorEdit': 20000,

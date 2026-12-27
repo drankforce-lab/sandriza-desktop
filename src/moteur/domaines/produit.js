@@ -182,6 +182,12 @@ const OPS = {
     return { ok: true, etat: 'en_cours' };
   },
   // pont.js produitContexte : tout ce que la fiche affiche avant la saisie (listes, couleurs, entretien, fibres, droits).
+  // (2026-12-27) les tailles offertes selon la section — à part de produit:contexte, comparé mot pour mot à l'ancien moteur
+  'produit:taillesSections': async (ctx) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await droitProduits(ctx))) return non('droit');
+    return { ok: true, sections: D.taillesParSection(ctx.magasin) };
+  },
   'produit:contexte': async (ctx) => {
     if (!(await ctx.session())) return non('session');
     if (!(await droitProduits(ctx))) return non('droit');

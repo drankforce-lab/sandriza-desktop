@@ -69,6 +69,23 @@ const slug = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 const nomCategorie = (cat) => cat.name || CLES.CAT_LABELS[cat.catKey] || cat.catKey;
 const ordreColonnes = (E) => { let o = E.pref('invcolors_order', null); if (!Array.isArray(o)) o = []; o = o.filter((k) => PREFS.includes(k)); PREFS.forEach((k) => { if (!o.includes(k)) o.push(k); }); return o; };
 
+// Des séries prêtes à poser dans un groupe.
+const suite = (a, b, pas) => { const l = []; for (let x = a; x <= b; x += pas) l.push(String(x)); return l; };
+const SERIES = [
+  { cle: 'lettres', nom: 'Vêtements, lettres (XS à XXL)', tailles: ['XS', 'S', 'M', 'L', 'XL', 'XXL'] },
+  { cle: 'nombres', nom: 'Vêtements, nombres (32 à 44)', tailles: suite(32, 44, 2) },
+  { cle: 'pointures', nom: 'Chaussures (35 à 42)', tailles: suite(35, 42, 1) },
+  { cle: 'bagues', nom: 'Bagues (5 à 10)', tailles: suite(5, 10, 1) },
+  { cle: 'ceintures', nom: 'Ceintures (S à XL)', tailles: ['S', 'M', 'L', 'XL'] },
+  { cle: 'unique', nom: 'Taille unique (TU)', tailles: ['TU'] },
+];
+/* Combien de produits retiennent cette taille DANS ce groupe : ceux de ses sections, sauf si un autre groupe de la même
+   section l'offre aussi. */
+const usageGroupe = (G, g, t, prods) => {
+  const seules = g.sections.filter((k) => !G.some((x) => x !== g && x.sections.indexOf(k) >= 0 && x.tailles.indexOf(t) >= 0));
+  return prods.filter((p) => seules.indexOf(p.category) >= 0 && (p.sizes || []).map(String).indexOf(t) >= 0).length;
+};
+
 /* pont.js _liqCoeur : session, droit de lecture, puis le geste ; un résultat sans `ok` en reçoit un. */
 const geste = (f) => async (ctx, a) => {
   if (!(await ctx.session())) return non('session');
@@ -137,6 +154,62 @@ module.exports = {
     const avant = E.meta(); const meta = E.meta(); meta.sizes = meta.sizes.filter((s) => s !== sz);
     const ko = await E.ecrire(meta, ['sizes'], avant); if (ko) return ko;
     return { ok: true };
+  }),
+  /* ══ LES GROUPES DE TAILLES (2026-12-27) ══ l'usage d'une taille se compte DANS les sections du groupe. */
+  'invmeta:groupes': geste(async (E) => {
+    const mg = E.mg, G = D.groupesTailles(mg), S = D.sectionsTailles(mg), prods = E.prods();
+    const dans = new Set([].concat(...G.map((g) => g.tailles)));
+    return { groupes: G.map((g) => ({ id: g.id, nom: g.nom, sections: g.sections.filter((k) => S.some((s) => s.cle === k)),
+        tailles: g.tailles.map((t) => ({ nom: t, used: usageGroupe(G, g, t, prods) })) })),
+      sections: S.map((s) => ({ cle: s.cle, nom: s.nom, produits: prods.filter((p) => p.category === s.cle).length })),
+      sans: D.invMeta(mg).sizes.map(String).filter((t) => !dans.has(t)).map((t) => ({ nom: t, used: E.usageTaille(t) })),
+      series: SERIES.map((s) => ({ cle: s.cle, nom: s.nom, tailles: s.tailles.slice() })) };
+  }),
+  'invmeta:groupeGeste': geste(async (E, a, ctx) => {
+    if (!E.peut('inventory:edit')) return { ok: false, motif: 'droit' };
+    const mg = E.mg, avant = E.meta(), meta = E.meta(), G = D.groupesTailles(mg), quoi = String(a.quoi || '');
+    const nom = String(a.nom || '').trim().slice(0, 40), serie = SERIES.find((s) => s.cle === String(a.serie || ''));
+    const doublon = (id) => G.some((x) => x.id !== id && x.nom.toLowerCase() === nom.toLowerCase());
+    let g = G.find((x) => x.id === String(a.id || '')), bilan = {};
+    const ajouter = (l) => {
+      let n = 0;
+      l.forEach((v) => {
+        const connue = meta.sizes.map(String).find((x) => x.toLowerCase() === v.toLowerCase()), t = connue || v;
+        if (!connue) meta.sizes.push(t);
+        if (g.tailles.indexOf(t) < 0) { g.tailles.push(t); n++; }
+      });
+      g.tailles = D.trierTailles(g.tailles); meta.sizes = D.trierTailles(meta.sizes.map(String));
+      return n;
+    };
+    // Une taille qui n'est plus dans aucun groupe et que plus aucun produit n'utilise quitte la liste complète.
+    const purger = (l) => { meta.sizes = meta.sizes.filter((t) => l.indexOf(t) < 0 || E.usageTaille(t) > 0 || G.some((x) => x.tailles.indexOf(t) >= 0)); };
+    if (quoi === 'creer') {
+      if (!nom) return { ok: false, motif: 'nom' };
+      if (doublon('')) return { ok: false, motif: 'existe' };
+      g = { id: 'g' + ctx.maintenant().toString(36), nom, sections: [], tailles: [] }; G.push(g);
+      if (serie) ajouter(serie.tailles);
+      bilan = { id: g.id };
+    } else {
+      if (!g) return { ok: false, motif: 'introuvable' };
+      const sec = String(a.section || '');
+      if (quoi === 'nommer') { if (!nom) return { ok: false, motif: 'nom' }; if (doublon(g.id)) return { ok: false, motif: 'existe' }; g.nom = nom; }
+      else if (quoi === 'supprimer') { if (G.length < 2) return { ok: false, motif: 'dernier_groupe' }; G.splice(G.indexOf(g), 1); purger(g.tailles); }
+      else if (quoi === 'section_plus') { if (!D.sectionsTailles(mg).some((s) => s.cle === sec)) return { ok: false, motif: 'introuvable' }; if (g.sections.indexOf(sec) < 0) g.sections.push(sec); }
+      else if (quoi === 'section_moins') g.sections = g.sections.filter((k) => k !== sec);
+      else if (quoi === 'taille_plus') {
+        const l = serie ? serie.tailles : String(a.text || '').split(',').map((s) => s.trim().toUpperCase().slice(0, 12)).filter(Boolean);
+        if (!l.length) return { ok: false, motif: 'vide' };
+        bilan = { added: ajouter(l) };
+      } else if (quoi === 'taille_moins') {
+        const t = String(a.sz || ''), used = usageGroupe(G, g, t, E.prods());
+        if (used > 0) return { ok: false, motif: 'utilise', used };
+        g.tailles = g.tailles.filter((x) => x !== t); purger([t]);
+      } else return { ok: false, motif: 'type' };
+    }
+    meta.sizeGroups = G;
+    const champs = JSON.stringify(meta.sizes) !== JSON.stringify(avant.sizes) ? ['sizes', 'sizeGroups'] : ['sizeGroups'];
+    const ko = await E.ecrire(meta, champs, avant); if (ko) return ko;
+    return Object.assign({ ok: true }, bilan);
   }),
   'invmeta:attrAdd': geste(async (E, a) => {
     if (!E.peut('inventory:edit')) return { ok: false, motif: 'droit' };

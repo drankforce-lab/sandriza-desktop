@@ -1278,4 +1278,8 @@ module.exports = {
   "Ex : cuir de vachette, doublure 100 % coton": "E.g. cowhide leather, 100% cotton lining",
   "Ex : monture en acétate, verres polarisés UV400": "E.g. acetate frame, UV400 polarized lenses",
   "Ex : alliage, résine, acétate": "E.g. alloy, resin, acetate",
+  // (2026-12-27) groupes de tailles, mesures à la main
+  "Voir toutes les tailles": "Show all sizes",
+  "Voir seulement celles de la section": "Show only this section’s sizes",
+  "Prenez les mesures sur le vêtement posé à plat, puis écrivez-les en centimètres. Une case vide n’est pas affichée.": "Measure the garment laid flat, then enter the values in centimetres. An empty cell is not shown.",
 };

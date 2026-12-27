@@ -125,6 +125,16 @@ button.icb svg{width:15px!important;height:15px!important;flex:none}
 .chip button:hover{color:var(--tx-err);background:none}
 .chip .lock{font-size:.7rem;opacity:.65}
 .chips input{flex:1;min-width:110px;border:none;background:transparent;padding:.26rem .2rem}
+/* Les groupes de tailles : des cartes côte à côte quand la fenêtre le permet. */
+.gt-neuf{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .8rem}
+.gt-neuf input{flex:1 1 14rem;min-width:0}.gt-neuf select{flex:0 1 15rem;min-width:0}
+.gt-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:.8rem;margin-bottom:.8rem;align-items:start}
+.gt-tete{align-items:center;flex-wrap:nowrap}.gt-tete .n{white-space:nowrap}
+.gt-tete .gt-titre{flex:1 1 auto;min-width:0;font-weight:700;font-size:.95rem}
+.gt-lib{font-size:.74rem;font-weight:600;color:var(--tx2);margin-bottom:-.3rem}
+.chip.sec{background:var(--v05)}
+.chips select{max-width:11rem;font-size:.8rem;padding:.2rem .4rem;height:auto}
+.gt-serie{align-self:flex-start;max-width:100%;font-size:.8rem}
 .badge{display:inline-block;font-size:.7rem;font-weight:700;padding:.08rem .5rem;border-radius:99px}
 /* La pastille a point de la refonte (2026-09-25) : la forme de rf-pill, les memes sens. */
 .pill{display:inline-flex;align-items:center;gap:.4rem;font-size:.72rem;font-weight:600;padding:.22rem .65rem;border-radius:99px;white-space:nowrap}
@@ -249,7 +259,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
     nom:'${T("Nom requis.")}', vide:'${T("Champ vide.")}', slug:'${T("Identifiant (slug) requis.")}',
     code:'${T("Le code SKU doit faire au moins 2 lettres.")}', seuil:'${T("Seuil invalide.")}',
     limite:'${T("Limite invalide (minimum 1).")}', introuvable:'${T("Élément introuvable.")}',
-    type:'${T("Type inconnu.")}', bord:'${T("Déjà à l’extrémité.")}', echec:'${T("L’opération a échoué.")}'
+    type:'${T("Type inconnu.")}', bord:'${T("Déjà à l’extrémité.")}', dernier_groupe:'${T("Il faut garder au moins un groupe.")}', echec:'${T("L’opération a échoué.")}'
   };
   function expliquer(r){
     if (!r) return '${T("Aucune réponse de la fenêtre principale.")}';
@@ -267,7 +277,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
   function charger(){
     return appeler('invmeta:donnees', {}).then(function(r){
       if (!r || !r.ok) { vide('${T("Attributs indisponibles")}', expliquer(r)); return false; }
-      D = r; return true;
+      D = r;
+      return TAB !== 'sizes' ? true : appeler('invmeta:groupes', {}).then(function(g){ D.G = g && g.ok && Array.isArray(g.groupes) ? g : null; return true; });
     });
   }
   function vide(titre, detail){
@@ -295,7 +306,73 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
   }
 
   /* ══ ONGLET TAILLES ════════════════════════════════════════════════════════ */
+  /* (2026-12-27, sa demande) LES TAILLES PAR GROUPE : chaque groupe a ses tailles et les sections de la boutique où elles
+     sont offertes. Une taille retenue par un produit d une de ces sections ne se retire pas. */
+  var SERIES = { lettres:'${T("Vêtements, lettres (XS à XXL)")}', nombres:'${T("Vêtements, nombres (32 à 44)")}', pointures:'${T("Chaussures (35 à 42)")}',
+    bagues:'${T("Bagues (5 à 10)")}', ceintures:'${T("Ceintures (S à XL)")}', unique:'${T("Taille unique (TU)")}' };
+  function optSeries(prem){ return '<option value="">' + prem + '</option>' + D.G.series.map(function(s){ return '<option value="' + esc(s.cle) + '">' + esc(SERIES[s.cle] || s.nom) + '</option>'; }).join(''); }
+  function vueGroupes(){
+    var G = D.G, ed = D.peut.edit, nomS = {};
+    G.sections.forEach(function(s){ nomS[s.cle] = s.nom; });
+    var h = '<p class="aide">${T("Chaque groupe a ses tailles et ses sections de la boutique. Une fiche produit propose les tailles des groupes de sa section. Une section peut être dans plusieurs groupes ; sans groupe, elle propose toutes les tailles.")}</p>';
+    if (ed) h += '<div class="gt-neuf"><input id="gt-nom" maxlength="40" aria-label="${T("Nom du nouveau groupe")}" placeholder="${T("Nom du nouveau groupe, ex. Bagues")}" autocomplete="off">'
+      + '<select id="gt-serie" aria-label="${T("Tailles de départ")}">' + optSeries('${T("Sans taille au départ")}') + '</select>'
+      + '<button class="prim" data-gt="creer">${T("Créer le groupe")}</button></div>';
+    h += '<div class="gt-grille">' + G.groupes.map(function(g){
+      var id = esc(g.id), reste = G.sections.filter(function(s){ return g.sections.indexOf(s.cle) < 0; });
+      return '<section class="im-carte"><div class="im-tete gt-tete">'
+        + (ed ? '<input class="gt-titre" data-gnom="' + id + '" maxlength="40" aria-label="${T("Nom du groupe")}" value="' + esc(g.nom) + '">' : '<h2>' + esc(g.nom) + '</h2>')
+        + '<span class="n">' + phrase(g.tailles.length, '${T("{0} taille")}', '${T("{0} tailles")}') + '</span>'
+        + (ed && G.groupes.length > 1 ? '<button class="icb danger" data-gt="supprimer" data-g="' + id + '" data-v="' + esc(g.nom) + '" title="${T("Supprimer le groupe")}" aria-label="${T("Supprimer le groupe")}">' + ICO_DEL + '</button>' : '') + '</div>'
+        + '<div class="gt-lib">${T("Sections de la boutique")}</div><div class="chips">'
+        + (g.sections.map(function(k){ return '<span class="chip sec">' + esc(nomS[k] || k) + (ed ? '<button data-gt="section_moins" data-g="' + id + '" data-v="' + esc(k) + '" title="${T("Retirer")}" aria-label="${T("Retirer")} ' + esc(nomS[k] || k) + '">×</button>' : '') + '</span>'; }).join('')
+          || '<span class="aide">${T("Aucune section : ces tailles ne sont proposées nulle part.")}</span>')
+        + (ed && reste.length ? '<select data-gsec="' + id + '" aria-label="${T("Ajouter une section")}"><option value="">${T("+ Section…")}</option>' + reste.map(function(s){ return '<option value="' + esc(s.cle) + '">' + esc(s.nom) + '</option>'; }).join('') + '</select>' : '') + '</div>'
+        + '<div class="gt-lib">${T("Tailles")}</div><div class="chips">'
+        + g.tailles.map(function(s){
+            return '<span class="chip">' + esc(s.nom) + (s.used > 0 ? '<span class="lk" title="' + phrase(s.used, '${T("Utilisée par {0} produit")}', '${T("Utilisée par {0} produits")}') + '">' + ICO_LOCK + '</span><span class="u">' + s.used + '</span>' : '')
+              + (ed ? '<button data-gt="taille_moins" data-g="' + id + '" data-v="' + esc(s.nom) + '" title="' + (s.used > 0 ? '${T("Utilisée — suppression bloquée")}' : '${T("Retirer")}') + '" aria-label="${T("Retirer")} ' + esc(s.nom) + '">×</button>' : '') + '</span>'; }).join('')
+        + (ed ? '<input id="gt-' + id + '" data-gtaille="' + id + '" maxlength="120" aria-label="${T("Ajouter une taille")}" placeholder="${T("Ajouter une taille…")}" autocomplete="off">' : '') + '</div>'
+        + (ed ? '<select class="gt-serie" data-gserie="' + id + '" aria-label="${T("Ajouter une série de tailles")}">' + optSeries('${T("Ajouter une série de tailles…")}') + '</select>' : '')
+        + '</section>';
+    }).join('') + '</div>';
+    if (G.sans.length) h += '<section class="im-carte"><div class="im-tete"><h2>${T("Tailles sans groupe")}</h2></div><p class="aide">${T("Elles ne sont proposées dans aucune section qui a un groupe. Choisissez où les placer.")}</p><div class="chips">'
+      + G.sans.map(function(s){ return '<span class="chip">' + esc(s.nom) + (s.used > 0 ? '<span class="u">' + s.used + '</span>' : '')
+        + (ed ? '<select data-gplacer="' + esc(s.nom) + '" aria-label="${T("Placer dans…")} ' + esc(s.nom) + '"><option value="">${T("Placer dans…")}</option>' + G.groupes.map(function(g){ return '<option value="' + esc(g.id) + '">' + esc(g.nom) + '</option>'; }).join('') + '</select>' : '') + '</span>'; }).join('') + '</div></section>';
+    if (ed) h += '<p class="aide">${T("Tapez une taille puis <strong>Entrée</strong> ou <strong>,</strong> — ou collez-en plusieurs séparées par des virgules. Le cadenas et le chiffre disent combien de produits de ces sections l’utilisent : elle ne peut alors pas être retirée.")}</p>';
+    return h;
+  }
+  function gesteTaille(quoi, id, v){
+    var arg = { quoi: quoi, id: id }, bon = '${T("Enregistré.")}', foyer = '';
+    if (quoi === 'creer') { arg.nom = val('gt-nom'); arg.serie = val('gt-serie'); bon = '${T("Groupe créé. Ajoutez maintenant ses sections.")}'; }
+    else if (quoi === 'nommer') { arg.nom = v; }
+    else if (quoi === 'section_plus' || quoi === 'section_moins') arg.section = v;
+    else if (quoi === 'serie') { arg.quoi = 'taille_plus'; arg.serie = v; }
+    else if (quoi === 'taille_plus') { if (!v.trim()) return; arg.text = v; foyer = 'gt-' + id; }
+    else if (quoi === 'taille_moins') arg.sz = v;
+    var partir = function(){
+      ecrire('invmeta:groupeGeste', arg, function(r){ return r.added === 0 ? '${T("Cette taille existe déjà.")}' : bon; }).then(function(ok){
+        if (!ok && quoi === 'nommer') dessiner();
+        var e = foyer && document.getElementById(foyer); if (e) e.focus();
+      });
+    };
+    if (quoi === 'supprimer') confirmerRetrait('${T("Supprimer le groupe")}', '${T("Le groupe")} « ' + v + ' » ${T("sera supprimé. Les tailles des produits ne changent pas.")}', '${T("Supprimer le groupe")}', partir);
+    else if (quoi === 'taille_moins') { var gr = D.G.groupes.filter(function(x){ return x.id === id; })[0], t = gr && gr.tailles.filter(function(x){ return x.nom === v; })[0];
+      if (t && t.used > 0) { dire(expliquer({ motif: 'utilise', used: t.used }), 'att'); return; } partir(); }
+    else partir();
+  }
+  document.addEventListener('change', function(e){
+    var t = e.target; if (!t || !t.getAttribute || !D || !D.G || TAB !== 'sizes') return;
+    var g = function(n){ return t.getAttribute(n); };
+    if (g('data-gnom')) { gesteTaille('nommer', g('data-gnom'), t.value); return; }
+    if (!t.value) return;
+    if (g('data-gsec')) gesteTaille('section_plus', g('data-gsec'), t.value);
+    else if (g('data-gserie')) gesteTaille('serie', g('data-gserie'), t.value);
+    else if (g('data-gplacer')) gesteTaille('taille_plus', t.value, g('data-gplacer'));
+  });
+
   function vueSizes(){
+    if (D.G) return vueGroupes();
     var chips = D.sizes.map(function(s){
       var lock = s.used > 0 ? '<span class="lk" title="' + phrase(s.used, '${T("Utilisée par {0} produit")}', '${T("Utilisée par {0} produits")}') + '">' + ICO_LOCK + '</span><span class="u">' + s.used + '</span>' : '';
       var x = D.peut.edit ? '<button data-sizerm="' + esc(s.nom) + '" title="' + (s.used > 0 ? '${T("Utilisée — suppression bloquée")}' : '${T("Retirer")}') + '">×</button>' : '';
@@ -583,8 +660,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
       /* ⚠ A L ECRAN C EST UN JETON AVEC UN CADENAS ; dans le fichier, l usage
          est un NOMBRE. Le cadenas dit << on ne peut pas la retirer >>, le
          nombre dit COMBIEN — et c est lui qu on trie. */
-      entetes = ['${T("Taille")}', '${T("Produits")}'];
-      lignes = (D.sizes || []).map(function(s){ return [s.nom || '', Number(s.used || 0)]; });
+      entetes = ['${T("Taille")}', '${T("Produits")}', '${T("Groupes")}'];
+      lignes = (D.sizes || []).map(function(s){ return [s.nom || '', Number(s.used || 0), ((D.G && D.G.groupes) || []).filter(function(g){ return g.tailles.some(function(t){ return t.nom === s.nom; }); }).map(function(g){ return g.nom; }).join(', ')]; });
 
     } else if (TAB === 'labels') {
       /* ⚠ L APERCU NE PART PAS : c est une pastille coloree, donc une IMAGE du
@@ -767,7 +844,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
       if (g('data-ecsave')) { saveEditColor(); return; }
       return;
     }
-    if (g('data-tab')) { TAB = g('data-tab'); ADDING = null; CATEDIT = null; CVARIANTS = null; dessiner(); return; }
+    if (g('data-tab')) { TAB = g('data-tab'); ADDING = null; CATEDIT = null; CVARIANTS = null; if (TAB === 'sizes' && !D.G) { relire(); return; } dessiner(); return; }
+    if (g('data-gt')) { gesteTaille(g('data-gt'), g('data-g') || '', g('data-v') || ''); return; }
     if (g('data-sizerm')) { var szR = g('data-sizerm');
       confirmerRetrait('${T("Retirer la taille")}', '${T("La taille")} « ' + szR + ' » ${T("sera retirée de la liste proposée dans les fiches produits.")}', '${T("Retirer la taille")}',
         function(){ ecrire('invmeta:sizeRemove', { sz: szR }, function(){ return '${T("Taille retirée.")}'; }); }); return; }
@@ -804,6 +882,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
   });
 
   document.addEventListener('keydown', function(e){
+    var gT = e.target && e.target.getAttribute ? e.target.getAttribute('data-gtaille') : '';
+    if (gT) { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); gesteTaille('taille_plus', gT, e.target.value); return; } }
+    else if (e.key === 'Enter' && e.target && e.target.id === 'gt-nom') { gesteTaille('creer', '', ''); return; }
+    else if (e.key === 'Enter' && e.target && e.target.getAttribute && e.target.getAttribute('data-gnom')) { e.target.blur(); return; }
     if (e.target && e.target.id === 'sz-input') {
       if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addSize(); }
       else if (e.key === 'Backspace' && !e.target.value && D && D.sizes.length && D.peut.edit) {

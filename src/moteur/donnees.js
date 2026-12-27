@@ -72,7 +72,7 @@ const invMeta = (mg) => {
     if (!r) return d;
     const m = JSON.parse(r);
     return {
-      sizes: Array.isArray(m.sizes) ? m.sizes : d.sizes,
+      sizes: Array.isArray(m.sizes) ? m.sizes : d.sizes, sizeGroups: Array.isArray(m.sizeGroups) ? m.sizeGroups : [],
       genres: Array.isArray(m.genres) ? m.genres : d.genres,
       ageGroups: Array.isArray(m.ageGroups) ? m.ageGroups : d.ageGroups,
       styles: Array.isArray(m.styles) ? m.styles : d.styles,
@@ -87,6 +87,42 @@ const invMeta = (mg) => {
     };
   } catch (e) { return invMetaDefauts(); }
 };
+/* ══ LES GROUPES DE TAILLES (2026-12-27, sa demande : « ajuster pour les différents produits… que ses tailles se rendent
+   disponibles selon les sections concernées ») ══ inv_meta.sizeGroups = [{ id, nom, sections: [catKey], tailles: [] }].
+   meta.sizes reste la liste COMPLÈTE (boutique, imports, exports). Jamais enregistrés : des groupes de départ, tirés des
+   tailles existantes. Une section sans groupe propose toutes les tailles. */
+const estTU = (t) => /^(tu|os|unique|taille unique|one size)$/i.test(String(t || '').trim());
+const sectionsTailles = (mg) => {
+  const s = Object.entries(CLES.CAT_LABELS).map(([cle, nom]) => ({ cle, nom }));
+  let c = []; try { c = JSON.parse(mg.get('elg_inv_cats')) || []; } catch (e) { c = []; }
+  (Array.isArray(c) ? c : []).forEach((x) => { if (!x || !x.catKey) return; const d = s.find((y) => y.cle === x.catKey); if (!d) s.push({ cle: String(x.catKey), nom: String(x.name || x.catKey) }); else if (x.name) d.nom = String(x.name); });
+  return s;
+};
+const groupesTailles = (mg) => {
+  const meta = invMeta(mg), chaines = (l) => (Array.isArray(l) ? l : []).map(String).filter((x, i, a) => x && a.indexOf(x) === i);
+  const g = (meta.sizeGroups || []).filter((x) => x && x.id).map((x) => ({ id: String(x.id), nom: String(x.nom || ''), sections: chaines(x.sections), tailles: chaines(x.tailles) }));
+  if (g.length) return g;
+  const t = (meta.sizes || []).map(String), cles = sectionsTailles(mg).map((s) => s.cle);
+  const cha = cles.filter((k) => /chauss|soulier|botte|sandale/i.test(k)), acc = cles.filter((k) => /access|bijou|sac|ceinture|foulard|chapeau|lunette|montre/i.test(k));
+  return [
+    { id: 'vetements', nom: 'Vêtements', sections: cles.filter((k) => cha.indexOf(k) < 0 && acc.indexOf(k) < 0), tailles: t },
+    { id: 'chaussures', nom: 'Chaussures', sections: cha, tailles: t.filter((x) => { const n = parseFloat(x); return n >= 35 && n <= 48; }) },
+    { id: 'accessoires', nom: 'Accessoires et bijoux', sections: acc, tailles: t.filter(estTU) },
+  ];
+};
+// { section: [tailles, dans l'ordre de la boutique] }
+const taillesParSection = (mg) => {
+  const g = groupesTailles(mg), toutes = (invMeta(mg).sizes || []).map(String), r = {};
+  sectionsTailles(mg).forEach((s) => {
+    const l = g.filter((x) => x.sections.indexOf(s.cle) >= 0), veut = new Set([].concat(...l.map((x) => x.tailles)));
+    r[s.cle] = veut.size ? toutes.filter((t) => veut.has(t)) : toutes;
+  });
+  return r;
+};
+// L'ordre d'une étiquette : lettres, nombres croissants, le reste, la taille unique à la fin.
+const LETTRES = ['XXXS', 'XXS', 'XS', 'S', 'S/M', 'M', 'M/L', 'L', 'L/XL', 'XL', 'XXL', '2XL', 'XXXL', '3XL', '4XL', '5XL'];
+const rangTaille = (t) => { const i = LETTRES.indexOf(String(t).toUpperCase()); if (i >= 0) return i; if (estTU(t)) return 1e6; const n = parseFloat(String(t).replace(',', '.')); return n >= 0 ? 100 + n : 1e5; };
+const trierTailles = (l) => l.map((t, i) => [t, i]).sort((a, b) => (rangTaille(a[0]) - rangTaille(b[0])) || (a[1] - b[1])).map((x) => x[0]);
 // DB.getSizeGuides
 const guidesTailles = (mg) => { try { return JSON.parse(mg.get('elg_size_guides') || '[]'); } catch (e) { return []; } };
 
@@ -124,5 +160,5 @@ const poidsDefaut = (mg, p) => {
   return un(p && p.category);
 };
 
-module.exports = { poidsDefaut, piecesEnsemble, liste, stockPropre, produits, produit, categoriesInventaire, prochainSku, politiqueRetours, INV_DEFAUTS, invMeta, guidesTailles,
+module.exports = { estTU, sectionsTailles, groupesTailles, taillesParSection, trierTailles, poidsDefaut, piecesEnsemble, liste, stockPropre, produits, produit, categoriesInventaire, prochainSku, politiqueRetours, INV_DEFAUTS, invMeta, guidesTailles,
   entrepots, fournisseurs, seuilStockDefaut, nomsCouleurs, couleurHex };

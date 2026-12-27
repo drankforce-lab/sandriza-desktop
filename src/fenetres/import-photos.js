@@ -1268,6 +1268,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   }
   /* (2026-12-27, sa demande : « des vêtements que je dois placer en TU ») la taille unique se choisit pour TOUTE pièce ;
      elle exclut les autres tailles, et inversement. */
+  // (2026-12-27) les tailles de la SECTION de la pièce (Configuration › Tailles) ; sans section : toutes
+  function taillesSection(ref, cat){ return (cat && ref.taillesPar && ref.taillesPar[cat]) || ref.tailles || []; }
+  function taillesFamille(ref, fam){
+    var v = {}; ordreFiches().forEach(function(id){ var c = fiches()[id].categorie; if (famille(c) === fam) taillesSection(ref, c).forEach(function(t){ v[t] = 1; }); });
+    return Object.keys(v).length ? ref.tailles.filter(function(t){ return v[t]; }) : ref.tailles;
+  }
   function estTU(t){ return /^(tu|os|unique|taille unique|one size)$/i.test(String(t || '')); }
   function basculerTaille(l, t){
     var i = l.indexOf(t);
@@ -1353,8 +1359,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var B = qBrouillon(), q = B.q, ref = (FI && FI.ref) || { tailles: [], genres: [], entrepots: [] }, L = qPieces();
     var fam = {}; ordreFiches().forEach(function(id){ fam[famille(fiches()[id].categorie)] = 1; });
     var val = function(v){ return v == null ? '' : esc(String(v)); }, valP = function(v){ return typeof v === 'string' ? esc(v) : prixTxt(v); };
-    var chips = function(attr, on){
-      return '<div class="chips">' + ref.tailles.map(function(t){
+    var chips = function(attr, on, liste){
+      return '<div class="chips">' + liste.map(function(t){
         var o = on.indexOf(t) >= 0;
         return '<button type="button" class="chip' + (o ? ' on' : '') + '" ' + attr + ' data-v="' + esc(t) + '"' + (estTU(t) ? ' title="${T("Taille unique")}"' : '') + ' aria-pressed="' + o + '">' + esc(t) + '</button>';
       }).join('') + '</div>';
@@ -1362,8 +1368,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var champ = function(id, lib, v, mode, ex){ return '<label class="q"><span class="t">' + lib + '</span><input type="text"' + (mode ? ' inputmode="' + mode + '"' : ' maxlength="60"') + ' id="' + id + '" value="' + v + '"' + (ex ? ' placeholder="' + ex + '"' : '') + '></label>'; };
     var plie = qGarde('commun') === '1';
     var h = barreProg() + '<div class="qc-com' + (plie ? ' plie' : '') + '"><div class="qp-h"><b>${T("Pour toutes les pièces")}</b><span class="qc-re">' + esc(qResume()) + '</span>' + (plie ? '' : '<span>${T("Seulement ce qui est pareil partout.")}</span>') + '<button type="button" class="lien" data-a="q-plier" aria-expanded="' + !plie + '">' + (plie ? '${T("Ouvrir")}' : '${T("Réduire")}') + '</button></div><div class="qs">';
-    if (fam.vetements || !fam.chaussures) h += '<div class="q large"><span class="t">${T("Tailles des vêtements")}</span>' + chips('data-qt="taillesVetements"', q.taillesVetements || []) + '</div>';
-    if (fam.chaussures) h += '<div class="q large"><span class="t">${T("Tailles des chaussures")}</span>' + chips('data-qt="taillesChaussures"', q.taillesChaussures || []) + '</div>';
+    if (fam.vetements || !fam.chaussures) h += '<div class="q large"><span class="t">${T("Tailles des vêtements")}</span>' + chips('data-qt="taillesVetements"', q.taillesVetements || [], taillesFamille(ref, 'vetements')) + '</div>';
+    if (fam.chaussures) h += '<div class="q large"><span class="t">${T("Tailles des chaussures")}</span>' + chips('data-qt="taillesChaussures"', q.taillesChaussures || [], taillesFamille(ref, 'chaussures')) + '</div>';
     h += champ('q-stock', '${T("Quantité par taille")}', val(q.stock), 'numeric', '${T("ex. 2")}');
     if (fam.accessoires) h += champ('q-stockacc', '${T("Quantité par bijou ou accessoire")}', val(q.stockAccessoires), 'numeric', '${T("ex. 1")}');
     h += champ('q-prix', '${T("Prix de vente")}', valP(q.prix), 'decimal', '${T("ex. 89,00")}') + champ('q-cout', '${T("Coût")}', valP(q.cout), 'decimal', '${T("ex. 32,00")}');
@@ -1380,8 +1386,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         if (u) h += '<img data-zph="' + esc(p.id) + '" data-zet="studio" src="' + esc(u) + '" alt="' + esc(nomPhoto(p)) + '" loading="lazy">';
       });
       h += '</div><div class="qp-d"><div class="qp-t"><span class="p-num">' + (ordreFiches().indexOf(id) + 1) + '</span><span class="fin-n" title="' + esc(nomPieceF(id)) + '">' + esc(nomPieceF(id)) + '</span><span class="qp-e"></span></div>';
-      h += famille(fiches()[id].categorie) === 'accessoires' ? '<div class="qp-u">${T("Taille unique")}</div>' : chips('data-qpt="1"', []);
-      var acc = famille(fiches()[id].categorie) === 'accessoires';
+      // celles de la section, et celles que la pièce a déjà
+      var deja = (fiches()[id].tailles || []), offre = taillesSection(ref, fiches()[id].categorie);
+      offre = ref.tailles.filter(function(t){ return offre.indexOf(t) >= 0 || deja.indexOf(t) >= 0; });
+      var acc = famille(fiches()[id].categorie) === 'accessoires' && !offre.some(function(t){ return !estTU(t); });
+      h += acc ? '<div class="qp-u">${T("Taille unique")}</div>' : chips('data-qpt="1"', [], offre);
       if (!acc) h += '<div class="qp-s"></div>';
       h += '<div class="qp-c">' + [['stock', acc ? '${T("Quantité")}' : '${T("Même quantité partout")}', 'numeric'], ['prix', '${T("Prix de vente")}', 'decimal'], ['cout', '${T("Coût")}', 'decimal']].map(function(c){
         return '<label><span>' + c[1] + '</span><input type="text" inputmode="' + c[2] + '" data-qpk="' + c[0] + '" value="' + esc(qSien(id, c[0])) + '"></label>';
@@ -1490,7 +1499,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     h += champF('${T("Coût")}', f, 'cout', !(f.cout > 0), '<input type="text" inputmode="decimal" data-ff="cout" aria-label="${T("Coût")}" value="' + prixTxt(f.cout) + '" placeholder="${T("ex. 32,00")}"' + dis + '>');
     h += champF('${T("Poids (g)")}', f, 'poidsG', !(f.poidsG > 0), '<input type="text" inputmode="decimal" data-ff="poidsG" aria-label="${T("Poids (g)")}" value="' + (f.poidsG > 0 ? nb(f.poidsG) : '') + '"' + dis + '>');
     h += champF('${T("Marque")}', f, 'marque', false, '<input type="text" data-ff="marque" aria-label="${T("Marque")}" value="' + esc(f.marque || '') + '" maxlength="60"' + dis + '>');
-    var tl = famille(f.categorie) === 'accessoires' ? ['TU'] : ref.tailles;
+    var offreF = taillesSection(ref, f.categorie), tl = ref.tailles.filter(function(t){ return offreF.indexOf(t) >= 0 || f.tailles.indexOf(t) >= 0; });
+    if (!tl.length) tl = ['TU'];
     h += champF('${T("Tailles")}', f, 'tailles', !f.tailles.length, '<div class="chips">' + tl.map(function(t){ var on = f.tailles.indexOf(t) >= 0; return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-ftaille="' + esc(t) + '" aria-pressed="' + on + '"' + dis + '>' + esc(t) + '</button>'; }).join('') + '</div>', 'large');
     h += champF('${T("Quantité par taille")}', f, 'stock', !f.tailles.some(function(t){ return Number(f.stock[t]) > 0; }), '<div class="stk">' + f.tailles.map(function(t){ return '<label>' + esc(t) + ' <input type="text" inputmode="numeric" data-fstock="' + esc(t) + '" aria-label="${T("Quantité")} ' + esc(t) + '" value="' + (f.stock[t] != null ? f.stock[t] : '') + '"' + dis + '></label>'; }).join('') + '</div>', 'large');
     if (ref.entrepots.length) h += champF('${T("Entrepôt")}', f, 'entrepot', !f.entrepot, '<select data-ff="entrepot" aria-label="${T("Entrepôt")}"' + dis + '><option value="">—</option>' + opts(ref.entrepots.map(function(w){ return [w.id, w.nom]; }), f.entrepot || '') + '</select>', 'large');

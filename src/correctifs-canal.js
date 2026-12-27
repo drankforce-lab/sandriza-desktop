@@ -14,11 +14,17 @@ const CHERCHER_APRES = 30 * 1000, TOUTES_LES_ESSAI = 5 * 60 * 1000, TOUTES_LES_P
 /* (2026-12-02, sa demande : « change de version sur le même pattern qu'avant ») LA VERSION AFFICHÉE d'une installation
    corrigée : le correctif n° N de la base 9.3.0 se lit « 9.3.N » (le dernier chiffre avance de N). ⚠ Affichage seulement :
    les comparaisons de mises à jour complètes gardent la vraie version — la PROCHAINE version complète doit donc dépasser
-   la dernière version affichée (ex. 9.3.0 + 2 correctifs → livrer 9.3.3 ou plus). */
+   la dernière version affichée (ex. affichée 9.4.2 → livrer 9.4.3 ou plus). */
 const versionDe = (base, numero) => {
   const m = /^(\d+)\.(\d+)\.(\d+)(.*)$/.exec(String(base || ''));
-  const n = Number(numero) || 0;
-  return (m && n > 0) ? m[1] + '.' + m[2] + '.' + (Number(m[3]) + n) + m[4] : String(base || '');
+  let n = Number(numero) || 0;
+  if (!m || n <= 0) return String(base || '');
+  /* ⚠ LE DERNIER CHIFFRE NE DÉPASSE PAS 75 (2026-12-27, son barème : « si on est en 9.3.75 et que l'on change, on passe en
+     9.4.0 »). Les correctifs 76 à 141 de la 9.3.0 ont été affichés 9.3.76 à 9.3.141 avant ce rappel : ils gardent leur
+     numéro, et le n° 142 est la 9.4.0 ; puis 9.4.75 → 9.5.0. */
+  if (m[1] + '.' + m[2] + '.' + m[3] === '9.3.0') { if (n <= 141) return '9.3.' + n + m[4]; n -= 66; }
+  const total = Number(m[3]) + n;
+  return m[1] + '.' + (Number(m[2]) + Math.floor(total / 76)) + '.' + (total % 76) + m[4];
 };
 const versionAffichee = (vraie) => {
   const c = global.__szCorrectif || {};

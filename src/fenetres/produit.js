@@ -228,6 +228,8 @@ html.photos-verrou #p-360-choisir,html.photos-verrou #p-360-retirer,html.photos-
 .pf-aj .aide .mini{margin-left:.4rem}
 /* Les tailles : de vraies touches, pas des pastilles de 1,75 rem. */
 #p-tailles .jeton{height:2.4rem;min-width:3.1rem;justify-content:center;font-weight:700;border-radius:10px;font-size:.88rem}
+/* (2026-12-27) hors de la section choisie : cachée, sauf si la fiche l a déjà */
+#p-tailles:not(.tout) .jeton.hors:not(.on){display:none}
 #p-tailles .jeton.on{background:var(--or);border-color:var(--or);color:#1a1208}
 /* Un emplacement de photo vide DIT qu il attend : un signe plus, pas un mot seul. */
 .vue .cadre:not(.pleine)::before{content:'+';display:block;font-size:1.5rem;line-height:1;color:var(--tx3);margin-bottom:.15rem}
@@ -359,7 +361,6 @@ html.jour .vue .depl button{background:rgba(255,255,255,.92);color:#1d2433;borde
 .mesv-barre .mv-ch{display:flex;flex-direction:column;gap:.25rem}
 .mesv-barre label{font-size:.74rem;color:var(--tx2);font-weight:600;margin:0}
 #p-mesv-type{width:16.5rem;min-width:0}
-#p-mesv-t{width:7rem;min-width:0}
 .mesv-barre .esp{flex:1 1 auto}
 .mesv-cadre{border:1px solid var(--v10);border-radius:11px;overflow-x:auto;overflow-y:hidden}
 table.mesv{width:100%;border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums;table-layout:fixed}
@@ -370,16 +371,12 @@ table.mesv thead th b{display:block;font-size:.72rem;text-transform:uppercase;le
 table.mesv thead th small{display:block;font-size:.7rem;color:var(--tx2);font-weight:400;margin-top:.12rem;line-height:1.25;letter-spacing:0;text-transform:none;white-space:normal}
 table.mesv tbody th{padding:.32rem .8rem;text-align:left;background:transparent}
 table.mesv tbody th span{display:inline-flex;align-items:center;justify-content:center;min-width:2.4rem;height:1.8rem;padding:0 .5rem;border-radius:8px;border:1px solid var(--v12);font-weight:700;font-size:.8rem}
-table.mesv tbody tr.mv-ref th span{border-color:var(--or);background:rgba(var(--or-rgb),.14)}
 table.mesv td{padding:.32rem .8rem}
 table.mesv tbody tr+tr th,table.mesv tbody tr+tr td{border-top:1px solid var(--v05)}
 .mv-cm{display:inline-flex;align-items:center;border:1px solid var(--v12);border-radius:8px;overflow:hidden;max-width:100%}
 .mv-cm:focus-within{border-color:var(--or)}
 table.mesv .mv-cm input{width:4.2rem;height:auto;min-height:0;border:0;border-radius:0;background:transparent;text-align:right;padding:.34rem .3rem;box-shadow:none}
 .mv-cm i{font-style:normal;font-size:.72rem;color:var(--tx3,var(--tx2));padding:0 .55rem 0 .15rem}
-/* Une case COMPLÉTÉE par la gradation : pointillée et en italique — on voit ce qui a été mesuré. */
-.mv-cm.grad{border-style:dashed}
-.mv-cm.grad input{font-style:italic;color:var(--tx2)}
 .stm-voile{z-index:60}
 .stm-boite{max-width:58rem!important;width:min(58rem,calc(100vw - 2rem))}
 .stm-tete{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
@@ -407,30 +404,6 @@ table.mesv .mv-cm input{width:4.2rem;height:auto;min-height:0;border:0;border-ra
 #pas button.modif .n{box-shadow:0 0 0 2px var(--or)}
 #pas button.modif::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--or);margin-left:.4rem;vertical-align:middle}
 .mesv-pages{display:flex;align-items:center;justify-content:flex-end;gap:.5rem;margin-top:.5rem;font-size:.8rem;color:var(--tx2)}
-.mesv-note{margin-top:.55rem;display:flex;flex-wrap:wrap;gap:.3rem 1rem}
-.mesv-note .lg{display:inline-flex;align-items:center;gap:.35rem}
-.mesv-note .lg i{display:inline-block;width:1.4rem;height:.85rem;border:1px dashed var(--v22);border-radius:4px}
-.mesv-auto{display:flex;gap:.9rem;align-items:center;border:1px solid var(--v10);border-radius:11px;padding:.5rem .8rem .5rem .5rem;margin:0 0 .8rem;background:var(--v03)}
-.mesv-auto.mv-vide{display:block;padding:.55rem .8rem}
-.mesv-auto canvas{flex:0 0 auto;border-radius:8px;border:1px solid var(--v12);height:84px;width:auto}
-.mesv-auto-txt{min-width:0;flex:1 1 auto}
-.mesv-auto-txt b{display:flex;align-items:center;gap:.4rem;font-size:.84rem;margin-bottom:.15rem}
-.mesv-auto-txt b .ok{color:var(--tx-ok)}
-.mesv-auto-txt .aide b.att{display:inline;font-size:inherit;color:var(--tx)}
-.mesv-auto-act{flex:0 0 auto}
-.mv-boite{max-width:62rem!important}
-.mv-barre{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:.5rem;font-size:.82rem}
-.mv-q{font-weight:600;color:var(--tx)!important}
-.mv-zone{max-height:62vh;overflow:auto;border:1px solid var(--v10);border-radius:9px;background:#000;display:flex;justify-content:center}
-html.jour .mv-zone{background:#e9e6df}
-.mv-zone canvas{display:block;max-width:100%;height:auto;cursor:crosshair}
-.mv-res{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem;font-size:.8rem}
-.mv-res span{padding:.2rem .55rem;border:1px solid var(--v12);border-radius:999px;cursor:pointer;color:var(--tx2)}
-.mv-res span.fait{border-color:var(--or);color:var(--tx)}
-.mv-connue{display:flex;gap:.5rem;align-items:center;margin:0 0 .5rem;font-size:.84rem}
-.mv-connue[hidden],#mv-f-l[hidden]{display:none}
-.mv-connue input{width:6rem}
-.mv-retenir{display:flex;gap:.45rem;align-items:center;margin-top:.5rem;font-size:.8rem;color:var(--tx2)}
 /* La grille des photos par couleur (étape à part) : autant de colonnes que la largeur en
    permet, cases au format portrait — dix couleurs ne déforment rien, elles passent à la ligne. */
 #p-parcoul{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:.75rem;overflow:visible}
@@ -716,15 +689,6 @@ html.jour .pf3-puce.ok{color:#1f6b3d}
 .pc-vide b{color:var(--tx);font-size:.95rem}
 .pc-vide .pastille-c{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;vertical-align:-1px;margin-right:.3rem;border:1px solid var(--v16)}
 /* — Mesurer sur la photo : la boîte TIENT dans la fenêtre (elle dépassait en haut et en bas). */
-.voile:has(.mv-boite){padding:1rem;box-sizing:border-box}
-.mv-boite{max-height:calc(100vh - 2rem);display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box}
-.mv-boite>*{flex:0 0 auto}
-.mv-boite .mv-zone{flex:1 1 auto;min-height:8rem;max-height:none}
-.mv-boite .mv-zone canvas{max-height:100%;width:auto;max-width:100%;object-fit:contain}
-.mv-q{font-weight:500!important;font-size:.8rem;color:var(--tx2)!important;margin:.1rem 0 .5rem}
-.mv-barre label{display:flex;flex-direction:column;gap:.2rem;font-size:.72rem;color:var(--tx2)}
-.mv-barre{align-items:flex-end}
-.mv-boite .pied2{flex-wrap:wrap}
 /* — Composition : le raccourci « fibres mixtes ». */
 .pf-compo-l{display:flex;gap:.4rem;align-items:center;margin-top:.4rem;flex-wrap:wrap}
 .pf-compo-l button{font-size:.76rem;padding:.25rem .7rem;border-radius:99px}
@@ -1102,7 +1066,7 @@ function pageProduit(id, importId) {
       + (CTX.tailles.length
           ? CTX.tailles.map(function(t){ return '<span class="jeton" data-t="' + esc(t) + '">' + esc(t) + '</span>'; }).join('')
           : '<span class="aide">${T("Aucune taille au référentiel.")}</span>')
-      + '</div>'
+      + '</div><button type="button" class="mini" id="p-tailles-tout" style="display:none;margin-top:.5rem">${T("Voir toutes les tailles")}</button>'
       // L AJUSTEMENT DU MODELE (2026-10-07) : un champ PUBLIC de la fiche, que la
       // boutique affiche sous le choix de la taille. Pose A LA MAIN ; la ligne
       // dessous PROPOSE une valeur calculee d apres les retours << taille
@@ -1160,9 +1124,8 @@ function pageProduit(id, importId) {
       + '<option value="montre">${T("Montre")}</option><option value="lunettes">${T("Lunettes")}</option><option value="broche">${T("Broche ou épinglette")}</option>'
       + '<option value="cheveux">${T("Accessoire pour cheveux")}</option><option value="gants">${T("Gants ou mitaines")}</option><option value="accessoire">${T("Autre accessoire")}</option></optgroup>'
       + '<option value="aucun">${T("Aucune mesure")}</option></select></div>'
-      + '<div class="mv-ch"><label for="p-mesv-t">${T("Taille photographiée")}</label><select id="p-mesv-t"></select></div>'
-      + '<span class="esp"></span><button type="button" id="p-mesv-photo"><span class="ic">📏</span> ${T("Mesurer sur une photo")}</button></div>'
-      + '<div id="p-mesv-auto"></div><div id="p-mesv-table"></div></div></div>');
+      + '</div>'
+      + '<div id="p-mesv-table"></div></div></div>');
     h.push('<div class="etape">'
       /* COMPOSITION ET ENTRETIEN (2026-10-11, sa demande) : des cases, pas du texte libre — la
          boutique affiche chaque consigne dans la langue de la cliente, avec son pictogramme. */
@@ -1923,7 +1886,7 @@ function pageProduit(id, importId) {
     if (ret) ret.onchange = majRegime;
     majRegime();
     var cat = document.getElementById('p-cat');
-    if (cat) cat.addEventListener('change', function(){ if (!ID) majSku(); suivreModePhotos(); dessinerVues(); });
+    if (cat) cat.addEventListener('change', function(){ if (!ID) majSku(); suivreModePhotos(); dessinerVues(); majTaillesSection(); });
     var rab = document.getElementById('p-rabais');
     if (rab) rab.addEventListener('click', function(ev){
       var b = ev.target.closest('[data-pct]'); if (!b || b.disabled) return;
@@ -2428,17 +2391,10 @@ function pageProduit(id, importId) {
   }
 
   // Un cadre par vue : on clique, on choisit un fichier. Le « x » retire.
-  /* ══ MESURES DU VÊTEMENT (7.13.0, 2026-10-09) ═══════════════════════════════════════════
-     Sa demande : « un système automatisé qui, à partir de la photo du vêtement, donne les
-     mesures de taille… le tout pour réduire les retours au maximum ». Gratuit, sans service :
-     on photographie le vêtement À PLAT à côté d une feuille LETTRE (ou A4) ; la fenêtre trouve
-     la feuille toute seule (la plus grande zone blanche au bon rapport de côtés) et en tire
-     l échelle ; on clique ensuite le début et la fin de chaque mesure. La gradation standard
-     complète les autres tailles, à corriger au besoin. La boutique compare ces mesures à
-     celles de la cliente (taille suggérée).
-     Les mesures de tour sont prises À PLAT (moitié du tour), comme on mesure un vêtement posé.
-     ⚠ La détection de la feuille veut un fond qui n est PAS blanc : sur un drap blanc, elle
-     échoue et le dit — on clique alors les deux bouts du grand côté de la feuille. */
+  /* ══ MESURES DU VÊTEMENT ══ saisies À LA MAIN (2026-12-27, sa décision : « retirer les calculs intelligents pour les
+     tailles, ça ne marche pas bien ; on prendra nos mesures nous-mêmes »). Plus de lecture sur la photo, plus de contour
+     demandé à un service, plus de gradation des autres tailles. Mesures de tour prises À PLAT (moitié du tour) ; la
+     boutique les compare à celles de la cliente (taille suggérée). */
   var MESV = { type: '', tailles: {} };
   var MV_TYPES = {
     haut: [['poitrine', '${T("Poitrine (à plat)")}', '${T("d’une aisselle à l’autre")}'],
@@ -2503,8 +2459,6 @@ function pageProduit(id, importId) {
     if (/chaîne|chaine|chain/.test(n)) return 'collier';
     return '';
   }
-  // Le pas de gradation entre deux tailles voisines (cm) — l usage courant du prêt-à-porter.
-  var MV_PAS = { poitrine: 2.5, taille: 2.5, hanches: 2.5, epaules: 1, longueur: 1.5, manche: 1, entrejambe: 0 };
   function mvTypeDefaut(){
     var c = String(val('p-cat') || '').toLowerCase();
     if (/robe|combin/.test(c)) return 'robe';
@@ -2681,910 +2635,39 @@ function pageProduit(id, importId) {
     var sel = document.getElementById('p-mesv-type');
     var ty = mvType();
     if (sel) { sel.value = ty || 'aucun'; sel.onchange = function(){ MESV.type = sel.value; dessinerMesures(); dessinerEntretien(); }; }
-    var bp = document.getElementById('p-mesv-photo'); if (bp) { bp.onclick = mvOutilPhoto; bp.hidden = !!MV_ACC[ty]; }
     var acc = !!MV_ACC[ty];
     var h2 = document.querySelector('#p-mesv-carte h2'); if (h2) h2.textContent = acc ? '${T("Mesures de l’accessoire")}' : '${T("Mesures du vêtement")}';
     var ts = mvTs();
-    var st = document.getElementById('p-mesv-t');
-    if (st && st.parentNode) st.parentNode.hidden = acc;   // un bijou ne se photographie pas « dans une taille »
-    if (st) {
-      var tp = mvTaillePhoto();
-      st.innerHTML = ts.map(function(t){ return '<option' + (t === tp ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('');
-      st.disabled = !ty || !ts.length;
-      st.onchange = function(){ mvChangerTaille(st.value); };
-    }
-    mvAnalyser();
     if (!ty) { z.innerHTML = '<div class="aide">${T("Aucune mesure pour ce type d’article. Choisissez un type ci-dessus si le vêtement en a besoin.")}</div>'; return; }
     if (!ts.length) { z.innerHTML = '<div class="aide">${T("Choisissez d’abord les tailles à l’étape « Tailles et couleurs ».")}</div>'; return; }
     var cols = MV_TYPES[ty];
-    var tpo = mvTaillePhoto();
     /* DES PAGES, PAS UNE GLISSIÈRE (2026-10-20, sa question : « as-tu prévu une vingtaine de lignes ? ») : au-delà
-       de 8 tailles, le tableau se lit page par page ; la page s ouvre sur la taille photographiée. */
+       de 8 tailles, le tableau se lit page par page */
     var PAR = 8, nbP = Math.max(1, Math.ceil(ts.length / PAR));
-    if (MV_PAGE == null || MV_PAGE >= nbP) MV_PAGE = Math.max(0, Math.floor(Math.max(0, ts.indexOf(tpo)) / PAR));
+    if (MV_PAGE == null || MV_PAGE >= nbP) MV_PAGE = 0;
     var tsP = ts.slice(MV_PAGE * PAR, MV_PAGE * PAR + PAR);
     z.innerHTML = '<div class="mesv-cadre"><table class="mesv"><colgroup><col class="c-t">' + cols.map(function(){ return '<col>'; }).join('') + '</colgroup><thead><tr><th><b>${T("Taille")}</b></th>'
       + cols.map(function(c){ return '<th><b>' + c[1] + '</b><small>' + c[2] + '</small></th>'; }).join('') + '</tr></thead><tbody>'
       + tsP.map(function(t){
           var r = MESV.tailles[t] || {};
-          return '<tr' + (t === tpo && !acc ? ' class="mv-ref"' : '') + '><th><span>' + (t === 'TU' && acc ? '${T("Taille unique")}' : esc(t)) + '</span></th>' + cols.map(function(c){
-            return '<td><span class="mv-cm' + (MV_GRAD[t + '|' + c[0]] ? ' grad' : '') + '"><input type="number" min="0" step="' + (MV_ACC[ty] ? '0.1' : '0.5') + '" inputmode="decimal" data-mvt="' + esc(t) + '" data-mvk="' + c[0] + '" value="' + (r[c[0]] || '') + '" aria-label="' + esc(t + ' — ' + c[1]) + '"><i>cm</i></span></td>';
+          return '<tr><th><span>' + (t === 'TU' && acc ? '${T("Taille unique")}' : esc(t)) + '</span></th>' + cols.map(function(c){
+            return '<td><span class="mv-cm"><input type="number" min="0" step="' + (MV_ACC[ty] ? '0.1' : '0.5') + '" inputmode="decimal" data-mvt="' + esc(t) + '" data-mvk="' + c[0] + '" value="' + (r[c[0]] || '') + '" aria-label="' + esc(t + ' — ' + c[1]) + '"><i>cm</i></span></td>';
           }).join('') + '</tr>';
         }).join('') + '</tbody></table></div>'
       + (nbP > 1 ? '<div class="mesv-pages"><button type="button" class="mini" data-mvp="-1"' + (MV_PAGE ? '' : ' disabled') + '>‹</button><span>${T("Tailles")} '
           + (MV_PAGE * PAR + 1) + '–' + Math.min(ts.length, MV_PAGE * PAR + PAR) + ' ${T("sur")} ' + ts.length + '</span>'
           + '<button type="button" class="mini" data-mvp="1"' + (MV_PAGE < nbP - 1 ? '' : ' disabled') + '>›</button></div>' : '')
-      + (acc ? '' : '<div class="aide mesv-note">'
-      + '<span class="lg"><i></i>${T("complétée d’après la taille mesurée — tapez-y pour la remplacer")}</span></div>');
+      + '<div class="aide" style="margin-top:.5rem">${T("Prenez les mesures sur le vêtement posé à plat, puis écrivez-les en centimètres. Une case vide n’est pas affichée.")}</div>';
     z.querySelectorAll('[data-mvp]').forEach(function(b){ b.onclick = function(){ MV_PAGE += +b.getAttribute('data-mvp'); dessinerMesures(); }; });
     z.querySelectorAll('input[data-mvt]').forEach(function(el){
       el.oninput = function(){
         var t = el.getAttribute('data-mvt'), k = el.getAttribute('data-mvk'), n = parseFloat(String(el.value).replace(',', '.'));
         MESV.tailles[t] = MESV.tailles[t] || {};
         if (n > 0) MESV.tailles[t][k] = n; else delete MESV.tailles[t][k];
-        delete MV_GRAD[t + '|' + k]; el.parentNode.classList.remove('grad');
-        mvAutoGraduer(true);
       };
     });
   }
-  /* LES AUTRES TAILLES SE COMPLÈTENT TOUTES SEULES (2026-10-20, sa demande : « au minimum, que mes tailles
-     se complètent seules »). La taille de référence est celle qui a le plus de mesures PRISES (tapées ou
-     lues sur la photo) ; chaque autre taille reçoit, dans ses cases vides, la gradation standard du
-     prêt-à-porter (MV_PAS). Une case complétée ainsi reste marquée (MV_GRAD) : elle suit la référence
-     si celle-ci change, et ne bouge plus dès qu on y tape. */
-  var MV_GRAD = {}, MV_PAGE = null;
-  function mvAutoGraduer(enPlace){
-    var ty = mvType(), ts = tailles(); if (!ty || ts.length < 2 || MV_ACC[ty]) return;   // un accessoire ne se gradue pas
-    var cles = MV_TYPES[ty].map(function(x){ return x[0]; });
-    var prises = function(t){ var r = MESV.tailles[t] || {}; return cles.filter(function(k){ return r[k] > 0 && !MV_GRAD[t + '|' + k]; }).length; };
-    var ref = null, max = 0;
-    ts.forEach(function(t){ var n = prises(t); if (n > max) { max = n; ref = t; } });
-    var iRef = ts.indexOf(ref);
-    ts.forEach(function(t, i){
-      MESV.tailles[t] = MESV.tailles[t] || {};
-      cles.forEach(function(k){
-        var cle = t + '|' + k, r = MESV.tailles[t];
-        if (r[k] > 0 && !MV_GRAD[cle]) return;              // une valeur prise : on n y touche jamais
-        var base = ref && t !== ref ? (MESV.tailles[ref] || {})[k] : 0;
-        var v = (base > 0 && !MV_GRAD[ref + '|' + k]) ? Math.round((base + (i - iRef) * (MV_PAS[k] || 0)) * 2) / 2 : 0;
-        if (v > 0) { r[k] = v; MV_GRAD[cle] = 1; } else if (MV_GRAD[cle]) { delete r[k]; delete MV_GRAD[cle]; }
-        if (enPlace) {
-          var el = document.querySelector('input[data-mvt="' + t + '"][data-mvk="' + k + '"]');
-          if (el && document.activeElement !== el) { el.value = r[k] || ''; el.parentNode.classList.toggle('grad', !!MV_GRAD[cle]); }
-        }
-      });
-    });
-  }
-  // Complète les cases VIDES à partir de la taille la mieux remplie (gradation standard).
-  function mvGraduer(){
-    var ty = mvType(), ts = tailles(); if (!ty || !ts.length || MV_ACC[ty]) return;
-    var cles = MV_TYPES[ty].map(function(x){ return x[0]; });
-    var ref = null, max = 0;
-    ts.forEach(function(t){ var n = Object.keys(MESV.tailles[t] || {}).length; if (n > max) { max = n; ref = t; } });
-    if (!ref) { dire('${T("Mesurez d’abord au moins une taille.")}', 'att'); return; }
-    var iRef = ts.indexOf(ref), faits = 0;
-    ts.forEach(function(t, i){
-      if (t === ref) return;
-      MESV.tailles[t] = MESV.tailles[t] || {};
-      cles.forEach(function(k){
-        var base = MESV.tailles[ref][k];
-        if (!(base > 0) || MESV.tailles[t][k] > 0) return;
-        MESV.tailles[t][k] = Math.round((base + (i - iRef) * (MV_PAS[k] || 0)) * 2) / 2; faits++;
-      });
-    });
-    dessinerMesures();
-    dire(faits ? '${T("Autres tailles complétées d’après la taille ")}' + ref + '${T(" — vérifiez-les si vous avez le vêtement.")}' : '${T("Rien à compléter.")}', faits ? 'bon' : '');
-  }
-
-  /* LA FEUILLE, TROUVÉE TOUTE SEULE : la plus grande zone blanche (claire et peu colorée),
-     d un seul tenant, pleine, au rapport de côtés d une feuille. Ses dimensions viennent de
-     ses moments (un rectangle plein de côté L a une variance L²/12 le long de son axe). */
-  function mvTrouverFeuille(cv, format){
-    var W = cv.width, H = cv.height, pas = Math.max(1, Math.round(Math.max(W, H) / 420));
-    var w = Math.floor(W / pas), h = Math.floor(H / pas);
-    var px = cv.getContext('2d').getImageData(0, 0, W, H).data;
-    var blanc = new Uint8Array(w * h), lum = [];
-    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-      var i = ((y * pas) * W + x * pas) * 4, r = px[i], g = px[i + 1], b = px[i + 2];
-      var l = (r + g + b) / 3; lum.push(l);
-      blanc[y * w + x] = (l > 0 && (Math.max(r, g, b) - Math.min(r, g, b)) < 34) ? Math.round(l) : 0;
-    }
-    lum.sort(function(a, b){ return a - b; });
-    var seuil = Math.max(170, lum[Math.floor(lum.length * 0.97)] - 32);
-    var vu = new Uint8Array(w * h), meilleur = null;
-    for (var s0 = 0; s0 < w * h; s0++) {
-      if (vu[s0] || blanc[s0] < seuil) continue;
-      var pile = [s0], n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, auBord = false; vu[s0] = 1;
-      while (pile.length) {
-        var c = pile.pop(), cx = c % w, cy = (c - cx) / w;
-        if (cx === 0 || cy === 0 || cx === w - 1 || cy === h - 1) auBord = true;
-        n++; sx += cx; sy += cy; sxx += cx * cx; syy += cy * cy; sxy += cx * cy;
-        var v = [c - 1, c + 1, c - w, c + w];
-        for (var k = 0; k < 4; k++) {
-          var q = v[k]; if (q < 0 || q >= w * h || vu[q]) continue;
-          if ((k === 0 && cx === 0) || (k === 1 && cx === w - 1)) continue;
-          if (blanc[q] >= seuil) { vu[q] = 1; pile.push(q); }
-        }
-      }
-      /* Une feuille est POSÉE dans la photo : elle ne touche pas le bord et n en couvre pas le
-         quart (2026-10-20 : sur un mur blanc, le mur lui-même passait pour la feuille). */
-      if (auBord || n < w * h * 0.01 || n > w * h * 0.25) continue;
-      var mx = sx / n, my = sy / n, a = sxx / n - mx * mx, d = syy / n - my * my, bb = sxy / n - mx * my;
-      var t2 = (a + d) / 2, del = Math.sqrt(Math.max(0, (a - d) * (a - d) / 4 + bb * bb));
-      var L = Math.sqrt(12 * (t2 + del)), l2 = Math.sqrt(12 * Math.max(0, t2 - del));
-      if (!(l2 > 0)) continue;
-      var ratio = L / l2, cible = format === 'a4' ? 297 / 210 : 279.4 / 215.9;
-      var plein = n / (L * l2);
-      if (Math.abs(ratio - cible) > 0.16 || plein < 0.78) continue;
-      if (!meilleur || n > meilleur.n) meilleur = { n: n, L: L * pas, l: l2 * pas, cx: mx * pas, cy: my * pas,
-        ang: 0.5 * Math.atan2(2 * bb, a - d) };
-    }
-    if (!meilleur) return null;
-    var dims = format === 'a4' ? [29.7, 21] : [27.94, 21.59];
-    meilleur.pxParCm = (meilleur.L / dims[0] + meilleur.l / dims[1]) / 2;
-    return meilleur;
-  }
-
-  /* LES MESURES, PRISES TOUTES SEULES (2026-10-20, sa demande : « ne mesure pas automatiquement
-     les mesures et ça le devrait »). Le vêtement est ce qui ne ressemble pas au FOND — le fond
-     étant lu sur le pourtour de la photo — moins la feuille ; on garde la plus grande pièce
-     d un seul tenant, puis on lit sa silhouette rangée par rangée :
-       · la rangée « du corps » est le segment qui contient l axe du vêtement ;
-       · l aisselle est là où ce segment SAUTE (les manches s y rattachent, ou l emmanchure
-         d un sans-manches le rétrécit) ; la poitrine se lit 2,5 cm plus bas ;
-       · les épaules, 3 cm sous le haut ; la manche, de l épaule au point le plus éloigné ;
-       · pour un bas, l entrejambe commence où l axe sort du tissu.
-     Ce sont des ESTIMATIONS : chaque trait est dessiné sur la photo et se refait d un clic.
-     Elles ne valent que pour un vêtement À PLAT sur un fond qui tranche ; sur un mannequin ou
-     un fond de la couleur du tissu, la silhouette n est pas celle du vêtement — on le dit. */
-  function mvMesurerAuto(cv, ty, echelle, feuille){
-    var W = cv.width, H = cv.height, pas = Math.max(1, Math.round(Math.max(W, H) / 420));
-    var w = Math.floor(W / pas), h = Math.floor(H / pas), N = w * h;
-    var px = cv.getContext('2d').getImageData(0, 0, W, H).data;
-    var R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N);
-    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-      var i = ((y * pas) * W + x * pas) * 4, j = y * w + x;
-      R[j] = px[i]; G[j] = px[i + 1]; B[j] = px[i + 2];
-    }
-    // Le fond : la médiane du pourtour, et son écart (un fond texturé élargit le seuil).
-    var bord = [];
-    for (var x2 = 0; x2 < w; x2++) { bord.push(x2, (h - 1) * w + x2); }
-    for (var y2 = 0; y2 < h; y2++) { bord.push(y2 * w, y2 * w + w - 1); }
-    var med = function(t){ var a = bord.map(function(j){ return t[j]; }).sort(function(p, q){ return p - q; }); return a[a.length >> 1]; };
-    var fr = med(R), fg = med(G), fb = med(B);
-    var dist = function(j){ return Math.sqrt((R[j] - fr) * (R[j] - fr) + (G[j] - fg) * (G[j] - fg) + (B[j] - fb) * (B[j] - fb)); };
-    var db = bord.map(dist).sort(function(p, q){ return p - q; });
-    /* Le pourtour n est pas tout fond (2026-10-20, sa photo : un cadre de porte à gauche, de la brique à
-       droite) : l écart se lit sur la MOITIÉ du pourtour la plus proche de la médiane, le vrai fond. */
-    var seuil = Math.max(30, db[Math.floor(db.length * 0.45)] + 14);
-    /* (2026-11-29, sa capture : une veste sur mannequin devant un écran blanc, une porte à gauche, de la brique et le pied
-       d une lampe à droite — « Manche : 82 cm » mesurée sur le PIED DE LA LAMPE) Le fond n est lu que sur le pourtour : quand
-       ce pourtour est surtout du DÉCOR, la silhouette se mêle au décor et la mesure invente. Moins de 60 % du pourtour proche
-       de sa médiane : on ne mesure rien tout seul (erreur « decor ») — le contour par l IA, lui, sait le faire. */
-    var procheFond = 0;
-    for (var kb = 0; kb < bord.length; kb++) if (dist(bord[kb]) < 40) procheFond++;
-    if (procheFond < bord.length * 0.6) return { erreur: 'decor', uni: Math.round(procheFond / bord.length * 100) };
-    var dans = function(xx, yy){
-      if (!feuille) return false;
-      var dx = xx * pas - feuille.cx, dy = yy * pas - feuille.cy, c = Math.cos(-feuille.ang), s = Math.sin(-feuille.ang);
-      return Math.abs(dx * c - dy * s) < feuille.L * 0.56 && Math.abs(dx * s + dy * c) < feuille.l * 0.56;
-    };
-    var m = new Uint8Array(N);
-    for (var y3 = 0; y3 < h; y3++) for (var x3 = 0; x3 < w; x3++) {
-      var j3 = y3 * w + x3; m[j3] = (dist(j3) > seuil && !dans(x3, y3)) ? 1 : 0;
-    }
-    // Fermeture 3 × 3 : bouche les petits trous (un imprimé de la couleur du fond).
-    var dil = new Uint8Array(N), m2 = new Uint8Array(N);
-    for (var y4 = 1; y4 < h - 1; y4++) for (var x4 = 1; x4 < w - 1; x4++) {
-      var j4 = y4 * w + x4;
-      dil[j4] = (m[j4] | m[j4 - 1] | m[j4 + 1] | m[j4 - w] | m[j4 + w] | m[j4 - w - 1] | m[j4 - w + 1] | m[j4 + w - 1] | m[j4 + w + 1]) ? 1 : 0;
-    }
-    for (var y5 = 1; y5 < h - 1; y5++) for (var x5 = 1; x5 < w - 1; x5++) {
-      var j5 = y5 * w + x5;
-      m2[j5] = (dil[j5] & dil[j5 - 1] & dil[j5 + 1] & dil[j5 - w] & dil[j5 + w] & dil[j5 - w - 1] & dil[j5 - w + 1] & dil[j5 + w - 1] & dil[j5 + w + 1]) ? 1 : 0;
-    }
-    // La plus grande pièce d un seul tenant.
-    var lab = new Int32Array(N), meil = 0, meilN = 0, nlab = 0, touche = 0;
-    for (var s0 = 0; s0 < N; s0++) {
-      if (!m2[s0] || lab[s0]) continue;
-      nlab++; var pile = [s0], n = 0, tb = 0; lab[s0] = nlab;
-      while (pile.length) {
-        var c = pile.pop(), cx = c % w, cy = (c - cx) / w; n++;
-        if (cx <= 1 || cy <= 1 || cx >= w - 2 || cy >= h - 2) tb++;
-        if (cx > 0 && m2[c - 1] && !lab[c - 1]) { lab[c - 1] = nlab; pile.push(c - 1); }
-        if (cx < w - 1 && m2[c + 1] && !lab[c + 1]) { lab[c + 1] = nlab; pile.push(c + 1); }
-        if (cy > 0 && m2[c - w] && !lab[c - w]) { lab[c - w] = nlab; pile.push(c - w); }
-        if (cy < h - 1 && m2[c + w] && !lab[c + w]) { lab[c + w] = nlab; pile.push(c + w); }
-      }
-      // Une pièce collée au pourtour sur plus du dixième de sa longueur est le décor (porte, mur), pas le vêtement.
-      if (tb > (w + h) * 0.2) continue;
-      if (n > meilN) { meilN = n; meil = nlab; touche = tb; }
-    }
-    if (meilN < N * 0.03) return { erreur: 'fond' };
-    if (touche > (w + h) * 0.25) return { erreur: 'bord' };
-    var top = h, bas = -1, sxm = 0;
-    var ext = [];
-    for (var y6 = 0; y6 < h; y6++) {
-      var g = -1, d = -1;
-      for (var x6 = 0; x6 < w; x6++) if (lab[y6 * w + x6] === meil) { if (g < 0) g = x6; d = x6; sxm += x6; }
-      ext.push([g, d]);
-      if (g >= 0) { if (y6 < top) top = y6; bas = y6; }
-    }
-    var axe = Math.round(sxm / meilN);
-    // Le segment du corps sur une rangée : celui qui contient l axe (ou le plus proche).
-    var corps = function(yy){
-      if (yy < 0 || yy >= h || ext[yy][0] < 0) return null;
-      var best = null, a = -1;
-      for (var xx = 0; xx <= w; xx++) {
-        var on = xx < w && lab[yy * w + xx] === meil;
-        if (on && a < 0) a = xx;
-        if (!on && a >= 0) {
-          var dd = axe < a ? a - axe : axe > xx - 1 ? axe - xx + 1 : 0;
-          if (!best || dd < best.dd || (dd === best.dd && xx - a > best.d - best.g)) best = { g: a, d: xx - 1, dd: dd };
-          a = -1;
-        }
-      }
-      return best && best.dd <= Math.max(3, w * 0.03) ? best : null;
-    };
-    var parCm = echelle / pas;
-    var P = function(xx, yy){ return [xx * pas + pas / 2, yy * pas + pas / 2]; };
-    var out = {};
-    /* LA VRAISEMBLANCE (2026-10-20, sa photo sur mannequin : « épaules 156 cm ») : un trait qui touche le
-       bord de la photo mesure le cadrage, pas le vêtement ; une valeur hors de ce qu un vêtement à plat
-       peut mesurer vient d une silhouette mêlée au décor. Dans les deux cas : rien plutôt qu un chiffre faux. */
-    var BORNES = { poitrine: [25, 80], taille: [20, 75], hanches: [25, 85], epaules: [25, 60], longueur: [30, 160], manche: [10, 90], entrejambe: [30, 100] };
-    var auBord = function(p){ return p[0] < W * 0.015 || p[1] < H * 0.015 || p[0] > W * 0.985 || p[1] > H * 0.985; };
-    var ecartes = 0;
-    var ligne = function(k, a, b){
-      var l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!(l > 2)) return;
-      var v = Math.round(l / echelle * 2) / 2, bo = BORNES[k] || [1, 300];
-      if (auBord(a) || auBord(b) || v < bo[0] || v > bo[1]) { ecartes++; return; }
-      out[k] = { a: a, b: b, cm: v };
-    };
-    var haut0 = top, bas0 = bas, L = bas0 - haut0;
-    if (L < 10) return { erreur: 'fond' };
-    var basAxe = bas0;
-    for (var y8 = bas0; y8 > haut0; y8--) { if (lab[y8 * w + axe] === meil) { basAxe = y8; break; } }
-    var aisselle = function(){
-      var lw = [];
-      for (var yy = Math.round(haut0 + L * 0.7); yy > haut0 + L * 0.12; yy--) {
-        var c2 = corps(yy); if (!c2) continue;
-        var wd = c2.d - c2.g + 1;
-        if (lw.length >= 6) {
-          var t = lw.slice(-12).sort(function(p, q){ return p - q; }), md = t[t.length >> 1];
-          if (wd > md * 1.14 || wd < md * 0.86) return yy + 1;
-        }
-        lw.push(wd);
-      }
-      return null;
-    };
-    if (ty === 'haut' || ty === 'robe') {
-      ligne('longueur', P(axe, haut0), P(axe, basAxe));   // du point haut de l épaule, pas du creux du col
-      var ya = aisselle();
-      if (ya != null) {
-        var yp = Math.min(bas0, Math.round(ya + 2.5 * parCm)), cp = corps(yp);
-        if (cp) ligne('poitrine', P(cp.g, yp), P(cp.d + 1, yp));
-      }
-      if (ty === 'haut') {
-        var ys = Math.round(haut0 + 3 * parCm);
-        var cs = corps(ys);
-        if (cs) {
-          // Plus large que la poitrine : la rangée court déjà dans les manches — on ne devine pas.
-          if (!out.poitrine || (cs.d - cs.g + 1) * pas <= (out.poitrine.b[0] - out.poitrine.a[0]) * 1.04) ligne('epaules', P(cs.g, ys), P(cs.d + 1, ys));
-          // La manche : de l épaule au point du vêtement le plus éloigné, côté droit de la photo.
-          var torse = out.poitrine ? (out.poitrine.b[0] - out.poitrine.a[0]) / pas : cs.d - cs.g;
-          var large = 0; ext.forEach(function(e){ if (e[0] >= 0 && e[1] - e[0] > large) large = e[1] - e[0]; });
-          if (large > torse * 1.18) {
-            var sx = cs.d + 1, sy = ys, loin = 0, lx = sx, ly = sy;
-            for (var y9 = haut0; y9 <= bas0; y9++) for (var x9 = sx; x9 < w; x9++) {
-              if (lab[y9 * w + x9] !== meil) continue;
-              var dd2 = (x9 - sx) * (x9 - sx) + (y9 - sy) * (y9 - sy);
-              if (dd2 > loin) { loin = dd2; lx = x9; ly = y9; }
-            }
-            if (loin > 0) ligne('manche', P(sx, sy), P(lx, ly));
-          }
-        }
-      } else {
-        // Robe : la taille au plus étroit entre l aisselle et la mi-longueur ; les hanches 18 cm plus bas.
-        var y0 = ya != null ? ya + 4 * parCm : haut0 + L * 0.25, yt = null, wt = 1e9;
-        for (var yy2 = Math.round(y0); yy2 < haut0 + L * 0.6; yy2++) { var c3 = corps(yy2); if (c3 && c3.d - c3.g < wt) { wt = c3.d - c3.g; yt = yy2; } }
-        if (yt != null) {
-          var c4 = corps(yt); ligne('taille', P(c4.g, yt), P(c4.d + 1, yt));
-          var yh = Math.min(bas0, Math.round(yt + 18 * parCm)), c5 = corps(yh);
-          if (c5) ligne('hanches', P(c5.g, yh), P(c5.d + 1, yh));
-        }
-      }
-    } else if (ty === 'bas') {
-      var yc = Math.round(haut0 + 1.5 * parCm), c6 = corps(yc);
-      if (c6) ligne('taille', P(c6.g, yc), P(c6.d + 1, yc));
-      // L entrejambe : la première rangée, sous la ceinture, où l axe n est plus dans le tissu.
-      var yE = null;
-      for (var y10 = Math.round(haut0 + L * 0.15); y10 < bas0; y10++) if (lab[y10 * w + axe] !== meil) { yE = y10; break; }
-      var yH = Math.round(haut0 + (yE != null ? (yE - haut0) * 0.8 : 20 * parCm)), c7 = corps(yH);
-      if (c7) ligne('hanches', P(c7.g, yH), P(c7.d + 1, yH));
-      var eg = ext[haut0] || [axe, axe];
-      ligne('longueur', P(eg[0], haut0), P(eg[0], bas0));
-      if (yE != null && bas0 - yE > 10 * parCm) ligne('entrejambe', P(axe, yE), P(axe, bas0));
-    }
-    if (out.epaules && out.poitrine && out.epaules.cm > out.poitrine.cm * 1.2) { delete out.epaules; ecartes++; }
-    if (out.manche && out.longueur && out.manche.cm > out.longueur.cm * 1.1) { delete out.manche; ecartes++; }
-    return { mesures: out, n: Object.keys(out).length, ecartes: ecartes };
-  }
-
-  /* LA FEUILLE PAR SON X (2026-10-20, sa photo : une feuille blanche sur un mur blanc — 205 contre
-     206 sur 255, aucune blancheur ne l en distingue). Le X tracé au feutre d un coin à l autre,
-     lui, tranche sur n importe quel fond : ses quatre bouts SONT les coins de la feuille.
-     On cherche les traits fins (un pixel qui s écarte de son voisinage immédiat), on les regroupe
-     d un seul tenant, et l on garde le groupe dont presque tous les pixels tombent sur les deux
-     diagonales de son cadre, au rapport de côtés d une feuille. */
-  function mvTrouverX(cv, format){
-    var W = cv.width, H = cv.height, N = W * H;
-    var px = cv.getContext('2d').getImageData(0, 0, W, H).data;
-    var R = 4;   // le voisinage : assez large pour qu un trait de 1 à 3 px s en écarte
-    // Moyennes locales par images intégrales (une par canal).
-    var I = [new Float64Array((W + 1) * (H + 1)), new Float64Array((W + 1) * (H + 1)), new Float64Array((W + 1) * (H + 1))];
-    for (var y = 0; y < H; y++) {
-      var s0 = 0, s1 = 0, s2 = 0;
-      for (var x = 0; x < W; x++) {
-        var i = (y * W + x) * 4; s0 += px[i]; s1 += px[i + 1]; s2 += px[i + 2];
-        var o = (y + 1) * (W + 1) + x + 1;
-        I[0][o] = I[0][o - W - 1] + s0; I[1][o] = I[1][o - W - 1] + s1; I[2][o] = I[2][o - W - 1] + s2;
-      }
-    }
-    var ecart = new Float32Array(N);
-    for (var y2 = 0; y2 < H; y2++) for (var x2 = 0; x2 < W; x2++) {
-      var xa = Math.max(0, x2 - R), xb = Math.min(W, x2 + R + 1), ya = Math.max(0, y2 - R), yb = Math.min(H, y2 + R + 1);
-      var aire = (xb - xa) * (yb - ya), j = (y2 * W + x2) * 4, d = 0;
-      for (var c = 0; c < 3; c++) {
-        var T = I[c], m = (T[yb * (W + 1) + xb] - T[ya * (W + 1) + xb] - T[yb * (W + 1) + xa] + T[ya * (W + 1) + xa]) / aire;
-        d += Math.abs(px[j + c] - m);
-      }
-      ecart[y2 * W + x2] = d;
-    }
-    // Seuils à hystérésis : un trait fort amorce, un trait plus faible prolonge.
-    var FORT = 24, FAIBLE = 12, vu = new Uint8Array(N), meilleur = null;
-    for (var s = 0; s < N; s++) {
-      if (vu[s] || ecart[s] < FORT) continue;
-      var pile = [s], pts = [], minx = W, maxx = 0, miny = H, maxy = 0; vu[s] = 1;
-      while (pile.length && pts.length < 60000) {
-        var q = pile.pop(), qx = q % W, qy = (q - qx) / W; pts.push(q);
-        if (qx < minx) minx = qx; if (qx > maxx) maxx = qx; if (qy < miny) miny = qy; if (qy > maxy) maxy = qy;
-        for (var dy = -3; dy <= 3; dy++) for (var dx = -3; dx <= 3; dx++) {
-          var nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-          var nq = ny * W + nx; if (!vu[nq] && ecart[nq] >= FAIBLE) { vu[nq] = 1; pile.push(nq); }
-        }
-      }
-      var bw = maxx - minx, bh = maxy - miny;
-      if (bw < Math.max(W, H) * 0.04 || bh < Math.max(W, H) * 0.04 || pts.length < 30) continue;
-      if (minx <= 1 || miny <= 1 || maxx >= W - 2 || maxy >= H - 2) continue;
-      var ratio = Math.max(bw, bh) / Math.min(bw, bh), cible = format === 'a4' ? 297 / 210 : 279.4 / 215.9;
-      if (Math.abs(ratio - cible) > 0.22) continue;
-      // Sur les deux diagonales du cadre ?
-      var diag = Math.hypot(bw, bh), tol = Math.max(2.5, diag * 0.035), sur1 = 0, sur2 = 0;
-      var A = [[minx, miny, maxx, maxy], [maxx, miny, minx, maxy]], couv = [new Uint8Array(20), new Uint8Array(20)];
-      for (var k = 0; k < pts.length; k++) {
-        var X = pts[k] % W, Y = (pts[k] - X) / W, best = -1, bd = 1e9;
-        for (var g = 0; g < 2; g++) {
-          var a = A[g], ux = (a[2] - a[0]) / diag, uy = (a[3] - a[1]) / diag;
-          var dd = Math.abs((X - a[0]) * uy - (Y - a[1]) * ux);
-          if (dd < bd) { bd = dd; best = g; }
-        }
-        if (bd > tol) continue;
-        if (best === 0) sur1++; else sur2++;
-        var a2 = A[best], tt = ((X - a2[0]) * (a2[2] - a2[0]) + (Y - a2[1]) * (a2[3] - a2[1])) / (diag * diag);
-        couv[best][Math.max(0, Math.min(19, Math.floor(tt * 20)))] = 1;
-      }
-      var part = (sur1 + sur2) / pts.length;
-      var c1 = 0, c2 = 0; for (var b = 0; b < 20; b++) { c1 += couv[0][b]; c2 += couv[1][b]; }
-      if (part < 0.8 || sur1 < pts.length * 0.25 || sur2 < pts.length * 0.25 || c1 < 16 || c2 < 16) continue;
-      var score = diag * part;
-      if (!meilleur || score > meilleur.score) meilleur = { score: score, L: Math.max(bw, bh), l: Math.min(bw, bh),
-        cx: (minx + maxx) / 2, cy: (miny + maxy) / 2, ang: bw >= bh ? 0 : Math.PI / 2, parX: true };
-    }
-    if (!meilleur) return null;
-    var dims = format === 'a4' ? [29.7, 21] : [27.94, 21.59];
-    meilleur.pxParCm = (meilleur.L / dims[0] + meilleur.l / dims[1]) / 2;
-    return meilleur;
-  }
-
-  /* L'ANALYSE SUR PLACE (2026-10-20, sa demande : « ça devrait analyser la photo automatiquement, sans
-     avoir à ouvrir un autre écran, s il détecte la feuille »). Dès que l étape s ouvre, la photo
-     principale est lue en arrière-plan : feuille trouvée → l échelle est posée, les mesures que la
-     silhouette permet sont inscrites dans le tableau (jamais par-dessus une valeur saisie), et l aperçu
-     montre chaque trait. L outil « Mesurer sur une photo » ne sert plus qu à AJUSTER ou à tracer ce
-     qui manque. Une seule lecture par photo et par type : revenir à l étape ne relit rien. */
-  var MV_AUTO = null, MV_T = '';
-  function mvTaillePhoto(){
-    var ts = mvTs();
-    if (MV_T && ts.indexOf(MV_T) >= 0) return MV_T;
-    return ts[Math.floor((ts.length - 1) / 2)] || '';   // la taille du milieu : celle qu on photographie d ordinaire
-  }
-  function mvChargerImage(src, fini){
-    var img = new Image();
-    img.onload = function(){ fini(img); };
-    img.onerror = function(){ fini(null); };
-    if (/^data:/.test(src) || !(P && P.imageLocale)) { img.src = src; return; }
-    P.imageLocale(src).then(function(d){ img.src = d || src; }, function(){ img.src = src; });
-  }
-  // Le résultat de l IA, gardé sur le poste par photo (on ne paie pas deux fois la même photo).
-  var MV_REESSAI = {};
-  /* ⚠ PAS DE localStorage ICI (2026-10-25, audit) : la page est en data:text/html,
-     il lève SecurityError — rien n était gardé, et la mesure payante était
-     redemandée à chaque ouverture. Les deux mémoires (mesure IA par photo, échelle
-     du poste photo par format) vivent dans le principal (szPont.memoPoste*),
-     lues UNE fois à l ouverture et gardées ici en cache.
-     ⚠ La clé est une EMPREINTE de « photo|type » : la photo peut être une donnée
-     base64 de plusieurs mégaoctets. */
-  var MEMO_IA = {}, MEMO_ECH = {};
-  try {
-    if (P && P.memoPosteLire) {
-      P.memoPosteLire('mesureIA').then(function(o){ if (o && typeof o === 'object') MEMO_IA = Object.assign(o, MEMO_IA); });
-      P.memoPosteLire('echelleMv').then(function(o){ if (o && typeof o === 'object') MEMO_ECH = Object.assign(o, MEMO_ECH); });
-    }
-  } catch (e) {}
-  function memoPosteEcrire(cle, o){ try { if (P && P.memoPosteEcrire) P.memoPosteEcrire(cle, o); } catch (e) {} }
-  function mvEmpreinte(c){
-    c = String(c || ''); var h1 = 5381, h2 = 52711;
-    for (var i = 0; i < c.length; i++) { var ch = c.charCodeAt(i); h1 = ((h1 * 33) ^ ch) | 0; h2 = ((h2 * 31) ^ ch) | 0; }
-    return c.length + '-' + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
-  }
-  function mvMemoIA(cle, val){
-    var o = MEMO_IA, k = mvEmpreinte(cle);
-    if (val === undefined) return o[k] || null;
-    o[k] = val.echec ? { echec: String(val.echec), au: Date.now() }
-      : { mesures: val.mesures, n: val.n, ecartes: val.ecartes || 0, mancheManuelle: !!val.mancheManuelle, au: Date.now() };
-    var cles = Object.keys(o).sort(function(a, b){ return (o[b].au || 0) - (o[a].au || 0); });
-    cles.slice(40).forEach(function(x){ delete o[x]; });
-    memoPosteEcrire('mesureIA', o);
-    return o[k];
-  }
-  function mvAnalyser(){
-    var ty = mvType(), z = document.getElementById('p-mesv-auto');
-    if (!z) return;
-    if (!ty || !tailles().length || MV_ACC[ty]) { z.innerHTML = ''; return; }   // (2026-12-03) un accessoire : pas de mesure sur photo
-    if (!IMAGE) { z.innerHTML = '<div class="mesv-auto mv-vide"><div class="aide">${T("Ajoutez la photo principale (étape « Photo ») : si une feuille marquée d’un X y figure, les mesures se prennent toutes seules ici.")}</div></div>'; return; }
-    var cle = IMAGE + '|' + ty;
-    if (MV_AUTO && MV_AUTO.cle === cle) { mvMontrerAuto(); return; }
-    MV_AUTO = { cle: cle, enCours: true };
-    z.innerHTML = '<div class="mesv-auto"><div class="aide">${T("Analyse de la photo principale…")}</div></div>';
-    mvChargerImage(IMAGE, function(img){
-      if (!MV_AUTO || MV_AUTO.cle !== cle) return;   // la photo a changé entre-temps
-      if (!img) { MV_AUTO = { cle: cle, erreur: true }; mvMontrerAuto(); return; }
-      var r = Math.min(1, 1200 / img.naturalWidth, 900 / img.naturalHeight);
-      var cv = document.createElement('canvas');
-      cv.width = Math.round(img.naturalWidth * r); cv.height = Math.round(img.naturalHeight * r);
-      var feuille = null, res = null;
-      try {
-        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-        feuille = mvTrouverX(cv, 'lettre') || mvTrouverFeuille(cv, 'lettre');
-        if (feuille) res = mvMesurerAuto(cv, ty, feuille.pxParCm, feuille);
-      } catch (e) { feuille = null; res = null; }
-      var finir = function(res2, viaIA, note){
-        if (!MV_AUTO || MV_AUTO.cle !== cle) return;
-        MV_AUTO = { cle: cle, cv: cv, feuille: feuille, res: res2, t: mvTaillePhoto(), poses: [], ia: !!viaIA, note: note || '', forcer: forcer && !!viaIA };
-        mvPoserAuto();
-        mvAutoGraduer(false);
-        dessinerMesures();
-      };
-      /* SUR MANNEQUIN : LE CONTOUR PAR L IA (2026-10-20, essai validé sur sa photo du manteau gris). Quand la
-         feuille est trouvée mais que la silhouette locale ne donne pas l essentiel, on demande le contour du
-         vêtement (produit:mesureMasque, ~0,007 $ CA) — UNE fois par photo : le résultat est gardé sur le poste. */
-      var forcer = !!MV_REESSAI[cle];
-      if (!feuille || (res && res.n >= 3 && !forcer)) { finir(res, false); if (feuille && MV_AUTO) MV_AUTO.proposerIA = true; return; }
-      var memo = mvMemoIA(cle);
-      if (memo && memo.n && !forcer) { finir(memo, true); return; }
-      /* L APPEL PAYANT NE PART QUE SUR SON CLIC (2026-10-20, sa décision : « mets-moi un bouton pour lancer la
-         demande manuellement : comme c est payant, je ne veux peut-être pas le faire pour tous les items »).
-         À l arrivée sur l étape, seul le travail GRATUIT se fait (feuille, échelle, silhouette locale) ; un
-         résultat déjà payé pour cette photo est relu sans rien payer. */
-      if (!forcer) { finir(res && res.n ? res : null, false, memo && memo.echec ? memo.echec : ''); if (MV_AUTO) MV_AUTO.proposerIA = true; mvMontrerAuto(); return; }
-      /* ⚠ PAS DE FACTURE POUR RIEN (2026-10-20, sa règle : « je ne veux pas être facturée pour le fun ») : une
-         photo n est envoyée QU UNE FOIS d office. Un échec est retenu lui aussi ; le réessai ne part que
-         sur son clic, prix affiché. */
-      if (!(P && P.appeler)) { finir(res, false); return; }
-      delete MV_REESSAI[cle];
-      MV_AUTO.enCours = true;
-      z.innerHTML = '<div class="mesv-auto"><div class="aide">${T("Feuille trouvée — le contour du vêtement est demandé au service d’images (quelques secondes)…")}</div></div>';
-      P.appeler('produit:mesureMasque', IMAGE, ty).then(function(rm){
-        if (!MV_AUTO || MV_AUTO.cle !== cle) return;
-        if (!rm || !rm.ok || !rm.masque) {
-          var pourquoi = rm && rm.motif === 'plafond' ? '${T("Plafond des traitements d’images atteint : mesure automatique impossible pour le moment.")}' : '${T("Le service d’images n’a pas répondu : mesure automatique impossible pour le moment.")}';
-          mvMemoIA(cle, { echec: pourquoi });
-          finir(res, false, pourquoi); if (MV_AUTO) MV_AUTO.proposerIA = true; mvMontrerAuto();
-          return;
-        }
-        var mi = new Image();
-        mi.onload = function(){
-          var mc = document.createElement('canvas'); mc.width = cv.width; mc.height = cv.height;
-          var r3 = null;
-          try { mc.getContext('2d').drawImage(mi, 0, 0, mc.width, mc.height); r3 = mvMesurerMasque(mc, ty, feuille.pxParCm, cv); } catch (e) { r3 = null; }
-          mvMemoIA(cle, r3 && r3.n ? r3 : { echec: '${T("Le contour du vêtement a été reçu, mais aucune mesure n’a pu en être tirée.")}' });
-          finir(r3 && r3.n ? r3 : res, !!(r3 && r3.n));
-        };
-        mi.onerror = function(){ finir(res, false); };
-        mi.src = rm.masque;
-      }, function(){ finir(res, false); });
-    });
-  }
-  // Inscrit les mesures estimées dans la taille photographiée — seulement dans les cases vides.
-  function mvPoserAuto(){
-    var A = MV_AUTO; if (!A || !A.res || !A.res.mesures) return;
-    var t = A.t; if (!t) return;
-    MESV.type = mvType();
-    MESV.tailles[t] = MESV.tailles[t] || {};
-    A.poses = [];
-    Object.keys(A.res.mesures).forEach(function(k){
-      if (MESV.tailles[t][k] > 0 && !A.forcer) return;   // « Relancer le calcul » remplace la taille photographiée
-      MESV.tailles[t][k] = A.res.mesures[k].cm; delete MV_GRAD[t + '|' + k]; A.poses.push(k);
-    });
-  }
-  // Changer la taille photographiée déplace ce que l analyse a posé (et rien de ce qu on a tapé).
-  function mvChangerTaille(t){
-    var A = MV_AUTO;
-    if (A && A.t && A.poses) A.poses.forEach(function(k){
-      var r = MESV.tailles[A.t]; if (r && A.res && A.res.mesures[k] && r[k] === A.res.mesures[k].cm) delete r[k];
-    });
-    MV_T = t; MV_PAGE = null; if (A) { A.t = t; mvPoserAuto(); }
-    mvAutoGraduer(false);
-    dessinerMesures();
-  }
-  function mvMontrerAuto(){
-    var z = document.getElementById('p-mesv-auto'), A = MV_AUTO; if (!z || !A) return;
-    if (A.enCours) return;
-    if (A.erreur) { z.innerHTML = '<div class="mesv-auto mv-vide"><div class="aide">${T("La photo principale n’a pas pu être lue.")}</div></div>'; return; }
-    if (!A.feuille) {
-      z.innerHTML = '<div class="mesv-auto mv-vide"><div class="aide">${T("Aucune feuille repérée dans la photo principale. Pour une mesure automatique : une feuille lettre posée à plat près du vêtement, marquée d’un X au feutre d’un coin à l’autre. Sinon, « Mesurer sur une photo » pour poser l’échelle à la main.")}</div></div>';
-      return;
-    }
-    var n = A.res ? A.res.n : 0, poses = (A.poses || []).length;
-
-    var plus = (A.res && A.res.mancheManuelle && mvType() === 'haut')
-      ? ' <b class="att">${T("Manche : aucun des deux bras n’est assez droit sur la photo pour la mesurer — prenez-la au ruban et tapez-la dans le tableau.")}</b>' : '';
-    if (A.note) plus += ' ' + esc(A.note);
-    var txt = n
-      ? (poses ? poses + '${T(" mesure(s) estimée(s) inscrite(s) pour la taille ")}' + esc(A.t) + '.' : '${T("Mesures estimées : les cases étaient déjà remplies, rien n’a été remplacé.")}')
-        + ' ${T("Vérifiez chaque trait sur l’aperçu.")}' + plus
-      : (A.proposerIA ? '${T("Échelle posée. Sur un mannequin, l’application ne sait pas isoler le vêtement seule : « Mesurer par l’IA » le fait pour cette photo (≈ 0,007 $, une seule fois — le résultat est gardé). Sinon, tapez les mesures d’une taille : les autres suivront.")}'
-        : '${T("Le vêtement n’a pas pu être mesuré automatiquement sur cette photo : tapez les mesures d’une taille dans le tableau, les autres suivront.")}') + plus;
-    z.innerHTML = '<div class="mesv-auto"><canvas id="p-mesv-apercu"></canvas><div class="mesv-auto-txt">'
-      + '<b><span class="ok">✓</span>' + (A.ia ? '${T("Mesures prises d’après le contour du vêtement")}' : '${T("Feuille trouvée dans la photo principale")}') + '</b><div class="aide">' + txt + '</div></div>'
-      + '<div class="mesv-auto-act"><button type="button" class="' + (A.ia ? 'mini' : 'prim') + '" id="p-mesv-reessai">'
-      + (A.ia ? '${T("Relancer par l’IA (≈ 0,007 $)")}' : '${T("Mesurer par l’IA (≈ 0,007 $)")}') + '</button></div></div>';
-    var c = document.getElementById('p-mesv-apercu'), s = Math.min(1, 220 / A.cv.width, 220 / A.cv.height);
-    c.width = Math.round(A.cv.width * s); c.height = Math.round(A.cv.height * s);
-    var g = c.getContext('2d'); g.drawImage(A.cv, 0, 0, c.width, c.height);
-    var f = A.feuille; g.save(); g.scale(s, s); g.translate(f.cx, f.cy); g.rotate(f.ang || 0);
-    g.strokeStyle = '#22c55e'; g.lineWidth = 3 / s; g.strokeRect(-f.L / 2, -f.l / 2, f.L, f.l); g.restore();
-    var br = document.getElementById('p-mesv-reessai');
-    if (br) br.onclick = function(){ var k0 = A.cle; MV_REESSAI[k0] = 1; MV_AUTO = null; mvAnalyser(); };
-    if (A.res) Object.keys(A.res.mesures).forEach(function(k){
-      var m = A.res.mesures[k]; g.strokeStyle = '#c9a97e'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(m.a[0] * s, m.a[1] * s); g.lineTo(m.b[0] * s, m.b[1] * s); g.stroke();
-    });
-  }
-
-  /* LES MESURES D APRÈS LE CONTOUR DU VÊTEMENT (2026-10-20, essai sur sa photo du manteau gris).
-     Le contour vient du service de segmentation (fal, evf-sam : « le vêtement », sans le mannequin ni
-     le mur). Sur un mannequin, les bras pendent le long du corps : on ne cherche donc pas l aisselle
-     à l œil, on lit les largeurs DANS LA BANDE DES ÉPAULES, aux hauteurs d usage du prêt-à-porter
-     féminin (épaules à 4 cm sous le haut, poitrine à 22 cm, taille à 38 cm, hanches à 56 cm). La
-     manche va de l épaule au point du vêtement le plus éloigné HORS de cette bande. */
-  function mvMesurerMasque(cv, ty, echelle, orig){
-    var W = cv.width, H = cv.height, pas = Math.max(1, Math.round(Math.max(W, H) / 600));
-    var w = Math.floor(W / pas), h = Math.floor(H / pas), N = w * h;
-    var px = cv.getContext('2d').getImageData(0, 0, W, H).data, m = new Uint8Array(N);
-    var po = orig ? orig.getContext('2d').getImageData(0, 0, W, H).data : null;
-    // La peau du mannequin (orangée, chaude) dans la photo d origine : c est elle qui montre où sort la main.
-    var peau = function(xx, yy){ if (!po) return false; var i = ((yy * pas) * W + xx * pas) * 4, r = po[i], g = po[i + 1], b = po[i + 2];
-      return r > g && g >= b - 4 && r - b > 32 && r - g > 10; };
-    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
-      var i = ((y * pas) * W + x * pas) * 4;
-      // Masque blanc sur noir, ou détourage transparent : les deux disent « vêtement ».
-      m[y * w + x] = (px[i + 3] > 127 && px[i] + px[i + 1] + px[i + 2] > 382) ? 1 : 0;
-    }
-    var parCm = echelle / pas;
-    var ext = [], top = -1, bas = -1, larg = Math.max(3, 5 * parCm);
-    for (var y1 = 0; y1 < h; y1++) {
-      var g = -1, d = -1;
-      for (var x1 = 0; x1 < w; x1++) if (m[y1 * w + x1]) { if (g < 0) g = x1; d = x1; }
-      ext.push([g, d]);
-      if (g >= 0 && d - g >= larg) { if (top < 0) top = y1; bas = y1; }   // une rangée de 5 cm au moins : pas un fil
-    }
-    var out = {}, ecartes = 0, mancheManuelle = false;
-    if (top < 0 || bas - top < 20 * parCm) return { mesures: out, n: 0, ecartes: 0 };
-    var P = function(xx, yy){ return [xx * pas + pas / 2, yy * pas + pas / 2]; };
-    var BORNES = { poitrine: [25, 80], taille: [20, 75], hanches: [25, 85], epaules: [25, 60], longueur: [30, 160], manche: [10, 90], entrejambe: [30, 100] };
-    var auBord = function(p){ return p[0] < W * 0.01 || p[1] < H * 0.01 || p[0] > W * 0.99 || p[1] > H * 0.99; };
-    var ligne = function(k, a, b){
-      var l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!(l > 2)) return;
-      var v = Math.round(l / echelle * 2) / 2, bo = BORNES[k] || [1, 300];
-      if (auBord(a) || auBord(b) || v < bo[0] || v > bo[1]) { ecartes++; return; }
-      out[k] = { a: a, b: b, cm: v };
-    };
-    var bande = function(yy, ga, dr){
-      if (yy < 0 || yy >= h) return null;
-      var g2 = -1, d2 = -1;
-      for (var xx = Math.max(0, Math.round(ga)); xx <= Math.min(w - 1, Math.round(dr)); xx++) if (m[yy * w + xx]) { if (g2 < 0) g2 = xx; d2 = xx; }
-      return g2 < 0 ? null : [g2, d2];
-    };
-    var rang = function(cm){ return Math.min(bas, Math.round(top + cm * parCm)); };
-    var ys = rang(4), es = ext[ys];
-    if (!es || es[0] < 0) return { mesures: out, n: 0, ecartes: 0 };
-    var axe = Math.round((es[0] + es[1]) / 2);
-    var basAxe = bas; for (var y2 = bas; y2 > top; y2--) if (m[y2 * w + axe]) { basAxe = y2; break; }
-    if (ty === 'bas') {
-      var yc = rang(1.5), c = ext[yc]; if (c && c[0] >= 0) ligne('taille', P(c[0], yc), P(c[1] + 1, yc));
-      var yh = rang(20), c2 = ext[yh]; if (c2 && c2[0] >= 0) ligne('hanches', P(c2[0], yh), P(c2[1] + 1, yh));
-      ligne('longueur', P(ext[top][0], top), P(ext[top][0], bas));
-      return { mesures: out, n: Object.keys(out).length, ecartes: ecartes };
-    }
-    ligne('longueur', P(axe, top), P(axe, basAxe));
-    var marge = 2 * parCm, ga = es[0] + marge, dr = es[1] - marge;   // la bande du corps : un peu EN DEDANS des épaules
-    if (ty === 'haut') ligne('epaules', P(es[0], ys), P(es[1] + 1, ys));
-    var yp = rang(22), cp = bande(yp, ga - 2 * marge, dr + 2 * marge);
-    if (cp) ligne('poitrine', P(cp[0], yp), P(cp[1] + 1, yp));
-    if (ty === 'robe') {
-      var yt = rang(38), ct = bande(yt, ga - 2 * marge, dr + 2 * marge); if (ct) ligne('taille', P(ct[0], yt), P(ct[1] + 1, yt));
-      var yh2 = rang(56), ch = bande(yh2, ga - 6 * marge, dr + 6 * marge); if (ch) ligne('hanches', P(ch[0], yh2), P(ch[1] + 1, yh2));
-    } else {
-      // La manche : du bout de l épaule au point le plus éloigné, du côté où le vêtement sort de la bande.
-      /* LES DEUX BRAS, TOUJOURS (2026-10-20, sa règle : « il faut toujours que tu regardes les deux bras ;
-         il y en a toujours un de correct ; si ni l un ni l autre ne l est, un message, et on le remplit à la
-         main »). Pour chaque côté : le POIGNET est la peau du mannequin, hors du vêtement et hors de la bande
-         du corps, qui touche la manche, la plus proche de l épaule ; le bras est DROIT si la ligne épaule →
-         poignet reste dans la manche (95 % au moins). Un bras plié (main sur la hanche) sort de sa manche
-         ou n a pas de poignet de son côté : il est écarté. Deux bras droits : le plus long (l autre est
-         raccourci par la perspective). */
-      var meilleur = null, vus = 0;
-      [[es[1], 1], [es[0], -1]].forEach(function(cote){
-        var sxp = cote[0], sg = cote[1], poignet = null;
-        for (var y9 = Math.round(ys + 15 * parCm); y9 < Math.min(h - 1, ys + 90 * parCm); y9++) for (var x9 = 1; x9 < w - 1; x9++) {
-          if (sg > 0 ? x9 <= dr : x9 >= ga) continue;
-          if (m[y9 * w + x9] || !peau(x9, y9)) continue;
-          var pres = m[y9 * w + x9 - 1] || m[y9 * w + x9 + 1] || m[(y9 - 1) * w + x9] || m[(y9 + 1) * w + x9];
-          if (!pres) continue;
-          var dd = Math.hypot(x9 - sxp, y9 - ys);
-          if (!poignet || dd < poignet.d) poignet = { x: x9, y: y9, d: dd };
-        }
-        if (!poignet) return;
-        vus++;
-        var n = 0, dans = 0;
-        for (var t = 0; t <= 1.0001; t += 0.01) { var X = Math.round(sxp + (poignet.x - sxp) * t), Y = Math.round(ys + (poignet.y - ys) * t); n++; if (m[Y * w + X]) dans++; }
-        if (dans / n < 0.95) return;
-        if (!meilleur || poignet.d > meilleur.d) meilleur = { d: poignet.d, a: P(sxp, ys), b: P(poignet.x, poignet.y) };
-      });
-      if (!meilleur) mancheManuelle = true;
-      if (meilleur) ligne('manche', meilleur.a, meilleur.b);
-    }
-    if (out.epaules && out.poitrine && out.epaules.cm > out.poitrine.cm * 1.25) { delete out.epaules; ecartes++; }
-    if (out.manche && out.longueur && out.manche.cm > out.longueur.cm * 1.1) { delete out.manche; ecartes++; }
-    if (ty === 'haut' && !out.manche) mancheManuelle = true;
-    return { mesures: out, n: Object.keys(out).length, ecartes: ecartes, mancheManuelle: mancheManuelle };
-  }
-
-  function mvOutilPhoto(){
-    var ty = mvType(), ts = tailles();
-    if (!ty) { dire('${T("Choisissez d’abord le type de vêtement.")}', 'att'); return; }
-    if (!ts.length) { dire('${T("Choisissez d’abord les tailles à l’étape « Tailles et couleurs ».")}', 'att'); return; }
-    /* LA PHOTO PRINCIPALE D'ABORD (2026-10-09, sa demande : « le bouton doit lire la photo
-       principale de l'article »). « Autre photo… » en ouvre une autre ; sans photo principale,
-       le sélecteur. Une photo DÉJÀ EN LIGNE (stockage R2, sans en-tête CORS) est récupérée par
-       l'application elle-même (szPont.imageLocale) : sinon ses pixels ne se lisent pas.
-       ⚠ TROIS FAÇONS DE POSER L'ÉCHELLE (même jour, sa question : « pour éviter la feuille de papier,
-       tu ne peux pas faire autrement ? ») — une photo seule ne dit pas sa taille, il faut UN repère :
-         · la feuille lettre/A4, trouvée toute seule (inchangé) ;
-         · UNE MESURE CONNUE : on clique ses deux bouts et on tape sa valeur (la longueur prise au
-           ruban, ou celle de la fiche du fournisseur) — plus de feuille du tout ;
-         · L'ÉCHELLE RETENUE d'un poste photo fixe (même appareil, même hauteur) : posée une fois,
-           réutilisée pour toute photo de même format. */
-    var ouvrir = function(src0){
-      var cols = MV_TYPES[ty];
-      var v = document.createElement('div');
-      v.className = 'voile';
-      v.innerHTML = '<div class="boite mv-boite"><h3 style="color:var(--tx)">${T("Mesurer sur la photo")}</h3>'
-        + '<div class="mv-barre"><label>${T("Taille photographiée")} <select id="mv-t">' + ts.map(function(t){ return '<option' + (t === mvTaillePhoto() ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></label>'
-        + '<label>${T("Échelle")} <select id="mv-mode"><option value="feuille">${T("Feuille dans la photo (automatique)")}</option>'
-        + '<option value="connue">${T("Une mesure que je connais")}</option><option value="memo">${T("Échelle retenue du poste photo")}</option>'
-        + '<option value="main">${T("Feuille, à la main")}</option></select></label>'
-        + '<label id="mv-f-l">${T("Feuille")} <select id="mv-f"><option value="lettre">${T("Lettre (8,5 × 11 po)")}</option><option value="a4">A4</option></select></label>'
-        + '<button type="button" id="mv-autre">${T("Autre photo…")}</button></div>'
-        + '<p id="mv-q" class="mv-q"></p>'
-        + '<div class="mv-connue" id="mv-connue" hidden><label>${T("Ce segment mesure")} <input id="mv-cm" type="number" min="1" step="0.5" inputmode="decimal"> cm</label>'
-        + '<button type="button" class="prim" id="mv-cm-ok">${T("Poser l’échelle")}</button></div>'
-        + '<div class="mv-zone"><canvas id="mv-cv"></canvas></div>'
-        + '<label class="mv-retenir"><input type="checkbox" id="mv-ret"> ${T("Retenir cette échelle pour mes photos de même format (poste photo fixe)")}</label>'
-        + '<div class="mv-res" id="mv-res"></div>'
-        + '<div class="pied2"><button type="button" id="mv-annuler">${T("Annuler")}</button>'
-        + '<button type="button" id="mv-recommencer">${T("Effacer les mesures")}</button>'
-        + '<button type="button" id="mv-auto">${T("Mesurer automatiquement")}</button>'
-        + '<button type="button" class="prim" id="mv-ok" disabled>${T("✓ Garder ces mesures")}</button></div></div>';
-      document.body.appendChild(v);
-      var $ = function(id){ return document.getElementById(id); };
-      var cv = $('mv-cv'), ctx = cv.getContext('2d');
-      var img = new Image(), r = 1, echelle = null, feuille = null, clics = [], iDim = 0, res = {}, mode = 'feuille', segment = null;
-      // L échelle retenue du poste photo, par format : la mémoire de poste (MEMO_ECH), pas localStorage (2026-10-25, audit).
-      function memoLire(){ var x = Number(MEMO_ECH[img.naturalWidth + 'x' + img.naturalHeight]); return x > 0 ? x : null; }
-      function memoEcrire(){
-        MEMO_ECH[img.naturalWidth + 'x' + img.naturalHeight] = echelle / r;
-        var cles = Object.keys(MEMO_ECH); if (cles.length > 30) delete MEMO_ECH[cles[0]];
-        memoPosteEcrire('echelleMv', MEMO_ECH);
-      }
-      function q(t){ $('mv-q').textContent = t; }
-      /* Les pixels de la PHOTO SEULE (2026-10-20) : le canevas visible porte les traits déjà
-         tracés, et il est vide tant que rien n y a été peint — la feuille était cherchée dans
-         une image vide à l ouverture, puis dans la photo barrée de ses propres traits. */
-      function propre(){ var c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c; }
-      function auto(silence){
-        if (!echelle) { if (!silence) dire('${T("Posez d’abord l’échelle.")}', 'att'); return; }
-        var o = null;
-        try { o = mvMesurerAuto(propre(), ty, echelle, feuille); } catch (e) { o = null; }
-        /* (2026-11-29, sa capture : « vraiment trop compliqué, je veux un système capable de capturer les mesures sans
-           casse-tête ») La silhouette LOCALE (gratuite) ne vaut que sur un fond uni. Quand elle ne donne pas l essentiel —
-           décor, mannequin, fond de la couleur du tissu — LE MÊME BOUTON demande le contour du vêtement à l IA
-           (produit:mesureMasque, ≈ 0,007 $, une seule fois par photo : le résultat est gardé sur le poste) et mesure
-           dessus. Plus de renvoi vers une autre étape. */
-        if (!silence && (!o || o.erreur || !o.n || o.n < 2) && P && P.appeler) { autoIA(); return; }
-        if (!o || o.erreur || !o.n) {
-          dire(o && o.erreur === 'decor'
-            ? '${T("Le fond de la photo n’est pas uni (du décor autour du vêtement) : mesurer tout seul donnerait des chiffres faux. Cliquez les mesures, ou utilisez le contour par l’IA dans l’étape Mesures.")}'
-            : o && o.erreur === 'bord'
-            ? '${T("Le vêtement touche le bord de la photo (ou le fond n’est pas uni) : les mesures ne peuvent pas se prendre toutes seules. Cliquez-les.")}'
-            : '${T("Le vêtement ne se détache pas assez du fond pour être mesuré tout seul. Cliquez les mesures, ou reprenez la photo à plat sur un fond uni qui tranche.")}', 'att');
-          return;
-        }
-        res = o.mesures; iDim = 0; peindre(); resume(); suivante();
-        dire(o.n + '${T(" mesure(s) estimée(s) d’après la silhouette. Vérifiez chaque trait sur la photo ; cliquez une mesure en bas pour la refaire.")}', 'bon');
-      }
-      function autoIA(){
-        var srcIA = String(img.src || ''), cleIA = 'dlg|' + srcIA.length + '|' + srcIA.slice(-80) + '|' + ty;
-        var poser3 = function(r3){
-          res = r3.mesures; iDim = 0; peindre(); resume(); suivante();
-          dire(r3.n + '${T(" mesure(s) prises sur le contour du vêtement (IA). Vérifiez chaque trait sur la photo ; cliquez une mesure en bas pour la refaire.")}', 'bon');
-        };
-        var memo = mvMemoIA(cleIA);
-        if (memo && memo.n && memo.mesures) { poser3(memo); return; }
-        var b = $('mv-auto'); if (b) b.disabled = true;
-        dire('${T("Le fond n’est pas uni : le contour du vêtement est demandé au service d’images (≈ 0,007 $, une fois par photo)…")}');
-        P.appeler('produit:mesureMasque', srcIA, ty).then(function(rm){
-          if (b) b.disabled = false;
-          if (!rm || !rm.ok || !rm.masque) {
-            dire(rm && rm.motif === 'plafond' ? '${T("Plafond des traitements d’images atteint : mesure automatique impossible pour le moment.")}'
-              : '${T("Le contour par l’IA n’a rien donné : cliquez les mesures sur la photo.")}', 'att');
-            return;
-          }
-          var mi = new Image();
-          mi.onload = function(){
-            var mc = document.createElement('canvas'); mc.width = cv.width; mc.height = cv.height, r3 = null;
-            try { mc.getContext('2d').drawImage(mi, 0, 0, mc.width, mc.height); r3 = mvMesurerMasque(mc, ty, echelle, propre()); } catch (e) { r3 = null; }
-            if (!r3 || !r3.n) { dire('${T("Le contour par l’IA n’a rien donné : cliquez les mesures sur la photo.")}', 'att'); return; }
-            mvMemoIA(cleIA, r3); poser3(r3);
-          };
-          mi.onerror = function(){ dire('${T("Le contour par l’IA n’a rien donné : cliquez les mesures sur la photo.")}', 'att'); };
-          mi.src = rm.masque;
-        }, function(){ if (b) b.disabled = false; dire('${T("Le contour par l’IA n’a rien donné : cliquez les mesures sur la photo.")}', 'att'); });
-      }
-      function fermer(){ v.remove(); }
-      function peindre(){
-        ctx.drawImage(img, 0, 0, cv.width, cv.height);
-        if (feuille) {
-          ctx.save(); ctx.translate(feuille.cx, feuille.cy); ctx.rotate(feuille.ang);
-          ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3; ctx.strokeRect(-feuille.L / 2, -feuille.l / 2, feuille.L, feuille.l); ctx.restore();
-        }
-        ctx.lineWidth = 3; ctx.font = 'bold 15px system-ui';
-        if (segment) { ctx.strokeStyle = '#22c55e'; ctx.beginPath(); ctx.moveTo(segment[0][0], segment[0][1]); ctx.lineTo(segment[1][0], segment[1][1]); ctx.stroke(); }
-        Object.keys(res).forEach(function(k){ var s = res[k];
-          ctx.strokeStyle = '#c9a97e'; ctx.beginPath(); ctx.moveTo(s.a[0], s.a[1]); ctx.lineTo(s.b[0], s.b[1]); ctx.stroke();
-          ctx.fillStyle = '#000'; ctx.fillRect((s.a[0] + s.b[0]) / 2 - 4, (s.a[1] + s.b[1]) / 2 - 18, 74, 22);
-          ctx.fillStyle = '#fff'; ctx.fillText(s.cm + ' cm', (s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2 - 2); });
-        clics.forEach(function(c){ ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(c[0], c[1], 5, 0, 7); ctx.fill(); });
-      }
-      function resume(){
-        $('mv-res').innerHTML = cols.map(function(c){
-          return '<span class="' + (res[c[0]] ? 'fait' : '') + '">' + c[1] + ' : <b>' + (res[c[0]] ? res[c[0]].cm + ' cm' : '—') + '</b></span>'; }).join('');
-        $('mv-ok').disabled = !Object.keys(res).length;
-      }
-      function suivante(){
-        clics = [];
-        $('mv-f-l').hidden = !(mode === 'feuille' || mode === 'main');
-        if (!echelle) {
-          if (mode === 'connue') q(segment ? '${T("Tapez sa longueur réelle, puis Entrée — UNE seule fois : toutes les autres mesures se calculeront ensuite toutes seules.")}' : '${T("Une seule fois : tracez une mesure que vous connaissez (par exemple la longueur, prise au ruban). Ensuite, chaque trait se mesure tout seul.")}');
-          else q('${T("Cliquez les deux bouts du GRAND côté de la feuille.")}');
-          return;
-        }
-        while (iDim < cols.length && res[cols[iDim][0]]) iDim++;
-        if (iDim >= cols.length) { q('${T("Toutes les mesures sont prises. Gardez-les, ou cliquez une ligne pour la refaire.")}'); return; }
-        q('${T("Cliquez le début puis la fin : ")}' + cols[iDim][1] + ' — ' + cols[iDim][2] + '.');
-      }
-      function poserEchelle(px, message){
-        echelle = px; segment = null; $('mv-connue').hidden = true;
-        if ($('mv-ret').checked) memoEcrire();
-        peindre(); suivante();
-        if (!Object.keys(res).length) { dire(message, 'bon'); auto(true); if (!Object.keys(res).length) dire(message + ' ${T("Cliquez maintenant vos mesures : elles se calculent toutes seules.")}', 'bon'); }
-        else dire(message, 'bon');
-      }
-      // Le mode choisi ; « feuille » cherche, et se rabat sur l'échelle retenue puis sur la mesure connue.
-      function appliquerMode(m){
-        mode = m; $('mv-mode').value = m; echelle = null; feuille = null; segment = null; $('mv-connue').hidden = true;
-        if (m === 'feuille') {
-          try { var pp = propre(); feuille = mvTrouverX(pp, $('mv-f').value) || mvTrouverFeuille(pp, $('mv-f').value); } catch (e) { feuille = null; }
-          if (feuille) { poserEchelle(feuille.pxParCm, '${T("Feuille trouvée : l’échelle est posée.")}'); return; }
-          var mm = memoLire();
-          if (mm) { mode = 'memo'; $('mv-mode').value = 'memo'; poserEchelle(mm * r, '${T("Pas de feuille : l’échelle retenue du poste photo est utilisée.")}'); return; }
-          mode = 'connue'; $('mv-mode').value = 'connue';
-          dire('${T("Pas de feuille dans cette photo : il faut UN repère connu pour donner l’échelle — tracez une mesure que vous connaissez, une seule fois.")}', 'att');
-        } else if (m === 'memo') {
-          var m2 = memoLire();
-          if (m2) { poserEchelle(m2 * r, '${T("Échelle retenue du poste photo utilisée.")}'); return; }
-          dire('${T("Aucune échelle retenue pour ce format de photo : posez-la une fois, cochez « Retenir ».")}', 'att');
-          mode = 'connue'; $('mv-mode').value = 'connue';
-        }
-        peindre(); suivante();
-      }
-      img.onload = function(){
-        r = Math.min(1, 980 / img.naturalWidth, 600 / img.naturalHeight);
-        cv.width = Math.round(img.naturalWidth * r); cv.height = Math.round(img.naturalHeight * r);
-        res = {}; iDim = 0; resume(); appliquerMode('feuille');
-      };
-      img.onerror = function(){ dire('${T("Impossible d’ouvrir cette photo.")}', 'err'); };
-      // Une photo en ligne passe par l'application (pixels lisibles) ; une photo locale est déjà une donnée.
-      function charger(src){
-        if (/^data:/.test(src) || !(P && P.imageLocale)) { img.src = src; return; }
-        dire('${T("Lecture de la photo…")}');
-        P.imageLocale(src).then(function(d){ img.src = d || src; });
-      }
-      charger(src0);
-      $('mv-autre').onclick = function(){ choisirFichier(function(ds){ if (ds && ds[0]) charger(ds[0]); }, false); };
-      $('mv-mode').onchange = function(){ appliquerMode($('mv-mode').value); };
-      $('mv-f').onchange = function(){ if (mode === 'feuille') appliquerMode('feuille'); };
-      $('mv-ret').onchange = function(){ if ($('mv-ret').checked && echelle) { memoEcrire(); dire('${T("Échelle retenue pour ce format de photo.")}', 'bon'); } };
-      $('mv-cm').onkeydown = function(ev){ if (ev.key === 'Enter') { ev.preventDefault(); $('mv-cm-ok').click(); } };
-      $('mv-cm-ok').onclick = function(){
-        var cm = parseFloat(String($('mv-cm').value).replace(',', '.'));
-        if (!segment || !(cm > 0)) { dire('${T("Tapez la longueur réelle du segment, en centimètres.")}', 'err'); return; }
-        poserEchelle(Math.hypot(segment[1][0] - segment[0][0], segment[1][1] - segment[0][1]) / cm, '${T("Échelle posée d’après votre mesure.")}');
-      };
-      cv.onclick = function(ev){
-        var b = cv.getBoundingClientRect();
-        var p = [(ev.clientX - b.left) * cv.width / b.width, (ev.clientY - b.top) * cv.height / b.height];
-        if (!echelle && mode === 'connue' && segment) return;   // on attend la valeur tapée
-        clics.push(p);
-        if (clics.length < 2) { peindre(); return; }
-        var dpx = Math.hypot(clics[1][0] - clics[0][0], clics[1][1] - clics[0][1]);
-        if (!echelle && mode === 'connue') {
-          segment = [clics[0], clics[1]]; clics = [];
-          $('mv-connue').hidden = false; peindre(); suivante(); $('mv-cm').focus(); return;
-        }
-        if (!echelle) {
-          var lg = $('mv-f').value === 'a4' ? 29.7 : 27.94;
-          clics = []; poserEchelle(dpx / lg, '${T("Échelle posée à la main.")}'); return;
-        }
-        if (iDim < cols.length) {
-          res[cols[iDim][0]] = { a: clics[0], b: clics[1], cm: Math.round(dpx / echelle * 2) / 2 };
-          iDim++;
-        }
-        peindre(); resume(); suivante();
-      };
-      $('mv-res').onclick = function(ev){
-        var sp = ev.target.closest('span'); if (!sp) return;
-        var i = Array.prototype.indexOf.call(this.children, sp); if (i < 0) return;
-        delete res[cols[i][0]]; iDim = i; peindre(); resume(); suivante();
-      };
-      $('mv-recommencer').onclick = function(){ res = {}; iDim = 0; peindre(); resume(); suivante(); };
-      $('mv-auto').onclick = function(){ auto(false); };
-      $('mv-annuler').onclick = fermer;
-      $('mv-ok').onclick = function(){
-        var t = $('mv-t').value;
-        MESV.type = ty;
-        MESV.tailles[t] = MESV.tailles[t] || {};
-        Object.keys(res).forEach(function(k){ MESV.tailles[t][k] = res[k].cm; delete MV_GRAD[t + '|' + k]; });
-        mvAutoGraduer(false);
-        fermer(); dessinerMesures();
-        dire('${T("Mesures de la taille ")}' + t + '${T(" enregistrées dans le tableau. « Compléter les autres tailles » remplit le reste.")}', 'bon');
-      };
-    };
-    if (IMAGE) ouvrir(IMAGE);
-    else choisirFichier(function(ds){ if (ds && ds[0]) ouvrir(ds[0]); }, false);
-  }
+  var MV_PAGE = null;
 
   function dessinerVues(){
     majFicheBientot();   // la photo principale a pu changer (volet « Fiche »)
@@ -5013,6 +4096,15 @@ function pageProduit(id, importId) {
     if (d) d.onclick = function(){ VUE360 = []; dessinerMedias(); };
   }
 
+  function majTaillesSection(){
+    var z = document.getElementById('p-tailles'), b = document.getElementById('p-tailles-tout'); if (!z || !CTX) return;
+    var l = (CTX.parSection || {})[val('p-cat')], n = 0;
+    z.querySelectorAll('.jeton').forEach(function(j){ var h = !!l && l.indexOf(j.getAttribute('data-t')) < 0; j.classList.toggle('hors', h); if (h) n++; });
+    if (!b) return;
+    b.style.display = n ? '' : 'none';
+    b.textContent = z.classList.contains('tout') ? '${T("Voir seulement celles de la section")}' : '${T("Voir toutes les tailles")}';
+    b.onclick = function(){ z.classList.toggle('tout'); majTaillesSection(); };
+  }
   function tailles(){
     return Array.prototype.filter.call(document.querySelectorAll('#p-tailles .jeton'), function(j){
       return j.classList.contains('on'); }).map(function(j){ return j.getAttribute('data-t'); });
@@ -5137,7 +4229,7 @@ function pageProduit(id, importId) {
   }
 
   function remplir(p){
-    poser('p-nom', p.name); poser('p-cat', p.category); poser('p-sku', p.sku);
+    poser('p-nom', p.name); poser('p-cat', p.category); majTaillesSection(); poser('p-sku', p.sku);
     poser('p-marque', p.brand); poser('p-desc', p.description);
     poser('p-genre', p.genre || ''); poser('p-age', p.ageGroup || '');
     poser('p-style', p.style || ''); poser('p-guide', p.sizeGuideId || '');
@@ -5991,7 +5083,7 @@ function pageProduit(id, importId) {
 
   function brReprendre(d){
     var f = d.f || {};
-    poser('p-nom', f.nom); poser('p-cat', f.cat); poser('p-sku', f.sku);
+    poser('p-nom', f.nom); poser('p-cat', f.cat); majTaillesSection(); poser('p-sku', f.sku);
     poser('p-marque', f.marque); poser('p-desc', f.desc);
     poser('p-genre', f.genre); poser('p-age', f.age); poser('p-style', f.style);
     poser('p-guide', f.guide); poser('p-etiq', f.etiq); poser('p-fourn', f.fourn);
@@ -6229,6 +5321,7 @@ function pageProduit(id, importId) {
     P.appeler('produit:contexte').then(function(c){
       if (!c || !c.ok) { vide('${T("Formulaire indisponible")}', expliquer(c)); return; }
       CTX = c;
+      P.appeler('produit:taillesSections').then(function(r){ if (r && r.ok) { CTX.parSection = r.sections; majTaillesSection(); } }, function(){});
       return P.appeler('produit:lire', ID).then(function(r){
         if (!r || !r.ok) { vide('${T("Fiche indisponible")}', expliquer(r)); return; }
         FICHE = r.fiche;

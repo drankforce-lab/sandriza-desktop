@@ -175,7 +175,7 @@ const _invMetaDecoder = (r) => {
       if (!r) return d;
       const m = JSON.parse(r);
       return {
-        sizes: Array.isArray(m.sizes) ? m.sizes : d.sizes,
+        sizes: Array.isArray(m.sizes) ? m.sizes : d.sizes, sizeGroups: Array.isArray(m.sizeGroups) ? m.sizeGroups : [],
         genres: Array.isArray(m.genres) ? m.genres : d.genres,
         ageGroups: Array.isArray(m.ageGroups) ? m.ageGroups : d.ageGroups,
         styles: Array.isArray(m.styles) ? m.styles : d.styles,
