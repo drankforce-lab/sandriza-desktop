@@ -625,10 +625,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var GRANDE = {}, ZPH = null, ZPH_ETAPE = '';
   /* (2026-12-23, sa demande : « à cette étape aussi je devrais pouvoir agrandir les photos ») AU STUDIO ET AU CONTRÔLE : les
      voisines suivent l ordre de l écran, et une photo déjà traitée montre l original et le résultat côte à côte. */
-  function zphListe(){
+  function zphToutes(){
     if (LOT && ZPH_ETAPE === 'studio') return ordreEcran().filter(function(p){ return p.role !== 'ecarter'; });
     if (LOT && ZPH_ETAPE === 'qc') return aRegarder();
     return (LOT && LOT.photos ? LOT.photos.slice() : []).sort(function(a, b){ return (a.ordre || 0) - (b.ordre || 0); });
+  }
+  /* (2026-12-27, sa demande : « quand on ouvre une photo, on doit rester dans le même lot ») les flèches ne quittent plus
+     la PIÈCE ouverte ; une photo sans pièce, ou écartée, reste parmi ses semblables. */
+  function zphListe(){
+    var p = ((LOT && LOT.photos) || []).filter(function(x){ return x.id === ZPH; })[0];
+    if (!p) return [];
+    return zphToutes().filter(function(x){ return (x.groupe || '') === (p.groupe || '') && (x.role === 'ecarter') === (p.role === 'ecarter'); });
   }
   function zphOuvrir(id, etape){ ZPH = id; ZPH_ETAPE = etape || '';
     Object.keys(GRANDE).forEach(function(k){ if (GRANDE[k] === false) delete GRANDE[k]; });   // rouvrir = réessayer
@@ -663,8 +670,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         if (t === v || t.closest('[data-zfer]')) zphFermer();
       });
     }
-    var a = p.analyse || {}, info = ['n° ' + p.ordre];
-    if (a.nom) info.push(a.nom);
+    var a = p.analyse || {}, info = ['n° ' + p.ordre], lz = zphListe(), seule = lz.length < 2;
+    var gz = (LOT.groupes || []).filter(function(g){ return g.id === p.groupe; })[0];
+    if ((gz && gz.nom) || a.nom) info.push((gz && gz.nom) || a.nom);
+    if (!seule) info.push('${T("photo")} ' + (lz.map(function(x){ return x.id; }).indexOf(ZPH) + 1) + ' / ' + lz.length);
     if ((a.couleurs || []).length) info.push(a.couleurs.join(', '));
     var u = GRANDE[p.id] || VIGN[p.id] || p.apercu || '';
     var res = ZPH_ETAPE && p.studio && p.studio.resultat, cR = res ? 'res:' + res.id : '';
@@ -673,10 +682,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var charge = GRANDE[p.id] === '' || (cR && GRANDE[cR] === ''), uR = cR ? (GRANDE[cR] || res.apercu || '') : '';
     var vue = function(src, lib){ return '<span class="iz-un"><span class="iz-lb">' + lib + '</span>' + (src ? '<img src="' + esc(src) + '" alt="">' : '<span class="iz-vide">${T("Photo illisible")}</span>') + '</span>'; };
     v.innerHTML = '<div class="iz-boite" role="dialog" aria-label="${T("Photo en grand")}">'
-      + '<button type="button" class="iz-nav g" data-zar aria-label="${T("Photo précédente")}">‹</button>'
+      + (seule ? '' : '<button type="button" class="iz-nav g" data-zar aria-label="${T("Photo précédente")}">‹</button>')
       + (res ? '<div class="iz-deux">' + vue(u, '${T("Avant")}') + vue(uR, '${T("Après")}') + '</div>'
         : (u ? '<img src="' + esc(u) + '" alt="">' : '<span class="iz-vide">${T("Photo illisible")}</span>'))
-      + '<button type="button" class="iz-nav d" data-zav aria-label="${T("Photo suivante")}">›</button>'
+      + (seule ? '' : '<button type="button" class="iz-nav d" data-zav aria-label="${T("Photo suivante")}">›</button>')
       + '<div class="iz-pied"><span>' + esc(info.join(' · ')) + (charge ? ' · ${T("chargement de la version nette…")}' : '') + '</span>'
       + '<button type="button" data-zfer>${T("Fermer")}</button></div></div>';
   }
