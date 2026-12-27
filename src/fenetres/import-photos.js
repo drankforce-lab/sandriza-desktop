@@ -1191,7 +1191,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     prix: '${T("Prix et coût")}', tailles: '${T("Tailles")}', stock: '${T("Stock")}', entrepot: '${T("Entrepôt")}', couleur: '${T("Couleur")}',
     poids: '${T("Poids")}', ensemble: '${T("Ensemble")}', cabine: '${T("Cabine d’essayage")}', doublon: '${T("Doublon")}' };
   var SRC_F = { photos: '${T("d’après les photos")}', etiquette: '${T("lu sur l’étiquette")}', lot: '${T("demandé pour le lot")}',
-    taille_unique: '${T("taille unique")}', estime: '${T("estimé, à vérifier")}', categorie: '${T("défaut de la catégorie")}', saisi: '${T("saisi")}' };
+    taille_unique: '${T("taille unique")}', estime: '${T("estimé, à vérifier")}', categorie: '${T("défaut de la catégorie")}', saisi: '${T("saisi")}',
+    defaut: '${T("par défaut")}', tissu: '${T("proposé d’après le tissu")}', composition: '${T("proposé d’après la composition")}', prudent: '${T("proposé, tissu non reconnu")}' };
   var TONS = [['chaleureux', '${T("Chaleureux")}'], ['sobre', '${T("Sobre")}'], ['court', '${T("Court")}']];
   function anglais(){ return document.documentElement.lang === 'en'; }
   function fiches(){ return (LOT && LOT.fiches) || {}; }
@@ -1229,8 +1230,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         if (v.quoi === 'a_confirmer') return '${T("Lue sur l’étiquette : un clic pour confirmer")}';
         if (v.quoi === 'illisible') return '${T("Étiquette photographiée, mais composition illisible : à saisir")}';
         if (v.quoi === 'sans_etiquette') return '${T("Aucune photo d’étiquette : à saisir si vous la connaissez — jamais devinée")}';
+        if (v.source === 'defaut') return '${T("Fibres mixtes par défaut : à préciser si vous connaissez la vraie composition")}';
         return v.source === 'etiquette' ? '${T("Lue sur l’étiquette, confirmée")}' : '${T("Saisie")}';
-      case 'entretien': return c.r === 'ok' ? v.n + ' ${T("consigne(s)")}' + (v.source === 'etiquette' ? ' · ${T("lues sur l’étiquette")}' : '') : '${T("Aucune consigne : ajoutez-les si vous les connaissez")}';
+      case 'entretien': return c.r === 'ok' ? v.n + ' ${T("consigne(s)")}' + (v.source === 'etiquette' ? ' · ${T("lues sur l’étiquette")}' : (v.source !== 'saisi' && SRC_F[v.source] ? ' · ' + SRC_F[v.source] : '')) : '${T("Aucune consigne : ajoutez-les si vous les connaissez")}';
       case 'prix':
         if (c.r === 'non') return '${T("Une photo ne les connaît pas : à saisir")}' + (v.prix ? ' (${T("coût")})' : (v.cout ? ' (${T("prix")})' : ''));
         if (v.quoi === 'sous_cout') return '${T("Le prix ne dépasse pas le coût")}';
@@ -1508,10 +1510,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var e = f.entretien || {};
     if (famille(f.categorie) === 'vetements') {
       h += champF('${T("Composition")}', { sources: { c: e.source } }, 'c', !e.composition, '<div class="compo"><input type="text" data-ff="composition" aria-label="${T("Composition")}" value="' + esc(e.composition || '') + '" maxlength="200" placeholder="${T("ex. 95 % viscose, 5 % élasthanne — telle qu’écrite sur l’étiquette")}"' + dis + '>'
-        + (e.composition && !e.confirmee ? '<button type="button" data-a="f-confirmer"' + dis + '>${T("Confirmer")}</button>' : (e.confirmee ? '<span class="fs" style="color:var(--tx-ok)">✓ ${T("confirmée")}</span>' : '')) + '</div>', 'tout');
+        + (e.composition && !e.confirmee ? '<button type="button" data-a="f-confirmer"' + dis + '>${T("Confirmer")}</button>' : (e.confirmee && e.source !== 'defaut' ? '<span class="fs" style="color:var(--tx-ok)">✓ ${T("confirmée")}</span>' : '')) + '</div>', 'tout');
       var codes = e.codes || [];
       var lib = {}; (ref.entretien || []).forEach(function(c){ lib[c.cle] = anglais() ? c.en : c.fr; });
-      h += champF('${T("Entretien")}', { sources: { c: e.source } }, 'c', false, '<div class="chips">' + codes.map(function(k){ return '<button type="button" class="chip on" data-fcode="' + esc(k) + '" title="${T("Retirer")}"' + dis + '>' + esc(lib[k] || k) + ' ✕</button>'; }).join('')
+      h += champF('${T("Entretien")}', { sources: { c: e.codesSource || e.source } }, 'c', false, '<div class="chips">' + codes.map(function(k){ return '<button type="button" class="chip on" data-fcode="' + esc(k) + '" title="${T("Retirer")}"' + dis + '>' + esc(lib[k] || k) + ' ✕</button>'; }).join('')
         + '<select data-fcodeplus' + dis + ' aria-label="${T("Ajouter une consigne")}"><option value="">${T("+ Ajouter une consigne")}</option>' + opts((ref.entretien || []).filter(function(c){ return codes.indexOf(c.cle) < 0; }).map(function(c){ return [c.cle, lib[c.cle]]; }), '') + '</select></div>', 'tout');
     }
     h += '</div></div>';

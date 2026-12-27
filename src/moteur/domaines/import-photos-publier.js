@@ -240,7 +240,7 @@ function resumeDe(ctx, lot) {
     if (g) faits.push({ c: 'studio', n: g });
     if (f.categorie) faits.push({ c: 'categorie', v: f.categorie });
     if (f.couleurs && f.couleurs[0]) faits.push({ c: 'couleur', v: f.couleurs[0] });
-    if (f.entretien && f.entretien.confirmee) faits.push({ c: 'composition' });
+    if (f.entretien && f.entretien.confirmee && f.entretien.source === 'etiquette') faits.push({ c: 'composition' });
     if ((f.tailles || []).length) faits.push({ c: 'tailles', n: f.tailles.length, q: (f.tailles || []).reduce((x, t) => x + (Number(f.stock[t]) || 0), 0) });
     if (f.publication && f.publication.sansCabine) faits.push({ c: 'sans_cabine' });
     if (f.sku) faits.push({ c: 'sku', v: f.sku });

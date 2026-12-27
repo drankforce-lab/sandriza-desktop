@@ -477,3 +477,5 @@ module.exports = {
     return { ok: true, mode, disposition: r.disposition, feuilles: fs, caManquant: !numeroCa(mg), invalides: Array.from(new Set(invalides)) };
   },
 };
+// Pour l'importation de photos — non énumérable : pas une opération.
+Object.defineProperty(module.exports, 'interne', { value: { entretienPropose, FIBRE }, enumerable: false });

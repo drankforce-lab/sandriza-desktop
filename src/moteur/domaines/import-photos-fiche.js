@@ -14,6 +14,8 @@
      · importphotos:fichesTerminer  l'étape close quand chaque pièce gardée a sa fiche validée.
 
    ⚠ RIEN N'EST CRÉÉ dans la boutique : la création (avec le contrôle de rendu et la vérification) est le lot 4.
+   ⚠ (2026-12-27, sa demande) SANS ÉTIQUETTE LUE : « 100 % Fibres Mixtes » (permis quand la fibre est inconnue), et l'entretien
+     PROPOSÉ d'après le tissu vu sur les photos ; le tissu vu ne devient jamais une composition. Tout s'ajuste ensuite.
    ⚠ LA COMPOSITION, C'EST LA LOI (étiquetage des textiles) : elle n'est JAMAIS devinée d'après l'aspect. Lue sur une
      photo d'étiquette, elle reste « à confirmer » tant qu'elle ne l'a pas confirmée d'un clic. La description, elle, ne
      nomme AUCUNE fibre (la même règle que « Rédiger avec l'IA ») : une seconde demande si l'IA en nomme une.
@@ -24,6 +26,7 @@ const D = require('../donnees');
 const FIB = require('../fibres');
 const CAB = require('../cabine');
 const IP = () => require('./import-photos').interne;
+const FC = () => require('./fibres').interne;
 
 const ETAPES_OK = ['studio_fini', 'fiches', 'fiches_pretes', 'rendu', 'verification', 'publication', 'termine'];
 const CATS = Object.keys(CLES.CAT_LABELS || {});
@@ -53,10 +56,54 @@ function referentiel(ctx) {
     couleurs: D.nomsCouleurs(mg),
     styles: (meta.styles || []).map((s) => ({ cle: String(s.key), libelle: String(s.label || s.key) })),
     genres: (meta.genres || []).map((g) => ({ cle: String(g.key), libelle: String(g.label || g.key) })),
-    entrepots: (D.entrepots(mg) || []).map((w) => ({ id: String(w.id), nom: String(w.name || w.nom || w.id) })),
+    entrepots: (D.entrepots(mg) || []).map((w) => ({ id: String(w.id), nom: nomEntrepot(mg, w) })),
     categories: CATS.map((c) => ({ cle: c, libelle: CLES.CAT_LABELS[c] })),
     entretien: (CLES.ENTRETIEN || []).map((c) => ({ cle: c.cle, fr: c.fr, en: c.en, groupe: c.groupe })),
   };
+}
+
+// Le nom d'un entrepôt comme dans la fiche produit : son libellé (lieu - casier - section) et sa référence ; jamais son code interne.
+function nomEntrepot(mg, w) {
+  const nom = [w.code, w.reference].map((x) => String(x || '').trim()).filter(Boolean).join(' — ') || String(w.name || w.nom || '').trim();
+  if (nom) return nom;
+  let lieux = []; try { lieux = JSON.parse(mg.get('elg_lieux')) || []; } catch (e) { lieux = []; }
+  const l = (Array.isArray(lieux) ? lieux : []).find((x) => x && x.id === w.lieuId);
+  return [l && l.nom, w.casier, w.section].map((x) => String(x || '').trim()).filter(Boolean).join(' - ') || String(w.id);
+}
+
+/* ══ LA COMPOSITION ET L'ENTRETIEN PAR DÉFAUT (2026-12-27, sa demande) ══
+   Composition : « 100 % Fibres Mixtes » tant qu'aucune étiquette n'est lue et que rien n'est saisi (vidée par elle : reste vide).
+   Entretien : les fibres de la composition connue, sinon le tissu VU sur les photos (e.tissus, rendu par la rédaction), sinon les
+   mots de la fiche (« denim », « tricot »…), sinon le plus prudent. Des consignes lues ou saisies ne sont jamais remplacées. */
+const MIXTE = '100 % Fibres Mixtes';
+const TISSUS = [
+  [/tricot|maille|lainage|boucle|feutre/, ['laine', 'acrylique']],
+  [/satin|soyeu|dentelle|mousseline|voile|tulle|crepe|organza|velours|broderie/, ['viscose']],
+  [/denim|\bjeans?\b|chino|popeline|gabardine|cotele|gaufre/, ['coton']],
+  [/jersey|molleton|t-shirt/, ['coton', 'polyester']],
+];
+function fibresDe(compo) {
+  const l = [];
+  String(compo || '').split(/[,;/+]| et /i).forEach((p) => {
+    const m = /(\d+(?:[.,]\d+)?)\s*%/.exec(p), pct = m ? parseFloat(m[1].replace(',', '.')) : 100;
+    FIB.fibresNommees(p).forEach((x) => l.push({ fibre: x.cle, pct }));
+  });
+  return l.filter((x) => FC().FIBRE[x.fibre]);
+}
+function completerEntretien(lot, f) {
+  if (['studio_fini', 'fiches'].indexOf(lot.etape) < 0 || f.produitId || familleDe(f.categorie) !== 'vetements') return;
+  const e = f.entretien = f.entretien || { codes: [], autre: '', composition: '', source: '', confirmee: false };
+  if (!e.composition && !f.saisi.compoVide) { e.composition = MIXTE; e.source = 'defaut'; e.confirmee = true; }
+  if ((e.codes || []).length && !e.codesSource) e.codesSource = e.source === 'etiquette' ? 'etiquette' : 'saisi';   // une fiche d'avant
+  if (f.saisi.codes || e.codesSource === 'etiquette' || e.codesSource === 'saisi') return;
+  const g = (lot.groupes || []).find((x) => x.id === f.groupe) || {};
+  const mots = sansAccent([f.nom, f.description, g.nom].concat(photosDe(lot, f.groupe).map((p) => (p.analyse ? (p.analyse.piece || '') + ' ' + (p.analyse.signature || '') : ''))).join(' '));
+  if (/\bcuir\b|similicuir|suede|\bdaim\b/.test(mots)) { e.codes = ['pas_lavage', 'pas_javel', 'pas_sech', 'pas_rep'].filter((k) => ENTRETIEN.has(k)); e.codesSource = 'tissu'; return; }
+  const connues = fibresDe(e.composition);
+  if (connues.length) { e.codes = FC().entretienPropose(connues); e.codesSource = 'composition'; return; }
+  const vus = (e.tissus && e.tissus.length) ? e.tissus : [].concat(...TISSUS.filter(([re]) => re.test(mots)).map(([, l]) => l));
+  e.codes = FC().entretienPropose([{ fibre: 'mixte', pct: 100 }], { principale: vus[0], possibles: vus.slice(1) });
+  e.codesSource = vus.length ? 'tissu' : 'prudent';
 }
 
 // ── les photos d'une pièce, telles qu'elles iront sur la fiche ──
@@ -159,6 +206,7 @@ function construire(ctx, lot) {
       if (marque) { f.marque = marque; f.sources.marque = 'etiquette'; }
     }
     appliquerQuestions(ctx, lot, f);
+    completerEntretien(lot, f);
   });
   Object.keys(lot.fiches).forEach((k) => { if (!vus[k]) delete lot.fiches[k]; });
 }
@@ -258,7 +306,7 @@ function controler(ctx, lot, f) {
     if (e.composition && !e.confirmee) c('composition', 'att', { quoi: 'a_confirmer', source: e.source });
     else if (e.composition && e.confirmee) c('composition', 'ok', { source: e.source });
     else c('composition', 'att', { quoi: etiquettesDe(lot, f.groupe).length ? 'illisible' : 'sans_etiquette' });
-    if ((e.codes || []).length) c('entretien', 'ok', { n: e.codes.length, source: e.source });
+    if ((e.codes || []).length) c('entretien', 'ok', { n: e.codes.length, source: e.codesSource || e.source });
     else c('entretien', 'att', { quoi: 'vide' });
   }
   // 6. ce qu'une photo ne peut pas savoir
@@ -342,6 +390,8 @@ const CONSIGNE = (o) => `Tu prépares la fiche d'un produit pour ${o.marque}, un
   + `N'invente rien d'invérifiable (prix, provenance). Ne commence pas par le nom ;\n`
   + `- style : une clé de cette liste, ou null : ${o.styles} ;\n`
   + `- poidsGrammes : ton estimation réaliste du poids d'UNE pièce, sans emballage ;\n`
+  + `- tissus : 1 à 3 clés, de la plus probable à la moins probable, du tissu tel qu'il SE VOIT, parmi ${o.fibres} ; sert seulement `
+  + `à proposer l'entretien, jamais affiché ; [] si rien ne se distingue ;\n`
   + (o.etiquette
     ? `- etiquette : la photo n° ${o.etiquette} montre une étiquette. Recopie EXACTEMENT ce qui y est écrit et lisible : `
       + `{"composition": la composition telle qu'écrite (ex. « 95 % viscose, 5 % élasthanne ») ou null si illisible, `
@@ -353,7 +403,7 @@ const CONSIGNE = (o) => `Tu prépares la fiche d'un produit pour ${o.marque}, un
   + `champ. Décris plutôt l'aspect et le toucher (fluide, soyeux, doux, léger, texturé, mat, satiné) ou le tissage s'il se `
   + `voit (satin, jersey, tricot, denim, velours, dentelle, côtelé).`
   + ` RÈGLE DE LANGUE : sans aucun anglicisme (` + ANGLICISMES.slice(0, 40).map(([m, fr]) => `« ${m} » → ${fr}`).join(', ') + `).`
-  + `\nRéponds par {"nom": …, "description": …, "style": …, "poidsGrammes": …, "etiquette": …}.`;
+  + `\nRéponds par {"nom": …, "description": …, "style": …, "poidsGrammes": …, "tissus": […], "etiquette": …}.`;
 
 const TONS_DESC = CLES.TONS_DESC || {};
 
@@ -388,7 +438,7 @@ async function rediger(ctx, lot, f) {
     categorie: CLES.CAT_LABELS[f.categorie] || f.categorie || 'à voir', couleur: (f.couleurs || [])[0] || '',
     ton: TONS_DESC[(lot.questions || {}).ton] || TONS_DESC.chaleureux || 'un ton chaleureux',
     styles: ref.styles.map((s) => s.cle + ' (' + s.libelle + ')').join(', ') || 'aucune',
-    etiquette: nEt, codes: Array.from(ENTRETIEN).join(', '),
+    etiquette: nEt, codes: Array.from(ENTRETIEN).join(', '), fibres: Object.keys(FC().FIBRE).filter((k) => k !== 'mixte').join(', '),
     ensemble: ensR ? ensR.pieces.map((x) => x.nom) : null };
   const consigne = CONSIGNE(o);
   let cout = 0;
@@ -409,7 +459,8 @@ async function rediger(ctx, lot, f) {
     if (r2.ok) { r = r2; nom = net(r.s.nom, 70).replace(/[.!]+$/, ''); desc = net(r.s.description, 4000); }
   }
   return { ok: true, nom, description: desc, style: ref.styles.some((s) => s.cle === r.s.style) ? String(r.s.style) : '',
-    poidsG: nombre(r.s.poidsGrammes, 30000), etiquette: nEt ? r.s.etiquette : null, cout };
+    poidsG: nombre(r.s.poidsGrammes, 30000), etiquette: nEt ? r.s.etiquette : null, cout,
+    tissus: (Array.isArray(r.s.tissus) ? r.s.tissus : []).map((x) => String(x || '').trim().toLowerCase()).filter((k, i, a) => k !== 'mixte' && FC().FIBRE[k] && a.indexOf(k) === i).slice(0, 3) };
 }
 
 function relire(ctx, lotId) {
@@ -487,16 +538,18 @@ module.exports = {
     if (!f2.saisi.poidsG && r.poidsG) { f2.poidsG = r.poidsG; f2.poidsSource = 'estime'; f2.sources.poidsG = 'estime'; }
     const et = r.etiquette && typeof r.etiquette === 'object' ? r.etiquette : null;
     const e = f2.entretien;
+    if (r.tissus.length) e.tissus = r.tissus;
     if (et && !f2.saisi.entretien) {
       const compo = IP().txt(et.composition, 200);
       // une composition lue SANS aucune fibre reconnue n'en est pas une (« Made in China », un code)
       if (compo && FIB.fibresNommees(compo).length) { e.composition = compo; e.source = 'etiquette'; e.confirmee = false; }
       const codes = Array.from(new Set((Array.isArray(et.entretien) ? et.entretien : []).map(String).filter((k) => ENTRETIEN.has(k))));
-      if (codes.length) { e.codes = codes; e.source = 'etiquette'; }
+      if (codes.length && !f2.saisi.codes && e.codesSource !== 'saisi') { e.codes = codes; e.codesSource = 'etiquette'; }
       const autre = IP().txt(et.autre, 300);
       // une consigne d'ENTRETIEN seulement : ni fibre, ni provenance (« Made in China » n'en est pas une)
       if (autre && !FIB.fibresNommees(autre).length && !/made in|fabriqu|fait (au|en)|import|origine|\bRN\b|CA\s?\d/i.test(autre)) e.autre = autre;
     }
+    completerEntretien(lot2, f2);
     f2.redigee = true; f2.validee = false;
     f2.coutIA = Math.round(((f2.coutIA || 0) + r.cout) * 10000) / 10000;
     lot2.cout = Math.round(((lot2.cout || 0) + r.cout) * 10000) / 10000;
@@ -539,10 +592,10 @@ module.exports = {
     if (c.entrepot != null) { f.entrepot = ref.entrepots.some((w) => w.id === String(c.entrepot)) ? String(c.entrepot) : ''; saisir('entrepot'); }
     if (c.composition != null) {
       f.entretien.composition = IP().txt(c.composition, 200);
-      f.entretien.source = f.entretien.composition ? 'saisi' : ''; f.entretien.confirmee = !!f.entretien.composition; f.saisi.entretien = true;
+      f.entretien.source = f.entretien.composition ? 'saisi' : ''; f.entretien.confirmee = !!f.entretien.composition; f.saisi.entretien = true; f.saisi.compoVide = !f.entretien.composition;
     }
     if (c.confirmerComposition) { if (!f.entretien.composition) return non('composition_vide'); f.entretien.confirmee = true; f.saisi.entretien = true; }
-    if (c.codes != null) { f.entretien.codes = Array.from(new Set((Array.isArray(c.codes) ? c.codes : []).map(String).filter((k) => ENTRETIEN.has(k)))); f.saisi.entretien = true; }
+    if (c.codes != null) { f.entretien.codes = Array.from(new Set((Array.isArray(c.codes) ? c.codes : []).map(String).filter((k) => ENTRETIEN.has(k)))); f.entretien.codesSource = 'saisi'; f.saisi.codes = true; }
     if (c.principale != null) { if (!photosDe(lot, f.groupe).some((p) => p.id === String(c.principale))) return non('photo_introuvable'); f.principale = String(c.principale); f.exclues = (f.exclues || []).filter((x) => x !== f.principale); }
     if (c.exclure != null) {
       const id = String(c.exclure);
@@ -569,6 +622,7 @@ module.exports = {
     }
     f.validee = false;
     appliquerQuestions(ctx, lot, f);
+    completerEntretien(lot, f);
     IP().ecrire(ctx, o);
     return reponse(ctx, lot);
   }),

@@ -804,4 +804,9 @@ module.exports = {
   "2ᵉ essai": "2nd try",
   "génération": "generating",
   "crédit(s) The New Black": "The New Black credit(s)",
+  "par défaut": "by default",
+  "proposé d’après le tissu": "suggested from the fabric",
+  "proposé d’après la composition": "suggested from the composition",
+  "proposé, tissu non reconnu": "suggested, fabric not recognized",
+  "Fibres mixtes par défaut : à préciser si vous connaissez la vraie composition": "Mixed fibres by default: specify it if you know the actual composition",
 };
