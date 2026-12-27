@@ -6,11 +6,11 @@
 
      · importphotos:studioPlan      une proposition par photo (Aucun · Fond uni · Isoler du mannequin · Mise à plat) et
                                      sa raison — d'après l'analyse du lot 1 ; rien n'est décidé sans elle ;
-     · importphotos:studioChoisir   ce qu'elle choisit : une photo, toute une pièce, le palier, le fond, la reprise ;
+     · importphotos:studioChoisir   ce qu'elle choisit : une photo, toute une pièce, le palier, le fond ;
      · importphotos:studioEstimer   le prix AVANT, demandé au relais (lui seul connaît le barème) : par traitement, le
-                                     total, le maximum si des reprises sont nécessaires, et le budget restant ;
+                                     total, et le budget restant ;
      · importphotos:studioUn        UNE photo traitée (payant), rangée dans la Photothèque sous le même lot, puis
-                                     CONTRÔLÉE ; refusée : refaite UNE fois au palier supérieur si elle l'a permis ;
+                                     CONTRÔLÉE ; refusée : elle attend une décision, JAMAIS relancée toute seule ;
      · importphotos:qualiteDecider  accepter · garder l'original · refaire (au palier choisi) ;
      · importphotos:studioTerminer  l'étape close quand chaque photo traitée a sa décision.
 
@@ -188,7 +188,7 @@ function proposer(p, g) {
 
 function planDe(lot) {
   const G = {}; (lot.groupes || []).forEach((g) => { G[g.id] = g; });
-  lot.studio = Object.assign({ fond: 'blanc', reprise: true }, lot.studio || {});
+  lot.studio = Object.assign({ fond: 'blanc' }, lot.studio || {});
   lot.photos.forEach((p) => {
     const s = p.studio;
     // un plan fait AVANT cette règle : la proposition se refait une seule fois, là où personne n'a rien choisi
@@ -314,7 +314,11 @@ const boiteNette = (b) => {
 };
 /* Les PROPORTIONS (largeur / hauteur de la pièce), original contre résultat : le changement en %, ou null si non mesurable.
    Résultat : mesuré au pixel sur son fond uni. Original : le rectangle lu par l'IA, aux dimensions réelles de la photo. */
+/* (2026-12-27, sa capture : deux châles parfaits marqués « à refaire ») la pièce qui TOUCHE LE BORD de l'original y est coupée :
+   son rectangle n'est pas le sien, et le résultat (la pièce entière) paraissait déformé. */
+const origCoupee = (b) => !!b && (b[0] <= 2 || b[1] <= 2 || b[2] >= 98 || b[3] >= 98);
 function proportions(px, boite) {
+  if (origCoupee(boite)) return null;
   if (!px || px.err || px.vide || px.coupe || !(px.oL > 0 && px.oH > 0) || !boite || !(px.largeurRel > 0 && px.hauteurRel > 0)) return null;
   if (!px.transparent && px.fondUni < 90) return null;
   const o = ((boite[2] - boite[0]) * px.oL) / ((boite[3] - boite[1]) * px.oH);
@@ -432,8 +436,10 @@ function juger(px, teinte, vu, ens, geste) {
     // (2026-12-22) les proportions MESURÉES : plus de 25 % d'écart, ce n'est plus la pièce photographiée
     if (!v.humain) {
       const pr = proportions(px, v.boite), loin = pr && pr.ecart > 25, doute = pr && pr.ecart > 14;
-      if (loin || v.silhouetteChangee) pose('silhouette', 'non', { ecart: pr ? pr.ecart : null, etroit: !!(pr && pr.etroit) });
-      else pose('silhouette', doute || !pr ? 'att' : 'ok', { ecart: pr ? pr.ecart : null, etroit: !!(pr && pr.etroit) });
+      // (2026-12-27) seule la MESURE refuse ; l'IA qui voit une différence sans mesure pour l'appuyer demande de regarder
+      const coupee = !pr && origCoupee(v.boite);
+      pose('silhouette', loin ? 'non' : (doute || v.silhouetteChangee || (!pr && !coupee) ? 'att' : 'ok'),
+        { ecart: pr ? pr.ecart : null, etroit: !!(pr && pr.etroit), vu: !!v.silhouetteChangee, coupee });
     }
     // l'ensemble complet : chaque pièce doit être restée (une pièce perdue refuse la photo)
     if (ens && !ens.seule && v.piecesPresentes != null) pose('ensemble', v.piecesPresentes < ens.total ? 'non' : 'ok', { n: Math.min(v.piecesPresentes, ens.total), total: ens.total });
@@ -501,7 +507,7 @@ async function traiterPhoto(ctx, lot, p, palierForce) {
   } catch (e) { vu = { ok: false, motif: 'echec' }; }
   const qc = juger(px, teinte, vu, vueEnsemble(lot, p), geste);
   return { ok: true, resultat, qc, palier, cout, coutIA: (vu && vu.ok && vu.cout) || 0, vignette: '',
-    vueOrigine: (vu && vu.ok && vu.v.vueOrigine) || '', vueRefusee: !!(vu && vu.ok && vu.v.vueChangee) };
+    vueOrigine: (vu && vu.ok && vu.v.vueOrigine) || '' };
 }
 
 function relire(ctx, lotId) {
@@ -561,7 +567,6 @@ module.exports = {
     else if (c.mannequinTous) lot.photos.forEach((p) => { if (p.studio.geste === 'humain' && p.studio.etat === 'a_faire') p.studio.mannequin = mannequinDe(Object.assign({}, c.mannequinTous, vueDe(p) === 'dos' ? { pose: 'back' } : {})); });
     else if (c.tous === 'aucun') lot.photos.forEach((p) => { if (p.studio.etat !== 'fait' && p.studio.etat !== 'cours') { p.studio.geste = 'aucun'; p.studio.etat = 'sans'; } });
     if (c.fond != null) lot.studio.fond = FONDS[c.fond] ? c.fond : lot.studio.fond;
-    if (c.reprise != null) lot.studio.reprise = !!c.reprise;
     IP().ecrire(ctx, o);
     return { ok: true, lot, resume: resumeStudio(lot) };
   }),
@@ -583,11 +588,9 @@ module.exports = {
       if (!r || !r.ok) return Object.assign({ ok: false, motif: (r && r.motif) || 'estimation' }, r && r.detail ? { detail: r.detail } : {});
       const unite = Number(r.coutMax) || 0;
       groupes[k].forEach((p) => { p.studio.prixUnite = unite; p.studio.prixAnnonce = geste === 'fantome' ? unite : undefined; });
-      let uniteReprise = unite;
-      if (geste === 'fantome' && r.prixPaliers) { const i = PALIERS.indexOf(palier || 'standard'); const sup = PALIERS[Math.min(2, i + 1)]; uniteReprise = Number(r.prixPaliers[sup]) || unite; }
       const n = groupes[k].length;
       total += unite * n;
-      max += unite * n + (lot.studio.reprise && geste !== 'detourage' ? uniteReprise * n : 0);
+      max += unite * n;
       if (r.budget) budget = r.budget;
       lignes.push({ geste, palier: palier || '', n, unite, prixPaliers: r.prixPaliers || null, credits: Number(r.credits) || 0 });
       // (2026-12-20, sa demande : « les coûts en crédits dans la progression générale ») le prix d'un crédit The New Black
@@ -633,23 +636,10 @@ module.exports = {
     const palierVoulu = palier ? IP().un(palier, PALIERS, p.studio.palier) : null;
     const ancien = p.studio.resultat || null;
     p.studio.etat = 'cours'; IP().ecrire(ctx, o);
-    let r = await traiterPhoto(ctx, lot, p, palierVoulu);
-    let repris = false;
-    // REFUSÉE : refaite UNE fois au palier supérieur (ou à l'identique pour la mise à plat), si elle l'a permis
-    if (r.ok && r.qc.verdict === 'non' && lot.studio.reprise && !palierVoulu && (p.studio.essais || 0) === 0 && p.studio.geste !== 'detourage') {
-      const i = PALIERS.indexOf(r.palier);
-      /* (2026-12-20) REFUSÉE POUR L'ANGLE : refaite avec l'angle que le contrôle a lu sur l'original, AU MÊME palier
-         (une meilleure résolution ne corrige pas un angle) ; l'angle est gardé pour la suite. */
-      const angle = r.vueRefusee && r.vueOrigine && r.vueOrigine !== vueDe(p) && !p.studio.vueSure ? r.vueOrigine : '';
-      if (angle) p.studio.vue = angle;
-      // (2026-12-22) refusée pour sa SILHOUETTE : refaite au même palier — une meilleure résolution ne corrige pas une forme
-      const forme = r.qc.controles.some((c) => c.cle === 'silhouette' && c.r === 'non');
-      const sup = (angle || forme) ? r.palier : (p.studio.geste === 'fantome' ? PALIERS[Math.min(2, i + 1)] : r.palier);
-      const premier = r;
-      const r2 = await traiterPhoto(ctx, lot, Object.assign({}, p, { studio: Object.assign({}, p.studio, { prixAnnonce: undefined, correction: correctionDe(r.qc) }) }), sup);
-      if (r2.ok) { await retirerResultat(ctx, premier.resultat); r2.cout += premier.cout; r2.coutIA += premier.coutIA; r2.premierQc = premier.qc; r = r2; repris = true; }
-      else { r.repriseRatee = r2.motif || 'echec'; }
-    }
+    /* (2026-12-27, sa règle : « je veux être sûr que ça soit seulement 1 crédit par photo ») UNE demande = UNE génération.
+       Un résultat refusé au contrôle n'est JAMAIS relancé tout seul (c'était un 2ᵉ crédit, ou 3 de plus en Pro) : il attend
+       sa décision — accepter, refaire (confirmé) ou garder l'original. */
+    const r = await traiterPhoto(ctx, lot, p, palierVoulu);
     ({ o, lot } = relire(ctx, lotId));
     if (!lot) return non('lot_introuvable');
     p = lot.photos.find((x) => x.id === String(photoId || ''));
@@ -664,15 +654,13 @@ module.exports = {
     if (ancien && ancien.id !== r.resultat.id) await retirerResultat(ctx, ancien);
     p.studio.etat = 'fait'; delete p.studio.motif; delete p.studio.detail; delete p.studio.choix;
     p.studio.resultat = r.resultat; p.studio.qc = r.qc; p.studio.palierFait = r.palier;
-    p.studio.essais = (p.studio.essais || 0) + (repris ? 2 : 1); p.studio.repris = repris;
-    if (r.premierQc) p.studio.premierQc = r.premierQc;
-    if (r.repriseRatee) p.studio.repriseRatee = r.repriseRatee;
+    p.studio.essais = (p.studio.essais || 0) + 1; delete p.studio.repris; delete p.studio.premierQc; delete p.studio.repriseRatee;
     if (r.qc.verdict === 'ok') p.studio.choix = 'resultat';   // réussie : acceptée d'office (elle peut revenir dessus)
     lot.coutStudio = Math.round(((lot.coutStudio || 0) + r.cout) * 10000) / 10000;
     lot.cout = Math.round(((lot.cout || 0) + r.coutIA) * 10000) / 10000;
     if (lot.etape === 'confirme') lot.etape = 'studio';
     IP().ecrire(ctx, o);
-    return { ok: true, photo: p, repris, cout: r.cout };
+    return { ok: true, photo: p, cout: r.cout };
   }),
 
   'importphotos:qualiteDecider': (ctx, lotId, photoId, decision) => IP().garde(ctx, async () => {

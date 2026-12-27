@@ -12,7 +12,9 @@ v('le châle noir de sa capture (large et court → étroit et long) est REFUSÉ
 q = juger(px({ largeurRel: 88, hauteurRel: 61 }), t, vu(), null, 'fantome');
 v('les mêmes proportions passent', q.verdict === 'ok' && sil(q).r === 'ok', q);
 q = juger(px({ largeurRel: 88, hauteurRel: 61 }), t, vu({ silhouetteChangee: true }), null, 'fantome');
-v('proportions justes mais ourlet redessiné, vu par l’IA : refusé', q.verdict === 'non', q);
+v('proportions justes, différence vue par l’IA seule : à regarder, pas refusé', q.verdict === 'att', q);
+q = juger(px(), t, vu({ boite: [0, 5, 100, 97] }), null, 'fantome');
+v('original coupé par le cadre : proportions non mesurées, photo réussie', q.verdict === 'ok' && sil(q).v.coupee, q);
 q = juger(px(), t, vu({ boite: null }), null, 'fantome');
 v('non mesurable : à regarder, jamais « réussie » d’office', q.verdict === 'att', q);
 v('une boîte absurde est écartée', boiteNette([90, 0, 10, 100]) === null && boiteNette('x') === null && proportions(px({ coupe: true }), [0, 0, 100, 100]) === null);

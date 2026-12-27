@@ -896,7 +896,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         return v.teinte == null ? '${T("Couleur reprise de l’original")}' : '${T("Écart de teinte")} ' + v.teinte + '°';
       case 'mannequin': return c.r === 'ok' ? '${T("Aucun reste détecté")}' : '${T("Reste visible")}' + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'forme': return v.manque ? '${T("Partie manquante")}' + (v.ou ? ' : ' + esc(v.ou) : '') : (v.invente ? '${T("Élément ajouté qui n’existe pas")}' + (v.ou ? ' : ' + esc(v.ou) : '') : '${T("Silhouette conservée à")} ' + v.pct + ' %');
-      case 'silhouette': return c.r === 'ok' ? '${T("Mêmes proportions que l’original")}' : (v.ecart > 14 ? (v.etroit ? '${T("Plus étroite que l’original")}' : '${T("Plus large que l’original")}') + ' (' + v.ecart + ' %)' : (c.r === 'non' ? '${T("La pièce a été redessinée : côtés, longueur ou ourlet")}' : '${T("Non mesurée : comparez les deux photos")}'));
+      case 'silhouette': return c.r === 'ok' ? (v.coupee ? '${T("Même forme, au regard de l’IA (l’original est coupé par le cadre)")}' : '${T("Mêmes proportions que l’original")}') : (v.ecart > 14 ? (v.etroit ? '${T("Plus étroite que l’original")}' : '${T("Plus large que l’original")}') + ' (' + v.ecart + ' %)' : (c.r === 'non' ? '${T("La pièce a été redessinée : côtés, longueur ou ourlet")}' : v.vu ? '${T("L’IA voit une différence de forme : comparez les deux photos")}' : '${T("Non mesurée : comparez les deux photos")}'));
       case 'ensemble': return v.n + ' / ' + v.total + ' ${T("pièces gardées")}' + (c.r === 'non' ? ' — ${T("une pièce a disparu")}' : '');
       case 'vue': return c.r === 'ok' ? '${T("Même angle, même pièce")}' : (v.nature ? '${T("La pièce a changé de nature (ex. : châle devenu gilet ou poncho)")}' : '${T("L’angle a changé : une partie a été inventée")}') + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'motif': return '${T("Le motif a été redessiné (taille, contraste ou forme des motifs)")}' + (v.ou ? ' : ' + esc(v.ou) : '');
@@ -954,7 +954,6 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var dis = OCCUPE ? ' disabled' : '';
     h += '<div class="st-opts"><span style="flex:1;min-width:16rem">${T("Choisissez le traitement de chaque photo : le coût s’affiche avant.")}</span>'
       + '<label>${T("Fond :")} <select class="fant" id="st-fond"' + dis + '>' + opts([['blanc', '${T("Blanc")}'], ['clair', '${T("Clair, comme le Studio")}']], st.fond || 'blanc') + '</select></label>'
-      + '<label title="${T("Refaire une fois, au palier supérieur, une photo refusée au contrôle")}"><input type="checkbox" id="st-reprise"' + (st.reprise !== false ? ' checked' : '') + dis + '> ${T("Refaire si refusée")}</label>'
       + '<button type="button" class="lien" data-a="st-propose"' + dis + '>${T("Reprendre les propositions")}</button>'
       + '<button type="button" class="lien" data-a="st-aucun"' + dis + '>${T("Aucun traitement")}</button></div>';
     h += '<div class="pieces" data-pages="ip-studio">';
@@ -2204,7 +2203,6 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     }
     if (t.id === 'v-double') { appeler('importphotos:verifReglage', [LOT.id, { double: !!t.checked }]).then(function(r){ recevoirP(r); }); return; }
     if (t.id === 'st-fond') { studioChoisir({ fond: t.value }); return; }
-    if (t.id === 'st-reprise') { studioChoisir({ reprise: !!t.checked }); return; }
     if ((id = t.getAttribute('data-stg'))) { studioChoisir({ photo: id, geste: t.value }); return; }
     if ((id = t.getAttribute('data-mq'))) { var mk = t.getAttribute('data-k'), mo = {}; mo[mk] = mk === 'age' ? Number(t.value) : t.value; studioChoisir({ photo: id, mannequin: mo }); return; }
     if ((id = t.getAttribute('data-stv'))) { studioChoisir({ photo: id, vue: t.value }); return; }
