@@ -1266,6 +1266,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var f = fiches()[id], base = qPropres(f) ? f.qteT : (f.saisi.stock && qUnie(f) == null ? f.stock || {} : {});
     return Object.assign({}, base, (qBrouillon().p[id] || {}).stockT || {});
   }
+  /* (2026-12-27, sa demande : « des vêtements que je dois placer en TU ») la taille unique se choisit pour TOUTE pièce ;
+     elle exclut les autres tailles, et inversement. */
+  function estTU(t){ return /^(tu|os|unique|taille unique|one size)$/i.test(String(t || '')); }
+  function basculerTaille(l, t){
+    var i = l.indexOf(t);
+    if (i >= 0) return l.filter(function(x){ return x !== t; });
+    return estTU(t) ? [t] : l.filter(function(x){ return !estTU(x); }).concat([t]);
+  }
   function qAUne(v){ return v != null && String(v).trim() !== ''; }
   function qTailles(id){ var s = qSien(id, 'tailles'); return s.length ? s : qCommun(id, 'tailles'); }
   function qSien(id, k){
@@ -1346,9 +1354,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var fam = {}; ordreFiches().forEach(function(id){ fam[famille(fiches()[id].categorie)] = 1; });
     var val = function(v){ return v == null ? '' : esc(String(v)); }, valP = function(v){ return typeof v === 'string' ? esc(v) : prixTxt(v); };
     var chips = function(attr, on){
-      return '<div class="chips">' + ref.tailles.filter(function(t){ return t !== 'TU'; }).map(function(t){
+      return '<div class="chips">' + ref.tailles.map(function(t){
         var o = on.indexOf(t) >= 0;
-        return '<button type="button" class="chip' + (o ? ' on' : '') + '" ' + attr + ' data-v="' + esc(t) + '" aria-pressed="' + o + '">' + esc(t) + '</button>';
+        return '<button type="button" class="chip' + (o ? ' on' : '') + '" ' + attr + ' data-v="' + esc(t) + '"' + (estTU(t) ? ' title="${T("Taille unique")}"' : '') + ' aria-pressed="' + o + '">' + esc(t) + '</button>';
       }).join('') + '</div>';
     };
     var champ = function(id, lib, v, mode, ex){ return '<label class="q"><span class="t">' + lib + '</span><input type="text"' + (mode ? ' inputmode="' + mode + '"' : ' maxlength="60"') + ' id="' + id + '" value="' + v + '"' + (ex ? ' placeholder="' + ex + '"' : '') + '></label>'; };
@@ -1408,8 +1416,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       if (k) P[k] = e.value.trim();
       else if (ks) { P.stockT = P.stockT || {}; P.stockT[ks] = e.value.trim(); }
       else {                                                             // une taille : on part de ce qui est montré
-        var l = (qSien(id, 'tailles').length ? qSien(id, 'tailles') : qCommun(id, 'tailles')).slice(), t = e.getAttribute('data-v'), i = l.indexOf(t);
-        if (i >= 0) l.splice(i, 1); else l.push(t);
+        var l = (qSien(id, 'tailles').length ? qSien(id, 'tailles') : qCommun(id, 'tailles')).slice();
+        l = basculerTaille(l, e.getAttribute('data-v'));
         P.tailles = ((FI && FI.ref && FI.ref.tailles) || []).filter(function(x){ return l.indexOf(x) >= 0; });
       }
     } else B.q = Object.assign(B.q, lireQuestions());
@@ -1482,7 +1490,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     h += champF('${T("Coût")}', f, 'cout', !(f.cout > 0), '<input type="text" inputmode="decimal" data-ff="cout" aria-label="${T("Coût")}" value="' + prixTxt(f.cout) + '" placeholder="${T("ex. 32,00")}"' + dis + '>');
     h += champF('${T("Poids (g)")}', f, 'poidsG', !(f.poidsG > 0), '<input type="text" inputmode="decimal" data-ff="poidsG" aria-label="${T("Poids (g)")}" value="' + (f.poidsG > 0 ? nb(f.poidsG) : '') + '"' + dis + '>');
     h += champF('${T("Marque")}', f, 'marque', false, '<input type="text" data-ff="marque" aria-label="${T("Marque")}" value="' + esc(f.marque || '') + '" maxlength="60"' + dis + '>');
-    var tl = famille(f.categorie) === 'accessoires' ? ['TU'] : ref.tailles.filter(function(t){ return t !== 'TU'; });
+    var tl = famille(f.categorie) === 'accessoires' ? ['TU'] : ref.tailles;
     h += champF('${T("Tailles")}', f, 'tailles', !f.tailles.length, '<div class="chips">' + tl.map(function(t){ var on = f.tailles.indexOf(t) >= 0; return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-ftaille="' + esc(t) + '" aria-pressed="' + on + '"' + dis + '>' + esc(t) + '</button>'; }).join('') + '</div>', 'large');
     h += champF('${T("Quantité par taille")}', f, 'stock', !f.tailles.some(function(t){ return Number(f.stock[t]) > 0; }), '<div class="stk">' + f.tailles.map(function(t){ return '<label>' + esc(t) + ' <input type="text" inputmode="numeric" data-fstock="' + esc(t) + '" aria-label="${T("Quantité")} ' + esc(t) + '" value="' + (f.stock[t] != null ? f.stock[t] : '') + '"' + dis + '></label>'; }).join('') + '</div>', 'large');
     if (ref.entrepots.length) h += champF('${T("Entrepôt")}', f, 'entrepot', !f.entrepot, '<select data-ff="entrepot" aria-label="${T("Entrepôt")}"' + dis + '><option value="">—</option>' + opts(ref.entrepots.map(function(w){ return [w.id, w.nom]; }), f.entrepot || '') + '</select>', 'large');
@@ -2353,10 +2361,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var fs = b.getAttribute('data-fsel');
     if (fs) { SEL_F = fs; dessiner(); return; }
     var qt = b.getAttribute('data-qt');
-    if (qt) { b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false'); qSaisie(b); return; }
+    if (qt) {
+      var ql = basculerTaille(lireQuestions()[qt] || [], b.getAttribute('data-v'));
+      document.querySelectorAll('[data-qt="' + qt + '"]').forEach(function(x){ var o = ql.indexOf(x.getAttribute('data-v')) >= 0; x.classList.toggle('on', o); x.setAttribute('aria-pressed', o ? 'true' : 'false'); });
+      qSaisie(b); return;
+    }
     if (b.hasAttribute('data-qpt')) { qSaisie(b); return; }
     var ft = b.getAttribute('data-ftaille');
-    if (ft) { var ff = fiches()[SEL_F]; if (!ff) return; var tl = ff.tailles.slice(), j = tl.indexOf(ft); if (j >= 0) tl.splice(j, 1); else tl.push(ft); ficheModifier({ tailles: tl }); return; }
+    if (ft) { var ff = fiches()[SEL_F]; if (!ff) return; ficheModifier({ tailles: basculerTaille(ff.tailles, ft) }); return; }
     var fen = b.getAttribute('data-fens');
     if (fen) { ficheModifier({ ensemble: fen === '1' }); return; }
     var fp = b.getAttribute('data-fph');

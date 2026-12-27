@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.3.141': { d: '2026-12-27', t: 'Importation de photos : la taille unique pour les vêtements', r: '👗 <strong>TU (taille unique)</strong> peut maintenant être choisie pour toutes les pièces, comme les ponchos et les châles : dans les réponses communes, sur chaque carte et dans la fiche. Choisir TU retire les autres tailles.' },
     '9.3.140': { d: '2026-12-27', t: 'Importation de photos : la photo en grand reste dans sa pièce', r: '🖼️ <strong>Photo en grand</strong> : les flèches passent seulement d’une photo à l’autre de la même pièce. Le nom de la pièce et la position (1 / 3) sont affichés en bas.' },
     '9.3.139': { d: '2026-12-27', t: 'Importation de photos : plus de pièces à l’écran, cartes réglables', r: '📐 <strong>Moins d’espace perdu</strong> : la liste des pièces prend toute la hauteur, et le bloc « Pour toutes les pièces » est plus compact. Le bouton <strong>Réduire</strong> le replie sur une ligne.<br>🔍 <strong>Taille des cartes</strong> : les boutons − et + réduisent ou agrandissent les cartes. Votre choix est retenu sur ce poste.' },
     '9.3.138': { d: '2026-12-27', t: 'Importation de photos : une quantité pour chaque taille', r: '🔢 <strong>Quantité par taille</strong> : sur chaque carte, chaque taille choisie a maintenant sa propre case. « Même quantité partout » remplit les tailles laissées vides.' },
