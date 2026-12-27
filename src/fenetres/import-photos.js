@@ -278,8 +278,14 @@ html.sz-zoom-fen:root{font-size:100%}
 .mq-x textarea{min-height:2.6rem;resize:vertical;font-family:inherit}
 .st-ph select{width:100%;font-size:.74rem;min-height:1.6rem;padding:.1rem 0;text-align:center;letter-spacing:-.02em}
 /* (2026-12-22) des cartes un peu plus serrées : trois pièces de front en plein écran */
-[data-pages="ip-studio"] .piece{padding-left:.5rem;padding-right:.5rem}
-[data-pages="ip-studio"] .p-photos{gap:.35rem}
+[data-pages="ip-studio"] .piece,[data-pages="ip-fin"] .piece{padding-left:.5rem;padding-right:.5rem}
+[data-pages="ip-studio"] .p-photos,[data-pages="ip-fin"] .p-photos{gap:.35rem}
+.fin-t{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.6rem}
+.fin-m{flex:1 1 18rem}
+.fin-c{display:flex;align-items:baseline;gap:.35rem;color:var(--tx2);font-size:.8rem;white-space:nowrap}
+.fin-c b{font-size:1.15rem;color:var(--tx)}
+.fin-n{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fin-r{text-align:center;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st-ph .pr{position:absolute;top:.3rem;right:.3rem;padding:0 .4rem;border-radius:6px;background:rgba(201,169,126,.92);color:#1a1208;font-size:.62rem;font-weight:700}
 .st-ph .ph-bd span.ok{color:#86efac}.st-ph .ph-bd span.non{color:#fca5a5}
 .piece .p-cpt{flex:0 0 auto;font-size:.72rem;color:var(--tx2);white-space:nowrap}
@@ -1043,6 +1049,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (cible < im && cible >= 6 * rem) c.style.setProperty('--st-h', cible + 'px');
   };
 
+  window.szPagesAvant['ip-fin'] = window.szPagesAvant['ip-studio'];
+
   function vueQualite(){
     var L = aRegarder();
     if (!L.length) { VUE_ST = 'plan'; vueStudio(); return; }
@@ -1093,17 +1101,38 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       + (LOT.coutStudio ? ' · ${T("Studio")} ' + dollars(LOT.coutStudio) : '') + '</span>';
     if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
     else {
+      var nT = L.filter(function(p){ return !p.studio.choix && p.studio.resultat; }).length;
       b += btnFinition() + '<button type="button" data-a="st-plan">${T("Retour au Studio")}</button>';
       if (aFaire().length) b += '<button type="button" data-a="st-plan">${T("Photos encore à traiter")} (' + aFaire().length + ')</button>';
-      b += '<button type="button" class="prim" data-a="st-terminer"' + (n || aFaire().length ? ' disabled' : '') + '>${T("Terminer le Studio")}</button>';
+      if (nT) b += '<button type="button" class="prim" data-a="qc-tout" title="${T("Accepte toutes les photos encore à décider. Vos décisions déjà prises restent, et chaque photo peut être reprise ensuite.")}">${T("Tout accepter")} (' + nT + ')</button>';
+      b += '<button type="button"' + (nT ? '' : ' class="prim"') + ' data-a="st-terminer"' + (n || aFaire().length ? ' disabled' : '') + '>${T("Terminer le Studio")}</button>';
     }
     pied.innerHTML = b;
   }
 
+  /* (2026-12-27, sa demande : « cet écran serait à améliorer ») UNE PHRASE sur un écran vide : le bilan en chiffres, puis chaque
+     pièce avec les photos RETENUES, à vérifier d un coup d œil avant les fiches. Un clic agrandit (avant / après). */
   function vueFin(){
-    var L = aRegarder(), res = L.filter(function(p){ return p.studio.choix === 'resultat'; }).length;
-    corps.innerHTML = '<div class="fige">${T("Studio terminé.")} <b>' + res + ' ${T("photo(s) traitée(s) retenue(s)")}</b>, ' + (L.length - res) + ' ${T("original(aux) gardé(s)")}'
-      + (LOT.coutStudio ? ' · ${T("coût du Studio")} ' + dollars(LOT.coutStudio) : '') + '. ${T("Les photos retenues sont dans la Photothèque, sous le lot de cet import. Étape suivante : les fiches — on vous demande seulement ce qu’une photo ne peut pas savoir.")}</div>';
+    var L = aRegarder(), res = L.filter(function(p){ return p.studio.choix === 'resultat'; }).length, parG = {};
+    LOT.photos.forEach(function(p){ if (p.role !== 'ecarter') (parG[p.groupe] = parG[p.groupe] || []).push(p); });
+    var G = (LOT.groupes || []).filter(function(g){ return (parG[g.id] || []).length; });
+    var chiffre = function(n, l){ return '<span class="fin-c"><b>' + n + '</b>' + l + '</span>'; };
+    var h = '<div class="fige fin-t"><span class="fin-m"><b>${T("Studio terminé.")}</b> ${T("Vérifiez vos photos, puis construisez les fiches.")}</span>'
+      + chiffre(G.length, '${T("pièce(s)")}') + chiffre(res, '${T("photo(s) traitée(s)")}')
+      + (L.length - res ? chiffre(L.length - res, '${T("original(aux) gardé(s)")}') : '')
+      + (LOT.coutStudio ? chiffre(dollars(LOT.coutStudio), '${T("coût du Studio")}') : '') + '</div>';
+    h += '<div class="pieces" data-pages="ip-fin">';
+    G.forEach(function(g, i){
+      var ph = parG[g.id].slice().sort(function(x, y){ return ((x.piece || 0) - (y.piece || 0)) || (x.ordre - y.ordre); });
+      h += '<div class="piece"><div class="p-tete"><span class="p-num">' + (i + 1) + '</span><span class="fin-n" title="' + esc(g.nom) + '">' + esc(g.nom) + '</span><span class="p-cpt">' + ph.length + ' ' + (ph.length > 1 ? '${T("photos")}' : '${T("photo")}') + '</span></div><div class="p-photos">';
+      ph.forEach(function(p){
+        var s = p.studio || {}, traite = s.choix === 'resultat' && s.resultat, u = (traite && s.resultat.apercu) || VIGN[p.id] || p.apercu || '';
+        h += '<div class="st-ph"><div class="ph-im">' + (u ? '<img class="im" data-zph="' + esc(p.id) + '" data-zet="studio" src="' + esc(u) + '" alt="' + esc(nomPhoto(p)) + '" loading="lazy">' : '<span class="im"></span>')
+          + '<span class="ph-n">' + p.ordre + '</span>' + (traite ? '' : '<span class="ph-bd"><span>${T("Original gardé")}</span></span>') + '</div><span class="fin-r">' + esc(libDe(ROLES, p.role)) + '</span></div>';
+      });
+      h += '</div></div>';
+    });
+    corps.innerHTML = h + '</div>';
     pied.innerHTML = '<span class="msg" id="msg"></span><button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="st-rouvrir">${T("Rouvrir le Studio")}</button>' + btnFinition()
       + '<button type="button" class="prim" data-a="fiches">${T("Construire les fiches")}</button>';
   }
@@ -2067,6 +2096,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (a === 'st-aucun') { studioChoisir({ tous: 'aucun' }); return; }
     // (2026-12-20) au moins une photo en mannequin virtuel : l'étape de ses détails AVANT la génération
     if (a === 'st-lancer') { if (VUE_ST !== 'mannequin' && mqHumains().length) { VUE_ST = 'mannequin'; dessiner(); corps.scrollTop = 0; return; } confirmerLancement(); return; }
+    if (a === 'qc-tout') {
+      b.disabled = true;
+      appeler('importphotos:qualiteToutAccepter', [LOT.id]).then(function(r){
+        if (!r.ok) { b.disabled = false; dire(expliquer(r), 'err'); return; }
+        LOT = r.lot; dessiner();
+        dire(r.n + ' ${T("photo(s) acceptée(s)")}' + (r.refusees ? ' · ' + r.refusees + ' ${T("étaient marquées « à refaire »")}' : '') + (r.reste ? ' · ' + r.reste + ' ${T("sans résultat, à décider")}' : ''), r.reste ? 'att' : 'bon');
+      });
+      return;
+    }
     if (a === 'st-terminer') {
       appeler('importphotos:studioTerminer', [LOT.id]).then(function(r){
         if (r.ok) { LOT = r.lot; dessiner(); dire('${T("Studio terminé.")}', 'bon'); }

@@ -5273,7 +5273,7 @@ const LIMITES_PONT = {
   /* (2026-12-07, lot 2) Le Studio d une photo : UNE génération The New Black, le
      détourage, le rangement et le contrôle de qualité (Claude regarde l avant et l après) — 15 minutes au plus. */
   'importphotos:studioUn': 900000, 'importphotos:refaireFinition': 420000, 'importphotos:studioEstimer': 150000, 'importphotos:avancement': 30000, 'importphotos:studioPlan': 30000,
-  'importphotos:studioChoisir': 30000, 'importphotos:qualiteDecider': 45000, 'importphotos:studioTerminer': 30000, 'importphotos:studioRouvrir': 30000,
+  'importphotos:studioChoisir': 30000, 'importphotos:qualiteDecider': 45000, 'importphotos:qualiteToutAccepter': 45000, 'importphotos:studioTerminer': 30000, 'importphotos:studioRouvrir': 30000,
   // (2026-12-07) lot 3 : la fiche construite (rediger = Claude regarde jusqu'à 4 photos ; une seconde demande si une fibre est nommée)
   'importphotos:fichesPlan': 30000, 'importphotos:questions': 30000, 'importphotos:rediger': 240000, 'importphotos:ficheModifier': 30000,
   'importphotos:ficheValider': 30000, 'importphotos:fichesTerminer': 30000, 'importphotos:fichesRouvrir': 30000,

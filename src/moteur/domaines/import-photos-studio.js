@@ -718,6 +718,20 @@ module.exports = {
     return { ok: true, photo: p, cout: r.cout };
   }),
 
+  /* (2026-12-27, sa demande : « un bouton pour accepter tout en un clic ») les photos ENCORE à décider qui ont un résultat ;
+     une décision déjà prise (original gardé) reste, une photo sans résultat attend la sienne. */
+  'importphotos:qualiteToutAccepter': (ctx, lotId) => IP().garde(ctx, async () => {
+    const { o, lot } = relire(ctx, lotId);
+    if (!lot) return non('lot_introuvable');
+    if (lot.etape !== 'studio') return non('studio_ferme');
+    const att = lot.photos.filter((p) => p.role !== 'ecarter' && p.studio && !p.studio.choix && (p.studio.etat === 'fait' || p.studio.etat === 'echec'));
+    const L = att.filter((p) => p.studio.etat === 'fait' && p.studio.resultat);
+    if (!L.length) return non('rien_a_accepter');
+    L.forEach((p) => { p.studio.choix = 'resultat'; });
+    IP().ecrire(ctx, o);
+    return { ok: true, lot, n: L.length, refusees: L.filter((p) => p.studio.qc && p.studio.qc.verdict === 'non').length, reste: att.length - L.length };
+  }),
+
   'importphotos:qualiteDecider': (ctx, lotId, photoId, decision) => IP().garde(ctx, async () => {
     const { o, lot } = relire(ctx, lotId);
     if (!lot) return non('lot_introuvable');
