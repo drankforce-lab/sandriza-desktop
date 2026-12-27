@@ -441,10 +441,10 @@ textarea:focus{outline:none;border-color:var(--or)}
 /* le rendu, la vérification, le résumé (lot 4) */
 .rd{flex:1;display:flex;min-height:0;margin:-1rem -1.2rem}
 .rd-g{flex:1;display:flex;flex-direction:column;gap:.5rem;padding:.7rem 1rem;min-width:0;min-height:0}
-.rd-scene{flex:1;min-height:0;display:flex;align-items:stretch;justify-content:center;background:#0a101a;border-radius:12px;padding:.8rem}
-.rd-scene iframe{border:none;background:#fff;border-radius:8px;height:100%;width:100%}
-.rd-scene.tel iframe{width:390px;border:8px solid #2a3240;border-radius:28px}
-.rd-scene.carte iframe{width:320px}
+.rd-scene{flex:1;min-height:0;position:relative;overflow:hidden;display:flex;align-items:stretch;justify-content:center;background:#0a101a;border-radius:12px;padding:.8rem}
+.rd-scene iframe{border:none;background:#fff;border-radius:8px;height:100%;width:100%;flex:none}
+.rd-scene.ordi iframe,.rd-scene.carte iframe{position:absolute;left:.8rem;top:.8rem;width:1280px;transform-origin:0 0}
+.rd-scene.tel iframe{width:406px;box-sizing:border-box;border:8px solid #2a3240;border-radius:28px}
 .rd-d{flex:0 0 21rem;padding:.8rem;display:flex;flex-direction:column;gap:.45rem;border-left:1px solid var(--v08);background:rgba(0,0,0,.12);min-height:0}
 .vf{display:flex;flex-direction:column;gap:.15rem;flex:0 1 auto;min-height:0}
 .vf-l{display:grid;grid-template-columns:minmax(10rem,1.6fr) repeat(8,minmax(3.2rem,.7fr)) minmax(7rem,1fr);gap:.3rem;align-items:center;font-size:.8rem;padding:.35rem .4rem;border-bottom:1px solid var(--v05)}
@@ -1250,7 +1250,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       case 'entrepot': return c.r === 'ok' ? '' : '${T("À choisir : le stock de la boutique est rangé par entrepôt")}';
       case 'couleur': return c.r === 'non' ? '${T("À choisir")}' : (v.quoi === 'nouvelle' ? '${T("Nouvelle couleur pour la boutique :")} ' + esc(v.couleur) : esc(v.couleur));
       case 'poids': return c.r === 'non' ? '${T("À saisir")}' : v.g + ' g' + (SRC_F[v.source] && v.source !== 'saisi' ? ' · ' + SRC_F[v.source] : '');
-      case 'cabine': return '${T("Un vêtement avec photo de dos l’exige : le calque sera à générer à la création")}';
+      case 'cabine': return '${T("Fiche créée sans la cabine ; son calque se génère ensuite depuis Produits")}';
       case 'doublon': return c.r === 'ok' ? '${T("Aucun produit semblable dans la boutique")}' : '${T("Semblable à")} « ' + esc(v.nom) + ' »' + (v.sku ? ' (' + esc(v.sku) + ')' : '');
       default: return '';
     }
@@ -1705,7 +1705,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     [['ordi', '${T("Ordinateur")}'], ['tel', '${T("Téléphone")}'], ['carte', '${T("Carte dans la liste")}']].forEach(function(o){
       h += '<button type="button" class="' + (ONG_R === o[0] ? 'sel' : '') + '" data-rong="' + o[0] + '" aria-pressed="' + (ONG_R === o[0]) + '">' + o[1] + '</button>';
     });
-    h += '</span></div><div class="rd-scene ' + ONG_R + '"><iframe id="rd-cadre" sandbox="allow-same-origin" title="${T("Aperçu de la boutique")}"></iframe></div></div>';
+    h += '</span></div><div class="rd-scene ' + ONG_R + '"><iframe id="rd-cadre" sandbox="allow-scripts" title="${T("Aperçu de la boutique")}"></iframe></div></div>';
     var CR = (f && f.rendu && f.rendu.controles) || [];
     var okR = CR.filter(function(c){ return c.r === 'ok'; }), autresR = CR.filter(function(c){ return c.r !== 'ok'; });
     var ctlR = function(c){ return '<div class="ctl"><span class="sg ' + c.r + '">' + SIGNE[c.r] + '</span><span><span class="lbc">' + esc(CTRL_R[c.cle] || c.cle) + '</span><br><span class="ms">' + mesureR(c) + '</span></span></div>'; };
@@ -1720,24 +1720,81 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     else h += '<div class="ms" style="font-size:.8rem;color:var(--tx2)">${T("Mesure en cours…")}</div>';
     h += '</div></div></div>';
     corps.innerHTML = h;
-    var b = '<span class="msg" id="msg">${T("Dessinée par la vraie boutique : c’est ce que le client verra.")}</span>';
+    var b = '<span class="msg" id="msg">${T("La vraie page de la boutique, sans son menu. Cliquez sur les petites photos pour les voir.")}</span>';
     b += '<button type="button" data-a="accueil">${T("Lots")}</button>';
     if (!gardeesP().some(function(id){ return fiches()[id].produitId; })) b += '<button type="button" data-a="f-rouvrir">${T("Retour aux fiches")}</button>';
     b += '<button type="button" class="prim" data-a="p-verifier">${T("Passer à la vérification")}</button>';
     pied.innerHTML = b;
     if (f) peindreRendu(f);
   }
-  var RD_V = 0;
+  /* (2026-12-27) LA VRAIE PAGE de la boutique. Ordinateur et liste : dessinées à 1280 px, réduites à la place offerte ;
+     téléphone : 390 px. Les scripts du site sont retirés ; le nôtre ne fait que changer la grande photo. */
+  var RD_V = 0, STYLE_SITE = '', RD_OBS = null;
+  function habiller(r){
+    var d = new DOMParser().parseFromString(r.html || '', 'text/html');
+    d.querySelectorAll('script,iframe,link,meta').forEach(function(x){ x.remove(); });
+    d.querySelectorAll('*').forEach(function(x){ [].slice.call(x.attributes).forEach(function(a){ if (a.name.indexOf('on') === 0) x.removeAttribute(a.name); }); });
+    // shop.js szFond : le cadre de la carte prend la couleur du bord de sa photo
+    d.querySelectorAll('.product-card [data-fond-auto]').forEach(function(c){
+      var im = c.querySelector('img'), v = im && (r.fonds || {})[im.getAttribute('src')];
+      c.classList.add('sz-fond-lu');
+      if (v === 't') c.classList.add('sz-fond-detouree');
+      else if (v) { c.style.background = v; c.style.setProperty('--pc-uni', v); c.classList.add('sz-fond-uni'); im.style.mixBlendMode = 'normal'; }
+    });
+    // shop.js _pdpAvisPlacer : sur ordinateur, la description et les avis passent sous la photo
+    var gal = d.querySelector('.product-detail .product-gallery'), avis = d.querySelector('.pdp-avis-bloc'), infos = d.querySelector('.pdp-infos-bloc');
+    if (ONG_R === 'ordi' && gal && avis) { if (infos) gal.appendChild(infos); gal.appendChild(avis); gal.classList.add('pdp-avec-avis'); }
+    return d.body.innerHTML;
+  }
+  var SCRIPT_R = 'document.addEventListener("click",function(e){var t=e.target;if(t.closest("a,form button"))e.preventDefault();'
+    + 'var v=t.closest(".gallery-thumb"),i=v&&v.querySelector("img"),g=document.getElementById("pdp-main-img");if(!i||!g)return;'
+    + 'g.src=i.src;document.querySelectorAll(".gallery-thumb").forEach(function(x){x.classList.toggle("active",x===v)})});'
+    + 'document.addEventListener("submit",function(e){e.preventDefault()});';
+  function echelleR(){
+    var fr = document.getElementById('rd-cadre'), sc = fr && fr.parentNode;
+    if (!sc) return;
+    if (ONG_R === 'tel') { fr.style.transform = fr.style.height = ''; return; }
+    var st = getComputedStyle(sc), w = sc.clientWidth - parseFloat(st.paddingLeft) * 2, hh = sc.clientHeight - parseFloat(st.paddingTop) * 2;
+    if (!(w > 0)) return;
+    var k = w / 1280;
+    fr.style.transform = 'scale(' + k + ')'; fr.style.height = Math.round(hh / k) + 'px';
+  }
   function peindreRendu(f){
     var v = ++RD_V, id = SEL_R;
-    appeler('importphotos:rendu', [LOT.id, id, ONG_R === 'carte' ? 'card' : 'detail']).then(function(r){
+    if (RD_OBS) RD_OBS.disconnect();
+    RD_OBS = new ResizeObserver(echelleR); RD_OBS.observe(document.getElementById('rd-cadre').parentNode); echelleR();
+    appeler('importphotos:rendu', [LOT.id, id, ONG_R === 'carte' ? 'card' : 'detail', !STYLE_SITE]).then(function(r){
+      if (r && r.css) STYLE_SITE = r.css;
       if (v !== RD_V) return;
       var fr = document.getElementById('rd-cadre');
       if (!fr) return;
       if (!r || !r.ok) { fr.srcdoc = '<p style="font-family:system-ui;color:#b91c1c;padding:1rem">' + esc(expliquer(r)) + '</p>'; return; }
-      fr.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>body{margin:0;padding:16px;background:#fff;color:#1a1a1a;font-family:system-ui,sans-serif}' + (r.css || '') + '</style></head><body>' + (r.html || '') + '</body></html>';
+      fr.srcdoc = '<!doctype html><html lang="fr" class="sz-vitrine"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + STYLE_SITE
+        + '</style></head><body><main class="main-content" style="padding-top:0;margin-top:0">' + habiller(r) + '</main><scr' + 'ipt>' + SCRIPT_R + '</scr' + 'ipt></body></html>';
     });
-    if (!f.rendu) appeler('importphotos:renduControler', [LOT.id, id]).then(function(r){ if (v === RD_V && r && r.ok) { recevoirP(r, true); vueRendu(); } else if (r && !r.ok) dire(expliquer(r), 'err'); });
+    if (!f.rendu) appeler('importphotos:renduControler', [LOT.id, id]).then(function(r){ if (OCCUPE) return; if (v === RD_V && r && r.ok) { recevoirP(r, true); vueRendu(); } else if (r && !r.ok) dire(expliquer(r), 'err'); });
+  }
+  /* (2026-12-27, sa demande) LA VÉRIFICATION, PIÈCE PAR PIÈCE : la barre avance, chaque ligne se remplit, et on peut
+     arrêter. Avant : un seul appel pour toutes les pièces, deux minutes d'écran figé. */
+  function verifierLot(){
+    if (OCCUPE) return;
+    var ids = gardeesP().filter(function(id){ return !fiches()[id].produitId && !fiches()[id].rendu; });
+    var avant = VUE_P;
+    OCCUPE = true; ARRET = false; VUE_P = 'verif'; RD_V++;
+    PROG = { quoi: '${T("Vérification des fiches…")}', i: 0, n: ids.length + 1 }; dessiner();
+    var fin = function(){ OCCUPE = false; PROG = null; };
+    (function une(k){
+      if (ARRET) { fin(); VUE_P = avant; dessiner(); dire('${T("Vérification arrêtée : les pièces déjà lues sont gardées.")}', 'att'); return; }
+      if (k >= ids.length) {
+        appeler('importphotos:verifier', [LOT.id]).then(function(r){ fin(); if (!r || !r.ok) VUE_P = avant; recevoirP(r); });
+        return;
+      }
+      PROG.quoi = '${T("Vérification")} · ' + nomPieceF(ids[k]); PROG.i = k; dessiner();
+      appeler('importphotos:renduControler', [LOT.id, ids[k]]).then(function(r){
+        if (!r || !r.ok) { fin(); VUE_P = avant; recevoirP(r); return; }
+        recevoirP(r, true); PROG.i = k + 1; une(k + 1);
+      });
+    })(0);
   }
 
   /* (2026-12-07) la fiche sera-t-elle VRAIMENT un ensemble ? (chaque pièce a sa photo de face) : son nombre de pièces, sinon 0 */
@@ -1754,7 +1811,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       var en = ensVrai(id);
       h += '<div class="vf-l"><span class="n" title="' + esc(f.nom) + '">' + (en ? '<span class="vf-ens">${T("Ensemble")} · ' + en + '</span>' : '') + esc(f.nom) + '</span>';
       COLS.forEach(function(c){ var r = vv ? vv.cases[c[0]] : ''; h += '<span class="c ' + (r || 'na') + '" title="' + esc(c[1]) + '">' + (r ? SIGNE2[r] : '·') + '</span>'; });
-      var vd = pub ? ['ok', '${T("Créée")}'] : (!vv ? ['att', '${T("À vérifier")}'] : (vv.verdict === 'bloquee' ? ['non', '${T("Bloquée")}'] : (f.publication && !f.publication.ok ? ['non', '${T("Refusée")}'] : ['ok', '${T("Prête à publier")}'])));
+      var vd = pub ? ['ok', '${T("Créée")}'] : (!vv ? ['att', OCCUPE && f.rendu ? '${T("Photos lues")}' : '${T("À vérifier")}'] : (vv.verdict === 'bloquee' ? ['non', '${T("Bloquée")}'] : (f.publication && !f.publication.ok ? ['non', '${T("Refusée")}'] : ['ok', '${T("Prête à publier")}'])));
       h += '<span><span class="verd ' + vd[0] + '">' + vd[1] + '</span></span></div>';
     });
     h += '</div></div><div class="vf-p"><div><span class="h">${T("Ce qui bloque, et comment le régler")}</span><div data-pages="ip-vbloque" style="display:flex;flex-direction:column;gap:.35rem;flex:1;min-height:0">';
@@ -1856,23 +1913,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     OCCUPE = true; ARRET = false; PROG = { quoi: '${T("Création")}', i: 0, n: ids.length };
     dessiner();
     var arret = null;
-    (function une(k, sansCabine){
+    (function une(k){
       if (k >= ids.length || ARRET || arret) { finPublication(arret); return; }
       PROG.quoi = '${T("Création")} · ' + nomPieceF(ids[k]); dessiner();
-      appeler('importphotos:publierUn', [LOT.id, ids[k], sansCabine ? { sansCabine: true } : {}]).then(function(r){
+      appeler('importphotos:publierUn', [LOT.id, ids[k], { sansCabine: true }]).then(function(r){
         recevoirP(r, true);
-        if (r && !r.ok && r.cabine && !sansCabine) {
-          dessiner();
-          szConfirmer({ titre: '${T("Créer sans la cabine d’essayage ?")}', texte: nomPieceF(ids[k]) + ' : ${T("la cabine d’essayage exige le calque de ce vêtement (photo de dos). Vous pouvez le créer sans la cabine — la photo de dos reste sur la fiche — et générer le calque plus tard depuis Produits.")}', oui: '${T("Créer sans la cabine")}', non: '${T("Laisser à compléter")}' })
-            .then(function(oui){ if (oui) une(k, true); else { PROG.i = k + 1; une(k + 1, false); } });
-          return;
-        }
         if (r && !r.ok && ['session', 'droit', 'approbation_requise', 'maj_en_cours', 'pas_verifie'].indexOf(r.motif) >= 0) arret = r;
         else if (r && !r.ok) dire(nomPieceF(ids[k]) + ' : ' + expliquer(r), 'err');
         PROG.i = k + 1;
-        une(k + 1, false);
+        une(k + 1);
       });
-    })(0, false);
+    })(0);
   }
   function finPublication(arret){
     var creees = gardeesP().filter(function(id){ return fiches()[id].produitId && !fiches()[id].enLigne; });
@@ -2342,9 +2393,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (a === 'p-verif') { VUE_P = 'verif'; dessiner(); return; }
     if (a === 'p-resume') { VUE_P = 'resume'; dessiner(); return; }
     if (a === 'p-verifier') {
-      OCCUPE = true; PROG = { quoi: '${T("Vérification des fiches…")}', i: 0, n: 1 }; dessiner();
-      appeler('importphotos:verifier', [LOT.id]).then(function(r){ OCCUPE = false; PROG = null; VUE_P = 'verif'; recevoirP(r); });
-      return;
+      verifierLot(); return;
     }
     if (a === 'p-approuver') { appeler('importphotos:approuver', [LOT.id]).then(function(r){ if (recevoirP(r)) dire('${T("Publication approuvée.")}', 'bon'); }); return; }
     if (a === 'p-publier') {

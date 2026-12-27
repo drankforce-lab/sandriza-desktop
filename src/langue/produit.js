@@ -1162,6 +1162,8 @@ module.exports = {
   'Vous confirmez que la face et le dos de cet article sont des photos « sans mannequin » faites par le Studio (The New Black). La confirmation est notée à votre nom. Rien n’est payé maintenant : l’essayage se lance ensuite, à son prix.': 'You confirm that this item’s front and back are “without mannequin” photos made by the Studio (The New Black). The confirmation is recorded under your name. Nothing is paid now: the try-on is launched afterwards, at its price.',
   'Reconnaître': 'Recognise',
   'Un instant…': 'One moment…',
+  'Photo du dos retrouvée dans l’importation. Une fois désignée, la cabine se prépare ici, avant d’enregistrer.': 'Back photo found in the import. Once designated, the fitting room is prepared here, before saving.',
+  'C’est bien le dos : l’utiliser': 'Yes, this is the back: use it',
   'Photos reconnues : la cabine peut maintenant s’en servir.': 'Photos recognised: the fitting room can now use them.',
   'Seul un super-administrateur peut reconnaître des photos.': 'Only a super administrator can recognise photos.',
   // Garder le solde quand le prix change (2026-11-26)

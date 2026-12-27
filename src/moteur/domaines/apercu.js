@@ -37,6 +37,9 @@ const inst = (ctx) => E.instance(ctx, 'apercu', [], (env) => require('../apercu-
     // i18n.js window.t = text => Lang.t(text) : la copie de Lang du cœur (dictionnaire du site, langue retenue)
     t: (x) => { const st2 = env.C().etat.__coeur_apercu, L = st2 && st2.api && st2.api.Lang; return (L && L.t) ? L.t(x) : String(x); },
     App: { navigate: () => {} },
+    // (2026-12-27) shop.js szVigAttrs, que la carte appelle nue : elle manquait, et la carte d'une fiche AVEC photo échouait.
+    // La photo d'origine, sans vignette : sans script, l'aperçu ne pourrait pas se replier sur elle.
+    szVigAttrs: require('./page-produit').interne.szVigAttrs, window: { szVig: require('./page-produit').interne.szVig },
   };
 });
 

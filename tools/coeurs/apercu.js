@@ -3,7 +3,7 @@
    (admin.js _pfApercuHtml), avec les règles de style VIVANTES de la page — sans page, elles sont relues par la page d'images du
    moteur depuis les feuilles du site (domaines/apercu.js). Porte dans pont.js (produitApercu). */
 module.exports = {
-  env: ['localStorage', 'sessionStorage', 'Staff', 'Toast', 'window', 'document', 'getComputedStyle', 't', 'App', 'fetch', 'navigator', 'crypto', 'Date', 'Math', 'Intl', 'console', 'setTimeout'],
+  env: ['localStorage', 'sessionStorage', 'Staff', 'Toast', 'window', 'document', 'getComputedStyle', 't', 'App', 'fetch', 'navigator', 'crypto', 'Date', 'Math', 'Intl', 'console', 'setTimeout', 'szVigAttrs'],
   turso: ['setConfig', 'configListUpsert', 'configListRemove', 'lastListError', 'marketing', 'upsertPatch', 'groqChat'],
   db: ['productRef', 'productRefById', 'precoActive', 'updateProductLocal', 'getInvMeta', 'isHot', 'ETATS_SECONDE_MAIN'],
   globaux: ['_logEchec'],

@@ -724,4 +724,4 @@ module.exports = {
   },
 };
 // outils partagés (non énumérables : ce ne sont pas des opérations)
-Object.defineProperty(module.exports, 'interne', { value: { pieceEn, dernierRendu }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { pieceEn, dernierRendu, tnbAppel }, enumerable: false });

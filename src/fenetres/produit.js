@@ -1504,6 +1504,26 @@ function pageProduit(id, importId) {
         });
       });
   }
+  /* (2026-12-27) LE DOS D'UNE FICHE IMPORTÉE : créée sans la cabine, elle ne dit pas quelle photo est le dos — son lot, oui. */
+  function chercherDos(){
+    if (!ID || CAB.dosDe === ID) return;
+    CAB.dosDe = ID; CAB.dos = '';
+    var id0 = ID;
+    P.appeler('importphotos:cabineDos', String(ID)).then(function(r){ if (id0 === ID && r && r.ok && r.dos) { CAB.dos = r.dos; dessinerCabine(); } });
+  }
+  function prendreDos(){
+    var u = CAB.dos, id0 = ID; if (!u || CAB.dosCours) return;
+    CAB.dosCours = true; dessinerCabine();
+    P.appeler('importphotos:cabineDos', String(ID), true).then(function(){
+      CAB.dosCours = false;
+      if (id0 !== ID) return;
+      var k = Object.keys(VUES).filter(function(x){ return VUES[x] === u; })[0];
+      if (!k) { dessinerCabine(); return; }
+      if (modeStandard()) DOS_SRC = u;
+      else if (k !== 'derriere') { var av = VUES.derriere; VUES.derriere = u; if (av) VUES[k] = av; else delete VUES[k]; }
+      CAB.t = null; dessinerVues(); majCabine(true);
+    });
+  }
   function cabMontant(cr, us){ return szNombre(cr) + ' ' + szPl(cr, '${T("crédit")}', '${T("crédits")}') + ' (' + prixUS(us) + ')'; }
   // Ce qui manque, en une phrase — la même pour la carte et pour le refus d enregistrer.
   function raisonCabine(){
@@ -1547,6 +1567,14 @@ function pageProduit(id, importId) {
          d'essentiel ne change n'exige rien (cabInchangee) : on le dit en une ligne, sans bouton grisé ni croix. */
       // Sans dos : l'option GRISÉE, rien d'exigé (sa décision du 2026-11-29)
       if (!t.pret && cabSansDos()) {
+        chercherDos();
+        if (CAB.dos && Object.keys(VUES).some(function(k){ return VUES[k] === CAB.dos; })) {
+          h = tete('${T("facultative")}', '') + '<div class="cab-r"><img src="' + esc(CAB.dos) + '" alt="${T("Dos")}" style="height:3.4rem;border-radius:6px"><div class="cab-l">${T("Photo du dos retrouvée dans l’importation. Une fois désignée, la cabine se prépare ici, avant d’enregistrer.")}</div></div>'
+            + '<div class="pf-med-l"><button type="button" id="p-cab-dos"' + (CAB.dosCours ? ' disabled' : '') + '><span class="ic">👗</span> ' + (CAB.dosCours ? '${T("Un instant…")}' : '${T("C’est bien le dos : l’utiliser")}') + '</button></div>';
+          if (z.getAttribute('data-h') !== h) { z.setAttribute('data-h', h); z.innerHTML = h; }
+          var bd = document.getElementById('p-cab-dos'); if (bd) bd.onclick = prendreDos;
+          return;
+        }
         h = tete('${T("facultative")}', '') + '<div class="cab-l">${T("Ajoutez une photo du dos (« sans mannequin » du Studio) pour rendre la cabine disponible.")}</div>'
           + '<div class="pf-med-l"><button type="button" disabled><span class="ic">👗</span> ${T("Préparer la cabine")}</button></div>';
         if (z.getAttribute('data-h') !== h) { z.setAttribute('data-h', h); z.innerHTML = h; }
@@ -4394,7 +4422,9 @@ function pageProduit(id, importId) {
     if (modeStandard()) {
       liste.slice(0, MAX_PHOTOS).forEach(function(src, i){ res['libre' + (i + 1)] = src; });
     } else {
-      liste.slice(0, angles.length).forEach(function(src, i){ res[angles[i]] = src; });
+      /* (2026-12-27) une simple liste ne dit pas laquelle est le dos (fiche importée) : « Derrière » se remplit en dernier.
+         Avant, la 2e photo y tombait, et enregistrer la fiche exigeait la cabine d'essayage sur une photo quelconque. */
+      liste.slice(0, angles.length).forEach(function(src, i){ res[['devant', 'coteG', 'coteD', 'autres', 'derriere'][i]] = src; });
     }
     return res;
   }

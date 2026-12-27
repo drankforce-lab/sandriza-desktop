@@ -3,8 +3,8 @@
    Sa demande : « il te manque un contrôle de rendu et un système de vérification ». Maquettes validées : étapes 5 « Contrôle
    de rendu en boutique », 6 « Vérification finale », 7 « Résumé du lot ».
 
-     · importphotos:rendu            la fiche DESSINÉE PAR LA BOUTIQUE (produit:apercu : Shop.renderProductCard et la page
-                                      produit de l'éditeur, avec les règles vivantes du site), pas encore publiée ;
+     · importphotos:rendu            la fiche DESSINÉE PAR LA BOUTIQUE (page-produit.js : Shop.renderProductDetail et
+                                      Shop.renderProductCard, avec les feuilles entières du site), pas encore publiée ;
      · importphotos:renduControler   ce que le client verra, MESURÉ : cadrage 3:4 de la carte, longueur du nom, pastille
                                       de couleur, tailles épuisées, longueur de la description, poids des images, aperçu
                                       de partage ;
@@ -55,14 +55,6 @@ async function moi(ctx) {
   return { id: String(s.id || s.email || ''), nom: nom.slice(0, 80) };
 }
 
-// ── LE RENDU : la saisie que l'aperçu de l'éditeur attend ──
-function saisieApercu(lot, f) {
-  const s = FI().versSaisie(lot, f);
-  return { name: s.name, category: s.category, price: s.price || 0, salePrice: null, description: s.description, brand: s.brand,
-    tag: '', active: true, image: s.image || null, sizes: s.sizes, colors: s.colors,
-    ensemble: s.ensemble || null };   // (2026-12-07) produit:apercu dessine le volet « L'ensemble » de la page produit
-}
-
 /* La mesure d'une image, dans la page d'images (une vraie fonction, envoyée par toString). */
 const MESURER = async function (src) {
   const im = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
@@ -86,8 +78,7 @@ async function controlerRendu(ctx, lot, f) {
   const s = FI().versSaisie(lot, f);
   const ph = FI().photosFiche(lot, f).filter((p) => p.url);
   // 1. la photo dans la carte : la boutique la cadre en 3:4
-  const mesures = [];
-  for (const p of ph) mesures.push(Object.assign({ id: p.id }, await mesurerPhoto(ctx, p.url)));
+  const mesures = await Promise.all(ph.map(async (p) => Object.assign({ id: p.id }, await mesurerPhoto(ctx, p.url))));   // ensemble : une à une, 23 pièces prenaient deux minutes
   const m0 = mesures[0];
   if (!m0 || m0.err) c('carte', 'non', { quoi: 'illisible' });
   else {
@@ -267,7 +258,40 @@ async function reponse(ctx, lot, plus) {
   return Object.assign({ ok: true, lot, etat: FI().etatFiches(ctx, lot), ref: FI().referentiel(ctx), moi: await moi(ctx), resume: resumeDe(ctx, lot) }, plus || {});
 }
 
+/* (2026-12-27, sa demande : « ils devront pouvoir être compatibles à la cabine ») Une fiche importée est créée SANS photo de dos
+   désignée (la cabine l'exigerait aussitôt). Le lot, lui, sait laquelle c'est : la fenêtre Produit la demande ici.
+   lier : la face et le dos sont rattachés à leur rendu payé, au registre de la cabine — le recadrage, les franges et la
+   luminosité ont changé leurs octets, et le serveur ne les reconnaîtrait plus. Gratuit. */
+async function cabineDos(ctx, produitId, lier) {
+  const id = String(produitId || ''), p = id && D.produit(ctx.magasin, id);
+  if (!p) return non('produit_introuvable');
+  for (const lot of IP().lire(ctx).lots) {
+    const f = Object.values(lot.fiches || {}).find((x) => x && x.produitId === id);
+    if (!f) continue;
+    const ph = FI().photosFiche(lot, f).filter((x) => x.url), i = ph.findIndex((x) => x.role === 'dos');
+    const autres = (Array.isArray(p.additionalImages) ? p.additionalImages : Object.values(p.additionalImages || {})).filter(Boolean);
+    // les photos ont été ajoutées ou retirées depuis : on ne devine pas
+    if (i < 1 || autres.length !== ph.length - 1) return non('dos_inconnu');
+    const dos = autres[i - 1];
+    let reconnues = 0;
+    if (lier) for (const [x, image] of [[ph[0], p.image], [ph[i], dos]]) {
+      const s = (lot.photos.find((y) => y.id === x.id) || {}).studio || {};
+      if (s.choix !== 'resultat' || s.geste !== 'fantome') continue;
+      const ST = require('./studio').interne;
+      let tnb = s.tnbId || '';
+      if (!tnb) { const d = await ST.dernierRendu(ctx, x.id); tnb = (d && d.ok && d.id) || ''; }
+      if (!tnb) continue;
+      const r = await ST.tnbAppel(ctx, 'cabineFiliation', { parent: 'tnb:' + tnb, image: String(image) });
+      if (r && r.ok) reconnues++;
+    }
+    return { ok: true, dos, reconnues };
+  }
+  return non('dos_inconnu');
+}
+
 module.exports = {
+  'importphotos:cabineDos': (ctx, produitId, lier) => IP().garde(ctx, () => cabineDos(ctx, produitId, !!lier)),
+
   'importphotos:publication': (ctx, lotId) => IP().garde(ctx, async () => {
     const { lot } = relire(ctx, lotId);
     if (!lot) return non('lot_introuvable');
@@ -275,16 +299,20 @@ module.exports = {
     return reponse(ctx, lot);
   }),
 
-  'importphotos:rendu': (ctx, lotId, gid, onglet) => IP().garde(ctx, async () => {
+  'importphotos:rendu': (ctx, lotId, gid, onglet, avecStyle) => IP().garde(ctx, async () => {
     const { o, lot } = relire(ctx, lotId);
     if (!lot) return non('lot_introuvable');
     if (ETAPES.indexOf(lot.etape) < 0) return non('fiches_pas_pretes');
     const f = (lot.fiches || {})[String(gid || '')];
     if (!f) return non('piece_introuvable');
-    const r = await require('./apercu')['produit:apercu'](ctx, saisieApercu(lot, f), onglet === 'detail' ? 'detail' : 'card');
-    if (!r || !r.ok) return r || non('echec');
+    const PP = require('./page-produit').interne;
+    let r, css;
+    try {
+      r = await PP.dessiner(ctx, FI().versSaisie(lot, f), onglet === 'detail' ? 'detail' : 'card');
+      if (avecStyle) css = await PP.feuilles(ctx);   // une fois par fenêtre : 1,2 Mo
+    } catch (e) { return non('echec', { detail: String((e && e.message) || e).slice(0, 200) }); }
     if (lot.etape === 'fiches_pretes') { lot.etape = 'rendu'; IP().ecrire(ctx, o); }
-    return { ok: true, html: r.html, css: r.css };
+    return { ok: true, html: r.html, fonds: r.fonds, css };
   }),
 
   'importphotos:renduControler': (ctx, lotId, gid) => IP().garde(ctx, async () => {
@@ -358,6 +386,8 @@ module.exports = {
     const s = FI().versSaisie(lot, f);
     const o2 = (opts && typeof opts === 'object') ? opts : {};
     const saisie = Object.assign({}, s, { active: true, regime: 'normal', sku: D.prochainSku(ctx.magasin, s.category) || '' });
+    // le calque de la cabine n'existe jamais à l'importation : la photo de dos reste sur la fiche, la cabine se prépare après
+    const sansCabine = !!(o2.sansCabine && saisie.photoDos);
     if (o2.sansCabine || !saisie.photoDos) delete saisie.photoDos;
     let r;
     try { r = await require('./produit-enregistrer')['produit:enregistrer'](ctx, null, saisie); }
@@ -367,7 +397,7 @@ module.exports = {
     if (!f3) return non('lot_introuvable');
     if (r && r.ok && r.id) {
       f3.produitId = String(r.id); f3.sku = saisie.sku;
-      f3.publication = { ok: true, le: ctx.maintenant(), sansCabine: !!o2.sansCabine };
+      f3.publication = { ok: true, le: ctx.maintenant(), sansCabine };
       // (2026-12-07) l'ensemble voulu : relu dans la fiche enregistrée (produit-enregistrer peut le refuser en silence)
       if (s.ensemble && Array.isArray(s.ensemble.pieces)) {
         let pr = null;
