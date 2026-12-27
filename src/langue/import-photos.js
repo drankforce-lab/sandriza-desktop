@@ -809,4 +809,11 @@ module.exports = {
   "proposé d’après la composition": "suggested from the composition",
   "proposé, tissu non reconnu": "suggested, fabric not recognized",
   "Fibres mixtes par défaut : à préciser si vous connaissez la vraie composition": "Mixed fibres by default: specify it if you know the actual composition",
+  "Rien n’est encore créé dans la boutique : regardez le rendu, puis la vérification finale.": "Nothing has been created in the shop yet: check the preview, then the final verification.",
+  "unité(s) en stock": "unit(s) in stock",
+  "À regarder": "To check",
+  "Sans avertissement": "No warnings",
+  "Aucun avertissement": "No warnings",
+  "Voir le rendu": "See the preview",
+  "Toutes": "All",
 };

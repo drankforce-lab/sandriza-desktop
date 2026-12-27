@@ -91,7 +91,7 @@ function fibresDe(compo) {
   return l.filter((x) => FC().FIBRE[x.fibre]);
 }
 function completerEntretien(lot, f) {
-  if (['studio_fini', 'fiches'].indexOf(lot.etape) < 0 || f.produitId || familleDe(f.categorie) !== 'vetements') return;
+  if (['studio_fini', 'fiches', 'fiches_pretes'].indexOf(lot.etape) < 0 || f.produitId || familleDe(f.categorie) !== 'vetements') return;
   const e = f.entretien = f.entretien || { codes: [], autre: '', composition: '', source: '', confirmee: false };
   if (!e.composition && !f.saisi.compoVide) { e.composition = MIXTE; e.source = 'defaut'; e.confirmee = true; }
   if ((e.codes || []).length && !e.codesSource) e.codesSource = e.source === 'etiquette' ? 'etiquette' : 'saisi';   // une fiche d'avant

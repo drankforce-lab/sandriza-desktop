@@ -414,6 +414,14 @@ textarea:focus{outline:none;border-color:var(--or)}
 .qp-d{flex:1;min-width:0;display:flex;flex-direction:column;gap:.4em}
 .qp-t{display:flex;align-items:center;gap:.4em}
 .qp-t .fin-n{font-size:.88em}
+/* Les fiches prêtes : le prix, les avertissements nommés, les deux gestes de la carte. */
+.fp-p{flex:0 0 auto;font-size:.88em}
+.fp-a{display:flex;flex-wrap:wrap;gap:.3em}
+.fp-a span{font-size:.72em;padding:.1em .55em;border:1px solid var(--v12);border-radius:999px;color:var(--tx-att)}
+.fp-a span.ok{color:var(--tx-ok);border-color:transparent;padding-left:0}
+.fp-b{display:flex;gap:.4em;margin-top:auto}
+.fp-b button{font-size:.76em;padding:.25em .7em;min-height:0}
+.qp-h .chips{display:flex;flex-wrap:wrap;gap:.3rem}
 .qp-e{flex:0 0 auto;font-size:.74em;color:var(--tx-att)}.qp-e.ok{color:var(--tx-ok)}
 .qp-u{font-size:.78em;color:var(--tx2)}
 .qp .chips{gap:.25em}
@@ -1541,18 +1549,45 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     pied.innerHTML = b;
   }
 
+  /* (2026-12-27, sa capture : « cet écran aussi est à refaire ») UNE CARTE PAR PIÈCE, sur toute la largeur : ses photos, ce qui
+     sera vendu, et QUELS avertissements — plus un simple compte. En haut, chaque avertissement et son nombre : un clic filtre. */
+  var FP_F = '';
+  function attDe(id){ return etatDe(id).controles.filter(function(c){ return c.r !== 'ok'; }); }
   function vueFichesPretes(){
-    var ids = ordreFiches(), crees = ids.filter(function(id){ return fiches()[id].creer !== false; });
-    var h = '<div class="fige">${T("Fiches prêtes :")} <b>' + crees.length + ' ${T("pièce(s)")}</b>' + (ids.length > crees.length ? ', ' + (ids.length - crees.length) + ' ${T("laissée(s) de côté")}' : '')
-      + (LOT.coutFiches ? ' · ${T("rédaction")} ' + dollars(LOT.coutFiches) : '') + '. ${T("Rien n’est encore créé dans la boutique : regardez d’abord chaque fiche telle que le client la verra, puis la vérification finale.")}</div>';
-    h += '<div class="recap" data-pages="ip-recap">';
+    var ids = ordreFiches(), crees = ids.filter(function(id){ return fiches()[id].creer !== false; }), n = {}, ordre = [], pieces = 0;
     crees.forEach(function(id){
-      var f = fiches()[id], E = etatDe(id);
-      h += '<div class="lot"><span class="ln"><b>' + esc(f.nom) + '</b> · ' + esc(libCat(f.categorie)) + ' · ' + esc((f.couleurs || []).join(', ')) + '</span>'
-        + '<span class="le">' + esc(f.tailles.join(', ')) + ' · ' + (f.prix > 0 ? szArgentSymbole(szArgentNombre(f.prix, 2)) : '') + ' · ' + E.photos.length + ' ${T("photos")}' + (E.note.avertissements ? ' · <span style="color:var(--tx-att)">' + E.note.avertissements + ' ${T("avertissement(s)")}</span>' : '') + '</span></div>';
+      fiches()[id].tailles.forEach(function(t){ pieces += Number(fiches()[id].stock[t]) || 0; });
+      attDe(id).forEach(function(c){ if (!n[c.cle]) { n[c.cle] = 0; ordre.push(c.cle); } n[c.cle]++; });
     });
-    h += '</div>';
-    corps.innerHTML = h;
+    ordre.sort(function(a, b){ return n[b] - n[a]; });
+    var nets = crees.filter(function(id){ return !attDe(id).length; }).length;
+    if (FP_F && FP_F !== 'ok' && !n[FP_F] || FP_F === 'ok' && !nets) FP_F = '';
+    var L = crees.filter(function(id){ return !FP_F || (FP_F === 'ok' ? !attDe(id).length : attDe(id).some(function(c){ return c.cle === FP_F; })); });
+    var chiffre = function(v, l){ return '<span class="fin-c"><b>' + v + '</b>' + l + '</span>'; };
+    var h = '<div class="fige fin-t"><span class="fin-m"><b>${T("Fiches prêtes.")}</b> ${T("Rien n’est encore créé dans la boutique : regardez le rendu, puis la vérification finale.")}</span>'
+      + chiffre(crees.length, '${T("pièce(s)")}') + chiffre(pieces, '${T("unité(s) en stock")}')
+      + (ids.length > crees.length ? chiffre(ids.length - crees.length, '${T("laissée(s) de côté")}') : '')
+      + (LOT.coutFiches ? chiffre(dollars(LOT.coutFiches), '${T("rédaction")}') : '') + '</div>';
+    var filtre = function(cle, lib, nb0){ return '<button type="button" class="chip' + (FP_F === cle ? ' on' : '') + '" data-fpf="' + cle + '" aria-pressed="' + (FP_F === cle) + '">' + lib + ' · ' + nb0 + '</button>'; };
+    h += '<div class="qp-h">' + (ordre.length ? '<b>${T("À regarder")}</b><span class="chips">' + filtre('', '${T("Toutes")}', crees.length)
+        + ordre.map(function(k){ return filtre(k, esc(CTRL_F[k] || k), n[k]); }).join('') + (nets ? filtre('ok', '${T("Sans avertissement")}', nets) : '') + '</span>'
+      : '<b style="color:var(--tx-ok)">✓ ${T("Aucun avertissement")}</b>')
+      + '<span class="qp-z" style="margin-left:auto">${T("Taille des cartes")} <button type="button" data-a="q-moins" title="${T("Réduire les cartes")}" aria-label="${T("Réduire les cartes")}">−</button><button type="button" data-a="q-plus" title="${T("Agrandir les cartes")}" aria-label="${T("Agrandir les cartes")}">+</button></span></div>';
+    h += '<div class="qp-l" data-pages="ip-recap">';
+    L.forEach(function(id){
+      var f = fiches()[id], E = etatDe(id), A = attDe(id), q = 0;
+      f.tailles.forEach(function(t){ q += Number(f.stock[t]) || 0; });
+      h += '<div class="qp"><div class="qp-p">' + E.photos.slice(0, 3).map(function(p){
+          return p.url ? '<img data-zph="' + esc(p.id) + '" data-zet="studio" src="' + esc(p.url) + '" alt="' + esc(f.nom) + '" loading="lazy">' : ''; }).join('') + '</div>'
+        + '<div class="qp-d"><div class="qp-t"><span class="p-num">' + (ids.indexOf(id) + 1) + '</span><span class="fin-n" title="' + esc(f.nom) + '">' + esc(f.nom) + '</span>'
+        + '<b class="fp-p">' + (f.prix > 0 ? szArgentSymbole(szArgentNombre(f.prix, 2)) : '—') + '</b></div>'
+        + '<div class="qp-u">' + [libCat(f.categorie), (f.couleurs || []).join(', ')].filter(Boolean).map(esc).join(' · ') + '</div>'
+        + '<div class="qp-u">' + esc(f.tailles.join(', ')) + ' · ${T("Quantité")} ' + q + ' · ' + E.photos.length + ' ' + (E.photos.length > 1 ? '${T("photos")}' : '${T("photo")}') + '</div>'
+        + '<div class="fp-a">' + (A.length ? A.map(function(c){ return '<span title="' + esc(mesureF(c, f)) + '">' + esc(CTRL_F[c.cle] || c.cle) + '</span>'; }).join('') : '<span class="ok">✓ ${T("Tout est en ordre")}</span>') + '</div>'
+        + '<div class="fp-b"><button type="button" data-corriger="' + esc(id) + '">${T("Corriger")}</button><button type="button" data-fprendu="' + esc(id) + '">${T("Voir le rendu")}</button></div></div></div>';
+    });
+    corps.innerHTML = h + '</div>';
+    qZoom(0);
     pied.innerHTML = '<span class="msg" id="msg"></span><button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="f-rouvrir">${T("Rouvrir les fiches")}</button>'
       + '<button type="button" class="prim" data-a="p-rendu">${T("Voir le rendu des fiches")}</button>';
   }
@@ -2366,6 +2401,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (ro) { ONG_R = ro; dessiner(); return; }
     var co = b.getAttribute('data-corriger');
     if (co) { corriger(co); return; }
+    if (b.hasAttribute('data-fpf')) { FP_F = b.getAttribute('data-fpf'); dessiner(); return; }
+    var fpr = b.getAttribute('data-fprendu');
+    if (fpr) { SEL_R = fpr; VUE_P = 'rendu'; if (!PU) chargerPU(); else dessiner(); return; }
     var rl = b.getAttribute('data-relire');
     if (rl) { OCCUPE = true; relireEnLigne([rl], function(){ OCCUPE = false; PROG = null; dessiner(); }); return; }
     var pr = b.getAttribute('data-produit');
