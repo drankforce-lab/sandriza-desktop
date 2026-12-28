@@ -214,7 +214,7 @@ html.photos-verrou #p-360-choisir,html.photos-verrou #p-360-retirer,html.photos-
 .ent-groupe h3 .n{font-size:.7rem;letter-spacing:0;text-transform:none;font-weight:700;color:var(--tx);background:rgba(var(--or-rgb),.2);border-radius:999px;padding:.05rem .45rem}
 .ent-grille{display:flex;flex-direction:column;gap:2px}
 .ent-grille label{display:flex;align-items:center;gap:.5rem;font-size:.8rem;line-height:1.2;cursor:pointer;padding:.1rem .35rem;border-radius:7px;border:1px solid transparent;min-width:0}
-.ent-grille label span{min-width:0;overflow-wrap:anywhere}
+.ent-grille label span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ent-grille label:hover{background:var(--v05)}
 .ent-grille label.on{background:rgba(var(--or-rgb),.13);border-color:rgba(var(--or-rgb),.45)}
 .ent-grille svg{width:20px;height:20px;flex:0 0 auto;color:var(--tx2)}
@@ -1242,9 +1242,9 @@ function pageProduit(id, importId) {
       // (8.29.0) Précommande et seconde main CÔTE À CÔTE : quatre cartes empilées dépassaient la hauteur de l étape.
       + '<div class="cote pf-duo">'
       + '<div class="carte"><h2>${T("Précommande")}</h2><div class="bascules">'
-      + bascule('p-preco', '${T("Accepter les précommandes quand une variante est épuisée")}')
+      + bascule('p-preco', '${T("Accepter les précommandes si épuisé")}')
       // (2026-12-03, sa demande) le délai dit à la cliente quand aucune date n est posée
-      + bascule('p-preco-23', '${T("Indiquer en boutique : la livraison peut prendre 2 à 3 semaines")}') + '</div>'
+      + bascule('p-preco-23', '${T("Afficher « livraison en 2 à 3 semaines »")}') + '</div>'
       + '<div class="grille">'
       + ch('p-preco-date', '${T("Expédition prévue vers le")}', { type: 'date' })
       + '<div class="ch"><label for="p-preco-max">${T("Plafond de précommandes")}</label>'
@@ -1254,7 +1254,7 @@ function pageProduit(id, importId) {
       /* LA SECONDE MAIN (8.29.0) : une pièce déjà portée (une reprise, par exemple), vendue dans la section « Seconde
          main » de la boutique — et nulle part ailleurs en boutique. L état est dit sur la fiche et la tuile. */
       + '<div class="carte"><h2>${T("Seconde main")}</h2><div class="bascules">'
-      + bascule('p-sm', '${T("Article de seconde main (vendu dans la section Seconde main)")}') + '</div>'
+      + bascule('p-sm', '${T("Vendre dans la section Seconde main")}') + '</div>'
       + '<div class="grille">' + sel('p-sm-etat', '${T("État de la pièce")}', [{ v: 'neuf', l: '${T("Comme neuf")}' }, { v: 'tresbon', l: '${T("Très bon état")}' }, { v: 'bon', l: '${T("Bon état")}' }])
       + '</div></div></div></div>');
 
@@ -2558,6 +2558,25 @@ function pageProduit(id, importId) {
      ENT = les CLÉS cochées. La liste et les libellés viennent du site (CTX.entretien) :
      la fenêtre n'en a pas de copie. Seules les clés partent ; le pont refuse les autres. */
   var ENT = new Set();
+  /* (2026-12-27, sa règle : une option tient sur UNE ligne) Libellés COURTS, dans la fiche seulement : la boutique garde le texte
+     complet (shop.js), montré ici au survol. */
+  var ENT_COURT = {
+    lav_froid: '${T("Machine, eau froide")}',
+    lav_30: '${T("Machine, 30 °C au plus")}',
+    lav_main: '${T("À la main, eau froide")}',
+    lav_couleurs: '${T("Avec couleurs semblables")}',
+    lav_sac: '${T("Dans un sac en filet")}',
+    lav_separe: '${T("Séparément au début")}',
+    pas_javel: '${T("Pas de javellisant")}',
+    javel_sans_cl: '${T("Sans chlore seulement")}',
+    sech_bas: '${T("Culbutage, basse temp.")}',
+    pas_sech: '${T("Pas de culbutage")}',
+    rep_bas: '${T("Basse température")}',
+    rep_moyen: '${T("Température moyenne")}',
+    pas_rep_deco: '${T("Pas sur les imprimés")}',
+    pas_assoupl: '${T("Pas d’assouplissant")}',
+    detacher: '${T("Détacher localement")}',
+    ranger_plie: '${T("Ranger plié")}' };
   var ENT_LG = '${require('../langue').langueCourante() === 'en' ? 'en' : 'fr'}';
   function dessinerEntretien(){
     var z = document.getElementById('p-ent'); if (!z || !CTX) return;
@@ -2587,8 +2606,8 @@ function pageProduit(id, importId) {
       return '<div class="ent-groupe"><h3><span>' + esc(g[ENT_LG] || g.fr) + '</span>' + (pris ? '<span class="n">' + pris + '</span>' : '') + '</h3><div class="ent-grille">'
         + items.map(function(c){
           var on = ENT.has(c.cle);
-          return '<label class="' + (on ? 'on' : '') + '"><input type="checkbox" data-ent="' + esc(c.cle) + '"' + (on ? ' checked' : '') + '>'
-            + (c.ico || '') + '<span>' + esc(c[ENT_LG] || c.fr) + '</span></label>';
+          return '<label class="' + (on ? 'on' : '') + '" title="' + esc(c[ENT_LG] || c.fr) + '"><input type="checkbox" data-ent="' + esc(c.cle) + '"' + (on ? ' checked' : '') + '>'
+            + (c.ico || '') + '<span>' + esc(ENT_COURT[c.cle] || c[ENT_LG] || c.fr) + '</span></label>';
         }).join('') + '</div></div>';
     }).join('');
     z.querySelectorAll('input[data-ent]').forEach(function(cb){

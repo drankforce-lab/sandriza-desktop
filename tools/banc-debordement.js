@@ -65,6 +65,15 @@ mesurer = function(racine, contexte){
   var cs = C.filter(function(e){ return e.type === 'checkbox' && e.closest('label'); }), ch = C.filter(function(e){ return e.matches('.ch>input,.ch>select,.ch>textarea') && e.type !== 'checkbox'; });
   cs.forEach(function(c){ var a = c.closest('label').getBoundingClientRect(); ch.forEach(function(f){ var b = f.getBoundingClientRect(), e = b.top - a.bottom;
     if (e > -4 && e < 6 && b.left < a.right && b.right > a.left) dit('FORM|' + contexte + '|COLLE|' + (c.id || 'case') + ' / ' + f.id + ' ' + Math.round(e) + 'px'); }); });
+  // LIGNES : le libellé d'une case à cocher tient sur UNE ligne (sa règle, 2026-12-27)
+  [].slice.call(racine.querySelectorAll('label')).filter(function(l){ return l.querySelector('input[type=checkbox]') && _visible(l); }).forEach(function(l){
+    var g = document.createRange(); g.selectNodeContents(l); var hs = {};
+    [].slice.call(l.querySelectorAll('*')).filter(function(e){ return !e.closest('svg'); }).concat([l]).forEach(function(e){ [].slice.call(e.childNodes).forEach(function(n){
+      if (n.nodeType !== 3 || !n.nodeValue.trim()) return; g.selectNodeContents(n);
+      [].slice.call(g.getClientRects()).forEach(function(r){ if (r.width > 1) hs[Math.round(r.top / 6)] = 1; }); }); });
+    [].slice.call(l.querySelectorAll('span')).forEach(function(s){ if (s.scrollWidth > s.clientWidth + 1 && getComputedStyle(s).textOverflow === 'ellipsis') hs.coupe1 = hs.coupe2 = 1; });
+    if (Object.keys(hs).length > 1) dit('FORM|' + contexte + '|LIGNES|' + (l.textContent || '').trim().slice(0, 90));
+  });
   var pas = document.getElementById('pas');
   if (pas && _visible(pas)) {
     // de vraies saisies dans cinq étapes : la fenêtre pose elle-même ses points de modification
@@ -87,6 +96,8 @@ const MODES = OPT('--jour') ? ['jour'] : ['nuit'];
    ⚠ Épuré change la POLICE (Plus Jakarta Sans, ~8 % plus large que Segoe UI) : ce qui tenait peut déborder. */
 const THEME = ((ARGS.find((a) => a.startsWith('--theme=')) || '').slice(8)).replace(/[^a-z0-9-]/gi, '');
 const DETACHE = OPT('--detache');
+/* --en : la fenêtre en anglais (les libellés n'ont pas la même longueur). */
+if (OPT('--en')) require('../src/langue').poserLangue('en');
 /* SZ_DEB_L / SZ_DEB_H (2026-10-12) : une taille a la main, pour garder de la MARGE sur ce poste — sous Linux
    (travail << contrastes >>) les polices sont plus larges, et ce qui tient ici a 1080 peut y deborder de 47 px. */
 const HAUT = Number(process.env.SZ_DEB_H) || (DETACHE ? 780 : 833);
@@ -455,7 +466,7 @@ function main() {
 function rapport(lignes, nbFenetres, rates, lotsMorts, noms) {
   lignes.filter((l) => l.startsWith('MESURE ')).forEach((l) => console.log('   ⚠ ' + l));
   if (FORMULAIRE) { const f = lignes.filter((l) => l.startsWith('FORM|')); f.forEach((l) => console.log('   ' + l));
-    const k = f.filter((l) => /\|(ROGNE|HAUTEUR|COLLE|ETAPES)\|/.test(l)).length; console.log(k ? '   ✗ formulaire : ' + k + ' faute(s)' : f.length ? '   ✓ formulaire : tout est juste' : '   ✗ formulaire : RIEN mesuré'); if (k || !f.length) process.exitCode = 1; }
+    const k = f.filter((l) => /\|(ROGNE|HAUTEUR|COLLE|LIGNES|ETAPES)\|/.test(l)).length; console.log(k ? '   ✗ formulaire : ' + k + ' faute(s)' : f.length ? '   ✓ formulaire : tout est juste' : '   ✗ formulaire : RIEN mesuré'); if (k || !f.length) process.exitCode = 1; }
   const mes = [];
   for (const l of lignes) {
     if (!l.startsWith('DEB|')) continue;
