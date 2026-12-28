@@ -23,6 +23,25 @@ const nu = () => { const o = Object.assign({}, plein); PRIV_PRODUITS.forEach((k)
   await M['memoire:suivre'](ctx); v('puis plus jamais relu pour rien', lectures === 2, lectures);
   await M['memoire:charger'](ctx, { prive: true });
   v('nouvelle connexion : coût, entrepôt et fournisseur présents', p().acquisitionCost === 5 && p().warehouseLocations['TU-camel'] === 'A1' && p().refFournisseur === 'R9', p());
+  /* LE DÉMARRAGE (2026-12-27) : les trois lectures partent ENSEMBLE et s'appliquent dans l'ordre, même quand la plus lente finit la dernière. */
+  { const m3 = new Magasin(), dodo = (ms) => new Promise((r) => setTimeout(r, ms)), ordre = [];
+    E.preparer = async () => ({ TursoDB: { fetchAll: async () => { await dodo(300); m3.set('elg_products', JSON.stringify([nu()])); ordre.push('catalogue'); } } });
+    const poser = m3.appliquerConfigPrivee.bind(m3); m3.appliquerConfigPrivee = (j) => { ordre.push('config'); poser(j); };
+    const c3 = Object.assign({}, ctx, { magasin: m3, etat: {}, turso: async (op) => { if (op === 'lock_list') return { rev: 1, changes: [] }; await dodo(op === 'products_fetch_full' ? 300 : 40); return op === 'products_fetch_full' ? { products: [plein] } : { config: { photos: '[]' } }; } });
+    const t0 = Date.now(); await M['memoire:charger'](c3, { prive: true }); const ms = Date.now() - t0;
+    v('démarrage : les lectures partent ensemble (≈ 300 ms, pas 640)', ms < 480, ms);
+    v('…appliquées dans l’ordre, coût présent', ordre.join() === 'catalogue,config' && D.produits(m3)[0].acquisitionCost === 5, [ordre, D.produits(m3)]);
+    v('…et leurs temps vont au journal', ['fetch_all', 'products_fetch_full', 'admin_private_config'].every((x) => c3.etat.__charge[x] >= 0), c3.etat.__charge);
+    // LES DERNIERS CHIFFRES : à la bonne personne, dans la bonne boutique (le vrai code de main.js)
+    const mj = fs.readFileSync(path.join(__dirname, '../src/main.js'), 'utf8').replace(/\r\n/g, '\n'), a = mj.indexOf('const _tbCacheQui ='), z = mj.indexOf("ipcMain.handle('tableau:cache'", a);
+    let qui = 'a', test = false, fichier = null;
+    const o = new Function('memoireNative', 'enTest', 'fs', 'natifAllume', '_tbCacheChemin', mj.slice(a, z) + ';return { _tbCacheQui, _tbCacheLire };')(
+      () => ({ get: () => (qui ? JSON.stringify({ id: qui, token: 't' }) : null) }), () => test, { promises: { readFile: async () => fichier } }, () => true, () => 'x');
+    fichier = JSON.stringify({ qui: o._tbCacheQui(), r: { ok: true } });
+    v('derniers chiffres : rendus à la même personne', !!(await o._tbCacheLire()));
+    qui = 'b'; v('…jamais à un collègue', (await o._tbCacheLire()) === null); qui = 'a'; test = true; v('…ni d’une boutique à l’autre', (await o._tbCacheLire()) === null);
+    test = false; qui = ''; fichier = JSON.stringify({ r: { ok: true } }); v('…ni sans propriétaire connu', (await o._tbCacheLire()) === null);
+  }
   // LE SEUIL à la création = la quantité, comparée par le vrai calcul d'alerte
   const S = require('../src/moteur/domaines/produit-enregistrer').interne.seuilsDeCreation, vm = require('vm');
   const src = fs.readFileSync(path.join(__dirname, '../src/moteur/achats-coeur.js'), 'utf8').replace(/\r\n/g, '\n');

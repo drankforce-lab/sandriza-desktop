@@ -6335,15 +6335,31 @@ async function moteurSessionNative() {
       return;
     }
   }
+  /* (2026-12-27, « c'est long à charger, à tous les redémarrages ») LE TABLEAU N'ATTEND PLUS LES DONNÉES : session vérifiée, il
+     s'ouvre AUSSITÔT sur ses derniers chiffres (ceux de cette personne, 7 jours au plus) et le dit ; les vrais les remplacent dès
+     que le serveur a tout rendu. Sans derniers chiffres (premier démarrage) : l'attente d'avant. */
   const _tm = Date.now();
+  let _tot = false;
+  _memEnCharge = true;
+  try {
+    const c = await _tbCacheLire();
+    if (c && c.r && c.r.ok && c.periode === 'jour' && Date.now() - (c.le || 0) < 7 * 86400000 && !(_moduleVoulu && _moduleVoulu !== 'tableau')) {
+      try { menuNatifEnvoyer(); } catch (e) {}
+      cadreEtatPousser();
+      _tot = true;
+      _dockOuvrir('tableau', 'ancre').then((ok) => cnxDire('démarrage : tableau de bord ' + (ok === false ? 'NON ouvert' : 'ouvert sur ses derniers chiffres') + ' à ' + (Date.now() - _t0) + ' ms'), () => {});
+    }
+  } catch (e) {}
   try {
     const r = await executerOpSite0('memoire:charger', [{ prive: true }], null);
     _suiviPret = !(r && r.ok === false);
-    cnxDire('mode natif : mémoire chargée en ' + (Date.now() - _tm) + ' ms (démarrage : ' + (Date.now() - _t0) + ' ms) — ' + JSON.stringify(r && r.ok === false ? r : { ok: true }).slice(0, 160));
+    cnxDire('mode natif : mémoire chargée en ' + (Date.now() - _tm) + ' ms (démarrage : ' + (Date.now() - _t0) + ' ms) — ' + JSON.stringify(r && r.ok === false ? r : { ok: true }).slice(0, 160) + ' · ' + JSON.stringify((ctxMoteur().etat || {}).__charge || {}));
   } catch (e) { cnxDire('mode natif : mémoire NON chargée — ' + ((e && e.message) || e)); }
+  finally { _memEnCharge = false; }
   _finLent();
   try { menuNatifEnvoyer(); } catch (e) {}
   cadreEtatPousser();
+  if (_tot) { actualiserFenetres(['tableau'], null); return; }
   // un module déjà ouvert pendant le chargement : on y reste
   if (_moduleVoulu && _moduleVoulu !== 'tableau') { cnxDire('mode natif : « ' + _moduleVoulu + ' » déjà ouvert — le tableau de bord ne s’impose pas'); return; }
   try { const ok = await _dockOuvrir('tableau', 'ancre'); cnxDire('mode natif : tableau de bord ' + (ok === false ? 'NON ouvert' : 'ouvert')); } catch (e) { cnxDire('mode natif : tableau de bord — ' + ((e && e.message) || e)); }
@@ -6375,6 +6391,7 @@ const SUIVI_FENETRES = {
   products: ['inventaire', 'tableau', 'produits', 'codesbarres', 'archives'], users: ['clients', 'tableau'], store_credits: ['clients'],
   return_reqs: ['retours', 'tableau'], collections: ['collections'], suppliers: ['fournisseurs'], pickups: ['ramassages'], rec_manual: ['recommandations'], rec_rules: ['recommandations'],
 };
+let _memEnCharge = false;
 let _suiviT = null, _suiviEnVol = false, _suiviPret = false;
 async function suivreCollegues() {
   if (_suiviEnVol || !_suiviPret || !natifAllume() || !_modele || !_modele.connecte) return;
@@ -6388,6 +6405,8 @@ async function suivreCollegues() {
 }
 app.whenReady().then(() => { if (!_suiviT) _suiviT = setInterval(suivreCollegues, 12000); }).catch(() => {});
 async function executerOpSite0(nom, args, emetteur) {
+  // les données se chargent encore : le tableau garde ses derniers chiffres, jamais un calcul sur une mémoire vide ou à moitié lue
+  if (_memEnCharge && nom === 'tableau:lire') return { ok: false, motif: 'indisponible' };
   _opsSiteEnVol++;
   try {
     moteurReglages();
@@ -7332,13 +7351,19 @@ const _memoPosteTout = () => {
    fichier (pas memo-poste.json, réécrit en entier à chaque écriture) : { le, periode, r, soldes }, borné à 3 Mo,
    écrit sans bloquer. */
 const _tbCacheChemin = () => path.join(app.getPath('userData'), 'tableau-dernier.json');
+/* (2026-12-27) À QUI SONT CES CHIFFRES : la personne ET la boutique (test / production). Le tableau s'ouvre maintenant dessus
+   pendant tout le chargement : jamais sur ceux d'un collègue qui n'a pas les mêmes droits. */
+const _tbCacheQui = () => { try { const s = JSON.parse(memoireNative().get('elg_staff_session') || 'null'); const id = String((s && (s.staffId || s.id || s.userId)) || ''); return id ? id + '|' + (enTest() ? 'test' : 'prod') : ''; } catch (e) { return ''; } };
+const _tbCacheLire = async () => {
+  try { const c = JSON.parse(await fs.promises.readFile(_tbCacheChemin(), 'utf8')), q = _tbCacheQui(); return c && (!natifAllume() || (q && c.qui === q)) ? c : null; } catch { return null; }
+};
 ipcMain.handle('tableau:cache', async (_e, o) => {
   if (o && o.ecrire) {
-    let s; try { s = JSON.stringify(o.valeur == null ? null : o.valeur); } catch { return false; }
+    let s; try { s = JSON.stringify(o.valeur == null ? null : Object.assign({}, o.valeur, { qui: _tbCacheQui() })); } catch { return false; }
     if (s.length > 3000000) return false;
     try { await fs.promises.writeFile(_tbCacheChemin(), s, 'utf8'); return true; } catch { return false; }
   }
-  try { return JSON.parse(await fs.promises.readFile(_tbCacheChemin(), 'utf8')); } catch { return null; }
+  return _tbCacheLire();
 });
 ipcMain.handle('poste:memo', (_e, o) => {
   const c = String((o && o.cle) || '');

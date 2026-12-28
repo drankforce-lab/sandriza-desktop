@@ -13,10 +13,10 @@ const inst = (ctx) => E.instance(ctx, 'memoire', [], (env) => require('../memoir
 /* (2026-12-27, ses captures : « mes coûts d'achat ne se sont pas ajoutés… l'entrepôt non plus n'a pas suivi ») LES CHAMPS PRIVÉS DES
    PRODUITS (coût, emplacements, fournisseur) : fetch_all les retire pour tout le monde, personnel compris, et le démarrage natif ne
    les relisait jamais — vides dans la fiche après chaque connexion, alors que le serveur les a. Un échec se retente au suivi. */
-async function produitsPrives(ctx) {
+async function produitsPrives(ctx, enVol) {
   if (!ctx.magasin || !ctx.magasin.appliquerProduitsComplets) return;
   ctx.etat.__prodPrives = false;
-  try { const j = await ctx.turso('products_fetch_full', {}); if (j && Array.isArray(j.products)) { ctx.magasin.appliquerProduitsComplets(j); ctx.etat.__prodPrives = true; } } catch (e) {}
+  try { const j = await (enVol || ctx.turso('products_fetch_full', {})); if (j && Array.isArray(j.products)) { ctx.magasin.appliquerProduitsComplets(j); ctx.etat.__prodPrives = true; } } catch (e) {}
 }
 
 module.exports = {
@@ -25,16 +25,24 @@ module.exports = {
     const A = await E.preparer(ctx, inst(ctx));
     // (2026-12-22) le repère du suivi se prend AVANT de lire : rien de ce qui change pendant le chargement n'est manqué
     if (opts && opts.prive) try { const s = await ctx.turso('lock_list', { scopes: ['suivi'], rev: -1, suivi: true }); if (s && s.rev >= 0) ctx.etat.__suiviRev = s.rev; } catch (e0) {}
+    /* (2026-12-27, « je le trouve long à charger… à tous les redémarrages ») LES TROIS LECTURES PARTENT ENSEMBLE — elles
+       s'attendaient l'une l'autre (10 s sur son poste). Elles s'APPLIQUENT toujours dans le même ordre : le catalogue, puis les
+       champs privés des produits, puis la configuration privée. Les temps de chacune vont au journal (connexion.log). */
+    const t0 = Date.now(), temps = ctx.etat.__charge = {};
+    const partir = (op) => { const q = ctx.turso(op, {}); q.then(() => { temps[op] = Date.now() - t0; }, () => { temps[op] = -1; }); return q; };
+    const full = opts && opts.prive && ctx.magasin && ctx.magasin.appliquerProduitsComplets ? partir('products_fetch_full') : null;
+    const conf = opts && opts.prive && ctx.magasin && ctx.magasin.appliquerConfigPrivee ? partir('admin_private_config') : null;
     try {
       const r = await A.TursoDB.fetchAll();
-      if (opts && opts.prive) await produitsPrives(ctx);
+      temps.fetch_all = Date.now() - t0;
+      if (opts && opts.prive) await produitsPrives(ctx, full);
       /* (2026-12-02, sa capture : Photos bloquée sur « Lecture de la photothèque… ») LA PARTIE PRIVÉE : photothèque,
          cartes-cadeaux, ramassages, dépenses… ne viennent PAS par fetch_all (retirées du public) mais par
          admin_private_config — ce que la page fait après la connexion (data.js privateConfigEnsure) et que le chargement
          natif ne faisait jamais. Même application que Magasin.charger. Un échec ne casse pas le chargement public. */
       /* ⚠ SEULEMENT AU DÉMARRAGE NATIF ({ prive: true }, main.js) : la page fait cette lecture ailleurs (privateConfigEnsure) ;
          ici, sans l'option, memoire:charger reste celui de la page (banc de parité). */
-      if (opts && opts.prive) try { if (ctx.magasin && ctx.magasin.appliquerConfigPrivee) ctx.magasin.appliquerConfigPrivee(await ctx.turso('admin_private_config', {})); } catch (e2) {}
+      if (conf) try { ctx.magasin.appliquerConfigPrivee(await conf); } catch (e2) {}
       return r === undefined ? { ok: true } : r;
     }
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }

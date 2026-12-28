@@ -468,6 +468,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var corps = document.getElementById('corps');
 
   var D = null;              // les donnees du site (tableau:lire)
+  var ANCIENS = false;       // les chiffres affiches viennent de la derniere ouverture (le serveur n a pas encore repondu)
   // La derniere lecture reussie, gardee sur le poste pour l ouverture suivante (voir plus bas, au demarrage).
   /* (2026-11-29) GARDEE PAR LA COQUILLE (tableau:cache), plus dans localStorage : cette page est en data:text/html, ou
      localStorage leve SecurityError — la copie n etait JAMAIS ecrite, et le tableau s ouvrait toujours sur un squelette.
@@ -1414,6 +1415,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (VUS) fil.forEach(function(c){ if (c.oid && !VUS[c.oid]) NEUVES[c.oid] = true; });
       VUS = {}; fil.forEach(function(c){ if (c.oid) VUS[c.oid] = true; });
       D = r;
+      if (ANCIENS) { ANCIENS = false; dire(''); }
       garderTableau(r);
       dessiner();
       szBoiteSiDemandee({ top100: top100 });
@@ -1577,15 +1579,19 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      plus, d'ordinaire moins d'une). Le squelette ne paraît plus qu'au tout premier démarrage d'un poste. Rien de vieux de
      plus de 7 jours n'est montré ; la période doit être la même. */
   /* (2026-11-29) la derniere image vient de la coquille (tableau:cache) : localStorage n existe pas ici (data:). */
+  var _derniere = null;
   try {
-    if (P && P.tableauCacheLire) P.tableauCacheLire().then(function(_dern){
+    if (P && P.tableauCacheLire) _derniere = P.tableauCacheLire().then(function(_dern){
       if (!_dern) return;
       if (!SOLDES && _dern.soldes && _dern.soldes.ok) { SOLDES = _dern.soldes; var b = document.getElementById('tb-soldes'); if (b) b.outerHTML = soldesHtml(); }
       if (D) return;   // la vraie lecture est deja arrivee : elle gagne
-      if (_dern.r && _dern.r.ok && _dern.periode === PERIODE && Date.now() - (_dern.le || 0) < 7 * 86400000) { D = _dern.r; dessiner(); }
+      if (_dern.r && _dern.r.ok && _dern.periode === PERIODE && Date.now() - (_dern.le || 0) < 7 * 86400000) {
+        D = _dern.r; dessiner(); ANCIENS = true;
+        dire('${T("Derniers chiffres connus — mise à jour en cours…")}');
+      }
     }).catch(function(){});
   } catch (e) {}
-  window.szPret = charger();
+  window.szPret = Promise.all([_derniere, charger()]);   // montree quand ses derniers chiffres sont dessines, pas avant
   demarrerVerrous();
   demarrerDirect();
   chargerSoldes(); SOLDES_TIMER = setInterval(chargerSoldes, 5 * 60 * 1000);

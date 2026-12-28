@@ -202,7 +202,15 @@ const ZONE_TISSU = `(d) => new Promise((ok) => {
     /* (2026-12-27, sa règle : « on ne veut voir que la fibre, pas une partie où il y a des mélanges de couleurs ») LE PLUS
        GRAND CARRÉ D'UNE SEULE COULEUR : on part de 22 % du vêtement et on rapetisse tant que la zone mêle des couleurs. Aucune
        zone vraiment unie (imprimé serré) : la moins mêlée. L'écart se mesure sur les TROIS couleurs, pas sur la clarté seule. */
-    const canal = (q) => { const v = (i) => px[i * 4 + q]; return [cumul(v), cumul((i) => v(i) * v(i))]; };
+    // sur l'image ADOUCIE (5 × 5) : le grain d'un tricot n'est pas un mélange de couleurs
+    const canal = (q) => {
+      const I = cumul((i) => px[i * 4 + q]), v = new Float32Array(N);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - r0), y0 = Math.max(0, y - r0), x1 = Math.min(w - 1, x + r0), y1 = Math.min(h - 1, y + r0);
+        v[y * w + x] = somme(I, x0, y0, x1 - x0 + 1, y1 - y0 + 1) / ((x1 - x0 + 1) * (y1 - y0 + 1));
+      }
+      return [cumul((i) => v[i]), cumul((i) => v[i] * v[i])];
+    };
     const C3 = [canal(0), canal(1), canal(2)];
     const cote = Math.min(bw, bh), diag = Math.hypot(bw, bh) || 1;
     let repli = null;

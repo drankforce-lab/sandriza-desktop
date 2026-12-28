@@ -396,5 +396,7 @@ module.exports = {
   'Le tableau de bord se relit seul toutes les 12 secondes': 'The dashboard refreshes itself every 12 seconds',
   'à jour à l’instant': 'just updated',
   'relu il y a {0} s': 'refreshed {0} s ago',
-  'relu il y a {0} min': 'refreshed {0} min ago'
+  'relu il y a {0} min': 'refreshed {0} min ago',
+  // (2026-12-27) l ouverture sur les derniers chiffres, pendant que le serveur repond
+  'Derniers chiffres connus — mise à jour en cours…': 'Last known figures — updating…'
 };
