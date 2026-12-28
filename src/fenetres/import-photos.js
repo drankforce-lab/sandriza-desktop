@@ -187,9 +187,9 @@ img[data-zph]{cursor:zoom-in}
 .st-ph .st-rep{position:absolute;right:.35rem;bottom:.35rem;width:2rem;height:2rem;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(15,20,28,.86);color:var(--or);border:1px solid rgba(201,169,126,.55);cursor:pointer}
 .st-ph .ph-bd{right:2.7rem}
 /* (2026-12-20) l'avancement SUR la photo en cours de génération */
-.st-ph .st-pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;background:rgba(10,14,20,.55);border-radius:8px;color:#fff;font-weight:700;font-size:1.6rem;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.st-ph .st-pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;background:rgba(10,14,20,.55);border-radius:8px;color:var(--tx-sur-accent);font-weight:700;font-size:1.6rem;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .st-ph .st-pct small{font-size:.72rem;font-weight:600;opacity:.9}
-.st-ph .st-pct i{display:block;width:70%;height:5px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
+.st-ph .st-pct i{display:block;width:70%;height:5px;border-radius:3px;background:#6d7178;overflow:hidden}
 .st-ph .st-pct i b{display:block;height:100%;background:var(--or);transition:width .8s}
 .st-ph .st-rep:hover{background:rgba(201,169,126,.95);color:#1a1208}
 .st-ph .st-rep svg{width:1.05rem;height:1.05rem}
@@ -331,7 +331,7 @@ html.sz-zoom-fen:root{font-size:100%}
 /* la fiche construite (lot 3) */
 .fi{flex:1;display:flex;min-height:0;margin:-1rem -1.2rem}
 .fi-g{flex:0 0 15rem;padding:.8rem;display:flex;flex-direction:column;gap:.45rem;border-right:1px solid var(--v08);min-height:0}
-.fi-g .pr{aspect-ratio:3/4;max-height:20rem;border-radius:12px;background:#f4f2ec;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#7a7466;font-size:.8rem}
+.fi-g .pr{aspect-ratio:3/4;max-height:20rem;border-radius:12px;background:#f4f2ec;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#625d51;font-size:.8rem}
 .fi-g .pr img{width:100%;height:100%;object-fit:contain;display:block}
 .fi-mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem}
 .fi-mini button{padding:0;border-radius:6px;overflow:hidden;aspect-ratio:3/4;background:#f4f2ec;border:1px solid var(--v10)}

@@ -94,6 +94,17 @@ const CONDITIONS = {
       : 'elle ne pose plus document.documentElement.lang a l execution — son exception ne tient plus.',
 };
 
+/* ── UN APERCU DE LA BOUTIQUE N EST PAS UNE PAGE DE L APPLICATION (2026-12-28) ──
+   L importation de photos montre la fiche telle que la boutique la dessine, dans un cadre a part (class="sz-vitrine").
+   Le moteur la dessine TOUJOURS en francais : la dire << en >> quand l application est en anglais MENTIRAIT au lecteur
+   d ecran. L exception vise ce SEUL cadre, pas le fichier, et tombe si le moteur cesse d imposer le francais. */
+const APERCUS = {
+  'src/fenetres/import-photos.js': {
+    re: /<html lang="fr" class="sz-vitrine">/g,
+    vrai: () => /k === 'elg_lang' \? 'fr'/.test(fs.readFileSync(path.join(RACINE, 'src', 'moteur', 'domaines', 'page-produit.js'), 'utf8')),
+  },
+};
+
 /* ── LES TROIS MOTIFS ──────────────────────────────────────────────────────── */
 const MOTIFS = [
   {
@@ -150,7 +161,9 @@ for (const rel of fichiers) {
   if (DECLAREES[rel]) continue;
 
   regardes++;
-  const s = nu(src);
+  let s = nu(src);
+  const ap = APERCUS[rel];
+  if (ap && ap.vrai()) s = s.replace(ap.re, (m) => ' '.repeat(m.length));
   const lignes = s.split('\n');
   for (const m of MOTIFS) {
     m.re.lastIndex = 0;

@@ -116,7 +116,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .pill{display:inline-block;font-size:.6875rem;padding:.05rem .45rem;border-radius:99px;
   white-space:nowrap;font-weight:700}
 .pill.open{background:rgba(59,130,246,.16);color:var(--tx-bleu)}
-.pill.in_progress{background:rgba(245,158,11,.16);color:#fcd34d}
+.pill.in_progress{background:rgba(245,158,11,.16);color:var(--tx-att)}
 .pill.completed{background:rgba(16,185,129,.16);color:var(--tx-ok2)}
 .pill.locked{background:rgba(148,163,184,.18);color:var(--tx-gris2)}
 .pill.g{background:rgba(148,163,184,.14);color:var(--tx-94a3b8);font-weight:600}

@@ -43,7 +43,7 @@ module.exports = {
      defaut ne se verrait qu une fois imprime. Le damier autour dit deja ce qui
      est transparent — c est lui qui empeche de confondre blanc et vide. */
   "#e9cda8": 2,           // 1.36  accueil.js (2026-11-27) — le doré du surtitre et du mot en italique de l APERÇU des bannières des saisons, posé sur la VIDÉO (toujours sombre), comme sur la boutique
-  "#fff": 6,              // (2026-11-27 : +2, dialogue.js — le texte BLANC du bouton rouge « Supprimer définitivement », toujours sur son rouge #dc2626 (4.83), jamais sur le fond de la fenêtre) (2026-11-27 : +2, bannières des saisons — le texte et le compteur de l APERÇU VIDÉO, toujours sur la vidéo sombre) 1.12  promo-editeur.js (.scene — le papier) ; accueil.js (2026-10-27) : le texte du héro et du bouton de l APERÇU, posés sur le héro sombre et le bouton #1f1a16 de la boutique, jamais sur le fond de la fenêtre
+  "#fff": 5,              // (2026-11-27 : +2, dialogue.js — le texte BLANC du bouton rouge « Supprimer définitivement », toujours sur son rouge #dc2626 (4.83), jamais sur le fond de la fenêtre) (2026-11-27 : +2, bannières des saisons — le texte et le compteur de l APERÇU VIDÉO, toujours sur la vidéo sombre) 1.12  promo-editeur.js (.scene — le papier) ; accueil.js (2026-10-27) : le texte du héro et du bouton de l APERÇU, posés sur le héro sombre et le bouton #1f1a16 de la boutique, jamais sur le fond de la fenêtre
   /* ⚠ LES ETIQUETTES « AVANT » / « APRES » DU RIDEAU DU STUDIO (2026-09-30) : elles
      sont posees sur une PASTILLE SOMBRE fixe (rgba(8,12,20,.72)) par-dessus la photo,
      dans les deux modes. Le banc les mesure contre le fond de jour, qu elles ne
@@ -65,10 +65,18 @@ module.exports = {
      TOUJOURS SOMBRE (rgba(8,9,12,.97)), jour comme nuit — la photo seule. Le banc mesure
      son encre contre le fond de jour, qu elle ne touche jamais (contraste reel : > 14). */
   "#e2e8f0": 5,           // 1.10  1 fenetre : photos.js (.visio)
-  "#86efac": 3,           // 1.25  5 fenetre(s) : catalogio.js, newsletter.js, produit.js…
+  /* ⚠ L IMPORTATION DE PHOTOS (2026-12-28) : etiquettes posees SUR LES PHOTOS, dans une pastille sombre FIXE
+     (rgba(10,14,22,.72 a .8)), et la visionneuse (#ip-zoom, voile rgba(6,9,15,.82)) — sombres de jour comme de nuit.
+     Le banc les mesure contre le fond de jour, qu elles ne touchent jamais. Contraste reel au PIRE cas (photo blanche
+     dessous) : 5.23 a 8.36. Un jeton --tx* y deviendrait fonce sur fonce, de jour. */
+  "#e8e6e1": 6,           // 1.11  import-photos.js (.iz-lb, .ph-n, .ph-dep, .ph-bd, .ph-role, .qc-av .lb)
+  "#cfd6e0": 2,           // 1.31  import-photos.js (#ip-zoom .iz-vide, .iz-pied)
+  "#f3d9ae": 1,           // 1.22  import-photos.js (select.ph-pc)
+  "#fca5a5": 1,           // 1.70  import-photos.js (.ph-bd .non)
+  "#86efac": 2,           // produit.js (.lgstk.enstock — reprise html.jour en #166534), import-photos.js (.ph-bd .ok — sur pastille sombre)
   "#bcd2f0": 6,           // 1.38  6 fenetre(s) : analytics.js, images.js, paiements-config.js…
   "#dcc39b": 5,           // 1.52  4 fenetre(s) : campagnes.js, studio.js, telephonie.js…
-  "#fcd34d": 3,           // 1.29  5 fenetre(s) : banque.js, catalogio.js, newsletter.js…
+  "#fcd34d": 1,           // import-photos.js (.ph-bd .att — sur pastille sombre)
   "#fde68a": 5,           // 1.11  3 fenetre(s) : campagnes.js, commandes.js, statistiques.js
   "#86e5a8": 3,           // 1.36  3 fenetre(s) : expedition.js, remboursement.js, retour.js
   "#e08a8a": 1,           // 2.30  2 fenetre(s) : fal.js, studio.js

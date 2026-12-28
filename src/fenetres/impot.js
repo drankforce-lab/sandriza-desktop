@@ -884,7 +884,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('impot')}
   /* ⚠ JAMAIS PENDANT LA COMPOSITION D UN DOCUMENT. */
   /* (2026-12-22) Ni par-dessus une saisie : un champ dont la valeur differe de celle posee au dessin. */
   function saisieEnCours(){
-    var l = document.querySelectorAll('input.t, textarea');
+    var l = document.querySelectorAll('input.t,textarea');
     for (var i = 0; i < l.length; i++) if (l[i].value !== l[i].defaultValue) return true;
     return false;
   }

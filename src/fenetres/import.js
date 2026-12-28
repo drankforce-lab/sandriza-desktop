@@ -195,7 +195,7 @@ html.jour .rc .sc.haut{background:var(--or);color:#1a1208}
 .cph-ph{width:2.6rem;height:2.6rem;padding:0;border:1px solid var(--bord,rgba(128,128,128,.35));border-radius:.4rem;overflow:hidden;background:#fff;cursor:pointer}
 .cph-ph.on{outline:2px solid var(--or,#c9a227);outline-offset:1px}
 .cph-ph img{width:100%;height:100%;object-fit:contain;display:block}
-.cph-vide{display:grid;place-items:center;height:100%;color:#999;font-weight:600}
+.cph-vide{display:grid;place-items:center;height:100%;color:#5c6470;font-weight:600}
 .cph-f{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cph-f small{opacity:.65;font-size:.78em}
 .cph-choix{margin-top:.35rem;display:flex;flex-direction:column;gap:.3rem}

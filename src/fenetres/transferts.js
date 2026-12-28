@@ -124,8 +124,8 @@ td.quand .qui{color:var(--tx2);font-size:.72rem}
 .ecart{color:var(--tx-err);font-weight:800}
 .ecart0{color:var(--tx-ok)}
 .pill{display:inline-block;font-size:.6875rem;padding:.05rem .5rem;border-radius:99px;font-weight:700}
-.pill.transit{background:rgba(251,191,36,.2);color:#fcd34d}
-.pill.recu{background:rgba(74,222,128,.18);color:#86efac}
+.pill.transit{background:rgba(251,191,36,.2);color:var(--tx-att)}
+.pill.recu{background:rgba(74,222,128,.18);color:var(--tx-ok2)}
 .pill.annule{background:rgba(148,163,184,.2);color:var(--tx-gris2)}
 .recevoir{margin-top:.6rem;padding-top:.6rem;border-top:1px solid var(--v08);
   display:flex;flex-direction:column;gap:.5rem}

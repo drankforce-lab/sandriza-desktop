@@ -189,7 +189,7 @@ body{background:var(--f-page);color:var(--tx);
   background:var(--v04);color:var(--tx);font:inherit;font-size:.8rem;cursor:pointer}
 .btn:hover{background:var(--v08)}
 .btn[disabled]{opacity:.45;cursor:default}
-.btn.plein{background:#2f6f4f;border-color:#2f6f4f;color:#fff;font-weight:650}
+.btn.plein{background:#2f6f4f;border-color:#2f6f4f;color:var(--tx-sur-accent);font-weight:650}
 .btn.plein[disabled]{opacity:.45;cursor:default}
 /* Le retrait d un element se distingue, mais rien n est perdu : l annulation le
    ramene. C est pour cela qu il n y a pas de confirmation. */

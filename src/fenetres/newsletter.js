@@ -70,9 +70,9 @@ tbody td{padding:.34rem .4rem;border-top:1px solid var(--v055)}
 .hint{font-size:.72rem;color:var(--tx2);margin:.25rem 0 0;line-height:1.5}
 .sep{border:none;border-top:1px solid var(--v09);margin:.9rem 0}
 .badge{display:inline-block;font-size:.6875rem;font-weight:700;padding:.06rem .5rem;border-radius:99px}
-.badge.ok{background:rgba(22,163,74,.2);color:#86efac}
+.badge.ok{background:rgba(22,163,74,.2);color:var(--tx-ok2)}
 .badge.draft{background:rgba(148,163,184,.18);color:var(--tx-gris2)}
-.badge.warn{background:rgba(217,119,6,.2);color:#fcd34d}
+.badge.warn{background:rgba(217,119,6,.2);color:var(--tx-att)}
 .src{margin-bottom:.6rem}
 .src .l{display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:.25rem}
 .src .bar{height:6px;border-radius:99px;background:var(--v10);overflow:hidden}

@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.31': { d: '2026-12-28', t: 'Couleurs plus lisibles en mode jour', r: '☀️ <strong>Mode jour</strong> : les pastilles de la banque, de l’infolettre et des transferts, et la barre d’avancement sur les photos, gardent un bon contraste. Les textes gris « photo manquante » de l’importation se lisent mieux.' },
     '9.4.30': { d: '2026-12-28', t: 'Cabine d’essayage : la catégorie décide du type', r: '👗 <strong>Cabine d’essayage</strong> : la liste « Type » est retirée de la fiche. Un article de Manteaux & Vestes se porte par-dessus, sans rien choisir ; l’aperçu des capes et des ponchos suit la même règle que la boutique.' },
     '9.4.29': { d: '2026-12-28', t: 'Cabine d’essayage : plus de photos à reconnaître', r: '👗 <strong>Cabine d’essayage</strong> : la fiche ne demande plus de « reconnaître » les photos. Le bouton « Préparer la cabine », avec son prix, est offert tout de suite ; les photos sont reconnues d’elles-mêmes au lancement.' },
     '9.4.28': { d: '2026-12-28', t: 'Le menu ⋯ des photos toujours visible', r: '📷 <strong>Fiche produit</strong> : le bouton ⋯ des photos additionnelles reste affiché, sans passer la souris. Il sert à déplacer une photo, la mettre en principale, la marquer comme dos ou l’utiliser comme fibre agrandie.' },

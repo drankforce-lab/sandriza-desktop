@@ -3908,7 +3908,7 @@ html.jour input,html.jour select{background:#ffffff}
 .pied:has(> .msg[data-passe]:not(:empty)):not(:has(> :not(:empty):not(.msg))):not(:has(input,select,textarea,img,svg,canvas,progress,meter,iframe)){
   position:fixed!important;left:50%!important;right:auto!important;bottom:.9rem!important;top:auto!important;transform:translateX(-50%);z-index:2147482000;
   width:max-content!important;max-width:min(44rem,calc(100vw - 2rem))!important;min-height:0!important;margin:0!important;padding:.5rem 1rem!important;
-  border:1px solid rgba(255,255,255,.16)!important;border-radius:999px!important;background:#1c2432!important;box-shadow:0 10px 28px rgba(0,0,0,.35);pointer-events:none}
+  border:1px solid #404753!important;border-radius:999px!important;background:#1c2432!important;box-shadow:0 10px 28px rgba(0,0,0,.35);pointer-events:none}
 html.jour .pied:has(> .msg[data-passe]:not(:empty)):not(:has(> :not(:empty):not(.msg))):not(:has(input,select,textarea,img,svg,canvas,progress,meter,iframe)){
   background:#ffffff!important;border-color:rgba(15,23,42,.16)!important;box-shadow:0 10px 28px rgba(15,23,42,.18)}
 `;
