@@ -6383,6 +6383,37 @@ async function suivreCollegues() {
   } catch (e) {} finally { _suiviEnVol = false; }
 }
 app.whenReady().then(() => { if (!_suiviT) _suiviT = setInterval(suivreCollegues, 12000); }).catch(() => {});
+/* (2026-12-28, « un gros délai avant le rafraîchissement du tableau de l'Inventaire ») LES FENÊTRES PRÉVENUES APRÈS UNE ÉCRITURE,
+   pour les DEUX chemins : l'avis ne vivait que dans celui de la page ; une opération menée par le moteur ne prévenait personne,
+   et les listes attendaient le suivi des collègues (12 s). */
+function prevenirFenetres(nom, emetteur) {
+  const fenetres = [];
+  // La fenetre Factures suit les memes ecritures que le tableau : une
+  // vente, un remboursement ou un statut de commande la font bouger aussi.
+  // La liste Produits en vente suit celles de l inventaire (fiches, stock) ;
+  // Clients suit les deux (une vente change ses totaux, client:ecrire sa
+  // fiche) ; Retours suit les operations de retour des deux ensembles.
+  if (OPS_QUI_CHANGENT_L_INVENTAIRE.has(nom)) fenetres.push('inventaire', 'tableau', 'factures', 'produits', 'clients', 'retours', 'codesbarres', 'archives');
+  else if (OPS_QUI_CHANGENT_LE_TABLEAU.has(nom)) fenetres.push('tableau', 'factures', 'clients', 'retours', 'archives');
+  // Les assistants collection et fournisseur previennent leur liste.
+  if (nom === 'collection:enregistrer') fenetres.push('collections');
+  if (nom === 'fournisseur:enregistrer') fenetres.push('fournisseurs');
+  // (2026-11-22) Les fenêtres détachées des Recommandations préviennent la liste.
+  if (nom === 'reco:creer' || nom === 'reco:editer' || nom === 'reco:liaisons') fenetres.push('recommandations');
+  if (nom === 'ramassages:planifier') fenetres.push('ramassages');
+  if (fenetres.length) actualiserFenetres(fenetres, emetteur);
+  /* (2026-10-15, trouvé par l'audit des opérations) La fenêtre Maintenance appelait
+     « tableau:rafraichirMaintenance », qui n'existait NULLE PART : refusé en silence, et le bouton
+     Maintenance du tableau de bord gardait l'ancien état jusqu'à sa réouverture. Le relais est ICI :
+     une écriture de maintenance réussie fait relire son état au tableau (fenêtre ou vue ancrée). */
+  if (nom === 'maintenance:ecrire') {
+    const js = 'window.szMaintenanceChangee && window.szMaintenanceChangee()';
+    const w = fenetresNatives.get('tableau');
+    if (w && !w.isDestroyed()) w.webContents.executeJavaScript(js, true).catch(() => {});
+    const an = ancrees.get('tableau');
+    if (an && an.view && !an.view.webContents.isDestroyed()) an.view.webContents.executeJavaScript(js, true).catch(() => {});
+  }
+}
 async function executerOpSite0(nom, args, emetteur) {
   // les données se chargent encore : le tableau garde ses derniers chiffres, jamais un calcul sur une mémoire vide ou à moitié lue
   if (_memEnCharge && nom === 'tableau:lire') return { ok: false, motif: 'indisponible' };
@@ -6394,7 +6425,12 @@ async function executerOpSite0(nom, args, emetteur) {
       const ctx = await ctxMoteur().ouvrir();
       // au NOM de la fenêtre qui demande : la base de ses écritures est ce qu'ELLE a lu (serveur.js, l'ombre)
       const quiF = emetteur && !emetteur.isDestroyed() ? 'w' + emetteur.id : '';
-      try { return await require('./moteur/serveur').auNomDe(quiF, _OP_LIT.test(nom), () => MOTEUR.executer(nom, args, ctx)); } finally { try { await ctx.fermer(); } catch (e) {} }
+      // l'écriture prise par le serveur : les listes se relisent sans attendre la suite de l'opération (coûts, import…)
+      ctx.surEcrit = () => { try { prevenirFenetres(nom, emetteur); } catch (e) {} };
+      let r;
+      try { r = await require('./moteur/serveur').auNomDe(quiF, _OP_LIT.test(nom), () => MOTEUR.executer(nom, args, ctx)); } finally { try { await ctx.fermer(); } catch (e) {} }
+      if (r && r.ok) ctx.surEcrit();
+      return r;
     }
     if (natifAllume()) return { ok: false, motif: 'pas_encore_natif', detail: nom };
     return await _executerOpSite0Corps(nom, args, emetteur);
@@ -6445,32 +6481,7 @@ async function _executerOpSite0Corps(nom, args, emetteur) {
     });
     const r = await Promise.race([travail, plafond]);
     if (r && r.ok) {
-      const fenetres = [];
-      // La fenetre Factures suit les memes ecritures que le tableau : une
-      // vente, un remboursement ou un statut de commande la font bouger aussi.
-      // La liste Produits en vente suit celles de l inventaire (fiches, stock) ;
-      // Clients suit les deux (une vente change ses totaux, client:ecrire sa
-      // fiche) ; Retours suit les operations de retour des deux ensembles.
-      if (OPS_QUI_CHANGENT_L_INVENTAIRE.has(nom)) fenetres.push('inventaire', 'tableau', 'factures', 'produits', 'clients', 'retours', 'codesbarres', 'archives');
-      else if (OPS_QUI_CHANGENT_LE_TABLEAU.has(nom)) fenetres.push('tableau', 'factures', 'clients', 'retours', 'archives');
-      // Les assistants collection et fournisseur previennent leur liste.
-      if (nom === 'collection:enregistrer') fenetres.push('collections');
-      if (nom === 'fournisseur:enregistrer') fenetres.push('fournisseurs');
-      // (2026-11-22) Les fenêtres détachées des Recommandations préviennent la liste.
-      if (nom === 'reco:creer' || nom === 'reco:editer' || nom === 'reco:liaisons') fenetres.push('recommandations');
-      if (nom === 'ramassages:planifier') fenetres.push('ramassages');
-      if (fenetres.length) actualiserFenetres(fenetres, emetteur);
-      /* (2026-10-15, trouvé par l'audit des opérations) La fenêtre Maintenance appelait
-         « tableau:rafraichirMaintenance », qui n'existait NULLE PART : refusé en silence, et le bouton
-         Maintenance du tableau de bord gardait l'ancien état jusqu'à sa réouverture. Le relais est ICI :
-         une écriture de maintenance réussie fait relire son état au tableau (fenêtre ou vue ancrée). */
-      if (nom === 'maintenance:ecrire') {
-        const js = 'window.szMaintenanceChangee && window.szMaintenanceChangee()';
-        const w = fenetresNatives.get('tableau');
-        if (w && !w.isDestroyed()) w.webContents.executeJavaScript(js, true).catch(() => {});
-        const an = ancrees.get('tableau');
-        if (an && an.view && !an.view.webContents.isDestroyed()) an.view.webContents.executeJavaScript(js, true).catch(() => {});
-      }
+      prevenirFenetres(nom, emetteur);
     }
     /* ⚠⚠ LA DERNIÈRE CHOSE AVANT QUE LA RÉPONSE N'ENTRE DANS LA FENÊTRE : les
        libellés composés par le site passent en anglais ici, et NULLE PART

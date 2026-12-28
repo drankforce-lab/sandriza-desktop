@@ -178,7 +178,8 @@ html.jour .pf-cab .cab-a span.ok{color:#1f6b3d}
 .pf-cab .cab-v figcaption b{font-weight:600;white-space:nowrap}
 .pf-cab .cab-v figcaption i{font-style:normal;color:var(--tx-ok)}
 .pf-cab .cab-v figure.rate figcaption i{color:var(--tx-err)}
-.pf-cab .cab-v button{font-size:.68rem;padding:.1rem .55rem}
+.pf-cab .cab-v button{font-size:.68rem;padding:.15rem .3rem;max-width:100%;white-space:nowrap}
+.pf-cab .cab-v button[data-szi]::before{margin-right:.3em}
 .pf-id{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.95rem 1.1rem}
 .pf-id .l2{grid-column:span 2}
 .pf-id .l4{grid-column:1 / -1}
@@ -653,7 +654,7 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 .ligne-photos>.pf-outils{gap:.5rem!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start}
 .ligne-photos>.pf-outils>*{grid-column:1 / -1}
 .ligne-photos>.pf-outils>#p-3d-carte,.ligne-photos>.pf-outils>#p-vidia-carte{grid-column:auto}
-.ligne-photos .pf-cab .cab-v{grid-template-columns:repeat(auto-fill,5rem)}
+.ligne-photos .pf-cab .cab-v{grid-template-columns:repeat(auto-fill,5.9rem)}
 .ligne-photos .pf-cab .cab-v img{height:5.6rem}
 .ligne-photos .pf-cab .cab-v{margin:.3rem 0}
 .pf-gauche .vue-principale{width:auto!important}

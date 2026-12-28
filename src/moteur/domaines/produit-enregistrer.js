@@ -36,10 +36,12 @@ async function apresEnregistrement(ctx, { modif, id, nom, d, verdict, impAvant, 
     if (modif) {
       const apres = D.produit(ctx.magasin, String(id));
       if (!apres || apres.name !== nom) return non('non_enregistre');
+      if (ctx.surEcrit) ctx.surEcrit();
       await coutsRattacher(ctx, apres.id, d.brouillonCouts);
     } else {
       const dernier = vId ? D.produit(ctx.magasin, vId) : null;
       if (!dernier || dernier.name !== nom) return non('non_enregistre');
+      if (ctx.surEcrit) ctx.surEcrit();
       await coutsRattacher(ctx, dernier.id, d.brouillonCouts);
       if (impAvant) {
         let fin = null;

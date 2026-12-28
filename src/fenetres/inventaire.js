@@ -2663,10 +2663,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
      cette fenetre sans geste. JAMAIS pendant un travail en cours : la grille
      d un produit, un voile ouvert ou une ligne d entrepot en edition se
      laissent finir — leurs chemins de sortie rechargent deja tout. */
+  var ACT_T = null;
   window.szActualiser = function(){
     if (VUE === '${T("produit")}') return;
-    if (WH_EDIT) return;
-    if (document.querySelector('.voile')) return;
+    // une saisie ou un voile en cours : la relecture attend, elle ne se perd pas
+    clearTimeout(ACT_T);
+    if (WH_EDIT || document.querySelector('.voile')) { ACT_T = setTimeout(window.szActualiser, 1000); return; }
+    CAB.lu = 0;
     chargerOnglet(true);
   };
 

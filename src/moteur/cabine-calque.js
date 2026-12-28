@@ -67,7 +67,7 @@ const CALQUE = `
     for (let i = haut; i < N; i++) if (f[i]) { vu[i] = 1; file[n++] = i; }
     while (q < n) { const i = file[q++]; if (pas[i] < loin) voisins(i, (j) => { if (!vu[j] && cand(j)) { vu[j] = 1; pas[j] = pas[i] + 1; file[n++] = j; } }); }
     // les brins : ce qui dépasse du vêtement, par morceaux
-    const pres = extreme(f, W, H, impair(7 * k), true), garde = new Uint8Array(N), places = new Set(); let m = 0;
+    const pres = extreme(f, W, H, impair(7 * k), true), garde = new Uint8Array(N), places = new Set(); let m = 0, bas = 0;
     for (let i = haut; i < N; i++) {
       if (vu[i] !== 1 || pres[i]) continue;
       let a = m, b = m, y0 = H, y1 = 0; vu[i] = 2; file[b++] = i;
@@ -76,28 +76,32 @@ const CALQUE = `
       // colonnes plus de 6 de haut (pas la bande d'ombre, large et plate, d'un ourlet)
       const dedans = new Set(), cols = new Set(); let rangs = 0; for (let c = m; c < b; c++) { dedans.add(file[c]); cols.add(file[c] % W); } for (let c = m; c < b; c++) if (!dedans.has(file[c] - 1)) rangs++;
       if (y1 - y0 + 1 >= 12 * k && b - m >= 14 * k * k && (b - m) / rangs <= 14 * k && (b - m) / cols.size >= 6 * k) {
-        for (let c = m; c < b; c++) { garde[file[c]] = 1; places.add(Math.floor((file[c] % W) / (14 * k))); } m = b;
+        for (let c = m; c < b; c++) { garde[file[c]] = 1; } m = b; bas = Math.max(bas, y1);
       }
     }
+    /* (2026-12-28, les ponchos blancs troués aux épaules) LES FRANGES SONT AU BAS DU VÊTEMENT : un détail d'imprimé, mince et haut
+       lui aussi, prolongeait la zone jusqu'à l'épaule — et le tissu clair y passait pour du fond. */
+    const plafond = Math.max(haut, Math.floor(bas - 0.21 * H) * W);
+    for (let i = haut; i < N; i++) if (garde[i]) { if (i < plafond) garde[i] = 0; else places.add(Math.floor((i % W) / (14 * k))); }
     if (places.size < 7) return null;
     /* (2026-12-27, la vraie Kalahari : brins hachés, amas sombres, filets le long des jambes) DANS LA ZONE DES FRANGES, UNE
        INCRUSTATION : le vert se mesure en PROPORTION de la clarté (une ombre sur le cycliste reste du vert, un brin noir
        n'en est pas), et ce qui ressemble à la référence à 8 pixels près (la peau, le fond) n'est pas du vêtement : les
        jambes de l'essai ne tombent jamais exactement sur celles de la référence. */
     let hautFr = H; for (let i = haut; i < N; i++) if (garde[i]) { hautFr = (i / W) | 0; break; }
-    hautFr = Math.max(Math.floor(H * COU), hautFr - Math.round(40 * k));
+    hautFr = Math.max(Math.floor(H * COU), Math.floor(plafond / W), hautFr - Math.round(40 * k));
     const Z = hautFr * W, ex = [];
     for (let i = Z; i < N; i += 7) if (estVert(r[i * 3], r[i * 3 + 1], r[i * 3 + 2])) ex.push(exces(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]));
     ex.sort((x, y) => x - y); const exRef = ex.length ? ex[ex.length >> 1] : 0.4;
     /* (2026-12-28, la vraie Cape Frontenac, noire : brins hachés, points clairs, restes du studio entre les brins) Sur du NOIR,
        la proportion de vert ne dit rien : la compression teinte un brin noir de 8 niveaux de vert sur 20. L'écart ABSOLU, lui,
        le sépare du cycliste, même ombré. Et devant le studio, un vêtement SOMBRE se lit à la clarté : rien de clair n'est à lui. */
-    const ea = [], cl = []; let clairs = 0;
+    const ea = [], cl = []; let clairs = 0, beiges = 0;
     for (let i = Z; i < N; i += 7) if (estVert(r[i * 3], r[i * 3 + 1], r[i * 3 + 2])) ea.push(r[i * 3 + 1] - Math.max(r[i * 3], r[i * 3 + 2]));
     ea.sort((x, y) => x - y); const eaRef = ea.length ? ea[ea.length >> 1] : 90;
     const coeurF = extreme(f, W, H, impair(9 * k), false);
-    for (let i = haut; i < N; i += 3) if (coeurF[i]) { const R = D[i * 4], B = D[i * 4 + 2]; if (R - B > 26) continue; const S = R + D[i * 4 + 1] + B; cl.push(S); if (S > 330) clairs++; }
-    cl.sort((x, y) => x - y); const tisS = cl.length ? cl[cl.length >> 1] : 400, sombre = cl.length > 300 && tisS < 190 && clairs / cl.length < 0.1;
+    for (let i = haut; i < N; i += 3) if (coeurF[i]) { const R = D[i * 4], B = D[i * 4 + 2]; const S = R + D[i * 4 + 1] + B; if (R - B > 26) { if (S > 330) beiges++; continue; } cl.push(S); if (S > 330) clairs++; }
+    cl.sort((x, y) => x - y); const tisS = cl.length ? cl[cl.length >> 1] : 400, sombre = cl.length > 300 && tisS < 190 && clairs / cl.length < 0.1 && beiges / (cl.length + beiges) < 0.15;   // un léopard beige n'est pas sombre ; deux mains, oui
     // 1 : le fond du studio, 2 : la peau de la référence, 0 : autre chose
     const dec = []; for (const dy of [0, -4, 4]) for (let dx = 0; dx <= 8; dx += 2) { dec.push([Math.round(dx * k), Math.round(dy * k)]); if (dx) dec.push([-Math.round(dx * k), Math.round(dy * k)]); }
     const comme = (i) => {
