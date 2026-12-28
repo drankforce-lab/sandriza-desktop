@@ -260,6 +260,34 @@ module.exports = {
       return { ok: true, url: String(u) };
     } catch (e) { return { ok: false, motif: 'stockage', detail: msg(e) }; }
   },
+  /* (2026-12-28, « tu étais censé l'avoir corrigé partout ») LES CALQUES D'UNE DÉCOUPE PRÉCÉDENTE SE REFONT D'EUX-MÊMES, une fiche à
+     la fois, sans ouvrir chaque fiche. Une fois par séance de l'application, en arrière-plan ; gratuit. */
+  'cabine:rafraichir': async (ctx) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await ctx.droit('photos:edit'))) return non('droit');
+    if (ctx.etat.cabRafraichi) return { ok: true, n: 0 };
+    ctx.etat.cabRafraichi = true;
+    const dosDe = (p) => String(p.photoDos || ((p.additionalImages && !Array.isArray(p.additionalImages)) ? (p.additionalImages.derriere || '') : '') || '');
+    const l = (D.produits(ctx.magasin) || []).filter((p) => p && C.cabineRequise(p.category, p.name))
+      .map((p) => ({ p, f: String(p.image || ''), d: dosDe(p) })).filter((x) => /^https:/.test(x.f) && (!x.d || /^https:/.test(x.d)));
+    const aFaire = [];
+    try {
+      for (let i = 0; i < l.length; i += 20) {
+        const lot = l.slice(i, i + 20), q = lot.map((x) => 'f[]=' + encodeURIComponent(x.f) + '&d[]=' + encodeURIComponent(x.d)).join('&');
+        const r = await ctx.get('cabine-vitrine.php?etats=1&' + q + '&t=' + ctx.maintenant()), j = r.illisible ? null : r.json;
+        if (!j || !j.ok || !Array.isArray(j.vieux)) throw new Error('réponse illisible');
+        lot.forEach((x, k) => { if (Number(j.vieux[k]) > 0) aFaire.push(x); });
+      }
+    } catch (e) { ctx.etat.cabRafraichi = false; return { ok: false, motif: 'serveur', detail: msg(e) }; }
+    (async () => {
+      for (const x of aFaire) {
+        const v = x.p.colorVariants || {}, autres = (Array.isArray(x.p.colors) ? x.p.colors : []).slice(1).map((c) => ({ face: String((v[c] && (v[c].main || v[c].principale)) || ''), dos: '' }));
+        try { await module.exports['cabine:calquer'](ctx, { face: x.f, dos: x.d, vues: '6', couleurs: [{ face: x.f, dos: x.d }].concat(autres) }); }
+        catch (e) { console.warn('[cabine] calque à refaire :', msg(e)); }
+      }
+    })();
+    return { ok: true, n: aFaire.length };
+  },
   /* LES CALQUES : pour chaque essayage RÉUSSI et chaque photo de couleur publiée, le calque du vêtement porté recoloré
      sur la photo de CETTE couleur ; les angles de dos se calent sur la photo du dos. Ce qui est déjà fait n'est pas
      refait ; un angle sans silhouette est refusé ; le calque d'un angle se calcule une fois. Gratuit. */
@@ -302,7 +330,7 @@ module.exports = {
           const photo = await PE.relireObjet(ctx, w.photo);
           const k = leve(await ctx.images.cabCalibrer(parAngle[w.angle].cle, photo));
           const r = await C.tnbAppel(ctx, 'cabineCalque', { face: t.empreintes.face, dos: t.empreintes.dos, angle: w.angle, photo: w.photo,
-            part: parAngle[w.angle].part, image: k.image, algo: 6 });   // 2 : la couleur ne compte plus le fond de la photo ; 3 : les franges gardées ; 4 : le fond du studio retiré entre les brins ; 5 : l'incrustation (vraie Kalahari) ; 6 : contour nettoyé
+            part: parAngle[w.angle].part, image: k.image, algo: 7 });   // 2 : la couleur ne compte plus le fond de la photo ; 3 : les franges gardées ; 4 : le fond du studio retiré entre les brins ; 5 : l'incrustation (vraie Kalahari) ; 6 : contour nettoyé ; 7 : le tissu sombre lu à la clarté
           if (r && r.ok) faits++; else refus.push({ angle: w.angle, motif: (r && r.motif) || 'echec' });
         } catch (e) { refus.push({ angle: w.angle, motif: 'echec', detail: msg(e) }); }
       }

@@ -568,6 +568,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     CAB.cours = true;
     appeler('cabine:articles', ['photos']).then(function(r){
       CAB.cours = false; CAB.lu = Date.now();
+      if (!CAB.refait) { CAB.refait = true; appeler('cabine:rafraichir'); }   // les decoupes d une version precedente, en arriere-plan
       if (!r || !r.ok) return;
       var avant = JSON.stringify([CAB.oui, CAB.non]); CAB.oui = {}; CAB.non = {};
       (r.prets || []).forEach(function(i){ CAB.oui[i] = 1; }); (r.sans || []).forEach(function(i){ CAB.non[i] = 1; });

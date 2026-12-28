@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.35': { d: '2026-12-28', t: 'Cabine d’essayage : franges et tissus foncés', r: '👗 <strong>Cabine d’essayage</strong> : les franges sont découpées brin par brin, y compris sur un vêtement noir. Les points clairs dans la fourrure et le tissu sont retirés.<br>🔄 Les articles déjà préparés sont mis à jour automatiquement et sans frais, à l’ouverture de l’inventaire.' },
     '9.4.34': { d: '2026-12-28', t: 'Fiche produit : vignettes de la cabine en grand', r: '🔍 <strong>Cabine d’essayage</strong> : un clic sur une vignette de la fiche la montre en grand. Un autre clic, ou Échap, la referme.<br>🧹 La mention « Enregistrement à la fin » est retirée des traitements en cours.' },
     '9.4.33': { d: '2026-12-28', t: 'Inventaire : colonne bien alignée', r: '📏 <strong>Inventaire</strong> : dans la liste des produits, les nombres, les mots « unité(s) » et les pastilles sont alignés d’une ligne à l’autre, qu’il y ait 1 ou 52 unités.' },
     '9.4.32': { d: '2026-12-28', t: 'Importation de photos plus lisible en mode jour', r: '☀️ <strong>Mode jour</strong> : dans l’importation de photos, les textes orangés, verts et rouges posés sur un fond teinté sont plus foncés, et l’aperçu de la boutique a un fond clair. L’appareil photo de l’importation d’articles passe en noir et blanc.' },
