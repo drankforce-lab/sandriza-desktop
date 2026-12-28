@@ -68,6 +68,7 @@ module.exports = {
   'variantes': 'variants',
   // La colonne Variantes de l onglet Produits (refonte du 2026-09-25).
   'Variantes': 'Variants',
+  'Suivi': 'Tracking',
   'taille': 'size',
   'tailles': 'sizes',
   'couleur': 'colour',

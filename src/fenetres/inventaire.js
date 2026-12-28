@@ -224,7 +224,8 @@ tbody tr[data-ligne]:hover td{background:var(--v045)}
 .badge.vente{background:var(--or);color:#17202c}
 /* (2026-12-28, sa demande : « plus discret ») l'attente est une mention, pas une pastille : ni fond, ni cadre, ni ambre. */
 .prod .l1 .badge.attente{background:transparent!important;border-color:transparent!important;color:var(--tx2)!important;font-weight:400;padding:0;white-space:nowrap}
-.cab-m{display:inline-flex;gap:.35rem;align-items:baseline;white-space:nowrap}.cab-m:empty{display:none}
+.suivi-ic{display:inline-grid;grid-template-columns:1.4rem 1.4rem;gap:.35rem;align-items:center;justify-items:center;font-size:1rem;line-height:1}
+.gp .suiv{width:1%;white-space:nowrap;text-align:center}
 .cadran{display:inline-flex;align-items:center;gap:.25rem}.cadran svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .badge.finale{background:#dc2626;color:var(--tx-sur-accent)}
 .puce{width:10px;height:10px;border-radius:50%;display:inline-block;
@@ -1321,7 +1322,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     } else {
       var nch = d.lignes.reduce(function(m, l){ return Math.max(m, String(l.unites).length); }, 1);   // le nombre le plus long de la liste
       h += '<div class="grille gp' + (COMPACT ? ' compacte' : ' detail') + '" data-pages="inventaire-produits"><table style="--nch:' + nch + '"><thead><tr>'
-        + CK.th() + '<th>${T("Produit")}</th><th>${T("Variantes")}</th>'
+        + CK.th() + '<th>${T("Produit")}</th><th>${T("Variantes")}</th><th class="suiv">${T("Suivi")}</th>'
         + '<th>${T("Inventaire")}</th><th style="text-align:right">${T("Actions")}</th>'
         + '</tr></thead><tbody>';
       d.lignes.forEach(function(l){
@@ -1357,13 +1358,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
           +     (l.enVente ? (l.ouvertLe > Date.now()
               ? '<span class="badge attente" data-ouvert="' + Number(l.ouvertLe) + '">' + venteDans(l.ouvertLe) + '</span>'
               : '<span class="badge vente">${T("En vente")}</span>') : '')
-          +     (l.venteFinale ? '<span class="badge finale">${T("Vente finale")}</span>' : '') + '</div>'
+          +     (l.venteFinale ? '<span class="badge finale">${T("Vente finale")}</span>' : '')
+          +     '</div>'
           +   '<div class="l2">' + (l.sku ? '<span class="code">' + esc(l.sku) + '</span>'
                                        : '<span class="rien">${T("sans SKU")}</span>')
-          +     (l.categorieNom ? '<span>·</span><span>' + esc(l.categorieNom) + '</span>' : '') + '<span class="cab-m" data-cab="' + esc(l.id) + '">' + cabMarque(l.id) + '</span>'
-          +     (l.fibre ? '<span class="cab-m"><span role="img" title="${T("Fibre agrandie")}" aria-label="${T("Fibre agrandie")}"><span class="ic">🧵</span></span></span>' : '') + '</div></div></div></td>'
+          +     (l.categorieNom ? '<span>·</span><span>' + esc(l.categorieNom) + '</span>' : '') + '</div></div></div></td>'
           + '<td><div class="vars"><b>' + l.tailles + '</b> ' + (l.tailles > 1 ? '${T("tailles")}' : '${T("taille")}')
           +   ' · <b>' + l.couleurs + '</b> ' + (l.couleurs > 1 ? '${T("couleurs")}' : '${T("couleur")}') + '</div>' + jauge + '</td>'
+          /* (2026-12-28, sa demande) cabine et fibre agrandie dans LEUR colonne ; chaque icône garde sa place, l autre absente. */
+          + '<td class="suiv"><span class="suivi-ic"><span class="cab-m" data-cab="' + esc(l.id) + '">' + cabMarque(l.id) + '</span>'
+          +   '<span class="cab-m">' + (l.fibre ? '<span role="img" title="${T("Fibre agrandie")}" aria-label="${T("Fibre agrandie")}"><span class="ic">🧵</span></span>' : '') + '</span></span></td>'
           + '<td><div class="stk"><span><span class="n' + (l.unites === 0 ? ' zero' : '') + '">' + l.unites + '</span>'
           +   '<span class="u">' + (l.unites > 1 ? '${T("unités")}' : '${T("unité")}') + '</span></span>' + pilule(l) + '</div></td>'
           + '<td class="acts">'
