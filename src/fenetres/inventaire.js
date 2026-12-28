@@ -463,13 +463,24 @@ html[data-sz-theme="epure"] .inv-dr{padding-right:0}
 .tb3{display:flex;flex-direction:column;gap:.75rem;padding:.35rem .25rem .8rem}
 .tb3 .tb2{gap:.75rem;margin:0;padding:0}
 .tb3 .tb2 .rch{flex:1 1 16rem;max-width:28rem}
-html .tb3 .tb2 .etats{margin-left:auto;gap:.4rem}
-html .tb3 .tb2 .etats button{height:2.4rem;padding:0 .95rem}
-.tb3 .filtres2 select{min-width:11.5rem;padding-left:.9rem;padding-right:2rem}
-.tb3 .filtres2 [data-menu-cats].mini{padding:0 .95rem}
-.tb3 .filtres2 input#fp-section{width:11rem!important;padding:0 .9rem}
-.tb3 .filtres2 .fp-raz{height:2.4rem;padding:0 .95rem;border-radius:10px;margin-left:auto}
-@media (max-width:900px){html .tb3 .tb2 .etats{margin-left:0;flex-wrap:wrap}}
+html .tb3 .tb2 .etats{margin-left:auto;gap:2px;padding:3px;border-radius:12px;background:var(--v04,rgba(127,127,127,.08));border:1px solid var(--v08)}
+html .tb3 .tb2 .etats button{height:calc(2.4rem - 8px);padding:0 .8rem;border-radius:9px;border:0!important;background:transparent;font-weight:600}
+html .tb3 .tb2 .etats button.actif{background:rgba(var(--or-rgb),.16)!important}
+.fpan .fbt{display:inline-flex;align-items:center;gap:.5rem;height:2.4rem;padding:0 .95rem;border-radius:12px;font-size:.82rem;font-weight:600;white-space:nowrap}
+.fpan .fbt.on{border-color:rgba(var(--or-rgb),.55)}
+.fpan .fbt svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.fpan .fbt b{min-width:1.2rem;padding:0 .3rem;border-radius:99px;background:var(--or);color:#17202c;font-size:.7rem;line-height:1.2rem;text-align:center}
+.menu .fliste{left:auto;right:0;width:23rem;max-width:calc(100vw - 3rem);padding:1rem;display:flex;flex-direction:column;gap:.9rem;max-height:none;overflow:visible}
+.fliste .fg{display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.fliste .fg2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.menu .fliste .fl{font-size:.74rem;font-weight:600;color:var(--tx2);padding:0}
+.fliste .fcats{display:grid;grid-template-columns:1fr 1fr;gap:.1rem .5rem}
+.menu .fliste select,.menu .fliste input[type=text]{width:100%!important;height:2.4rem;border-radius:10px;box-sizing:border-box}
+.fliste .fpied{display:flex;justify-content:space-between;gap:.5rem;padding-top:.2rem}
+.fliste .fpied button{height:2.2rem;padding:0 .95rem;border-radius:10px}
+.fpuces{display:flex;flex-wrap:wrap;gap:.45rem}
+.fpuces button{height:1.8rem;padding:0 .7rem;border-radius:99px;font-size:.76rem;font-weight:600;background:rgba(var(--or-rgb),.12);border:1px solid rgba(var(--or-rgb),.35);color:var(--tx)}
+@media (max-width:900px){html .tb3 .tb2 .etats{margin-left:0;flex-wrap:wrap}.menu .fliste{right:auto;left:0}}
 .etats{display:flex;gap:.25rem}
 .etats button{height:2.4rem;padding:0 .65rem;border-radius:10px;font-size:.8rem;white-space:nowrap;
   background:var(--f-0f1826);border-color:var(--v10);color:var(--tx-gris2)}
@@ -791,10 +802,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     /* (2026-12-27, sa capture) « Détaillé / Compact » et « Ajouter un produit » vivent sur la rangée des onglets : dans la
        barre de filtres, ils prenaient une deuxième ligne. */
     dr.innerHTML = (ONGLET !== 'produits' || !PRODS) ? '' : '<span class="vue-bascule" role="group" aria-label="${T("Affichage de la liste")}">'
-      +   '<button type="button" data-vue="detail" aria-pressed="' + (!COMPACT) + '" class="' + (!COMPACT ? 'on' : '') + '" title="${T("Affichage détaillé")}">'
-      +     '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1.2"/><rect x="2" y="9" width="12" height="4.5" rx="1.2"/></svg>${T("Détaillé")}</button>'
-      +   '<button type="button" data-vue="compact" aria-pressed="' + COMPACT + '" class="' + (COMPACT ? 'on' : '') + '" title="${T("Affichage compact : une ligne par produit, plus de produits par page")}">'
-      +     '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M2 6.5h12M2 9.5h12M2 12.5h12"/></svg>${T("Compact")}</button>'
+      +   '<button type="button" data-vue="detail" aria-pressed="' + (!COMPACT) + '" class="' + (!COMPACT ? 'on' : '') + '" title="${T("Affichage détaillé")}" aria-label="${T("Affichage détaillé")}">'
+      +     '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1.2"/><rect x="2" y="9" width="12" height="4.5" rx="1.2"/></svg></button>'
+      +   '<button type="button" data-vue="compact" aria-pressed="' + COMPACT + '" class="' + (COMPACT ? 'on' : '') + '" title="${T("Affichage compact : une ligne par produit, plus de produits par page")}" aria-label="${T("Compact")}">'
+      +     '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M2 6.5h12M2 9.5h12M2 12.5h12"/></svg></button>'
       + '</span>'
       // ⚠ CE BOUTON MANQUAIT (#6) : depuis l inventaire, il fallait sortir vers
       // l ecran Produits pour en creer un. L op existait deja cote pont, elle
@@ -1295,23 +1306,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
             return '<button data-etat="' + e[0] + '" aria-pressed="' + (on ? 'true' : 'false') + '"'
               + (on ? ' class="actif"' : '') + '>' + e[1] + '</button>';
           }).join('')
-      + '</div></div><div class="toolbar tb2 filtres2">'
-      + menuCats(d.cats || [])
-      /* ⚠ FILTRER PAR LIEU MONTRE UN PRODUIT DES QU UNE SEULE de ses variantes
-         s y trouve — pas seulement ceux qui y sont en entier. C est la regle
-         utile quand on prepare une commande : ce qu on a sous la main compte,
-         meme si le reste dort ailleurs. Le detail est dans stockProduits. */
-      + '<select id="fp-lieu"><option value="">${T("Tous les lieux")}</option>'
-      +   (d.lieux || []).map(function(l){
-            return '<option value="' + esc(l.id) + '"' + (FP.lieuId === l.id ? ' selected' : '') + '>'
-              + esc(l.nom) + '</option>'; }).join('')
-      +   '<option value="_sans"' + (FP.lieuId === '_sans' ? ' selected' : '') + '>${T("— sans lieu —")}</option>'
-      + '</select>'
-      + '<select id="fp-cabine" aria-label="${T("Cabine d’essayage")}">' + [['', '${T("Cabine : toutes")}'], ['oui', '${T("Avec cabine")}'], ['non', '${T("Sans cabine")}']].map(function(e){
-          return '<option value="' + e[0] + '"' + (FP.cabine === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select>'
-      + '<input aria-label="${T("Section")}" type="text" id="fp-section" autocomplete="off" placeholder="${T("Section")}…" value="' + esc(FP.section) + '">'
-      + (FP.q || FP.etat || FP.cats.length || FP.lieuId || FP.cabine || FP.section ? '<button class="mini fp-raz" id="fp-raz">${T("Réinitialiser")}</button>' : '')
-      + '</div></div>';
+      + '</div>' + panneauFiltres(d) + '</div>' + pucesFiltres(d) + '</div>';
 
     h += CK.barre();
     if (!d.lignes.length) {
@@ -1458,26 +1453,36 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     }, 180);
   });
 
-  function menuCats(cats){
-    if (!cats.length) return '';
-    var n = FP.cats.length;
-    var h = '<div class="menu">';
-    if (FP.menu) h += '<div class="voile2" data-menu-cats="1"></div>';
-    h += '<button class="mini' + (n ? ' prim' : '') + '" data-menu-cats="1"'
-      + ' style="position:relative;z-index:41">${T("Catégorie à afficher")}'
-      + (n ? ' (' + n + ')' : '') + (FP.menu ? ' ▴' : ' ▾') + '</button>';
+  /* (2026-12-28, sa demande : << il y a trop de boutons pele-mele >>) UN bouton << Filtres >> : categorie, lieu, cabine et section dans son
+     panneau ; ce qui filtre se lit dessous, en pastilles qu on retire d un clic. */
+  function nbFiltres(){ return FP.cats.length + (FP.lieuId ? 1 : 0) + (FP.cabine ? 1 : 0) + (FP.section ? 1 : 0); }
+  function panneauFiltres(d){
+    var n = nbFiltres(), cats = d.cats || [];
+    var h = '<div class="menu fpan">' + (FP.menu ? '<div class="voile2" data-menu-cats="1"></div>' : '')
+      + '<button type="button" class="fbt' + (n ? ' on' : '') + '" data-menu-cats="1" aria-expanded="' + (FP.menu ? 'true' : 'false') + '">'
+      + '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M4.5 8h7M6.5 12h3"/></svg>${T("Filtres")}' + (n ? '<b>' + n + '</b>' : '') + '</button>';
     if (FP.menu) {
-      h += '<div class="liste">';
-      if (n) h += '<button class="mini" data-vider-cats="1" style="width:100%;margin-bottom:.2rem">${T("Réinitialiser")}</button>';
-      cats.forEach(function(c){
-        h += '<label><input type="checkbox" data-cat="' + esc(c.cle) + '"'
-          + (FP.cats.indexOf(c.cle) >= 0 ? ' checked' : '') + '>'
-          + '<span class="puce" style="background:' + esc(c.couleur || '#6d7f96') + '"></span>'
-          + '<span>' + esc(c.nom) + '</span></label>';
-      });
-      h += '</div>';
+      h += '<div class="liste fliste">';
+      if (cats.length) h += '<div class="fg"><span class="fl">${T("Catégorie")}</span><div class="fcats">' + cats.map(function(c){
+        return '<label><input type="checkbox" data-cat="' + esc(c.cle) + '"' + (FP.cats.indexOf(c.cle) >= 0 ? ' checked' : '') + '><span class="puce" style="background:' + esc(c.couleur || '#6d7f96') + '"></span><span>' + esc(c.nom) + '</span></label>'; }).join('') + '</div></div>';
+      h += '<div class="fg2"><div class="fg"><label class="fl" for="fp-lieu">${T("Lieu")}</label><select id="fp-lieu"><option value="">${T("Tous les lieux")}</option>'
+        + (d.lieux || []).map(function(l){ return '<option value="' + esc(l.id) + '"' + (FP.lieuId === l.id ? ' selected' : '') + '>' + esc(l.nom) + '</option>'; }).join('')
+        + '<option value="_sans"' + (FP.lieuId === '_sans' ? ' selected' : '') + '>${T("— sans lieu —")}</option></select></div>'
+        + '<div class="fg"><label class="fl" for="fp-section">${T("Section")}</label><input type="text" id="fp-section" autocomplete="off" value="' + esc(FP.section) + '"></div></div>'
+        + '<div class="fg"><label class="fl" for="fp-cabine">${T("Cabine d’essayage")}</label><select id="fp-cabine">' + [['', '${T("Toutes")}'], ['oui', '${T("Avec cabine")}'], ['non', '${T("Sans cabine")}']].map(function(e){
+          return '<option value="' + e[0] + '"' + (FP.cabine === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select></div>'
+        + '<div class="fpied"><button type="button" class="mini" id="fp-raz"' + (n || FP.q || FP.etat ? '' : ' disabled') + '>${T("Réinitialiser")}</button>'
+        + '<button type="button" class="mini prim" data-menu-cats="1">${T("Fermer")}</button></div></div>';
     }
     return h + '</div>';
+  }
+  function pucesFiltres(d){
+    if (!nbFiltres()) return '';
+    var p = FP.cats.map(function(k){ var c = (d.cats || []).find(function(x){ return x.cle === k; }); return ['cat:' + k, c ? c.nom : k]; });
+    if (FP.lieuId) { var l = (d.lieux || []).find(function(x){ return x.id === FP.lieuId; }); p.push(['lieu', FP.lieuId === '_sans' ? '${T("— sans lieu —")}' : (l ? l.nom : FP.lieuId)]); }
+    if (FP.cabine) p.push(['cabine', FP.cabine === 'oui' ? '${T("Avec cabine")}' : '${T("Sans cabine")}']);
+    if (FP.section) p.push(['section', '${T("Section")} : ' + FP.section]);
+    return '<div class="fpuces">' + p.map(function(x){ return '<button type="button" data-oter="' + esc(x[0]) + '" title="${T("Retirer ce filtre")}">' + esc(x[1]) + ' <span aria-hidden="true">×</span></button>'; }).join('') + '</div>';
   }
 
   var fpT = null;
@@ -1514,6 +1519,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
       var t = ev.target;
       if (!t || !t.closest) return;
       if (CK.clic(ev)) return;   // une case, « tout cocher » ou la barre d actions
+      var ot = t.closest('[data-oter]');
+      if (ot) {
+        var q = ot.getAttribute('data-oter');
+        if (q.indexOf('cat:') === 0) FP.cats = FP.cats.filter(function(k){ return k !== q.slice(4); });
+        else if (q === 'lieu') FP.lieuId = ''; else if (q === 'cabine') { FP.cabine = ''; FP.cabIds = null; } else if (q === 'section') FP.section = '';
+        FP.page = 0; chargerOnglet(); return;
+      }
       if (t.closest('[data-menu-cats]')) { FP.menu = !FP.menu; dessiner(); return; }
       if (t.closest('[data-vider-cats]')) { FP.cats = []; FP.page = 0; FP.menu = false; chargerOnglet(); return; }
       // Les tuiles-compteurs menent a leur liste : « En rupture » pose le
@@ -2293,12 +2305,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
         NB_REAPPRO = r.stats.aCommander;
         lireCabine();
         // ⚠ On redessine SANS voler le focus : la personne est en train de taper.
-        var av = document.getElementById('fp-q');
+        // La recherche OU la section : le champ ou l on tape garde son curseur.
+        var idF = document.activeElement && document.activeElement.id === 'fp-section' ? 'fp-section' : 'fp-q', av = document.getElementById(idF);
         var focus = garderFocus && av && document.activeElement === av;
         var pos = focus ? av.selectionStart : null;
         dessiner();
         if (focus) {
-          var neuf = document.getElementById('fp-q');
+          var neuf = document.getElementById(idF);
           if (neuf) { neuf.focus(); try { neuf.setSelectionRange(pos, pos); } catch (e) {} }
         }
       });

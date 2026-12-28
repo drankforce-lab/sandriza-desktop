@@ -212,21 +212,66 @@ const ZONE_TISSU = `(d) => new Promise((ok) => {
       return [cumul((i) => v[i]), cumul((i) => v[i] * v[i])];
     };
     const C3 = [canal(0), canal(1), canal(2)];
+    /* (2026-12-28, « base-toi sur la couleur prédominante ») LA COULEUR DOMINANTE DU TISSU. Les grandes plages unies d'une AUTRE matière
+       (col et poignets de fourrure) sont d'abord mises de côté, si ce qui reste fait au moins 35 % de l'article ; puis la couleur
+       portée par le plus de pixels. La zone est la plus pure de cette couleur-là, même petite (le fond d'un imprimé léopard). */
+    const labs = new Float32Array(N * 3), lin = new Float32Array(256);
+    for (let i = 0; i < 256; i++) { const v = i / 255; lin[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    const fl = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    for (let i = 0; i < N; i++) {
+      if (!fg[i]) continue;
+      const R = lin[px[i * 4]], G = lin[px[i * 4 + 1]], B = lin[px[i * 4 + 2]];
+      const X = fl((R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047), Y = fl(R * 0.2126 + G * 0.7152 + B * 0.0722), Z = fl((R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883);
+      labs[i * 3] = 0.6 * (116 * Y - 16); labs[i * 3 + 1] = 500 * (X - Y); labs[i * 3 + 2] = 200 * (Y - Z);
+    }
+    const proche = (i, q, t) => { const a = labs[i * 3] - q[0], b = labs[i * 3 + 1] - q[1], c = labs[i * 3 + 2] - q[2]; return a * a + b * b + c * c < t * t; };
+    /* Les couleurs du tissu (quatre au plus, 12 % ou davantage) ; la dominante est celle du FOND : la plus grande plage D'UN SEUL TENANT
+       (les taches d’un léopard, même plus nombreuses, sont séparées). Le noir des liserés et des ombres compte quatre fois moins. */
+    const dominante = (ok) => {
+      const l = []; for (let i = 0; i < N; i += 7) if (fg[i] && ok(i)) l.push(i);
+      const p = Math.max(1, Math.floor(l.length / 220)), p2 = Math.max(1, Math.floor(l.length / 6000)), cand = [];
+      for (let u = 0; u < l.length; u += p) { const q = [labs[l[u] * 3], labs[l[u] * 3 + 1], labs[l[u] * 3 + 2]]; let k = 0, t = 0; for (let v = 0; v < l.length; v += p2) { t++; if (proche(l[v], q, 7)) k++; } cand.push({ q, k: k / t }); }
+      cand.sort((x, y) => y.k - x.k);
+      const pris = []; cand.forEach((c) => { if (pris.length < 4 && (c.k >= 0.1 || !pris.length) && pris.every((o) => Math.hypot(o.q[0] - c.q[0], o.q[1] - c.q[1], o.q[2] - c.q[2]) > 13)) pris.push(c); });
+      if (pris.length < 2) return pris.length ? pris[0].q : null;
+      const file = new Int32Array(N); let mieux = null;
+      pris.forEach((c) => {
+        const vu = new Uint8Array(N); let max = 0;
+        for (let i = 0; i < N; i++) {
+          if (vu[i] || !fg[i] || !ok(i) || !proche(i, c.q, 13)) continue;
+          let u = 0, v = 0; vu[i] = 1; file[v++] = i;
+          while (u < v) { const j = file[u++]; for (const o of [j - 1, j + 1, j - w, j + w]) if (o >= 0 && o < N && !vu[o] && fg[o] && ok(o) && proche(o, c.q, 13)) { vu[o] = 1; file[v++] = o; } }
+          if (v > max) max = v;
+        }
+        c.plage = c.k * max / n * (c.q[0] < 18 ? 0.25 : 1); if (!mieux || c.plage > mieux.plage) mieux = c;
+      });
+      return mieux.q;
+    };
     const cote = Math.min(bw, bh), diag = Math.hypot(bw, bh) || 1;
+    let dom = dominante(() => true);
+    if (dom && dom[0] < 18) {   // une garniture sombre (fourrure) cache la vraie couleur du tissu
+      const g = Math.max(12, Math.round(0.09 * cote)), IG = cumul((i) => (fg[i] && proche(i, dom, 13) ? 1 : 0)), uni = new Uint8Array(N); let nu = 0;
+      for (let y = by0; y + g <= by1 + 1; y += 2) for (let x = bx0; x + g <= bx1 + 1; x += 2) if (somme(IG, x, y, g, g) > 0.93 * g * g) for (let v = y; v < y + g; v++) uni.fill(1, v * w + x, v * w + x + g);
+      for (let i = 0; i < N; i++) if (fg[i] && uni[i]) nu++;
+      if (nu > 0.04 * n && n - nu > 0.35 * n) dom = dominante((i) => !uni[i]) || dom;
+    }
+    const ID = cumul((i) => (dom && fg[i] && proche(i, dom, 8) ? 1 : 0));
     let repli = null;
-    for (let c = Math.max(12, Math.round(0.22 * cote)); c >= Math.max(10, Math.round(0.06 * cote)); c = Math.min(c - 1, Math.round(c * 0.85))) {
+    for (let c = Math.max(12, Math.round(0.22 * cote)); c >= Math.max(9, Math.round(0.025 * cote)); c = Math.min(c - 1, Math.round(c * 0.85))) {
       const pas = Math.max(1, Math.round(c / 6)), a = c * c;
       let best = null;
       for (let y = by0; y + c <= by1 + 1; y += pas) for (let x = bx0; x + c <= bx1 + 1; x += pas) {
         if (somme(IF, x, y, c, c) / a < 0.995) continue;
+        const part = somme(ID, x, y, c, c) / a;
+        if (repli && part < 0.95 && part <= repli.part) continue;
         let v3 = 0;
         for (let q = 0; q < 3; q++) { const m = somme(C3[q][0], x, y, c, c) / a; v3 += Math.max(0, somme(C3[q][1], x, y, c, c) / a - m * m); }
         const ecart = Math.sqrt(v3 / 3);
         const score = ecart + 0.5 * somme(IP, x, y, c, c) / a + 4 * Math.hypot(x + c / 2 - cx, y + c / 2 - cy) / diag;
-        if (!best || score < best.score) best = { x, y, c, score, ecart };
-        if (!repli || ecart < repli.ecart) repli = { x, y, c, ecart };
+        if (part >= 0.95 && (!best || score < best.score)) best = { x, y, c, score, ecart };
+        if (!repli || part > repli.part) repli = { x, y, c, part };
       }
-      if (best && best.ecart <= 7) return { x: best.x, y: best.y, c: best.c, alpha };
+      if (best && best.ecart <= (c > 0.06 * cote ? 7 : 5)) return { x: best.x, y: best.y, c: best.c, alpha };
     }
     return repli ? { x: repli.x, y: repli.y, c: repli.c, alpha } : null;
   };
@@ -255,7 +300,7 @@ const GP_RECADRER = `(d, zone, jeton, pro) => new Promise((ok) => {
   const im = new Image();
   im.onload = () => {
     const W = im.naturalWidth, H = im.naturalHeight, z = zone || {};
-    const c = Math.round(Math.min(W, H, Math.max(64, parseInt(z.c, 10) || 0)));
+    const c = Math.round(Math.min(W, H, Math.max(16, parseInt(z.c, 10) || 0)));
     const x = Math.round(Math.max(0, Math.min(W - c, parseInt(z.x, 10) || 0))), y = Math.round(Math.max(0, Math.min(H - c, parseInt(z.y, 10) || 0)));
     const cc = Math.min(c, 600), rec = document.createElement('canvas'); rec.width = cc; rec.height = cc;
     const r = rec.getContext('2d'); r.imageSmoothingQuality = 'high'; r.drawImage(im, x, y, c, c, 0, 0, cc, cc);

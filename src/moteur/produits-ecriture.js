@@ -213,6 +213,29 @@ function jsonStable(v) {
   // « absent » et « vide » sont égaux (undefined → null) ; une valeur non sérialisable se compare en texte.
   try { return JSON.stringify(norm(v === undefined ? null : v)); } catch (e) { return String(v); }
 }
+/* (2026-12-28, « les modifications ne s'enregistrent pas ») LE RESTE DE LA FICHE : l'historique ne suivait qu'une quinzaine de
+   champs. Photos, fibre, cabine, poids, stock, mesures, entretien… sont écrits en mots simples (jamais une adresse). */
+const _histPlus = (avant, apres) => {
+  const l = [], vide = (v) => v == null || v === '' || v === false || (typeof v === 'object' && !Object.keys(v).length);
+  const tri = (v) => (v && typeof v === 'object' && !Array.isArray(v)) ? Object.keys(v).sort().reduce((o, k) => { if (!vide(v[k])) o[k] = tri(v[k]); return o; }, {}) : v;
+  const pareil = (a, b) => (vide(a) && vide(b)) || JSON.stringify(tri(a)) === JSON.stringify(tri(b));
+  const dire = (field, label, old, neuf) => l.push({ field, label, old: old || '—', new: neuf || '—' });
+  const photo = (f, label) => { const a = avant[f], b = apres[f]; if (!pareil(a, b)) dire(f, label, vide(a) ? '' : (vide(b) ? 'présente' : 'ancienne'), vide(b) ? 'retirée' : (vide(a) ? 'ajoutée' : 'remplacée')); };
+  photo('image', 'Photo principale');
+  const suite = (v) => Object.values(v || {}).filter(Boolean);
+  if (JSON.stringify(suite(avant.additionalImages)) !== JSON.stringify(suite(apres.additionalImages))) { const a = suite(avant.additionalImages).length, b = suite(apres.additionalImages).length; dire('additionalImages', 'Photos supplémentaires', String(a), a === b ? b + ' (modifiées)' : String(b)); }
+  photo('photoDos', 'Photo du dos'); photo('photoFibre', 'Photo de la fibre'); photo('video', 'Vidéo'); photo('modele3d', 'Aperçu 3D'); photo('vue360', 'Vue 360°');
+  const simple = (f, label, fmt) => { const a = avant[f], b = apres[f]; if (!pareil(a, b) && String(a == null ? '' : a) !== String(b == null ? '' : b)) dire(f, label, vide(a) && a !== false ? '' : fmt ? fmt(a) : String(a), vide(b) && b !== false ? '' : fmt ? fmt(b) : String(b)); };
+  const on = (v) => (v ? 'Oui' : 'Non');
+  simple('weight', 'Poids'); simple('sku', 'SKU'); simple('colorHex', 'Couleur (code)'); simple('lowStock', 'Seuil d’alerte'); simple('buyMaxClient', 'Maximum par cliente');
+  simple('refFournisseur', 'Référence du fournisseur'); simple('noReturn', 'Sans retour', on); simple('accesAnticipe', 'Accès anticipé', on); simple('publieLe', 'Date de mise en vente');
+  simple('cabineVues', 'Cabine — angles'); simple('cabineType', 'Cabine — type'); simple('ajustement', 'Ajustement');
+  const qte = (v) => ((v && typeof v === 'object') ? parseInt(v.qty, 10) : parseInt(v, 10)) || 0, sa = avant.stock || {}, sb = apres.stock || {};
+  Object.keys(Object.assign({}, sa, sb)).forEach((k) => { if (qte(sa[k]) !== qte(sb[k])) dire('stock', 'Inventaire — ' + k, String(qte(sa[k])), String(qte(sb[k]))); });
+  [['colorVariants', 'Photos par couleur'], ['warehouseLocations', 'Emplacements'], ['supplierId', 'Fournisseur'], ['sourceFournisseur', 'Lien du fournisseur'], ['mesuresVetement', 'Mesures'], ['entretien', 'Composition et entretien'],
+    ['ensemble', 'Ensemble'], ['secondeMain', 'Seconde main'], ['precommande', 'Précommande']].forEach(([f, label]) => { if (!pareil(avant[f], apres[f])) dire(f, label, vide(avant[f]) ? '' : 'rempli', vide(apres[f]) ? 'retiré' : (vide(avant[f]) ? 'ajouté' : 'modifié')); });
+  return l;
+};
 function histEnregistrer(ctx, id, avant, apres, histFmt) {
   if (!id || !avant || !apres) return;
   const changes = [];
@@ -222,6 +245,7 @@ function histEnregistrer(ctx, id, avant, apres, histFmt) {
   const egaux = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
   if (!egaux(avant.sizes, apres.sizes)) changes.push({ field: 'sizes', label: 'Tailles', old: (avant.sizes || []).join(', ') || '—', new: (apres.sizes || []).join(', ') || '—' });
   if (!egaux(avant.colors, apres.colors)) changes.push({ field: 'colors', label: 'Couleurs', old: (avant.colors || []).join(', ') || '—', new: (apres.colors || []).join(', ') || '—' });
+  _histPlus(avant, apres).forEach((c) => changes.push(c));
   if (!changes.length) return;
   const by = ctx.acteurNom();
   return (async () => {
@@ -308,6 +332,7 @@ async function sauvegarderFiche(ctx, id, data, opts, histFmt) {
       delete bases[id];
       const v = okS ? { ok: true, id } : { ok: false, motif: 'serveur', detail: 'stock non enregistré' };
       if (okS) menager();
+      if (okS) { try { histEnregistrer(ctx, id, avant, D.produit(ctx.magasin, id), histFmt); } catch (e) {} }
       ctx.avis(okS ? 'Stock mis à jour.' : '⚠ Stock NON enregistré. Réessayez.', okS ? 'success' : 'error', okS ? 4000 : 12000);
       return v;
     }

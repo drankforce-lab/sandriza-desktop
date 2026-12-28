@@ -362,7 +362,7 @@ module.exports = {
   'Sobre': 'Plain',
   'Court': 'Short',
   'Mettre en solde': 'Put on sale',
-  'Photo du dos': 'Back photo',
+  'Photo du dos': 'Back photo', 'Photo de la fibre': 'Fabric photo', 'présente': 'present',
   'Photos supplémentaires': 'Additional photos',
   'Fibre agrandie': 'Fabric close-up',
   'facultatif': 'optional',
@@ -556,8 +556,8 @@ module.exports = {
   'Pour enregistrer': 'To save',
   'Prête à enregistrer': 'Ready to save',
   'Traitement en cours…': 'Processing…', '⏳ calques en cours': '⏳ layers in progress',
-  "L’enregistrement s’ouvre dès que c’est fini.": "Saving opens as soon as this is done.",
-  "Cabine d’essayage : calques": "Fitting room: layers", "Cabine d’essayage : essayages": "Fitting room: try-ons",
+  "Enregistrement à la fin": "Save once done",
+  "Cabine : calques": "Fitting: layers", "Cabine : essayages": "Fitting: try-ons",
   /* ── LES MÉDIAS (2026-10-07) : mannequin, vidéo du tombé, vue 360° ────────
      ⚠ AUCUNE APOSTROPHE DROITE dans les traductions : elles tombent dans des
      chaînes entre apostrophes du script de la fenêtre. Le modèle de phrase

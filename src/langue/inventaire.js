@@ -123,7 +123,7 @@ module.exports = {
   'Filtrer :': 'Filter:',
   'Catégorie à afficher': 'Category to show',
   'Tous les lieux': 'All places',
-  'Cabine : toutes': 'Fitting room: all', 'Avec cabine': 'With fitting room', 'Sans cabine': 'No fitting room', 'Cabine': 'Fitting room',
+  'Toutes': 'All', 'Filtres': 'Filters', 'Retirer ce filtre': 'Remove this filter', 'Avec cabine': 'With fitting room', 'Sans cabine': 'No fitting room', 'Cabine': 'Fitting room',
   "La cabine d’essayage est prête pour cet article": "The fitting room is ready for this item", "Cet article n’a pas de cabine d’essayage": "This item has no fitting room",
   "Cabine d’essayage": "Fitting room",
   '— sans lieu —': '— no place —',

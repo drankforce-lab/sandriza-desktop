@@ -137,6 +137,8 @@ const CSS_PROPRE = `
 @keyframes travTourne{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.trav-r{animation:none}}
 .trav{display:flex;justify-content:space-between;gap:.6rem;font-size:.8rem;padding:.2rem 0}
+.trav,.trav-n,.trav-t{white-space:nowrap}
+.trav span{overflow:hidden;text-overflow:ellipsis}
 .trav b{color:var(--tx-att);white-space:nowrap}
 .trav-n{font-size:.75rem;color:var(--tx2);margin:.1rem 0 .6rem}
 .cab-r{display:flex;align-items:center;gap:.4rem 1.1rem;flex-wrap:wrap;margin:.3rem 0;font-size:.78rem}
@@ -174,6 +176,10 @@ html.jour .pf-cab .cab-a span.ok{color:#1f6b3d}
 .pf-id .l2{grid-column:span 2}
 .pf-id .l4{grid-column:1 / -1}
 .pf-id #p-desc{min-height:4.6rem}
+/* (2026-12-28, sa demande : << pas de barre de defilement, ajuste la zone >>) la zone prend la hauteur du texte. */
+#p-desc,#pf-rev-desc,#p-ent-autre{field-sizing:content;height:auto!important;max-height:none!important;overflow:hidden!important;resize:none}
+/* le bas des lettres (g, p, e accentue) etait coupe dans les listes */
+.etape .ch>label:first-child + select{line-height:1.45!important;padding-bottom:.1rem!important}
 .pf-cl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.95rem 1.1rem}
 .cote.pf-bas{align-items:stretch}
 .cote.pf-bas .prixgrille{gap:.95rem 1.1rem}
@@ -699,7 +705,13 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 .pf-outils .pf-med-l>#p-3d-gen,.pf-outils .pf-med-l>#p-vidia-gen{flex:1 1 100%;min-height:2.3rem;font-weight:600}
 #p-3d-l button{flex:1 1 auto}
 .outil-px{margin-left:auto;font-size:.78rem;font-weight:600;color:var(--tx2);white-space:nowrap}
-.pf3-puce:not(:empty) + .outil-px{margin-left:0}
+/* (2026-12-28, << Apercu 3D est sur 2 lignes >>) le nom sur UNE ligne, le prix dessous, a la hauteur de l icone : la carte ne grandit pas. */
+:is(#p-3d-carte,#p-vidia-carte)>.outil-t{display:grid;grid-template-columns:34px minmax(0,1fr) auto;column-gap:.65rem;row-gap:0}
+:is(#p-3d-carte,#p-vidia-carte)>.outil-t>.outil-ic{grid-column:1;grid-row:1 / 3}
+:is(#p-3d-carte,#p-vidia-carte)>.outil-t>b{grid-column:2;grid-row:1;white-space:nowrap;line-height:1.25}
+:is(#p-3d-carte,#p-vidia-carte)>.outil-t:not(:has(>.outil-px:not(:empty)))>b{grid-row:1 / 3}
+:is(#p-3d-carte,#p-vidia-carte)>.outil-t>.outil-px{grid-column:2;grid-row:2;margin:0;font-size:.74rem;line-height:1.25}
+:is(#p-3d-carte,#p-vidia-carte)>.outil-t>.pf3-puce{grid-column:3;grid-row:1 / 3}
 #p-3d-carte>.outil-t,#p-3d-carte>ol,#p-3d-carte>#p-3d-attente{flex:1 1 100%}
 #p-3d-carte>.outil-t{margin-bottom:.1rem}
 #p-3dg-l,#p-3d-l{display:contents}
@@ -1470,7 +1482,7 @@ function pageProduit(id, importId) {
     var tr = attenteEnr() ? travaux() : [];
     h += '<div class="reste">' + (tr.length ? '<div class="t trav-t"><i class="trav-r"></i> ${T("Traitement en cours…")}</div>' + tr.map(function(x){
           return '<div class="trav"><span>' + x[0] + '</span>' + (x[1] ? '<b data-trav="' + x[1] + '"></b>' : '') + '</div>'; }).join('')
-        + '<div class="trav-n">${T("L’enregistrement s’ouvre dès que c’est fini.")}</div>' : '') + (tr.length && !nManque ? '' : nManque
+        + '<div class="trav-n">${T("Enregistrement à la fin")}</div>' : '') + (tr.length && !nManque ? '' : nManque
       ? '<div class="t">${T("Pour enregistrer")}</div>'
       : '<div class="ok"><span class="ic">✓</span> ${T("Prête à enregistrer")}</div>')
       + exig.map(function(m){
@@ -1838,8 +1850,8 @@ function pageProduit(id, importId) {
      TOURNE, nomme, avec son pourcentage quand on le connait : le volet << Suivi >> ne dit << Prete a enregistrer >> qu a la fin. */
   function travaux(){
     var l = [];
-    if (CAB && CAB.t && CAB.t.pret && CAB.calque.enCours) l.push(['${T("Cabine d’essayage : calques")}', 'cal']);
-    else if (CAB && (CAB.enCours || CAB.dosCours || ((CAB.t && CAB.t.angles) || []).some(function(a){ return a.etat === 'cours'; }))) l.push(['${T("Cabine d’essayage : essayages")}', 'cab']);
+    if (CAB && CAB.t && CAB.t.pret && CAB.calque.enCours) l.push(['${T("Cabine : calques")}', 'cal']);
+    else if (CAB && (CAB.enCours || CAB.dosCours || ((CAB.t && CAB.t.angles) || []).some(function(a){ return a.etat === 'cours'; }))) l.push(['${T("Cabine : essayages")}', 'cab']);
     if (FIBRE_OCC) l.push(['${T("Gros plan de la fibre")}', 'fib']);
     if (G3D && G3D.enCours) l.push(['${T("Aperçu 3D")}', '']);
     if (VIDIA && VIDIA.etat === 'en_cours') l.push(['${T("Vidéo")}', '']);
@@ -4971,8 +4983,15 @@ function pageProduit(id, importId) {
     { c: 'guide',    l: '${T("Guide des tailles")}' },
     { c: 'desc',     l: '${T("Description")}' },
     { c: 'tailles',  l: '${T("Tailles")}',   f: function(x){ return String(x).split(',').filter(Boolean).join(', '); } },
-    { c: 'couleurs', l: '${T("Couleurs")}',  f: function(x){ return String(x).split(',').filter(Boolean).join(', '); } }
+    { c: 'couleurs', l: '${T("Couleurs")}',  f: function(x){ return String(x).split(',').filter(Boolean).join(', '); } },
+    { c: 'poids',    l: '${T("Poids unitaire")}' },
+    { c: 'photo',    l: '${T("Photo principale")}',    f: ouiPhoto },
+    { c: 'photos',   l: '${T("Photos supplémentaires")}', f: function(x){ return String(x) === '' ? '' : String(String(x).split('|').length); } },
+    { c: 'dos',      l: '${T("Photo du dos")}',        f: ouiPhoto },
+    { c: 'fibre',    l: '${T("Photo de la fibre")}',   f: ouiPhoto },
+    { c: 'stock',    l: '${T("Stock")}',               f: function(x){ var n = 0; try { var o = JSON.parse(x || '{}'); Object.keys(o).forEach(function(k){ n += parseInt(o[k], 10) || 0; }); } catch (e) {} return String(n); } }
   ];
+  function ouiPhoto(x){ return x ? '${T("présente")}' : ''; }
   function instantane(){
     return {
       nom: val('p-nom').trim(), cat: val('p-cat'), marque: val('p-marque').trim(),
@@ -4980,7 +4999,9 @@ function pageProduit(id, importId) {
       prix: val('p-prix'), solde: val('p-solde'), cout: val('p-cout'),
       genre: val('p-genre'), age: val('p-age'), style: val('p-style'),
       guide: val('p-guide'), desc: val('p-desc').trim(),
-      tailles: tailles().join(','), couleurs: couleurs().join(',')
+      tailles: tailles().join(','), couleurs: couleurs().join(','),
+      poids: val('p-poids'), photo: IMAGE || '', photos: Object.keys(VUES || {}).map(function(k){ return VUES[k]; }).filter(Boolean).join('|'),
+      dos: photoDos() || '', fibre: FIBRE || '', stock: JSON.stringify(STOCK || {})
     };
   }
   function enAttente(){
