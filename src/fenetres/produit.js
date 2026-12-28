@@ -663,8 +663,9 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 #p-vues .vue .cadre{border-radius:10px}
 #p-vues .vue .lgd{font-size:.7rem}
 .vue-img{position:relative}
-.vue .vmenu{position:absolute;right:5px;bottom:5px;width:26px;height:22px;padding:0;border:0;border-radius:7px;background:rgba(10,14,22,.8);color:var(--tx-blanc);font-size:.9rem;line-height:1;opacity:0;transition:opacity .12s}
-.vue:hover .vmenu,.vue .vmenu:focus-visible,.vue .vmenu-l:not([hidden])~.vmenu{opacity:1}
+.vue .vmenu{position:absolute;right:5px;bottom:5px;width:26px;height:22px;padding:0;border:0;border-radius:7px;background:rgba(10,14,22,.8);color:var(--tx-blanc);font-size:.9rem;line-height:1}
+/* (2026-12-28, sa demande) toujours visible : au survol seulement, personne ne le trouvait */
+.vue .vmenu:hover,.vue .vmenu:focus-visible{background:var(--or);color:#1a1208}
 .vue .vmenu-l{position:absolute;z-index:30;top:auto;bottom:calc(100% + 4px);left:0;min-width:13.5rem;padding:5px;border-radius:12px;background:var(--f-carte);border:1px solid var(--v12);
   box-shadow:0 16px 36px -14px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:1px}
 .vue .vmenu-l button{border:0;background:transparent;text-align:left;padding:.45rem .6rem;border-radius:8px;font-size:.8rem;font-weight:600;color:var(--tx);white-space:nowrap}
