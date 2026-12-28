@@ -49,13 +49,15 @@ const CALQUE = `
      calque.py ne sert plus qu'aux témoins.) */
   function franges(essai, r, corps, f, W, H, k) {
     const N = W * H, D = essai.data, al = new Float32Array(N), haut = Math.floor(H * COU) * W;
-    const exces = (R, G, B) => (G - Math.max(R, B)) / (G + 8);
+    const exces = (R, G, B) => (G - Math.max(R, B)) / (G + 8), large = extreme(corps, W, H, impair(13 * k), true);
     for (let i = haut; i < N; i++) {
       const R = D[i * 4], G = D[i * 4 + 1], B = D[i * 4 + 2], rr = r[i * 3], rg = r[i * 3 + 1], rb = r[i * 3 + 2];
       if (estVert(rr, rg, rb)) { al[i] = Math.min(1, Math.max(0, (1 - Math.max(0, exces(R, G, B)) / exces(rr, rg, rb) - 0.2) / 0.5)); continue; }
       const s = R + G + B + 1, sr = rr + rg + rb + 1, l = s / sr, d = Math.max(Math.abs(R - rr), Math.abs(G - rg), Math.abs(B - rb));
       const dt = Math.max(Math.abs(R / s - rr / sr), Math.abs(G / s - rg / sr), Math.abs(B / s - rb / sr));
       if (estVert(R, G, B)) continue;
+      // loin du corps, devant le fond du studio : tout ce qui n'a pas SA teinte (un brin blanc n'est qu'un peu plus clair que lui)
+      if (!large[i]) { al[i] = Math.min(1, Math.max(0, (Math.max(dt / 0.0085, l > 1 ? (l - 1) / 0.045 : (1 - l) / 0.3) - 0.8) / 0.4)); continue; }
       // ni une ombre (même teinte, un peu plus foncée), ni la peau ou le fond tels quels
       if (d > (corps[i] ? SEUIL_PEAU : 24) && (dt > 0.035 || l < 0.6 || l > 1.12)) al[i] = Math.min(1, (d - 12) / 30);
     }
@@ -86,14 +88,41 @@ const CALQUE = `
     for (let i = haut; i < N; i++) {
       let g = garde[i]; if (!g) voisins(i, (j) => { if (garde[j]) g = 1; });   // le bord adouci du brin
       if (!g && !(f[i] && autour[i] && al[i] < 0.3 && estVert(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]))) continue;
-      const ver = estVert(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]), v = f[i] && !ver ? 1 : al[i], c = Math.max(0.35, v);
+      const ver = estVert(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]), v = f[i] && !ver && (large[i] || al[i] > 0.6) ? 1 : al[i], c = Math.max(0.35, ver && !(v < 1) ? 1 : (ver ? 0.9 - Math.max(0, exces(D[i * 4], D[i * 4 + 1], D[i * 4 + 2])) / exces(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]) : v));
       pris[i] = 1;
       const p = [0, 1, 2].map((j) => (ver ? (D[i * 4 + j] - (1 - c) * r[i * 3 + j]) / c : D[i * 4 + j]));   // le vert qui passait au travers est retiré
       // au bord d'un brin, le reflet vert : le vert ne dépasse pas ce qu'une matière ordinaire en porterait
       const plus = Math.max(p[0], p[2]); p[1] = Math.min(p[1], ver && v < 0.95 ? plus / 2 + (p[0] + p[2]) / 4 : plus);
       alpha[i] = Math.round(255 * v); for (let j = 0; j < 3; j++) data[i * 3 + j] = p[j];
     }
-    return { alpha, data, pris };
+    /* (2026-12-27, sa capture : « regarde le blanc ») LE FOND DU STUDIO ENTRE LES BRINS qui pendent À CÔTÉ du corps : la
+       fermeture des trous l'avait pris pour du tissu. Là où l'essai est identique au fond de la référence (moyenne de 3 × 3,
+       ou la même teinte un peu plus foncée : l'ombre), le calque s'ouvre — depuis l'extérieur, et dans les trous entre les
+       brins à partir de la hauteur où les franges commencent. */
+    let hautFr = H; for (let i = haut; i < N; i++) if (garde[i]) { hautFr = (i / W) | 0; break; }
+    hautFr = Math.max(0, hautFr - Math.round(60 * k));
+    const fond = new Uint8Array(N), ouvert = new Uint8Array(N);
+    for (let y = Math.max(1, Math.floor(H * COU)); y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x; if (corps[i] || estVert(r[i * 3], r[i * 3 + 1], r[i * 3 + 2])) continue;
+      let R = 0, G = 0, B = 0; for (let dy = -W; dy <= W; dy += W) for (let dx = -1; dx <= 1; dx++) { const q = (i + dy + dx) * 4; R += D[q]; G += D[q + 1]; B += D[q + 2]; }
+      R /= 9; G /= 9; B /= 9; const rr = r[i * 3], rg = r[i * 3 + 1], rb = r[i * 3 + 2], s = R + G + B + 1, sr = rr + rg + rb + 1;
+      // la TEINTE du fond (un beige rosé), jamais plus claire que lui : un tissu blanc dans l'ombre a la même clarté, pas la même teinte
+      const dt = Math.max(Math.abs(R / s - rr / sr), Math.abs(G / s - rg / sr), Math.abs(B / s - rb / sr));
+      if (dt < 0.0065 && s / sr > 0.7 && s / sr < 1.03) fond[i] = 1;
+    }
+    // le centre d'un carré tout « fond » entraîne ses voisins : le trou va jusqu'au bord du brin
+    const net = (i) => {
+      const R = D[i * 4], G = D[i * 4 + 1], B = D[i * 4 + 2], s = R + G + B + 1, sr = r[i * 3] + r[i * 3 + 1] + r[i * 3 + 2] + 1;
+      return s / sr > 0.7 && s / sr < 1.045 && Math.max(Math.abs(R / s - r[i * 3] / sr), Math.abs(G / s - r[i * 3 + 1] / sr), Math.abs(B / s - r[i * 3 + 2] / sr)) < 0.0085;
+    };
+    for (let i = haut; i < N; i++) {
+      if (!f[i] || !fond[i] || ouvert[i]) continue;
+      let a = 0, b = 0, dehors = false, bas = true; ouvert[i] = 1; file[b++] = i;
+      while (a < b) { const c = file[a++]; if (((c / W) | 0) < hautFr) bas = false; voisins(c, (j) => { if (!f[j]) dehors = true; else if (fond[j] && !ouvert[j]) { ouvert[j] = 1; file[b++] = j; } }); }
+      if (!(dehors || (bas && b >= 4 * k * k))) for (let c = 0; c < b; c++) ouvert[file[c]] = 2;   // enfermé dans le tissu : gardé
+    }
+    for (let i = haut; i < N; i++) if (ouvert[i] === 1) voisins(i, (j) => { if (f[j] && !ouvert[j] && !corps[j] && net(j)) ouvert[j] = 3; });
+    return { alpha, data, pris, ouvert };
   }
 
   /** Le calque du vêtement porté : une image RGBA de la taille de l'essai (le reste transparent), et sa part de
@@ -172,7 +201,8 @@ const CALQUE = `
     for (let i = 0; i < N; i++) {
       out[i * 4] = essai.data[i * 4]; out[i * 4 + 1] = essai.data[i * 4 + 1]; out[i * 4 + 2] = essai.data[i * 4 + 2];
       out[i * 4 + 3] = masque[i];
-      if (fr && fr.pris[i]) { out[i * 4] = fr.data[i * 3]; out[i * 4 + 1] = fr.data[i * 3 + 1]; out[i * 4 + 2] = fr.data[i * 3 + 2]; out[i * 4 + 3] = fr.alpha[i]; }
+      if (fr && fr.ouvert[i] & 1) out[i * 4 + 3] = 0;
+      else if (fr && fr.pris[i]) { out[i * 4] = fr.data[i * 3]; out[i * 4 + 1] = fr.data[i * 3 + 1]; out[i * 4 + 2] = fr.data[i * 3 + 2]; out[i * 4 + 3] = fr.alpha[i]; }
       somme += out[i * 4 + 3];
     }
     return { image: { data: out, width: W, height: H }, part: Math.round(1000 * somme / (N * 255)) / 10 };
