@@ -650,7 +650,7 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 .ligne-photos .pf-cab .cab-v img{height:5.6rem}
 .ligne-photos .pf-cab .cab-v{margin:.3rem 0}
 .pf-gauche .vue-principale{width:auto!important}
-.pf-gauche .vue-principale .vign{width:100%!important;height:var(--pv-main-h,min(29rem,max(14rem,calc(100vh - 38.5rem))))!important;border-radius:16px}
+.pf-gauche .vue-principale .vign{width:100%!important;height:var(--pv-main-h,29rem)!important;border-radius:16px}
 .pf-gauche .lgd-principale{display:none}
 .pf-gestes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:.6rem}
 .pf-gestes .mini-decor{margin:0!important;width:auto!important;min-height:2.5rem;border-radius:10px;font-size:.8rem;font-weight:600;display:flex;align-items:center;justify-content:center;gap:.35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -691,7 +691,7 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 /* — Photos : des tailles FIXES, calculées par le CSS seul (plus de calcul après l'ouverture, donc plus de saut). La
      principale garde le format 3:4 ; sa colonne prend la plus petite de deux limites : 44 % de la largeur, ou ce que la
      hauteur de la fenêtre permet. */
-.ligne-photos{grid-template-columns:min(44%,calc((100vh - 32rem) * .75)) minmax(0,1fr)!important}
+.ligne-photos{grid-template-columns:min(44%,calc((100vh - 23.5rem) * .56)) minmax(0,1fr)!important}
 .pf-gauche .vue-principale .vign{width:100%!important;height:auto!important;aspect-ratio:3 / 4}
 /* le prix se lit en entier : le libellé passe à la ligne au lieu d'être coupé (« Générer une vidé… », 2026-12-27) */
 .pf-outils .pf-med-l button,.pf-outils .pv-fibre-g button{white-space:normal;max-width:100%;line-height:1.25;font-size:.82rem;padding:.42rem .7rem;height:auto}
@@ -1547,7 +1547,7 @@ function pageProduit(id, importId) {
     CAB_T = setTimeout(function(){
       var k0 = CAB.cle;
       CAB.charge = true; dessinerCabine();
-      P.appeler('cabine:etat', { face: IMAGE || '', dos: photoDos() || '', categorie: cabCategorie(), nom: String(val('p-nom') || '').trim(), type: CAB.type || '', vues: CAB.vues }).then(function(t){
+      P.appeler('cabine:etat', { id: ID || '', face: IMAGE || '', dos: photoDos() || '', categorie: cabCategorie(), nom: String(val('p-nom') || '').trim(), type: CAB.type || '', vues: CAB.vues }).then(function(t){
         if (k0 !== CAB.cle) return;   // les photos ont changé pendant la lecture : la lecture suivante fait foi
         CAB.charge = false; CAB.t = t || { ok: false, motif: 'cabine_injoignable' };
         dessinerCabine(); majFicheBientot(); cabReprendre(); cabCalquer();
@@ -1627,6 +1627,20 @@ function pageProduit(id, importId) {
         : tete(enCours ? '${T("⏳ en préparation")} <span id="p-cab-pc">(' + cabPourcent() + ' %)</span>' : '${T("à préparer")}', enCours ? 'att' : 'a');
       var sansDos = cabSansDos();
       if (sansDos && !t.pret && !enCours) h = tete('${T("facultative")}', '');
+      // Déjà en boutique : livrée avec le site, avant que l application ne prépare les cabines. On la montre, rien n est à payer.
+      var liv = (!t.pret && !enCours && t.livree && (t.livree.angles || []).length) ? t.livree.angles : null, livH = '';
+      if (liv) {
+        livH = tete('${T("✓ en boutique")}', 'ok') + '<div class="cab-l">${T("Cet article est déjà dans la cabine de la boutique. Rien à faire, rien à payer.")}</div>'
+          + '<div class="cab-v">' + liv.filter(function(a){ return a.image; }).map(function(a){
+            var na = esc(CAB_ANGLES[a.angle] || a.angle);
+            return '<figure><img src="' + esc(a.image) + '" alt="' + na + '"><figcaption><b><i>✓</i> ' + na + '</b></figcaption></figure>';
+          }).join('') + '</div>';
+        h = livH;
+        if (cabInchangee()) {
+          if (z.getAttribute('data-h') !== h) { z.setAttribute('data-h', h); z.innerHTML = h; try { requestAnimationFrame(ajusterPhotos); } catch (e) {} }
+          return;
+        }
+      }
       // Les photos : UNE ligne, seulement s'il y a un problème.
       var rec = function(x){ return !!(x && x.reconnue); };
       /* (2026-11-25, sa question : « pourquoi ce message, la photo de dos et de face sont déjà générées ? ») La cabine ne
@@ -3457,7 +3471,8 @@ function pageProduit(id, importId) {
     var rc = carte.getBoundingClientRect(), rl = lp.getBoundingClientRect();
     var H = Math.floor(rc.bottom - rl.top - (parseFloat(getComputedStyle(carte).paddingBottom) || 0) - 6), W = lp.clientWidth;
     var n = Math.max(1, document.querySelectorAll('#p-vues .vue').length);
-    lp.style.setProperty('--pv-n', n);
+    // (2026-12-28, sa capture : deux cases seulement s étiraient et leurs légendes sortaient de la carte) jamais moins de trois colonnes
+    lp.style.setProperty('--pv-n', Math.max(3, n));
     /* (2026-11-25, sa demande : « je ne veux pas d'auto-ajustement à chaque ouverture ») Les tailles sont FIXÉES par le CSS
        (passe de propreté) : plus rien ne se recalcule ni ne saute après l'ouverture. Seul le nombre de cases se pose. */
     carte.classList.remove('pf-serre', 'pf-serre2');

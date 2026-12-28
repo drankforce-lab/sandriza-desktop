@@ -1167,6 +1167,7 @@ module.exports = {
   'pas inscrites comme « sans mannequin » du Studio': 'not registered as Studio “without mannequin” photos',
   'Elles viennent du Studio : les reconnaître': 'They come from the Studio: recognise them',
   'Il faut une photo principale.': 'A main photo is needed.',
+  '✓ en boutique': '✓ in store', 'Cet article est déjà dans la cabine de la boutique. Rien à faire, rien à payer.': 'This item is already in the store’s fitting room. Nothing to do, nothing to pay.',
   'Sans photo du dos : en boutique, la cabine montre la face seulement.': 'No back photo: in the store, the fitting room shows the front only.',
   'Ajoutez une photo principale (« sans mannequin » du Studio) pour préparer la cabine.': 'Add a main photo (Studio “without mannequin”) to prepare the fitting room.',
   'Vous confirmez que la photo principale de cet article est une photo « sans mannequin » faite par le Studio (The New Black). La confirmation est notée à votre nom. Rien n’est payé maintenant : l’essayage se lance ensuite, à son prix.': 'You confirm that this item’s main photo is a “without mannequin” photo made by the Studio (The New Black). The confirmation is recorded under your name. Nothing is paid now: the try-on is launched afterwards, at its price.',

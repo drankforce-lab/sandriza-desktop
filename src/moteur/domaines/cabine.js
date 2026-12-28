@@ -50,6 +50,24 @@ const deDessus = (s) => {
     || (String(s.categorie || '') === 'manteaux' ? 'manteau' : 'haut');
   return t === 'manteau' || t === 'veston' || t === 'cardigan';
 };
+/* La cabine livrée d'une fiche (par sa référence) : ses angles et leurs vignettes ; null si elle n'en a pas ou si la liste ne se lit pas. */
+async function cabLivree(ctx, s, mannequin) {
+  try {
+    const garde = ctx.etat.cabLivres || (ctx.etat.cabLivres = {});
+    if (!garde[mannequin]) {
+      const d = String(await ctx.fichierSite('cabine/' + encodeURIComponent(mannequin) + '/livres.json'));
+      garde[mannequin] = JSON.parse(Buffer.from(d.slice(d.indexOf(',') + 1), 'base64').toString('utf8')).produits || {};
+    }
+    const l = Object.prototype.hasOwnProperty.call(garde[mannequin], String(s.id)) ? garde[mannequin][String(s.id)] : null;
+    if (!l || !l.calques) return null;
+    const dessus = deDessus({ type: s.type || l.type, nom: s.nom, categorie: s.categorie });
+    const angles = await Promise.all(Object.keys(l.calques).sort().map(async (angle) => {
+      const cu = String(Object.values(l.calques[angle] || {})[0] || '');
+      return { angle, image: (cu && await cabPorte(ctx, cu, angle, dessus)) || '' };
+    }));
+    return angles.length ? { angles } : null;
+  } catch (e) { return null; }
+}
 /* La vignette d'un angle DÉJÀ DÉCOUPÉ : la mannequin de la boutique et le calque de la boutique (images-cabine.js, CAB_PORTE). */
 function cabPorte(ctx, calque, angle, dessus) {
   const cache = ctx.etat.cabPortes || (ctx.etat.cabPortes = new Map());
@@ -62,7 +80,7 @@ function cabPorte(ctx, calque, angle, dessus) {
       const base = (!dessus && (v.basesSport || {})[angle]) || (v.bases || {})[angle];
       if (!base) return '';
       const sil = (v.silhouettes || {})[angle];
-      const r = await ctx.images.cabPorte(await lire(base), sil ? await lire(sil) : '', await chargeable(ctx, calque));
+      const r = await ctx.images.cabPorte(await lire(base), sil ? await lire(sil) : '', await lire(calque));
       if (!r || r.err != null) throw new Error((r && r.err) || 'echec');
       return r.image;
     } catch (er) { cache.delete(cle); ctx.etat.cabMannequin = null; return ''; }
@@ -92,6 +110,9 @@ async function reglagesDonnees(ctx) {
 module.exports = {
   /* L'état de la cabine pour une fiche : exigée ou non (vêtements et accessoires de tête), puis le tableau du serveur ;
      chaque angle montré comme en boutique (l'essayage brut reste dans imageBrute). */
+  /* (2026-12-28, « cet article est déjà en cabine et on ne le voit pas ici ») LES CABINES LIVRÉES AVEC LE SITE (cabine/<m>/livres.json :
+     trois articles préparés avant l'application) ne sont pas au registre des essayages : la boutique et l'inventaire les lisaient,
+     la fiche les croyait absentes. Même règle que cabine-vitrine.php : elles ne servent que si le registre n'a aucun calque. */
   'cabine:etat': async (ctx, saisie) => {
     if (!(await ctx.session())) return non('session');
     const s = saisie || {};
@@ -109,7 +130,8 @@ module.exports = {
         if (ap) { a.imageBrute = a.image; a.image = ap; }
       }));
     }
-    return Object.assign({ requise }, t);
+    const livree = s.id && t && t.ok && !t.pret && t.mannequin && !Object.keys(t.calques || {}).length ? await cabLivree(ctx, s, String(t.mannequin)) : null;
+    return Object.assign({ requise }, t, livree ? { livree } : {});
   },
   // Des photos du Studio faites AVANT le registre : le super-administrateur les reconnaît (le serveur décide).
   'cabine:attester': async (ctx, saisie) => {
