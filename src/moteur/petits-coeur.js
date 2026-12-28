@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.26': { d: '2026-12-28', t: 'Inventaire : « En vente dans… » plus discret', r: '📦 <strong>Inventaire</strong> : le délai avant la mise en vente s’affiche en petit texte gris, sans cadre ni couleur.' },
     '9.4.25': { d: '2026-12-28', t: 'La fiche montre les articles déjà en cabine dans la boutique', r: '👗 <strong>Cabine d’essayage</strong> : les articles dont la cabine a été livrée avec le site affichent maintenant « ✓ en boutique » et leurs images de face et de dos dans la fiche produit, au lieu de demander de reconnaître les photos.<br>📷 <strong>Photos</strong> : avec une seule photo, les cases « Dos » et « Photo 1 » gardent leur taille normale et ne sortent plus de la carte.' },
     '9.4.24': { d: '2026-12-28', t: 'La cabine d’essayage fonctionne avec une seule photo de face', r: '👗 <strong>Cabine d’essayage</strong> : une photo de face suffit, le dos est facultatif. Sans dos, seule la face est essayée ; ajouter ou retirer un dos ensuite ne fait jamais repayer la face.<br>📷 <strong>Fiche produit</strong> : les légendes sous les photos ne sortent plus de la carte.' },
     '9.4.23': { d: '2026-12-28', t: 'Filtres de l’inventaire : tout sur une ligne, couleurs discrètes', r: '📦 <strong>Inventaire</strong> : dans « Filtres », chaque catégorie tient sur une ligne et se choisit d’un clic, avec un point de couleur discret ; lieu, section et cabine sont côte à côte.' },

@@ -222,8 +222,8 @@ tbody tr[data-ligne]:hover td{background:var(--v045)}
 .badge{display:inline-block;font-size:.6875rem;padding:0 .4rem;border-radius:99px;
   margin-left:.35rem;vertical-align:1px}
 .badge.vente{background:var(--or);color:#17202c}
-.badge.attente{background:rgba(245,158,11,.16);color:var(--tx-att);border:1px solid rgba(245,158,11,.35)}
-.prod .l1 .badge.attente{background:rgba(245,158,11,.16)!important;color:var(--tx-att)!important;border-color:rgba(245,158,11,.4)!important}
+/* (2026-12-28, sa demande : « plus discret ») l'attente est une mention, pas une pastille : ni fond, ni cadre, ni ambre. */
+.prod .l1 .badge.attente{background:transparent!important;border-color:transparent!important;color:var(--tx2)!important;font-weight:400;padding:0;white-space:nowrap}
 .cab-m{display:inline-flex;gap:.35rem;align-items:baseline;white-space:nowrap}.cab-m:empty{display:none}.cab-oui{color:var(--tx-ok);font-weight:600}.cab-non{opacity:.75}
 .badge.finale{background:#dc2626;color:var(--tx-sur-accent)}
 .puce{width:10px;height:10px;border-radius:50%;display:inline-block;
