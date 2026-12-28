@@ -1467,6 +1467,7 @@ const CIBLES = {
     reappro: ['Réapprovisionnement', 'reappro'], rentabilite: ['Rentabilité par produit', 'rentabilite'], tresorerie: ['Trésorerie', 'tresorerie'],
     relance: ['Relance des clients endormis', 'relance'], objectifs: ['Objectifs et défis', 'objectifs'], retours: ['Retours', 'retours'],
     promotions: ['Offres et annonces', 'promotions'], depenses: ['Dépenses', 'depenses'], tableau: ['Tableau de bord', 'tableau'],
+    traitements: ['Traitements d’image', 'fal-suivi'],
   };
 const instantane = () => {
     const maintenant = Date.now();
@@ -1526,11 +1527,58 @@ const instantane = () => {
       commandesParStatut: { enAttente: par('pending'), confirmees: par('confirmed'), enPreparation: par('preparing'), enVerification: par('verification'), enLivraison: par('shipped'), retoursEnCours: retoursAttente },
       produits: lignes, produitsAuCatalogue: prods.length, clients, promotionsActives: promos };
   };
+const GESTES = { fantome: 'Sans mannequin', cabine_essai: 'Cabine d’essayage', apercu3d: 'Aperçu 3D', apercu3d_tnb: 'Aperçu 3D', vue360: 'Vue 360°',
+    detourage: 'Détourage', plat: 'Mise à plat', gros_plan: 'Gros plan de la fibre', assistante: 'Demande à ta boutique', 'recherche-photo': 'Recherche par photo', conseillere: 'Conseillère' };
+const _journal = async (url, action) => {
+    try {
+      const f = fetch(url + '?action=' + action, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })
+        .then((r) => r.json());
+      const j = await Promise.race([f, new Promise((ok) => setTimeout(() => ok(null), 12000))]);
+      return (j && j.ok) ? j : null;
+    } catch (e) { return null; }
+  };
+const services = async () => {
+    const [img, tnb, txt] = await Promise.all([_journal('fal-proxy.php', 'journal'), _journal('tnb-proxy.php', 'credits'), _journal('ia-texte-proxy.php', 'journal')]);
+    const auj = _iso(Date.now()), hier = _iso(new Date().setHours(12, 0, 0, 0) - JOUR), prix = Number(tnb && tnb.prixCredit) || 0;
+    const nomDe = (m) => /^tnb\//.test(m) ? 'The New Black (TNB)' : /photoroom/i.test(m) ? 'Photoroom' : 'fal.ai';
+    const evts = [];
+    ((img && img.evenements) || []).forEach((e) => { const s = nomDe(String(e.modele || '')); evts.push({ t: _t(e.au), s, g: e.geste, ok: !!e.ok, c: Number(e.cout) || 0, p: e.photoNom || e.photoCode || '' }); });
+    ((txt && txt.evenements) || []).forEach((e) => evts.push({ t: _t(e.au), s: 'Claude (textes IA)', g: e.geste, ok: !!e.ok, c: Number(e.cout) || 0, p: '' }));
+    evts.sort((a, b) => b.t - a.t);
+    const cr = (s, c) => (s === 'The New Black (TNB)' && prix > 0) ? { credits: Math.round(c / prix * 10) / 10 } : {};
+    const cumul = {};
+    evts.forEach((e) => { const k = _iso(e.t) + '|' + e.s, x = cumul[k] || (cumul[k] = { n: 0, r: 0, c: 0 }); x.n++; if (e.ok) x.r++; x.c += e.c; });
+    const jour = (d) => { const o = {}; Object.keys(cumul).filter((k) => k.indexOf(d + '|') === 0).forEach((k) => { const s = k.slice(11), x = cumul[k];
+      o[s] = Object.assign({ utilisations: x.n, reussies: x.r, echouees: x.n - x.r }, cr(s, x.c), { coutUSD: Math.round(x.c * 1000) / 1000 }); }); return o; };
+    const heure = (t) => { const d = new Date(t); return _pad(d.getHours()) + ':' + _pad(d.getMinutes()); };
+    const detail = (d, max) => evts.filter((e) => _iso(e.t) === d).slice(0, max).map((e) => [heure(e.t), e.s, GESTES[e.g] || String(e.g || ''), String(e.p).slice(0, 60),
+      e.ok ? 'réussi' : 'échoué (non facturé)', (cr(e.s, e.c).credits != null ? cr(e.s, e.c).credits + ' crédits' : (Math.round(e.c * 1000) / 1000) + ' $ US')].filter(Boolean).join(' · '));
+    const jours = Array.from(new Set(Object.keys(cumul).map((k) => k.slice(0, 10)))).sort().reverse().filter((d) => d !== auj && d !== hier).slice(0, 30);
+    const parJour = {}; jours.forEach((d) => { parJour[d] = jour(d); });
+    // Les journaux rendent leurs dernières lignes seulement : le premier jour couvert peut être incomplet.
+    const debut = (l, plein) => (l && l.length >= plein) ? _iso(_t(l[l.length - 1].au)) : '';
+    return { note: 'Montants en dollars américains (USD). TNB = The New Black, compté en crédits.',
+      soldeTNB: tnb && tnb.credits != null ? { credits: tnb.credits, forfait: (tnb.forfait && tnb.forfait.nom) || '', creditsParMois: (tnb.forfait && tnb.forfait.creditsMois) || 0 } : 'indisponible',
+      journalImages: img ? 'lu' : 'indisponible', journalTextes: txt ? 'lu' : 'indisponible',
+      imagesCompletesDepuis: debut(img && img.evenements, 500) || 'tout', textesCompletsDepuis: debut(txt && txt.evenements, 300) || 'tout',
+      aujourdhui: { date: auj, totaux: jour(auj), detail: detail(auj, 60), lignesEnTout: evts.filter((e) => _iso(e.t) === auj).length },
+      hier: { date: hier, totaux: jour(hier), detail: detail(hier, 30), lignesEnTout: evts.filter((e) => _iso(e.t) === hier).length }, joursPrecedents: parJour };
+  };
+const depenses = () => {
+    if (typeof Expenses === 'undefined' || (typeof Staff !== 'undefined' && Staff.can && !Staff.can('expenses'))) return 'non accessibles à ce compte';
+    const d = new Date(), depuis = _iso(new Date(d.getFullYear(), d.getMonth() - 11, 1).getTime()), m = {};
+    _l(() => Expenses.getExpenses()).filter((e) => e && String(e.date || '') >= depuis).forEach((e) => {
+      const k = String(e.date).slice(0, 7), x = m[k] || (m[k] = { totalHorsTaxes: 0, parCategorie: {} }), a = Number(e.amount) || 0, c = String(e.category || 'autre');
+      x.totalHorsTaxes = R2(x.totalHorsTaxes + a); x.parCategorie[c] = R2((x.parCategorie[c] || 0) + a); });
+    return { note: 'Dollars canadiens, par mois, 12 derniers mois.', parMois: m };
+  };
 const SYSTEME = [
     'Tu es l’assistante d’exploitation de SANDRIZA, une boutique de vêtements pour femmes au Québec.',
     'Tu réponds en français québécois, au vouvoiement, en 1 à 5 phrases courtes, avec des CHIFFRES précis tirés UNIQUEMENT des données fournies (JSON « donnees »).',
     'Si les données ne permettent pas de répondre, dis-le franchement et dis ce qui manque. N’invente jamais un chiffre, un produit ou une date.',
-    'Les montants sont en dollars canadiens, au format québécois (1 234,50 $).',
+    'Si la personne demande un historique, une liste ou un détail, donnez d’abord le total, puis une ligne par élément (sauts de ligne, tirets, sans tableau ni gras), 25 lignes au plus ; dites combien il en reste.',
+    '« creditsEtCoutsIA » contient les crédits et les coûts des services (TNB = The New Black, fal.ai, Photoroom, Claude) : utilisez les totaux déjà calculés. « indisponible » veut dire que la lecture a échoué, pas zéro ; un jour absent veut dire aucune utilisation, sauf avant la date « completes depuis ».',
+    'Les ventes et les dépenses sont en dollars canadiens, au format québécois (1 234,50 $) ; les coûts des services sont en dollars américains ($ US).',
     'Tu ne fais aucune action : tu réponds, et tu peux proposer jusqu’à 2 écrans à ouvrir parmi cette liste de clés : ' + Object.keys(CIBLES).join(', ') + '.',
     'Réponds STRICTEMENT en JSON : {"reponse": "…", "liens": ["cle", …]}.',
   ].join(' ');
@@ -1539,11 +1587,11 @@ const demander = async (question, historique) => {
     const q = String(question || '').trim().slice(0, 500);
     if (!q) return { ok: false, motif: 'vide' };
     const h = (Array.isArray(historique) ? historique : []).slice(-3).map((x) => ({ q: String(x.q || '').slice(0, 500), r: String(x.r || '').slice(0, 800) }));
-    const consigne = JSON.stringify({ donnees: instantane(), echangesPrecedents: h, question: q });
+    const consigne = JSON.stringify({ donnees: Object.assign(instantane(), { depenses: depenses(), creditsEtCoutsIA: await services() }), echangesPrecedents: h, question: q });
     let rep;
     try {
       const r = await fetch('ia-texte-proxy.php', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ modele: 'claude-sonnet-5', systeme: SYSTEME, consigne, plafondJetons: 600, json: true, geste: 'assistante' }) });
+        body: JSON.stringify({ modele: 'claude-sonnet-5', systeme: SYSTEME, consigne, plafondJetons: 1500, json: true, geste: 'assistante' }) });
       try { rep = await r.json(); } catch (e) { rep = { ok: false, error: 'HTTP ' + r.status }; }
     } catch (e) { return { ok: false, motif: 'injoignable' }; }
     if (!rep || !rep.ok) {
@@ -1557,7 +1605,7 @@ const demander = async (question, historique) => {
     if (!texte) return { ok: false, motif: 'echec', detail: 'réponse vide' };
     const liens = (Array.isArray(st.liens) ? st.liens : []).map(String).filter((k) => CIBLES[k]).slice(0, 2)
       .map((k) => ({ cle: k, libelle: CIBLES[k][0] }));
-    return { ok: true, reponse: texte.slice(0, 2000), liens, cout: R2(rep.cout || 0) };
+    return { ok: true, reponse: texte.slice(0, 4000), liens, cout: R2(rep.cout || 0) };
   };
 return { _droit, demander };
 })();

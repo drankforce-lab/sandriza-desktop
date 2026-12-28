@@ -536,7 +536,7 @@ const _histPlus = (avant, apres) => {
   photo('photoDos', 'Photo du dos'); photo('photoFibre', 'Photo de la fibre'); photo('video', 'Vidéo'); photo('modele3d', 'Aperçu 3D'); photo('vue360', 'Vue 360°');
   const simple = (f, label, fmt) => { const a = avant[f], b = apres[f]; if (!pareil(a, b) && String(a == null ? '' : a) !== String(b == null ? '' : b)) dire(f, label, vide(a) && a !== false ? '' : fmt ? fmt(a) : String(a), vide(b) && b !== false ? '' : fmt ? fmt(b) : String(b)); };
   const on = (v) => (v ? 'Oui' : 'Non');
-  simple('weight', 'Poids'); simple('sku', 'SKU'); simple('colorHex', 'Couleur (code)'); simple('lowStock', 'Seuil d’alerte'); simple('buyMaxClient', 'Maximum par cliente');
+  simple('weight', 'Poids'); simple('sku', 'SKU'); simple('colorHex', 'Couleur (code)'); simple('lowStock', 'Seuil d’alerte'); simple('buyMaxClient', 'Maximum par client');
   simple('refFournisseur', 'Référence du fournisseur'); simple('noReturn', 'Sans retour', on); simple('accesAnticipe', 'Accès anticipé', on); simple('publieLe', 'Date de mise en vente');
   simple('cabineVues', 'Cabine — angles'); simple('cabineType', 'Cabine — type'); simple('ajustement', 'Ajustement');
   const qte = (v) => ((v && typeof v === 'object') ? parseInt(v.qty, 10) : parseInt(v, 10)) || 0, sa = avant.stock || {}, sb = apres.stock || {};

@@ -37,6 +37,8 @@ button.prim{background:var(--or);border-color:var(--or);color:#1a1208;font-weigh
 .bulle{max-width:82%;padding:.6rem .85rem;border-radius:14px;font-size:.88rem;line-height:1.55;white-space:pre-wrap}
 .bulle.moi{align-self:flex-end;background:rgba(var(--or-rgb),.16);border-bottom-right-radius:4px}
 .bulle.ia{align-self:flex-start;background:var(--f-carte);border:1px solid var(--v08);border-bottom-left-radius:4px}
+/* (2026-12-28) une réponse plus haute que le fil (un historique) : seule à l écran, elle se fait défiler — sans cela son début était coupé */
+.fil>.bulle.ia:only-child{max-height:100%;overflow-y:auto;box-sizing:border-box}
 .bulle.err{align-self:flex-start;background:rgba(240,138,138,.12);color:var(--tx-err2);border:1px solid rgba(240,138,138,.3)}
 html.jour .bulle.err{color:#a3302b}
 .bulle .liens{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}
