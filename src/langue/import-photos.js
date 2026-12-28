@@ -146,7 +146,7 @@ module.exports = {
   "Corriger les photos ?": "Fix the photos?",
   "photo(s) déjà traitée(s) : luminosité, couleur et franges sont refaites sur les images déjà payées. Vos décisions sont gardées.": "photo(s) already processed: brightness, colour and fringes are redone on the images already paid for. Your decisions are kept.",
   "Aucun crédit The New Black. Détourage :": "No The New Black credit. Background removal:",
-  "environ": "approx.",
+  "environ.": "approx.",
   "Corriger": "Fix",
   "Correction des photos": "Fixing the photos",
   "photo(s) corrigée(s)": "photo(s) fixed",

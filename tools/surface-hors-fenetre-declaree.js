@@ -44,6 +44,7 @@ module.exports = {
        commentaire, et deux des appels du veilleur aussi. Un releve qui compte
        les citations accuse la documentation qui garde la regle. */
     'src/main.js|dialog.showMessageBox': {
+      // 13 (2026-12-07, 008d0b33) : - une boîte de « Vérifier les mises à jour », refaite pour chercher aussi les correctifs
       // 14 (2026-12-02) : + « Application d’essai du mode natif » (Aide › Vérifier les mises à jour dans l’application d’essai,
       //    qui ne se met jamais à jour — src/essai.js) ; jamais montrée par l’application normale
       // 13 (2026-11-29) : - la proposition « Installer maintenant / Plus tard » et l avertissement des fenetres non
@@ -51,7 +52,7 @@ module.exports = {
       // 15 (2026-11-25, lot 5) : + les trois boites de la bascule test/production (basculer ?, revenir ?, acces refuse) — textes par TA(), traduits dans langue/apropos.js
       // 12 (2026-10-17) : + la proposition d installation, l avertissement des fenetres non enregistrees,
       // l echec du telechargement ; - la boite « version disponible » du menu (remplacee par la proposition)
-      n: 14,
+      n: 13,
       banc: 'tools/banc-langue-processus-principal.js',
       quoi: 'Les questions posees par le processus principal (quitter, restaurer, '
           + 'remplacer un fichier, confirmer une purge). Elles sortent AVANT toute '
@@ -65,7 +66,8 @@ module.exports = {
           + 'écrite par celui qui le signe). Le banc éprouve la vérification qui la précède.',
     },
     'src/main.js|new Notification': {
-      n: 8,   // (2026-12-04) + l échéance de 24 h (_echAviser, textes TM du dictionnaire maj) ; (2026-12-02) + le correctif prêt (annoncerCorrectif) ; (2026-12-03) + « Quoi de neuf » (annoncerNouveautes, textes TP) ; + la démarque de la semaine (annoncerDemarque)
+      // 6 (2026-12-07) : - « Quoi de neuf » (c53bd366) et - « Nouvelle version … disponible » (f0ea28ca), retirées à sa demande
+      n: 6,   // (2026-12-04) + l échéance de 24 h (_echAviser, textes TM du dictionnaire maj) ; (2026-12-02) + le correctif prêt (annoncerCorrectif) ; (2026-12-03) + « Quoi de neuf » (annoncerNouveautes, textes TP) ; + la démarque de la semaine (annoncerDemarque)
       banc: 'tools/banc-langue-processus-principal.js',
       quoi: 'Les avis du processus principal (mise a jour prete, sauvegarde faite, bascule vers ou depuis le serveur de secours — textes du dictionnaire de la porte). '
           + '+ (2026-12-01, etape 8.3) l AVIS DU MODE NATIF (Toast.show du site sans page) : titre = la marque, corps = le texte du site, deja dans la langue de la session.',

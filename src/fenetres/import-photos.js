@@ -2088,7 +2088,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function confirmerFinition(){
     var L = aFinir(); if (!L.length || OCCUPE) return;
     szConfirmer({ titre: '${T("Corriger les photos ?")}', texte: L.length + ' ${T("photo(s) déjà traitée(s) : luminosité, couleur et franges sont refaites sur les images déjà payées. Vos décisions sont gardées.")}',
-      note: '${T("Aucun crédit The New Black. Détourage :")} ' + dollars(Math.round(L.length * 0.4) / 100) + ' ${T("environ")}.', oui: '${T("Corriger")}' })
+      note: '${T("Aucun crédit The New Black. Détourage :")} ' + dollars(Math.round(L.length * 0.4) / 100) + ' ${T("environ.")}', oui: '${T("Corriger")}' })
       .then(function(oui){ if (oui) lancerFinition(L); });
   }
   function lancerFinition(L){
