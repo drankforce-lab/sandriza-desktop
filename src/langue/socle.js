@@ -287,6 +287,8 @@ module.exports = {
   'enregistré :': 'saved:',
   '— dans': '— in',
   'Votre dossier ne répondait pas.': 'Your folder was not responding.',
+  "Pages": "Pages",
+  "Page": "Page",
   "Page précédente": "Previous page",
   "Page suivante": "Next page",
   "sur": "of",

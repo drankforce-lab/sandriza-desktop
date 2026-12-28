@@ -246,6 +246,11 @@ button.prim:hover:not(:disabled){background:var(--or-clair);border-color:var(--o
 .pagi button{padding:.2rem .55rem;font-size:.78rem}
 .pagi button.pgf{min-width:2rem;padding:.15rem .5rem;font-size:1rem;line-height:1.1}
 .pagi .pos{margin-left:auto}
+.pagi .pos.avec-nav{display:inline-flex;align-items:center;gap:1rem;white-space:nowrap}
+.sz-nav{display:inline-flex;align-items:center;gap:.3rem}
+.pagi .sz-nav button{min-width:1.9rem;height:1.9rem;padding:0 .4rem;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-size:.78rem;line-height:1;font-variant-numeric:tabular-nums}
+.pagi .sz-nav button.ici{background:rgba(var(--or-rgb),.18);border-color:rgba(var(--or-rgb),.6);color:var(--tx-blanc);font-weight:700}
+.sz-nav .tr{min-width:1rem;text-align:center}
 
 .rech{display:flex;gap:.5rem;align-items:center;margin-bottom:.5rem;flex:0 0 auto}
 .rech input{flex:1 1 auto}
@@ -1092,7 +1097,12 @@ function szAutoPagination(selecteur, surChangement){
     var dispo = g.clientHeight - ((th && th.offsetHeight) || 30);
     if (!(dispo > 0)) return;
     var n = Math.max(5, Math.floor(dispo / hL));
-    if (_szAutoDernier === 0) ent.dernier = 0;
+    if (_szAutoDernier === 0) { ent.dernier = 0; ent.place = ''; }
+    /* ⚠ (2026-12-28) TOURNER LA PAGE NE REMESURE PAS : les lignes de la page 2 n ont pas la hauteur de celles de
+       la page 1, le compte changeait, et le rappel ramenait à la page 1. Même place = même compte. */
+    var place = g.clientHeight + 'x' + window.innerWidth;
+    if (tr && ent.dernier && ent.place === place) return;
+    if (tr) ent.place = place;
     if (!isFinite(n) || n === ent.dernier) return;
     ent.dernier = n; _szAutoDernier = n;
     try { ent.rappel(n); } catch (e) {}
@@ -2210,6 +2220,19 @@ function szVignette(url, ini, cc, titre){
     + (ok ? '<img src="' + e(url) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"'
       + ' data-c="a-photo" onerror="this.parentNode.classList.remove(this.dataset.c);this.remove()">' : '')
     + '<b>' + e(String(ini || '?').charAt(0).toUpperCase()) + '</b></span>';
+}
+/* LA PAGINATION D UNE LISTE (2026-12-28, sa demande) : ‹ 1 2 3 … 9 › — chaque numéro mène à sa page.
+   Flèches et numéros portent data-szpage (page comptée depuis 0) ; la fenêtre branche le clic. */
+function szPagesNav(page, nb){
+  if (nb < 2) return '';
+  var vus = [0, nb - 1, page - 1, page, page + 1]; if (page < 3) vus.push(1, 2, 3); if (page > nb - 4) vus.push(nb - 2, nb - 3, nb - 4);
+  vus = vus.filter(function(n, i){ return n >= 0 && n < nb && vus.indexOf(n) === i; }).sort(function(a, b){ return a - b; });
+  var h = '<span class="sz-nav" role="navigation" aria-label="${T("Pages")}"><button type="button" data-szpage="' + (page - 1) + '" title="${T("Page précédente")}" aria-label="${T("Page précédente")}"' + (page <= 0 ? ' disabled' : '') + '>‹</button>';
+  vus.forEach(function(n, i){
+    if (i && n - vus[i - 1] > 1) h += '<span class="tr">…</span>';
+    h += '<button type="button" data-szpage="' + n + '"' + (n === page ? ' class="ici" aria-current="page"' : '') + ' aria-label="${T("Page")} ' + (n + 1) + '">' + (n + 1) + '</button>';
+  });
+  return h + '<button type="button" data-szpage="' + (page + 1) + '" title="${T("Page suivante")}" aria-label="${T("Page suivante")}"' + (page >= nb - 1 ? ' disabled' : '') + '>›</button></span>';
 }
 /* Le nom d utilisateur de l autre personne, quand le serveur le connaît : il remplace « un autre utilisateur ». */
 function szQui(texte, r){

@@ -1017,11 +1017,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
             return '<option value="' + n + '"' + (!F.auto && F.parPage === n ? ' selected' : '') + '>' + n + '</option>';
           }).join('')
         + '</select><span>${T("par page")}</span>'
-        + '<span class="pos">'
-        + '<button class="mini" id="pg-prec"' + (d.page <= 0 ? ' disabled' : '') + '>${T("← Préc.")}</button>'
-        + ' ' + (d.page * d.parPage + 1) + '–' + Math.min((d.page + 1) * d.parPage, d.total)
-        + '${T(" sur ")}' + d.total + ' '
-        + '<button class="mini" id="pg-suiv"' + (d.page >= d.pages - 1 ? ' disabled' : '') + '>${T("Suiv. →")}</button>'
+        + '<span class="pos avec-nav"><span>' + (d.page * d.parPage + 1) + '–' + Math.min((d.page + 1) * d.parPage, d.total)
+        + '${T(" sur ")}' + d.total + '</span>' + szPagesNav(d.page, d.pages)
         + '</span></div>';
     }
     t += '</div>';
@@ -1256,6 +1253,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   /* ── PAGINATION AUTO : autant de lignes que la hauteur REELLE le permet —
      mesuree, jamais devinee. Stable : on ne recharge que si le compte differe. */
   var autoT = null;
+  var AUTO_PLACE = '';
   function listeAutoAjuste(){
     if (!F.auto || VUE !== 'liste') return;
     var g = corps.querySelector('.liste');
@@ -1276,7 +1274,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     var dispo = g.clientHeight - ((th && th.offsetHeight) || 30);
     if (!(dispo > 0)) return; // le banc mesure NaN : on ne touche a rien
     var n = Math.max(5, Math.floor(dispo / hL));
-    if (isFinite(n) && n !== F.parPage) { F.parPage = n; F.page = 0; charger(); }
+    /* (2026-12-28) Tourner la page ne remesure pas : les lignes n ont pas toutes la même hauteur, et l on revenait à la page 1. */
+    var place = g.clientHeight + 'x' + window.innerWidth;
+    if (F.page > 0 && place === AUTO_PLACE) return;
+    AUTO_PLACE = place;
+    if (isFinite(n) && n !== F.parPage) { F.page = Math.floor(F.page * F.parPage / n); F.parPage = n; charger(); }
   }
   window.addEventListener('resize', function(){
     clearTimeout(autoT);
@@ -2135,10 +2137,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       if (this.value === 'auto') { F.auto = true; F.page = 0; dessiner(); listeAutoAjuste(); }
       else { F.auto = false; F.parPage = parseInt(this.value, 10) || 20; F.page = 0; charger(); }
     };
-    var pp = document.getElementById('pg-prec');
-    if (pp) pp.onclick = function(){ F.page--; charger(); };
-    var ps = document.getElementById('pg-suiv');
-    if (ps) ps.onclick = function(){ F.page++; charger(); };
+    document.querySelectorAll('.sz-nav [data-szpage]').forEach(function(b){ b.onclick = function(){ F.page = Number(b.getAttribute('data-szpage')) || 0; charger(); }; });
 
     // Ecouteur DELEGUE : la liste est redessinee a chaque frappe, un ecouteur
     // pose sur chaque bouton serait reperdu aussitot.

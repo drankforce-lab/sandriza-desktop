@@ -1011,12 +1011,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
             return '<option value="' + n + '"' + (!GRILLE_AUTO && TAILLE_PAGE === n ? ' selected' : '') + '>'
               + (n === 9999 ? '${T("Tout")}' : n) + '</option>'; }).join('')
         + '</select><span>${T("par page")}</span>'
-        + '<span class="pos">'
-        + (pages > 1
-            ? '<button class="mini" id="pg-prec"' + (PAGE <= 0 ? ' disabled' : '') + '>${T("← Préc.")}</button>'
-              + ' Page <strong>' + (PAGE + 1) + '</strong> / ' + pages + ' '
-              + '<button class="mini" id="pg-suiv"' + (PAGE >= pages - 1 ? ' disabled' : '') + '>${T("Suiv. →")}</button>'
-            : lot.length + ' ' + (lot.length > 1 ? '${T("variantes")}' : '${T("variante")}'))
+        + '<span class="pos avec-nav"><span>' + lot.length + ' ' + (lot.length > 1 ? '${T("variantes")}' : '${T("variante")}') + '</span>' + szPagesNav(PAGE, pages)
         + '</span></div>';
     }
 
@@ -1035,6 +1030,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
   // La grille des variantes suit la meme regle Auto que l onglet Produits :
   // autant de lignes que la hauteur reelle le permet, jamais de glissiere.
   var AUTO_EN_COURS = false;      // voir le verrou, plus bas
+  var GRILLE_PLACE = '';
   function grilleAutoAjuste(){
     if (!GRILLE_AUTO || VUE !== '${T("produit")}') return;
     var g = corps.querySelector('.grille');
@@ -1066,8 +1062,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
        Le verrou laisse le redessin se faire, mais il empeche le redessin de
        redemander un ajustement : on converge en un tour, ou l on garde ce qu on
        a. Une ligne de trop ou de moins vaut mieux qu une fenetre morte. */
+    var place = g.clientHeight + 'x' + window.innerWidth;
+    if (PAGE > 0 && place === GRILLE_PLACE) return;   // tourner la page ne remesure pas (voir pageAutoAjuste)
+    GRILLE_PLACE = place;
     if (isFinite(n) && n !== TAILLE_PAGE && !AUTO_EN_COURS) {
-      TAILLE_PAGE = n; PAGE = 0;
+      PAGE = Math.floor(PAGE * TAILLE_PAGE / n); TAILLE_PAGE = n;
       AUTO_EN_COURS = true;
       try { dessiner(); } finally { AUTO_EN_COURS = false; }
     }
@@ -1171,10 +1170,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
       if (this.value === 'auto') { GRILLE_AUTO = true; PAGE = 0; dessiner(); }
       else { GRILLE_AUTO = false; TAILLE_PAGE = parseInt(this.value, 10) || 25; PAGE = 0; dessiner(); }
     };
-    var pp = document.getElementById('pg-prec');
-    if (pp) pp.onclick = function(){ PAGE--; dessiner(); };
-    var ps = document.getElementById('pg-suiv');
-    if (ps) ps.onclick = function(){ PAGE++; dessiner(); };
+    document.querySelectorAll('.sz-nav [data-szpage]').forEach(function(b){ b.onclick = function(){ PAGE = Number(b.getAttribute('data-szpage')) || 0; dessiner(); }; });
 
     /* ⚠⚠ TOUTE SAISIE PART DANS VARS A L INSTANT MEME. C est le point qui rend
        cette fenetre sure : la grille est paginee et filtrable, lire les champs a
@@ -1388,12 +1384,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
         + [10, 25, 50, 100].map(function(n){
             return '<option value="' + n + '"' + (!FP.auto && FP.parPage === n ? ' selected' : '') + '>' + n + '</option>'; }).join('')
         + '</select><span>${T("par page")}</span>'
-        + '<span class="pos">' + debut + '–' + fin + ' ${T("sur")} ' + d.total + ' '
-        + (d.pages > 1
-            ? '<button class="mini" id="fp-prec"' + (d.page <= 0 ? ' disabled' : '') + '>${T("← Préc.")}</button>'
-              + ' Page <strong>' + (d.page + 1) + '</strong> / ' + d.pages + ' '
-              + '<button class="mini" id="fp-suiv"' + (d.page >= d.pages - 1 ? ' disabled' : '') + '>${T("Suiv. →")}</button>'
-            : '')
+        + '<span class="pos avec-nav"><span>' + debut + '–' + fin + ' ${T("sur")} ' + d.total + '</span>' + szPagesNav(d.page, d.pages)
         + '</span></div>';
     }
     h += '</div>';
@@ -1413,6 +1404,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
      la cadence courante, et la mesure ne depend pas du nombre de lignes recues
      (la grille est en flex, sa hauteur est celle de la place disponible). */
   var autoT = null;
+  var AUTO_PLACE = '';
   var AUTO_DEMANDE = 0;   // la derniere cadence DEMANDEE au site (voir plus bas)
   function pageAutoAjuste(){
     if (!FP.auto || ONGLET !== 'produits' || VUE === '${T("produit")}' || !PRODS) return;
@@ -1454,9 +1446,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
        cadence que le site a DEJA refusee ne se redemande pas. On garde la
        derniere demandee ; si la reponse differe, c est la decision du site, et
        on s y tient. */
+    /* ⚠ (2026-12-28) TOURNER LA PAGE NE REMESURE PAS : les lignes de la page 2 n ont pas la hauteur de celles de la
+       page 1, le compte changeait, et l on revenait à la page 1. Au redimensionnement, on garde le premier article. */
+    var place = g.clientHeight + 'x' + window.innerWidth;
+    if (FP.page > 0 && place === AUTO_PLACE) return;
+    AUTO_PLACE = place;
     if (isFinite(n) && n !== FP.parPage && n !== AUTO_DEMANDE) {
       AUTO_DEMANDE = n;
-      FP.parPage = n; FP.page = 0; chargerOnglet();
+      FP.page = Math.floor(FP.page * FP.parPage / n); FP.parPage = n; chargerOnglet();
     }
   }
   window.addEventListener('resize', function(){
@@ -1581,8 +1578,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
         return;
       }
       if (b.id === 'fp-raz') { clearTimeout(fpT); FP.q = ''; FP.etat = ''; FP.cats = []; FP.lieuId = ''; FP.cabine = ''; FP.cabIds = null; FP.fibre = ''; FP.section = ''; FP.menu = false; FP.page = 0; chargerOnglet(); return; }
-      if (b.id === 'fp-prec') { FP.page--; chargerOnglet(); return; }
-      if (b.id === 'fp-suiv') { FP.page++; chargerOnglet(); return; }
+      if (b.hasAttribute('data-szpage')) { if (VUE === '${T("produit")}') return; FP.page = Number(b.getAttribute('data-szpage')) || 0; chargerOnglet(); return; }
       if (b.id === 'btn-nouveau-${T("produit")}') {
         // L assistant Produit natif, en mode creation — le meme que celui de
         // l ecran Produits. Rien n est duplique ici.
