@@ -3788,6 +3788,8 @@ html.jour .badge2 .ic,html.jour .pt .ic,html.jour .pt.ic,
 html.jour button.ic.prim,html.jour button.ic.plus,
 /* (2026-10-25, audit) le bouton d action des confirmations, désormais caramel le jour : son icône assombrie par le
    filtre tombait à 1,26:1 (🖨 de « Imprimer », fenêtre Commande). */
+.szc-oui .ic,html.jour .szc-oui .ic{
+  filter:none;opacity:1}
 /* ══ L ICONE DES BOUTONS (2026-12-28, sa demande : « une petite disquette à gauche » d Enregistrer, un oeil pour Aperçu, partout) ══
    Une seule règle pour toutes les fenêtres : JS_ICONES pose data-szi selon le premier mot du bouton ; le dessin est ici, à la couleur du texte. */
 [data-szi]::before{content:"";display:inline-block;flex:0 0 auto;width:1.05em;height:1.05em;margin-right:.42em;vertical-align:-.17em;background:currentColor;}
@@ -3817,8 +3819,6 @@ html.jour button.ic.prim,html.jour button.ic.plus,
 [data-szi="cal"]::before{-webkit-mask:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3%22/%3E%3C/svg%3E') center/contain no-repeat;mask:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3%22/%3E%3C/svg%3E') center/contain no-repeat}
 [data-szi="lock"]::before{-webkit-mask:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7.5h8v6H4zM5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5%22/%3E%3C/svg%3E') center/contain no-repeat;mask:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7.5h8v6H4zM5.5 7.5V5a2.5 2.5 0 0 1 5 0v2.5%22/%3E%3C/svg%3E') center/contain no-repeat}
 [data-szi="list"]::before{-webkit-mask:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 4h10M3 8h10M3 12h10%22/%3E%3C/svg%3E') center/contain no-repeat;mask:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 4h10M3 8h10M3 12h10%22/%3E%3C/svg%3E') center/contain no-repeat}
-.szc-oui .ic,html.jour .szc-oui .ic{
-  filter:none;opacity:1}
 
 /* ══ LA BOITE DU BROUILLON ══════════════════════════════════
    ⚠ SES PROPRES CLASSES, ET C EST VOULU. La boite de reprise de l assistant
