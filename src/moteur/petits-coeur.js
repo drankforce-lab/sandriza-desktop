@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.52': { d: '2026-12-28', t: 'Photos liées aux fiches', r: '🔗 <strong>Photothèque</strong> : les photos importées sont liées à leur article dès la création de la fiche, l’original comme le résultat du studio ; celles déjà importées sont reliées à l’ouverture. Une photo liée à une fiche ne peut plus être supprimée.' },
     '9.4.51': { d: '2026-12-28', t: 'Écharpes au studio', r: '🧣 <strong>Studio virtuel</strong> : une écharpe ou un foulard isolé du mannequin garde un espace vide entre ses deux pans, sans tissu inventé derrière. Un article dont le nom ne dit pas la pièce est reconnu par ses mesures ou sa description.' },
     '9.4.50': { d: '2026-12-28', t: 'Numéro et catégorie', r: '🏷️ <strong>Fiches produit</strong> : changer la catégorie d’un article lui donne le numéro de sa nouvelle catégorie. Ses étiquettes déjà imprimées restent lisibles, et l’ancien numéro n’est jamais redonné à un autre article.' },
     '9.4.49': { d: '2026-12-28', t: 'Cabine déjà en boutique', r: '👗 <strong>Fiches produit</strong> : un article dont la cabine d’essayage est déjà en boutique s’enregistre sans la refaire. Changer le nom ou la catégorie d’un vêtement n’exige plus une nouvelle cabine.' },

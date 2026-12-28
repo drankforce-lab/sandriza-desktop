@@ -455,10 +455,10 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         return f(...args);
       };
       effetsCoeurs = {
-        attacherOrigines: (id, liste) => tenter((a) => a.Photos._attacherOriginesCoeur(id, liste), null),
-        photosLiees: async (p) => (await tenter((a) => a.Photos.lieesAuProduit(p), [])) || [],
-        retirerPhotoApresProduit: async (phId) => !!(await tenter((a) => a.Photos._retirerApresProduitCoeur(phId), false)),
-        grosPlanRanger: (d) => tenter((a) => a.Photos._photoGrosPlanRangerCoeur(d), null),
+        attacherOrigines: (id, liste) => require('./photos-donnees').attacherOrigines(ctx, id, liste),
+        photosLiees: async (p) => require('./photos-donnees').liees(ctx, p),
+        retirerPhotoApresProduit: async (phId) => { try { return await require('./photos-donnees').retirerApresProduit(ctx, phId); } catch (e) { return false; } },
+        grosPlanRanger: (d) => require('./photos-donnees').grosPlanRanger(ctx, d),
         produitsComplets: async () => { await tenter((a) => a.TursoDB.productsEnsureFull(), null); },
         lockList: async (scopes) => { try { return (await (await A()).TursoDB.lockList(scopes)) || []; } catch (e) { return { erreur: String((e && e.message) || e) }; } },
         courrielExpedition: (id) => { tache((a) => a.Admin._sendShippingEmail(id)); },

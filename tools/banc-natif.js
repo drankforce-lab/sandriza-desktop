@@ -112,6 +112,13 @@ const transport = async (url, init) => {
   let msg = ''; try { await cx.effets.factureCourriel('zz'); } catch (e) { msg = String(e.message || e); }
   acte('la facture par courriel : le code du site répond (« facture introuvable »), pas une page absente', msg === 'facture introuvable');
   acte('les photos liées : une liste, sans page', Array.isArray(await cx.effets.photosLiees({ id: 'p1' })));
+  // (2026-12-28) la liaison photo → fiche, par l'effet RÉEL de l'application (la copie du site avait une liste jamais chargée)
+  cx.magasin.set('elg_photo_lib', JSON.stringify([{ id: 'phA', code: 'PH-000001', name: 'IMG_1-studio', lotId: 'l1', src: 'https://photos.exemple/phototheque/a.webp' },
+    { id: 'phB', code: 'PH-000002', name: 'IMG_1.jpg', lotId: 'l1', src: 'https://photos.exemple/phototheque/b.webp' }, { id: 'phC', code: 'PH-000003', name: 'IMG_2', lotId: 'l1', src: 'https://photos.exemple/phototheque/c.webp' }]));
+  const la = await cx.effets.attacherOrigines('p1', [{ ph: 'https://photos.exemple/phototheque/a.webp', url: 'https://photos.exemple/products/z.webp' }]);
+  const ap = JSON.parse(cx.magasin.get('elg_photo_lib'));
+  acte('la photo d’une fiche lui est liée, son original aussi, pas une autre', la && la.attachees === 2 && ap[0].linkedId === 'p1' && ap[0].produitUrl === 'https://photos.exemple/products/z.webp' && ap[1].linkedId === 'p1' && !ap[2].linkedId);
+  acte('…et la fiche les retrouve', (await cx.effets.photosLiees({ id: 'p1' })).map((x) => x.id).join() === 'phA,phB');
   // les routines du site (admin-routines.js), dans leur bac à sable
   await cx.effets.bcVoeu('cours');
   const v1 = await cx.effets.bcVoeu(), v2 = await cx.effets.bcVoeu();

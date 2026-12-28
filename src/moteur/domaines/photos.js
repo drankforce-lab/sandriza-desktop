@@ -320,7 +320,8 @@ module.exports = {
       const en = (v && v.ok && v.verrous) ? fiches.filter((f) => v.verrous[f.id]) : [];
       if (en.length) return { ok: false, motif: 'generation_en_cours', produits: en.map((f) => f.nom), code: it.code };
     }
-    if (fiches.length && !confirme) return { ok: false, motif: 'photo_attachee', produits: fiches.map((f) => f.nom), code: it.code };
+    // (2026-12-28, sa règle) une photo liée à une fiche ne se supprime pas, pour qui que ce soit ; un rendu 3D garde son chemin
+    if (fiches.length && (!confirme || it.genre !== 'rendu3d')) return { ok: false, motif: 'photo_attachee', produits: fiches.map((f) => f.nom), code: it.code };
     if (fiches.length && !(it.fiches || []).length) { fiches.forEach((f) => PH.lier(ctx, it, D.produit(ctx.magasin, f.id))); await PH.persister(ctx, it); }
     const code = it.code, lie = fiches.length > 0;
     const r = await PH.retirer(ctx, it.id, confirme, { photosNip: nip });
@@ -364,7 +365,7 @@ module.exports = {
         refusees[id] = { motif: 'generation_en_cours', produits: enGen.length ? enGen.map((f) => f.nom) : [it.produitPrevuNom || it.produitPrevu], code: it.code };
         continue;
       }
-      if (fiches.length && !confirme) { refusees[id] = { motif: 'photo_attachee', produits: fiches.map((f) => f.nom), code: it.code }; continue; }
+      if (fiches.length && (!confirme || it.genre !== 'rendu3d')) { refusees[id] = { motif: 'photo_attachee', produits: fiches.map((f) => f.nom), code: it.code }; continue; }
       if (fiches.length && !(it.fiches || []).length) { fiches.forEach((f) => PH.lier(ctx, it, D.produit(ctx.magasin, f.id))); await PH.persister(ctx, it); }
       aEnvoyer.push(id);
     }
@@ -734,14 +735,21 @@ module.exports = {
     const g = await garde(ctx); if (g) return g;
     if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
     const jour = new Date(ctx.maintenant()).toISOString().slice(0, 10);
-    if (ctx.magasin.get('sz_photos_rattrapage') === jour) return { ok: true, examinees: 0, attachees: [], deja: true };
-    ctx.magasin.set('sz_photos_rattrapage', jour);
+    if (ctx.magasin.get('sz_photos_rattrapage') === jour + '|2') return { ok: true, examinees: 0, attachees: [], deja: true };
+    ctx.magasin.set('sz_photos_rattrapage', jour + '|2');
     PH.oublierMemoire(ctx);
+    // (2026-12-28) d'abord les projets d'importation : le lien y est connu, sans comparer d'images
+    let parProjet = 0;
+    try {
+      const IP = require('./import-photos');
+      const l = await IP['importphotos:etat'](ctx);
+      if (l && l.ok) for (const lot of IP.interne.lire(ctx).lots) parProjet += (await PH.lierLot(ctx, lot)).attachees || 0;
+    } catch (e) { /* au mieux : la ressemblance ci-dessous reste */ }
     const items = PH.lire(ctx.magasin).items;
     const ix = PH.indexFiches(D.produits(ctx.magasin));
     const libres = items.filter((x) => !PH.fichesDe(x, ix).length && PH.urlsDe(x).length && x.genre !== 'rendu360');
     const prods = D.produits(ctx.magasin);
-    if (!libres.length || !prods.length) return { ok: true, examinees: libres.length, attachees: [] };
+    if (!libres.length || !prods.length) return { ok: true, examinees: libres.length, attachees: [], parProjet };
     const cibles = [];
     prods.forEach((p) => { if (!p) return; [p.image].concat(Object.values(p.additionalImages || {})).filter(PH.estAdresse).forEach((u) => cibles.push({ p, u })); });
     const memo = new Map();
@@ -759,7 +767,9 @@ module.exports = {
     };
     for (const c of cibles) c.e = await emp(c.u);
     const faites = [];
-    for (const it of libres) {
+    for (const it0 of libres) {
+      const it = PH.lire(ctx.magasin).items.find((x) => x && x.id === it0.id);   // retirée ou liée pendant la comparaison
+      if (!it || it.linkedId) continue;
       const e = await emp(it.result || it.transparent || it.src);
       if (!e) continue;
       let mieux = null, score = -1;
@@ -770,7 +780,7 @@ module.exports = {
       }
       if (mieux && score >= 0.97 && PH.lier(ctx, it, mieux.p, mieux.u)) { await PH.persister(ctx, it); faites.push({ code: it.code, produit: mieux.p.name || mieux.p.id, ressemblance: +score.toFixed(3) }); }
     }
-    return { ok: true, examinees: libres.length, attachees: faites };
+    return { ok: true, examinees: libres.length, attachees: faites, parProjet };
   },
 
   'photos:importer': async (ctx, nom, image, octets) => {

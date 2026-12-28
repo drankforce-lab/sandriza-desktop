@@ -149,7 +149,12 @@ async function persister(ctx, it) {
   const avantImg = cabImg(lire(ctx.magasin).items.find((x) => x && x.id === it.id));
   ecrire();
   let rep = null;
-  try { rep = (await ECR.fiable(ctx, 'config_list_upsert', { key: 'photo_lib', item: it, position: 'append' }, 'liste : photo_lib')) || {}; } catch (e) { rep = null; }
+  try { rep = (await ECR.fiable(ctx, 'config_list_upsert', { key: 'photo_lib', item: it, position: 'append' }, 'liste : photo_lib')) || {}; }
+  catch (e) {
+    // retirée pendant que nous la tenions (un collègue, ou cette fenêtre) : elle ne renaît pas dans la liste du poste
+    if (e && e.data && e.data.error === 'entree_supprimee') { oter(ctx, it.id); return false; }
+    rep = null;
+  }
   if (rep && rep.code && rep.code !== it.code) { it.code = rep.code; ecrire(); }
   if (rep && it && it.id) {
     const apres = cabImg(it);
@@ -165,13 +170,94 @@ async function persister(ctx, it) {
 function lier(ctx, it, p, url) {
   if (!it || !p) return false;
   const f = (it.fiches || []).map(String);
-  if (f.indexOf(String(p.id)) >= 0 && it.linkedId) return false;
+  if (f.indexOf(String(p.id)) >= 0 && it.linkedId) {
+    if (!url || it.produitUrl || String(it.linkedId) !== String(p.id)) return false;
+    it.produitUrl = url; it.produitRev = it.rev || 0; it.produitLe = ctx.maintenant(); return true;
+  }
   if (f.indexOf(String(p.id)) < 0) f.push(String(p.id));
   it.fiches = f;
   if (!it.linkedId) { it.linkedId = p.id; it.linkedName = p.name || p.id; it.linkedSku = p.sku || ''; }
   if (url && !it.produitUrl) { it.produitUrl = url; it.produitRev = it.rev || 0; it.produitLe = ctx.maintenant(); }
   it.status = 'liée';
   return true;
+}
+/* ══ LES PHOTOS LIÉES À LEUR FICHE (2026-12-28, sa capture : « les liaisons des photos après l'importation ne s'appliquent pas ») ══
+   La fiche garde une COPIE de l'image (autre adresse) : sans lien posé, la photo d'origine paraît libre — et se supprime. La copie
+   du module du site (effets-coeur.js, Photos) portait une liste jamais chargée : elle ne liait RIEN, sans le dire. Réécrit ici, sur
+   la vraie liste, l'une après l'autre, hors du verdict de l'enregistrement en cours (il n'attend pas ces écritures). */
+const sansExt = (n) => String(n || '').replace(/[.][a-z0-9]+$/i, '');
+function enFile(ctx, f) {
+  const c = Object.create(ctx, { journalEcritures: { value: null, writable: true } });
+  const tour = (ctx.etat.__filLiens || Promise.resolve()).then(() => f(c)).catch(() => ({ ok: false, attachees: 0 }));
+  ctx.etat.__filLiens = tour;
+  return tour;
+}
+/* L'original d'un rendu « …-studio », et les rendus d'un original : même lot, même nom, un seul original de ce nom. */
+function fratrie(items, it) {
+  if (!it || !it.lotId) return [];
+  const base = (x) => sansExt(x.name).replace(/-studio$/, ''), b = base(it);
+  if (!b) return [];
+  const l = items.filter((x) => x && x.lotId === it.lotId && base(x) === b);
+  return l.filter((x) => !/-studio$/.test(sansExt(x.name))).length === 1 ? l.filter((x) => x.id !== it.id) : [];
+}
+/* poses : [{ id } ou { ph (adresse) }, url (la copie de la fiche) ] ; la fratrie suit. */
+async function poserLiens(c, produitId, poses) {
+  const D = require('./donnees');
+  const p = D.produit(c.magasin, String(produitId || ''));
+  if (!p) return { ok: false, motif: 'produit_introuvable', attachees: 0 };
+  let n = 0;
+  const vues = new Set();
+  const une = async (id, url) => {
+    const it = lire(c.magasin).items.find((x) => x && x.id === id);
+    if (!it) return null;
+    if (lier(c, it, p, url) && await persister(c, it)) n++;
+    return it;
+  };
+  for (const o of (poses || [])) {
+    const items = lire(c.magasin).items;
+    const it = o.id ? items.find((x) => x && x.id === String(o.id)) : items.find((x) => x && o.ph && urlsDe(x).indexOf(String(o.ph)) >= 0);
+    if (!it) continue;
+    await une(it.id, o.url || '');
+    if (vues.has(it.id)) continue; vues.add(it.id);
+    for (const f of fratrie(items, it)) { if (!vues.has(f.id)) { vues.add(f.id); await une(f.id, ''); } }
+  }
+  return { ok: true, attachees: n };
+}
+const attacherOrigines = (ctx, produitId, origines) => enFile(ctx, (c) => poserLiens(c, produitId, origines));
+/* Les photos d'un projet d'importation dont les fiches existent : chaque photo gardée du groupe, et son rendu. */
+const posesDuLot = (lot, gid) => [].concat(...(lot.photos || []).filter((p) => p && p.groupe === gid && p.role !== 'ecarter' && !p.local)
+  .map((p) => [{ id: p.id }].concat(p.studio && p.studio.resultat && p.studio.resultat.id ? [{ id: p.studio.resultat.id }] : [])));
+const lierLot = (ctx, lot) => enFile(ctx, async (c) => {
+  let n = 0;
+  for (const gid of Object.keys((lot && lot.fiches) || {})) {
+    const f = lot.fiches[gid];
+    if (f && f.produitId) n += (await poserLiens(c, f.produitId, posesDuLot(lot, gid))).attachees || 0;
+  }
+  return { ok: true, attachees: n };
+});
+/* Les photos employées par une fiche (photos.js lieesAuProduit), l'empreinte comprise (les coûts la suivent). */
+function liees(ctx, p) {
+  if (!p || !p.id) return [];
+  const ix = indexFiches([p]);
+  return lire(ctx.magasin).items.filter((x) => x && fichesDe(x, ix).length).map((x) => ({ id: x.id, code: x.code, nom: x.name || x.code, empreinte: x.empreinte || '' }));
+}
+/* photos.js _retirerApresProduitCoeur : la fiche est partie ; une photo qu'une AUTRE fiche emploie reste. */
+async function retirerApresProduit(ctx, id) {
+  const D = require('./donnees');
+  const it = lire(ctx.magasin).items.find((x) => x && x.id === String(id));
+  if (!it || fichesDe(it, indexFiches(D.produits(ctx.magasin))).length) return false;
+  return !!(await retirer(ctx, it.id, true)).ok;
+}
+/* photos.js _photoGrosPlanRangerCoeur : le gros plan rangé, destiné à sa fiche. */
+async function grosPlanRanger(ctx, d) {
+  const x = d || {};
+  if (!/^data:image\//.test(String(x.image || ''))) return { ok: false, motif: 'image_absente' };
+  try {
+    const it = await ajouterImage(ctx, 'Gros plan fibre — ' + String(x.produitNom || 'nouveau produit'), String(x.image), 0, '');
+    it.genre = 'grosplan'; it.produitPrevu = String(x.produit || '');
+    await persister(ctx, it);
+    return { ok: true, id: it.id, code: it.code, url: /^https?:/.test(String(it.src)) ? it.src : '' };
+  } catch (e) { return { ok: false, motif: 'depot', detail: String((e && e.message) || e) }; }
 }
 /* photos.js _effacerObjets : les fichiers de la photo retirés du stockage — sans attendre, un échec ne bloque rien. */
 function effacerObjets(ctx, it, id) {
@@ -493,4 +579,4 @@ async function ajouterImage(ctx, nom, donnee, octetsOrigine, emp) {
 }
 
 module.exports = { memoriser, oublierMemoire, lireAvecMemoire, empreinte, ajouterImage, urlsDe, TRAITEMENTS, composer, monterTout, detourerIA, detourerLocal, mannequinFantome, mannequinHumain, filigraner, suivreTnb, photoroom, metaPhoto, etatCourant, etatRangeable, urlsProduit, remplacerUrlProduit, instantane, menage, replier, appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
-  lier, effacerObjets, oter, retirer, genVerrous };
+  lier, attacherOrigines, lierLot, liees, retirerApresProduit, grosPlanRanger, effacerObjets, oter, retirer, genVerrous };

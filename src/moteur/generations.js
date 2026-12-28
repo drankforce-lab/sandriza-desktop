@@ -367,7 +367,7 @@ async function supprimerPhoto(ctx, id, confirme, nip, opts) {
     const en = (v && v.ok && v.verrous) ? fiches.filter((f) => v.verrous[f.id]) : [];
     if (en.length) return { ok: false, motif: 'generation_en_cours', produits: en.map((f) => f.nom), code: it.code };
   }
-  if (fiches.length && !confirme) return { ok: false, motif: 'photo_attachee', produits: fiches.map((f) => f.nom), code: it.code };
+  if (fiches.length && (!confirme || it.genre !== 'rendu3d')) return { ok: false, motif: 'photo_attachee', produits: fiches.map((f) => f.nom), code: it.code };
   if (fiches.length && !(it.fiches || []).length) { fiches.forEach((f) => PH.lier(ctx, it, D.produit(ctx.magasin, f.id))); await PH.persister(ctx, it); }
   const code = it.code, lie = fiches.length > 0;
   const r = await PH.retirer(ctx, it.id, !!confirme, { photosNip: nip ? String(nip) : '', remplacePar: (opts && opts.remplacePar) || '' });

@@ -595,9 +595,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     // « Une fois par jour et par poste » : la mémoire du poste, pas localStorage
     // (absent en data:text/html — le rattrapage repartait à CHAQUE ouverture ; 2026-10-25, audit).
     var lire = (P && P.memoPosteLire) ? P.memoPosteLire('photosRattrapage') : Promise.resolve(null);
-    lire.then(function(dernier){ if (dernier !== jour) lancer(); }, lancer);
+    lire.then(function(dernier){ if (dernier !== jour + '|2') lancer(); }, lancer);
     function lancer(){ appeler('photos:rattraper', []).then(function(r){
-      try { if (P && P.memoPosteEcrire) P.memoPosteEcrire('photosRattrapage', jour); } catch (e) {}
+      try { if (P && P.memoPosteEcrire) P.memoPosteEcrire('photosRattrapage', jour + '|2'); } catch (e) {}
+      if (r && r.ok && r.parProjet && !(r.attachees || []).length) { charger(); return; }
       if (!r || !r.ok || !(r.attachees || []).length) return;
       dire(r.attachees.length + ' ' + (r.attachees.length > 1 ? '${T("photos retrouvées dans des fiches et attachées :")}' : '${T("photo retrouvée dans une fiche et attachée :")}') + ' '
         + r.attachees.slice(0, 6).map(function(a){ return a.code + ' (' + a.produit + ')'; }).join(', ') + (r.attachees.length > 6 ? '…' : ''), 'bon');
@@ -3100,7 +3101,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     if (su) su.onclick = function(){
       if (!SUPPR_ARME_INSP) {
         szConfirmer({ danger: true, titre: '${T("Retirer de la médiathèque")}',
-          texte: '${T("La photo")}' + ' « ' + ((DETAIL.code ? DETAIL.code + ' · ' : '') + (DETAIL.nom || '')) + ' » ' + '${T("sera retirée de la médiathèque. Si elle est attachée à un article, la fiche conserve son image. Cette action est irréversible.")}',
+          texte: '${T("La photo")}' + ' « ' + ((DETAIL.code ? DETAIL.code + ' · ' : '') + (DETAIL.nom || '')) + ' » ' + '${T("sera retirée de la médiathèque.")}',
           oui: '${T("Retirer la photo")}' }).then(function(ok){ if (ok) { SUPPR_ARME_INSP = true; su.click(); } });
         return;
       }
@@ -3175,37 +3176,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       dire('${T("Cette photo sert à un aperçu 3D en cours de génération pour")} ' + (r.produits || []).join(', ') + ' — ${T("réessayez à la fin.")}', 'err');
       return;
     }
-    szConfirmer({ danger: true, titre: '${T("Supprimer une photo attachée")}',
-      texte: '${T("Cette photo est utilisée par :")} ' + (r.produits || []).join(', ') + '. ${T("Le lien avec la photothèque sera supprimé.")}',
-      oui: '${T("Supprimer quand même")}' }).then(function(ok){
-        if (!ok) return;
-        supprimerAvecNip(id, '', fini);
-      });
-  }
-  /* LE NIP DES PHOTOS (2026-10-19, sa demande) : une photo ATTACHEE ne se supprime qu avec le NIP des photos.
-     La fenetre ne le connait pas : le serveur le verifie (cinq essais, puis quinze minutes) ; l’administrateur général en est dispense. On le demande quand le serveur le reclame, et on le redemande s il
-     est faux, en disant combien d essais il reste. */
-  function supprimerAvecNip(id, nip, fini){
-    appeler('photos:supprimer', [id, true, nip || '']).then(function(r2){
-      if (r2 && r2.ok) { fini(r2); return; }
-      var m = r2 && r2.motif;
-      if (m === 'photos_nip_requis' || m === 'photos_nip_faux') {
-        szDemanderNip({ titre: '${T("Retirer une photo d’un article")}',
-          texte: '${T("Cette photo est attachée à :")} ' + ((r2.produits || []).join(', ') || '—') + '. ${T("Entrez le NIP des photos pour la supprimer.")}',
-          oui: '${T("Supprimer la photo")}',
-          erreur: m === 'photos_nip_faux' ? ((r2.restant > 0) ? '${T("NIP incorrect — essais restants :")} ' + r2.restant
-            : '${T("NIP incorrect — retraits de photos bloqués 15 minutes.")}') : '' })
-          .then(function(n){ if (n) supprimerAvecNip(id, n, fini); else dire('${T("Suppression annulée — la photo est gardée.")}'); });
-        return;
-      }
-      dire(expliquer(r2), 'err');
-    });
+    // (2026-12-28, sa règle) une photo liée à une fiche ne se supprime pas
+    dire('${T("Suppression impossible : photo liée à")} ' + esc((r && r.produits || []).join(', ')) + '.', 'err');
   }
   function gesteSupprimer(id){
     if (SUPPR_ARME !== id) {
       var lS = lignePar(id);
       szConfirmer({ danger: true, titre: '${T("Supprimer la photo")}',
-        texte: '${T("La photo")}' + ' « ' + (lS ? ((lS.code ? lS.code + ' · ' : '') + (lS.nom || '')) : id) + ' » ' + '${T("sera retirée de la photothèque. Si elle est attachée à un article, la fiche conserve son image. Cette action est irréversible.")}',
+        texte: '${T("La photo")}' + ' « ' + (lS ? ((lS.code ? lS.code + ' · ' : '') + (lS.nom || '')) : id) + ' » ' + '${T("sera retirée de la photothèque.")}',
         oui: '${T("Supprimer la photo")}' }).then(function(ok){ if (ok) { SUPPR_ARME = id; gesteSupprimer(id); } });
       return;
     }

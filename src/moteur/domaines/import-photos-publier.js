@@ -520,6 +520,7 @@ module.exports = {
       f3.publication = { ok: false, le: ctx.maintenant(), motif: (r && r.motif) || 'echec', detail: String((r && (r.detail || (r.mots || []).join(', '))) || '').slice(0, 200) };
     }
     IP().ecrire(ctx, o3);
+    if (f3.produitId) require('../photos-donnees').lierLot(ctx, { photos: lot3.photos, fiches: { [String(gid)]: f3 } });   // (2026-12-28) originaux et rendus, liés à la fiche
     const rep = await reponse(ctx, lot3);
     if (!(r && r.ok)) return Object.assign(rep, { ok: false, motif: (r && r.motif) || 'echec', detail: f3.publication.detail, cabine: r && r.motif === 'cabine_requise' });
     return Object.assign(rep, { produitId: f3.produitId });
