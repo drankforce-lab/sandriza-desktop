@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.46': { d: '2026-12-28', t: 'Fond blanc', r: '🖼️ <strong>Photos d’une fiche et Studio virtuel</strong> : « Fond blanc » s’ajoute aux fonds proposés, pour les trois présentations.' },
     '9.4.45': { d: '2026-12-28', t: 'Vous êtes à jour', r: '🔄 <strong>Barre d’état</strong> : « Vous êtes à jour » reste affiché tant qu’aucune nouvelle version n’est disponible.' },
     '9.4.44': { d: '2026-12-28', t: 'Titres longs', r: '🪟 <strong>Fiches</strong> : un nom long reste sur une seule ligne dans l’en-tête et s’affiche en entier au survol.' },
     '9.4.43': { d: '2026-12-28', t: 'Changement de couleur et stock', r: '🎨 <strong>Fiche</strong> : remplacer une couleur conserve ses quantités et ses emplacements.<br>💾 <strong>Stock</strong> : l’enregistrement fonctionne aussi pour les articles pas encore publiés.' },

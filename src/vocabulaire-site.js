@@ -122,6 +122,8 @@ module.exports = {
   // Studio : les ambiances du relais (photoroom-proxy.php, label et desc)
   'Studio épuré': 'Clean studio',
   'Fond neutre, lumière douce — l’article seul, net.': 'Neutral backdrop, soft light — the item alone, crisp.',
+  'Fond blanc': 'White background',
+  'Blanc uni, sans décor.': 'Plain white, no scenery.',
   'Plage dorée': 'Golden beach',
   'Sable, mer, lumière dorée de fin de journée.': 'Sand, sea, golden late-day light.',
   'Béton chic': 'Chic concrete',

@@ -3059,6 +3059,7 @@ const JEU = {
   'studio.js': (() => {
     const PRESETS = { ok: true, presets: [
       { cle: 'studio-epure',  label: 'Studio épuré',  emoji: '🕊️', desc: 'Fond neutre, lumière douce — l’article seul, net.' }, // label et desc recopiés de photoroom-proxy.php
+      { cle: 'fond-blanc',    label: 'Fond blanc',    emoji: '⬜', desc: 'Blanc uni, sans décor.' },
       { cle: 'plage-doree',   label: 'Plage dorée',   emoji: '🏖️', desc: 'Sable, mer, lumière dorée de fin de journée.' },
       { cle: 'beton-chic',    label: 'Béton chic',    emoji: '🏙️', desc: 'Béton clair, urbain minimal, ombre franche.' },
       { cle: 'verdure',       label: 'Verdure',       emoji: '🌿', desc: 'Végétation, lumière naturelle, frais et aéré.' },

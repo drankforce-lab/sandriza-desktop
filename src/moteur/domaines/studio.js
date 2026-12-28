@@ -325,11 +325,11 @@ async function fantomeParTnb(ctx, image, corps, suivi) {
       upNote: 'Détourage indisponible : le fond de The New Black est conservé.' };
   }
   // la couleur de l'ambiance (fond uni), lue une fois au relais ; sans elle, un blanc cassé
-  if (!ctx.etat.couleursAmbiances) {
+  if (!ctx.etat.couleursAmbiances || (corps.preset && !ctx.etat.couleursAmbiances[corps.preset])) {   // une ambiance ajoutée depuis : on relit
     ctx.etat.couleursAmbiances = {};
     try { const pr = await appel(ctx, { action: 'presets' }); ((pr && pr.presets) || []).forEach((x) => { if (x.couleur) ctx.etat.couleursAmbiances[x.cle] = '#' + x.couleur; }); } catch (e) {}
   }
-  const fond = corps.fondTransparent ? '' : (ctx.etat.couleursAmbiances[corps.preset] || '#F4F2EE');
+  const fond = corps.fondTransparent ? '' : (ctx.etat.couleursAmbiances[corps.preset] || (corps.preset === 'fond-blanc' ? '#FFFFFF' : '#F4F2EE'));
   try {
     // (2026-12-27) le rendu lui-même, sur son fond blanc uni, sert à découper les franges brin par brin
     let surBlanc = ''; try { surBlanc = await chargeable(ctx, rendu.image); } catch (e) {}

@@ -1635,6 +1635,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   function ambianceTeinte(cle){
     var c = String(cle || '');
     if (c === 'transparent') return 'repeating-conic-gradient(#d6d2cb 0 25%,#f4f2ee 0 50%) 0 0/14px 14px';
+    if (c === 'fond-blanc') return '#ffffff';
     if (/epure|studio/.test(c)) return 'linear-gradient(90deg,#e9e6e1,#cfcac2)';
     if (/plage|sable|dore/.test(c)) return 'linear-gradient(90deg,#e8c48a,#9fc3cf)';
     if (/beton|urbain/.test(c)) return 'linear-gradient(90deg,#b8b4ad,#7d7a76)';
