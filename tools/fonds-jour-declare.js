@@ -54,6 +54,8 @@ module.exports = {
        ➡ Une dispense est pour ce qu on ne PEUT pas reprendre ; pas pour ce qu on
          n a pas repris. */
     'inventaire.js': { '.badge.finale': '#dc2626' },
+    // (2026-12-28) le rail de la barre d'avancement POSÉE SUR LA PHOTO, dans un voile sombre fixe (rgba(10,14,20,.55)) : sombre dans les deux modes.
+    'import-photos.js': { '.st-ph .st-pct i': '#6d7178' },
     'invmeta.js': { 'button.ic.plus': '#8f6f42' },
     'newsletter.js': { '.pop .cta': '#8f6f42' },
     'produit.js': { '.vue .x:hover,.vign .x:hover': '#e04141' },
