@@ -98,6 +98,7 @@ module.exports = {
   'Le fond n’est pas uni : le contour du vêtement est demandé au service d’images (≈ 0,007 $, une fois par photo)…': 'The background isn’t plain: the garment outline is requested from the image service (≈ $0.007, once per photo)…',
   'Le contour par l’IA n’a rien donné : cliquez les mesures sur la photo.': 'The AI outline gave nothing: click the measurements on the photo.',
   'La fiche n’a PAS été enregistrée :': 'The product was NOT saved:',
+  'Fiche enregistrée. Le stock ne l’a pas été : réessayez.': 'Product saved. The stock was not: try again.',
   'La fiche n’a PAS été enregistrée. Voyez l’avis dans la fenêtre principale — le plus souvent, un collègue vient de modifier la même fiche.':
     'The record was NOT saved. See the notice in the main window — most often, a colleague has just changed the same record.',
   'Enregistrement bloqué : cette fiche est ouverte ailleurs.':

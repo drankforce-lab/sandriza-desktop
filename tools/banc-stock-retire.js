@@ -38,5 +38,20 @@ const contexte = (p) => {
   const op = 'stock:produits';
   const l = op ? await ST[op](contexte(FICHE), {}) : null, li = l && (l.lignes || []).find((x) => x.id === 'p1' || x.sku === 'HAU-000001' || x.unites !== undefined);
   dire(!!li && li.unites === 1, 'la liste (' + op + ') affiche ' + (li ? li.unites : '?') + ' unité');
+  // Remplacer une couleur garde ses quantités et ses emplacements : la vraie fonction de la fiche, rejouée.
+  const page = require('fs').readFileSync(require('path').join(__dirname, '../src/fenetres/produit.js'), 'utf8');
+  const m = /  var COUL_NEUVES = \{\}, COUL_RETIREES = \{\};\r?\n  function reprendreStock\(\)\{[\s\S]*?\r?\n  \}\r?\n/.exec(page);
+  const fiche = (coul, stock, locs, tailles) => new Function('CHOIX', 'STOCK', 'LOCS', 'tailles', m[0]
+    + 'return { STOCK: STOCK, LOCS: LOCS, plus: function(c){ CHOIX.push(c); COUL_NEUVES[c] = true; reprendreStock(); }, moins: function(c){ CHOIX.splice(CHOIX.indexOf(c), 1); COUL_RETIREES[c] = true; reprendreStock(); } };')(coul, stock, locs, () => tailles);
+  let q = fiche(['camel'], { 'TU-camel': 1 }, { 'TU-camel': 'E1' }, ['TU']); q.plus('camel, noir et beige'); q.moins('camel');
+  dire(q.STOCK['TU-camel, noir et beige'] === 1 && q.STOCK['TU-camel'] === 0 && q.LOCS['TU-camel, noir et beige'] === 'E1', 'ajouter puis retirer : quantité et emplacement repris');
+  q = fiche(['camel'], { 'S-camel': 2, 'M-camel': 5 }, {}, ['S', 'M']); q.moins('camel'); q.plus('noir');
+  dire(q.STOCK['S-noir'] === 2 && q.STOCK['M-noir'] === 5, 'retirer puis ajouter : chaque taille reprise');
+  q.moins('noir'); q.plus('camel');
+  dire(q.STOCK['S-camel'] === 2 && q.STOCK['M-camel'] === 5 && !q.STOCK['S-noir'], 'revenir en arrière : rien de doublé');
+  q = fiche(['rouge', 'bleu'], { 'M-rouge': 3, 'M-bleu': 4 }, {}, ['M']); q.moins('rouge');
+  dire(q.STOCK['M-bleu'] === 4, 'retirer une couleur sans la remplacer : l’autre ne bouge pas');
+  q = fiche(['rouge', 'bleu'], { 'M-rouge': 3, 'M-bleu': 4 }, {}, ['M']); q.moins('rouge'); q.moins('bleu'); q.plus('noir');
+  dire(!q.STOCK['M-noir'], 'deux retirées pour une ajoutée : rien n’est deviné');
   process.exitCode = ko ? 1 : 0;
 })();

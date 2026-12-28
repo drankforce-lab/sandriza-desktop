@@ -2423,7 +2423,7 @@ function pageProduit(id, importId) {
     if (!v) return;
     if (!CTX.couleurs.some(function(x){ return x.nom === v.toLowerCase(); })) { var ml = melange(v); if (ml) v = ml.nom; }
     if (CHOIX.indexOf(v) >= 0) { dire('« ' + v +' ${T("» est déjà dans la liste.")}', 'att'); }
-    else { CHOIX.push(v); dire(''); }
+    else { CHOIX.push(v); dire(''); COUL_NEUVES[v] = true; reprendreStock(); }
     if (e) e.value = '';
     cacherSug();
     dessinerJetons();
@@ -2442,8 +2442,24 @@ function pageProduit(id, importId) {
   }
   function retirerCouleur(nom){
     var i = CHOIX.indexOf(nom);
-    if (i >= 0) CHOIX.splice(i, 1);
+    if (i >= 0) { CHOIX.splice(i, 1); COUL_RETIREES[nom] = true; reprendreStock(); }
     dessinerJetons();
+  }
+  /* (2026-12-28, son constat : « quand je change la couleur principale le stock retombe à zéro ») REMPLACER UNE COULEUR GARDE
+     SES QUANTITÉS ET SES EMPLACEMENTS — dans les deux ordres (ajouter puis retirer, ou l inverse). Seulement quand le
+     remplacement est évident : UNE couleur retirée qui avait du stock, UNE couleur ajoutée qui n en a pas. */
+  var COUL_NEUVES = {}, COUL_RETIREES = {};
+  function reprendreStock(){
+    var t = tailles();
+    var aStock = function(c){ return t.some(function(x){ return (parseInt(STOCK[x + '-' + c], 10) || 0) > 0; }); };
+    var de = Object.keys(COUL_RETIREES).filter(function(c){ return CHOIX.indexOf(c) < 0 && aStock(c); });
+    var vers = CHOIX.filter(function(c){ return COUL_NEUVES[c] && !aStock(c); });
+    if (de.length !== 1 || vers.length !== 1) return;
+    t.forEach(function(x){
+      var a = x + '-' + de[0], b = x + '-' + vers[0], n = parseInt(STOCK[a], 10) || 0;
+      if (n > 0) { STOCK[b] = n; STOCK[a] = 0; }
+      if (LOCS[a] && !LOCS[b]) LOCS[b] = LOCS[a];
+    });
   }
 
   // ── Suggestions, calquees sur l editeur du site ─────────────────────────
@@ -5889,7 +5905,8 @@ function pageProduit(id, importId) {
         if (r && r.motif === 'non_enregistre' && r.detail) {
           var dd = String(r.detail), dm = MOTIFS[dd] || MOTIFS[dd.replace(/^.*(cabine_requise|photos_non_studio|photos_manquantes|dos_identique|essayages_manquants).*$/, '$1')];
           if (/cabine_requise|photos_non_studio|photos_manquantes|essayages_manquants|dos_identique/.test(dd)) dm = MOTIFS.cabine_requise;
-          dire('${T("La fiche n’a PAS été enregistrée :")} ' + esc(dm || dd), 'err');
+          if (/stock non enregistré$/.test(dd)) dire('${T("Fiche enregistrée. Le stock ne l’a pas été : réessayez.")}', 'err');
+          else dire('${T("La fiche n’a PAS été enregistrée :")} ' + esc(dm || dd), 'err');
           return;
         }
         dire(expliquer(r), 'err');
