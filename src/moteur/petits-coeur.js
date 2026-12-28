@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.29': { d: '2026-12-28', t: 'Cabine d’essayage : plus de photos à reconnaître', r: '👗 <strong>Cabine d’essayage</strong> : la fiche ne demande plus de « reconnaître » les photos. Le bouton « Préparer la cabine », avec son prix, est offert tout de suite ; les photos sont reconnues d’elles-mêmes au lancement.' },
     '9.4.28': { d: '2026-12-28', t: 'Le menu ⋯ des photos toujours visible', r: '📷 <strong>Fiche produit</strong> : le bouton ⋯ des photos additionnelles reste affiché, sans passer la souris. Il sert à déplacer une photo, la mettre en principale, la marquer comme dos ou l’utiliser comme fibre agrandie.' },
     '9.4.27': { d: '2026-12-28', t: 'Cabines déjà en boutique reconnues, fibre avec des plis souples', r: '👗 <strong>Cabine d’essayage</strong> : la Chemise Walla et le gilet bleu, déjà en cabine dans la boutique, sont maintenant indiqués « Cabine » dans l’inventaire, et leurs vignettes paraissent dans la fiche produit.<br>🧵 <strong>Fibre agrandie</strong> : le gros plan montre le tissu en plis souples, en diagonale, avec un grain fin et la vraie couleur du vêtement.' },
     '9.4.26': { d: '2026-12-28', t: 'Inventaire : « En vente dans… » plus discret', r: '📦 <strong>Inventaire</strong> : le délai avant la mise en vente s’affiche en petit texte gris, sans cadre ni couleur.' },

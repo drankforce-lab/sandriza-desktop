@@ -1555,21 +1555,13 @@ function pageProduit(id, importId) {
       });
     }, 400);
   }
-  /* (2026-11-25) RECONNAÎTRE des photos du Studio faites avant le registre de la cabine — le super-administrateur atteste,
-     le serveur l'inscrit à son nom (tnb-proxy.php, cabineAttester). */
-  function cabAttester(){
-    if (!IMAGE) { dire('${T("Il faut une photo principale.")}', 'err'); return; }
-    szConfirmer({ prudent: true, titre: '${T("Reconnaître ces photos")}',
-      texte: cabSansDos() ? '${T("Vous confirmez que la photo principale de cet article est une photo « sans mannequin » faite par le Studio (The New Black). La confirmation est notée à votre nom. Rien n’est payé maintenant : l’essayage se lance ensuite, à son prix.")}'
-        : '${T("Vous confirmez que la face et le dos de cet article sont des photos « sans mannequin » faites par le Studio (The New Black). La confirmation est notée à votre nom. Rien n’est payé maintenant : l’essayage se lance ensuite, à son prix.")}',
-      oui: '${T("Reconnaître")}' }).then(function(ok){
-        if (!ok) return;
-        dire('${T("Un instant…")}');
-        P.appeler('cabine:attester', { face: IMAGE, dos: photoDos() || '' }).then(function(r){
-          if (r && r.ok) { dire('${T("Photos reconnues : la cabine peut maintenant s’en servir.")}', 'bon'); CAB.t = null; majCabine(true); }
-          else dire(r && r.motif === 'reserve_superadmin' ? '${T("Seul un super-administrateur peut reconnaître des photos.")}' : expliquer(r), 'err');
-        });
-      });
+  /* (2026-12-28, sa demande : « corrige le fait que je doive toujours reconnaître les photos, c'est tannant ») PLUS D'ÉTAPE À PART : des
+     photos absentes du registre du Studio (faites avant la cabine, retouchées ailleurs) y entrent toutes seules quand on LANCE la
+     cabine, la confirmation du prix valant attestation (le serveur la note au nom de la personne ; cabineAttester). */
+  function cabReconnues(){ var t = CAB.t; return !!(t && t.face && t.face.reconnue && t.dos && t.dos.reconnue); }
+  function cabReconnaitre(){
+    if (cabReconnues()) return Promise.resolve({ ok: true });
+    return P.appeler('cabine:attester', { face: IMAGE, dos: photoDos() || '' });
   }
   /* (2026-12-27) LE DOS D'UNE FICHE IMPORTÉE : créée sans la cabine, elle ne dit pas quelle photo est le dos — son lot, oui. */
   function chercherDos(){
@@ -1596,7 +1588,6 @@ function pageProduit(id, importId) {
   function raisonCabine(){
     var t = CAB.t; if (!cabExigee() || t.pret) return '';
     if (t.photosManquantes) return '${T("La cabine d’essayage est obligatoire pour cet article : il faut une photo principale (face) et une photo du dos, faites « sans mannequin » au Studio.")}';
-    if (!(t.face && t.face.reconnue) || !(t.dos && t.dos.reconnue)) return '${T("La cabine d’essayage est obligatoire pour cet article : la face et le dos doivent être des photos « sans mannequin » faites au Studio (bouton « Créer au studio »).")}';
     if (t.identiques) return '${T("La photo du dos descend de la même photo que la face : choisissez une vraie photo du dos.")}';
     var enCours = (t.angles || []).some(function(a){ return a.etat === 'cours'; });
     if (enCours || CAB.enCours) return '${T("La cabine d’essayage se prépare : attendez la fin des essayages pour enregistrer.")}';
@@ -1627,7 +1618,7 @@ function pageProduit(id, importId) {
         : t.pret ? tete(t.dejaPaye > 0 ? '${T("✓ prête · payé {0}")}'.split('{0}').join(prixUS(t.dejaPaye)) : '${T("✓ prête")}', 'ok')
         : tete(enCours ? '${T("⏳ en préparation")} <span id="p-cab-pc">(' + cabPourcent() + ' %)</span>' : '${T("à préparer")}', enCours ? 'att' : 'a');
       var sansDos = cabSansDos();
-      if (sansDos && !t.pret && !enCours) h = tete('${T("facultative")}', '');
+      if ((sansDos || cabInchangee()) && !t.pret && !enCours) h = tete('${T("facultative")}', '');
       // Déjà en boutique : livrée avec le site, avant que l application ne prépare les cabines. On la montre, rien n est à payer.
       var liv = (!t.pret && !enCours && t.livree && (t.livree.angles || []).length) ? t.livree.angles : null, livH = '';
       if (liv) {
@@ -1642,13 +1633,6 @@ function pageProduit(id, importId) {
           return;
         }
       }
-      // Les photos : UNE ligne, seulement s'il y a un problème.
-      var rec = function(x){ return !!(x && x.reconnue); };
-      /* (2026-11-25, sa question : « pourquoi ce message, la photo de dos et de face sont déjà générées ? ») La cabine ne
-         part que de photos « sans mannequin » RECONNUES par le serveur (empreinte des octets, inscrite quand le Studio les
-         rend). Celles d'une fiche faite avant la cabine, ou retouchées hors de l'application, ne le sont pas — elles
-         existent bien (l'aperçu 3D les voit), mais la cabine ne peut pas s'en servir. Une fiche existante dont rien
-         d'essentiel ne change n'exige rien (cabInchangee) : on le dit en une ligne, sans bouton grisé ni croix. */
       // Sans dos : la cabine de face, jamais exigée. Un dos retrouvé dans l'importation est proposé d'abord.
       if (!t.pret && sansDos && !enCours) {
         chercherDos();
@@ -1660,18 +1644,12 @@ function pageProduit(id, importId) {
           return;
         }
       }
-      if (!t.pret && (cabInchangee() || sansDos) && (t.photosManquantes || !rec(t.face) || !rec(t.dos))) {
-        h = tete('${T("facultative")}', '') + (t.photosManquantes ? '<div class="cab-l">' + (sansDos ? '${T("Ajoutez une photo principale (« sans mannequin » du Studio) pour préparer la cabine.")}' : '${T("Il manque la face ou le dos. Rien n’est exigé tant que la photo, le dos, le nom et la catégorie restent les mêmes.")}') + '</div>'
-          : '<div class="cab-l">${T("Ces photos ne sont pas inscrites comme « sans mannequin » du Studio — sans doute faites avant l’arrivée de la cabine. Si elles viennent bien du Studio, reconnaissez-les : la cabine pourra s’en servir.")}</div>'
-            + '<div class="pf-med-l"><button type="button" id="p-cab-att"><span class="ic">✓</span> ${T("Reconnaître ces photos")}</button></div>');
+      if (!t.pret && (cabInchangee() || sansDos) && t.photosManquantes) {
+        h = tete('${T("facultative")}', '') + '<div class="cab-l">' + (sansDos ? '${T("Ajoutez une photo principale (« sans mannequin » du Studio) pour préparer la cabine.")}' : '${T("Il manque la face ou le dos. Rien n’est exigé tant que la photo, le dos, le nom et la catégorie restent les mêmes.")}') + '</div>';
         if (z.getAttribute('data-h') !== h) { z.setAttribute('data-h', h); z.innerHTML = h; }
-        var ba = document.getElementById('p-cab-att'); if (ba) ba.onclick = cabAttester;
         return;
       }
       if (t.photosManquantes) h += '<div class="cab-l cab-pb">${T("Il manque la face ou le dos : photos « sans mannequin » du Studio.")}</div>';
-      else if (!rec(t.face) || !rec(t.dos)) h += '<div class="cab-l cab-pb">${T("Face")} ' + (rec(t.face) ? '✓' : '✗') + ' · ${T("Dos")} ' + (rec(t.dos) ? '✓' : '✗')
-        + ' — ${T("pas inscrites comme « sans mannequin » du Studio")}</div>'
-        + '<div class="pf-med-l"><button type="button" id="p-cab-att"><span class="ic">✓</span> ${T("Elles viennent du Studio : les reconnaître")}</button></div>';
       else if (t.identiques) h += '<div class="cab-l cab-pb">${T("Le dos est la même photo que la face.")}</div>';
       if (sansDos) h += '<div class="cab-l">${T("Sans photo du dos : en boutique, la cabine montre la face seulement.")}</div>';
       // Les réglages : une rangée (sans dos, il n y a qu un angle : pas de choix à faire).
@@ -1707,7 +1685,7 @@ function pageProduit(id, importId) {
         var rep = cabRates().filter(function(a){ return a.payes < 2; });
         if (rep.length && t.prixParEssai != null && t.aFaire === 0) h += '<div class="pf-med-l"><button type="button" id="p-cab-rep"' + (CAB.enCours ? ' disabled' : '') + '>'
           + '<span class="ic">↻</span> ' + '${T("Reprendre ({0})")}'.split('{0}').join(cabMontant(rep.length * t.creditsParEssai, rep.length * t.prixParEssai)) + '</button></div>';
-        var peut = !CAB.enCours && t.aFaire > 0 && rec(t.face) && rec(t.dos) && !t.identiques;
+        var peut = !CAB.enCours && t.aFaire > 0 && !t.photosManquantes && !t.identiques;
         // Le coût est DANS le bouton (plus de ligne « Reste : … » qui le répétait).
         if (t.aFaire > 0) h += '<div class="pf-med-l"><button type="button" id="p-cab-go"' + (peut ? '' : ' disabled') + '>'
           + (CAB.enCours ? '<span class="ic">⏳</span> ${T("Lancement…")}' : '<span class="ic">👗</span> ' + '${T("Préparer la cabine · {0}")}'.split('{0}').join(cabMontant(t.resteCredits || 0, t.resteDollars || 0))) + '</button>'
@@ -1721,7 +1699,6 @@ function pageProduit(id, importId) {
     // La carte change de hauteur : les cases photo se recalculent (sinon elles sortent de la carte).
     try { requestAnimationFrame(ajusterPhotos); } catch (e) {}
     var b = document.getElementById('p-cab-go'); if (b) b.onclick = preparerCabine;
-    var ba2 = document.getElementById('p-cab-att'); if (ba2) ba2.onclick = cabAttester;
     var br = document.getElementById('p-cab-rep'); if (br) br.onclick = reprendreCabine;
     Array.prototype.forEach.call(z.querySelectorAll('.cab-rej'), function(x){ x.onclick = function(){ rejeterCabine(x.getAttribute('data-angle')); }; });
     var cty = document.getElementById('p-cab-type');
@@ -1738,7 +1715,8 @@ function pageProduit(id, importId) {
     if (!aFaire.length || t.prixParEssai == null) return;
     szConfirmer({ prudent: true, titre: '${T("Préparer la cabine d’essayage")}',
       texte: '${T("Le vêtement est essayé par The New Black sur la mannequin de la boutique, sous chaque angle manquant. Chaque essayage n’est payé qu’une fois : une page rechargée, un second poste ou un double clic ne repaient rien.")}'
-        + (cabSansDos() ? ' ' + '${T("Sans photo du dos : en boutique, la cabine montre la face seulement.")}' : CAB.vues === '6' ? '' : ' ' + '${T("Face et dos seulement : en boutique, le vêtement ne tournera pas.")}'),
+        + (cabSansDos() ? ' ' + '${T("Sans photo du dos : en boutique, la cabine montre la face seulement.")}' : CAB.vues === '6' ? '' : ' ' + '${T("Face et dos seulement : en boutique, le vêtement ne tournera pas.")}')
+        + (cabReconnues() ? '' : ' ' + '${T("En lançant, vous confirmez que les photos montrent le vêtement seul, sans mannequin.")}'),
       details: [['${T("Angles")}', aFaire.map(function(a){ return CAB_ANGLES[a] || a; }).join(' · ')],
         ['${T("Coût")}', cabMontant(t.resteCredits, t.resteDollars)],
         ['${T("Déjà payé pour ces photos")}', prixUS(t.dejaPaye || 0)]],
@@ -1759,7 +1737,11 @@ function pageProduit(id, importId) {
             suite(i + 1);
           });
         };
-        suite(0);
+        cabReconnaitre().then(function(r){
+          if (r && r.ok) { suite(0); return; }
+          CAB.enCours = false; dessinerCabine();   // rien n est parti, rien n est payé
+          dire(r && r.motif === 'reserve_superadmin' ? '${T("Ces photos ne viennent pas du Studio de l’application : seul un super-administrateur peut lancer leur cabine. Rien n’a été payé.")}' : expliquer(r), 'err');
+        });
       });
   }
   /* (étape 4) LES CALQUES : la cabine prête, chaque essayage réussi est découpé (le vêtement seul) et recoloré sur la
