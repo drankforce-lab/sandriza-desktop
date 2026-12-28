@@ -731,7 +731,7 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 #p-3dg-etat:empty,#p-3d-etat:empty{display:none}
 .pf3-puce{margin-left:auto;font-size:.7rem;font-weight:700;padding:.12rem .6rem;border-radius:99px;background:var(--v06);color:var(--tx2);white-space:nowrap}
 .pf3-puce:empty{display:none}
-.pf3-puce.ok{background:rgba(74,222,128,.14);color:var(--tx-ok)}
+.pf3-puce.ok{padding:.12rem .4rem;background:rgba(74,222,128,.14);color:var(--tx-ok)}
 html.jour .pf3-puce.ok{color:#1f6b3d}
 /* — Identité : Classement sur deux colonnes (les menus ne se coupent plus), le Prix à la même hauteur ; les libellés
      des pastilles (Genre, Groupe d'âge) alignés sur elles ; les rabais passent à la ligne au lieu de sortir. */
@@ -998,7 +998,7 @@ function pageProduit(id, importId) {
          principale → 5 secondes animées (Kling, par fal.ai). Le prix est montré AVANT le clic ; la génération continue
          si la fiche se ferme (suivie par la page principale) ; la vidéo prête attend « Ajouter à la fiche ». */
       + '<div class="pf-3d" id="p-vidia-carte" aria-live="polite">'
-      + '<div class="outil-t"><span class="outil-ic" style="--oc:var(--vv-3,#b49cf7)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path></svg></span><b>${T("Vidéo")}</b><span class="pf3-puce" id="p-vidia-puce"></span><span class="outil-px" id="p-vidia-px"></span></div>'
+      + '<div class="outil-t"><span class="outil-ic" style="--oc:var(--vv-3,#b49cf7)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path></svg></span><b>${T("Vidéo")}</b><span class="outil-px" id="p-vidia-px"></span></div>'
       + '<div class="pf-med-l"><button type="button" id="p-vidia-gen">${T("Générer")}</button>'
       + '<span class="aide" id="p-vidia-etat"></span></div>'
       + '<div class="pf-med-l" id="p-vidia-l" style="display:none"></div>'
@@ -3938,11 +3938,11 @@ function pageProduit(id, importId) {
     var k = Object.keys(VUES).filter(function(x){ return VUES[x] === DOS_SRC; })[0];
     return k || '';
   }
-  /* (2026-12-28, sa demande : « une indication plus discrète qui ne déforme pas la zone ») CE QUI MANQUE, en deux mots, dans la pastille
-     du titre ; la phrase entière au survol (pastille et bouton grisé). */
+  /* (2026-12-28, sa demande : « une indication plus discrète qui ne déforme pas la zone ») CE QUI MANQUE, en deux mots, SUR le bouton
+     grisé (dans l'en-tête, la pastille était coupée : « Dos re… ») ; la phrase entière au survol. */
   function raisonCourte3d(){
     if (!ID) return '${T("À enregistrer")}';
-    if (G3D.verrou && !G3D.enCours) return '${T("en cours")}';
+    if (G3D.verrou && !G3D.enCours) return '${T("En cours")}';
     if (G3D.attente) return '${T("À confirmer")}';
     if (!IMAGE) return '${T("Photo requise")}';
     return photoDos() ? '${T("Dos à changer")}' : '${T("Dos requis")}';
@@ -3975,12 +3975,12 @@ function pageProduit(id, importId) {
     var raison = raison3d(), pv = document.getElementById('p-3d-vues');
     b.disabled = G3D.enCours || !!raison;
     b.innerHTML = G3D.enCours ? '<span class="ic">⏳</span> ${T("Génération en cours…")}'
-      : (G3D.forcer ? '<span class="ic">⚠</span> ${T("Regénérer quand même")}'
+      : (raison ? raisonCourte3d() : G3D.forcer ? '<span class="ic">⚠</span> ${T("Regénérer quand même")}'
         : (MOD3D ? '${T("Regénérer")}' : '${T("Générer")}'));
     document.getElementById('p-3d-px').textContent = prix3d();
     b.title = (!G3D.enCours && raison) || '${T("Aperçu 3D par The New Black")}';
     var pu = document.getElementById('p-3d-puce');
-    if (pu) { pu.textContent = G3D.enCours ? '${T("en cours")}' : (MOD3D ? '${T("en ligne")}' : (raison ? raisonCourte3d() : '')); pu.title = G3D.enCours ? '' : raison; pu.className = 'pf3-puce' + (MOD3D && !G3D.enCours ? ' ok' : ''); }
+    if (pu) { var enL = MOD3D && !G3D.enCours; pu.textContent = enL ? '✓' : ''; pu.title = enL ? '${T("en ligne")}' : ''; pu.className = 'pf3-puce' + (enL ? ' ok' : ''); }
     // Ce qui sert, dit en clair : le devant part chez The New Black, le dos est projeté au poste.
     if (pv) pv.textContent = '${T("Devant")} ' + (IMAGE ? '✓' : '—') + ' · ${T("Dos")} ' + (photoDos() ? '✓' : '—');
     if (e && !G3D.enCours && !G3D.attente) e.textContent = '';
@@ -4152,12 +4152,11 @@ function pageProduit(id, importId) {
     var b = document.getElementById('p-vidia-gen'), e = document.getElementById('p-vidia-etat'), l = document.getElementById('p-vidia-l');
     if (!b || !e || !l) return;
     var prix = prixUS(VIDIA.prix || 0.42);
-    b.textContent = VIDEO ? '${T("Regénérer")}' : '${T("Générer")}'; b.setAttribute('aria-label', (VIDEO ? '${T("Regénérer la vidéo")}' : '${T("Générer une vidéo")}') + ' ' + prix);
+    b.textContent = !ID ? '${T("À enregistrer")}' : (!IMAGE ? '${T("Photo requise")}' : (VIDEO ? '${T("Regénérer")}' : '${T("Générer")}')); b.setAttribute('aria-label', (VIDEO ? '${T("Regénérer la vidéo")}' : '${T("Générer une vidéo")}') + ' ' + prix);
     document.getElementById('p-vidia-px').textContent = prix;
     b.disabled = !ID || !IMAGE || VIDIA.etat === 'en_cours';
     l.style.display = 'none'; l.innerHTML = '';
-    var pv = document.getElementById('p-vidia-puce'), manque = !ID ? '${T("Enregistrez d’abord la fiche.")}' : (!IMAGE ? '${T("Ajoutez une photo principale : la vidéo part d’elle.")}' : '');
-    if (pv) { pv.textContent = !manque ? '' : (!ID ? '${T("À enregistrer")}' : '${T("Photo requise")}'); pv.title = manque; }
+    var manque = !ID ? '${T("Enregistrez d’abord la fiche.")}' : (!IMAGE ? '${T("Ajoutez une photo principale : la vidéo part d’elle.")}' : '');
     b.title = manque;
     if (manque) { e.textContent = ''; return; }
     if (VIDIA.etat === 'en_cours') {
