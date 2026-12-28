@@ -50,6 +50,9 @@ const deDessus = (s) => {
     || (String(s.categorie || '') === 'manteaux' ? 'manteau' : 'haut');
   return t === 'manteau' || t === 'veston' || t === 'cardigan';
 };
+/* ⚠ (2026-12-28, « ces deux articles sont déjà en cabine et ne sont pas indiqués ») livres.json est rangé par la RÉFÉRENCE PUBLIQUE de la fiche
+   (p.ref), pas par son identifiant interne : la boutique ne connaît que la référence. */
+const refDe = (ctx, id) => { const p = (D.produits(ctx.magasin) || []).find((x) => x && String(x.id) === String(id)); return String((p && p.ref) || id || ''); };
 /* La cabine livrée d'une fiche (par sa référence) : ses angles et leurs vignettes ; null si elle n'en a pas ou si la liste ne se lit pas. */
 async function cabLivree(ctx, s, mannequin) {
   try {
@@ -58,7 +61,8 @@ async function cabLivree(ctx, s, mannequin) {
       const d = String(await ctx.fichierSite('cabine/' + encodeURIComponent(mannequin) + '/livres.json'));
       garde[mannequin] = JSON.parse(Buffer.from(d.slice(d.indexOf(',') + 1), 'base64').toString('utf8')).produits || {};
     }
-    const l = Object.prototype.hasOwnProperty.call(garde[mannequin], String(s.id)) ? garde[mannequin][String(s.id)] : null;
+    const ref = refDe(ctx, s.id);
+    const l = Object.prototype.hasOwnProperty.call(garde[mannequin], ref) ? garde[mannequin][ref] : null;
     if (!l || !l.calques) return null;
     const dessus = deDessus({ type: s.type || l.type, nom: s.nom, categorie: s.categorie });
     const angles = await Promise.all(Object.keys(l.calques).sort().map(async (angle) => {
@@ -214,11 +218,11 @@ module.exports = {
        et le filtre de l'inventaire. Une fiche sans dos a la cabine de face (2026-12-28). */
     if (mode === 'photos') {
       const dosDe = (p) => String(p.photoDos || ((p.additionalImages && !Array.isArray(p.additionalImages)) ? (p.additionalImages.derriere || '') : '') || '');
-      const l = (D.produits(ctx.magasin) || []).filter((p) => p && C.cabineRequise(p.category, p.name)).map((p) => ({ id: String(p.id), f: String(p.image || ''), d: dosDe(p), n: 0 }));
+      const l = (D.produits(ctx.magasin) || []).filter((p) => p && C.cabineRequise(p.category, p.name)).map((p) => ({ id: String(p.id), ref: String(p.ref || p.id), f: String(p.image || ''), d: dosDe(p), n: 0 }));
       const avec = l.filter((x) => /^https:/.test(x.f) && (!x.d || /^https:/.test(x.d)));
       try {
         for (let i = 0; i < avec.length; i += 20) {
-          const lot = avec.slice(i, i + 20), q = lot.map((x) => 'f[]=' + encodeURIComponent(x.f) + '&d[]=' + encodeURIComponent(x.d) + '&i[]=' + encodeURIComponent(x.id)).join('&');
+          const lot = avec.slice(i, i + 20), q = lot.map((x) => 'f[]=' + encodeURIComponent(x.f) + '&d[]=' + encodeURIComponent(x.d) + '&i[]=' + encodeURIComponent(x.ref)).join('&');
           const r = await ctx.get('cabine-vitrine.php?etats=1&' + q + '&t=' + ctx.maintenant()), j = r.illisible ? null : r.json;
           if (!j || !j.ok || !Array.isArray(j.etats)) return { ok: false, motif: 'serveur' };
           lot.forEach((x, k) => { x.n = Number(j.etats[k]) || 0; });
@@ -231,11 +235,11 @@ module.exports = {
     try {
       for (let i = 0; i < tous.length; i += 24) {
         const lot = tous.slice(i, i + 24);
-        const r = await ctx.get('cabine-vitrine.php?ids=' + encodeURIComponent(lot.map((p) => p.id).join(',')) + '&t=' + ctx.maintenant());
+        const r = await ctx.get('cabine-vitrine.php?ids=' + encodeURIComponent(lot.map((p) => p.ref || p.id).join(',')) + '&t=' + ctx.maintenant());
         if (r.illisible) throw new Error('réponse illisible');
         const j = r.json;
         lot.forEach((p) => {
-          const c = (j && j.produits && j.produits[p.id]) || null;
+          const c = (j && j.produits && j.produits[p.ref || p.id]) || null;
           lignes.push({ id: String(p.id), nom: String(p.name || ''), categorie: String(p.category || ''), image: String(p.image || ''),
             etat: c ? (c.rotation ? '6' : (c.calques || {}).a180 ? 'fd' : 'f') : 'non', angles: c ? Object.keys(c.calques || {}).length : 0, type: c ? String(c.type || '') : '' });
         });
