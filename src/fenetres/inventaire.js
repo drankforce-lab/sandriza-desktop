@@ -412,7 +412,7 @@ html.jour .gp .cat.tc{color:color-mix(in srgb,var(--cc,#6d7f96) 55%,black);
 .tb2{flex-wrap:nowrap!important}
 .tb2>.rch{flex:1 1 11rem;min-width:8rem}
 .tb2>.droite{flex:0 0 auto!important;display:flex;align-items:center;gap:.4rem;margin-left:auto}
-@media (max-width:1240px){.tb2{flex-wrap:wrap!important;row-gap:.5rem!important}}
+@media (max-width:900px){.tb2{flex-wrap:wrap!important;row-gap:.5rem!important}}
 /* Les boutons de la barre des produits : meme hauteur que la recherche, libelle net. */
 .tb2 .droite>button{height:2.4rem;padding:0 .95rem;border-radius:10px;font-weight:600;font-size:.82rem}
 /* La barre d outils de l onglet : champs plus hauts, pastilles d etat.
@@ -422,7 +422,31 @@ html.jour .gp .cat.tc{color:color-mix(in srgb,var(--cc,#6d7f96) 55%,black);
    naturelle et ne se coupe pas. Aucun element retire. */
 .tb2{gap:.4rem;margin-bottom:.2rem;flex-wrap:nowrap}
 /* Fenetre detachee (2026-10-12) : sous 1240 px la barre passe sur deux lignes plutot que sortir a droite. */
-@media (max-width:1240px){.tb2{flex-wrap:wrap;row-gap:.4rem}}
+/* La rangée des onglets, avec les gestes de la liste à droite (2026-12-27). */
+.inv-rang{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;background:var(--f-page);border-bottom:1px solid var(--v08)}
+.inv-rang>.onglets{flex:0 1 auto;border-bottom:0}
+.inv-dr{margin-left:auto;display:flex;align-items:center;gap:.4rem;padding-right:1.05rem;white-space:nowrap}
+.inv-dr:empty{display:none}
+.inv-dr>button{height:2.3rem;padding:0 .8rem;border-radius:10px;font-size:.8rem;font-weight:600}
+html[data-sz-theme="epure"] .inv-rang{margin:12px 16px 10px;border-bottom:0;background:transparent}
+html[data-sz-theme="epure"] .inv-rang>.onglets{margin:0!important}
+html[data-sz-theme="epure"] .inv-dr{padding-right:0}
+/* LA LISTE DÉTAILLÉE, SERRÉE (2026-12-27, ses captures : « trop d'espace de perdu », « que les noms ne soient pas trop
+   longs », « réduis la police ») : les gestes côte à côte à toute largeur, le nom sur UNE ligne, plus petit, coupé par « … »
+   (le nom complet est au survol). */
+.gp.detail tbody td{padding-top:.35rem!important;padding-bottom:.35rem!important}
+.gp.detail td.pr{width:46%;max-width:0}
+.gp.detail .prod>div{flex:1 1 auto;overflow:hidden}
+.gp.detail .l1{flex-wrap:nowrap;min-width:0}
+.gp.detail .l1 .nom{font-size:.84rem;font-weight:600;min-width:0;max-width:24rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp.detail .l1 .badge{flex:0 0 auto;white-space:nowrap}
+.gp.detail .l2{white-space:nowrap}
+.gp.detail .jauge{min-width:7rem;margin-top:.3rem}
+.gp.detail .stk .n{font-size:1.05rem}
+.gp.detail td.acts{width:1%;white-space:nowrap!important}
+.gp.detail td.acts>button{display:inline-flex!important;align-items:center;justify-content:center;vertical-align:middle;height:1.95rem!important;margin:0 0 0 .25rem!important}
+.gp.detail td.acts>button.ico{width:1.95rem!important;padding:0!important}
+@media (max-width:900px){.tb2{flex-wrap:wrap;row-gap:.4rem}}
 .tb2 > *{flex:0 0 auto}
 .tb2 .rch{display:flex;align-items:center;gap:.5rem;flex:1 1 13rem;min-width:8rem;max-width:17rem;height:2.4rem;padding:0 .7rem;
   background:var(--f-0f1826);border:1px solid var(--v14);border-radius:10px;color:var(--tx2)}
@@ -464,7 +488,7 @@ function pageInventaire(id) {
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.inventory}</span><h1 id="titre">${T("Inventaire")}</h1>
   <span class="sous" id="sous"></span></div>
-<div class="onglets" id="onglets"></div>
+<div class="inv-rang" id="rang"><div class="onglets" id="onglets"></div><span class="inv-dr" id="onglets-dr"></span></div>
 <div class="corps" id="corps"></div>
 <div class="pied"><span class="msg" id="msg"></span>
   <span class="actions" id="actions"></span></div>
@@ -478,7 +502,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
   var actions = document.getElementById('actions');
   var sous = document.getElementById('sous');
 
-  var onglets = document.getElementById('onglets');
+  var onglets = document.getElementById('onglets'), rang = document.getElementById('rang'), dr = document.getElementById('onglets-dr');
 
   var CTX = null;      // contexte : entrepots, droit d ecriture, seuil general
   // L onglet courant, et — a l interieur de Reapprovisionnement — la sous-vue.
@@ -709,8 +733,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
   function dessiner(){
     // La grille d un produit prend la fenetre entiere : les onglets s effacent,
     // le << Retour >> ramene a l onglet d ou l on vient.
-    if (VUE === '${T("produit")}') { onglets.style.display = 'none'; dessinerProduit(); return; }
-    onglets.style.display = '';
+    if (VUE === '${T("produit")}') { rang.style.display = 'none'; dessinerProduit(); return; }
+    rang.style.display = '';
     dessinerOnglets();
     if (ONGLET === 'produits') { dessinerProduits(); return; }
     if (ONGLET === 'endommages') { dessinerEndommages(); return; }
@@ -732,7 +756,20 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
       return '<button data-onglet="' + d[0] + '"' + (ONGLET === d[0] ? ' class="actif"' : '')
         + '>' + d[1] + '</button>';
     }).join('');
+    /* (2026-12-27, sa capture) « Détaillé / Compact » et « Ajouter un produit » vivent sur la rangée des onglets : dans la
+       barre de filtres, ils prenaient une deuxième ligne. */
+    dr.innerHTML = (ONGLET !== 'produits' || !PRODS) ? '' : '<span class="vue-bascule" role="group" aria-label="${T("Affichage de la liste")}">'
+      +   '<button type="button" data-vue="detail" aria-pressed="' + (!COMPACT) + '" class="' + (!COMPACT ? 'on' : '') + '" title="${T("Affichage détaillé")}">'
+      +     '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1.2"/><rect x="2" y="9" width="12" height="4.5" rx="1.2"/></svg>${T("Détaillé")}</button>'
+      +   '<button type="button" data-vue="compact" aria-pressed="' + COMPACT + '" class="' + (COMPACT ? 'on' : '') + '" title="${T("Affichage compact : une ligne par produit, plus de produits par page")}">'
+      +     '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M2 6.5h12M2 9.5h12M2 12.5h12"/></svg>${T("Compact")}</button>'
+      + '</span>'
+      // ⚠ CE BOUTON MANQUAIT (#6) : depuis l inventaire, il fallait sortir vers
+      // l ecran Produits pour en creer un. L op existait deja cote pont, elle
+      // n etait simplement offerte nulle part ici.
+      + (PRODS.peutAjouterProduit ? '<button class="mini prim" id="btn-nouveau-${T("produit")}">${T("+ Ajouter un produit")}</button>' : '');
   }
+  dr.onclick = function(ev){ if (ONGLET === 'produits' && corps.onclick) corps.onclick(ev); };
 
   // Pose UNE fois : le conteneur des onglets n est jamais remplace, seulement
   // son contenu — l ecouteur delegue survit donc a tous les redessins.
@@ -1239,24 +1276,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
       +   '<option value="_sans"' + (FP.lieuId === '_sans' ? ' selected' : '') + '>${T("— sans lieu —")}</option>'
       + '</select>'
       + '<input aria-label="${T("Section")}" type="text" id="fp-section" autocomplete="off" placeholder="${T("Section")}…" value="' + esc(FP.section) + '" style="width:8rem">'
-      + '<span class="droite">'
-      + '<span class="vue-bascule" role="group" aria-label="${T("Affichage de la liste")}">'
-      +   '<button type="button" data-vue="detail" aria-pressed="' + (!COMPACT) + '" class="' + (!COMPACT ? 'on' : '') + '" title="${T("Affichage détaillé")}">'
-      +     '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1.2"/><rect x="2" y="9" width="12" height="4.5" rx="1.2"/></svg>${T("Détaillé")}</button>'
-      +   '<button type="button" data-vue="compact" aria-pressed="' + COMPACT + '" class="' + (COMPACT ? 'on' : '') + '" title="${T("Affichage compact : une ligne par produit, plus de produits par page")}">'
-      +     '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M2 6.5h12M2 9.5h12M2 12.5h12"/></svg>${T("Compact")}</button>'
-      + '</span>'
-      // ⚠ CE BOUTON MANQUAIT (#6) : depuis l inventaire, il fallait sortir vers
-      // l ecran Produits pour en creer un. L op existait deja cote pont, elle
-      // n etait simplement offerte nulle part ici.
-      + (d.peutAjouterProduit ? '<button class="mini prim" id="btn-nouveau-${T("produit")}">${T("+ Ajouter un produit")}</button>' : '')
-      + '</span></div>';
+      + '</div>';
 
     h += CK.barre();
     if (!d.lignes.length) {
       h += '<div class="vide">${T("Aucun produit trouvé.")}</div>';
     } else {
-      h += '<div class="grille gp' + (COMPACT ? ' compacte' : '') + '" data-pages="inventaire-produits"><table><thead><tr>'
+      h += '<div class="grille gp' + (COMPACT ? ' compacte' : ' detail') + '" data-pages="inventaire-produits"><table><thead><tr>'
         + CK.th() + '<th>${T("Produit")}</th><th>${T("Variantes")}</th>'
         + '<th>${T("Inventaire")}</th><th style="text-align:right">${T("Actions")}</th>'
         + '</tr></thead><tbody>';
@@ -1287,8 +1313,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
         }
         var initiale = String(l.categorieNom || l.categorie || '?').charAt(0).toUpperCase();
         h += '<tr data-ligne="' + esc(l.id) + '" class="' + CK.classe(l) + '" title="${T("Cliquer pour modifier la fiche produit")}">' + CK.td(l)
-          + '<td><div class="prod">' + szVignette(l.image, initiale, l.couleurCat, l.categorieNom)
-          +   '<div style="min-width:0"><div class="l1"><span class="nom">' + esc(l.nom) + '</span>'
+          + '<td class="pr"><div class="prod">' + szVignette(l.image, initiale, l.couleurCat, l.categorieNom)
+          +   '<div style="min-width:0"><div class="l1"><span class="nom" title="' + esc(l.nom) + '">' + esc(l.nom) + '</span>'
           /* (2026-10-26, sa demande) En accès anticipé : « En vente dans 41 h », qui se met à jour seul. */
           +     (l.enVente ? (l.ouvertLe > Date.now()
               ? '<span class="badge attente" data-ouvert="' + Number(l.ouvertLe) + '">' + venteDans(l.ouvertLe) + '</span>'

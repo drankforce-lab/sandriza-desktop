@@ -65,6 +65,15 @@ mesurer = function(racine, contexte){
   var cs = C.filter(function(e){ return e.type === 'checkbox' && e.closest('label'); }), ch = C.filter(function(e){ return e.matches('.ch>input,.ch>select,.ch>textarea') && e.type !== 'checkbox'; });
   cs.forEach(function(c){ var a = c.closest('label').getBoundingClientRect(); ch.forEach(function(f){ var b = f.getBoundingClientRect(), e = b.top - a.bottom;
     if (e > -4 && e < 6 && b.left < a.right && b.right > a.left) dit('FORM|' + contexte + '|COLLE|' + (c.id || 'case') + ' / ' + f.id + ' ' + Math.round(e) + 'px'); }); });
+  // RANGEE (2026-12-27) : dans la liste détaillée de l'inventaire, les gestes, le nom et la barre tiennent sur UNE ligne.
+  function _uneLigne(quoi, els){ var c = els.filter(_visible).map(function(e){ var r = e.getBoundingClientRect(); return r.top + r.height / 2; });
+    if (c.length > 1 && Math.max.apply(null, c) - Math.min.apply(null, c) > 6) dit('FORM|' + contexte + '|LIGNES|' + quoi); }
+  [].slice.call(document.querySelectorAll('.gp.detail tr[data-ligne]')).forEach(function(tr, n){
+    _uneLigne('gestes de la rangee ' + n, [].slice.call(tr.querySelectorAll('td.acts>button')));
+    _uneLigne('nom et etiquette de la rangee ' + n, [].slice.call(tr.querySelectorAll('.l1>*')));
+    if (!n) dit('FORM|' + contexte + '|inventaire|rangee ' + Math.round(tr.getBoundingClientRect().height) + ' px, nom ' + Math.round(tr.querySelector('.nom').getBoundingClientRect().height) + ' px de haut');
+  });
+  [].slice.call(document.querySelectorAll('.tb2,.inv-rang')).filter(_visible).forEach(function(b){ _uneLigne(b.className, [].slice.call(b.children)); });
   // LIGNES : le libellé d'une case à cocher tient sur UNE ligne (sa règle, 2026-12-27)
   [].slice.call(racine.querySelectorAll('label')).filter(function(l){ return l.querySelector('input[type=checkbox]') && _visible(l); }).forEach(function(l){
     var g = document.createRange(); g.selectNodeContents(l); var hs = {};
