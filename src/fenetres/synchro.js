@@ -222,6 +222,46 @@ html.jour .sy-pl-i{color:#2a5794}
 .sy-hd .sy-tuiles{grid-template-columns:repeat(auto-fill,minmax(13rem,1fr))}
 .sy-hd-att{font-size:.76rem;color:var(--tx3)}
 .lot .el.annule + .sy-hd{opacity:.55}
+/* (2026-12-28, sa capture : « la publication est à refaire, regarde l'espace perdu ») Une carte par page, 29 pages : les changements
+   tiennent maintenant en VIGNETTES à gauche (ou en lignes), et celui qu'on choisit se lit en grand à droite. */
+.sy-vol{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(21rem,1fr);border-top:1px solid var(--v06)}
+.sy-vol.sy-seul{grid-template-columns:minmax(0,1fr)}
+.sy-vg{min-width:0;min-height:0;display:flex;flex-direction:column}
+.sy-vg .sy-flux{border-top:0;padding:.9rem 1.1rem .6rem 1.5rem}
+.sy-vg .sy-flux.sy-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.2rem,1fr));gap:.7rem;align-content:start}
+.sy-vg .sy-flux.sy-compact{padding-top:.5rem}
+.sy-vg>.sz-pages{margin:0;padding:.45rem 1.1rem .5rem 1.5rem}
+.sy-vc{position:relative;min-width:0;border:1px solid var(--v08);border-radius:13px;background:var(--v02);overflow:hidden;cursor:pointer}
+.sy-vc:hover{border-color:var(--v22)}
+.sy-vc.conflit{border-color:rgba(251,191,36,.45)}
+.sy-vc .vig{width:100%;height:var(--sy-ph,7.2rem);border:0;border-radius:0}
+.sy-vc .vig.sy-img-p{background-color:#fff;background-size:contain}
+.sy-vc .vig svg{width:26px;height:26px}
+.sy-vc .case{position:absolute;left:.5rem;top:.5rem;width:20px;height:20px;z-index:1}
+.sy-vc .case:not(.on){background:var(--f-carte)}
+.sy-vc .sy-vt{padding:.5rem .65rem .6rem}
+.sy-vc .t{font-size:.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sy-vc .s{font-size:.74rem;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sy-vc .sy-vb{display:flex;align-items:center;gap:.35rem;margin-top:.35rem}
+.sy-vc.sy-exclue .vig,.sy-vc.sy-exclue .sy-vt{opacity:.5}
+.sy-vc.sy-foc{outline-offset:0}
+.sy-rang.sy-foc .sy-tete{background:var(--v05)}
+.sy-vd{min-width:0;min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--v06);background:var(--v02)}
+.sy-dh{flex:0 0 auto;display:flex;align-items:flex-start;gap:.7rem;padding:1rem 1.5rem .8rem 1.2rem}
+.sy-dh .tx{flex:1 1 auto;min-width:0}
+.sy-dh h2{margin:0;font-size:1.05rem;font-weight:650;line-height:1.3;color:var(--tx);overflow-wrap:anywhere}
+.sy-dh .s{font-size:.78rem;color:var(--tx2);margin-top:.1rem}
+.sy-dc{flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 1.5rem 1rem 1.2rem}
+.sy-dc::-webkit-scrollbar{width:8px}.sy-dc::-webkit-scrollbar-thumb{background:var(--v10);border-radius:8px}
+.sy-dc .avert{margin:0}
+.sy-dp{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:.65rem 1.5rem .65rem 1.2rem;border-top:1px solid var(--v06)}
+.sy-dp .btn{display:inline-flex;align-items:center;gap:.45rem;font-size:.78rem;padding:.42rem .8rem}
+.sy-faits{display:flex;flex-wrap:wrap;gap:.5rem 1.6rem}
+.sy-faits span{display:flex;flex-direction:column;font-size:.95rem;font-weight:600}
+.sy-faits em{font-style:normal;font-weight:500;font-size:.72rem;color:var(--tx2)}
+.sy-gp{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.6rem}
+.sy-gp .ph{width:auto;height:auto;aspect-ratio:3/4;background-color:#fff;background-size:contain;border-radius:12px}
+.sy-gp .ph:only-child{max-width:15rem}
 /* Détail */
 .detail{overflow-y:auto;padding:1.4rem 1.8rem 2rem}
 .dt{display:flex;gap:1rem;align-items:center;margin-bottom:1.3rem}
@@ -381,7 +421,7 @@ function pageSynchro() {
 ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var vPub = document.getElementById('v-pub'), vHist = document.getElementById('v-hist');
   var R = null, ERR = null, LECTURE = false, T0 = 0, MINUT = null;
-  var SEL = {}, CHOIX = {}, ACTIF = null, FILTRE = 'tout', RECH = '', HI = null, OUVERTS = {}, DEPLIE = {};
+  var SEL = {}, CHOIX = {}, ACTIF = null, FILTRE = 'tout', RECH = '', HI = null, OUVERTS = {};
   /* (2026-11-25) Sa demande : l'option A de la maquette (« A est parfait ») + « un affichage liste plus compacte »
      + « une recherche intégrée dans les changements ». AFF : 'cartes' (une carte par élément, l'avant → après de chaque
      champ) ou 'liste' (une ligne par élément, qui se déplie). Le choix est retenu sur ce poste. */
@@ -600,6 +640,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     R.elements.forEach(function(e){ if (!aPublier(e)) return; if (e.tbl === 'products') n.produits++; else n.reglages++; if (e.sens === 'conflit') n.conflits++; });
     var puce = function(id, lib, pt){ return (id !== 'tout' && !n[id]) ? '' : '<button type="button" class="puce' + (FILTRE === id ? ' on' : '') + '" data-f="' + id + '">' + (pt ? '<span class="pt"></span>' : '') + lib + ' <b>' + n[id] + '</b></button>'; };
     var vis = visibles();
+    if (!vis.some(function(e){ return cle(e) === FOC; })) FOC = vis.length ? cle(vis[0]) : null;
+    var actif = vis.filter(function(e){ return cle(e) === FOC; })[0];
     var pubVis = vis.filter(aPublier), tousSel = pubVis.length && pubVis.every(function(e){ return SEL[cle(e)]; }), certains = pubVis.some(function(e){ return SEL[cle(e)]; });
     var h = '<div class="outils"><label class="rech"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
       + '<input id="rech" type="search" placeholder="' + esc('${T("Rechercher")}') + '" aria-label="' + esc('${T("Rechercher dans les changements")}') + '" value="' + esc(RECH) + '"></label>'
@@ -609,20 +651,20 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       + '<button type="button" data-aff="liste" class="' + (AFF === 'liste' ? 'on' : '') + '" title="' + esc('${T("Liste compacte")}') + '" aria-label="' + esc('${T("Liste compacte")}') + '" aria-pressed="' + (AFF === 'liste') + '">' + SVG_LISTE + '</button></div>'
       + (pubVis.length ? '<span class="tout" id="toutSel"><button type="button" class="case' + (tousSel ? ' on' : (certains ? ' mi' : '')) + '" aria-label="' + esc('${T("Tout sélectionner")}') + '">' + SVG_OK + '</button>' + '${T("Tout sélectionner")}' + '</span>' : '')
       + '</div>';
-    h += '<div class="sy-flux' + (AFF === 'liste' ? ' sy-compact' : '') + '" id="flux" data-pages="publication">';   // (2026-11-28) paginée : jamais de glissière (banc-debordement)
+    h += '<div class="sy-vol' + (actif ? '' : ' sy-seul') + '"><div class="sy-vg"><div class="sy-flux' + (AFF === 'liste' ? ' sy-compact' : (actif ? ' sy-gal' : '')) + '" id="flux" data-pages="publication">';   // (2026-11-28) paginée : jamais de glissière (banc-debordement)
     h += vis.map(AFF === 'liste' ? ligneHtml : carteHtml).join('') || '<div class="etat"><div class="in"><p>' + '${T("Aucun résultat.")}' + '</p></div></div>';
-    h += '</div>';
+    h += '</div></div>' + (actif ? '<aside class="sy-vd" id="sy-detail">' + detailHtml(actif) + '</aside>' : '') + '</div>';
     var sel = selection(), sansChoix = R.elements.filter(function(e){ return e.sens === 'conflit' && SEL[cle(e)] && !choixDe(e); }).length;
     h += '<div class="pied"><div class="r">' + (sel.length ? '<b>' + sel.length + '</b> ' + '${T("changement(s) sélectionné(s)")}' : '${T("Rien de sélectionné")}')
       + (sansChoix ? ' · <span style="color:var(--tx-att)">' + sansChoix + ' ' + '${T("conflit(s) à résoudre.")}' + '</span>' : '')
       + (R.ms ? ' <span class="msg">· ' + '${T("analysé en")}' + ' ' + (R.ms / 1000).toFixed(1) + ' s</span>' : '') + '</div>'
-      + '<span class="sy-kbd" title="' + esc('${T("↑ ↓ naviguer · Espace inclure · Entrée déplier · / chercher · V affichage · Ctrl + Entrée publier")}') + '"><kbd>↑</kbd><kbd>↓</kbd> <kbd>' + '${T("Espace")}' + '</kbd> <kbd>Ctrl</kbd>+<kbd>↵</kbd></span>'
+      + '<span class="sy-kbd" title="' + esc('${T("↑ ↓ naviguer · Espace inclure · / chercher · V affichage · Ctrl + Entrée publier")}') + '"><kbd>↑</kbd><kbd>↓</kbd> <kbd>' + '${T("Espace")}' + '</kbd> <kbd>Ctrl</kbd>+<kbd>↵</kbd></span>'
       + '<button type="button" class="btn pri" id="publier"' + (sel.length && !LECTURE ? '' : ' disabled') + '><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
       + (LECTURE ? '${T("Mise à jour de la liste…")}' : sel.length ? '${T("Publier")}' + ' ' + sel.length + ' ' + (sel.length > 1 ? '${T("changements")}' : '${T("changement")}') : '${T("Publier")}') + '</button></div>';
-    var fx = document.getElementById('flux'), haut = fx ? fx.scrollTop : 0;
+    var dc = vPub.querySelector('.sy-dc'), haut = dc && dc.getAttribute('data-pour') === FOC ? dc.scrollTop : 0;
     var focus = document.activeElement && document.activeElement.id === 'rech', pos = focus ? document.activeElement.selectionStart : 0;
     vPub.innerHTML = h;
-    var fx2 = document.getElementById('flux'); if (fx2) fx2.scrollTop = haut;
+    var dc2 = vPub.querySelector('.sy-dc'); if (dc2) dc2.scrollTop = haut;
     brancherPub();
     if (focus) { var ri = document.getElementById('rech'); ri.focus(); try { ri.setSelectionRange(pos, pos); } catch (e) {} }
   }
@@ -971,9 +1013,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       + '<div class="sy-ctrl-a">' + ctl.map(function(a){ return '<span>' + esc(CTRL_AIDE[a] || CTRL[a] || a) + '</span>'; }).join('') + '</div></div>';
     if ((e.type === 'ajout' || e.type === 'suppression') && e.tbl === 'products') {   // un réglage neuf ou retiré montre son contenu (tuiles)
       var ph = e.photos ? (e.type === 'ajout' ? (e.photos.test || []) : (e.photos.prod || [])) : [];
-      h += '<div class="sy-tuiles"><div class="sy-tuile large"><span class="n">' + (e.type === 'ajout' ? '${T("Nouvelle fiche")}' : '${T("Fiche retirée")}') + '</span><div class="v">'
-        + (e.type === 'ajout' ? '${T("Elle sera ajoutée à la boutique en ligne.")}' : '${T("Elle sera retirée de la boutique en ligne.")}')
-        + (ph.length ? '<div class="photos" style="margin-top:.5rem">' + ph.map(function(u){ return '<span class="ph" style="background-image:url(&quot;' + esc(u) + '&quot;)"></span>'; }).join('') + '</div>' : '') + '</div></div></div>';
+      h += faitsHtml(e.ctx && (e.type === 'ajout' ? e.ctx.test : e.ctx.prod))
+        + (ph.length ? '<div class="sy-gp">' + ph.map(function(u){ return '<span class="ph" style="background-image:url(&quot;' + esc(u) + '&quot;)"></span>'; }).join('') + '</div>' : '');
     } else {
       var vis = visiblesDe(e);
       if (e.cle === 'rec_manual' && vis.length) h += '<div class="sy-tuiles"><div class="sy-tuile sy-large"><div class="v">' + esc(nbMots(vis.length, '${T("produit aux recommandations modifiées")}', '${T("produits aux recommandations modifiées")}')) + '</div></div></div>';
@@ -987,27 +1028,60 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         + opt('prod', '${T("La version en ligne")}', '${T("La boutique préparée reprend la version en ligne.")}')
         + (entier ? '' : opt('fusion', '${T("Fusionner")}', '${T("Les champs en conflit conservent leur valeur en ligne.")}'))
         + opt('test', '${T("La version préparée")}', '${T("Elle remplace la version en ligne.")}') + '</div></div>';
-    } else if (e.sens === 'prod') {
-      h += '<div class="actions-d"><button type="button" class="btn" data-rp="' + esc(k) + '">' + '${T("Reprendre dans la boutique préparée")}' + '</button></div>';
-    } else {
-      h += '<div class="actions-d"><button type="button" class="lien" data-ab="' + esc(k) + '">' + '${T("Abandonner ce changement")}' + '</button></div>';
     }
-    if (e.type !== 'ajout_prod' && e.type !== 'suppression_prod') h += '<div class="sy-plus"><button type="button" class="btn" data-fc="' + esc(k) + '" title="' + esc('${T("Les valeurs telles qu’elles sont enregistrées, champ par champ")}') + '">' + SVG_FICHE + ' ' + '${T("Afficher la fiche complète")}' + ' <span class="sy-mut">· ' + '${T("Données techniques")}' + '</span></button></div>';
     return h + '</div>';
   }
+  /* La ligne sous le nom : le prix d une fiche neuve, sinon ce qui change. */
+  function sousVignette(e){
+    if (e.tbl === 'products' && e.type === 'ajout' && e.ctx && e.ctx.test && e.ctx.test.prix > 0) {
+      var x = e.ctx.test; return esc(argent(x.solde > 0 && x.solde < x.prix ? x.solde : x.prix));
+    }
+    return resumeLigne(e);
+  }
+  function classesDe(e){ var k = cle(e); return (k === FOC ? ' sy-foc' : '') + (e.sens === 'conflit' ? ' conflit' : '') + (aPublier(e) && !SEL[k] && e.sens !== 'conflit' ? ' sy-exclue' : ''); }
   function carteHtml(e){
+    var k = cle(e), et = etiquette(e), al = alertes(e);
+    return '<article class="sy-vc' + classesDe(e) + '" data-v="' + esc(k) + '" title="' + esc(nomCle(e)) + '">'
+      + (aPublier(e) ? '<button type="button" class="case' + (SEL[k] ? ' on' : '') + '" data-c="' + esc(k) + '" aria-label="' + esc('${T("Inclure dans la publication")}') + '">' + SVG_OK + '</button>' : '')
+      + vig(e, 'vig' + (e.tbl === 'products' && e.vignette ? ' sy-img-p' : ''))
+      + '<div class="sy-vt"><div class="t">' + esc(nomCle(e)) + '</div><div class="s">' + sousVignette(e) + '</div>'
+      + '<div class="sy-vb"><span class="et ' + et[0] + '">' + esc(et[1]) + '</span>'
+      + (al.length ? '<span class="sy-al" title="' + esc(al.map(function(a){ return CTRL[a] || a; }).join(' · ')) + '">' + al.length + '</span>' : '') + '</div></div></article>';
+  }
+  /* LE DÉTAIL : l élément choisi, en grand ; ses gestes restent au bas du volet. */
+  function detailHtml(e){
+    if (!e) return '';
+    var et = etiquette(e), sous = e.type === 'ajout' ? '${T("Elle sera ajoutée à la boutique en ligne.")}' : (e.type === 'suppression' ? '${T("Elle sera retirée de la boutique en ligne.")}' : '');
+    return '<div class="sy-dh"><div class="tx"><h2>' + esc(nomCle(e)) + '</h2><div class="s">' + esc(e.tbl === 'products' && sous ? sous : sousCarte(e)) + '</div></div><span class="et ' + et[0] + '">' + esc(et[1]) + '</span></div>'
+      + '<div class="sy-dc" data-pour="' + esc(cle(e)) + '">' + corpsHtml(e) + '</div><div class="sy-dp">' + gestesHtml(e) + '</div>';
+  }
+  function gestesHtml(e){
     var k = cle(e);
-    return '<article class="sy-carte' + (cle(e) === FOC ? ' sy-foc' : '') + (e.sens === 'conflit' ? ' conflit' : '') + (aPublier(e) && !SEL[k] && e.sens !== 'conflit' ? ' sy-exclue' : '') + '" data-k="' + esc(k) + '"><div class="sy-tete">' + teteHtml(e, false) + '</div>' + corpsHtml(e) + '</article>';
+    var g = (e.type !== 'ajout_prod' && e.type !== 'suppression_prod') ? '<button type="button" class="btn" data-fc="' + esc(k) + '" title="' + esc('${T("Les valeurs telles qu’elles sont enregistrées, champ par champ")}') + '">' + SVG_FICHE + ' ' + '${T("Données techniques")}' + '</button>' : '<span></span>';
+    if (e.sens === 'prod') return g + '<button type="button" class="btn" data-rp="' + esc(k) + '">' + '${T("Reprendre dans la boutique préparée")}' + '</button>';
+    return e.sens === 'conflit' ? g : g + '<button type="button" class="lien" data-ab="' + esc(k) + '">' + '${T("Abandonner ce changement")}' + '</button>';
+  }
+  function faitsHtml(x){
+    if (!x || !(x.prix > 0)) return '';
+    var c = prixCtx(x), l = [['${T("Prix")}', argent(x.prix)]];
+    if (c && c.rabais) l.push(['${T("Prix soldé")}', argent(x.solde) + ' (−' + pct(c.rabais) + ')']);
+    if (c && c.marge != null) l.push(['${T("Marge")}', argent(c.marge) + ' (' + pct(c.margePct) + ')']);
+    return '<div class="sy-faits">' + l.map(function(p){ return '<span><em>' + esc(p[0]) + '</em>' + esc(p[1]) + '</span>'; }).join('') + '</div>';
+  }
+  /* Choisir un changement ne redessine que le volet de droite : la page de la liste ne bouge pas. */
+  function choisir(k){
+    FOC = k;
+    vPub.querySelectorAll('[data-v]').forEach(function(x){ x.classList.toggle('sy-foc', x.getAttribute('data-v') === k); });
+    var d = document.getElementById('sy-detail'), e = R.elements.filter(function(x){ return cle(x) === k; })[0];
+    if (d) { d.innerHTML = detailHtml(e); brancherDetail(); }
   }
   function ligneHtml(e){
-    var k = cle(e), q = RECH.trim().toLowerCase();
-    var o = DEPLIE[k] != null ? DEPLIE[k] : !!(q && trouveDans(e, q).length);
-    return '<article class="sy-rang' + (k === FOC ? ' sy-foc' : '') + (o ? ' sy-ouvert' : '') + (aPublier(e) && !SEL[k] && e.sens !== 'conflit' ? ' sy-exclue' : '') + '" data-k="' + esc(k) + '"><div class="sy-tete" data-plier="' + esc(k) + '" aria-expanded="' + o + '">'
-      + teteHtml(e, true) + '<span class="sy-chev" aria-hidden="true">' + SVG_CHEV + '</span></div>' + (o ? corpsHtml(e) : '') + '</article>';
+    var k = cle(e);
+    return '<article class="sy-rang' + classesDe(e) + '" data-v="' + esc(k) + '"><div class="sy-tete">' + teteHtml(e, true) + '</div></article>';
   }
   function brancherPub(){
     var ri = document.getElementById('rech');
-    if (ri) ri.oninput = function(){ RECH = ri.value; DEPLIE = {}; dessinerPub(); };
+    if (ri) ri.oninput = function(){ RECH = ri.value; dessinerPub(); };
     vPub.querySelectorAll('.puce').forEach(function(b){ b.onclick = function(){ FILTRE = b.getAttribute('data-f'); dessinerPub(); }; });
     vPub.querySelectorAll('[data-aff]').forEach(function(b){ b.onclick = function(){
       AFF = b.getAttribute('data-aff'); try { localStorage.setItem('sz-synchro-aff', AFF); } catch (e) {} dessinerPub();
@@ -1015,7 +1089,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var ts = document.getElementById('toutSel');
     if (ts) ts.onclick = function(){ var vis = visibles().filter(aPublier), tous = vis.every(function(e){ return SEL[cle(e)]; }); vis.forEach(function(e){ SEL[cle(e)] = !tous; }); dessinerPub(); };
     vPub.querySelectorAll('[data-c]').forEach(function(c){ c.onclick = function(ev){ ev.stopPropagation(); var k = c.getAttribute('data-c'); SEL[k] = !SEL[k]; dessinerPub(); }; });
-    vPub.querySelectorAll('[data-plier]').forEach(function(t){ t.onclick = function(){ var k = t.getAttribute('data-plier'); DEPLIE[k] = t.getAttribute('aria-expanded') !== 'true'; dessinerPub(); }; });
+    vPub.querySelectorAll('[data-v]').forEach(function(t){ t.onclick = function(){ choisir(t.getAttribute('data-v')); }; });
+    var pb = document.getElementById('publier'); if (pb) pb.onclick = confirmer;
+    brancherDetail();
+  }
+  function brancherDetail(){
     vPub.querySelectorAll('.opt[data-k]').forEach(function(o){ o.onclick = function(){ var k = o.getAttribute('data-k'); CHOIX[k] = o.getAttribute('data-o'); SEL[k] = true; dessinerPub(); }; });
     vPub.querySelectorAll('[data-ab]').forEach(function(b){ b.onclick = function(){
       var k = b.getAttribute('data-ab'), e = R.elements.filter(function(x){ return cle(x) === k; })[0]; if (!e) return;
@@ -1023,7 +1101,6 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         .then(function(ok){ if (ok) unSeul(k, 'prod', '${T("Changement abandonné : la boutique préparée a repris la version en ligne.")}'); });
     }; });
     vPub.querySelectorAll('[data-rp]').forEach(function(b){ b.onclick = function(){ unSeul(b.getAttribute('data-rp'), 'prod', '${T("Repris dans la boutique préparée.")}'); }; });
-    var pb = document.getElementById('publier'); if (pb) pb.onclick = confirmer;
     vPub.querySelectorAll('[data-fc]').forEach(function(b){ b.onclick = function(){
       var k = b.getAttribute('data-fc'), e = R.elements.filter(function(x){ return cle(x) === k; })[0]; if (!e) return;
       var a = { tbl: e.tbl, cle: e.cle, titre: nomCle(e) };
@@ -1087,6 +1164,18 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       if (r && r.ok) { szDire(ok, 'bon'); analyser(); } else { szDire(motif(r), 'err'); dessinerPub(); }
     });
   }
+
+  /* La hauteur des photos suit la place RÉELLE : des rangées entières, sans bande vide au bas (appelé avant la mesure des pages). */
+  window.szPagesAvant = window.szPagesAvant || {};
+  window.szPagesAvant.publication = function(fx, els){
+    if (!fx.classList.contains('sy-gal') || !els.length) return;
+    var im = els[0].querySelector('.vig'); if (!im) return;
+    var st = getComputedStyle(fx), ec = parseFloat(st.rowGap) || 0, h = fx.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom);
+    var texte = els[0].offsetHeight - im.offsetHeight;
+    if (!(h > 0) || !(texte > 0)) return;
+    var n = Math.max(1, Math.floor((h + ec) / (texte + ec + 84)));
+    fx.style.setProperty('--sy-ph', Math.max(60, Math.min(170, Math.floor((h + ec) / n - ec - texte) - 1)) + 'px');
+  };
 
   /* ── La publication ── */
   var voile = document.getElementById('voile'), feuille = document.getElementById('feuille');
@@ -1356,7 +1445,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   document.getElementById('rafr').onclick = function(){ if (!LECTURE) { analyser(); if (!vHist.hidden) historique(); } };
   document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && !voile.hidden && !document.getElementById('pf')) fermerFiche(); });
   /* (2026-11-25, sa demande) LES RACCOURCIS — vue « À publier », hors d'un champ de saisie et hors d'une feuille ouverte :
-     ↑ ↓ (ou J K) passent d'un changement à l'autre ; Espace l'inclut ou l'exclut ; Entrée le déplie (liste compacte) ;
+     ↑ ↓ (ou J K) passent d'un changement à l'autre ; Espace l'inclut ou l'exclut ;
      / cherche ; Échap vide la recherche ; V change d'affichage ; Ctrl + Entrée publie. */
   document.addEventListener('keydown', function(ev){
     if (vPub.hidden || !voile.hidden || !R) return;
@@ -1365,10 +1454,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (saisie) { if (ev.key === 'Escape' && t.id === 'rech') { RECH = ''; t.value = ''; dessinerPub(); t.blur(); } if (ev.key === 'ArrowDown' && t.id === 'rech') { ev.preventDefault(); t.blur(); bouger(1); } return; }
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     var k = ev.key;
-    if (k === 'ArrowDown' || k === 'j' || k === 'J') { ev.preventDefault(); bouger(1); }
-    else if (k === 'ArrowUp' || k === 'k' || k === 'K') { ev.preventDefault(); bouger(-1); }
+    if (k === 'ArrowDown' || k === 'ArrowRight' || k === 'j' || k === 'J') { ev.preventDefault(); bouger(1); }
+    else if (k === 'ArrowUp' || k === 'ArrowLeft' || k === 'k' || k === 'K') { ev.preventDefault(); bouger(-1); }
     else if (k === ' ' && FOC) { ev.preventDefault(); var e = R.elements.filter(function(x){ return cle(x) === FOC; })[0]; if (e && aPublier(e)) { SEL[FOC] = !SEL[FOC]; dessinerPub(); } }
-    else if (k === 'Enter' && FOC && AFF === 'liste') { ev.preventDefault(); var o = vPub.querySelector('[data-plier="' + FOC.replace(/"/g, '') + '"]'); DEPLIE[FOC] = !(o && o.getAttribute('aria-expanded') === 'true'); dessinerPub(); }
     else if (k === '/') { ev.preventDefault(); var ri = document.getElementById('rech'); if (ri) ri.focus(); }
     else if (k === 'v' || k === 'V') { AFF = AFF === 'liste' ? 'cartes' : 'liste'; try { localStorage.setItem('sz-synchro-aff', AFF); } catch (e2) {} dessinerPub(); }
   });
@@ -1376,8 +1464,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var v = visibles(); if (!v.length) return;
     var i = -1; v.forEach(function(e, j){ if (cle(e) === FOC) i = j; });
     i = Math.max(0, Math.min(v.length - 1, i < 0 ? 0 : i + d));
-    FOC = cle(v[i]); dessinerPub();
-    var el = vPub.querySelector('.sy-foc'); if (el) try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(); }
+    choisir(cle(v[i]));
+    // sur une autre page de la liste : on y va
+    var fx = document.getElementById('flux'), el = fx && fx.querySelector('.sy-foc'), st = _szPg.pages.publication;
+    for (var n = 0; el && st && el.style.display === 'none' && n < (st.nbVis || 1); n++) { st.page = Math.max(0, st.page + d); szPagesAjuster(fx); }
   }
   /* (2026-11-25, sa capture : « on clique Publier, il n'y avait rien ; on fait un changement, on reclique : ça ne se recharge
      pas ») La fenêtre déjà ouverte revenait au premier plan avec l'analyse d'avant. Elle se RELANCE maintenant chaque fois

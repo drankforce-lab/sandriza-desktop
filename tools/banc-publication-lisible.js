@@ -38,9 +38,14 @@ async function dessin() {
   if (!cas) { dire(false, 'le cas « réglages lisibles » manque dans tools/reponses-fenetres.js'); return; }
   const pc = String(pageSynchro());
   const a = pc.indexOf('<script>'), b = pc.indexOf('</script>');
-  const ex = await executerPage(pc.slice(a + 8, b), cas.reponses, {});
-  if (ex.fautes.length) { dire(false, 'la fenêtre meurt à l’exécution : ' + ex.fautes.join(' | ')); return; }
-  const html = String(ex.html || '');
+  // (2026-12-28) le détail ne montre qu'UN changement à la fois : la page est dessinée une fois par élément
+  let html = '';
+  const an = cas.reponses['config:bt:sync'];
+  for (const lot of [an.elements].concat(an.elements.map((e) => [e]))) {
+    const ex = await executerPage(pc.slice(a + 8, b), Object.assign({}, cas.reponses, { 'config:bt:sync': Object.assign({}, an, { elements: lot }) }), {});
+    if (ex.fautes.length) { dire(false, 'la fenêtre meurt à l’exécution : ' + ex.fautes.join(' | ')); return; }
+    html += String(ex.html || '');
+  }
   if (process.env.SZ_VOIR) fs.writeFileSync(process.env.SZ_VOIR, html);
   const exige = [
     ['Promotions', 'le nom du réglage'], ['1 ajouté · 1 retiré · 1 modifié', 'le résumé d’une liste'],
@@ -48,9 +53,9 @@ async function dessin() {
     ['Activé', 'un interrupteur en mots'], ['Désactivé', 'un interrupteur en mots'], ['Montant fixe', 'une valeur codée en mots (discountType)'],
     ['Changement technique sans effet visible', 'un changement seulement technique, dit comme tel'],
     ['Livraison gratuite dès (Canada)', 'un champ de réglage nommé'], ['Ancienne → nouvelle valeur', 'une valeur simple, avant → après'],
-    ['Cabine fermée', 'la valeur d’un réglage entier, en mots'], ['produits dont les recommandations', 'une table produit → produits, comptée'],
+    ['Cabine fermée', 'la valeur d’un réglage entier, en mots'], ['produits aux recommandations modifiées', 'une table produit → produits, comptée'],
     ['Données techniques', 'la vue brute, étiquetée'],
-    ['Le prix de vente est sous le coût', 'l’alerte du contrôle, en phrase'], ['Photos par couleur', 'un champ de produit nommé'],
+    ['Prix de vente inférieur au coût.', 'l’alerte du contrôle, en phrase'], ['Photos par couleur', 'un champ de produit nommé'],
   ];
   for (const [t, quoi] of exige) dire(html.indexOf(t) >= 0, quoi + ' — « ' + t + ' »');
   const interdit = [

@@ -10159,6 +10159,12 @@ for (const c of CAS_REPRISE) {
       { id: 'p1', nom: 'Collection hiver', quand: maintenant + 7200, etat: 'attente', par: 'Administrateur Principal',
         elements: [{ tbl: 'products', cle: 'v5bvahbb2nx3', titre: 'Chemise Walla' }] }]) } },
     { nom: 'rien de planifié', id: '', reponses: { 'config:bt:sync': SYNC([]) } },
+    // (2026-12-28, sa capture : une seule carte par page, 29 pages) vingt-sept fiches neuves et deux réglages
+    { nom: 'vingt-sept fiches neuves', id: '', reponses: { 'config:bt:sync': { ok: true, ms: 5000, envois: [], noms: {}, planifs: [],
+      elements: Array.from({ length: 27 }, (_, i) => ({ tbl: 'products', cle: 'n' + i, titre: ['Cape Balmoral', 'Écharpe Bordeaux à motifs cachemire', 'Foulard Marrakech'][i % 3] + ' ' + (i + 1), sens: 'test', type: 'ajout', jeton: 'n' + i,
+        controles: i % 5 ? [] : ['stock_vide'], vignette: IMAGE, photos: { test: [IMAGE, IMAGE, IMAGE], prod: [] }, ctx: { test: { prix: 119.99, solde: i % 4 ? 0 : 89.99, cout: 40 }, prod: null }, champs: [{ champ: '(fiche)', prod: null, test: '…' }] }))
+        .concat([{ tbl: 'config', cle: 'brand_name', titre: 'Nom de la marque', sens: 'test', type: 'modif', jeton: 'c1', controles: [], champs: [{ champ: '(valeur)', sens: 'test', prod: 'SANDRIZA', test: 'Sandriza' }] },
+          { tbl: 'config', cle: 'ship_cfg', titre: 'Livraison', sens: 'test', type: 'modif', jeton: 'c2', controles: [], champs: [{ champ: 'freeThreshold', sens: 'test', prod: '100', test: '89' }] }]) } } },
     { nom: 'analyse refusée', id: '', reponses: { 'config:bt:sync': { ok: false, motif: 'refus' } } },
     /* (2026-11-28, sa capture : « Photothèque — 1 champ modifié » et un bloc VALEUR en JSON) LES RÉGLAGES SE LISENT : une
        liste arrive avec son DELTA (éléments nommés), un champ technique est marqué tech, une valeur simple suit son champ.

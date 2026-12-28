@@ -294,7 +294,7 @@ module.exports = {
   'Annuler la planification': 'Cancel the schedule',
   "La publication planifiée sera annulée.": "The scheduled publication will be cancelled.",
   'Planification annulée.': 'Schedule cancelled.',
-  '↑ ↓ naviguer · Espace inclure · Entrée déplier · / chercher · V affichage · Ctrl + Entrée publier': '↑ ↓ move · Space include · Enter expand · / search · V display · Ctrl + Enter publish',
+  '↑ ↓ naviguer · Espace inclure · / chercher · V affichage · Ctrl + Entrée publier': '↑ ↓ move · Space include · / search · V display · Ctrl + Enter publish',
   'Espace': 'Space',
   'Lecture du détail…': 'Reading the details…',
   'Aucun champ visible n’a changé (stock ou horodatage seulement).': 'No visible field changed (stock or timestamp only).',
