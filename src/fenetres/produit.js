@@ -713,6 +713,7 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 #p-vidia-etat{flex:1 1 100%;font-size:.76rem;margin:0}
 .pf-outils .pf-med-l>#p-3d-gen,.pf-outils .pf-med-l>#p-vidia-gen{flex:1 1 100%;min-height:2.3rem;font-weight:600}
 #p-3d-l button{flex:1 1 auto}
+.pf-outils #p-3d-l button:not(#p-3d-gen){padding-left:.4rem;padding-right:.4rem}   /* « Refaire le rendu » et « Retirer » sur une rangée */
 .outil-px{margin-left:auto;font-size:.78rem;font-weight:600;color:var(--tx2);white-space:nowrap}
 /* (2026-12-28, << Apercu 3D est sur 2 lignes >>) le nom sur UNE ligne, le prix dessous, a la hauteur de l icone : la carte ne grandit pas. */
 :is(#p-3d-carte,#p-vidia-carte)>.outil-t{display:grid;grid-template-columns:34px minmax(max-content,1fr) minmax(0,auto);column-gap:.65rem;row-gap:0;min-width:0;max-width:100%;box-sizing:border-box}
@@ -1527,20 +1528,25 @@ function pageProduit(id, importId) {
   var CAB = { cle: '', t: null, charge: false, enCours: false, suivis: {}, minuterie: null, vues: 'fd', calque: { cle: '', enCours: false, r: null }, type: '' };
   var CAB_T = null;
   var CAB_ANGLES = { a000: '${T("Face")}', a060: '60°', a120: '120°', a180: '${T("Dos")}', a240: '240°', a300: '300°' };
+  var CAB_EXEMPTE = /chaussur|soulier|botte|sandale|espadrille|sacs?|sacoche|bijou|accessoir|ceinture|lunette|montre/i;
   function cabCategorie(){ return String(val('p-cat') || '') + ' ' + (libCat(val('p-cat')) || ''); }
   function cabRequiseLocale(){
     var c = cabCategorie(), n = String(val('p-nom') || '');
     if (!String(val('p-cat') || '')) return false;
     // (2026-12-03, sa règle) une catégorie accessoire n exige JAMAIS la cabine, chapeau ou foulard compris
-    return !/chaussur|soulier|botte|sandale|espadrille|sacs?|sacoche|bijou|accessoir|ceinture|lunette|montre/i.test(c);
+    return !CAB_EXEMPTE.test(c);
   }
   /* (2026-11-25, sa capture : un vieux veston refusé pour un simple changement de prix) LA RÈGLE DU SERVEUR
      (lib-cabine.php, cabine_fiche_refus) : une fiche EXISTANTE dont la photo principale, le dos, le nom, la catégorie
      et les vues de la cabine n'ont pas changé s'enregistre sans cabine. La cabine s'exige dès qu'on touche à l'un d'eux. */
   function cleCab(){ return [IMAGE || '', photoDos() || '', cabCategorie(), String(val('p-nom') || '').trim(), CAB.vues].join('|'); }
   // Comparé aux valeurs de la FICHE ouverte (pas au formulaire au chargement : une liste pas encore garnie fausserait tout).
-  function cabInchangee(){ var o = CAB.orig; return !!o && (IMAGE || '') === o.i && (photoDos() || '') === o.d && String(val('p-cat') || '') === o.c
-    && String(val('p-nom') || '').trim() === o.n && CAB.vues === o.v; }
+  // (2026-12-28, sa capture : une fiche renommée exigeait de repayer sa cabine) ni le NOM, ni le passage d un vêtement à un autre
+  // ne changent ce que la cabine montre : seules les photos, les vues, ou une catégorie jusque-là exemptée comptent.
+  function cabInchangee(){ var o = CAB.orig; return !!o && (IMAGE || '') === o.i && (photoDos() || '') === o.d && CAB.vues === o.v
+    && (String(val('p-cat') || '') === o.c || (!!o.c && !CAB_EXEMPTE.test(o.c))); }
+  // Déjà en boutique (livrée avec le site) : rien n est exigé, quoi qu on change dans la fiche.
+  function cabEnBoutique(){ var t = CAB.t; return !!(t && t.livree && (t.livree.angles || []).length); }
   /* (2026-11-29, sa décision : « la cabine d'essayage ne devrait pas être obligatoire si on n'a pas de dos — juste ne pas
      rendre l'option disponible, la laisser grisée ») Sans photo du dos, rien n'est exigé (le pont et le serveur, lib-cabine.php,
      appliquent la même règle). */
@@ -1548,7 +1554,7 @@ function pageProduit(id, importId) {
   // (2026-12-28, sa règle : « un minimum de 1 photo de face, le dos est optionnel ») La cabine peut se préparer dès qu il y a une
   // face ; sans dos elle reste FACULTATIVE (rien n est exigé pour enregistrer) et la boutique ne montre que la face.
   function cabPossible(){ var t = CAB && CAB.t; return !!(t && t.ok && t.requise && t.ouverte && String(IMAGE || '').trim()); }
-  function cabExigee(){ if (!CAB || cabSansDos()) return false; var t = CAB.t; return !!(t && t.ok && t.requise && t.ouverte) && !cabInchangee(); }
+  function cabExigee(){ if (!CAB || cabSansDos()) return false; var t = CAB.t; return !!(t && t.ok && t.requise && t.ouverte) && !cabEnBoutique() && !cabInchangee(); }
   function majCabine(force){
     if (!CAB) return;   // appelée par majFiche avant que la cabine soit posée (premier dessin)
     var k = cleCab();
@@ -1641,10 +1647,8 @@ function pageProduit(id, importId) {
             return '<figure><img tabindex="0" title="${T("Agrandir")}" src="' + esc(a.image) + '" alt="' + na + '"><figcaption><b><i>✓</i> ' + na + '</b></figcaption></figure>';
           }).join('') + '</div>';
         h = livH;
-        if (cabInchangee()) {
-          if (z.getAttribute('data-h') !== h) { z.setAttribute('data-h', h); z.innerHTML = h; try { requestAnimationFrame(ajusterPhotos); } catch (e) {} }
-          return;
-        }
+        if (z.getAttribute('data-h') !== h) { z.setAttribute('data-h', h); z.innerHTML = h; try { requestAnimationFrame(ajusterPhotos); } catch (e) {} }
+        return;
       }
       // Sans dos : la cabine de face, jamais exigée. Un dos retrouvé dans l'importation est proposé d'abord.
       if (!t.pret && sansDos && !enCours) {

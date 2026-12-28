@@ -50,20 +50,13 @@ const deDessus = (s) => {
     || (/^manteaux\b/.test(String(s.categorie || '')) ? 'manteau' : 'haut');
   return t === 'manteau' || t === 'veston' || t === 'cardigan';
 };
-/* ⚠ (2026-12-28, « ces deux articles sont déjà en cabine et ne sont pas indiqués ») livres.json est rangé par la RÉFÉRENCE PUBLIQUE de la fiche
+/* ⚠ (cabine.js, livree) (2026-12-28, « ces deux articles sont déjà en cabine et ne sont pas indiqués ») livres.json est rangé par la RÉFÉRENCE PUBLIQUE de la fiche
    (p.ref), pas par son identifiant interne : la boutique ne connaît que la référence. */
-const refDe = (ctx, id) => { const p = (D.produits(ctx.magasin) || []).find((x) => x && String(x.id) === String(id)); return String((p && p.ref) || id || ''); };
 /* La cabine livrée d'une fiche (par sa référence) : ses angles et leurs vignettes ; null si elle n'en a pas ou si la liste ne se lit pas. */
 async function cabLivree(ctx, s, mannequin) {
   try {
-    const garde = ctx.etat.cabLivres || (ctx.etat.cabLivres = {});
-    if (!garde[mannequin]) {
-      const d = String(await ctx.fichierSite('cabine/' + encodeURIComponent(mannequin) + '/livres.json'));
-      garde[mannequin] = JSON.parse(Buffer.from(d.slice(d.indexOf(',') + 1), 'base64').toString('utf8')).produits || {};
-    }
-    const ref = refDe(ctx, s.id);
-    const l = Object.prototype.hasOwnProperty.call(garde[mannequin], ref) ? garde[mannequin][ref] : null;
-    if (!l || !l.calques) return null;
+    const l = await C.livree(ctx, s.id, mannequin);
+    if (!l) return null;
     const dessus = deDessus({ type: s.type || l.type, nom: s.nom, categorie: s.categorie });
     const angles = await Promise.all(Object.keys(l.calques).sort().map(async (angle) => {
       const cu = String(Object.values(l.calques[angle] || {})[0] || '');

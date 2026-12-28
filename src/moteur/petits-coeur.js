@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.49': { d: '2026-12-28', t: 'Cabine déjà en boutique', r: '👗 <strong>Fiches produit</strong> : un article dont la cabine d’essayage est déjà en boutique s’enregistre sans la refaire. Changer le nom ou la catégorie d’un vêtement n’exige plus une nouvelle cabine.' },
     '9.4.48': { d: '2026-12-28', t: 'Noms uniques', r: '🏷️ <strong>Fiches produit</strong> : un nom déjà utilisé, ou presque identique, est refusé à l’enregistrement. L’IA ne propose plus un nom déjà pris, y compris à l’importation de photos.' },
     '9.4.47': { d: '2026-12-28', t: 'Aperçu 3D', r: '🧊 <strong>Fiche produit</strong> : ce qui manque pour l’aperçu 3D ou la vidéo s’affiche dans une petite pastille à côté du titre ; le détail apparaît au survol.' },
     '9.4.46': { d: '2026-12-28', t: 'Fond blanc', r: '🖼️ <strong>Photos d’une fiche et Studio virtuel</strong> : « Fond blanc » s’ajoute aux fonds proposés, pour les trois présentations.' },
