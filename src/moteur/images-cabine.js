@@ -34,11 +34,35 @@ const CAB_APERCU = `async (baseD, essaiD) => {
     const db = gb.getImageData(0, 0, W, H), de = ge.getImageData(0, 0, W, H), b = db.data, e = de.data;
     for (let i = 0; i < e.length; i += 4) {
       const vert = e[i + 1] - Math.max(e[i], e[i + 2]);
-      const k = vert <= 40 ? 0 : (vert >= 90 ? 1 : (vert - 40) / 50);
+      const k = vert <= 12 ? 0 : (vert >= 40 ? 1 : (vert - 12) / 28);   // (2026-12-28) le vert OMBRÉ de la tenue de découpe aussi
       for (let c = 0; c < 3; c++) e[i + c] = Math.round(e[i + c] * (1 - k) + b[i + c] * k);
     }
     ge.putImageData(de, 0, 0);
     return { image: ce.toDataURL('image/jpeg', 0.86) };
+  } catch (e) { return { err: String((e && e.message) || e) }; }
+}`;
+
+/* (2026-12-28, sa capture : « pourquoi on voit du vert ? ça doit être fidèle à notre mannequin ») LA VIGNETTE D'UN ANGLE
+   DÉJÀ DÉCOUPÉ : composée comme la page de la boutique (cabine-boutique.js, composer) — la mannequin du site détourée par sa
+   silhouette, l'ombre au sol, le calque au liseré rongé de deux pixels. Aucun pixel de l'essayage brut n'y entre. */
+const CAB_PORTE = `async (baseD, silD, calqueD) => {
+  const charger = (d) => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ko(new Error('photo_illisible')); im.src = d; });
+  try {
+    const [base, sil, cal] = [await charger(baseD), silD ? await charger(silD) : null, await charger(calqueD)];
+    const H = 720, W = Math.round(H * 848 / 1264);
+    const toile = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; return [c, x]; };
+    const [c, x] = toile();
+    const f = x.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#f3efea'); f.addColorStop(1, '#e2dbd3'); x.fillStyle = f; x.fillRect(0, 0, W, H);
+    const g = x.createRadialGradient(W / 2, H * 0.94, 2, W / 2, H * 0.94, W * 0.27);
+    g.addColorStop(0, 'rgba(30,22,14,.42)'); g.addColorStop(.55, 'rgba(30,22,14,.16)'); g.addColorStop(1, 'rgba(30,22,14,0)');
+    x.save(); x.translate(0, H * 0.94 * 0.85); x.scale(1, 0.15); x.fillStyle = g; x.fillRect(0, 0, W, H * 1.4); x.restore();
+    const [m, mx] = toile(); mx.drawImage(base, 0, 0, W, H);
+    if (sil) { mx.globalCompositeOperation = 'destination-in'; mx.drawImage(sil, 0, 0, W, H); }
+    x.drawImage(m, 0, 0);
+    const [v, vx] = toile(); vx.drawImage(cal, 0, 0, W, H); vx.globalCompositeOperation = 'destination-in';
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach((d) => vx.drawImage(cal, d[0], d[1], W, H));
+    x.drawImage(v, 0, 0);
+    return { image: c.toDataURL('image/jpeg', 0.9) };
   } catch (e) { return { err: String((e && e.message) || e) }; }
 }`;
 
@@ -74,4 +98,4 @@ const CAB_CALIBRER = `async (cle, photoD) => {
 
 const CAB_OUBLIER = `(cles) => { try { (cles || []).forEach((k) => { if (window.__szCab) delete window.__szCab[k]; }); } catch (e) {} return true; }`;
 
-module.exports = { CAB_APERCU, CAB_CALQUE, CAB_CALIBRER, CAB_OUBLIER };
+module.exports = { CAB_APERCU, CAB_PORTE, CAB_CALQUE, CAB_CALIBRER, CAB_OUBLIER };

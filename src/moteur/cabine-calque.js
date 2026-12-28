@@ -4,7 +4,7 @@
    à côté du décodage (canevas). ⚠ Un seuil changé ici se change aussi dans calque.py et cabine.js : le banc compare. */
 const CALQUE = `
   const BASE = 848;
-  const COU = 0.195, SEUIL = 9, SEUIL_PEAU = 34, SEUIL_FOND = 18, DELTA_TEINTE = 0.05, PART_LUMIERE = 0.6;
+  const COU = 0.195, SEUIL = 9, SEUIL_PEAU = 34, SEUIL_FOND = 18, DELTA_TEINTE = 0.05, PART_LUMIERE = 0.6, PART_UNI = 0.5, ECART_MOTIF = 5;
 
   // ── filtres (séparables) ──
   // flou gaussien d'une image à n canaux (Float32Array, entrelacés), bords répétés — comme PIL, arrondi à l'entier
@@ -140,23 +140,43 @@ const CALQUE = `
     return [c(r), c(g), c(b)];
   }
   const mediane = (arr) => { const s = Float64Array.from(arr).sort(); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
-  // le tissu dominant (Lab) : ni l'imprimé, ni les reflets — loin de la teinte médiane
+  /* (2026-12-28, le Poncho devenu BLEU dans la cabine) LE FOND D'UNE PHOTO OPAQUE N'EST PAS DU TISSU. Une photo de produit
+     sur fond blanc n'a pas de transparence : la médiane tombait sur le FOND, la référence devenait « blanc », et toute la
+     teinte du vêtement partait à l'opposé. On retire ce qui touche au bord de l'image et a la couleur du bord. */
+  function fondUni(im) {
+    const W = im.width, H = im.height, N = W * H, d = im.data;
+    let clairs = 0; for (let i = 0; i < N; i += 7) if (d[i * 4 + 3] <= 200) clairs++;
+    if (clairs > N / 7 * 0.02) return null;   // déjà détourée
+    const bord = []; for (let x = 0; x < W; x++) bord.push(x, (H - 1) * W + x); for (let y = 0; y < H; y++) bord.push(y * W, y * W + W - 1);
+    const c = [0, 1, 2].map((k) => mediane(bord.map((i) => d[i * 4 + k])));
+    const pareil = (i) => Math.max(Math.abs(d[i * 4] - c[0]), Math.abs(d[i * 4 + 1] - c[1]), Math.abs(d[i * 4 + 2] - c[2])) <= 14;
+    const fond = new Uint8Array(N), pile = new Int32Array(N); let n = 0, total = 0;
+    const pousser = (i) => { if (!fond[i] && pareil(i)) { fond[i] = 1; pile[n++] = i; total++; } };
+    bord.forEach(pousser);
+    while (n) { const i = pile[--n], x = i % W; if (x > 0) pousser(i - 1); if (x < W - 1) pousser(i + 1); if (i >= W) pousser(i - W); if (i < N - W) pousser(i + W); }
+    return total > N * 0.03 && total < N * 0.97 ? fond : null;
+  }
+  // le tissu dominant (Lab) : ni l'imprimé, ni les reflets — loin de la teinte médiane ; 4e valeur : sa part du vêtement
   function tissu(im, seuilAlpha) {
-    const L = [], A = [], B = [];
+    const L = [], A = [], B = [], fond = fondUni(im);
     for (let i = 0, n = im.width * im.height; i < n; i++) {
-      if (im.data[i * 4 + 3] <= seuilAlpha) continue;
+      if (im.data[i * 4 + 3] <= seuilAlpha || (fond && fond[i])) continue;
       const l = versLab(im.data[i * 4], im.data[i * 4 + 1], im.data[i * 4 + 2]); L.push(l[0]); A.push(l[1]); B.push(l[2]);
     }
     const mL = mediane(L), mA = mediane(A), mB = mediane(B);
     const pL = [], pA = [], pB = [];
     for (let i = 0; i < L.length; i++) if (Math.hypot(A[i] - mA, B[i] - mB) < 8 && Math.abs(L[i] - mL) < 25) { pL.push(L[i]); pA.push(A[i]); pB.push(B[i]); }
-    return pL.length > 500 ? [mediane(pL), mediane(pA), mediane(pB)] : [mL, mA, mB];
+    const part = L.length ? pL.length / L.length : 0;
+    return pL.length > 500 ? [mediane(pL), mediane(pA), mediane(pB), part] : [mL, mA, mB, part];
   }
   /** Le calque recoloré sur la photo de cette couleur (une NOUVELLE image) et l'écart appliqué. Les plis, les ombres
       et l'imprimé gardent leur relief : on DÉPLACE les couleurs (teinte entière, PART_LUMIERE de la lumière). */
   function calibrer(photo, cal) {
     const ref = tissu(photo, 200), sous = tissu(cal, 200);
-    const dL = (ref[0] - sous[0]) * PART_LUMIERE, da = ref[1] - sous[1], db = ref[2] - sous[2];
+    let dL = (ref[0] - sous[0]) * PART_LUMIERE, da = ref[1] - sous[1], db = ref[2] - sous[2];
+    /* UN VÊTEMENT À MOTIFS n'a pas UN tissu dominant : la photo et l'essayage peuvent en retenir deux différents (le crème
+       ici, le brun là). L'écart n'y est qu'un indice — on le borne, l'essayage garde sa couleur. */
+    if (Math.min(ref[3], sous[3]) < PART_UNI) { const t = Math.hypot(da, db), k = t > ECART_MOTIF ? ECART_MOTIF / t : 1; da *= k; db *= k; dL = Math.max(-ECART_MOTIF, Math.min(ECART_MOTIF, dL)); }
     const out = new Uint8ClampedArray(cal.data);
     for (let i = 0, n = cal.width * cal.height; i < n; i++) {
       if (!out[i * 4 + 3]) continue;

@@ -41,6 +41,37 @@ function cabApercu(ctx, essai, mannequin, angle) {
   return p;
 }
 
+/* Le type d'un article, comme lib-cabine.php (cabine_type_de) : choisi, sinon tiré du nom, sinon de la catégorie. Un haut DE
+   DESSUS se porte sur la mannequin habillée, le reste sur la mannequin en tenue de sport (règle de la boutique). */
+const TYPES_MOTS = [['cardigan', /cardigan|gilet/i], ['veston', /veston|blazer/i], ['manteau', /manteau|veste|imper|trench|parka|anorak/i], ['camisole', /camisole|d[ée]bardeur/i],
+  ['chemise', /chemise|chemisier/i], ['blouse', /blouse|tunique/i], ['chandail', /chandail|pull|tricot|sweat|coton ouat/i], ['t-shirt', /t-?shirt|tee|maillot/i]];
+const deDessus = (s) => {
+  const t = String(s.type || '').trim().toLowerCase() || (TYPES_MOTS.find((x) => x[1].test(String(s.nom || ''))) || [])[0]
+    || (String(s.categorie || '') === 'manteaux' ? 'manteau' : 'haut');
+  return t === 'manteau' || t === 'veston' || t === 'cardigan';
+};
+/* La vignette d'un angle DÉJÀ DÉCOUPÉ : la mannequin de la boutique et le calque de la boutique (images-cabine.js, CAB_PORTE). */
+function cabPorte(ctx, calque, angle, dessus) {
+  const cache = ctx.etat.cabPortes || (ctx.etat.cabPortes = new Map());
+  const cle = calque + '|' + angle + '|' + (dessus ? 1 : 0);
+  if (cache.has(cle)) return cache.get(cle);
+  const p = (async () => {
+    try {
+      const v = await (ctx.etat.cabMannequin || (ctx.etat.cabMannequin = regLire(ctx)));
+      const lire = (u) => (/^https:\/\//i.test(String(u || '')) ? chargeable(ctx, u) : ctx.fichierSite(String(u || '')));
+      const base = (!dessus && (v.basesSport || {})[angle]) || (v.bases || {})[angle];
+      if (!base) return '';
+      const sil = (v.silhouettes || {})[angle];
+      const r = await ctx.images.cabPorte(await lire(base), sil ? await lire(sil) : '', await chargeable(ctx, calque));
+      if (!r || r.err != null) throw new Error((r && r.err) || 'echec');
+      return r.image;
+    } catch (er) { cache.delete(cle); ctx.etat.cabMannequin = null; return ''; }
+  })();
+  cache.set(cle, p);
+  if (cache.size > 40) cache.delete(cache.keys().next().value);
+  return p;
+}
+
 // pont.js _cabRegLire : les réglages tels que la boutique les reçoit (cabine-vitrine.php, sans cache).
 async function regLire(ctx) {
   const r = await ctx.get('cabine-vitrine.php?ids=&t=' + ctx.maintenant());
@@ -70,7 +101,11 @@ module.exports = {
     if (t && t.ok && t.mannequin && Array.isArray(t.angles)) {
       await Promise.all(t.angles.map(async (a) => {
         if (!a || !a.image || !a.angle) return;
-        const ap = await cabApercu(ctx, String(a.image), String(t.mannequin), String(a.angle));
+        // découpé : la même image que la boutique ; pas encore : l'essayage dont le vert est retiré
+        const cq = (t.calques || {})[a.angle] || {}, DOS = { a120: 1, a180: 1, a240: 1 };
+        const cu = a.etat === 'reussi' ? (cq[(DOS[a.angle] && s.dos) ? s.dos : s.face] || cq[Object.keys(cq)[0]] || '') : '';
+        const ap = (cu && await cabPorte(ctx, String(cu), String(a.angle), deDessus(s)))
+          || await cabApercu(ctx, String(a.image), String(t.mannequin), String(a.angle));
         if (ap) { a.imageBrute = a.image; a.image = ap; }
       }));
     }
@@ -225,7 +260,7 @@ module.exports = {
           const photo = await PE.relireObjet(ctx, w.photo);
           const k = leve(await ctx.images.cabCalibrer(parAngle[w.angle].cle, photo));
           const r = await C.tnbAppel(ctx, 'cabineCalque', { face: t.empreintes.face, dos: t.empreintes.dos, angle: w.angle, photo: w.photo,
-            part: parAngle[w.angle].part, image: k.image });
+            part: parAngle[w.angle].part, image: k.image, algo: 2 });   // 2 : la couleur ne compte plus le fond de la photo
           if (r && r.ok) faits++; else refus.push({ angle: w.angle, motif: (r && r.motif) || 'echec' });
         } catch (e) { refus.push({ angle: w.angle, motif: 'echec', detail: msg(e) }); }
       }

@@ -151,12 +151,18 @@ html.jour .cab-pb{color:#7a5a06!important}
 html.jour .pf-cab .cab-a span.ok{color:#1f6b3d}
 .pf-cab .cab-a span.cours{color:var(--tx-att)}
 .pf-cab .cab-a span.rate{color:var(--tx-err,#e5484d)}
-.pf-cab .cab-v{display:flex;gap:.5rem;flex-wrap:wrap;margin:.4rem 0}
-.pf-cab .cab-v figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:.2rem}
-.pf-cab .cab-v img{width:64px;height:96px;object-fit:cover;border-radius:6px;background:var(--v06);cursor:zoom-in}
-.pf-cab .cab-v figure.rate img{outline:2px solid var(--tx-err,#e5484d);opacity:.75}
-.pf-cab .cab-v figcaption{font-size:.68rem;color:var(--tx2);display:flex;gap:.3rem;align-items:center}
-.pf-cab .cab-v button{font-size:.66rem;padding:.05rem .4rem}
+/* (2026-12-28, sa capture : « les étiquettes dos et devant ne sont pas alignées ») Une tuile par angle : la vignette, et sous
+   elle, à la même largeur, son nom puis « Rejeter ». Plus de rangée de pastilles au-dessus qui répétait les noms. */
+.pf-cab .cab-v{display:grid;grid-template-columns:repeat(auto-fill,5.6rem);gap:.6rem;margin:.5rem 0}
+.pf-cab .cab-v figure{margin:0;display:flex;flex-direction:column;align-items:stretch;overflow:hidden;border:1px solid var(--v10);border-radius:10px;background:var(--v04)}
+.pf-cab .cab-v img{width:100%;height:7.4rem;object-fit:cover;object-position:50% 22%;display:block;background:#ece6df}
+.pf-cab .cab-v figure.rate{border-color:var(--tx-err,#e5484d)}
+.pf-cab .cab-v figure.rate img{opacity:.75}
+.pf-cab .cab-v figcaption{display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:.35rem .3rem .4rem;font-size:.74rem;color:var(--tx)}
+.pf-cab .cab-v figcaption b{font-weight:600;white-space:nowrap}
+.pf-cab .cab-v figcaption i{font-style:normal;color:var(--tx-ok)}
+.pf-cab .cab-v figure.rate figcaption i{color:var(--tx-err,#e5484d)}
+.pf-cab .cab-v button{font-size:.68rem;padding:.1rem .55rem}
 .pf-id{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.95rem 1.1rem}
 .pf-id .l2{grid-column:span 2}
 .pf-id .l4{grid-column:1 / -1}
@@ -627,7 +633,8 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 .ligne-photos>.pf-outils{gap:.5rem!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start}
 .ligne-photos>.pf-outils>*{grid-column:1 / -1}
 .ligne-photos>.pf-outils>#p-3d-carte,.ligne-photos>.pf-outils>#p-vidia-carte{grid-column:auto}
-.ligne-photos .pf-cab .cab-v img{width:46px;height:69px}
+.ligne-photos .pf-cab .cab-v{grid-template-columns:repeat(auto-fill,5rem)}
+.ligne-photos .pf-cab .cab-v img{height:5.6rem}
 .ligne-photos .pf-cab .cab-v{margin:.3rem 0}
 .pf-gauche .vue-principale{width:auto!important}
 .pf-gauche .vue-principale .vign{width:100%!important;height:var(--pv-main-h,29rem)!important;border-radius:16px}
@@ -1515,7 +1522,7 @@ function pageProduit(id, importId) {
     CAB_T = setTimeout(function(){
       var k0 = CAB.cle;
       CAB.charge = true; dessinerCabine();
-      P.appeler('cabine:etat', { face: IMAGE || '', dos: photoDos() || '', categorie: cabCategorie(), nom: String(val('p-nom') || '').trim(), vues: CAB.vues }).then(function(t){
+      P.appeler('cabine:etat', { face: IMAGE || '', dos: photoDos() || '', categorie: cabCategorie(), nom: String(val('p-nom') || '').trim(), type: CAB.type || '', vues: CAB.vues }).then(function(t){
         if (k0 !== CAB.cle) return;   // les photos ont changé pendant la lecture : la lecture suivante fait foi
         CAB.charge = false; CAB.t = t || { ok: false, motif: 'cabine_injoignable' };
         dessinerCabine(); majFicheBientot(); cabReprendre(); cabCalquer();
@@ -1637,6 +1644,7 @@ function pageProduit(id, importId) {
       h += '</div>';
       // Les angles : seulement quand il y a un progrès à montrer.
       var ang = (t.angles || []).filter(function(a){ return a.exige || a.etat === 'reussi'; });
+      ang = ang.filter(function(a){ return !a.image; });   // un angle qui a sa vignette porte déjà son nom et son état
       if (ang.some(function(a){ return a.etat; })) h += '<div class="cab-a">' + ang.map(function(a){
         var cl = a.etat === 'reussi' ? 'ok' : (a.etat === 'cours' ? 'cours' : (a.etat === 'rejete' ? 'rate' : ''));
         var ic = a.etat === 'reussi' ? '✓ ' : (a.etat === 'cours' ? '⏳ ' : (a.etat === 'rejete' ? '✗ ' : ''));
@@ -1644,8 +1652,9 @@ function pageProduit(id, importId) {
       }).join('') + '</div>';
       var vus = (t.angles || []).filter(function(a){ return a.image && (a.exige || a.etat === 'reussi'); });
       if (vus.length) h += '<div class="cab-v">' + vus.map(function(a){
-        return '<figure' + (a.etat === 'rejete' ? ' class="rate"' : '') + '><a href="' + esc(a.image) + '" target="_blank" rel="noopener"><img src="' + esc(a.image) + '" alt=""></a><figcaption>'
-          + esc(CAB_ANGLES[a.angle] || a.angle) + (a.etat === 'reussi' && !CAB.enCours ? ' <button type="button" class="cab-rej" data-angle="' + esc(a.angle) + '">${T("Rejeter")}</button>' : '')
+        var na = esc(CAB_ANGLES[a.angle] || a.angle);
+        return '<figure' + (a.etat === 'rejete' ? ' class="rate"' : '') + '><img src="' + esc(a.image) + '" alt="' + na + '"><figcaption>'
+          + '<b>' + (a.etat === 'reussi' ? '<i>✓</i> ' : (a.etat === 'rejete' ? '<i>✗</i> ' : '')) + na + '</b>' + (a.etat === 'reussi' && !CAB.enCours ? ' <button type="button" class="cab-rej" data-angle="' + esc(a.angle) + '">${T("Rejeter")}</button>' : '')
           + '</figcaption></figure>';
       }).join('') + '</div>';
       if (t.pret) h += cabLigneCalques();
@@ -1720,12 +1729,15 @@ function pageProduit(id, importId) {
     return o;
   }
   function cabCalquer(){
-    var t = CAB.t; if (!cabExigee() || !t.pret || CAB.calque.enCours) return;
+    // (2026-12-28) une fiche inchangée aussi : ses calques peuvent être à refaire (couleur), et c'est gratuit
+    var t = CAB.t; if (!t || !t.ok || !t.ouverte || !t.pret || cabSansDos() || CAB.calque.enCours) return;
     var k = CAB.cle + '|' + JSON.stringify(cabCouleurs());
     if (CAB.calque.cle === k) return;
     CAB.calque = { cle: k, enCours: true, r: null }; dessinerCabine();
     P.appeler('cabine:calquer', { face: IMAGE || '', dos: photoDos() || '', vues: CAB.vues, couleurs: cabCouleurs() }).then(function(r){
       CAB.calque.enCours = false; CAB.calque.r = r || { ok: false, motif: 'echec' };
+      // tout est découpé : l'état se relit, et les vignettes deviennent celles de la boutique
+      if (r && r.ok && r.faits && !((r.refus || []).length)) { CAB.calque.r = null; majCabine(true); }
       dessinerCabine();
     });
   }
