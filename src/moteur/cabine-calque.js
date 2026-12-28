@@ -182,7 +182,7 @@ const CALQUE = `
       if (p >= 17 && D[i * 4 + 1] - Math.max(D[i * 4], D[i * 4 + 2]) < eaRef * 0.3) alpha[i] = 255;
     }
     if (sombre) for (let i = Z; i < N; i++) if (net[i] && !mains[i]) net[i] = 0;   // hors des mains, la découpe à la clarté fait foi
-    return { alpha, data, Z, pris: genre, net };
+    return { alpha, data, Z, pris: genre, net, sombre: sombre ? tisS / 3 : 0 };
   }
 
   /** Le calque du vêtement porté : une image RGBA de la taille de l'essai (le reste transparent), et sa part de
@@ -264,6 +264,7 @@ const CALQUE = `
       if (fr && i >= fr.Z && !(fr.net[i] && fr.pris[i] === 2)) { out[i * 4] = fr.data[i * 3]; out[i * 4 + 1] = fr.data[i * 3 + 1]; out[i * 4 + 2] = fr.data[i * 3 + 2]; out[i * 4 + 3] = fr.alpha[i]; }
     }
     if (fr) finir(out, W, H, k);
+    if (fr && fr.sombre) finirSombre(out, fr.sombre, W, H, k, fr.Z);
     for (let i = 0; i < N; i++) somme += out[i * 4 + 3];
     return { image: { data: out, width: W, height: H }, part: Math.round(1000 * somme / (N * 255)) / 10 };
   }
@@ -295,6 +296,56 @@ const CALQUE = `
       let R = 0, G = 0, B = 0, m = 0;
       for (let c = 0; c < n; c++) for (const j of [file[c] - 1, file[c] + 1, file[c] - W, file[c] + W]) if (j >= 0 && j < N && o[j * 4 + 3] > 200) { R += o[j * 4]; G += o[j * 4 + 1]; B += o[j * 4 + 2]; m++; }
       if (m) for (let c = 0; c < n; c++) { const q = file[c] * 4; o[q] = R / m; o[q + 1] = G / m; o[q + 2] = B / m; o[q + 3] = 255; }
+    }
+  }
+
+  /* (2026-12-28, vu sur le vrai calque de la Cape Frontenac) LES BRINS D'UN VÊTEMENT SOMBRE. Sur une peau ou un cycliste clair,
+     le moindre pixel à demi transparent d'une touffe se voit comme un point blanc, et le reste de fond comme un voile. Hors du
+     tissu plein et des mains : le voile sans brin s'efface, l'intérieur des touffes est plein, un point clair prend la couleur
+     du brin (au bord, il se fond). */
+  function finirSombre(o, tis, W, H, k, Z) {
+    const N = W * H, de = Z + 5 * W, a = N - 5 * W, A = new Uint8Array(N), L = (i) => (o[i * 4] + o[i * 4 + 1] + o[i * 4 + 2]) / 3;
+    for (let i = 0; i < N; i++) A[i] = o[i * 4 + 3];
+    const t13 = impair(13 * k), massif = extreme(extreme(A, W, H, t13, false), W, H, t13, true);
+    let main = new Uint8Array(N); for (let i = Z; i < N; i++) if (A[i] > 40 && o[i * 4] - o[i * 4 + 2] > 26 && L(i) > 67) main[i] = 1;
+    main = extreme(main, W, H, 5, true);
+    const z = (i) => massif[i] <= 200 && !main[i], V8 = [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1];
+    const autour = (t, i, s) => { let n = 0; for (const v of V8) if (t[i + v] > s) n++; return n; };
+    // ce qui tient sur la longueur d'un brin (9 pixels, cinq pentes) ; le reste est un voile
+    const tenu = new Uint8Array(N), f = A.slice();
+    for (let t = 0; t < 3; t++) { const p = f.slice(); for (let i = de; i < a; i++) if (p[i] <= 150 && z(i)) { const n = autour(p, i, 150); if (n >= 6 || (n === 5 && p[i - W] > 150 && p[i + W] > 150)) f[i] = 255; } }
+    for (const p of [-0.5, -0.25, 0, 0.25, 0.5]) {
+      const pas = []; for (let d = -4; d <= 4; d++) pas.push(d * W + Math.round(d * p));
+      for (let i = de; i < a; i++) { let m = 255; for (const v of pas) if (f[i + v] < m) m = f[i + v]; if (m > 0) for (const v of pas) if (tenu[i + v] < m) tenu[i + v] = m; }
+    }
+    const q = A.slice(), pale = new Uint8Array(N);
+    for (let i = de; i < a; i++) { if (!z(i)) continue; q[i] = Math.round(255 * Math.min(1, Math.max(0, (Math.min(f[i], tenu[i] + 25) - 95) / 120))); if (L(i) > tis + 30) pale[i] = 1; }
+    const brin = new Uint8Array(N); for (let i = Z; i < N; i++) if (q[i] > 150 && !pale[i]) brin[i] = 1;
+    for (let i = de; i < a; i++) if (pale[i] && q[i] && autour(brin, i, 0) < 4) q[i] = Math.round(q[i] * Math.max(0, 1 - (L(i) - tis) / 130));
+    // l'intérieur d'une touffe est plein : les trous de 16 pixels et moins, l'écart d'un brin coupé, puis le grain
+    const vu = new Uint8Array(N), file = new Int32Array(N);
+    for (let i = de; i < a; i++) {
+      if (vu[i] || q[i] >= 215 || !z(i)) continue;
+      let x = 0, b = 0; vu[i] = 1; file[b++] = i;
+      while (x < b) { const c = file[x++]; for (const j of [c - 1, c + 1, c - W, c + W]) if (j >= 0 && j < N && !vu[j] && q[j] < 215) { vu[j] = 1; file[b++] = j; } }
+      if (b <= 16 * k * k) for (let c = 0; c < b; c++) if (z(file[c])) q[file[c]] = 255;
+    }
+    for (let t = 0; t < 2; t++) { const p = q.slice(); for (let i = de; i < a; i++) if (p[i] < 255 && z(i) && (autour(p, i, 150) >= 7 || (Math.max(p[i - W], p[i - 2 * W]) > 215 && Math.max(p[i + W], p[i + 2 * W]) > 215 && Math.min(Math.max(p[i - W], p[i - 2 * W]), p[i + W]) > 215))) q[i] = 255; }
+    for (let i = de; i < a; i++) {
+      if (!z(i)) continue;
+      if (q[i] && (pale[i] || (A[i] < 200 && q[i] > A[i]))) {   // la couleur du brin le plus proche
+        let R = 0, G = 0, B = 0, n = 0; for (let r = 1; r <= 4 && !n; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const j = i + y * W + x; if (j >= 0 && j < N && A[j] > 200 && !pale[j] && !main[j]) { R += o[j * 4]; G += o[j * 4 + 1]; B += o[j * 4 + 2]; n++; } }
+        if (n) { o[i * 4] = R / n; o[i * 4 + 1] = G / n; o[i * 4 + 2] = B / n; }
+      }
+      o[i * 4 + 3] = q[i];
+    }
+    // les miettes détachées par ce nettoyage
+    vu.fill(0);
+    for (let i = de; i < a; i++) {
+      if (vu[i] || o[i * 4 + 3] <= 40) continue;
+      let x = 0, b = 0; vu[i] = 1; file[b++] = i;
+      while (x < b) { const c = file[x++]; for (const j of [c - 1, c + 1, c - W, c + W]) if (j >= 0 && j < N && !vu[j] && o[j * 4 + 3] > 40) { vu[j] = 1; file[b++] = j; } }
+      if (b < 45 * k * k) for (let c = 0; c < b; c++) o[file[c] * 4 + 3] = 0;
     }
   }
 

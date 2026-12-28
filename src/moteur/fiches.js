@@ -22,7 +22,7 @@ function ecrireFiche(ctx, table, id, data, ligne, libelle, defaire, attendu) {
       if (r && r.absent) return PE.upsert(ctx, table, id, ligne).then(() => true);
       if (r && r.conflit) {
         if (defaire) defaire('conflit');
-        try { ctx.avis('⚠ ' + libelle + ' : déjà modifiée ailleurs (' + (r.champs || []).join(', ') + ') — votre changement n’a PAS été appliqué.', 'warning', 11000); } catch (x) {}
+        try { ctx.avis(libelle + ' : modifiée par un autre utilisateur (' + (r.champs || []).join(', ') + '). Changement non enregistré.', 'warning', 11000); } catch (x) {}
         return false;
       }
       if (r && !r.ok) {

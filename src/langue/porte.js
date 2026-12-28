@@ -41,11 +41,6 @@ module.exports = {
   'Démarque : 1 pièce dort': 'Markdown: 1 item is sitting',
   '{0} $ immobilisés en stock. Cliquez pour proposer un rabais.': '${0} tied up in stock. Click to suggest a discount.',
   'Une correction de l’application.': 'An application fix.',
-  // (2026-12-07) la vérification manuelle des mises à jour, dans la boîte de l’application
-  'Vous êtes à jour.': 'You are up to date.',
-  'Version installée : {0}.': 'Installed version: {0}.',
-  'Vérification incomplète': 'Check incomplete',
-  "Serveur de mises à jour indisponible. Nouvelle tentative automatique.": "Update server unavailable. Trying again automatically.",
   'L’application redémarre pour l’installer.': 'The application restarts to install it.',
   'Installer et redémarrer': 'Install and restart',
   'Plus tard': 'Later',

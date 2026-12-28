@@ -9429,16 +9429,14 @@ const demarrerVeilleMaj = () => {
 let _canalCorrectifs = null;   // { chercher } du canal des correctifs — la vérification manuelle le consulte aussi
 /* (2026-12-07, sa capture : « Vous êtes à jour. Version installée : 9.3.0. » alors que 72 correctifs étaient posés — et dans
    la boîte grise de Windows) La vérification MANUELLE cherche aussi les CORRECTIFS, nomme la version AFFICHÉE (9.3.N) et
-   répond dans la boîte de l application. Un correctif trouvé (ou déjà prêt) : la même proposition que la barre d état. */
+   répond dans la barre d état. Un correctif trouvé (ou déjà prêt) : la même proposition que la barre d état. */
 const _majVerifCorrectifs = async () => {
   let rc = null;
   try { if (_canalCorrectifs && _canalCorrectifs.chercher) rc = await _canalCorrectifs.chercher(); } catch (e) { rc = { erreur: String(e) }; }
   if (_correctifPret) { _correctifDemande = false; await proposerCorrectif(); return; }
-  const ko = rc && rc.erreur;
-  await dialogueApp(null, { genre: 'choix', titre: ko ? TP('Vérification incomplète') : TP('Vous êtes à jour.'),
-    texte: TP('Version installée : {0}.', versionVue()),
-    note: ko ? TP('Serveur de mises à jour indisponible. Nouvelle tentative automatique.') : '',
-    boutons: [{ id: 'ok', lib: 'OK', prim: true }] });
+  // (2026-12-28, sa demande) JAMAIS DE BOÎTE pour dire que rien n est nouveau : la barre d état le dit, dix secondes.
+  majEtat({ etape: rc && rc.erreur ? 'injoignable' : 'ajour', version: versionVue(), percent: 100 });
+  setTimeout(() => { if (_majEtape === 'ajour' || _majEtape === 'injoignable') majEtat(null); }, 10000);
 };
 const checkForUpdates = async (manual) => {
   /* L'application d'ESSAI du mode natif (src/essai.js) ne se met jamais à jour : le flux est celui de l'application normale,
@@ -9480,8 +9478,8 @@ const checkForUpdates = async (manual) => {
     if (!isNew) {
       _updBusy = false; _veilleEnCours = false;
       try { updater.autoDownload = true; } catch {}
-      if (manual || _majEtape === 'verif') majEtat(null);
       if (manual) await _majVerifCorrectifs();
+      if (_majEtape === 'verif') majEtat(null);
       return;
     }
     if (!manual) {
