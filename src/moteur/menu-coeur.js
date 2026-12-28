@@ -360,7 +360,7 @@ const MODELE = () => [
       { label: 'Fiscalité et impôt', perm: 'impot', app: 'impot', minApp: '2.8.0',
         run: "Admin.renderSection('impot')" },
       // Le carnet des comptables et le lien de l'exercice, en natif (2.25.0).
-      // ⚠ Droit super-administrateur DANS le cœur (Backups._comptable*) : le menu
+      // ⚠ Droit administrateur général DANS le cœur (Backups._comptable*) : le menu
       // n'ouvre qu'une fenêtre, il ne décide d'aucun droit.
       { label: 'Lien comptable', perm: 'backups', app: 'comptable', minApp: '2.25.0',
         run: "Admin.renderSection('lien-comptable')" },
@@ -409,7 +409,7 @@ const MODELE = () => [
         { label: 'Configuration des paiements', perm: 'payments', app: 'config-paiements', minApp: '2.33.0', tab: 'paiement' },
         { label: 'Gestion des taxes', perm: 'config-payments', app: 'config-taxes', minApp: '2.32.0', tab: 'taxes' },
         /* (2026-11-18, sa demande) « Mon entreprise » quitte Fiscalité et impôt : identité légale, numéros de taxes, adresse.
-           Super-administrateur seul (le cœur ET le serveur refusent tout autre rôle). Ancrée (section hôte « entreprise »). */
+           Administrateur général seul (le cœur ET le serveur refusent tout autre rôle). Ancrée (section hôte « entreprise »). */
         { label: 'Mon entreprise', role: 'superadmin', app: 'entreprise', minApp: '8.54.0' },
         /* #117 — née NATIVE : aucun onglet web ne la porte, donc pas de `tab:`.
            ⚠ ET PAS DE REPLI MUET NON PLUS. Sans `run`, une coquille trop
@@ -522,8 +522,7 @@ const MODELE = () => [
            exigeait `staff`, donc quelqu'un qui ne fait QUE du marketing ne voyait
            plus SON PROPRE journal — il n'existait plus aucun chemin vers lui.
            `newsletter` rouvre la porte de la FENÊTRE, et rien d'autre : chaque
-           onglet garde son propre cœur, et `journal:verrous` continue d'exiger le
-           super-administrateur. Ouvrir la fenêtre n'accorde aucun onglet. */
+           onglet garde son propre cœur, et `journal:verrous` continue d'exiger l’administrateur général. Ouvrir la fenêtre n'accorde aucun onglet. */
         { label: 'Journaux', perm: ['staff', 'newsletter'], app: 'journaux', minApp: '2.70.0', run: "Admin.renderSection('journaux')" },
         { label: 'Rapports d’encan', perm: 'orders:view', app: 'encan-rapports', minApp: '7.74.0' },
         /* ⚠ ENTRÉE À PART DEPUIS LE 3.39.0, ET C'EST LE FOND DU #35. « Verrous »
@@ -531,7 +530,7 @@ const MODELE = () => [
            ARCHIVE (ce qui s'est passé), un verrou est un ÉTAT VIVANT (qui tient
            quelle fiche en ce moment). Rangé parmi les archives, l'écran ne se
            rafraîchissait pas ; il fallait cliquer pour voir la vérité.
-           ⚠ Le droit super-administrateur est DANS LE CŒUR (`journal:verrous`
+           ⚠ Le droit administrateur général est DANS LE CŒUR (`journal:verrous`
            refuse les autres) : `perm: 'staff'` n'ouvre qu'une fenêtre, il ne
            décide d'aucun droit — même patron que « Lien comptable ».
            ⚠ Repli d'une coquille antérieure : les Journaux, qui portaient
@@ -540,7 +539,7 @@ const MODELE = () => [
           run: "Admin.renderSection('journaux')" },
         /* ⚠ « PERSONNEL CONNECTÉ » (2026-09-09) — la dernière partie de sa demande
            du 2026-09-08 : « voir les connectés · déconnecter à distance · envoyer
-           un message, pour le super-administrateur seulement ».
+           un message, pour l’administrateur général seulement ».
            ⚠ L'ENTRÉE PRINCIPALE EST DANS LE MENU DE L'ICÔNE, c'est de là qu'il
            l'a demandée. Celle-ci existe parce que l'icône peut NE PAS ÊTRE
            POSÉE — la veille est débrayable (« Veille des commandes » dans
@@ -560,7 +559,7 @@ const MODELE = () => [
            de permission ne le donne), ni `run:` ni `tab:` (aucun jumeau web) —
            le serveur refuse tout autre rôle (require_superadmin). */
         { label: 'Gardien', role: 'superadmin', app: 'gardien', minApp: '7.5.0' },   // ancrée dès 7.9.0 (section hôte « gardien »)
-        /* « NIP » (2026-10-19, sa demande : « une section dédiée NIP, réservée au super administrateur, où je
+        /* « NIP » (2026-10-19, sa demande : « une section dédiée NIP, réservée à l’administrateur général, où je
            configure TOUS mes NIP au même endroit »). Même montage que « Gardien » : `role:` (aucun jeton de
            permission ne le donne — invisible pour les autres), ni `run:` ni `tab:` (aucun jumeau web) ; le serveur
            refuse tout autre rôle (nip_etat / nip_ecrire : require_superadmin). Ancrée (section hôte « nips »). */
@@ -640,7 +639,7 @@ const MODELE = () => [
       /* ⚠ LES DEUX ENTRÉES DU CADRE NATIF SONT RETIRÉES (2026-09-25, sa demande,
          capture à l'appui : « supprime cela »). « Cadre de l'administration
          (aperçu) » et « Cadre natif : allumer / éteindre (redémarre) » étaient
-         l'essai de portage #90, réservé au super-administrateur. Les gestes
+         l'essai de portage #90, réservé à l’administrateur général. Les gestes
          `cadre` et `cadre-bascule` restent connus de la coquille — sans entrée,
          ils ne s'atteignent plus ; un poste où le cadre serait resté allumé a
          toujours la sortie de secours du cadre lui-même (`cadre:eteindre`). */

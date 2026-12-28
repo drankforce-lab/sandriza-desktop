@@ -23,14 +23,14 @@
  *
  * ⚠⚠ ENREGISTRER LES RÉGLAGES DÉCLENCHE UNE ALERTE, vers les ANCIENS et les
  * NOUVEAUX destinataires. C est voulu (turso-proxy.php, gardien_regler) : un
- * intrus qui a pris un compte super-administrateur et relève les seuils, ou
+ * intrus qui a pris un compte administrateur général et relève les seuils, ou
  * remplace le numéro d alerte par le sien, est vu. Le bouton le dit avant le
  * second clic — sans quoi la première alerte reçue ferait croire à une attaque.
  *
  * ⚠ SON PROPRE COMPTE NE SE DÉVERROUILLE PAS D ICI : il se rouvre par le lien
  * signé de l alerte. (Et une session verrouillée n ouvrirait pas cette fenêtre.)
  *
- * ⚠ SUPER-ADMINISTRATEUR SEULEMENT — vérifié dans le cœur (staff.js) ET au
+ * ⚠ ADMINISTRATEUR GÉNÉRAL SEULEMENT — vérifié dans le cœur (staff.js) ET au
  * serveur (require_superadmin). Cette fenêtre ne fait que dire le refus.
  *
  * ⚠ AUCUN CARACTÈRE ` (accent grave) dans la portion de script, COMMENTAIRES
@@ -203,7 +203,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   var MOTIFS = {
   maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
     session:            '${T("Aucune session ouverte dans l’application.")}',
-    droit:              '${T("Seul un super-administrateur peut voir et régler le gardien.")}',
+    droit:              '${T("Seul un administrateur général peut voir et régler le gardien.")}',
     soi:                '${T("Votre propre compte se déverrouille par le lien reçu dans l’alerte.")}',
     indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
@@ -291,7 +291,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     var j = ETAT.journal || [];
     var touches = j.filter(function(l){ return l.src === 'reecrit' || l.src === 'retrait' || l.src === 'bloc'; }).length;
     var h = '<div class="carte sz-pagee"><h3>${T("Journal inviolable (")}' + j.length + ')</h3>'
-      + '<div class="intro">${T("Les 100 dernières entrées. Écrit par le serveur seul : aucune session, même super-administrateur, ne peut le modifier ni le vider. Une entrée du journal d’accès réécrite ou retirée y laisse une trace.")}</div>';
+      + '<div class="intro">${T("Les 100 dernières entrées. Écrit par le serveur seul : aucune session, même administrateur général, ne peut le modifier ni le vider. Une entrée du journal d’accès réécrite ou retirée y laisse une trace.")}</div>';
     if (touches) h += '<div class="note" style="margin:0 0 .5rem;color:var(--tx-att)">' + touches
       + (touches > 1 ? '${T(" modifications du journal d’accès dans ces entrées — vérifiez qui les a faites.")}'
                      : '${T(" modification du journal d’accès dans ces entrées — vérifiez qui l’a faite.")}') + '</div>';

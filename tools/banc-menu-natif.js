@@ -2,7 +2,7 @@
 /* Banc du MENU NATIF (src/moteur/menu-natif.js) — sans Electron : l'identité native (contexte natif sur une mémoire en
    mémoire vive) et les pièces d'appbar.js copiées (menu-coeur.js).
    · SÉCURITÉ : le menu natif n'AJOUTE rien au modèle filtré par les droits du site ; un rôle restreint ne voit pas ce
-     qu'un super-administrateur voit ;
+     qu'un administrateur général voit ;
    · ÉPURÉ : aucune entrée qui demanderait la page (run / section / tab) — traduite ou retirée ;
    · « Déconnexion » est là, et native.
      node tools/banc-menu-natif.js */
@@ -38,7 +38,7 @@ const mGer = MN.construire(env(ger.Staff, ger.memoire), REG);
 const mPers = MN.construire(env(pers.Staff, pers.memoire), REG);
 const eSup = toutes(mSup.menus), eGer = toutes(mGer.menus);
 
-acte('super-administrateur : un menu complet (' + mSup.menus.length + ' menus, ' + eSup.length + ' entrées), connecté', mSup.menus.length >= 5 && eSup.length > 100 && mSup.connecte === true);
+acte('administrateur général : un menu complet (' + mSup.menus.length + ' menus, ' + eSup.length + ' entrées), connecté', mSup.menus.length >= 5 && eSup.length > 100 && mSup.connecte === true);
 acte('ÉPURÉ : aucune entrée ne demande la page (run / section / tab)', eSup.concat(eGer).every((it) => !it.run && !it.section && !it.tab && it.app));
 const deco = eSup.filter((it) => /D[ée]connexion/.test(it.label));
 acte('« Déconnexion » est présente, et native', deco.length >= 1 && deco.every((it) => it.app === 'natif-deconnexion'));
@@ -49,7 +49,7 @@ const creerMC = require('../src/moteur/menu-coeur');
 const brutGer = toutes(creerMC(env(ger.Staff, ger.memoire)).modeleFiltre().concat([]));
 const libBrut = new Set(brutGer.map((it) => it.label));
 acte('SÉCURITÉ : le menu natif du gérant n’ajoute AUCUNE entrée au modèle filtré du site', toutes(mGer.menus.filter((m) => m.label.indexOf('__') !== 0)).every((it) => libBrut.has(it.label)));
-acte('SÉCURITÉ : le gérant voit moins que le super-administrateur', eGer.length < eSup.length && mGer.role !== mSup.role);
+acte('SÉCURITÉ : le gérant voit moins que l’administrateur général', eGer.length < eSup.length && mGer.role !== mSup.role);
 acte('sans session : le modèle le dit (connecté = faux)', mPers.connecte === false);
 
 let v = 0; try { require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'menu-generer.js'), '--verifier'], { stdio: 'pipe' }); } catch (e) { v = 1; console.log(String(e.stdout || '')); }

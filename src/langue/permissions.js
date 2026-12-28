@@ -169,12 +169,12 @@ const PERMISSIONS_EN = {
     'Entering deductible expenses and their receipts. What is recorded here ends up in the tax return.',
 
   'Conciliation bancaire': 'Bank reconciliation',
-  '⚠⚠ Le rapprochement des encaissements avec le compte bancaire. <b>Une conciliation verrouillée ne se rouvre jamais.</b> Réservé au super-administrateur.':
-    '⚠⚠ Matching the takings with the bank account. <b>A locked reconciliation never reopens.</b> Reserved for the super administrator.',
+  '⚠⚠ Le rapprochement des encaissements avec le compte bancaire. <b>Une conciliation verrouillée ne se rouvre jamais.</b> Réservé à l’administrateur général.':
+    '⚠⚠ Matching the takings with the bank account. <b>A locked reconciliation never reopens.</b> Reserved for the general administrator.',
 
   'Sauvegardes et lien comptable': 'Backups and accountant link',
-  '⚠⚠⚠ Les sauvegardes et leur RESTAURATION. <b>Restaurer remplace les données actuelles par celles d’un autre jour</b> — tout ce qui a été fait depuis disparaît. Réservé au super-administrateur.':
-    '⚠⚠⚠ Backups and their RESTORATION. <b>Restoring replaces today’s data with another day’s</b> — everything done since disappears. Reserved for the super administrator.',
+  '⚠⚠⚠ Les sauvegardes et leur RESTAURATION. <b>Restaurer remplace les données actuelles par celles d’un autre jour</b> — tout ce qui a été fait depuis disparaît. Réservé à l’administrateur général.':
+    '⚠⚠⚠ Backups and their RESTORATION. <b>Restoring replaces today’s data with another day’s</b> — everything done since disappears. Reserved for the general administrator.',
 
   'Apparence et contenu de la boutique': 'Shop appearance and content',
   'Le thème et les couleurs, la page d’accueil, le logo et la marque, les icônes, le menu de la boutique, le pied de page, les heures d’ouverture, les modèles d’affichage et la logothèque. <b>Tout se voit, rien ne coûte</b> — c’est la partie de la configuration qu’on peut confier sans crainte.':
@@ -193,8 +193,8 @@ const PERMISSIONS_EN = {
     'Telephony, email templates, automations and the statistics hook-up. ⚠ A badly set automation <b>sends on its own</b>, with no one reading it over.',
 
   'Base de données et mode lancement': 'Database and launch mode',
-  '⚠⚠⚠ <b>La base de données et l’ouverture de la boutique au public.</b> Restaurer, migrer ou basculer le mode lancement touche <b>toute la boutique d’un coup</b>. Réservé au super-administrateur.':
-    '⚠⚠⚠ <b>The database and opening the shop to the public.</b> Restoring, migrating or switching the launch mode touches <b>the whole shop at once</b>. Reserved for the super administrator.',
+  '⚠⚠⚠ <b>La base de données et l’ouverture de la boutique au public.</b> Restaurer, migrer ou basculer le mode lancement touche <b>toute la boutique d’un coup</b>. Réservé à l’administrateur général.':
+    '⚠⚠⚠ <b>The database and opening the shop to the public.</b> Restoring, migrating or switching the launch mode touches <b>the whole shop at once</b>. Reserved for the general administrator.',
 
   'Incidents de sécurité (Loi 25)': 'Security incidents (Law 25)',
   'Le registre des incidents de confidentialité exigé par la Loi 25. ⚠ C’est un <b>registre légal</b> : il se tient, il ne se nettoie pas.':
@@ -205,7 +205,7 @@ const PERMISSIONS_EN = {
     '⚠⚠⚠ <b>This permission grants the right to grant rights.</b> Whoever can create an access can create a stronger one for themselves, or remove someone else’s. It is the key to all the others — grant it only to whoever leads.',
 
   /* ══ LES RÔLES — LIBELLÉ PUIS DESCRIPTION ════════════════════════════════ */
-  'Super-administrateur': 'Super administrator',
+  'Administrateur général': 'General administrator',
   'Tout, sans exception — y compris les clés de paiement, la base de données, la conciliation bancaire, les sauvegardes et la gestion des accès. <b>Il en faut au moins un actif en tout temps</b> : le serveur refuse la dernière suppression.':
     'Everything, without exception — including the payment keys, the database, the bank reconciliation, the backups and access management. <b>At least one must be active at all times</b>: the server refuses the last deletion.',
 
@@ -218,8 +218,8 @@ const PERMISSIONS_EN = {
     'Leads operations: catalogue, inventory, orders, shipments, customers, returns, promotions and site appearance. <b>Sees neither the accounting, nor the accesses, nor any money setting.</b> The role for whoever runs the shop without keeping its books.',
 
   'Comptable': 'Accountant',
-  'Tient les livres : facturation, dépenses, taxes et impôt, encaissements, remboursements. <b>Voit les commandes sans pouvoir les modifier</b> ; ne touche ni au catalogue, ni aux clients, ni aux réglages. La conciliation bancaire reste au super-administrateur.':
-    'Keeps the books: billing, expenses, sales tax and income tax, takings, refunds. <b>Sees orders without being able to change them</b>; touches neither the catalogue, nor the customers, nor the settings. Bank reconciliation stays with the super administrator.',
+  'Tient les livres : facturation, dépenses, taxes et impôt, encaissements, remboursements. <b>Voit les commandes sans pouvoir les modifier</b> ; ne touche ni au catalogue, ni aux clients, ni aux réglages. La conciliation bancaire reste à l’administrateur général.':
+    'Keeps the books: billing, expenses, sales tax and income tax, takings, refunds. <b>Sees orders without being able to change them</b>; touches neither the catalogue, nor the customers, nor the settings. Bank reconciliation stays with the general administrator.',
 
   'Commis à la livraison': 'Shipping clerk',
   'Expédie ce qui est prêt : étiquettes de transport, ramassages, suivi, retours reçus. <b>Voit les commandes et le stock sans pouvoir changer un prix.</b> ⚠ Acheter une étiquette engage des frais réels chez le transporteur.':

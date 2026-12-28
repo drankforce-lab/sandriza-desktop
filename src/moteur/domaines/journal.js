@@ -2,7 +2,7 @@
 /* ══ LE DOMAINE JOURNAUX DU PERSONNEL (étape 6) — d'après pont.js journaux*, journal*, jsErreurs* ══
    RIEN N'EST RÉÉCRIT : journal-coeur.js est GÉNÉRÉ (tools/coeur-generer.js, tools/coeurs/journal.js) depuis pont.js (les
    portes) et staff.js (le cœur). Lecture : le droit du personnel ; purges et exports : le cœur revérifie ; les verrous
-   et leur déverrouillage forcé : le super-administrateur (le serveur revérifie, lock_admin).
+   et leur déverrouillage forcé : l’administrateur général (le serveur revérifie, lock_admin).
    ⚠ staff.js juge LUI-MÊME la personne (can, getCurrentStaff, getPref) d'après la session du personnel du magasin
    (elg_staff_session) — en production, toute la mémoire de la page ; les portes, d'après les droits du moteur.
    Les SMS et les appels sont lus au serveur (twilio-api.php) : les identifiants Twilio n'en sortent jamais. */
@@ -53,4 +53,11 @@ module.exports = {
   'journal:recherche': porte('journalRecherche'),
   'journal:sms': porte('journalSms'),
   'journal:appels': porte('journalAppels'),
+  // Le suivi des actions du personnel (lib-suivi.php) : le SERVEUR juge le rôle, relu dans staff_users.
+  'journal:actions': async (ctx, filtres) => {
+    if (!(await ctx.session())) return non('session');
+    const f = {}; for (const k of ['staff', 'genre', 'objet', 'jours', 'q', 'avant']) if (filtres && filtres[k]) f[k] = String(filtres[k]).slice(0, 120);
+    try { const r = await ctx.turso('suivi_actions', { filtres: f }); return r && r.ok ? r : non('echec'); }
+    catch (e) { return non(/superadmin_required|role_perime|403/.test(String((e && e.message) || e)) ? 'droit' : 'echec'); }
+  },
 };

@@ -1,7 +1,7 @@
 'use strict';
 /* Scénarios de parité — les journaux du personnel (étape 6) : les accès, les impressions, les automatismes, les
    recherches sans résultat, les erreurs JavaScript (vues, purgées), la recherche, les purges, l'affichage des
-   statistiques (préférence du profil), les verrous (super-administrateur seulement ; le serveur décide), les SMS et
+   statistiques (préférence du profil), les verrous (administrateur général seulement ; le serveur décide), les SMS et
    les appels (lus au serveur — aucun identifiant Twilio ici), les exports (téléchargés par la page). */
 const SESSION = { token: 'jeton-banc', staffId: 's1', id: 's1', firstName: 'Bobby', lastName: 'Banc', expiresAt: 9999999999999 };
 const STAFF = { id: 's1', firstName: 'Bobby', lastName: 'Banc', email: 'banc@exemple.ca', role: 'admin' };
@@ -49,9 +49,9 @@ module.exports = [
   S('journal:purger:prints', 'les impressions', []),
   S('journal:purger:auto', 'les automatismes', []),
   S('journal:stats', 'statistiques masquées (préférence du profil, envoyée au serveur)', [true], { attente: 300 }),
-  S('journal:verrous', 'réservé au super-administrateur', []),
+  S('journal:verrous', 'réservé à l’administrateur général', []),
   S('journal:verrous', 'les verrous', [], { staff: SUPER, serveur: [T('lock_admin', { locks: [{ scope: 'orders', id: 'o1', who: 's2', whoName: 'Julie', at: H - 60000 }] }), OK] }),
-  S('journal:deverrouiller', 'réservé au super-administrateur', ['orders', 'o1']),
+  S('journal:deverrouiller', 'réservé à l’administrateur général', ['orders', 'o1']),
   S('journal:deverrouiller', 'un verrou levé', ['orders', 'o1'], { staff: SUPER }),
   S('journal:deverrouiller:tout', 'le serveur refuse', [], { staff: SUPER, serveur: [T('lock_admin', { error: 'interdit' }, 403), OK] }),
   S('journal:sms', 'les SMS', [], { serveur: [TW('sms', { sms: [{ sid: 'SM1', to: '+15145550101', body: 'Votre colis est parti', at: J(1) }] }), OK] }),

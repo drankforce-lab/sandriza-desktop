@@ -206,7 +206,7 @@ module.exports = {
      apostrophes de la portion de script. */
   'Voir ou changer le NIP exigé pour modifier un prix à la caisse': 'View or change the PIN required to change a price at the till',
   'NIP des prix': 'Price PIN',
-  'Aucun NIP défini — un super administrateur doit en créer un.': 'No PIN set — a super administrator must create one.',
+  'Aucun NIP défini — un administrateur général doit en créer un.': 'No PIN set — a general administrator must create one.',
   'NIP incorrect.': 'Incorrect PIN.',
   'Trop d’essais : les prix modifiés et les rabais sont bloqués pour quelques minutes.': 'Too many attempts: price changes and discounts are locked for a few minutes.',
   'Le nouveau prix doit être un montant supérieur à zéro.': 'The new price must be an amount above zero.',
@@ -217,10 +217,10 @@ module.exports = {
   'Accorder un rabais exige le NIP de la boutique.': 'Granting a discount requires the store PIN.',
   'Valider le rabais': 'Confirm discount',
   'Rabais accordé — NIP vérifié.': 'Discount granted — PIN checked.',
-  'Prix modifié — super administrateur, sans NIP.': 'Price changed — super administrator, no PIN.',
-  'Prix modifié — super administrateur': 'Price changed — super administrator',
+  'Prix modifié — administrateur général, sans NIP.': 'Price changed — general administrator, no PIN.',
+  'Prix modifié — administrateur général': 'Price changed — general administrator',
   'Le NIP compte de 4 à 8 chiffres.': 'The PIN has 4 to 8 digits.',
-  'Réservé aux super administrateurs.': 'Reserved for super administrators.',
+  'Réservé aux administrateurs généraux.': 'Reserved for general administrators.',
   'Votre rôle a changé depuis la connexion — reconnectez-vous.': 'Your role has changed since you signed in — sign in again.',
   'Le serveur n’a pas répondu — rien n’a été modifié.': 'The server did not respond — nothing was changed.',
   'Prix modifiés à la hausse': 'Prices raised',
@@ -228,8 +228,8 @@ module.exports = {
   'Prix modifié': 'Price changed',
   'Nouveau prix': 'New price',
   'Nouveau prix unitaire — exige le NIP de sécurité': 'New unit price — requires the security PIN',
-  'Un nouveau prix remplace le pourcentage (ils ne se cumulent pas). Prix et rabais exigent le NIP de sécurité, sauf pour un super administrateur. La remarque en est le motif.':
-    'A new price replaces the percentage (they do not add up). Prices and discounts require the security PIN, except for a super administrator. The remark is its reason.',
+  'Un nouveau prix remplace le pourcentage (ils ne se cumulent pas). Prix et rabais exigent le NIP de sécurité, sauf pour un administrateur général. La remarque en est le motif.':
+    'A new price replaces the percentage (they do not add up). Prices and discounts require the security PIN, except for a general administrator. The remark is its reason.',
   'NIP de sécurité': 'Security PIN',
   'Modifier un prix exige le NIP de la boutique.': 'Changing a price requires the store PIN.',
   'Valider le prix': 'Confirm price',
@@ -240,12 +240,12 @@ module.exports = {
   'NIP incorrect — prix modifiés et rabais bloqués 15 minutes.': 'Incorrect PIN — price changes and discounts locked for 15 minutes.',
   'Trop d’essais — prix modifiés et rabais bloqués. Minutes restantes :': 'Too many attempts — price changes and discounts locked. Minutes left:',
   'NIP des prix modifiés': 'Price change PIN',
-  'Exigé à la caisse pour modifier un prix ou accorder un rabais — les super administrateurs en sont dispensés. Visible et modifiable par eux seulement.':
-    'Required at the till to change a price or grant a discount — super administrators are exempt. Visible and editable by them only.',
+  'Exigé à la caisse pour modifier un prix ou accorder un rabais — les administrateurs généraux en sont dispensés. Visible et modifiable par eux seulement.':
+    'Required at the till to change a price or grant a discount — general administrators are exempt. Visible and editable by them only.',
   'Lecture…': 'Loading…',
   'Nouveau NIP': 'New PIN',
   'Retirer le NIP': 'Remove PIN',
-  'Aucun NIP défini — prix modifiés et rabais sont refusés à la caisse (sauf aux super administrateurs).': 'No PIN set — price changes and discounts are refused at the till (except for super administrators).',
+  'Aucun NIP défini — prix modifiés et rabais sont refusés à la caisse (sauf aux administrateurs généraux).': 'No PIN set — price changes and discounts are refused at the till (except for general administrators).',
   'Un NIP est enregistré, mais il ne se relit plus sur ce serveur — enregistrez-en un nouveau.':
     'A PIN is saved, but it can no longer be read on this server — save a new one.',
   'NIP actuel': 'Current PIN',

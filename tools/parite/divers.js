@@ -1,7 +1,7 @@
 'use strict';
 /* Scénarios de parité — le domaine divers (étape 7) : incidents de sécurité, collections, téléphonie (le serveur répond,
    aucun appel réel), assistante (refus et serveur factice, aucun appel payant), exemples de courriels, brouillons, NIP
-   (refus : super-administrateur requis), listes de produits / collections / codes-barres, statistiques (configuration
+   (refus : administrateur général requis), listes de produits / collections / codes-barres, statistiques (configuration
    absente), archives, seconde vie, recherche partout, produits en lot, veilleur, verrous, adresse, repli d'un panneau.
    Horloge : le 20 novembre 2026. */
 const SESSION = { token: 'jeton-banc', staffId: 's1', id: 's1', firstName: 'Bobby', lastName: 'Banc', expiresAt: 9999999999999 };
@@ -58,9 +58,9 @@ module.exports = [
   S('brouillon:ecrire', 'un brouillon', ['produit', 'p1', { nom: 'Robe' }, 60]),
   S('brouillon:ecrire', 'valeurs absentes', ['produit', 'p1', null]),
   S('brouillon:jeter', 'rien à jeter', ['produit', 'p1']),
-  S('nip:etat', 'super-administrateur requis', []),
-  S('nip:ecrire', 'super-administrateur requis', ['caisse', '1234']),
-  S('nip:retirer', 'super-administrateur requis', ['caisse']),
+  S('nip:etat', 'administrateur général requis', []),
+  S('nip:ecrire', 'administrateur général requis', ['caisse', '1234']),
+  S('nip:retirer', 'administrateur général requis', ['caisse']),
   S('produits:liste', 'la liste', [{}]),
   S('produits:liste', 'sans droit', [{}], SANS),
   S('produits:ouvrir', 'introuvable', ['zz']),

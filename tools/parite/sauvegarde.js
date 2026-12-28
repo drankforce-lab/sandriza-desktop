@@ -1,7 +1,7 @@
 'use strict';
 /* Scénarios de parité — la sauvegarde (étape 7) : tout passe par backup.php, ici un FAUX serveur. Aucune sauvegarde réelle
    n'est créée, supprimée ni purgée ; le déménagement des photos n'est éprouvé qu'en mode « compter » et par son refus.
-   Lectures, refus de droit (super-administrateur requis), refus et réponses du serveur. Horloge : le 20 novembre 2026. */
+   Lectures, refus de droit (administrateur général requis), refus et réponses du serveur. Horloge : le 20 novembre 2026. */
 const SESSION = { token: 'jeton-banc', staffId: 's1', id: 's1', firstName: 'Bobby', lastName: 'Banc', expiresAt: 9999999999999 };
 const SUPER = { id: 's1', firstName: 'Bobby', lastName: 'Banc', email: 'banc@exemple.ca', role: 'superadmin' };
 const ADMIN = Object.assign({}, SUPER, { role: 'admin' });
@@ -40,7 +40,7 @@ module.exports = [
   S('sauvegarde:telecharger', 'sans droit', ['cle-chiffree-1', 'sauv-1'], { droits: ['orders'] }),
   // restaurer : les REFUS seulement — une restauration réussie recharge la page (2 s après), ce qui couperait le banc ;
   // côté moteur, elle recharge la mémoire de l'application (effet memoireRecharger, mode natif)
-  S('sauvegarde:restaurer', 'pas super-administrateur', ['cle-chiffree-1', 'abcdef12'], AD),
+  S('sauvegarde:restaurer', 'pas administrateur général', ['cle-chiffree-1', 'abcdef12'], AD),
   S('sauvegarde:restaurer', 'refusée par le serveur', ['cle-chiffree-1', 'abcdef12'], { serveur: [B('restore', { ok: false, error: 'Confirmation absente.' }, 400)] }),
   S('sauvegarde:restaurer', 'sans droit', ['cle-chiffree-1'], { droits: ['orders'] }),
 ];

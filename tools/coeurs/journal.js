@@ -1,6 +1,6 @@
 'use strict';
 /* Les journaux du personnel (étape 6) : les accès, les impressions, les automatismes, les erreurs JavaScript des
-   clientes, les verrous (et leur déverrouillage forcé, réservé au super-administrateur — le serveur revérifie), la
+   clientes, les verrous (et leur déverrouillage forcé, réservé à l’administrateur général — le serveur revérifie), la
    recherche, les exports, les purges, les SMS et les appels (lus au serveur, par twilio-api.php).
    Les portes vivent dans pont.js ; le cœur dans staff.js.
    ⚠ staff.js lit LUI-MÊME la session du personnel (elg_staff_session : la personne, son rôle, ses permissions) dans

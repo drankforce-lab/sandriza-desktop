@@ -1,6 +1,6 @@
 'use strict';
 /* Les témoins de la sauvegarde : chaque faute DOIT faire rougir le banc sauvegarde. Le cœur est GÉNÉRÉ
-   (sauvegarde-coeur.js) ; le droit super-administrateur est dans l'env (site-env.js isSuper). */
+   (sauvegarde-coeur.js) ; le droit administrateur général est dans l'env (site-env.js isSuper). */
 const K = 'src/moteur/sauvegarde-coeur.js';
 module.exports = [
   { ops: 'sauvegarde:progres', nom: 'jeton d’avancement non vérifié', fichier: K, de: "if (!/^[a-f0-9]{8,64}$/.test(t)) return { ok: false, motif: 'parametre' };", a: '' },
@@ -11,7 +11,7 @@ module.exports = [
   { ops: 'sauvegarde:telecharger', nom: 'sauvegarde jamais déposée aux exports', fichier: 'src/moteur/porte-pont.js',
     de: "if (f.enregistrerExport) { d.isDesktop = true; d.saveExport = (nom, donnee) => f.enregistrerExport(nom, donnee); }",
     a: "if (false) {}" },
-  { ops: 'sauvegarde:restaurer', nom: 'restauration sans être super-administrateur', fichier: 'src/moteur/sauvegarde-coeur.js',
+  { ops: 'sauvegarde:restaurer', nom: 'restauration sans être administrateur général', fichier: 'src/moteur/sauvegarde-coeur.js',
     de: 'const _sauvegardeRestaurerCoeur = async (encKey, jeton) => {'+String.fromCharCode(10)+"    if (!_bkSuper()) return _bkNon('droit');",
     a: 'const _sauvegardeRestaurerCoeur = async (encKey, jeton) => {'+String.fromCharCode(10)+"    if (false) return _bkNon('droit');" },
 ];

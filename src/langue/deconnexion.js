@@ -44,7 +44,7 @@ module.exports = {
   ') — fermez cette fenêtre et réessayez.':
     ') — close this window and try again.',
   /* Les rôles, par leur NOM (2026-11-20). */
-  'Super-administrateur': 'Super administrator',
+  'Administrateur général': 'General administrator',
   'Administrateur': 'Administrator',
   'Gérant de boutique': 'Store manager',
   'Comptable': 'Accountant',

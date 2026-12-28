@@ -136,7 +136,7 @@ const fautes = [];
    que ce banc NE LISAIT PAS, sont restées sur `_droit('config')`.
 
    Or `config` n'existe plus au modèle. `hasPermission` répondait donc FAUX à
-   TOUT LE MONDE, sauf au super-administrateur (qui sort avant toute lecture) :
+   TOUT LE MONDE, sauf à l’administrateur général (qui sort avant toute lecture) :
    une vingtaine d'écrans de configuration s'ouvraient sur un refus, et le seul
    compte qui ne le voyait pas était celui qui fait les essais. Découvert le
    2026-09-14 en reliant chaque entrée de menu au cœur que sa fenêtre appelle.
@@ -153,7 +153,7 @@ const fautes = [];
     if (JETONS.has(j)) continue;
     fautes.push('le PONT exige « ' + j + " », qui n'existe pas au modèle — "
       + 'personne ne peut l’obtenir, donc cette fenêtre refuse TOUJOURS '
-      + '(sauf au super-administrateur, le seul qui ne le verra jamais)');
+      + '(sauf à l’administrateur général, le seul qui ne le verra jamais)');
   }
 }
 

@@ -16,7 +16,7 @@ module.exports = {
   'Historique': 'History',
   'Relancer l’analyse': 'Run the analysis again',
   'Aucune session ouverte. Connectez-vous dans la fenêtre principale.': 'No session open. Sign in from the main window.',
-  'La publication est réservée aux super-administrateurs.': 'Publishing is reserved for super administrators.',
+  'La publication est réservée aux administrateurs généraux.': 'Publishing is reserved for general administrators.',
   'La boutique de test n’a jamais été copiée depuis la production : faites d’abord la copie (Configuration › Base de données).': 'The test store has never been copied from production: make the copy first (Configuration › Database).',
   'La boutique de test n’est pas branchée sur le serveur.': 'The test store is not connected on the server.',
   'Changé depuis l’analyse : relancez-la.': 'Changed since the analysis: run it again.',
@@ -349,7 +349,7 @@ module.exports = {
   "Images": "Images",
   /* (2026-11-28) La Publication lisible : messages en phrases, réglages et champs en mots, listes résumées. */
   "Aucune session ouverte : connectez-vous dans la fenêtre principale, puis relancez l’analyse.": "No session is open: sign in from the main window, then run the analysis again.",
-  "La publication est réservée aux super-administrateurs : demandez à l’un d’eux de publier ces changements.": "Publishing is reserved for super administrators: ask one of them to publish these changes.",
+  "La publication est réservée aux administrateurs généraux : demandez à l’un d’eux de publier ces changements.": "Publishing is reserved for general administrators: ask one of them to publish these changes.",
   "La publication se fait depuis l’application de PRODUCTION : vous êtes sur la boutique de test. Ouvrez l’application normale pour publier.": "Publishing is done from the PRODUCTION app: you are on the test store. Open the regular app to publish.",
   "La boutique préparée n’a jamais été copiée depuis la boutique en ligne : faites d’abord la copie (Configuration › Base de données), puis revenez ici.": "The prepared store has never been copied from the live store: make the copy first (Configuration › Database), then come back here.",
   "La boutique préparée n’est pas branchée sur le serveur (son accès manque) : rien ne peut être publié. Prévenez la personne qui gère l’hébergement.": "The prepared store is not connected on the server (its access is missing): nothing can be published. Tell the person who manages the hosting.",

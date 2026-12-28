@@ -26,8 +26,8 @@ module.exports = {
 
   /* ── LES REFUS ──────────────────────────────────────────────────────────── */
   'Aucune session ouverte dans l’application.': 'No session open in the application.',
-  'Seul un super-administrateur peut voir et régler le gardien.':
-    'Only a super-administrator can see and configure the guard.',
+  'Seul un administrateur général peut voir et régler le gardien.':
+    'Only a general administrator can see and configure the guard.',
   'Votre propre compte se déverrouille par le lien reçu dans l’alerte.':
     'Your own account is unlocked with the link received in the alert.',
   'L’administration n’est pas encore chargée dans la fenêtre principale.':
@@ -87,8 +87,8 @@ module.exports = {
 
   /* ── LE JOURNAL INVIOLABLE ──────────────────────────────────────────────── */
   'Journal inviolable (': 'Tamper-proof log (',
-  'Les 100 dernières entrées. Écrit par le serveur seul : aucune session, même super-administrateur, ne peut le modifier ni le vider. Une entrée du journal d’accès réécrite ou retirée y laisse une trace.':
-    'The 100 latest entries. Written by the server alone: no session, not even a super-administrator, can change or empty it. An access-log entry that is rewritten or removed leaves a trace here.',
+  'Les 100 dernières entrées. Écrit par le serveur seul : aucune session, même administrateur général, ne peut le modifier ni le vider. Une entrée du journal d’accès réécrite ou retirée y laisse une trace.':
+    'The 100 latest entries. Written by the server alone: no session, not even a general administrator, can change or empty it. An access-log entry that is rewritten or removed leaves a trace here.',
   ' modification du journal d’accès dans ces entrées — vérifiez qui l’a faite.':
     ' change to the access log in these entries — check who made it.',
   ' modifications du journal d’accès dans ces entrées — vérifiez qui les a faites.':

@@ -654,7 +654,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     nip_format: '${T("Un NIP de 4 à 8 chiffres.")}',
     pas_de_nip: '${T("Ce modèle n’est pas protégé.")}',
     nip_annule: '${T("Changement non enregistré : le NIP n’a pas été donné.")}',
-    superadmin_requis: '${T("Réservé au super-administrateur.")}',
+    superadmin_requis: '${T("Réservé à l’administrateur général.")}',
     aucune_piece: '${T("Aucune des pièces choisies n’existe dans ce modèle.")}',
     motif_vide: '${T("Le motif est vide : ajoutez un calque, puis enregistrez.")}',
     aucune_encre: '${T("Aucune encre à séparer : les images ne se séparent pas en aplats.")}',
@@ -829,7 +829,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function protegerModele(id, geste){
     var m = (D.modeles || []).filter(function(x){ return x.id === id; })[0]; if (!m || OCCUPE) return;
     if (geste === 'forcer') {
-      szConfirmer({ titre: '${T("Retirer le NIP sans le connaître ?")}', texte: '${T("Réservé au super-administrateur, pour un NIP oublié. Le modèle redevient modifiable par toute personne autorisée ; votre nom et la date sont gardés avec le modèle.")}',
+      szConfirmer({ titre: '${T("Retirer le NIP sans le connaître ?")}', texte: '${T("Réservé à l’administrateur général, pour un NIP oublié. Le modèle redevient modifiable par toute personne autorisée ; votre nom et la date sont gardés avec le modèle.")}',
         details: [['${T("Modèle")}', m.nom]], oui: '${T("Retirer le NIP")}', danger: true }).then(function(ok){
         if (!ok) return;
         OCCUPE = true; dire('${T("Enregistrement…")}');
@@ -1019,8 +1019,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
             : '<div class="at-prot"><span class="ic">🔓</span><span>${T("Non protégé : toute personne autorisée peut le modifier.")}</span></div>')
           + '<div class="at-gestes">' + (D.peutModifier ? (m.verrouille ? '<button type="button" data-nip="changer:' + esc(m.id) + '">${T("Changer le NIP")}</button><button type="button" data-nip="retirer:' + esc(m.id) + '">${T("Retirer la protection")}</button>'
             : '<button type="button" data-nip="poser:' + esc(m.id) + '">${T("Protéger par NIP")}</button>') : '')
-          // le retrait SANS le NIP (oublié) : visible du seul super-administrateur ; le site le revérifie
-          + (m.verrouille && D.superadmin ? '<button type="button" class="danger" data-nip="forcer:' + esc(m.id) + '">${T("Retirer le NIP (super-administrateur)")}</button>' : '')
+          // le retrait SANS le NIP (oublié) : visible du seul administrateur général ; le site le revérifie
+          + (m.verrouille && D.superadmin ? '<button type="button" class="danger" data-nip="forcer:' + esc(m.id) + '">${T("Retirer le NIP (administrateur général)")}</button>' : '')
           + '</div>'
           + '<h3>${T("Dossier de protection")}</h3>'
           + '<div class="ed-note">${T("Le dossier prépare l’enregistrement d’un dessin industriel (l’apparence d’un vêtement ne se brevète pas) : vues, description, historique daté, empreinte numérique et questions pour votre juriste. Ce n’est pas un avis juridique.")}</div>'

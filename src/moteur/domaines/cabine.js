@@ -137,7 +137,7 @@ module.exports = {
     const livree = s.id && t && t.ok && !t.pret && t.mannequin && !Object.keys(t.calques || {}).length ? await cabLivree(ctx, s, String(t.mannequin)) : null;
     return Object.assign({ requise }, t, livree ? { livree } : {});
   },
-  // Des photos du Studio faites AVANT le registre : le super-administrateur les reconnaît (le serveur décide).
+  // Des photos du Studio faites AVANT le registre : l’administrateur général les reconnaît (le serveur décide).
   'cabine:attester': async (ctx, saisie) => {
     if (!(await ctx.session())) return non('session');
     const s = saisie || {};

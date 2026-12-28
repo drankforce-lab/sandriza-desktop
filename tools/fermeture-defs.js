@@ -93,7 +93,7 @@ function fermeture(src, entrees, opts) {
   }
   // LES INSTRUCTIONS QUI REMPLISSENT UNE DÉFINITION RETENUE (2026-11-30) : « const PERMISSIONS = {}; » suivi de
   // « Object.entries(PERMISSION_DEFS).forEach(… PERMISSIONS[k] = … ) » au premier niveau. Sans elles, la définition est
-  // copiée VIDE (le super-administrateur n'avait aucune permission). On ne prend qu'une instruction qui ÉCRIT dans une
+  // copiée VIDE (l’administrateur général n'avait aucune permission). On ne prend qu'une instruction qui ÉCRIT dans une
   // définition retenue (X[…] = , X.y = , X.push/set/add(), et jamais une qui touche la page (document, minuteries,
   // écouteurs) — celles-là n'ont rien à faire au moteur.
   const instrs = instructions(src);

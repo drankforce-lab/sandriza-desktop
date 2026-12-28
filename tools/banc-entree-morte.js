@@ -24,7 +24,7 @@
  *   · `banc-permissions` compare modèle / masquage / garde — les trois listes
  *     parlaient bien des mêmes jetons. `staff` et `newsletter` existent tous
  *     les deux. De son point de vue, rien à signaler, et son vert était juste ;
- *   · les bancs de rendu ouvrent les fenêtres en SUPER-ADMINISTRATEUR, pour qui
+ *   · les bancs de rendu ouvrent les fenêtres en ADMINISTRATEUR GÉNÉRAL, pour qui
  *     aucun cœur ne refuse : le repli n'est jamais emprunté ;
  *   · la faute n'est ni dans le menu ni dans la fenêtre, mais dans L'ÉCART
  *     ENTRE LES DEUX — et personne ne mesurait un écart.

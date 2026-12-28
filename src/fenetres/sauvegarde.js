@@ -16,7 +16,7 @@
  * PAS une clé malgré son nom — c'est le CHEMIN de l'objet dans R2, que le
  * serveur revalide à chaque appel.
  *
- * ⚠⚠ CRÉER / RESTAURER / SUPPRIMER / PURGER = SUPER-ADMINISTRATEUR, et c'est le
+ * ⚠⚠ CRÉER / RESTAURER / SUPPRIMER / PURGER = ADMINISTRATEUR GÉNÉRAL, et c'est le
  * SERVEUR qui le vérifie depuis le 2026-08-13 (backup.php). Ça ne l'était pas :
  * l'écran l'annonçait, le serveur ne regardait que « session du personnel ».
  * Les boutons masqués ci-dessous sont un confort, pas une protection.
@@ -190,7 +190,7 @@ function pageSauvegarde(ouverture) {
 <title>${T("Sauvegarde &amp; Restauration — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.sauvegarde}</span><h1>${T("Sauvegarde &amp; Restauration")}</h1></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : créer, restaurer, supprimer et purger sont réservés au super-administrateur.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule : créer, restaurer, supprimer et purger sont réservés à l’administrateur général.")}</div>
 <div class="corps"><div id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
 <script>
@@ -278,7 +278,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('sauvegarde')}
 
     if (!l.length){
       h += '<div class="carte"><div class="vide">${T("Aucune sauvegarde.")}<br>'
-        + (D.peutEcrire ? '${T("Cliquez « Créer une sauvegarde » pour en générer une.")}' : '${T("Seul le super-administrateur peut en créer une.")}')
+        + (D.peutEcrire ? '${T("Cliquez « Créer une sauvegarde » pour en générer une.")}' : '${T("Seul l’administrateur général peut en créer une.")}')
         + '</div></div>';
       corps.innerHTML = h; lier(); return;
     }
@@ -426,7 +426,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('sauvegarde')}
     fermerSur();
     var sur=document.createElement('div'); sur.className='sur'; sur.id='sur-s';
     sur.innerHTML = '<div class="boite nat" role="dialog" aria-modal="true"'+(largeur?' style="max-width:'+largeur+'"':'')+'>'
-      + '<div class="nt-tete"><span class="nt-ico">' + IC_SUR + '</span><h3>'+titre+'</h3>'
+      + '<div class="nt-tete sz-plein-ici"><span class="nt-ico">' + IC_SUR + '</span><h3>'+titre+'</h3>'
       + '<button class="nt-x" id="s-x" aria-label="${T("Fermer")}">✕</button></div>'
       + '<div class="liste">'+corpsH+'</div>'
       + '<div class="nt-pied"><span class="msgsur" id="s-msg"></span>'+piedH+'</div></div>';
@@ -808,7 +808,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('sauvegarde')}
   /* ── L ADRESSE DES PHOTOS (2026-10-28, sa demande) ─────────────────────
      Les photos passent de pub-….r2.dev a photos.sandriza.com — le MEME stockage. Deux temps, dans la
      meme boite : on COMPTE d abord (rien n est ecrit), et le bouton qui ecrit ne parait qu ensuite, avec
-     le nombre exact. Le serveur exige le super-administrateur et le mot DEMENAGER ; la base est reecrite
+     le nombre exact. Le serveur exige l’administrateur général et le mot DEMENAGER ; la base est reecrite
      tout ou rien. Une sauvegarde d abord : c est elle, le retour en arrière. */
   function ouvrirPhotos(){
     if (!D.peutEcrire) { dire(MOTIFS.droit, 'err'); return; }

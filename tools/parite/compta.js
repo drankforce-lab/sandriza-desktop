@@ -1,7 +1,7 @@
 'use strict';
 /* Scénarios de parité — la comptabilité (étape 4) : le rapport pluriannuel (ventes nettes, coût des marchandises,
    charges à leur part, frais Square, budget et écarts), le budget écrit au serveur (sur ce qui a été affiché), les
-   clôtures (super-administrateur vérifié au serveur), le livre en partie double (écritures dérivées + manuelles,
+   clôtures (administrateur général vérifié au serveur), le livre en partie double (écritures dérivées + manuelles,
    balance, bilan, rapprochement), les écritures manuelles (validées, au serveur d'abord), les coûts d'IA, l'imprimé. */
 const SESSION = { token: 'jeton-banc', staffId: 's1', id: 's1', firstName: 'Bobby', lastName: 'Banc', expiresAt: 9999999999999 };
 const STAFF = { id: 's1', firstName: 'Bobby', lastName: 'Banc', email: 'banc@exemple.ca', role: 'superadmin' };
@@ -66,7 +66,7 @@ module.exports = [
   S('compta:cloturer', 'rouvrir (sans date)', [2025, '', true], { serveur: [T('compta_cloturer', { ok: true })] }),
   S('compta:cloturer', 'date mal formée', [2025, '31/12/2025']),
   S('compta:cloturer', 'exercice absurde', ['abc', '2025-12-31']),
-  S('compta:cloturer', 'pas super-administrateur (serveur)', [2025, '2025-12-31'], { serveur: [T('compta_cloturer', { error: 'superadmin_required' }, 403)] }),
+  S('compta:cloturer', 'pas administrateur général (serveur)', [2025, '2025-12-31'], { serveur: [T('compta_cloturer', { error: 'superadmin_required' }, 403)] }),
   S('compta:cloturer', 'rôle périmé', [2025, '2025-12-31'], { serveur: [T('compta_cloturer', { error: 'role_perime' }, 403)] }),
   S('compta:cloturer', 'date refusée', [2025, '2025-12-31'], { serveur: [T('compta_cloturer', { error: 'date' }, 400)] }),
   // ── le livre ──

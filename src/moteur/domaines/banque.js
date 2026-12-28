@@ -1,7 +1,7 @@
 'use strict';
 /* ══ LE DOMAINE BANQUE — LA CONCILIATION BANCAIRE (étape 4) — d'après pont.js banque* / _banqueCoeur ══
    ⚠ LES RÈGLES NE SONT PAS RÉÉCRITES : bankrec-coeur.js est GÉNÉRÉ depuis bankrec.js (tools/bankrec-generer.js), les
-   cœurs BankRec._banque* copiés tels quels — le verrou d'une pièce comptable, le droit super-administrateur, « complétée »
+   cœurs BankRec._banque* copiés tels quels — le verrou d'une pièce comptable, le droit administrateur général, « complétée »
    seulement à écart nul, les anti-doublons des imports, l'envoi de l'année À LA VERSION ATTENDUE (409 → la version
    courante, et on le dit ; 423 → la dernière version prise par le serveur). Ce fichier n'en est que l'environnement :
    les noms du site (localStorage, TursoDB, Toast, Staff…) branchés sur le moteur.

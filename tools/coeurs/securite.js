@@ -2,7 +2,7 @@
 /* La sécurité des accès (étape 6) : les comptes du personnel (lecture, formulaire, création et modification, actif,
    suppression, invitation), les réglages (politique des mots de passe, inactivité, restriction géographique), les
    vérifications d'inactivité, la double authentification (état, enrôlement, confirmation TOTP, exemption,
-   désactivation, réinitialisation, clés, sessions), et le GARDIEN (super-administrateur : état, déverrouillage,
+   désactivation, réinitialisation, clés, sessions), et le GARDIEN (administrateur général : état, déverrouillage,
    réglages, panique, restauration). Portes dans pont.js ; cœur dans staff.js.
    ⚠ staff.js juge LUI-MÊME la personne d'après la session du personnel du magasin (elg_staff_session). Le serveur
    revérifie tout (staff_mfa, lock_admin, staff_users) : aucune décision de sécurité ne repose sur ce fichier seul.

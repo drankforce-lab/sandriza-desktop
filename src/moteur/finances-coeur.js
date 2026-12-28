@@ -3818,7 +3818,7 @@ const _IMPOT_TYPES = [
 const _impotProfilDonnees = () => {
     const b = _getBizProfile();
     return {
-      peutEcrire: _hp('impot:edit') && _posSuperadmin(),   // (2026-11-18) super-administrateur seulement
+      peutEcrire: _hp('impot:edit') && _posSuperadmin(),   // (2026-11-18) administrateur général seulement
       profil: b,
       complet: !!(b.name && b.neq && b.tpsNo && b.tvqNo),
       types: _IMPOT_TYPES.map(([v, l]) => ({ v, l })),
@@ -3826,7 +3826,7 @@ const _impotProfilDonnees = () => {
   };
 const _impotProfilEcrireCoeur = async (patch) => {
     if (!_hp('impot:edit')) return { ok: false, motif: 'droit' };
-    // (2026-11-18) « Mon entreprise » : super-administrateur seulement (le serveur le relit aussi, turso-proxy.php).
+    // (2026-11-18) « Mon entreprise » : administrateur général seulement (le serveur le relit aussi, turso-proxy.php).
     if (!_posSuperadmin()) return { ok: false, motif: 'superadmin_required' };
     const d = (patch && typeof patch === 'object') ? patch : {};
     const champs = { name: 'name', neq: 'neq', tpsNo: 'tps_no', tvqNo: 'tvq_no', caNo: 'ca_no',

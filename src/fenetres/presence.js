@@ -5,7 +5,7 @@
  * =============================================================================
  * Sa demande du 2026-09-08, mot pour mot : « le menu de l'icône doit encore
  * porter : voir les connectés · déconnecter à distance · envoyer un message,
- * pour le super-administrateur seulement ».
+ * pour l’administrateur général seulement ».
  *
  * ⚠⚠ POURQUOI UNE FENÊTRE ET NON TROIS ENTRÉES DANS LE MENU DE L'ICÔNE.
  * C'est de l'icône qu'il part, et l'icône reste le point d'entrée — mais un menu
@@ -16,7 +16,7 @@
  * n'offre aucun champ de saisie dans un menu. Les trois gestes demandent donc
  * une surface ; le menu de l'icône y mène, et n'a rien à sonder.
  *
- * ⚠⚠ SUPER-ADMINISTRATEUR — ET CETTE FENÊTRE NE DÉCIDE DE RIEN. Le droit est
+ * ⚠⚠ ADMINISTRATEUR GÉNÉRAL — ET CETTE FENÊTRE NE DÉCIDE DE RIEN. Le droit est
  * vérifié par le SERVEUR (`case 'presence'` dans turso-proxy.php refuse tout
  * autre rôle) et par le cœur du site. Ici, on ne fait que ne pas dessiner ce
  * qu'on n'a pas le droit de montrer — même montage que « Verrous » (#35), dont
@@ -198,15 +198,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
        ⚠ Le motif << droit >> N EXISTE PLUS COTE PAGE : le pre-controle qui le produisait est
        retire (voir admin.js). Le motif reste ici au cas ou une version plus
        ancienne du site le renvoie encore — et il DIT qu il vient de la page. */
-    droit:              '${T("La page a refusé : elle ne vous voit pas comme super-administrateur.")} '
+    droit:              '${T("La page a refusé : elle ne vous voit pas comme administrateur général.")} '
                         + '${T("(Si vous l’êtes, l’administration de cette fenêtre est plus ancienne que le site.)")}',
-    superadmin_required:'${T("Le serveur refuse : cette action est réservée au super-administrateur.")}',
+    superadmin_required:'${T("Le serveur refuse : cette action est réservée à l’administrateur général.")}',
     /* ⚠ L AUTRE CAUSE DU MEME 403, et elle ne se corrige pas pareil : le role
        a change DEPUIS la connexion. Le serveur relit maintenant staff_users au
        lieu de croire la copie figee dans la ligne de session — sans ce motif,
-       la personne lirait << reserve au super-administrateur >> et chercherait
+       la personne lirait << reserve à l’administrateur général >> et chercherait
        ce qu elle a mal clique, alors qu il suffit de se reconnecter. */
-    role_perime:        '${T("Votre rôle a changé depuis votre connexion : vous n’êtes plus super-administrateur.")} '
+    role_perime:        '${T("Votre rôle a changé depuis votre connexion : vous n’êtes plus administrateur général.")} '
                         + '${T("Reconnectez-vous pour voir vos droits actuels.")}',
     session_serveur:    '${T("Le serveur ne reconnaît plus cette session — reconnectez-vous.")}',
     indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
@@ -512,7 +512,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
      est << qui travaille EN CE MOMENT >>, pas << qui a travaille >>. Un ecran
      fige montrerait comme connectee une personne partie depuis dix minutes, et
      on lui ecrirait.
-     ⚠ 4 s ET NON 3 : cet ecran n est ouvert que par un super-administrateur, et
+     ⚠ 4 s ET NON 3 : cet ecran n est ouvert que par un administrateur général, et
      il n a pas besoin de la meme vivacite qu un cadenas de liste. Un tour de
      moins par minute et par fenetre ouverte, pour rien de perdu.
      ⚠⚠ ON NE SONDE PAS PENDANT QU UNE ZONE D ECRITURE EST OUVERTE NI PENDANT UNE

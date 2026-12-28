@@ -32,8 +32,8 @@ module.exports = {
   'Recharger': 'Reload',
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
-  'Seul un super-administrateur peut remettre l’exercice à un comptable.':
-    'Only a super administrator can hand the fiscal year to an accountant.',
+  'Seul un administrateur général peut remettre l’exercice à un comptable.':
+    'Only a general administrator can hand the fiscal year to an accountant.',
   'Le carnet est affiché, mais le registre des liens distants n’a pas répondu : ':
     'The address book is shown, but the remote link registry did not answer: ',
   'Le carnet est affiché, mais le registre des liens distants n’a pas répondu :':
@@ -187,7 +187,7 @@ module.exports = {
   'Registre des liens injoignable': 'Link registry unreachable',
   '· détail': '· details',
   'Un seul lien pour tout l’exercice : le révoquer le coupe pour tous ses destinataires.': 'One link for the whole fiscal year: revoking it cuts it off for all its recipients.',
-  'Réservé au super-administrateur.': 'Super administrator only.',
+  'Réservé à l’administrateur général.': 'General administrator only.',
   'Adresse à transmettre': 'Address to send',
   'Envoyé à': 'Sent to',
   'Aucun destinataire enregistré': 'No recipient recorded',

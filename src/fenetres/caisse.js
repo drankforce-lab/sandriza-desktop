@@ -316,7 +316,7 @@ function pageCaisse(mode) {
   <button id="btn-pointer" class="mini" style="display:none"></button>
   <!-- (2026-11-23) Demander un congé : la gestion l'accepte ou le refuse dans Employés et paie. -->
   <button id="btn-conge" class="mini" style="display:none" title="${T("Demander un congé : la gestion l’accepte ou le refuse dans Employés et paie.")}">${T("Demander un congé")}</button>
-  <!-- Le NIP des prix modifies (2026-10-14) : montre au super-administrateur seulement ; le serveur
+  <!-- Le NIP des prix modifies (2026-10-14) : montre à l’administrateur général seulement ; le serveur
        refuse de toute facon tout autre role. -->
   <button id="btn-nip" class="mini" style="display:none"
     title="${T("Voir ou changer le NIP exigé pour modifier un prix à la caisse")}">${T("NIP des prix")}</button></div>
@@ -473,7 +473,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     courriel_invalide:  '${T("Un courriel valide est requis pour ouvrir un compte.")}',
     taxes_indisponibles:'${T("Moteur de taxes indisponible — n’encaissez pas.")}',
     // Le prix modifie et son NIP (2026-10-14).
-    aucun_nip:          '${T("Aucun NIP défini — un super administrateur doit en créer un.")}',
+    aucun_nip:          '${T("Aucun NIP défini — un administrateur général doit en créer un.")}',
     nip_faux:           '${T("NIP incorrect.")}',
     bloque:             '${T("Trop d’essais : les prix modifiés et les rabais sont bloqués pour quelques minutes.")}',
     prix_invalide:      '${T("Le nouveau prix doit être un montant supérieur à zéro.")}',
@@ -482,7 +482,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     pct_invalide:       '${T("Le pourcentage doit être entre 0 et 100.")}',
     rabais_invalide:    '${T("Le rabais doit être supérieur à zéro.")}',
     nip_invalide:       '${T("Le NIP compte de 4 à 8 chiffres.")}',
-    superadmin_requis:  '${T("Réservé aux super administrateurs.")}',
+    superadmin_requis:  '${T("Réservé aux administrateurs généraux.")}',
     role_perime:        '${T("Votre rôle a changé depuis la connexion — reconnectez-vous.")}',
     reseau:             '${T("Le serveur n’a pas répondu — rien n’a été modifié.")}',
     echec:              '${T("L’opération a échoué.")}'
@@ -616,7 +616,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '<div class="rf-sous"><span>' + esc(det) + '</span>'
         + (l.sku ? '<span>·</span><span class="rf-code">' + esc(l.sku) + '</span>' : '')
         + (pct > 0 ? '<span class="rab-pill">−' + esc(pctTxt(pct)) + '</span>' : '')
-        + (force ? '<span class="rab-pill" title="' + (l.prixForce.superadmin ? '${T("Prix modifié — super administrateur")}' : '${T("Prix modifié — NIP vérifié par le serveur")}') + '">${T("Prix modifié")}</span>' : '')
+        + (force ? '<span class="rab-pill" title="' + (l.prixForce.superadmin ? '${T("Prix modifié — administrateur général")}' : '${T("Prix modifié — NIP vérifié par le serveur")}') + '">${T("Prix modifié")}</span>' : '')
         + ((pct > 0 || force) && l.rabaisNote ? '<span class="rab-note">' + esc(l.rabaisNote) + '</span>' : '')
         + '</div></div></div>'
         + '<span class="qte"><button data-q="' + i + '" data-d="-1" aria-label="${T("Retirer un")}">−</button>'
@@ -653,7 +653,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<label class="ch"><span>${T("Nouveau prix")}</span><input id="ed-prix" class="num" inputmode="decimal" autocomplete="off" value="' + (prixVal != null ? esc(szNombre(prixVal, 2)) : '') + '" placeholder="' + esc(szArgentChamp(0)) + '" title="${T("Nouveau prix unitaire — exige le NIP de sécurité")}"></label>'
       + '<label class="ch"><span>${T("Remarque")}</span><input id="ed-note" list="sugg-rab" maxlength="200" autocomplete="off" value="' + esc(l.rabaisNote || '') + '" placeholder="${T("ex. : petit défaut à la manche")}"></label>'
       + '</div>'
-      + '<div class="regle">${T("Un nouveau prix remplace le pourcentage (ils ne se cumulent pas). Prix et rabais exigent le NIP de sécurité, sauf pour un super administrateur. La remarque en est le motif.")}</div>'
+      + '<div class="regle">${T("Un nouveau prix remplace le pourcentage (ils ne se cumulent pas). Prix et rabais exigent le NIP de sécurité, sauf pour un administrateur général. La remarque en est le motif.")}</div>'
       + '<div class="fin"><span class="apercu">' + ((pct > 0 || force) ? '${T("Prix courant")} ' + argent(l.price) + ' → ' + argent(netDe(i)) : '${T("Prix courant")} ' + argent(l.price)) + '</span>'
       + ((pct > 0 || force) ? '<button type="button" class="mini" data-rab-retirer="' + i + '">${T("Retirer le rabais")}</button>' : '')
       + '<button type="button" class="mini" data-rab-fermer="1">${T("Fermer")}</button>'
@@ -685,14 +685,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         var s0 = document.getElementById('scan'); if (s0) s0.focus();
         return;
       }
-      /* LE SUPER-ADMINISTRATEUR EST DISPENSE DU NIP (2026-10-14, sa demande). CTX.superadmin n est qu un
+      /* LE ADMINISTRATEUR GÉNÉRAL EST DISPENSE DU NIP (2026-10-14, sa demande). CTX.superadmin n est qu un
          affichage : c est le SERVEUR qui relit le role a l ecriture, et refuse la ligne a toute autre personne. */
       if (CTX && CTX.superadmin) {
         l.prixForce = { superadmin: true, prix: p, par: '' };
         delete l.rabaisPct; delete l.prixVoulu; delete l.rabaisNip;
         l.rabaisNote = note;
         EDIT = -1; dessinerLignes(); majTotaux();
-        dire('${T("Prix modifié — super administrateur, sans NIP.")}', 'bon');
+        dire('${T("Prix modifié — administrateur général, sans NIP.")}', 'bon');
         var s1 = document.getElementById('scan'); if (s1) s1.focus();
         return;
       }
@@ -702,7 +702,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var brut = String(val('ed-pct') || '').trim();
     var n = parseFloat(brut.replace(',', '.'));
     if (brut && !(n >= 0 && n <= 100)) { dire('${T("Le pourcentage doit être entre 0 et 100.")}', 'err'); return; }
-    /* UN RABAIS EXIGE AUSSI LE NIP (2026-10-14, sa demande), sauf pour le super-administrateur. Le meme
+    /* UN RABAIS EXIGE AUSSI LE NIP (2026-10-14, sa demande), sauf pour l’administrateur général. Le meme
        pourcentage deja autorise ne le redemande pas : seule la remarque change. */
     if (n > 0 && !(CTX && CTX.superadmin) && !(l.rabaisNip && l.rabaisNip.pct === n && !l.prixForce)) {
       demanderNipRabais(i, n, note);
@@ -823,9 +823,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return !!(RABNIP && RABNIP.type === RABTYPE && RABNIP.valeur === brut);
   }
 
-  /* (2026-10-19, sa demande) TOUS LES NIP SE REGLENT DANS Configuration > Securite > NIP, par le super-administrateur.
+  /* (2026-10-19, sa demande) TOUS LES NIP SE REGLENT DANS Configuration > Securite > NIP, par l’administrateur général.
      Ce volet posait et relisait le NIP de la caisse ici : deux endroits qui ecrivent la meme chose finissent par
-     se contredire. Le bouton (montre au super-administrateur seulement) ouvre maintenant la section NIP. */
+     se contredire. Le bouton (montre à l’administrateur général seulement) ouvre maintenant la section NIP. */
   function panneauNip(){
     var lien = function(ok){ if (!ok) dire('${T("Le NIP de la caisse se règle dans Configuration › Sécurité › NIP.")}', 'att'); };
     if (P && P.ouvrirModule) Promise.resolve(P.ouvrirModule('nips')).then(lien, function(){ lien(false); });
@@ -1084,7 +1084,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (enVente || !LIGNES.length || !TOT || !(TOT.total > 0)) return;
     /* UN RABAIS SANS AUTORISATION SE DEMANDE ICI (2026-10-14) : le rabais sur la vente se tape librement,
        son NIP vient au moment d encaisser ; un rabais d article dont l autorisation est tombee (echue)
-       aussi. Le NIP donne, la vente reprend d elle-meme. Le super-administrateur en est dispense. */
+       aussi. Le NIP donne, la vente reprend d elle-meme. L’administrateur général en est dispense. */
     if (!(CTX && CTX.superadmin)) {
       for (var k = 0; k < LIGNES.length; k++) {
         var lk = LIGNES[k], nk = parseFloat(String(lk.rabaisPct || '').replace(',', '.')) || 0;
@@ -1400,7 +1400,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       document.getElementById('sous').textContent = r.par
         ? (r.par + (r.peutVendre ? '' : ' ${T("· lecture seule")}')) : '';
       if (!r.peutVendre) dire('${T("Votre rôle ne permet pas d’enregistrer une vente.")}', 'att');
-      // Le NIP des prix : le bouton n apparait qu au super-administrateur (le serveur tranche).
+      // Le NIP des prix : le bouton n apparait qu à l’administrateur général (le serveur tranche).
       document.getElementById('btn-nip').style.display = r.superadmin ? '' : 'none';
       if (${rabaisTemoin ? 'true' : 'false'}) {
         /* Une vente TEMOIN, inerte : deux articles, le premier rabaisse de 25 %

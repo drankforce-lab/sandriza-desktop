@@ -546,7 +546,7 @@ ${JS_DIRE()}
       "Vérification…": "Verifying…",
       "Mot de passe oublié": "Forgot password",
       "← Retour à la connexion": "← Back to sign-in",
-      "un super-administrateur": "a super-administrator",
+      "un administrateur général": "a general administrator",
       "Vérification de sécurité": "Security check",
       "Faites glisser la pièce pour compléter l’image.": "Drag the piece to complete the image.",
       "Glissez vers la droite →": "Slide to the right →",
@@ -1022,7 +1022,7 @@ ${JS_DIRE()}
   function ecranOubli(d){
     var contact = (d && d.contact)
       ? ('<a href="mailto:' + esc(d.contact) + '" style="color:#8a6a44">' + esc(d.contact) + '</a>')
-      : T('un super-administrateur');
+      : T('un administrateur général');
     return '<div>'
       + '<div style="margin-bottom:1.2rem">'
       + '<div class="cx-titre">' + T('Mot de passe oublié') + '</div>'

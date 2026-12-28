@@ -224,7 +224,7 @@ tbody tr[data-ligne]:hover td{background:var(--v045)}
 .badge.vente{background:var(--or);color:#17202c}
 /* (2026-12-28, sa demande : « plus discret ») l'attente est une mention, pas une pastille : ni fond, ni cadre, ni ambre. */
 .prod .l1 .badge.attente{background:transparent!important;border-color:transparent!important;color:var(--tx2)!important;font-weight:400;padding:0;white-space:nowrap}
-.cab-m{display:inline-flex;gap:.35rem;align-items:baseline;white-space:nowrap}.cab-m:empty{display:none}.cab-oui{color:var(--tx-ok);font-weight:600}.cab-non{opacity:.75}
+.cab-m{display:inline-flex;gap:.35rem;align-items:baseline;white-space:nowrap}.cab-m:empty{display:none}.cab-oui{color:var(--tx-ok);font-weight:600}.cab-non{color:var(--tx2)}
 .badge.finale{background:#dc2626;color:var(--tx-sur-accent)}
 .puce{width:10px;height:10px;border-radius:50%;display:inline-block;
   vertical-align:middle}
@@ -350,7 +350,7 @@ html.jour .gp .cat.tc{color:color-mix(in srgb,var(--cc,#6d7f96) 55%,black);
 .gp .qn{font-size:1.05rem;font-weight:800}
 .gp tbody tr.total td{background:transparent;border-color:transparent;font-weight:700;padding-top:.5rem}
 .gp tbody tr[data-fac]{cursor:pointer}
-.gp .stk .u{display:inline-block;min-width:3em;font-size:.78rem;color:var(--tx2);margin-left:.2rem}
+.gp .stk .u{display:inline-block;min-width:3em;font-size:.78rem;color:var(--tx2);margin-left:.6rem}
 .gp .pill{display:inline-flex;align-items:center;gap:.4rem;font-size:.72rem;font-weight:600;
   padding:.22rem .65rem}
 .gp .pill::before{content:"";width:6px;height:6px;border-radius:99px;background:currentColor}

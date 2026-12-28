@@ -59,7 +59,7 @@ module.exports = {
   'Le budget envoyé n’a pas la forme attendue.': 'The budget sent is not in the expected form.',
   'L’opération a échoué.': 'The operation failed.',
   /* ── La clôture d un exercice (7.66.0 du site) ──────────────────────────── */
-  'Réservé au super-administrateur.': 'Reserved for the super administrator.',
+  'Réservé à l’administrateur général.': 'Reserved for the general administrator.',
   'Votre rôle a changé depuis la connexion. Reconnectez-vous.': 'Your role has changed since you signed in. Sign in again.',
   'Cette date de clôture n’est pas valable (elle ne peut pas être dans le futur).': 'This closing date is not valid (it cannot be in the future).',
   'clos au': 'closed as of',
@@ -71,8 +71,8 @@ module.exports = {
   'Clôturer': 'Close',
   'L’année tapée ne correspond pas à l’exercice': 'The year typed does not match fiscal year',
   'Les dépenses et les écritures manuelles datées jusqu’au': 'Expenses and manual entries dated up to',
-  'ne pourront plus être ajoutées, modifiées ni supprimées. Faites-le une fois la déclaration remise. Seul un super-administrateur peut rouvrir l’exercice, et le geste est inscrit au journal.':
-    'can no longer be added, changed or deleted. Do this once the return has been filed. Only a super administrator can reopen the fiscal year, and the action is recorded in the log.',
+  'ne pourront plus être ajoutées, modifiées ni supprimées. Faites-le une fois la déclaration remise. Seul un administrateur général peut rouvrir l’exercice, et le geste est inscrit au journal.':
+    'can no longer be added, changed or deleted. Do this once the return has been filed. Only a general administrator can reopen the fiscal year, and the action is recorded in the log.',
   'Date de clôture': 'Closing date',
   'Clôture en cours…': 'Closing…',
   'Les dépenses et les écritures de cet exercice redeviendront modifiables. Le geste est inscrit au journal.':

@@ -234,7 +234,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptabilite')}
     operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
     annee:              '${T("Cette année n’est pas valable.")}',
     saisie:             '${T("Le budget envoyé n’a pas la forme attendue.")}',
-    superadmin_requis:  '${T("Réservé au super-administrateur.")}',
+    superadmin_requis:  '${T("Réservé à l’administrateur général.")}',
     role_perime:        '${T("Votre rôle a changé depuis la connexion. Reconnectez-vous.")}',
     date_cloture:       '${T("Cette date de clôture n’est pas valable (elle ne peut pas être dans le futur).")}',
     echec:              '${T("L’opération a échoué.")}'
@@ -285,7 +285,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptabilite')}
      Clore un exercice FIGE ses chiffres : une depense ou une ecriture datee de
      cette periode ne se cree, ne se modifie et ne se supprime plus (le serveur
      refuse, 423). C est le geste qu on fait une fois la declaration remise.
-     ⚠ RESERVE AU SUPER-ADMINISTRATEUR, ET C EST LE SERVEUR QUI LE VERIFIE (role
+     ⚠ RESERVE AU ADMINISTRATEUR GÉNÉRAL, ET C EST LE SERVEUR QUI LE VERIFIE (role
      courant, relu) : CLOT.superadmin ne sert qu a montrer ou cacher le bouton.
      ⚠ CONFIRMATION FORTE : une boite a part (szConfirmer) qui dit l effet, puis
      l annee a RETAPER — un clic de trop ne ferme pas une annee. */
@@ -304,7 +304,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptabilite')}
     var c = (CLOT && CLOT.clotures) || {};
     return Object.keys(c).filter(function(a){ return c[a] && c[a].date; }).sort();
   }
-  /* La pastille des exercices clos, et le bouton du super-administrateur pour l exercice affiche. */
+  /* La pastille des exercices clos, et le bouton de l’administrateur général pour l exercice affiche. */
   function outilsCloture(an){
     if (!CLOT) return '';
     var c = CLOT.clotures || {};
@@ -364,7 +364,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptabilite')}
     var fin = an + '-12-31';
     szConfirmer({ danger: true, titre: '${T("Clôturer l’exercice")} ' + an,
       texte: '${T("Les dépenses et les écritures manuelles datées jusqu’au")} ' + dateLongue(fin)
-        + ' ${T("ne pourront plus être ajoutées, modifiées ni supprimées. Faites-le une fois la déclaration remise. Seul un super-administrateur peut rouvrir l’exercice, et le geste est inscrit au journal.")}',
+        + ' ${T("ne pourront plus être ajoutées, modifiées ni supprimées. Faites-le une fois la déclaration remise. Seul un administrateur général peut rouvrir l’exercice, et le geste est inscrit au journal.")}',
       details: [['${T("Exercice")}', String(an)], ['${T("Date de clôture")}', dateLongue(fin)]],
       oui: '${T("Continuer")}' }).then(function(oui){
       if (!oui) return false;

@@ -6,7 +6,7 @@ const K = 'src/moteur/bankrec-coeur.js', D = 'src/moteur/domaines/banque.js';
 module.exports = [
   // l'environnement
   { ops: 'banque:donnees', nom: 'sans le droit « bankrec »', fichier: D, de: "if (!(await ctx.droit('bankrec'))) return non('droit');", a: '' },
-  { ops: 'banque:creer', nom: 'tout le monde super-administrateur', fichier: D, de: "return !s || s.role === 'superadmin';", a: 'return true;' },
+  { ops: 'banque:creer', nom: 'tout le monde administrateur général', fichier: D, de: "return !s || s.role === 'superadmin';", a: 'return true;' },
   { ops: 'banque:creer', nom: 'réponse sans attendre le verdict', fichier: D, de: "if (r.ok !== false) { const v = await B._verdictEnvoi(); if (v && v.ok === false) return v; }", a: 'B._verdictEnvoi();' },
   { ops: 'banque:creer', nom: 'envoi sans la version attendue', fichier: D, de: "C().turso('set_config', { key, value, attendu })", a: "C().turso('set_config', { key, value })" },
   { ops: 'banque:creer', nom: 'refus muet (pas d’avis)', fichier: D, de: 'if (c.avis) c.avis(m, genre, duree);', a: '' },

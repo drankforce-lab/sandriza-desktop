@@ -3,7 +3,7 @@
    ⚠ RIEN N'EST RÉÉCRIT : fidelisation-coeur.js est GÉNÉRÉ (tools/fidelisation-generer.js) — les sondages et leurs
    invitations, le programme de points (réglages, ajustement manuel — le solde, c'est le serveur), la notification ;
    les ambassadrices, le parrainage et les paliers (le SERVEUR décide du reste : le versement exige en plus
-   admin/super-admin ET le lancement). Ce fichier n'en est que l'environnement, et les portes du pont.
+   admin/administrateur général ET le lancement). Ce fichier n'en est que l'environnement, et les portes du pont.
    ⚠ `fidelisation:liste` ATTEND la resynchronisation des réponses (une réponse venue d'un autre appareil compte).
    ⚠ UNE instance par application. */
 const { non } = require('../outils');

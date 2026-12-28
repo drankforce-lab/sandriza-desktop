@@ -19,7 +19,7 @@
  * soit eteint : le premier a simplement vieilli, le second veut dire que le
  * poste qui le tenait n est plus la. Les confondre cache un poste qui a plante.
  *
- * ⚠ SEUL UN SUPER-ADMINISTRATEUR VOIT ET FORCE LES VERROUS : le refus le dit, et
+ * ⚠ SEUL UN ADMINISTRATEUR GÉNÉRAL VOIT ET FORCE LES VERROUS : le refus le dit, et
  * ce n est pas la meme chose qu un ecran vide.
  *
  * ⚠ Le nom de la section, le libelle d une fiche, son identifiant et le nom de
@@ -34,8 +34,8 @@ module.exports = {
   'Aucune session ouverte dans l’application.':
     'No session open in the application.',
   /* ⚠ Ce n est pas un ecran vide : c est un refus, et il se dit. */
-  'Seul un super-administrateur peut voir et forcer les verrous.':
-    'Only a super-administrator can see and force the locks.',
+  'Seul un administrateur général peut voir et forcer les verrous.':
+    'Only a general administrator can see and force the locks.',
 
   /* ── LE SOUS-TITRE ──────────────────────────────────────────────────────── */
   ' fiche en cours de modification': ' record being edited',

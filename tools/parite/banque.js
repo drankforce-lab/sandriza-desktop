@@ -1,6 +1,6 @@
 'use strict';
 /* Scénarios de parité — la conciliation bancaire (étape 4) : les données (purge à 6 ans, aperçu du cache Square), créer,
-   supprimer (même verrouillée), les lignes du relevé et les dépôts (verrou, super-administrateur), apparier, notes,
+   supprimer (même verrouillée), les lignes du relevé et les dépôts (verrou, administrateur général), apparier, notes,
    compléter (à écart nul seulement), verrouiller, les imports (Square par mois, dépenses en sorties — sans doublons),
    le CSV rendu en texte ; et l'envoi À LA VERSION ATTENDUE (409 → la version courante ; 423 → la dernière prise).
    Les documents composés par la page (PDF, CSV téléchargé, archive) sont neutres au banc : des fonctions internes. */
@@ -46,7 +46,7 @@ module.exports = [
   // ── créer, supprimer ──
   S('banque:creer', 'avec un libellé', [2026, ' Novembre ']),
   S('banque:creer', 'libellé vide : la date du jour', ['2026', '']),
-  S('banque:creer', 'sans être super-administrateur', [2026, 'x'], NON_SUPER),
+  S('banque:creer', 'sans être administrateur général', [2026, 'x'], NON_SUPER),
   S('banque:creer', 'refus 423 : la dernière version prise', [2026, 'x'], { serveur: [T('set_config', { error: 'verrouillee' }, 423)] }),
   S('banque:creer', 'refus 409 : la version courante', [2026, 'x'], { serveur: [T('set_config', { error: 'config_stale', current: [EQUI] }, 409)] }),
   S('banque:creer', 'refus du serveur (500)', [2026, 'x'], { serveur: [T('set_config', { error: 'panne' }, 500)] }),

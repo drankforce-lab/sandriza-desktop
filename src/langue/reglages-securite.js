@@ -17,7 +17,7 @@
  * configuration et sont compares a la geolocalisation ; seuls leur etiquette et
  * leur exemple se traduisent. Meme chose pour les adresses IP.
  *
- * ⚠ « Ne s applique pas au super-administrateur » : ce n est pas un detail, c est
+ * ⚠ « Ne s applique pas à l’administrateur général » : ce n est pas un detail, c est
  * ce qui explique qu un compte echappe a la politique.
  */
 
@@ -43,8 +43,8 @@ module.exports = {
   'Politique des mots de passe': 'Password policy',
   '🔑 Politique des mots de passe': '🔑 Password policy',
   'Enregistrer la politique': 'Save the policy',
-  'Ne s’applique pas au super-administrateur.':
-    'Does not apply to the super administrator.',
+  'Ne s’applique pas à l’administrateur général.':
+    'Does not apply to the general administrator.',
   'Expiration': 'Expiry',
   'Activer l’expiration': 'Turn on expiry',
   'Expiration après (jours)': 'Expires after (days)',
@@ -151,7 +151,7 @@ module.exports = {
   'Comptes clients dormants désactivés': 'Dormant customer accounts disabled',
   'protections en place': 'protections in place',
   'Sections': 'Sections',
-  'Ce que doit respecter un mot de passe du personnel. Ne s’applique pas au super-administrateur.': 'What a staff password must meet. Does not apply to the super administrator.',
+  'Ce que doit respecter un mot de passe du personnel. Ne s’applique pas à l’administrateur général.': 'What a staff password must meet. Does not apply to the general administrator.',
   'caractères': 'characters',
   'Historique': 'History',
   'Mots de passe récents qu’on ne peut pas reprendre. 0 = aucun historique.': 'Recent passwords that cannot be reused. 0 = no history.',

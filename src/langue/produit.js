@@ -899,7 +899,7 @@ module.exports = {
   "jusqu’au": "until",
   "Taille": "Size",
   // Le NIP des photos (2026-10-19).
-  "Aucun NIP des photos n’est défini : seul un super-administrateur peut retirer une photo d’un article. Il se définit dans Configuration › NIP.": "No photo PIN is set: only a super administrator can remove a photo from an item. Set it in Settings › PINs.",
+  "Aucun NIP des photos n’est défini : seul un administrateur général peut retirer une photo d’un article. Il se définit dans Configuration › NIP.": "No photo PIN is set: only a general administrator can remove a photo from an item. Set it in Settings › PINs.",
   "Trop d’essais faux — les retraits de photos sont bloqués 15 minutes.": "Too many wrong attempts — photo removals are blocked for 15 minutes.",
   "Retirer une photo de l’article": "Remove a photo from the item",
   "Cet enregistrement retire une photo de la fiche. Entrez le NIP des photos pour l’enregistrer.": "This save removes a photo from the item. Enter the photo PIN to save it.",
@@ -1160,7 +1160,7 @@ module.exports = {
   'facultative': 'optional',
   'Ces photos ne viennent pas du Studio « sans mannequin » : la cabine ne peut pas s’en servir. Rien n’est exigé tant que la photo, le dos, le nom et la catégorie restent les mêmes.': 'These photos do not come from the Studio “without mannequin”: the fitting room cannot use them. Nothing is required as long as the photo, the back, the name and the category stay the same.',
   'En lançant, vous confirmez que les photos montrent le vêtement seul, sans mannequin.': 'By starting, you confirm that the photos show the garment alone, without a mannequin.',
-  'Ces photos ne viennent pas du Studio de l’application : seul un super-administrateur peut lancer leur cabine. Rien n’a été payé.': 'These photos do not come from the app’s Studio: only a super administrator can start their fitting room. Nothing was charged.',
+  'Ces photos ne viennent pas du Studio de l’application : seul un administrateur général peut lancer leur cabine. Rien n’a été payé.': 'These photos do not come from the app’s Studio: only a general administrator can start their fitting room. Nothing was charged.',
   'Il manque la face ou le dos. Rien n’est exigé tant que la photo, le dos, le nom et la catégorie restent les mêmes.': 'The front or back is missing. Nothing is required as long as the photo, the back, the name and the category stay the same.',
   'Il faut une photo principale.': 'A main photo is needed.',
   '✓ en boutique': '✓ in store', 'Cet article est déjà dans la cabine de la boutique. Rien à faire, rien à payer.': 'This item is already in the store’s fitting room. Nothing to do, nothing to pay.',

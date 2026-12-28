@@ -1,6 +1,6 @@
 'use strict';
 /* ══ LE CŒUR DE LA CONCILIATION BANCAIRE, TIRÉ DE bankrec.js (générateur) ══
-   Les règles de la conciliation (verrou, super-administrateur, écart nul pour « complétée », anti-doublons des imports,
+   Les règles de la conciliation (verrou, administrateur général, écart nul pour « complétée », anti-doublons des imports,
    envoi à la version attendue) vivent dans les cœurs BankRec._banque* du site. Le moteur les reprend COPIÉS TELS QUELS —
    jamais réécrits à la main : une pièce comptable dont deux définitions divergent est une pièce fausse.
    Relancer quand bankrec.js change :

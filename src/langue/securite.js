@@ -57,9 +57,9 @@ module.exports = {
   'Comptes affichés': 'Accounts shown',
   'sur ': 'of ',
   ' au total': ' in total',
-  'Super-administrateurs': 'Super administrators',
+  'Administrateurs généraux': 'General administrators',
   /* ⚠ CETTE LIGNE EST UN AVERTISSEMENT, PAS UN COMPTE RENDU. Un seul
-     super-administrateur actif, c est une seule porte : s il perd son acces,
+     administrateur général actif, c est une seule porte : s il perd son acces,
      plus personne ne peut en rouvrir une. */
   'un seul actif — aucune marge': 'only one active — no margin',
   'Aucun compte ne correspond à ces filtres.': 'No account matches these filters.',
@@ -268,8 +268,8 @@ module.exports = {
      sans explication se lit comme une panne. */
   'Vous ne pouvez pas désactiver votre propre compte.':
     'You cannot turn off your own account.',
-  'Impossible de désactiver le dernier super-administrateur actif.':
-    'The last active super administrator cannot be turned off.',
+  'Impossible de désactiver le dernier administrateur général actif.':
+    'The last active general administrator cannot be turned off.',
   'Modifier le compte…': 'Edit the account…',
   'Gérer ses accès…': 'Manage their access…',
   'Gérer le MFA…': 'Manage MFA…',
@@ -359,7 +359,7 @@ module.exports = {
   'Questions de secours — elles servent à rouvrir le compte si le mot de passe est perdu. Facultatives, mais sans elles la seule issue est de recréer le compte.':
     'Recovery questions — they are used to reopen the account if the password is lost. Optional, but without them the only way out is to recreate the account.',
   'Pas sur votre propre compte.': 'Not on your own account.',
-  'Réservé au super-administrateur.': 'Super administrator only.',
+  'Réservé à l’administrateur général.': 'General administrator only.',
   'Service injoignable.': 'Service unreachable.',
   'MFA à refaire': 'MFA to redo',
   'Fermer ses sessions': 'Close their sessions',

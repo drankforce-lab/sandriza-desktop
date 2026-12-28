@@ -30,7 +30,7 @@
  * utilisable, et il faut la garder : ajouter un rafraîchissement « pour voir si
  * quelqu'un d'autre a levé le mode » ramènerait exactement le défaut d'hier.
  *
- * ⚠⚠ SUPER-ADMINISTRATEUR — ET CETTE FENÊTRE NE DÉCIDE DE RIEN. Le droit est
+ * ⚠⚠ ADMINISTRATEUR GÉNÉRAL — ET CETTE FENÊTRE NE DÉCIDE DE RIEN. Le droit est
  * vérifié par le SERVEUR (`case 'maintenance_exclusif'` dans turso-proxy.php
  * refuse tout autre rôle). Ici, on ne fait que ne pas dessiner ce qu'on n'a pas
  * le droit de montrer. Même montage que « Personnel connecté » et « Verrous ».
@@ -145,11 +145,11 @@ function pageMaintenance() {
   var MOTIFS = {
   maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
     session:            '${T("Aucune session ouverte dans l’application.")}',
-    superadmin_required:'${T("Le serveur refuse : cette action est réservée au super-administrateur.")}',
+    superadmin_required:'${T("Le serveur refuse : cette action est réservée à l’administrateur général.")}',
     /* ⚠ Meme 403, autre cause : le role a change DEPUIS la connexion. Voir le
        commentaire jumeau dans presence.js — celle-la se corrige en se
        reconnectant, pas en cherchant ce qu on a mal clique. */
-    role_perime:        '${T("Votre rôle a changé depuis votre connexion : vous n’êtes plus super-administrateur.")} '
+    role_perime:        '${T("Votre rôle a changé depuis votre connexion : vous n’êtes plus administrateur général.")} '
                         + '${T("Reconnectez-vous pour voir vos droits actuels.")}',
     session_serveur:    '${T("Le serveur ne reconnaît plus cette session — reconnectez-vous.")}',
     indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',

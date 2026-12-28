@@ -99,7 +99,7 @@ module.exports = [
   S('atelier:restaurer', 'version absente', [ROBE.id, 7]),
   S('atelier:verrou', 'poser un NIP', [{ id: ROBE.id, nouveau: '4821' }], { horloge: H + 4000, graine: 6, serveur: [UPS], observer: ['elg_atelier_modeles'] }),
   S('atelier:verrou', 'NIP mal formé', [{ id: ROBE.id, nouveau: '12' }]),
-  S('atelier:verrou', 'retrait forcé : pas super-administrateur', [{ id: ROBE.id, forcer: true }]),
+  S('atelier:verrou', 'retrait forcé : pas administrateur général', [{ id: ROBE.id, forcer: true }]),
   S('atelier:verrou', 'retrait forcé sans NIP posé', [{ id: ROBE.id, forcer: true }], { staff: SUPER }),
   S('atelier:verrou', 'retrait forcé', [{ id: TEE.id, forcer: true }], { staff: SUPER, horloge: H + 5000, base: { elg_atelier_modeles: [avec(TEE, { verrou: { sel: 'ab', h: 'cd', depuis: 'x' } })], elg_products: PRODUITS },
     serveur: [UPS], observer: ['elg_atelier_modeles'] }),

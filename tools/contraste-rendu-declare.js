@@ -130,7 +130,7 @@ module.exports = {
     '#326A49 sur #C0DBC5 @4.5': 12,
     // 4.31 · div.etats > span.pill.moi « vous » · securite/jour securite/jour/ardoise securite/jour/emeraude securite/jour/graphite securite/jour/ocean securite/jour/violet securite_c1/jour securite_c2/jour
     '#4A627E sur #CBD7E7 @4.5': 3,
-    // 4.32 · div.etats > span.pill.role « Super-administrateur » · securite/jour securite/jour/ardoise securite/jour/emeraude securite/jour/graphite securite/jour/ocean securite/jour/violet securite_c1/jour securite_c2/jour
+    // 4.32 · div.etats > span.pill.role « Administrateur général » · securite/jour securite/jour/ardoise securite/jour/emeraude securite/jour/graphite securite/jour/ocean securite/jour/violet securite_c1/jour securite_c2/jour
     '#5F666C sur #DDDEDD @4.5': 6,
     // 4.35 · div.etats > span.pill.warn « MFA exempté » · securite/jour securite/jour/ardoise securite/jour/emeraude securite/jour/graphite securite/jour/ocean securite/jour/violet securite_c1/jour securite_c2/jour
     '#786426 sur #EBDFBD @4.5': 3,

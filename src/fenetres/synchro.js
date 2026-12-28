@@ -14,7 +14,7 @@
  *     élément par élément ; « Abandonner » remet un changement préparé à la version en ligne.
  *   · HISTORIQUE : les publications (un geste = un lot), qui, quand, quoi ; chaque envoi s'annule, ou toute la
  *     publication d'un coup (la production retrouve sa version d'avant ; le stock du moment est gardé).
- * Ouvert par le bouton « Publier » de la barre (appbar.js), toujours visible pour un super-administrateur.
+ * Ouvert par le bouton « Publier » de la barre (appbar.js), toujours visible pour un administrateur général.
  *
  * ⚠ Tout passe par le pont : config:bt:sync (analyser, appliquer, debut, fin, historique, annuler).
  * ⚠ AUCUN CARACTÈRE ACCENT GRAVE dans la portion de script, COMMENTAIRES COMPRIS : elle vit dans un littéral de gabarit.
@@ -399,7 +399,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var MOTIFS = {
     depuis_la_production: '${T("La publication se fait depuis l’application de PRODUCTION : vous êtes sur la boutique de test. Ouvrez l’application normale pour publier.")}',
     session: '${T("Aucune session ouverte : connectez-vous dans la fenêtre principale, puis relancez l’analyse.")}',
-    droit: '${T("La publication est réservée aux super-administrateurs : demandez à l’un d’eux de publier ces changements.")}',
+    droit: '${T("La publication est réservée aux administrateurs généraux : demandez à l’un d’eux de publier ces changements.")}',
     jamais_copie: '${T("La boutique préparée n’a jamais été copiée depuis la boutique en ligne : faites d’abord la copie (Configuration › Base de données), puis revenez ici.")}',
     jeton_test_absent: '${T("La boutique préparée n’est pas branchée sur le serveur (son accès manque) : rien ne peut être publié. Prévenez la personne qui gère l’hébergement.")}',
     change_depuis_analyse: '${T("Cet élément a encore changé depuis l’analyse : relancez l’analyse (bouton en haut à droite), vérifiez-le, puis publiez-le de nouveau.")}',

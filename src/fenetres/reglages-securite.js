@@ -291,7 +291,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var h = '<div class="rs"><nav class="rs-nav" id="rs-nav" aria-label="${T("Sections")}"></nav><div class="rs-pans">';
 
     h += '<section class="rs-pan" data-panneau="pw"' + cache('pw') + '>'
-      + tetePan('${T("Politique des mots de passe")}', '${T("Ce que doit respecter un mot de passe du personnel. Ne s’applique pas au super-administrateur.")}', 's-pw', '${T("Enregistrer la politique")}')
+      + tetePan('${T("Politique des mots de passe")}', '${T("Ce que doit respecter un mot de passe du personnel. Ne s’applique pas à l’administrateur général.")}', 's-pw', '${T("Enregistrer la politique")}')
       + '<div class="rs-grps">'
       + '<div class="rs-grp"><h3>${T("Complexité")}</h3>'
       + rangNum('pw-min', '${T("Longueur minimale")}', '', p.minLength, '${T("caractères")}')

@@ -111,7 +111,7 @@ ${JS_DIRE()}
   var repondu = false;
   var D = ${JSON.stringify({ nom, role })};
   /* Le NOM du rôle, jamais son code (« SUPERADMIN » dans sa capture). */
-  var ROLES = { superadmin: '${T("Super-administrateur")}', admin: '${T("Administrateur")}', gerant: '${T("Gérant de boutique")}',
+  var ROLES = { superadmin: '${T("Administrateur général")}', admin: '${T("Administrateur")}', gerant: '${T("Gérant de boutique")}',
     comptable: '${T("Comptable")}', expediteur: '${T("Commis à la livraison")}', preparateur: '${T("Commis à la préparation de commandes")}',
     magasinier: '${T("Commis à l’inventaire")}', service: '${T("Service à la clientèle")}', marketing: '${T("Marketing")}', lecture: '${T("Consultation seulement")}' };
   if (D.role && ROLES[String(D.role).toLowerCase()]) D.role = ROLES[String(D.role).toLowerCase()];

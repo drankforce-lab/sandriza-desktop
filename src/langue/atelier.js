@@ -525,11 +525,11 @@ module.exports = {
   'Monté sur une tête de {0} cm de tour (le tableau de tailles) : la coupole vient de la largeur des pièces, rang par rang.': 'Fitted on a {0} cm head (the size chart): the crown comes from the width of the pieces, row by row.',
   'Vie du tissu': 'Fabric life', 'Plis': 'Folds', 'Légers': 'Light', 'Naturels': 'Natural', 'Marqués': 'Pronounced',
   'Fluide': 'Fluid', 'Rigide': 'Stiff',
-  'Retirer le NIP (super-administrateur)': 'Remove the PIN (super administrator)', 'NIP retiré par {0} le {1}.': 'PIN removed by {0} on {1}.',
+  'Retirer le NIP (administrateur général)': 'Remove the PIN (general administrator)', 'NIP retiré par {0} le {1}.': 'PIN removed by {0} on {1}.',
   'Retirer le NIP sans le connaître ?': 'Remove the PIN without knowing it?',
-  'Réservé au super-administrateur, pour un NIP oublié. Le modèle redevient modifiable par toute personne autorisée ; votre nom et la date sont gardés avec le modèle.':
-    'For the super administrator, for a forgotten PIN. The model becomes editable again by anyone authorized; your name and the date are kept with the model.',
-  'Retirer le NIP': 'Remove the PIN', 'Réservé au super-administrateur.': 'Super administrator only.',
+  'Réservé à l’administrateur général, pour un NIP oublié. Le modèle redevient modifiable par toute personne autorisée ; votre nom et la date sont gardés avec le modèle.':
+    'For the general administrator, for a forgotten PIN. The model becomes editable again by anyone authorized; your name and the date are kept with the model.',
+  'Retirer le NIP': 'Remove the PIN', 'Réservé à l’administrateur général.': 'General administrator only.',
   /* ── LES RENDUS VERS LA FICHE PRODUIT ── */
   'Aucun produit dans la boutique : créez d’abord la fiche du vêtement.': 'No product in the shop: create the garment’s product page first.',
   'Envoyer les rendus vers la fiche produit': 'Send the renders to the product page',

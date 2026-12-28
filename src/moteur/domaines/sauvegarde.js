@@ -1,7 +1,7 @@
 'use strict';
 /* ══ LE DOMAINE SAUVEGARDE (étape 7) ══
    RIEN N'EST RÉÉCRIT : sauvegarde-coeur.js est GÉNÉRÉ (tools/coeur-generer.js, tools/coeurs/sauvegarde.js) depuis pont.js
-   et backup.js. Tout passe par backup.php : le serveur tranche (super-administrateur), le moteur ne fait que transmettre.
+   et backup.js. Tout passe par backup.php : le serveur tranche (administrateur général), le moteur ne fait que transmettre.
    TÉLÉCHARGER (2026-12-01) : le fichier chiffré part au dossier des exports (saveExport → effet enregistrerExport) ; le lien de
    téléchargement de la page est factice sans page. RESTAURER : la page se rechargeait pour tout relire ; sans page, la mémoire est rechargée (effet memoireRecharger). */
 module.exports = require('../porte-pont').domaine('sauvegarde', (env) => require('../sauvegarde-coeur')(env), {
@@ -13,7 +13,7 @@ module.exports = require('../porte-pont').domaine('sauvegarde', (env) => require
   'sauvegarde:purger': 'sauvegardePurger',
   'sauvegarde:photosAdresse': 'sauvegardePhotosAdresse',
   'sauvegarde:telecharger': 'sauvegardeTelecharger',
-  // restaurer : le serveur réécrit la base (super-administrateur) ; ensuite la mémoire de l'application est relue
+  // restaurer : le serveur réécrit la base (administrateur général) ; ensuite la mémoire de l'application est relue
   'sauvegarde:restaurer': 'sauvegardeRestaurer',
 }, (env) => ({
   // backup.js _sauvegardeRestaurerCoeur → location.reload() 2 s après : sans page, la mémoire est rechargée (effet)

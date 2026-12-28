@@ -4,7 +4,7 @@
 const K = 'src/moteur/securite-coeur.js';
 module.exports = [
   { ops: 'securite:compte:supprimer', nom: 'suppression de son propre compte', fichier: K, de: "if (me && s.id === me.id) return { ok:false, motif:'refus', detail:'Vous ne pouvez pas supprimer votre propre compte.' };", a: '' },
-  { ops: 'securite:compte:supprimer', nom: 'dernier super-administrateur supprimé', fichier: K, de: "if (s.role === 'superadmin' && users.filter(u => u.role==='superadmin' && u.active).length <= 1)", a: 'if (false)' },
+  { ops: 'securite:compte:supprimer', nom: 'dernier administrateur général supprimé', fichier: K, de: "if (s.role === 'superadmin' && users.filter(u => u.role==='superadmin' && u.active).length <= 1)", a: 'if (false)' },
   { ops: 'securite:compte:actif', nom: 'réécriture sans changement', fichier: K, de: 'if (!!s.active === vise) return { ok:true, active: vise };', a: '' },
   { ops: 'securite:compte:actif', nom: 'désactivation de son propre compte', fichier: K, de: '      if (me && s.id === me.id) {', a: '      if (false) {' },
   { ops: 'securite:geo:ecrire', nom: 'aucun pays permis', fichier: K, de: "allowedCountries: pays.length ? pays : ['CA'],", a: 'allowedCountries: pays,' },

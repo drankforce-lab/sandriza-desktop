@@ -697,7 +697,7 @@ module.exports = {
   "Devant": "Front",
   "Autre": "Other",
   // Le NIP des photos (2026-10-19).
-  "Aucun NIP des photos n’est défini : seul un super-administrateur peut retirer une photo d’un article. Il se définit dans Configuration › NIP.": "No photo PIN is set: only a super administrator can remove a photo from an item. Set it in Settings › PINs.",
+  "Aucun NIP des photos n’est défini : seul un administrateur général peut retirer une photo d’un article. Il se définit dans Configuration › NIP.": "No photo PIN is set: only a general administrator can remove a photo from an item. Set it in Settings › PINs.",
   "Trop d’essais faux — les retraits de photos sont bloqués 15 minutes.": "Too many wrong attempts — photo removals are blocked for 15 minutes.",
   "Retirer une photo d’un article exige le NIP des photos.": "Removing a photo from an item requires the photo PIN.",
   "NIP incorrect.": "Incorrect PIN.",

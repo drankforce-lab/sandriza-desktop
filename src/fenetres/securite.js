@@ -14,7 +14,7 @@
  *
  * ⚠⚠⚠ CE QUI A CHANGÉ DANS LE MODÈLE, ET POURQUOI L'ÉCRAN EN DÉPEND. Le même
  * jour, `config` a été découpé en cinq droits (clés de paiement et base de
- * données passent au super-administrateur) et les modules portent désormais une
+ * données passent à l’administrateur général) et les modules portent désormais une
  * DESCRIPTION et un drapeau SENSIBLE. Sans eux, cet écran ne pourrait afficher
  * qu'un nom de module et une rangée de cases — et une case qu'on coche sans
  * savoir ce qu'elle ouvre est la façon la plus ordinaire d'accorder trop.
@@ -221,7 +221,7 @@ html.sz-boite-seule .fa-x{display:none}
 .fa-sec.fa-faute{border-color:var(--tx-err)}
 .fa-sh{display:flex;gap:.75rem;align-items:flex-start;margin-bottom:.9rem}
 .fa-n{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-size:.8rem;font-weight:700;background:rgba(var(--or-rgb),.18);color:var(--or)}
+  font-size:.8rem;font-weight:700;background:rgba(var(--or-rgb),.14);color:var(--tx-or)}
 .fa-sh h4{margin:0;font:700 .98rem/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .fa-sh p{margin:.15rem 0 0;font-size:.77rem;color:var(--tx2);line-height:1.5}
 .fa-sb .note:first-child{margin-top:0}
@@ -504,7 +504,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     invalide:'${T("Formulaire invalide.")}',
     introuvable:'${T("Compte introuvable.")}',
     soi:'${T("Pas sur votre propre compte.")}',
-    super:'${T("Réservé au super-administrateur.")}',
+    super:'${T("Réservé à l’administrateur général.")}',
     indisponible:'${T("Service injoignable.")}',
     refus:'${T("Action refusée par le serveur.")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
@@ -605,7 +605,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (r && r.ok) { recharger(vise ? '${T("Compte activé.")}' : '${T("Compte désactivé.")}', 'bon'); return; }
       var m = r && r.motif;
       if (m === 'soi') { dire('${T("Vous ne pouvez pas désactiver votre propre compte.")}', 'err'); return; }
-      if (m === 'dernier_super') { dire('${T("Impossible de désactiver le dernier super-administrateur actif.")}', 'err'); return; }
+      if (m === 'dernier_super') { dire('${T("Impossible de désactiver le dernier administrateur général actif.")}', 'err'); return; }
       dire('${T("Échec : ")}' + expliquer(r), 'err');
     });
   }
@@ -672,11 +672,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
 
     /* ⚠ LA BANDE DE COMPTEURS EST RETIREE — SA DEMANDE DU 2026-09-14, capture a
        l appui (<< retire ca ici dans acces utilisateur >>). Elle affichait
-       Comptes affiches / Actifs / MFA active / Super-administrateurs.
+       Comptes affiches / Actifs / MFA active / Administrateurs généraux.
        ⚠ CE QU ELLE PORTAIT ET QUI N EST PAS PERDU : l avertissement
        << un seul actif — aucune marge >>. Le garde-fou ne tenait PAS a ce texte
        mais au bouton lui-meme — gestesDe() n affiche << Supprimer >> sur un
-       super-administrateur que si superActifs > 1. Retirer la bande ne retire
+       administrateur général que si superActifs > 1. Retirer la bande ne retire
        donc aucune protection ; elle ne faisait que la commenter.
        ⚠ superActifs reste calcule plus haut : il sert a gestesDe(). */
 
@@ -708,7 +708,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       /* (2026-12-03, relooking) LA FICHE : l avatar porte l etat (point vert = actif), le role se lit sous le
          nom, puis deux faits (courriel, derniere connexion), la protection (MFA) et les gestes. « Supprimer »
          passe dans le menu « ⋯ » (data-ctx-plus du socle, comme Coupons et Factures) : le bouton reste dans la
-         page, meme ecouteur data-del, meme garde du dernier super-administrateur (gestesDe). */
+         page, meme ecouteur data-del, meme garde du dernier administrateur général (gestesDe). */
       h += '<div class="fiches" data-pages="securite-fiches" data-ctx-plus>';
       for (var i=0;i<vus.length;i++){ var s=vus[i];
         var n = s.nbConnexions||0;
@@ -759,7 +759,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
        menu contextuel qui pourrait faire ce que les boutons refusent serait une
        porte derobee. Un compte eteint n y montre donc ni MFA ni invitation, et
        << Supprimer >> n y parait que si le bouton parait — memes gardes, meme
-       calcul du nombre de super-administrateurs actifs.
+       calcul du nombre d’administrateurs généraux actifs.
        ⚠ IL NE SE POSE QUE SI L ON PEUT MODIFIER : sans ce droit, la liste est en
        lecture, et un menu d actions sur une lecture ne promet que des refus. */
     if (D.peutModifier) {
@@ -790,7 +790,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     for (var k=0;k<comptes.length;k++) if (comptes[k].estSuper && comptes[k].active) superActifs++;
     var peutSuppr = !s.estMoi && (!s.estSuper || superActifs > 1);
     /* ⚠ MEME REGLE QUE LE COEUR, pour ne pas proposer un geste qu il refusera :
-       on ne s eteint pas soi-meme, et pas le dernier super-administrateur actif.
+       on ne s eteint pas soi-meme, et pas le dernier administrateur général actif.
        Une entree qui promet puis se dedit est pire qu une entree absente. */
     var peutEteindre = s.active && !s.estMoi && (!s.estSuper || superActifs > 1);
 
@@ -941,7 +941,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     for (var i=0;i<roles.length;i++){ var r=roles[i];
       var n = (r.permissions||[]).length;
       h += '<button type="button" class="rcarte'+(choisi===r.key?' on':'')+'" data-role="'+esc(r.key)+'">'
-        + '<span class="rh"><span class="rico" style="background:'+esc(r.color||'#334155')+'22;color:'+esc(r.color||'#94a3b8')+'">'+esc(r.icon||'•')+'</span>'
+        + '<span class="rh"><span class="rico" style="background:'+esc(r.color||'#334155')+'22;color:'+esc(r.color||'var(--tx2)')+'">'+esc(r.icon||'•')+'</span>'
         + '<span class="rnom">'+esc(r.label)+'</span><span class="coche">✓</span></span>'
         + '<span class="rdesc">'+riche(r.desc||'')+'</span>'
         + '<span class="rn">'+n+'${T(" droits accordés par défaut")}</span>'

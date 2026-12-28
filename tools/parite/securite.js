@@ -1,7 +1,7 @@
 'use strict';
 /* Scénarios de parité — la sécurité des accès et le gardien (étape 6) : la lecture, les réglages (bornes, repli sur
    la valeur enregistrée), les comptes (formulaire, création, modification, actif — jamais soi-même —, suppression —
-   jamais soi-même ni le dernier super-administrateur —, invitation), la double authentification (état, exemption,
+   jamais soi-même ni le dernier administrateur général —, invitation), la double authentification (état, exemption,
    réinitialisation, enrôlement et confirmation refusés par le serveur), le gardien (le serveur décide).
    ⚠ Aucun vrai secret : les mots de passe d'essai ne vont qu'au faux serveur ; aucune clé Resend (aucun courriel). */
 const SESSION = { token: 'jeton-banc', staffId: 's1', id: 's1', firstName: 'Bobby', lastName: 'Banc', expiresAt: 9999999999999 };
@@ -46,7 +46,7 @@ module.exports = [
   S('securite:compte:actif', 'introuvable', ['zz', true]),
   S('securite:compte:supprimer', 'supprimer un ancien', ['s4']),
   S('securite:compte:supprimer', 'jamais soi-même', ['s1']),
-  S('securite:compte:supprimer', 'jamais le dernier super-administrateur', ['s3']),
+  S('securite:compte:supprimer', 'jamais le dernier administrateur général', ['s3']),
   S('securite:mfa:etat', 'l’état de Julie', ['s2']),
   S('securite:mfa:etat', 'introuvable', ['zz']),
   S('securite:mfa:exempter', 'exemptée', ['s2', true]),

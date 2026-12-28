@@ -691,7 +691,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     import:             '${T("L’import a échoué.")}',
     nuage:              '${T("Écriture dans le nuage refusée — rien n’a été retiré.")}',
     /* Le NIP des photos (2026-10-19) : retirer une photo d un article l exige, le serveur le verifie. */
-    photos_nip_absent:  '${T("Aucun NIP des photos n’est défini : seul un super-administrateur peut retirer une photo d’un article. Il se définit dans Configuration › NIP.")}',
+    photos_nip_absent:  '${T("Aucun NIP des photos n’est défini : seul un administrateur général peut retirer une photo d’un article. Il se définit dans Configuration › NIP.")}',
     photos_nip_bloque:  '${T("Trop d’essais faux — les retraits de photos sont bloqués 15 minutes.")}',
     photos_nip_requis:  '${T("Retirer une photo d’un article exige le NIP des photos.")}',
     photos_nip_faux:    '${T("NIP incorrect.")}',
@@ -3184,8 +3184,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       });
   }
   /* LE NIP DES PHOTOS (2026-10-19, sa demande) : une photo ATTACHEE ne se supprime qu avec le NIP des photos.
-     La fenetre ne le connait pas : le serveur le verifie (cinq essais, puis quinze minutes) ; le
-     super-administrateur en est dispense. On le demande quand le serveur le reclame, et on le redemande s il
+     La fenetre ne le connait pas : le serveur le verifie (cinq essais, puis quinze minutes) ; l’administrateur général en est dispense. On le demande quand le serveur le reclame, et on le redemande s il
      est faux, en disant combien d essais il reste. */
   function supprimerAvecNip(id, nip, fini){
     appeler('photos:supprimer', [id, true, nip || '']).then(function(r2){

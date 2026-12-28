@@ -15,7 +15,7 @@
  * Il se rafraîchit donc TOUT SEUL, toutes les 3 s — comme les cadenas des
  * listes (#22) et le tableau de bord (#38).
  *
- * ⚠ SUPER-ADMINISTRATEUR SEULEMENT. Forcer un déverrouillage peut faire perdre
+ * ⚠ ADMINISTRATEUR GÉNÉRAL SEULEMENT. Forcer un déverrouillage peut faire perdre
  * le travail en cours de quelqu'un d'autre : son enregistrement sera refusé.
  * Le droit est vérifié par le SITE (`journal:verrous` le refuse autrement) —
  * cette fenêtre ne fait que ne pas dessiner ce qu'elle n'a pas le droit de
@@ -118,7 +118,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   var MOTIFS = {
   maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
     session:            '${T("Aucune session ouverte dans l’application.")}',
-    droit:              '${T("Seul un super-administrateur peut voir et forcer les verrous.")}',
+    droit:              '${T("Seul un administrateur général peut voir et forcer les verrous.")}',
     indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',

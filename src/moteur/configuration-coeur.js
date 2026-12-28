@@ -2002,7 +2002,7 @@ const _clesDonnees = () => ({
     iaBudget:         localStorage.getItem('elg_ia_texte_budget') || '',
     /* ⚠⚠⚠ LES CLÉS DÉCIDENT OÙ L'ARGENT TOMBE. Jusqu'au 2026-09-13 elles
        étaient derrière `config:edit` — le même droit que le choix d'un logo.
-       Elles ont maintenant le leur, réservé au super-administrateur. */
+       Elles ont maintenant le leur, réservé à l’administrateur général. */
     peutModifier: !!_hp('config-payments:edit'),
   });
 const _clesPousser = async (aPousser) => {

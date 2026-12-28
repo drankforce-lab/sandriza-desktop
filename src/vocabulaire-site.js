@@ -131,7 +131,7 @@ module.exports = {
   'Nuit lumières': 'City lights',
   'Lumières de ville floutées, ambiance éditoriale.': 'Blurred city lights, editorial mood.',
   // Roles du personnel (staff.js, ROLES[…].label) — affiches par Personnel connecte
-  'Super-administrateur': 'Super administrator',
+  'Administrateur général': 'General administrator',
   'Administrateur': 'Administrator',
   'Gérant de boutique': 'Store manager',
   'Comptable': 'Accountant',

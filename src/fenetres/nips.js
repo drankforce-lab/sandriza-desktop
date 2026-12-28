@@ -19,7 +19,7 @@
  * « Changer » (nouveau NIP + confirmation), « Retirer » (avec confirmation).
  *
  * ⚠ AUCUN NOUVEAU RANGEMENT : les NIP déjà posés restent valides sans ressaisie.
- * ⚠ SUPER-ADMINISTRATEUR SEULEMENT — vérifié dans le cœur (pont.js, nip:*) ET au
+ * ⚠ ADMINISTRATEUR GÉNÉRAL SEULEMENT — vérifié dans le cœur (pont.js, nip:*) ET au
  *   serveur (nip_etat / nip_ecrire : require_superadmin). Cette fenêtre ne fait
  *   que dire le refus.
  * ⚠ La fenêtre ne voit jamais un NIP : ce qu on tape part au serveur, qui n en
@@ -110,7 +110,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var MOTIFS = {
   maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
-    superadmin_requis:'${T("Réservé au super-administrateur.")}',
+    superadmin_requis:'${T("Réservé à l’administrateur général.")}',
     role_perime:'${T("Votre rôle a changé : reconnectez-vous.")}',
     nip_invalide:'${T("Le NIP doit compter uniquement des chiffres, dans la longueur permise.")}',
     nip_inconnu:'${T("NIP inconnu.")}',
@@ -132,11 +132,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* Les trois NIP qui se reglent ici. ⚠ La cle (caisse, photos, frais) est celle que le serveur attend. */
   var NIPS = [
     { cle: 'caisse', ico: '<span class="ic">🧾</span>', titre: '${T("Prix modifiés et rabais (caisse)")}',
-      texte: '${T("Demandé à la caisse pour modifier un prix ou accorder un rabais. Les super-administrateurs en sont dispensés.")}',
-      sans: '${T("Aucun NIP : prix modifiés et rabais sont refusés à la caisse (sauf aux super-administrateurs).")}' },
+      texte: '${T("Demandé à la caisse pour modifier un prix ou accorder un rabais. Les administrateurs généraux en sont dispensés.")}',
+      sans: '${T("Aucun NIP : prix modifiés et rabais sont refusés à la caisse (sauf aux administrateurs généraux).")}' },
     { cle: 'photos', ico: '<span class="ic">🖼</span>', titre: '${T("Retrait d’une photo d’un article")}',
-      texte: '${T("Demandé pour retirer une photo d’un article : la détacher de la fiche, ou supprimer de la photothèque une photo attachée à un produit. Les super-administrateurs en sont dispensés ; le remplacement automatique d’un rendu 3D ne le demande pas.")}',
-      sans: '${T("Aucun NIP : seuls les super-administrateurs peuvent retirer une photo d’un article.")}' },
+      texte: '${T("Demandé pour retirer une photo d’un article : la détacher de la fiche, ou supprimer de la photothèque une photo attachée à un produit. Les administrateurs généraux en sont dispensés ; le remplacement automatique d’un rendu 3D ne le demande pas.")}',
+      sans: '${T("Aucun NIP : seuls les administrateurs généraux peuvent retirer une photo d’un article.")}' },
     { cle: 'frais', ico: '<span class="ic">💸</span>', titre: '${T("Exemption des frais (remboursements)")}',
       texte: '${T("Demandé pour renoncer aux frais d’un remboursement, ou pour vendre sous le coût d’acquisition.")}',
       sans: '${T("Aucun code : l’exemption est libre.")}' }
@@ -175,7 +175,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<div class="grille" data-pages="nips-cartes">' + NIPS.map(carteNip).join('')
       + '<div class="carte">' + enTete('<span class="ic">🧵</span>', '${T("Modèles de l’Atelier")}',
           '<span class="etat ' + (nPro ? 'oui' : 'non') + '">' + nPro + ' / ' + nMod + '</span>')
-      + '<p>${T("Chaque modèle de l’Atelier peut avoir son propre NIP, posé ou retiré dans la fiche du modèle. Le super-administrateur peut y retirer un NIP oublié.")}</p>'
+      + '<p>${T("Chaque modèle de l’Atelier peut avoir son propre NIP, posé ou retiré dans la fiche du modèle. L’administrateur général peut y retirer un NIP oublié.")}</p>'
       + '<span class="aide">' + nPro + ' / ' + nMod + ' ${T("modèles protégés")}</span>'
       + '<div class="gestes"><button type="button" class="b" data-ouvrir="atelier">${T("Ouvrir l’Atelier")}</button></div></div>'
       + '<div class="carte">' + enTete('<span class="ic">🚨</span>', '${T("NIP d’urgence du mode usage exclusif")}',

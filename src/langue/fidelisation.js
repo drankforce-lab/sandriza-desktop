@@ -45,7 +45,7 @@ module.exports = {
   'Programme': 'Programme',
   'Candidatures': 'Applications',
   'Programme inactif': 'Programme inactive',
-  'Réservé à l’administration (rôle admin ou super-admin).': 'Reserved for administration (admin or super admin role).',
+  'Réservé à l’administration (rôle admin ou administrateur général).': 'Reserved for administration (admin or general administrator role).',
   'Les versements commencent au lancement de la boutique.': 'Payouts start when the store is launched.',
   'Le serveur ne répond pas — rien n’a été écrit. Réessayez.': 'The server is not responding — nothing was written. Try again.',
   'Le site ne connaît pas encore ce programme : rechargez la fenêtre principale.': 'The site does not know this programme yet: reload the main window.',

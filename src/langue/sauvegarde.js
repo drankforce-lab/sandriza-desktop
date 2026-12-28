@@ -50,8 +50,8 @@ module.exports = {
   'Sauvegarde Restauration': 'Backup Restore',
   'Sauvegarde': 'Backup',
   'Restauration': 'Restore',
-  'Lecture seule : créer, restaurer, supprimer et purger sont réservés au super-administrateur.':
-    'Read only: creating, restoring, deleting and purging are reserved for the super administrator.',
+  'Lecture seule : créer, restaurer, supprimer et purger sont réservés à l’administrateur général.':
+    'Read only: creating, restoring, deleting and purging are reserved for the general administrator.',
   'Votre rôle ne donne pas accès aux sauvegardes.':
     'Your role does not give access to the backups.',
   'La fenêtre principale n’a pas répondu à temps.': 'The main window did not answer in time.',
@@ -77,8 +77,8 @@ module.exports = {
   'Aucune sauvegarde.': 'No backup.',
   'Cliquez « Créer une sauvegarde » pour en générer une.':
     'Click « Create a backup » to generate one.',
-  'Seul le super-administrateur peut en créer une.':
-    'Only the super administrator can create one.',
+  'Seul l’administrateur général peut en créer une.':
+    'Only the general administrator can create one.',
   'Date': 'Date',
   'Contenu': 'Contents',
   'Application': 'Application',

@@ -908,10 +908,10 @@ function majTray() {
        celui qui ne marchait pas. Windows met l'entrée par défaut en gras et
        l'associe au double-clic. */
     { label: TV('Ouvrir l’administration'), default: true, click: ouvrirAdministration },
-    /* ══ PERSONNEL CONNECTÉ — SUPER-ADMINISTRATEUR SEULEMENT (2026-09-09) ═════
+    /* ══ PERSONNEL CONNECTÉ — ADMINISTRATEUR GÉNÉRAL SEULEMENT (2026-09-09) ═════
        La dernière partie de sa demande du 2026-09-08 : « le menu de l'icône doit
        encore porter : voir les connectés · déconnecter à distance · envoyer un
-       message, pour le super-administrateur seulement ».
+       message, pour l’administrateur général seulement ».
 
        ⚠⚠ L'ENTRÉE OUVRE UNE FENÊTRE, ELLE NE PORTE PAS LA LISTE. Trois raisons,
        et aucune n'est un renoncement :
@@ -1108,14 +1108,12 @@ function attacher(hote) {
 /* ⚠⚠ RECONSTRUIRE LE MENU À LA DEMANDE (2026-09-09) — ET C'EST OBLIGATOIRE, PAS
    UN CONFORT. Le menu de l'icône n'était reconstruit qu'au battement de la
    veille, toutes les 60 secondes. Or l'entrée « Personnel connecté… » dépend du
-   RÔLE, qui change à la seconde où quelqu'un se connecte : sans cette porte, le
-   super-administrateur qui vient d'ouvrir sa session cliquerait sur l'icône et
+   RÔLE, qui change à la seconde où quelqu'un se connecte : sans cette porte, l’administrateur général qui vient d'ouvrir sa session cliquerait sur l'icône et
    ne trouverait rien pendant une minute — donc conclurait, à juste titre, que
    « ça ne marche pas ». C'est exactement le genre de panne qu'on ne diagnostique
    pas : elle se répare toute seule pendant qu'on la décrit.
    ⚠ ET LE SENS INVERSE COMPTE AUTANT : à la déconnexion, l'entrée doit partir
-   TOUT DE SUITE. La laisser une minute, c'est un menu qui propose un pouvoir de
-   super-administrateur sur un poste où plus personne n'est connecté.
+   TOUT DE SUITE. La laisser une minute, c'est un menu qui propose un pouvoir d’administrateur général sur un poste où plus personne n'est connecté.
    `main.js` l'appelle quand le modèle du menu annonce un rôle différent — le
    canal qui porte déjà cette information. */
 function rafraichir() {

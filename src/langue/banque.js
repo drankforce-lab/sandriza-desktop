@@ -35,8 +35,8 @@ module.exports = {
   'Conciliation bancaire': 'Bank reconciliation',
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
-  'La conciliation bancaire est réservée au super-administrateur.':
-    'Bank reconciliation is reserved for the super administrator.',
+  'La conciliation bancaire est réservée à l’administrateur général.':
+    'Bank reconciliation is reserved for the general administrator.',
   'Le module de conciliation n’est pas chargé dans la fenêtre principale.':
     'The reconciliation module is not loaded in the main window.',
   'Cette conciliation n’existe plus.': 'This reconciliation no longer exists.',

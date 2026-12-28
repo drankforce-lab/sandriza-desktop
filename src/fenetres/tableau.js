@@ -28,7 +28,7 @@
  * ne fait que dessiner. Dupliquer les sommes ici, c'était garantir deux chiffres
  * qui ne s'accordent plus au premier ajustement.
  *
- * ⚠ GARDÉS : le Mode exclusif (super-administrateur), la dernière sauvegarde
+ * ⚠ GARDÉS : le Mode exclusif (administrateur général), la dernière sauvegarde
  * (lue à part, réseau), l'avis de taux de change, les cadenas en direct et
  * l'éclair « Lancer la préparation » (verrou relu au clic).
  *
@@ -486,7 +486,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var NEUVES = {};
   /* Le mode usage exclusif : « MX » reste nul tant que le serveur n a pas repondu, et il refuse
      (superadmin_required) a qui n a pas le droit — le bouton ne parait donc QUE pour un
-     super-administrateur. Sa regle du 2026-09-09 : masquer, pas griser. */
+     administrateur général. Sa regle du 2026-09-09 : masquer, pas griser. */
   var MX = null;
   /* La derniere sauvegarde : lue A PART, apres le premier dessin — c est le seul chiffre qui passe
      par le RESEAU (backup.php interroge R2). Fraicheur de quinze secondes. */

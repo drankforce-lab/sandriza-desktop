@@ -474,7 +474,7 @@ const _posVente = async (d) => {
        ce poste et REFUSÉE par le nuage. On demande donc d'abord : au moindre doute, la vente n'a pas lieu,
        et l'écran dit de retaper le NIP. Une panne répond « non », jamais « oui ». */
     /* ➕ LES RABAIS AUSSI (2026-10-14, sa demande) : un rabais d'article et un rabais sur la vente exigent
-       le même NIP, sauf pour le super-administrateur. Sans autorisation, la vente n'a pas lieu — le serveur
+       le même NIP, sauf pour l’administrateur général. Sans autorisation, la vente n'a pas lieu — le serveur
        la refuserait de toute façon (403 rabais_sans_nip), mais après l'avoir écrite sur ce poste. */
     const _chef = _posSuperadmin();
     const _rabNip = (d.rabNip && _posJetonPrix(d.rabNip.jeton)) ? { jeton: String(d.rabNip.jeton) } : null;

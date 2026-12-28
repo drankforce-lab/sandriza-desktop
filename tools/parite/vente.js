@@ -52,7 +52,7 @@ module.exports = [
   S('caisse:vendre', 'compte ouvert au comptoir (lien de finalisation)', [V({ nom: 'Léa Roy', courriel: 'lea@example.com', tel: '514 555 0000', veutCompte: true })],
     { serveur: [T('password_reset_request', { ok: true, found: true, sent: true })].concat(EN_LIGNE) }),
   S('caisse:vendre', 'entreprise et facturation au profil', [V({ entreprise: 'Studio M', facturation: { street: '1 rue Saint-Jean', city: 'Québec', province: 'QC', postalCode: 'g1r 1a1' } })]),
-  S('caisse:vendre', 'super-administrateur : rabais sans NIP', [V({ lignes: [Object.assign({}, L1, { rabaisPct: '25', rabaisNote: 'défaut' }), L2], rab: '5,00', rabType: 'montant', rabNote: 'fidèle' })], { staff: SUPER }),
+  S('caisse:vendre', 'administrateur général : rabais sans NIP', [V({ lignes: [Object.assign({}, L1, { rabaisPct: '25', rabaisNote: 'défaut' }), L2], rab: '5,00', rabType: 'montant', rabNote: 'fidèle' })], { staff: SUPER }),
   S('caisse:vendre', 'prix modifié, autorisation valide', [V({ lignes: [Object.assign({}, L1, { prixForce: { jeton: JETON, prix: '70,00', par: 'Chef' }, rabaisNote: 'retouche' })] })],
     { serveur: [T('caisse_prix_jetons_etat', { ok: true })].concat(EN_LIGNE) }),
   S('caisse:vendre', 'numéro pris : renuméroté', [V()], { serveur: [T('upsert', { error: 'numero_pris' }, 409, { si: { table: 'orders' }, max: 1 })].concat(EN_LIGNE) }),

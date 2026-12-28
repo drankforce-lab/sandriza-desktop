@@ -700,12 +700,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
      avec leur bilan, les candidatures reçues par la boutique, et le versement des récompenses dues.
      ⚠ Le SERVEUR décide de tout (lib-ambassadrices.php) : quelle commande compte, ce qui est dû, et
      qu une commande n est jamais payée deux fois. Le versement exige en plus le rôle admin ou
-     super-admin ET la boutique lancée — le bouton le dit au lieu de se taire.
+     administrateur général ET la boutique lancée — le bouton le dit au lieu de se taire.
      ⚠ Les saisies vivent dans AMBED / AMBCFG (moissonnées à chaque frappe) : un redessin ne perd rien. */
   var AMB = null, AMBCHARGE = false, AMBV = 'liste', AMBED = null, AMBCFG = null, AMBARME = '', AMBOUV = '';
   var AMBPAGE = 0, AMBPP = 12;
   var AMBMOTIFS = {
-    role:        '${T("Réservé à l’administration (rôle admin ou super-admin).")}',
+    role:        '${T("Réservé à l’administration (rôle admin ou administrateur général).")}',
     pas_lance:   '${T("Les versements commencent au lancement de la boutique.")}',
     reseau:      '${T("Le serveur ne répond pas — rien n’a été écrit. Réessayez.")}',
     version_site:'${T("Le site ne connaît pas encore ce programme : rechargez la fenêtre principale.")}',
@@ -1039,12 +1039,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
      les amies invitees (chaque coupon emis, sa commande, son verdict) et les
      reglages. ⚠ LE SERVEUR DECIDE (lib-parrainage.php) : qui est nouvelle, ce
      qui est un abus, ce qui est du — et une commande n est jamais payee deux
-     fois. Le versement exige en plus admin ou super-admin ET la boutique lancee ;
+     fois. Le versement exige en plus admin ou administrateur général ET la boutique lancee ;
      le cron des livraisons verse aussi, de lui-meme.
      ⚠ Les saisies vivent dans PARCFG (moissonnees a chaque frappe) : un redessin ne perd rien. */
   var PAR = null, PARCHARGE = false, PARV = 'liste', PARCFG = null, PARARME = '', PARPAGE = 0, PARPP = 12;
   var PARMOTIFS = {
-    role:             '${T("Réservé à l’administration (rôle admin ou super-admin).")}',
+    role:             '${T("Réservé à l’administration (rôle admin ou administrateur général).")}',
     pas_lance:        '${T("Les versements commencent au lancement de la boutique.")}',
     inactif:          '${T("Le programme est inactif : rien ne se verse.")}',
     reseau:           '${T("Le serveur ne répond pas — rien n’a été écrit. Réessayez.")}',

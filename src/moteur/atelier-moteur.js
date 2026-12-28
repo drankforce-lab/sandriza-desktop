@@ -2608,7 +2608,7 @@ module.exports = function creerAtelier(env) {
     if (i < 0) return { ok: false, motif: 'introuvable' };
     const m = arr[i];
     /* LE RETRAIT FORCÉ (2026-10-17, sa demande : « une fonction de retrait de NIP, visible
-       uniquement par les super-administrateurs ») : sans le NIP — le recours quand il est oublié.
+       uniquement par les administrateurs généraux ») : sans le NIP — le recours quand il est oublié.
        Refusé à tout autre rôle ; le modèle garde QUI l'a retiré, et QUAND. */
     if (s.forcer) {
       let c = null; try { c = (typeof Staff !== 'undefined' && Staff.getCurrentStaff) ? Staff.getCurrentStaff() : null; } catch (er) { c = null; }

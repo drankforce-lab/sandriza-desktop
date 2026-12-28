@@ -136,7 +136,7 @@ module.exports = {
   // 2026-11-24 : la porte de la boutique de test.
   'Boutique de test — accès': 'Test store — access',
   'Seules les adresses IP de cette liste ouvrent <b>test.sandriza.com</b>. Une liste vide ferme le test à tout le monde. Les pays, s’il y en a, s’ajoutent comme seconde condition.': 'Only the IP addresses in this list open <b>test.sandriza.com</b>. An empty list closes the test store to everyone. Countries, if any, are added as a second condition.',
-  'Réservé aux super-administrateurs.': 'Super administrators only.',
+  'Réservé aux administrateurs généraux.': 'General administrators only.',
   'Votre adresse :': 'Your address:',
   'pays :': 'country:',
   'Ajouter mon adresse': 'Add my address',

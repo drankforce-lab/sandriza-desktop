@@ -7,7 +7,7 @@
  * (état comptable complet, en lecture seule, chiffré, à durée limitée) et le
  * CARNET des comptables (nom, cabinet, courriel, téléphone, note).
  *
- * ⚠ LE DROIT SUPER-ADMINISTRATEUR VIT DANS LE CŒUR (Backups._comptable*), pas
+ * ⚠ LE DROIT ADMINISTRATEUR GÉNÉRAL VIT DANS LE CŒUR (Backups._comptable*), pas
  * ici : ce lien ouvre l'exercice ENTIER à un tiers du dehors. La fenêtre ne
  * décide d'aucun droit — elle DEMANDE et AFFICHE. Le refus revient en « droit »
  * et l'écran le dit.
@@ -147,7 +147,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptable')}${JS_BROUILLON()}
   var MOTIFS = {
   maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
     session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
-    droit:              '${T("Seul un super-administrateur peut remettre l’exercice à un comptable.")}',
+    droit:              '${T("Seul un administrateur général peut remettre l’exercice à un comptable.")}',
     indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
@@ -244,7 +244,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptable')}${JS_BROUILLON()}
           : '<div class="vide">—</div>')
       + (document.documentElement.getAttribute('data-sz-theme') === 'epure' ? '' :   // (2026-11-18) pas de phrases d'aide en Épuré
         '<div class="cx-sub">${T("Un seul lien pour tout l’exercice : le révoquer le coupe pour tous ses destinataires.")}</div>'
-      + '<div class="cx-sub">${T("Réservé au super-administrateur.")}</div>')
+      + '<div class="cx-sub">${T("Réservé à l’administrateur général.")}</div>')
       + '</div>';
   }
   function tuilePartage(p){

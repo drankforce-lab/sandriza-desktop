@@ -20,7 +20,7 @@ const posMontant = (v) => { const n = parseFloat(String(v == null ? '' : v).repl
 const posPct = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/[\s  %]/g, '').replace(',', '.')); return isFinite(n) ? Math.min(100, Math.max(0, n)) : 0; };
 const posArr = (n) => Math.round((+n || 0) * 100) / 100;
 const jetonPrix = (j) => /^[a-f0-9]{48}$/.test(String(j || ''));
-// Une autorisation recevable : un jeton de NIP de la bonne forme, ou la dispense du super-administrateur (le serveur relit le rôle).
+// Une autorisation recevable : un jeton de NIP de la bonne forme, ou la dispense de l’administrateur général (le serveur relit le rôle).
 const autorise = (ctx, a) => !!(a && (jetonPrix(a.jeton) || (a.superadmin === true && superadmin(ctx))));
 const lignesNettes = (ctx, lignes) => (lignes || []).map((l) => {
   const brut = posArr(l.prixOriginal != null ? l.prixOriginal : l.price);
@@ -52,7 +52,7 @@ function totauxDe(ctx, lignes, prov, liv, rab, rabType) {
 }
 // admin.js _posNomDe : prénom et nom, sinon le nom.
 const nomDe = (u) => [u.firstName, u.lastName].filter(Boolean).join(' ').trim() || (u.name || '');
-// pont.js _caisseNipMotif : 401 → session ; 403 → rôle périmé, droit, ou super-administrateur requis ; sinon réseau.
+// pont.js _caisseNipMotif : 401 → session ; 403 → rôle périmé, droit, ou administrateur général requis ; sinon réseau.
 const nipMotif = (e) => {
   const st = e && e.status, m = String((e && e.message) || '');
   if (st === 401) return 'session';

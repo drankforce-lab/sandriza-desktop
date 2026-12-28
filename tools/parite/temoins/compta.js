@@ -16,7 +16,7 @@ module.exports = [
   { ops: 'compta:budgetEcrire', nom: 'budget écrit sans le serveur', fichier: D, de: "budgetEcrire: (annee, postes, avant) => C().turso('budget_ecrire', { annee, postes, avant }),", a: '' },
   { ops: 'compta:cloturer', nom: 'rôle périmé confondu', fichier: D, de: "  if (c === 'role_perime') return 'role_perime';\n", a: '' },
   { ops: 'compta:cloturer', nom: 'rouvrir exige une date', fichier: D, de: "if (!retirer && !/^\\d{4}-\\d{2}-\\d{2}$/.test(d))", a: "if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(d))" },
-  { ops: 'compta:cloturesDonnees', nom: 'super-administrateur supposé', fichier: D, de: 'superadmin: !!(r && r.superadmin)', a: 'superadmin: true' },
+  { ops: 'compta:cloturesDonnees', nom: 'administrateur général supposé', fichier: D, de: 'superadmin: !!(r && r.superadmin)', a: 'superadmin: true' },
   { ops: 'compta:ecritureAjouter', nom: 'auteur non marqué', fichier: D, de: "{ par: (s && (s.email || s.id)) || '' }", a: "{ par: '' }" },
   { ops: 'compta:ecritureAjouter', nom: 'refus du serveur sans ses mots', fichier: D, de: 'catch (e) { derniere = (ECR.refusLisible(e) || String((e && e.message) || e || \'inconnu\')).slice(0, 300); return false; }', a: "catch (e) { derniere = 'inconnu'; return false; }" },
   { ops: 'compta:coutsIa', nom: 'taux du jour ignoré', fichier: D, de: 'let taux = 1.36; try { taux = instance(ctx).taux() || 1.36; } catch (e) {}', a: 'let taux = 1.4;' },

@@ -118,12 +118,12 @@ const PERMISSION_DEFS = {
       desc: 'Les rapports sur une ou plusieurs années (état des résultats, marge, comparaison d’un exercice à l’autre) et la <b>gestion budgétaire</b>. <b>Voir</b> montre le chiffre d’affaires, la marge et le résultat net ; <b>Modifier</b> pose le budget de l’année. ⚠ Ce droit met sous les yeux la santé financière complète de l’entreprise, en un seul écran — c’est plus que ce que montre n’importe quelle autre section prise séparément.', sensible: true },
     expenses:        { label: 'Dépenses',                   actions: ['view', 'add', 'edit', 'delete'],
       desc: 'La saisie des dépenses déductibles et de leurs reçus. Ce qui est inscrit ici se retrouve dans la déclaration.' },
-    // ⚠ Réservés au SUPER-ADMIN (exclus du rôle admin plus bas) — actions
+    // ⚠ Réservés à l’ADMINISTRATEUR GÉNÉRAL (exclus du rôle admin plus bas) — actions
     // financières/destructrices sensibles (décision 2026-08-03).
     bankrec:         { label: 'Conciliation bancaire',      actions: ['view', 'edit'],
-      desc: '⚠⚠ Le rapprochement des encaissements avec le compte bancaire. <b>Une conciliation verrouillée ne se rouvre jamais.</b> Réservé au super-administrateur.', sensible: true },
+      desc: '⚠⚠ Le rapprochement des encaissements avec le compte bancaire. <b>Une conciliation verrouillée ne se rouvre jamais.</b> Réservé à l’administrateur général.', sensible: true },
     backups:         { label: 'Sauvegardes et lien comptable', actions: ['view', 'edit'],
-      desc: '⚠⚠⚠ Les sauvegardes et leur RESTAURATION. <b>Restaurer remplace les données actuelles par celles d’un autre jour</b> — tout ce qui a été fait depuis disparaît. Réservé au super-administrateur.', sensible: true },
+      desc: '⚠⚠⚠ Les sauvegardes et leur RESTAURATION. <b>Restaurer remplace les données actuelles par celles d’un autre jour</b> — tout ce qui a été fait depuis disparaît. Réservé à l’administrateur général.', sensible: true },
     // ── Configuration — DÉCOUPÉE LE 2026-09-13 ────────────────
     'config-appearance': { label: 'Apparence et contenu de la boutique', actions: ['view', 'edit'],
       desc: 'Le thème et les couleurs, la page d’accueil, le logo et la marque, les icônes, le menu de la boutique, le pied de page, les heures d’ouverture, les modèles d’affichage et la logothèque. <b>Tout se voit, rien ne coûte</b> — c’est la partie de la configuration qu’on peut confier sans crainte.' },
@@ -134,7 +134,7 @@ const PERMISSION_DEFS = {
     'config-comms':      { label: 'Communications et automatisations', actions: ['view', 'edit'],
       desc: 'La téléphonie, les gabarits de courriel, les automatisations et le branchement des statistiques. ⚠ Une automatisation mal réglée <b>envoie toute seule</b>, sans que personne relise.', sensible: true },
     'config-system':     { label: 'Base de données et mode lancement', actions: ['view', 'edit'],
-      desc: '⚠⚠⚠ <b>La base de données et l’ouverture de la boutique au public.</b> Restaurer, migrer ou basculer le mode lancement touche <b>toute la boutique d’un coup</b>. Réservé au super-administrateur.', sensible: true },
+      desc: '⚠⚠⚠ <b>La base de données et l’ouverture de la boutique au public.</b> Restaurer, migrer ou basculer le mode lancement touche <b>toute la boutique d’un coup</b>. Réservé à l’administrateur général.', sensible: true },
     // ── Système ──────────────────────────────────────────────
     'security-incidents': { label: 'Incidents de sécurité (Loi 25)', actions: ['view', 'edit', 'delete'],
       desc: 'Le registre des incidents de confidentialité exigé par la Loi 25. ⚠ C’est un <b>registre légal</b> : il se tient, il ne se nettoie pas.', sensible: true },
@@ -150,14 +150,14 @@ const PERMISSIONS = {};
 const _actionsDe = (mod) => (PERMISSION_DEFS[mod] ? PERMISSION_DEFS[mod].actions : []).map(a => mod + ':' + a);
 const _tous = (...mods) => mods.flatMap(_actionsDe);
 const ROLES = {
-    superadmin: { label: 'Super-administrateur', color: '#dc2626', icon: '👑',
+    superadmin: { label: 'Administrateur général', color: '#dc2626', icon: '👑',
       desc: 'Tout, sans exception — y compris les clés de paiement, la base de données, la conciliation bancaire, les sauvegardes et la gestion des accès. <b>Il en faut au moins un actif en tout temps</b> : le serveur refuse la dernière suppression.',
       permissions: Object.keys(PERMISSIONS) },
 
     admin: { label: 'Administrateur', color: '#7c3aed', icon: '🛡',
       desc: 'Dirige la boutique au quotidien : produits, commandes, clients, marketing, comptabilité courante, apparence du site. <b>Ne touche pas</b> aux accès du personnel, à la conciliation bancaire, aux sauvegardes, aux clés de paiement ni à la base de données.',
       // ⚠ bankrec (conciliation bancaire) et backups (restauration de sauvegarde +
-      // portail Lien comptable) = SUPER-ADMIN SEULEMENT (décision 2026-08-03) :
+      // portail Lien comptable) = ADMINISTRATEUR GÉNÉRAL SEULEMENT (décision 2026-08-03) :
       // actions trop sensibles pour l'administrateur général.
       // ⚠ config-payments et config-system les rejoignent le 2026-09-13, pour la
       // même raison : ils étaient noyés dans `config` et personne ne les voyait.
@@ -177,7 +177,7 @@ const ROLES = {
       ] },
 
     comptable: { label: 'Comptable', color: '#0284c7', icon: '📊',
-      desc: 'Tient les livres : facturation, dépenses, taxes et impôt, encaissements, remboursements. <b>Voit les commandes sans pouvoir les modifier</b> ; ne touche ni au catalogue, ni aux clients, ni aux réglages. La conciliation bancaire reste au super-administrateur.',
+      desc: 'Tient les livres : facturation, dépenses, taxes et impôt, encaissements, remboursements. <b>Voit les commandes sans pouvoir les modifier</b> ; ne touche ni au catalogue, ni aux clients, ni aux réglages. La conciliation bancaire reste à l’administrateur général.',
       permissions: ['dashboard:view', 'billing:view', 'billing:add', 'billing:edit',
         'orders:view', 'refunds:view', 'refunds:add', 'impot:view', 'impot:edit',
         'expenses:view', 'expenses:add', 'expenses:edit', 'expenses:delete',

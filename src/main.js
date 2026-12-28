@@ -341,7 +341,7 @@ function _lancementAServi() { return _aServi; }
    dans la page, pas ici. Il ne sert QU'À AFFICHER — décider si le menu de
    l'icône porte « Personnel connecté… ». La garde qui protège est le refus du
    serveur (`case 'presence'` dans turso-proxy.php) ; masquer une entrée de menu
-   n'a jamais arrêté personne, et sa consigne le disait autrement : « super-admin
+   n'a jamais arrêté personne, et sa consigne le disait autrement : « administrateur général
    AUX DEUX BOUTS ». Ceci est le bout qui se voit.
    ⚠ FAUX PAR DÉFAUT : modèle jamais reçu ⇒ pas d'entrée. Sur un pouvoir qui
    déconnecte des collègues, le doute ne s'arbitre pas en faveur du pouvoir. */
@@ -3812,9 +3812,9 @@ const OPS_PONT = new Set([
   'caisse:diffuser', 'caisse:affichage',
   // Le PRIX MODIFIE a la caisse et son NIP (2026-10-14) : verifier rend un jeton a usage
   // unique ; lire / ecrire / retirer sont refuses par le SERVEUR a tout autre role que
-  // super-administrateur.
+  // administrateur général.
   'caisse:nipVerifier', 'caisse:nipLire', 'caisse:nipEcrire', 'caisse:nipRetirer',
-  // Configuration > NIP (2026-10-19) : TOUS les NIP au meme endroit ; super-administrateur seul,
+  // Configuration > NIP (2026-10-19) : TOUS les NIP au meme endroit ; administrateur général seul,
   // verifie au coeur ET au serveur (nip_etat / nip_ecrire). Aucune valeur ne revient.
   'nip:etat', 'nip:ecrire', 'nip:retirer',
   // Ajustement de stock. ⚠ `stock:enregistrer` écrit un INVENTAIRE : toute la
@@ -3896,12 +3896,12 @@ const OPS_PONT = new Set([
   'liens:journal', 'liens:comptes', 'liens:courriel', 'liens:motdepasse',
   // Conciliation bancaire (2.11.0) : le rapprochement du releve avec les depots
   // Square et les sorties.
-  // ⚠ LE VERROU ET LE DROIT SUPER-ADMINISTRATEUR VIVENT DANS LE COEUR, pas dans
+  // ⚠ LE VERROU ET LE DROIT ADMINISTRATEUR GÉNÉRAL VIVENT DANS LE COEUR, pas dans
   // l ecran : ils n etaient que des boutons masques, donc contournables des qu on
   // ajoute une seconde surface — et un document declare definitif qu une autre
   // fenetre peut reecrire ne vaut rien comme piece comptable.
   // Lien comptable (2.12.0) : le carnet des comptables et le lien de l exercice.
-  // ⚠ Le droit super-administrateur vit dans le COEUR, pas ici : ce lien ouvre
+  // ⚠ Le droit administrateur général vit dans le COEUR, pas ici : ce lien ouvre
   // l exercice entier a un tiers.
   'comptable:donnees', 'comptable:creer', 'comptable:revoquer',
   'comptable:contact', 'comptable:contact-retirer',
@@ -4030,7 +4030,7 @@ const OPS_PONT = new Set([
   // qu un collegue voie qu une fiche est prise SANS avoir a l ouvrir.
   'verrous:liste',
   /* PRESENCE DU PERSONNEL (2026-09-09) — sa demande : << voir les connectes ·
-     deconnecter a distance · envoyer un message >>, pour le super-administrateur
+     deconnecter a distance · envoyer un message >>, pour l’administrateur général
      seulement.
      ⚠⚠ CES TROIS-CI SONT DANS OPS_PONT, CONTRAIREMENT AUX ANCIENNES OPERATIONS
      DU VEILLEUR — et la difference tient a une seule chose : elles touchent aux
@@ -4257,13 +4257,14 @@ const OPS_PONT = new Set([
      tout le journal (courriels, IP, ville du personnel) et sa purge annoncait
      le total de TOUT le journal sur un onglet qui montre trente lignes. */
   'journal:purger:auto', 'journal:export:auto',
-  // Le GARDIEN (7.5.0, 2026-10-08) : super-administrateur, verifie au coeur ET au serveur.
+  // Le GARDIEN (7.5.0, 2026-10-08) : administrateur général, verifie au coeur ET au serveur.
   'gardien:etat', 'gardien:deverrouiller', 'gardien:regler', 'gardien:panique', 'gardien:restaurer',
   // Recherche inter-journaux (2.69.0, #7 Lot 7c).
   'journal:recherche',
   // SMS dans les journaux (2.72.0, #7 Lot 7b-2). Comptable reutilise liens:journal.
   'journal:sms',
   'journal:appels',
+  'journal:actions',   // le suivi des actions du personnel (2026-12-28) : administrateur général, revérifié au serveur
   // Incidents de securite (fenetre Incidents, 2.75.0, #26) — registre Loi 25.
   'incidents:donnees', 'incidents:ecrire', 'incidents:supprimer',
   // Sauvegarde & restauration (fenetre Sauvegarde, 2.76.0, #27) — backup.php.
@@ -4376,7 +4377,7 @@ const OPS_PONT = new Set([
   // Deux portes pour la meme donnee, ce sont deux reponses qui divergent.
   'compta:donnees', 'compta:budgetEcrire', 'compta:coutsIa',
   // Cloture d un exercice (7.66.0 du site) : lire les exercices clos, clore ou
-  // rouvrir. Le super-administrateur est revérifié AU SERVEUR (op compta_cloturer).
+  // rouvrir. L’administrateur général est revérifié AU SERVEUR (op compta_cloturer).
   'compta:cloturesDonnees', 'compta:cloturer',
   // Livre de comptes en partie double (fenetre Livre, #128 phase 2).
   // ⚠ LA FENETRE NE CALCULE RIEN NON PLUS : une seule porte de lecture, qui rend
@@ -5036,7 +5037,7 @@ const LIMITES_PONT = {
   'journal:stats': 20000, 'journal:deverrouiller': 30000, 'journal:deverrouiller:tout': 30000,
   'journal:export:acces': 30000, 'journal:export:prints': 30000,
   'journal:purger:auto': 20000, 'journal:export:auto': 30000,
-  'journal:recherche': 30000, 'journal:sms': 30000, 'journal:appels': 60000,
+  'journal:recherche': 30000, 'journal:sms': 30000, 'journal:appels': 60000, 'journal:actions': 30000,
   'gardien:etat': 30000, 'gardien:deverrouiller': 30000, 'gardien:regler': 30000, 'gardien:panique': 45000, 'gardien:restaurer': 30000,
   /* Incidents : registre local pousse vers Turso a l ecriture (syncPrivateList),
      donc l ecriture attend le reseau — plus large que la lecture. */
@@ -6797,7 +6798,7 @@ const PAGES_ANCRABLES = () => ({
      et un verrou est un ETAT VIVANT (qui travaille sur quoi maintenant).
      Range parmi les archives, l ecran ne se rafraichissait pas : un verrou
      libere restait affiche comme s il bloquait encore. Sorti, il se suit tout
-     seul toutes les 3 s. Le droit super-administrateur reste dans le COEUR
+     seul toutes les 3 s. Le droit administrateur général reste dans le COEUR
      (journal:verrous refuse les autres) — la fenetre ne decide de rien. */
   'verrous': ['Verrous', () => pageVerrous()],
   /* ⚠ ECRAN NE NATIF, SANS JUMEAU WEB — comme << Verrous >>, et pour la meme
@@ -6807,17 +6808,17 @@ const PAGES_ANCRABLES = () => ({
      demanderait au site de naviguer vers une section inexistante — le clic
      n ouvrirait RIEN. C est le troisieme ecran de ce genre, et le controle 0b de
      verifier.ps1 a deja rattrape ce piege trois fois.
-     ⚠ Le droit SUPER-ADMINISTRATEUR est dans le COEUR et au SERVEUR : cette
+     ⚠ Le droit ADMINISTRATEUR GÉNÉRAL est dans le COEUR et au SERVEUR : cette
      fenetre ne decide de rien, elle ne dessine pas ce qu elle n a pas le droit
      de montrer. */
   'presence': ['Personnel connecté', () => pagePresence()],
   /* Le GARDIEN (7.5.0) : ne natif, sans jumeau web, comme << presence >>. */
   'gardien': ['Gardien', () => pageGardien()],
   /* Configuration > NIP (2026-10-19, sa demande) : ANCRABLE, section hote << nips >> cote site (_DOCKABLES),
-     comme le Gardien. Super-administrateur seul : le coeur et le SERVEUR refusent tout autre role. */
+     comme le Gardien. Administrateur général seul : le coeur et le SERVEUR refusent tout autre role. */
   'nips': ['NIP', () => pageNips()],
   /* Configuration › Mon entreprise (2026-11-18, sa demande) : l'onglet de Fiscalité devenu un écran de Configuration —
-     même page (impot.js), ouverte seule. Super-administrateur pour écrire (cœur + serveur). Section hôte « entreprise ». */
+     même page (impot.js), ouverte seule. Administrateur général pour écrire (cœur + serveur). Section hôte « entreprise ». */
   'entreprise': ['Mon entreprise', () => pageImpot('entreprise-seule')],
   /* (2026-11-18, sa demande : « continue avec les modules non ancrés ») Les derniers MODULES qui s'ouvraient à part
      s'ancrent comme « Générations » : `_dockOuvrir` direct, sans section hôte côté site (_ouvrirAncre). */
@@ -10936,7 +10937,7 @@ ipcMain.handle('menu:modele', (e, m) => {
     /* ⚠⚠ LE RÔLE AVANT / APRÈS, POUR RECONSTRUIRE LE MENU DE L'ICÔNE (2026-09-09).
        L'entrée « Personnel connecté… » dépend du rôle ; sans ceci, elle
        n'apparaîtrait qu'au prochain battement de la veille — jusqu'à 60 s après
-       la connexion. Le super-administrateur cliquerait sur l'icône, ne trouverait
+       la connexion. L’administrateur général cliquerait sur l'icône, ne trouverait
        rien, et conclurait que ça ne marche pas. Le sens inverse compte autant : à
        la déconnexion, un menu qui propose encore ce pouvoir sur un poste où plus
        personne n'est connecté est le vrai défaut.
@@ -10966,8 +10967,8 @@ ipcMain.handle('menu:modele', (e, m) => {
        elle empêche d'allumer, pas de subir. Il ne restait que la sortie de
        secours du cadre — qui est un RECOURS, pas un réglage.
        ➡ Dès qu'une session s'ouvre pour quelqu'un qui n'est pas
-       super-administrateur, l'aperçu se range et le poste revient au mode
-       classique. Le super-administrateur le rallume d'un clic ; l'autre n'avait
+       administrateur général, l'aperçu se range et le poste revient au mode
+       classique. L’administrateur général le rallume d'un clic ; l'autre n'avait
        aucun moyen de l'éteindre.
        ⚠ ON EXIGE `_modele.connecte` VRAI AVANT DE TRANCHER. `_estSuperAdmin()`
        est faux par défaut — la bonne valeur pour ce qu'il garde ailleurs, mais
@@ -10978,7 +10979,7 @@ ipcMain.handle('menu:modele', (e, m) => {
        relance échoue, le prochain lancement est déjà le bon. */
     if (_modele.connecte && _vivant(vueCadre) && cadreNatifAllume() && !natifImpose() && !_estSuperAdmin()) {
       try { reglages.set('cadreNatif', false); } catch (er) {}
-      cnxDire('cadre natif ETEINT : session ouverte par un compte non super-administrateur — retour au mode classique');
+      cnxDire('cadre natif ETEINT : session ouverte par un compte non administrateur général — retour au mode classique');
       try { app.relaunch(); app.exit(0); } catch (er) {}
     }
     if (roleAvant !== String(_modele.role || '') + '|' + (_modele.connecte ? '1' : '0')) {
@@ -11741,7 +11742,7 @@ if (!app.requestSingleInstanceLock()) {
     /* ⚠ LA MÊME CONDITION QU'AU BOUTON X, ET C'EST OBLIGATOIRE : deux gardes qui
        décident de la même chose selon deux règles différentes finissent par se
        contredire. Sans `_sessionOuverte()` ici, une session révoquée à distance
-       (le menu de l'icône, super-admin) pendant que la fenêtre est cachée
+       (le menu de l'icône, administrateur général) pendant que la fenêtre est cachée
        laisserait le processus vivre indéfiniment sur un poste où plus personne
        n'est connecté — exactement ce qu'il demande d'éviter. */
     /* ⚠ MÊME DRAPEAU QU'AU BOUTON X (2026-09-09) : deux gardes qui décident de

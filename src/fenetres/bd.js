@@ -247,12 +247,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (BT && BT.ok) { vrBrancher(); }
   }
   /* LA BOUTIQUE DE TEST — SA PORTE (2026-11-24). Seules ces IP (et ces pays, si on en met) ouvrent test.sandriza.com.
-     Liste vide = personne. Super-administrateur seulement (le serveur le vérifie). */
+     Liste vide = personne. Administrateur général seulement (le serveur le vérifie). */
   function btHtml(){
     var h = '<div class="carte"><div class="stitre">${T("Boutique de test — accès")}</div>'
       + '<div class="expl">${T("Seules les adresses IP de cette liste ouvrent <b>test.sandriza.com</b>. Une liste vide ferme le test à tout le monde. Les pays, s’il y en a, s’ajoutent comme seconde condition.")}</div>';
     if (!BT) return h + '<div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i></div></div>';
-    if (!BT.ok) return h + '<div class="vide">' + (BT.motif === 'droit' ? '${T("Réservé aux super-administrateurs.")}' : expliquer(BT)) + '</div></div>';
+    if (!BT.ok) return h + '<div class="vide">' + (BT.motif === 'droit' ? '${T("Réservé aux administrateurs généraux.")}' : expliquer(BT)) + '</div></div>';
     var a = BT.acces || { ips: [], pays: [] }, moi = BT.moi || {};
     h += '<div class="bt-moi">${T("Votre adresse :")} <code>' + esc(moi.ip || '?') + '</code> ${T("pays :")} <code>' + esc(moi.pays || '?') + '</code>'
       + '<button class="b" type="button" id="bt-moi">${T("Ajouter mon adresse")}</button></div>'
@@ -371,7 +371,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     appeler('config:bt:accesEcrire', [v]).then(function(r){
       if (b) b.disabled = false;
       if (r && r.ok) { BT.acces = r.acces; BT.jeton = true; dessiner(); btCharger(); dire(r.acces.ips.length ? '${T("Accès enregistré : la boutique de test s’ouvre à ces adresses.")}' : '${T("Liste vide : la boutique de test est fermée à tout le monde.")}', 'bon'); return; }
-      dire(r && r.motif === 'courriel_invalide' ? ('${T("Adresse courriel invalide : ")}' + esc(r.valeur || '')) : r && r.motif === 'ip_invalide' ? ('${T("Adresse IP invalide : ")}' + esc(r.valeur || '')) : r && r.motif === 'droit' ? '${T("Réservé aux super-administrateurs.")}' : r && r.motif === 'jeton_test_absent' ? '${T("Le serveur n’a pas le jeton de la base de test (TESTBD_SANDRIZA).")}' : ('${T("Échec : ")}' + expliquer(r)), 'err');
+      dire(r && r.motif === 'courriel_invalide' ? ('${T("Adresse courriel invalide : ")}' + esc(r.valeur || '')) : r && r.motif === 'ip_invalide' ? ('${T("Adresse IP invalide : ")}' + esc(r.valeur || '')) : r && r.motif === 'droit' ? '${T("Réservé aux administrateurs généraux.")}' : r && r.motif === 'jeton_test_absent' ? '${T("Le serveur n’a pas le jeton de la base de test (TESTBD_SANDRIZA).")}' : ('${T("Échec : ")}' + expliquer(r)), 'err');
     });
   }
   function btCharger(){ appeler('config:bt:acces').then(function(r){ BT = r || { ok: false, motif: 'echec' };

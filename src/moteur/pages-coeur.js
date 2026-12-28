@@ -1419,7 +1419,7 @@ const _DOCKABLES = { dashboard: 'tableau', inventory: 'inventaire', orders: 'com
     // Sécurité → « Gardien » ANCRABLE depuis 7.9.0 (2026-10-09, sa demande :
     // « que la fenêtre soit ancrée »). Née native : section hôte seule.
     gardien: 'gardien',
-    // Sécurité → « NIP » (2026-10-19, sa demande) : TOUS les NIP au même endroit, super-administrateur seul.
+    // Sécurité → « NIP » (2026-10-19, sa demande) : TOUS les NIP au même endroit, administrateur général seul.
     // Née native, section hôte seule (comme le Gardien) ; le cœur et le serveur refusent tout autre rôle.
     nips: 'nips',
     entreprise: 'entreprise',   // (2026-11-18) Configuration › Mon entreprise — née native (impot.js, mode « entreprise »)

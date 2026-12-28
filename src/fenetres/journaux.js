@@ -202,7 +202,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('journaux')}
   }
 
   /* ⚠ LE CHEMIN VERS LES VERROUS RESTE VISIBLE (#35). On a deplace un ecran,
-     pas supprime une fonction : sans ce bouton, un super-administrateur qui
+     pas supprime une fonction : sans ce bouton, un administrateur général qui
      connaissait l onglet le chercherait indefiniment. Il n apparait que pour
      ceux qui y ont droit — le COEUR refuse les autres de toute facon. */
   function boutonVerrous(){
@@ -553,6 +553,56 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('journaux')}
     var rl=document.getElementById('app-reload'); if (rl) rl.onclick=function(){ APP_D=null; vueAppels(); };
   }
 
+  /* ══ LES ACTIONS DU PERSONNEL (2026-12-28) — administrateur general seulement ; le serveur revérifie le role.
+     Lues au serveur (lib-suivi.php) : la personne vient de sa session, les valeurs protegees n arrivent jamais ici. */
+  var ACT_D = null, ACT_F = { staff:'', genre:'', objet:'', jours:'30', q:'' }, ACT_OUVERT = {}, ACT_N = 0;
+  var ACT_OBJ = { products:'${T("Produits")}', orders:'${T("Commandes")}', users:'${T("Clients")}', invoices:'${T("Factures")}', refunds:'${T("Remboursements")}', store_credits:'${T("Crédits boutique")}', staff_users:'${T("Comptes du personnel")}', coupons:'${T("Codes promo")}', promos:'${T("Promotions")}', giftcards:'${T("Cartes-cadeaux")}', expenses:'${T("Dépenses")}', expense_vendors:'${T("Fournisseurs de dépenses")}', ecritures:'${T("Écritures comptables")}', return_reqs:'${T("Retours")}', photo_lib:'${T("Photothèque")}', bons_commande:'${T("Bons de commande")}', stock_transferts:'${T("Transferts de stock")}', product_reviews:'${T("Avis clients")}', product_questions:'${T("Questions sur les produits")}', reprises:'${T("Seconde vie")}', rappels:'${T("Rappels")}', objectifs:'${T("Objectifs")}', vehicules:'${T("Véhicules")}', deplacements:'${T("Déplacements")}', emp_fiches:'${T("Fiches d’employés")}', emp_horaires:'${T("Horaires")}', emp_pointages:'${T("Pointages")}', nl_subs:'${T("Abonnés à l’infolettre")}', nl_camps:'${T("Campagnes")}', atelier_modeles:'${T("Modèles de l’atelier")}', fibres_analyses:'${T("Analyses de fibres")}', import_fiches:'${T("Importation de photos")}', encan_seances:'${T("Encans")}', privacy_incidents:'${T("Incidents de confidentialité")}', budgets:'${T("Budget")}', fermetures:'${T("Fermetures de journée")}', relances:'${T("Relances")}', lieux:'${T("Entrepôts")}', chat_conv:'${T("Conversations")}', staff_msgs:'${T("Messages au personnel")}' };
+  var ACT_CH = { name:'${T("Nom")}', nom:'${T("Nom")}', price:'${T("Prix")}', salePrice:'${T("Prix soldé")}', cost:'${T("Coût")}', stock:'${T("Stock")}', status:'${T("Statut")}', active:'${T("Actif")}', category:'${T("Catégorie")}', description:'${T("Description")}', images:'${T("Photos")}', sizes:'${T("Tailles")}', colors:'${T("Couleurs")}', role:'${T("Rôle")}', permAdd:'${T("Droits ajoutés")}', permRemove:'${T("Droits retirés")}', notes:'${T("Notes")}', trackingNumber:'${T("Numéro de suivi")}', amount:'${T("Montant")}', montant:'${T("Montant")}', date:'${T("Date")}', title:'${T("Titre")}', titre:'${T("Titre")}', valeur:'${T("Valeur")}', weight:'${T("Poids")}', sku:'${T("UGS")}', code:'${T("Code")}', total:'${T("Total")}' };
+  var ACT_GENRE = { ajout:['${T("Ajout")}','rgba(22,163,74,.2)','var(--tx-ok2)'], modif:['${T("Modification")}','rgba(14,165,233,.18)','var(--tx-bleu)'], retrait:['${T("Retrait")}','rgba(248,113,113,.16)','var(--tx-err2)'] };
+  function actObjet(k){ return ACT_OBJ[k] || String(k||'').replace(/_/g,' '); }
+  function actChamp(k){ var p = String(k||'').split(' › '); return [ACT_CH[p[0]] || p[0]].concat(p.slice(1)).join(' › '); }
+  function actValeur(v){ return v===null ? '' : (v==='' ? '${T("vide")}' : v); }
+  function actCharger(suite){
+    var n = ++ACT_N, f = Object.assign({}, ACT_F);
+    if (suite && ACT_D && ACT_D.actions.length) f.avant = ACT_D.actions[ACT_D.actions.length-1].id;
+    appeler('journal:actions',[f]).then(function(r){
+      if (n !== ACT_N) return;
+      if (!r || !r.ok) { if (!ACT_D) ACT_D = { ko:r, actions:[], personnes:[], objets:[], total:0 }; dire(expliquer(r), 'err'); }
+      else { if (suite && ACT_D) r.actions = ACT_D.actions.concat(r.actions); else ACT_OUVERT = {}; ACT_D = r; }
+      if (ONGLET==='actions') vueActions();
+    });
+  }
+  function actOptions(l, v){ return l.map(function(o){ return '<option value="'+esc(o[0])+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>'; }).join(''); }
+  function vueActions(){
+    if (ACT_D===null){ corps.innerHTML='<div class="vide charge">${T("Chargement en cours")}</div>'; actCharger(); return; }
+    var d = ACT_D, objets = (d.objets||[]).map(function(o){ return [o, actObjet(o)]; }).sort(function(a,b){ return a[1].localeCompare(b[1]); });
+    var h = '<div class="carte sz-pagee"><div class="barre">'
+      + '<select class="t" id="ac-staff" aria-label="${T("Utilisateur")}"><option value="">${T("Tous les utilisateurs")}</option>'+actOptions((d.personnes||[]).map(function(p){ return [p.id, p.nom||p.id]; }), ACT_F.staff)+'</select>'
+      + '<select class="t" id="ac-genre" aria-label="${T("Type")}"><option value="">${T("Tous les types")}</option>'+actOptions(['ajout','modif','retrait'].map(function(g){ return [g, ACT_GENRE[g][0]]; }), ACT_F.genre)+'</select>'
+      + '<select class="t" id="ac-objet" aria-label="${T("Élément")}"><option value="">${T("Tous les éléments")}</option>'+actOptions(objets, ACT_F.objet)+'</select>'
+      + '<select class="t" id="ac-jours" aria-label="${T("Période")}">'+actOptions([['1','${T("24 heures")}'],['7','${T("7 jours")}'],['30','${T("30 jours")}'],['90','${T("90 jours")}'],['365','${T("1 an")}']], ACT_F.jours)+'</select>'
+      + '<input class="t" id="ac-q" type="search" placeholder="${T("Nom, numéro ou valeur")}" aria-label="${T("Nom, numéro ou valeur")}" value="'+esc(ACT_F.q)+'">'
+      + '<span class="pousse"></span><span class="sub">'+(d.total||0)+' '+szPl(d.total||0,'${T("action")}','${T("actions")}')+'</span>'
+      + '<button class="b" id="ac-reload">${T("Actualiser")}</button></div>'
+      + '<div data-pages="journaux-actions"><table class="tb"><thead><tr><th>${T("Date")}</th><th>${T("Utilisateur")}</th><th>${T("Type")}</th><th>${T("Élément")}</th><th>${T("Changements")}</th></tr></thead><tbody>';
+    if (!d.actions.length) h += '<tr><td colspan="5" class="vide">'+(d.ko?expliquer(d.ko):'${T("Aucune action.")}')+'</td></tr>';
+    for (var i=0;i<d.actions.length;i++){ var a=d.actions[i], g=ACT_GENRE[a.genre]||ACT_GENRE.modif, c=a.champs||[], tout=!!ACT_OUVERT[a.id], l='';
+      for (var j=0;j<c.length && (tout || j<3);j++)
+        l += '<div><span class="mut">'+esc(actChamp(c[j][0]))+'</span>'+(c[j][1]===null && c[j][2]===null ? '' : ' : '+esc(actValeur(c[j][1]))+' → <b>'+esc(actValeur(c[j][2]))+'</b>')+'</div>';
+      if (c.length>3) l += '<button class="mini" data-act="'+a.id+'">'+(tout ? '${T("Réduire")}' : '+ '+(c.length-3))+'</button>';
+      h += '<tr><td class="mut" style="white-space:nowrap">'+esc(fdate(a.ts*1000))+'</td><td>'+esc(a.qui||a.staffId)+'<div class="sub mono">'+esc(a.ip||'')+'</div></td>'
+        + '<td><span class="pill" style="background:'+g[1]+';color:'+g[2]+'">'+g[0]+'</span></td>'
+        + '<td>'+esc(actObjet(a.objet))+((a.libelle||a.recId)?'<div class="sub">'+esc(a.libelle||a.recId)+(a.libelle&&a.recId?' · '+esc(a.recId):'')+'</div>':'')+'</td>'
+        + '<td style="overflow-wrap:anywhere">'+(l||'—')+'</td></tr>'; }
+    h += '</tbody></table></div>' + (d.suite ? '<div class="pagi"><button class="b" id="ac-suite">${T("Actions plus anciennes")}</button></div>' : '') + '</div>';
+    corps.innerHTML = h;
+    [['ac-staff','staff'],['ac-genre','genre'],['ac-objet','objet'],['ac-jours','jours'],['ac-q','q']].forEach(function(p){ var e=document.getElementById(p[0]);
+      if (e) e.onchange=function(){ ACT_F[p[1]]=this.value.trim(); actCharger(); }; });
+    document.getElementById('ac-reload').onclick=function(){ actCharger(); };
+    var s=document.getElementById('ac-suite'); if (s) s.onclick=function(){ this.disabled=true; actCharger(true); };
+    var bs=corps.querySelectorAll('[data-act]'); for (var k=0;k<bs.length;k++) bs[k].onclick=function(){ var id=this.getAttribute('data-act'); ACT_OUVERT[id]=!ACT_OUVERT[id]; vueActions(); };
+  }
+
   /* ══ JOURNAL D'ENVOI (venu de sa fenêtre propre, 2026-09-13) ═══════════════
      ⚠⚠ C'EST LA SEULE PIÈCE qui permette de répondre à « je n'ai jamais reçu
      votre courriel ». Les échecs sont donc comptés à part et gardent leur
@@ -863,6 +913,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('journaux')}
     automatisations: '${T("Ce que les tâches automatiques ont fait, et quand.")}',
     envois: '${T("Chaque courriel envoyé par la boutique, et ce qu’il est devenu.")}',
     impressions: '${T("Les documents imprimés : étiquettes, factures, bordereaux.")}',
+    actions: '${T("Ajouts, modifications et retraits par utilisateur. Conservation : 365 jours.")}',
     sms: '${T("Les textos envoyés et reçus.")}',
     appels: '${T("Les appels reçus et passés.")}',
     comptable: '${T("Qui a ouvert les liens partagés avec le comptable, et quand.")}',
@@ -878,6 +929,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('journaux')}
   // les vues se redessinent aussi seules (pages, filtres, recharges) : l en-tete se repose apres chacune
   try { new MutationObserver(function(){ poserEntete(); }).observe(corps, { childList: true }); } catch (e) {}
   function rendre(){
+    if (D && D.isSuper && ONGLETS[0][0]!=='actions') ONGLETS.unshift(['actions','${T("Actions")}']);
     tabs();
     boutonVerrous();
     rendreVue();
@@ -885,6 +937,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('journaux')}
   }
   function rendreVue(){
     if (ONGLET==='recherche') vueRecherche();
+    else if (ONGLET==='actions') vueActions();
     else if (ONGLET==='automatisations') vueAuto();
     else if (ONGLET==='envois') vueEnvois();
     else if (ONGLET==='impressions') vuePrints();

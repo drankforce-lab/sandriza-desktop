@@ -130,7 +130,7 @@ module.exports = {
     if (!postes || typeof postes !== 'object') return { ok: false, motif: 'saisie' };
     try { return await instance(ctx).Compta.budgetEcrire(an, postes, avant); } catch (e) { return echec(e); }
   },
-  // La clôture : le SUPER-ADMINISTRATEUR est vérifié au serveur ; `superadmin` ne sert qu'à montrer le bouton.
+  // La clôture : l’ADMINISTRATEUR GÉNÉRAL est vérifié au serveur ; `superadmin` ne sert qu'à montrer le bouton.
   'compta:cloturesDonnees': async (ctx) => {
     if (!(await ctx.session())) return non('session');
     if (!(await ctx.droit('compta'))) return non('droit');

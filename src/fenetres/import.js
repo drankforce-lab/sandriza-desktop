@@ -549,7 +549,7 @@ html.jour .c-barre .onglets button.actif .n{background:rgba(0,0,0,.08)}
 .c-num span{color:var(--tx2);font-size:.78rem}
 .c-v{font-size:.8rem;font-variant-numeric:tabular-nums;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c-v.mute{color:var(--tx2)}
-.c-v.marge{font-weight:800;color:var(--or)}
+.c-v.marge{font-weight:800;color:var(--tx-or)}
 .pill.pret{background:var(--or);color:#1a1208}
 .pill.points{background:rgba(212,175,55,.16);color:var(--tx-att)}
 html.jour .pill.points{color:#7a5a00}

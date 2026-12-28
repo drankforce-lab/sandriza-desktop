@@ -670,7 +670,7 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 #p-vues .vue .cadre{border-radius:10px}
 #p-vues .vue .lgd{font-size:.7rem}
 .vue-img{position:relative}
-.vue .vmenu{position:absolute;right:5px;bottom:5px;width:26px;height:22px;padding:0;border:0;border-radius:7px;background:rgba(10,14,22,.8);color:var(--tx-blanc);font-size:.9rem;line-height:1}
+.vue .vmenu{position:absolute;right:5px;bottom:5px;width:26px;height:22px;padding:0;border:0;border-radius:7px;background:rgba(10,14,22,.86);color:var(--tx-sur-accent);font-size:.9rem;line-height:1}
 /* (2026-12-28, sa demande) toujours visible : au survol seulement, personne ne le trouvait */
 .vue .vmenu:hover,.vue .vmenu:focus-visible{background:var(--or);color:#1a1208}
 .vue .vmenu-l{position:absolute;z-index:30;top:auto;bottom:calc(100% + 4px);left:0;min-width:13.5rem;padding:5px;border-radius:12px;background:var(--f-carte);border:1px solid var(--v12);
@@ -806,7 +806,7 @@ function pageProduit(id, importId) {
   MOTIFS.file_pleine = '${T("Quatre générations sont déjà en cours chez The New Black : attendez qu’une se termine.")}';
   MOTIFS.photos_verrouillees = '${T("Un aperçu 3D est en cours de génération : les photos de cette fiche sont verrouillées jusqu’à la fin.")}';
   // Le NIP des photos (2026-10-19) : retirer une photo de l'article l'exige — le serveur le vérifie.
-  MOTIFS.photos_nip_absent = '${T("Aucun NIP des photos n’est défini : seul un super-administrateur peut retirer une photo d’un article. Il se définit dans Configuration › NIP.")}';
+  MOTIFS.photos_nip_absent = '${T("Aucun NIP des photos n’est défini : seul un administrateur général peut retirer une photo d’un article. Il se définit dans Configuration › NIP.")}';
   MOTIFS.photos_nip_bloque = '${T("Trop d’essais faux — les retraits de photos sont bloqués 15 minutes.")}';
   MOTIFS.photo_format = '${T("La photo principale n’est pas dans un format accepté.")}';
   // L'aperçu 3D exige le devant ET le dos (2026-10-18) : refusé au pont et au relais, motifs nommés.
@@ -1757,7 +1757,7 @@ function pageProduit(id, importId) {
         cabReconnaitre().then(function(r){
           if (r && r.ok) { suite(0); return; }
           CAB.enCours = false; dessinerCabine();   // rien n est parti, rien n est payé
-          dire(r && r.motif === 'reserve_superadmin' ? '${T("Ces photos ne viennent pas du Studio de l’application : seul un super-administrateur peut lancer leur cabine. Rien n’a été payé.")}' : expliquer(r), 'err');
+          dire(r && r.motif === 'reserve_superadmin' ? '${T("Ces photos ne viennent pas du Studio de l’application : seul un administrateur général peut lancer leur cabine. Rien n’a été payé.")}' : expliquer(r), 'err');
         });
       });
   }
