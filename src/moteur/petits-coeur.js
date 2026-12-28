@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.47': { d: '2026-12-28', t: 'Aperçu 3D', r: '🧊 <strong>Fiche produit</strong> : ce qui manque pour l’aperçu 3D ou la vidéo s’affiche dans une petite pastille à côté du titre ; le détail apparaît au survol.' },
     '9.4.46': { d: '2026-12-28', t: 'Fond blanc', r: '🖼️ <strong>Photos d’une fiche et Studio virtuel</strong> : « Fond blanc » s’ajoute aux fonds proposés, pour les trois présentations.' },
     '9.4.45': { d: '2026-12-28', t: 'Vous êtes à jour', r: '🔄 <strong>Barre d’état</strong> : « Vous êtes à jour » reste affiché tant qu’aucune nouvelle version n’est disponible.' },
     '9.4.44': { d: '2026-12-28', t: 'Titres longs', r: '🪟 <strong>Fiches</strong> : un nom long reste sur une seule ligne dans l’en-tête et s’affiche en entier au survol.' },

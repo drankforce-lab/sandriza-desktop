@@ -715,12 +715,12 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 #p-3d-l button{flex:1 1 auto}
 .outil-px{margin-left:auto;font-size:.78rem;font-weight:600;color:var(--tx2);white-space:nowrap}
 /* (2026-12-28, << Apercu 3D est sur 2 lignes >>) le nom sur UNE ligne, le prix dessous, a la hauteur de l icone : la carte ne grandit pas. */
-:is(#p-3d-carte,#p-vidia-carte)>.outil-t{display:grid;grid-template-columns:34px minmax(0,1fr) auto;column-gap:.65rem;row-gap:0}
+:is(#p-3d-carte,#p-vidia-carte)>.outil-t{display:grid;grid-template-columns:34px minmax(max-content,1fr) minmax(0,auto);column-gap:.65rem;row-gap:0;min-width:0;max-width:100%;box-sizing:border-box}
 :is(#p-3d-carte,#p-vidia-carte)>.outil-t>.outil-ic{grid-column:1;grid-row:1 / 3}
 :is(#p-3d-carte,#p-vidia-carte)>.outil-t>b{grid-column:2;grid-row:1;white-space:nowrap;line-height:1.25}
 :is(#p-3d-carte,#p-vidia-carte)>.outil-t:not(:has(>.outil-px:not(:empty)))>b{grid-row:1 / 3}
 :is(#p-3d-carte,#p-vidia-carte)>.outil-t>.outil-px{grid-column:2;grid-row:2;margin:0;font-size:.74rem;line-height:1.25}
-:is(#p-3d-carte,#p-vidia-carte)>.outil-t>.pf3-puce{grid-column:3;grid-row:1 / 3}
+:is(#p-3d-carte,#p-vidia-carte)>.outil-t>.pf3-puce{grid-column:3;grid-row:1 / 3;min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
 #p-3d-carte>.outil-t,#p-3d-carte>ol,#p-3d-carte>#p-3d-attente{flex:1 1 100%}
 #p-3d-carte>.outil-t{margin-bottom:.1rem}
 #p-3dg-l,#p-3d-l{display:contents}
@@ -996,7 +996,7 @@ function pageProduit(id, importId) {
          principale → 5 secondes animées (Kling, par fal.ai). Le prix est montré AVANT le clic ; la génération continue
          si la fiche se ferme (suivie par la page principale) ; la vidéo prête attend « Ajouter à la fiche ». */
       + '<div class="pf-3d" id="p-vidia-carte" aria-live="polite">'
-      + '<div class="outil-t"><span class="outil-ic" style="--oc:var(--vv-3,#b49cf7)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path></svg></span><b>${T("Vidéo")}</b><span class="outil-px" id="p-vidia-px"></span></div>'
+      + '<div class="outil-t"><span class="outil-ic" style="--oc:var(--vv-3,#b49cf7)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path></svg></span><b>${T("Vidéo")}</b><span class="pf3-puce" id="p-vidia-puce"></span><span class="outil-px" id="p-vidia-px"></span></div>'
       + '<div class="pf-med-l"><button type="button" id="p-vidia-gen">${T("Générer")}</button>'
       + '<span class="aide" id="p-vidia-etat"></span></div>'
       + '<div class="pf-med-l" id="p-vidia-l" style="display:none"></div>'
@@ -3932,6 +3932,15 @@ function pageProduit(id, importId) {
     var k = Object.keys(VUES).filter(function(x){ return VUES[x] === DOS_SRC; })[0];
     return k || '';
   }
+  /* (2026-12-28, sa demande : « une indication plus discrète qui ne déforme pas la zone ») CE QUI MANQUE, en deux mots, dans la pastille
+     du titre ; la phrase entière au survol (pastille et bouton grisé). */
+  function raisonCourte3d(){
+    if (!ID) return '${T("À enregistrer")}';
+    if (G3D.verrou && !G3D.enCours) return '${T("en cours")}';
+    if (G3D.attente) return '${T("À confirmer")}';
+    if (!IMAGE) return '${T("Photo requise")}';
+    return photoDos() ? '${T("Dos à changer")}' : '${T("Dos requis")}';
+  }
   function raison3d(){
     if (!ID) return '${T("Enregistrez d’abord la fiche : l’aperçu 3D se pose directement sur elle, même si vous la fermez.")}';
     if (G3D.verrou && !G3D.enCours) return '${T("Un aperçu 3D est déjà en cours pour cet article.")}';
@@ -3963,12 +3972,12 @@ function pageProduit(id, importId) {
       : (G3D.forcer ? '<span class="ic">⚠</span> ${T("Regénérer quand même")}'
         : (MOD3D ? '${T("Regénérer")}' : '${T("Générer")}'));
     document.getElementById('p-3d-px').textContent = prix3d();
-    b.title = '${T("Aperçu 3D par The New Black")}';
+    b.title = (!G3D.enCours && raison) || '${T("Aperçu 3D par The New Black")}';
     var pu = document.getElementById('p-3d-puce');
-    if (pu) { pu.textContent = G3D.enCours ? '${T("en cours")}' : (MOD3D ? '${T("en ligne")}' : ''); pu.className = 'pf3-puce' + (MOD3D && !G3D.enCours ? ' ok' : ''); }
+    if (pu) { pu.textContent = G3D.enCours ? '${T("en cours")}' : (MOD3D ? '${T("en ligne")}' : (raison ? raisonCourte3d() : '')); pu.title = G3D.enCours ? '' : raison; pu.className = 'pf3-puce' + (MOD3D && !G3D.enCours ? ' ok' : ''); }
     // Ce qui sert, dit en clair : le devant part chez The New Black, le dos est projeté au poste.
     if (pv) pv.textContent = '${T("Devant")} ' + (IMAGE ? '✓' : '—') + ' · ${T("Dos")} ' + (photoDos() ? '✓' : '—');
-    if (e && !G3D.enCours && !G3D.attente) e.textContent = raison;
+    if (e && !G3D.enCours && !G3D.attente) e.textContent = '';
     b.onclick = lancer3d;
     // un modèle en attente de confirmation : Publier quand même / Rejeter
     var at = document.getElementById('p-3d-attente');
@@ -4141,8 +4150,10 @@ function pageProduit(id, importId) {
     document.getElementById('p-vidia-px').textContent = prix;
     b.disabled = !ID || !IMAGE || VIDIA.etat === 'en_cours';
     l.style.display = 'none'; l.innerHTML = '';
-    if (!ID) { e.textContent = '${T("Enregistrez d’abord la fiche.")}'; return; }
-    if (!IMAGE) { e.textContent = '${T("Ajoutez une photo principale : la vidéo part d’elle.")}'; return; }
+    var pv = document.getElementById('p-vidia-puce'), manque = !ID ? '${T("Enregistrez d’abord la fiche.")}' : (!IMAGE ? '${T("Ajoutez une photo principale : la vidéo part d’elle.")}' : '');
+    if (pv) { pv.textContent = !manque ? '' : (!ID ? '${T("À enregistrer")}' : '${T("Photo requise")}'); pv.title = manque; }
+    b.title = manque;
+    if (manque) { e.textContent = ''; return; }
     if (VIDIA.etat === 'en_cours') {
       e.textContent = '${T("Vidéo en préparation (1 à 3 minutes).")}'
         + (VIDIA.position ? ' ' + '${T("Rang dans la file : {0}.")}'.split('{0}').join(String(VIDIA.position)) : '');

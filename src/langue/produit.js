@@ -743,6 +743,11 @@ module.exports = {
   /* ── L'aperçu 3D : devant ET dos (2026-10-18) ── */
   "La photo du dos n’est pas dans un format accepté.": "The back photo is not in an accepted format.",
   "La photo du dos est la même que celle du devant : choisissez une vraie photo du dos.": "The back photo is the same as the front one: choose a real back photo.",
+  "À enregistrer": "Save first",
+  "À confirmer": "To confirm",
+  "Photo requise": "Photo needed",
+  "Dos à changer": "Change back photo",
+  "Dos requis": "Back needed",
   "Marquez-la « Dos » parmi les photos.": "Mark it “Back” among the photos.",
   "Déposez-la dans la case « Derrière ».": "Drop it in the “Back” slot.",
   "Dos": "Back",
