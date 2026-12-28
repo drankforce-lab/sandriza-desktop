@@ -101,6 +101,13 @@ module.exports = [
   S('cabine:articles', 'sans droit', [], { droits: ['photos'] }),
   S('cabine:articles', 'deux lots de 24', [], { base: { elg_products: PRODUITS }, droits: ['products'],
     serveur: [VITRINE({ ok: true, produits: { c1: { rotation: true, calques: { a0: 1, a90: 1, a180: 1 }, type: 't-shirt' }, c2: { calques: { a0: 1 } }, ct: { type: 'tuque' } } })] }),
+  S('cabine:articles', 'par photos', ['photos'], { droits: ['products'], base: { elg_products: [
+    { id: 'a', name: 'Cape A', category: 'manteaux', active: false, image: 'https://photos.sandriza.com/products/a.webp', photoDos: 'https://photos.sandriza.com/products/ad.webp' },
+    { id: 'b', name: 'Cape B', category: 'manteaux', active: true, image: 'https://photos.sandriza.com/products/b.webp', additionalImages: { derriere: 'https://photos.sandriza.com/products/bd.webp' } },
+    { id: 'c', name: 'Sans dos', category: 'hauts', active: true, image: 'https://photos.sandriza.com/products/c.webp' },
+    { id: 'z', name: 'Botte', category: 'chaussures', active: true }] }, serveur: [VITRINE({ ok: true, etats: [2, 0] })] }),
+  S('cabine:articles', 'par photos, base muette', ['photos'], { droits: ['products'], base: { elg_products: [
+    { id: 'a', name: 'Cape A', category: 'manteaux', active: true, image: 'https://photos.sandriza.com/products/a.webp', photoDos: 'https://photos.sandriza.com/products/ad.webp' }] }, serveur: [VITRINE({ ok: false })] }),
   S('cabine:articles', 'aucun article', [], { base: { elg_products: [{ id: 'z', name: 'Botte', category: 'chaussures', active: true }] } }),
   S('cabine:articles', 'vitrine sans produits', [], { base: { elg_products: PRODUITS.slice(0, 4) }, serveur: [VITRINE({ ok: false }, { status: 500 })] }),
 

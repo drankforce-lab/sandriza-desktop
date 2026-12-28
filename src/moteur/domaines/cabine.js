@@ -185,9 +185,25 @@ module.exports = {
   },
   /* Les articles de la cabine : chaque vêtement ou accessoire de tête actif, et ce que la boutique en montre (face + dos,
      6 angles, ou pas encore préparé) — lu au point public, par lots de 24. Lecture seule. */
-  'cabine:articles': async (ctx) => {
+  'cabine:articles': async (ctx, mode) => {
     if (!(await ctx.session())) return non('session');
     if (!(await cfgApparence(ctx)) && !(await ctx.droit('products'))) return non('droit');
+    /* (2026-12-27) 'photos' : l'état de TOUTES les fiches (en préparation ou inactives comprises), demandé par leurs photos — l'indicateur
+       et le filtre de l'inventaire. Une fiche sans dos n'a pas de cabine. */
+    if (mode === 'photos') {
+      const dosDe = (p) => String(p.photoDos || ((p.additionalImages && !Array.isArray(p.additionalImages)) ? (p.additionalImages.derriere || '') : '') || '');
+      const l = (D.produits(ctx.magasin) || []).filter((p) => p && C.cabineRequise(p.category, p.name)).map((p) => ({ id: String(p.id), f: String(p.image || ''), d: dosDe(p), n: 0 }));
+      const avec = l.filter((x) => /^https:/.test(x.f) && /^https:/.test(x.d));
+      try {
+        for (let i = 0; i < avec.length; i += 20) {
+          const lot = avec.slice(i, i + 20), q = lot.map((x) => 'f[]=' + encodeURIComponent(x.f) + '&d[]=' + encodeURIComponent(x.d) + '&i[]=' + encodeURIComponent(x.id)).join('&');
+          const r = await ctx.get('cabine-vitrine.php?etats=1&' + q + '&t=' + ctx.maintenant()), j = r.illisible ? null : r.json;
+          if (!j || !j.ok || !Array.isArray(j.etats)) return { ok: false, motif: 'serveur' };
+          lot.forEach((x, k) => { x.n = Number(j.etats[k]) || 0; });
+        }
+      } catch (e) { return { ok: false, motif: 'serveur', detail: msg(e) }; }
+      return { ok: true, prets: l.filter((x) => x.n > 0).map((x) => x.id), sans: l.filter((x) => !x.n).map((x) => x.id) };
+    }
     const tous = (D.produits(ctx.magasin) || []).filter((p) => p && p.active && C.cabineRequise(p.category, p.name));
     const lignes = [];
     try {
@@ -260,7 +276,7 @@ module.exports = {
           const photo = await PE.relireObjet(ctx, w.photo);
           const k = leve(await ctx.images.cabCalibrer(parAngle[w.angle].cle, photo));
           const r = await C.tnbAppel(ctx, 'cabineCalque', { face: t.empreintes.face, dos: t.empreintes.dos, angle: w.angle, photo: w.photo,
-            part: parAngle[w.angle].part, image: k.image, algo: 4 });   // 2 : la couleur ne compte plus le fond de la photo ; 3 : les franges gardées ; 4 : le fond du studio retiré entre les brins
+            part: parAngle[w.angle].part, image: k.image, algo: 5 });   // 2 : la couleur ne compte plus le fond de la photo ; 3 : les franges gardées ; 4 : le fond du studio retiré entre les brins ; 5 : l'incrustation (vraie Kalahari)
           if (r && r.ok) faits++; else refus.push({ angle: w.angle, motif: (r && r.motif) || 'echec' });
         } catch (e) { refus.push({ angle: w.angle, motif: 'echec', detail: msg(e) }); }
       }

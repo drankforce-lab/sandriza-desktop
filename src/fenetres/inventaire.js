@@ -224,6 +224,7 @@ tbody tr[data-ligne]:hover td{background:var(--v045)}
 .badge.vente{background:var(--or);color:#17202c}
 .badge.attente{background:rgba(245,158,11,.16);color:var(--tx-att);border:1px solid rgba(245,158,11,.35)}
 .prod .l1 .badge.attente{background:rgba(245,158,11,.16)!important;color:var(--tx-att)!important;border-color:rgba(245,158,11,.4)!important}
+.cab-m{display:inline-flex;gap:.35rem;align-items:baseline;white-space:nowrap}.cab-m:empty{display:none}.cab-oui{color:var(--tx-ok);font-weight:600}.cab-non{opacity:.75}
 .badge.finale{background:#dc2626;color:var(--tx-sur-accent)}
 .puce{width:10px;height:10px;border-radius:50%;display:inline-block;
   vertical-align:middle}
@@ -527,7 +528,27 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
   // lieuId et section : sa demande du 2026-08-22 — « qu est-ce que j ai a la
   // Maison ? », la question qu on se pose en preparant une commande.
   // ⚠ AUCUN ACCENT GRAVE ICI : ce commentaire vit dans un gabarit.
-  var FP = { q: '', etat: '', cats: [], lieuId: '', section: '', page: 0, parPage: 25, menu: false, auto: true };
+  var FP = { q: '', etat: '', cats: [], lieuId: '', section: '', cabine: '', cabIds: null, page: 0, parPage: 25, menu: false, auto: true };
+  /* (2026-12-27, sa demande) LA CABINE DANS LA LISTE : quelles fiches l ont, lesquelles ne l ont pas (les vetements seulement ;
+     un accessoire n en a jamais). Lu a cote, sans retarder la liste, et relu apres une minute. */
+  var CAB = { oui: {}, non: {}, lu: 0, cours: false };
+  function lireCabine(){
+    if (CAB.cours || Date.now() - CAB.lu < 60000) return;
+    CAB.cours = true;
+    appeler('cabine:articles', ['photos']).then(function(r){
+      CAB.cours = false; CAB.lu = Date.now();
+      if (!r || !r.ok) return;
+      var avant = JSON.stringify([CAB.oui, CAB.non]); CAB.oui = {}; CAB.non = {};
+      (r.prets || []).forEach(function(i){ CAB.oui[i] = 1; }); (r.sans || []).forEach(function(i){ CAB.non[i] = 1; });
+      if (JSON.stringify([CAB.oui, CAB.non]) === avant || ONGLET !== 'produits') return;
+      if (FP.cabine) { FP.cabIds = Object.keys(FP.cabine === 'oui' ? CAB.oui : CAB.non); chargerOnglet(true); return; }
+      document.querySelectorAll('[data-cab]').forEach(function(e){ e.innerHTML = cabMarque(e.getAttribute('data-cab')); });
+    });
+  }
+  function cabMarque(id){
+    return CAB.oui[id] ? '<span>·</span><span class="cab-oui" title="${T("La cabine d’essayage est prête pour cet article")}"><span class="ic">👗</span> ${T("Cabine")}</span>'
+      : (CAB.non[id] ? '<span>·</span><span class="cab-non" title="${T("Cet article n’a pas de cabine d’essayage")}">${T("Sans cabine")}</span>' : '');
+  }
   // L affichage compact de la liste des produits, retenu sur le poste (sous garde).
   var COMPACT = false;
   try { COMPACT = localStorage.getItem('sz-inv-compact') === '1'; } catch (e) {}
@@ -548,7 +569,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     zone: corps, barre: 'k-barre',
     lignes: function(){ return (PRODS && PRODS.lignes) || []; },
     // Un autre filtre ou une autre recherche vide la selection ; changer de page la garde.
-    contexte: function(){ return JSON.stringify([FP.q, FP.etat, FP.cats, FP.lieuId, FP.section]); },
+    contexte: function(){ return JSON.stringify([FP.q, FP.etat, FP.cats, FP.lieuId, FP.section, FP.cabine]); },
     id: function(l){ return l.id; },
     nom: function(l){ return l.nom || l.sku || l.id; },
     fiche: function(l){ return Object.assign({}, l); },
@@ -1275,6 +1296,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
               + esc(l.nom) + '</option>'; }).join('')
       +   '<option value="_sans"' + (FP.lieuId === '_sans' ? ' selected' : '') + '>${T("— sans lieu —")}</option>'
       + '</select>'
+      + '<select id="fp-cabine" aria-label="${T("Cabine d’essayage")}">' + [['', '${T("Cabine : toutes")}'], ['oui', '${T("Avec cabine")}'], ['non', '${T("Sans cabine")}']].map(function(e){
+          return '<option value="' + e[0] + '"' + (FP.cabine === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select>'
       + '<input aria-label="${T("Section")}" type="text" id="fp-section" autocomplete="off" placeholder="${T("Section")}…" value="' + esc(FP.section) + '" style="width:8rem">'
       + '</div>';
 
@@ -1322,7 +1345,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
           +     (l.venteFinale ? '<span class="badge finale">${T("Vente finale")}</span>' : '') + '</div>'
           +   '<div class="l2">' + (l.sku ? '<span class="code">' + esc(l.sku) + '</span>'
                                        : '<span class="rien">${T("sans SKU")}</span>')
-          +     (l.categorieNom ? '<span>·</span><span>' + esc(l.categorieNom) + '</span>' : '') + '</div></div></div></td>'
+          +     (l.categorieNom ? '<span>·</span><span>' + esc(l.categorieNom) + '</span>' : '') + '<span class="cab-m" data-cab="' + esc(l.id) + '">' + cabMarque(l.id) + '</span></div></div></div></td>'
           + '<td><div class="vars"><b>' + l.tailles + '</b> ' + (l.tailles > 1 ? '${T("tailles")}' : '${T("taille")}')
           +   ' · <b>' + l.couleurs + '</b> ' + (l.couleurs > 1 ? '${T("couleurs")}' : '${T("couleur")}') + '</div>' + jauge + '</td>'
           + '<td><div class="stk"><span><span class="n' + (l.unites === 0 ? ' zero' : '') + '">' + l.unites + '</span>'
@@ -1467,6 +1490,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
       var t = ev.target;
       if (!t) return;
       if (t.id === 'fp-etat') { FP.etat = t.value; FP.page = 0; chargerOnglet(); return; }
+      if (t.id === 'fp-cabine') { FP.cabine = t.value; FP.cabIds = t.value ? Object.keys(t.value === 'oui' ? CAB.oui : CAB.non) : null; FP.page = 0; chargerOnglet(); return; }
       if (t.id === 'fp-lieu') { FP.lieuId = t.value; FP.page = 0; chargerOnglet(); return; }
       if (t.id === 'fp-taille') {
         if (t.value === 'auto') { FP.auto = true; FP.page = 0; dessiner(); pageAutoAjuste(); }
@@ -2254,6 +2278,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
         // Le site borne page et cadence : on reprend SES valeurs, pas les notres.
         FP.page = r.page; FP.parPage = r.parPage;
         NB_REAPPRO = r.stats.aCommander;
+        lireCabine();
         // ⚠ On redessine SANS voler le focus : la personne est en train de taper.
         var av = document.getElementById('fp-q');
         var focus = garderFocus && av && document.activeElement === av;

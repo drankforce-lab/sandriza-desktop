@@ -80,49 +80,70 @@ const CALQUE = `
       }
     }
     if (places.size < 7) return null;
-    // leur racine, jusque dans le vêtement
-    for (let a = 0, b = m, t = Math.round(10 * k), fin = m; t > 0; t--) { for (; a < fin; a++) voisins(file[a], (j) => { if (!garde[j] && vu[j] && (f[j] || cand(j))) { garde[j] = 1; file[b++] = j; } }); fin = b; }
-    // entre deux brins, le vert que la fermeture des trous avait pris pour du tissu
-    const autour = extreme(garde, W, H, impair(25 * k), true);
-    const alpha = new Uint8Array(N), pris = new Uint8Array(N), data = new Uint8ClampedArray(N * 3);
-    for (let i = haut; i < N; i++) {
-      let g = garde[i]; if (!g) voisins(i, (j) => { if (garde[j]) g = 1; });   // le bord adouci du brin
-      if (!g && !(f[i] && autour[i] && al[i] < 0.3 && estVert(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]))) continue;
-      const ver = estVert(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]), v = f[i] && !ver && (large[i] || al[i] > 0.6) ? 1 : al[i], c = Math.max(0.35, ver && !(v < 1) ? 1 : (ver ? 0.9 - Math.max(0, exces(D[i * 4], D[i * 4 + 1], D[i * 4 + 2])) / exces(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]) : v));
-      pris[i] = 1;
-      const p = [0, 1, 2].map((j) => (ver ? (D[i * 4 + j] - (1 - c) * r[i * 3 + j]) / c : D[i * 4 + j]));   // le vert qui passait au travers est retiré
-      // au bord d'un brin, le reflet vert : le vert ne dépasse pas ce qu'une matière ordinaire en porterait
-      const plus = Math.max(p[0], p[2]); p[1] = Math.min(p[1], ver && v < 0.95 ? plus / 2 + (p[0] + p[2]) / 4 : plus);
-      alpha[i] = Math.round(255 * v); for (let j = 0; j < 3; j++) data[i * 3 + j] = p[j];
-    }
-    /* (2026-12-27, sa capture : « regarde le blanc ») LE FOND DU STUDIO ENTRE LES BRINS qui pendent À CÔTÉ du corps : la
-       fermeture des trous l'avait pris pour du tissu. Là où l'essai est identique au fond de la référence (moyenne de 3 × 3,
-       ou la même teinte un peu plus foncée : l'ombre), le calque s'ouvre — depuis l'extérieur, et dans les trous entre les
-       brins à partir de la hauteur où les franges commencent. */
+    /* (2026-12-27, la vraie Kalahari : brins hachés, amas sombres, filets le long des jambes) DANS LA ZONE DES FRANGES, UNE
+       INCRUSTATION : le vert se mesure en PROPORTION de la clarté (une ombre sur le cycliste reste du vert, un brin noir
+       n'en est pas), et ce qui ressemble à la référence à 8 pixels près (la peau, le fond) n'est pas du vêtement : les
+       jambes de l'essai ne tombent jamais exactement sur celles de la référence. */
     let hautFr = H; for (let i = haut; i < N; i++) if (garde[i]) { hautFr = (i / W) | 0; break; }
-    hautFr = Math.max(0, hautFr - Math.round(60 * k));
-    const fond = new Uint8Array(N), ouvert = new Uint8Array(N);
-    for (let y = Math.max(1, Math.floor(H * COU)); y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-      const i = y * W + x; if (corps[i] || estVert(r[i * 3], r[i * 3 + 1], r[i * 3 + 2])) continue;
-      let R = 0, G = 0, B = 0; for (let dy = -W; dy <= W; dy += W) for (let dx = -1; dx <= 1; dx++) { const q = (i + dy + dx) * 4; R += D[q]; G += D[q + 1]; B += D[q + 2]; }
-      R /= 9; G /= 9; B /= 9; const rr = r[i * 3], rg = r[i * 3 + 1], rb = r[i * 3 + 2], s = R + G + B + 1, sr = rr + rg + rb + 1;
-      // la TEINTE du fond (un beige rosé), jamais plus claire que lui : un tissu blanc dans l'ombre a la même clarté, pas la même teinte
-      const dt = Math.max(Math.abs(R / s - rr / sr), Math.abs(G / s - rg / sr), Math.abs(B / s - rb / sr));
-      if (dt < 0.0065 && s / sr > 0.7 && s / sr < 1.03) fond[i] = 1;
-    }
-    // le centre d'un carré tout « fond » entraîne ses voisins : le trou va jusqu'au bord du brin
-    const net = (i) => {
-      const R = D[i * 4], G = D[i * 4 + 1], B = D[i * 4 + 2], s = R + G + B + 1, sr = r[i * 3] + r[i * 3 + 1] + r[i * 3 + 2] + 1;
-      return s / sr > 0.7 && s / sr < 1.045 && Math.max(Math.abs(R / s - r[i * 3] / sr), Math.abs(G / s - r[i * 3 + 1] / sr), Math.abs(B / s - r[i * 3 + 2] / sr)) < 0.0085;
+    hautFr = Math.max(Math.floor(H * COU), hautFr - Math.round(40 * k));
+    const Z = hautFr * W, ex = [];
+    for (let i = Z; i < N; i += 7) if (estVert(r[i * 3], r[i * 3 + 1], r[i * 3 + 2])) ex.push(exces(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]));
+    ex.sort((x, y) => x - y); const exRef = ex.length ? ex[ex.length >> 1] : 0.4;
+    // 1 : le fond du studio, 2 : la peau de la référence, 0 : autre chose
+    const dec = []; for (const dy of [0, -4, 4]) for (let dx = 0; dx <= 8; dx += 2) { dec.push([Math.round(dx * k), Math.round(dy * k)]); if (dx) dec.push([-Math.round(dx * k), Math.round(dy * k)]); }
+    const comme = (i) => {
+      const R = D[i * 4], G = D[i * 4 + 1], B = D[i * 4 + 2], s = R + G + B + 1, x = i % W, y = (i / W) | 0;
+      for (const [dx, dy] of (large[i] ? dec : [[0, 0]])) {
+        const X = x + dx, Y = y + dy; if (X < 0 || X >= W || Y < 0 || Y >= H) continue;
+        const j = (Y * W + X) * 3, rr = r[j], rg = r[j + 1], rb = r[j + 2]; if (estVert(rr, rg, rb)) continue;
+        const sr = rr + rg + rb + 1, l = s / sr, dt = Math.max(Math.abs(R / s - rr / sr), Math.abs(G / s - rg / sr), Math.abs(B / s - rb / sr));
+        if (rr - rb > 28) { if (dt < 0.03 && l > 0.55 && l < 1.25) return 2; }
+        else if (l > 0.7 && l < 1.045 && dt < 0.0085) return 1;
+      }
+      return 0;
     };
-    for (let i = haut; i < N; i++) {
-      if (!f[i] || !fond[i] || ouvert[i]) continue;
-      let a = 0, b = 0, dehors = false, bas = true; ouvert[i] = 1; file[b++] = i;
-      while (a < b) { const c = file[a++]; if (((c / W) | 0) < hautFr) bas = false; voisins(c, (j) => { if (!f[j]) dehors = true; else if (fond[j] && !ouvert[j]) { ouvert[j] = 1; file[b++] = j; } }); }
-      if (!(dehors || (bas && b >= 4 * k * k))) for (let c = 0; c < b; c++) ouvert[file[c]] = 2;   // enfermé dans le tissu : gardé
+    const genre = new Uint8Array(N), couv = new Float32Array(N);
+    for (let i = Z; i < N; i++) {
+      const R = D[i * 4], G = D[i * 4 + 1], B = D[i * 4 + 2];
+      couv[i] = Math.min(1, Math.max(0, (1 - Math.max(0, exces(R, G, B)) / exRef - 0.27) / 0.44));
+      if (couv[i] > 0.1 && (f[i] || vu[i] || couv[i] > 0.3)) genre[i] = comme(i);
     }
-    for (let i = haut; i < N; i++) if (ouvert[i] === 1) voisins(i, (j) => { if (f[j] && !ouvert[j] && !corps[j] && net(j)) ouvert[j] = 3; });
-    return { alpha, data, pris, ouvert };
+    // le mélange de deux fonds, au bord d'une jambe : une bande de 2 pixels tout contre, sans être du vêtement
+    const net = extreme(extreme(f, W, H, impair(9 * k), false), W, H, impair(9 * k), true), pris = new Uint8Array(N);
+    q = 0; n = 0; for (let i = haut; i < N; i++) if (net[i]) { pris[i] = 1; file[n++] = i; }
+    while (q < n) { const i = file[q++]; voisins(i, (j) => { if (j >= Z && !pris[j] && !genre[j] && couv[j] > 0.35) { pris[j] = 1; file[n++] = j; } }); }
+    // hors du vêtement plein, un morceau pris qui n'est qu'un FILET le long du corps (pas du tissu) s'en va
+    const bord = new Uint8Array(N), dansCorps = extreme(corps, W, H, impair(9 * k), false);
+    for (let i = Z; i < N; i++) { const v = estVert(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]); if (pris[i] && !net[i] && large[i] && !dansCorps[i] && !v) { const S = D[i * 4] + D[i * 4 + 1] + D[i * 4 + 2]; if (S > 330) bord[i] = 1; } }
+    for (let i = Z; i < N; i++) if (bord[i]) pris[i] = 0;
+    // ce qui ne tient plus au vêtement (moins de 60 pixels) s'en va aussi
+    const vus = new Uint8Array(N);
+    for (let i = Z; i < N; i++) {
+      if (!pris[i] || vus[i]) continue;
+      let a = 0, b = 0, plein = false; vus[i] = 1; file[b++] = i;
+      while (a < b) { const c = file[a++]; if (net[c]) plein = true; voisins(c, (j) => { if (pris[j] && !vus[j]) { vus[j] = 1; file[b++] = j; } }); }
+      if (!plein && b < 60 * k * k) for (let c = 0; c < b; c++) pris[file[c]] = 0;
+    }
+    // les trous d'un ou deux pixels d'un tissu qui a la teinte du fond ou de la peau : gardés
+    const trou = new Uint8Array(N);
+    for (let i = Z; i < N; i++) {
+      if (genre[i] !== 1 || trou[i]) continue;
+      let a = 0, b = 0; trou[i] = 1; file[b++] = i;
+      while (a < b) { const c = file[a++]; voisins(c, (j) => { if (genre[j] === 1 && !trou[j]) { trou[j] = 1; file[b++] = j; } }); }
+      if (b < 6 * k * k) for (let c = 0; c < b; c++) trou[file[c]] = 2;
+    }
+    const alpha = new Uint8Array(N), data = new Uint8ClampedArray(N * 3);
+    for (let i = Z; i < N; i++) {
+      let v = 0, g = pris[i]; if (!g) voisins(i, (j) => { if (pris[j]) g = 1; });   // le bord adouci du brin
+      if (g && genre[i] !== 1) v = couv[i]; if (g && genre[i] === 1 && trou[i] === 2 && f[i]) v = 1;
+      if (genre[i] === 2 && !net[i]) v = 0;
+      const R = D[i * 4], G = D[i * 4 + 1], B = D[i * 4 + 2];
+      // le reflet vert retiré : le vert ne dépasse pas la moyenne des deux autres (au bord), ni le plus fort (en plein)
+      data[i * 3] = R; data[i * 3 + 2] = B; data[i * 3 + 1] = v < 0.98 ? Math.min(G, (R + B) / 2 + 2) : Math.min(G, Math.max(R, B));
+      if (v < 0.98) { const bas = Math.min(G, B); if (R < bas) data[i * 3] = R + (bas - R) * 0.7; if (B > R) data[i * 3 + 2] = Math.min(B, R + (B - R) * 0.8); }   // un brin gris reste gris
+      alpha[i] = Math.round(255 * v);
+    }
+    return { alpha, data, Z, pris: genre, net };
   }
 
   /** Le calque du vêtement porté : une image RGBA de la taille de l'essai (le reste transparent), et sa part de
@@ -201,8 +222,7 @@ const CALQUE = `
     for (let i = 0; i < N; i++) {
       out[i * 4] = essai.data[i * 4]; out[i * 4 + 1] = essai.data[i * 4 + 1]; out[i * 4 + 2] = essai.data[i * 4 + 2];
       out[i * 4 + 3] = masque[i];
-      if (fr && fr.ouvert[i] & 1) out[i * 4 + 3] = 0;
-      else if (fr && fr.pris[i]) { out[i * 4] = fr.data[i * 3]; out[i * 4 + 1] = fr.data[i * 3 + 1]; out[i * 4 + 2] = fr.data[i * 3 + 2]; out[i * 4 + 3] = fr.alpha[i]; }
+      if (fr && i >= fr.Z && !(fr.net[i] && fr.pris[i] === 2)) { out[i * 4] = fr.data[i * 3]; out[i * 4 + 1] = fr.data[i * 3 + 1]; out[i * 4 + 2] = fr.data[i * 3 + 2]; out[i * 4 + 3] = fr.alpha[i]; }
       somme += out[i * 4 + 3];
     }
     return { image: { data: out, width: W, height: H }, part: Math.round(1000 * somme / (N * 255)) / 10 };

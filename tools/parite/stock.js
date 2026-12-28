@@ -110,6 +110,8 @@ module.exports = [
       L('en rupture', { etat: 'rupture' }),
       L('catégories', { cats: ['robes', 'hauts', ''] }),
       L('lieu', { lieuId: 'l1' }),
+      L('avec cabine', { cabine: 'oui', cabIds: ['p8', 'p7', 'inconnu'] }),
+      L('sans cabine, aucune', { cabine: 'non' }),
       L('sans lieu', { lieuId: '_sans' }),
       L('section', { section: 'mezz' }),
       L('accès anticipé automatique éteint', {}, { base: Object.assign({}, BL, { elg_paliers_cfg: { anticipeAuto: false } }) }),

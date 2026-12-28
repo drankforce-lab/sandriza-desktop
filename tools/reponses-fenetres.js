@@ -8375,6 +8375,7 @@ const JEU = {
         // ⚠ Les deux BANDEAUX (sans SKU, quatre chiffres) et chaque PASTILLE
         // d'état ont leur ligne : rupture, à commander, sans SKU, vente finale,
         // pas en vente. En retirer une laisserait ce dessin-là dans l'ombre.
+        'cabine:articles': { ok: true, prets: ["p_0001","p_0003","onglet:reappro","wh_0002","wh_0001","onglet:rabais"], sans: ["p_0002","p_0004","wh_0001","onglet:endommages","wh_0002","wh_0001"] },
         'stock:produits': {
           ok: true,
           stats: { total: 4, inventories: 3, sansSku: 1, rupture: 1, aCommander: 2, unites: 27 },
@@ -8535,6 +8536,7 @@ const JEU = {
         },
         // La grille s'ouvre par-dessus : l'onglet Produits charge derrière, et
         // cette réponse minimale suffit — c'est la GRILLE qu'on éprouve ici.
+        'cabine:articles': { ok: true, prets: ["p_0001","p_0003"], sans: ["wh_0001"] },
         'stock:produits': {
           ok: true,
           stats: { total: 1, inventories: 1, sansSku: 0, rupture: 0, aCommander: 0, unites: 6 },
@@ -8580,6 +8582,7 @@ const JEU = {
         // l'emplacement cesse d'être obligatoire — sinon plus rien ne
         // s'enregistrerait sur une boutique qui n'en a pas créé.
         'stock:contexte': { ok: true, peutEcrire: false, seuilGeneral: 3, par: 'Stagiaire', entrepots: [] },
+        'cabine:articles': { ok: true, prets: ["p_0003","ord_0007","ord_0008","ord_0009"], sans: ["ord_0007","ord_0008","ord_0009"] },
         'stock:produits': {
           ok: true,
           stats: { total: 1, inventories: 0, sansSku: 1, rupture: 0, aCommander: 0, unites: 1 },

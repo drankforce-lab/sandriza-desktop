@@ -592,6 +592,8 @@ module.exports = {
         return true;
       }));
     }
+    // (2026-12-27) avec ou sans cabine : la fenêtre envoie les fiches (cabine:articles, 'photos')
+    if (f.cabine === 'oui' || f.cabine === 'non') { const cab = new Set((Array.isArray(f.cabIds) ? f.cabIds : []).map(String)); vue = vue.filter(x => cab.has(String(x.p.id))); }
     vue = vue.slice().sort((x, y) => String(x.p.sku || 'zzz').localeCompare(String(y.p.sku || 'zzz')));
     const parPage = Math.max(5, Math.min(200, parseInt(f.parPage, 10) || 25));
     const pages = Math.max(1, Math.ceil(vue.length / parPage));
