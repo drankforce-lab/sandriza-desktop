@@ -470,12 +470,19 @@ html .tb3 .tb2 .etats button.actif{background:rgba(var(--or-rgb),.16)!important}
 .fpan .fbt.on{border-color:rgba(var(--or-rgb),.55)}
 .fpan .fbt svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 .fpan .fbt b{min-width:1.2rem;padding:0 .3rem;border-radius:99px;background:var(--or);color:#17202c;font-size:.7rem;line-height:1.2rem;text-align:center}
-.menu .fliste{left:auto;right:0;width:23rem;max-width:calc(100vw - 3rem);padding:1rem;display:flex;flex-direction:column;gap:.9rem;max-height:none;overflow:visible}
+.menu .fliste{left:auto;right:0;width:34rem;max-width:calc(100vw - 3rem);padding:1rem;display:flex;flex-direction:column;gap:.9rem;max-height:none;overflow:visible}
 .fliste .fg{display:flex;flex-direction:column;gap:.35rem;min-width:0}
-.fliste .fg2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.fliste .fg3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:.75rem}
 .menu .fliste .fl{font-size:.74rem;font-weight:600;color:var(--tx2);padding:0}
-.fliste .fcats{display:grid;grid-template-columns:1fr 1fr;gap:.1rem .5rem}
-.menu .fliste select,.menu .fliste input[type=text]{width:100%!important;height:2.4rem;border-radius:10px;box-sizing:border-box}
+/* (2026-12-28, sa demande) chaque catégorie sur UNE ligne, en pastille à cocher ; la couleur n est plus qu un point adouci */
+.fliste .fcats{display:flex;flex-wrap:wrap;gap:.45rem}
+.menu .fliste .fchip{position:relative;gap:.45rem;height:2.1rem;padding:0 .8rem;border-radius:99px;border:1px solid var(--v10);background:var(--v04,rgba(127,127,127,.08));font-size:.8rem;white-space:nowrap;cursor:pointer}
+.menu .fliste .fchip:hover{border-color:var(--v16);background:var(--v08)}
+.menu .fliste .fchip.on{border-color:rgba(var(--or-rgb),.6);background:rgba(var(--or-rgb),.16);font-weight:600}
+.menu .fliste .fchip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.menu .fliste .fchip:focus-within{outline:2px solid rgba(var(--or-rgb),.6);outline-offset:1px}
+.menu .fliste .fchip .puce{width:.42rem;height:.42rem;margin:0;border-radius:50%;filter:saturate(.45);opacity:.85;flex:none}
+.menu .fliste select,.menu .fliste input[type=text]{width:100%!important;min-width:0!important;max-width:none!important;height:2.4rem;border-radius:10px;box-sizing:border-box}
 .fliste .fpied{display:flex;justify-content:space-between;gap:.5rem;padding-top:.2rem}
 .fliste .fpied button{height:2.2rem;padding:0 .95rem;border-radius:10px}
 .fpuces{display:flex;flex-wrap:wrap;gap:.45rem}
@@ -1464,14 +1471,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     if (FP.menu) {
       h += '<div class="liste fliste">';
       if (cats.length) h += '<div class="fg"><span class="fl">${T("Catégorie")}</span><div class="fcats">' + cats.map(function(c){
-        return '<label><input type="checkbox" data-cat="' + esc(c.cle) + '"' + (FP.cats.indexOf(c.cle) >= 0 ? ' checked' : '') + '><span class="puce" style="background:' + esc(c.couleur || '#6d7f96') + '"></span><span>' + esc(c.nom) + '</span></label>'; }).join('') + '</div></div>';
-      h += '<div class="fg2"><div class="fg"><label class="fl" for="fp-lieu">${T("Lieu")}</label><select id="fp-lieu"><option value="">${T("Tous les lieux")}</option>'
+        return '<label class="fchip' + (FP.cats.indexOf(c.cle) >= 0 ? ' on' : '') + '"><input type="checkbox" data-cat="' + esc(c.cle) + '"' + (FP.cats.indexOf(c.cle) >= 0 ? ' checked' : '') + '><span class="puce" style="background:' + esc(c.couleur || '#6d7f96') + '"></span><span>' + esc(c.nom) + '</span></label>'; }).join('') + '</div></div>';
+      h += '<div class="fg3"><div class="fg"><label class="fl" for="fp-lieu">${T("Lieu")}</label><select id="fp-lieu"><option value="">${T("Tous les lieux")}</option>'
         + (d.lieux || []).map(function(l){ return '<option value="' + esc(l.id) + '"' + (FP.lieuId === l.id ? ' selected' : '') + '>' + esc(l.nom) + '</option>'; }).join('')
         + '<option value="_sans"' + (FP.lieuId === '_sans' ? ' selected' : '') + '>${T("— sans lieu —")}</option></select></div>'
-        + '<div class="fg"><label class="fl" for="fp-section">${T("Section")}</label><input type="text" id="fp-section" autocomplete="off" value="' + esc(FP.section) + '"></div></div>'
+        + '<div class="fg"><label class="fl" for="fp-section">${T("Section")}</label><input type="text" id="fp-section" autocomplete="off" value="' + esc(FP.section) + '"></div>'
         + '<div class="fg"><label class="fl" for="fp-cabine">${T("Cabine d’essayage")}</label><select id="fp-cabine">' + [['', '${T("Toutes")}'], ['oui', '${T("Avec cabine")}'], ['non', '${T("Sans cabine")}']].map(function(e){
           return '<option value="' + e[0] + '"' + (FP.cabine === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select></div>'
-        + '<div class="fpied"><button type="button" class="mini" id="fp-raz"' + (n || FP.q || FP.etat ? '' : ' disabled') + '>${T("Réinitialiser")}</button>'
+        + '</div><div class="fpied"><button type="button" class="mini" id="fp-raz"' + (n || FP.q || FP.etat ? '' : ' disabled') + '>${T("Réinitialiser")}</button>'
         + '<button type="button" class="mini prim" data-menu-cats="1">${T("Fermer")}</button></div></div>';
     }
     return h + '</div>';
