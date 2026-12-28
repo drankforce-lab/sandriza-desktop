@@ -340,7 +340,9 @@ html.jour .gp .cat.tc{color:color-mix(in srgb,var(--cc,#6d7f96) 55%,black);
 .gp .jauge i.bas{background:var(--tx-att)}
 .gp .jauge i.rup{background:var(--tx-err)}
 .gp .stk{display:flex;align-items:center;gap:.7rem;white-space:nowrap}
-.gp .stk .n{font-size:1.3rem;font-weight:800;line-height:1}
+/* (2026-12-28, sa capture) Trois colonnes DROITES dans la cellule : le nombre à droite, sur la largeur du plus long de la
+   liste (--nch, posé par dessinerProduits) ; « unité » et « unités » sur la même largeur ; la pastille part donc toujours du même point. */
+.gp .stk .n{display:inline-block;min-width:calc(var(--nch,1) * 1ch);text-align:right;font-variant-numeric:tabular-nums;font-size:1.3rem;font-weight:800;line-height:1}
 .gp .stk .n.zero{color:var(--tx-err)}
 /* Les onglets Reapprovisionnement, Endommages et Ventes a rabais portent la meme grille (2026-10-12). */
 .gp td.fl{width:1.5rem;text-align:right;color:var(--tx3);font-size:1.1rem}
@@ -348,7 +350,7 @@ html.jour .gp .cat.tc{color:color-mix(in srgb,var(--cc,#6d7f96) 55%,black);
 .gp .qn{font-size:1.05rem;font-weight:800}
 .gp tbody tr.total td{background:transparent;border-color:transparent;font-weight:700;padding-top:.5rem}
 .gp tbody tr[data-fac]{cursor:pointer}
-.gp .stk .u{font-size:.78rem;color:var(--tx2);margin-left:.2rem}
+.gp .stk .u{display:inline-block;min-width:3em;font-size:.78rem;color:var(--tx2);margin-left:.2rem}
 .gp .pill{display:inline-flex;align-items:center;gap:.4rem;font-size:.72rem;font-weight:600;
   padding:.22rem .65rem}
 .gp .pill::before{content:"";width:6px;height:6px;border-radius:99px;background:currentColor}
@@ -1319,7 +1321,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     if (!d.lignes.length) {
       h += '<div class="vide">${T("Aucun produit trouvé.")}</div>';
     } else {
-      h += '<div class="grille gp' + (COMPACT ? ' compacte' : ' detail') + '" data-pages="inventaire-produits"><table><thead><tr>'
+      var nch = d.lignes.reduce(function(m, l){ return Math.max(m, String(l.unites).length); }, 1);   // le nombre le plus long de la liste
+      h += '<div class="grille gp' + (COMPACT ? ' compacte' : ' detail') + '" data-pages="inventaire-produits"><table style="--nch:' + nch + '"><thead><tr>'
         + CK.th() + '<th>${T("Produit")}</th><th>${T("Variantes")}</th>'
         + '<th>${T("Inventaire")}</th><th style="text-align:right">${T("Actions")}</th>'
         + '</tr></thead><tbody>';

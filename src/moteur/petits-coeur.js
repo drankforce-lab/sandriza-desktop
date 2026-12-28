@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.33': { d: '2026-12-28', t: 'Inventaire : colonne bien alignée', r: '📏 <strong>Inventaire</strong> : dans la liste des produits, les nombres, les mots « unité(s) » et les pastilles sont alignés d’une ligne à l’autre, qu’il y ait 1 ou 52 unités.' },
     '9.4.32': { d: '2026-12-28', t: 'Importation de photos plus lisible en mode jour', r: '☀️ <strong>Mode jour</strong> : dans l’importation de photos, les textes orangés, verts et rouges posés sur un fond teinté sont plus foncés, et l’aperçu de la boutique a un fond clair. L’appareil photo de l’importation d’articles passe en noir et blanc.' },
     '9.4.31': { d: '2026-12-28', t: 'Couleurs plus lisibles en mode jour', r: '☀️ <strong>Mode jour</strong> : les pastilles de la banque, de l’infolettre et des transferts, et la barre d’avancement sur les photos, gardent un bon contraste. Les textes gris « photo manquante » de l’importation se lisent mieux.' },
     '9.4.30': { d: '2026-12-28', t: 'Cabine d’essayage : la catégorie décide du type', r: '👗 <strong>Cabine d’essayage</strong> : la liste « Type » est retirée de la fiche. Un article de Manteaux & Vestes se porte par-dessus, sans rien choisir ; l’aperçu des capes et des ponchos suit la même règle que la boutique.' },
