@@ -81,9 +81,9 @@ function creer() {
     try {
       const l = JSON.parse(ctx.magasin.get('elg_staff_users') || '[]') || [];
       const s = (Array.isArray(l) ? l : []).find((x) => x && x.id === staffId) || null;
-      if (s) return s.username || String(s.email || '').split('@')[0] || repli || 'un autre utilisateur';
+      if (s) return require('./auteur').nomAffiche(s, repli);
     } catch (e) {}
-    return repli || 'un autre utilisateur';
+    return require('./auteur').nomAffiche(null, repli);
   };
   // pont.js verrouPrendre
   async function prendre(ctx, portee, id) {

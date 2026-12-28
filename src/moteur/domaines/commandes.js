@@ -35,14 +35,14 @@ function statutsPont(ctx) {
   const annees = [...new Set(orders.filter((o) => o.status === 'shipped' || o.status === 'delivered').map(anDe).filter(Boolean))].sort((a, b) => b - a);
   return { statuts: Object.entries(ORDER_STATUS).map(([cle, libelle]) => ({ cle, libelle })), annees };
 }
-// pont.js _verrouNom : le nom d'utilisateur (staff_users), sinon le repli.
+// pont.js _verrouNom : prénom.initiale (staff_users), sinon le repli.
 function verrouNom(ctx, staffId, repli) {
   try {
     const l = JSON.parse(ctx.magasin.get('elg_staff_users') || '[]');
     const s = (Array.isArray(l) ? l : []).find((x) => x && x.id === staffId);
-    if (s) return s.username || String(s.email || '').split('@')[0] || repli || 'un autre utilisateur';
+    if (s) return require('../auteur').nomAffiche(s, repli);
   } catch (e) {}
-  return repli || 'un autre utilisateur';
+  return require('../auteur').nomAffiche(null, repli);
 }
 // Les cadenas de la page (lock_list, sondage temps réel). Une panne ne prive personne de sa liste.
 const verrousPage = async (ctx, scopes) => {

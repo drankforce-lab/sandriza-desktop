@@ -100,14 +100,14 @@ const publique = (ctx, g) => ({
 // pont.js : le jeton d'une génération (g + heure + 12 octets au hasard) et son identifiant.
 const jetonNeuf = (ctx) => 'g' + ctx.maintenant().toString(36) + Array.from(ctx.aleaOctets(new Uint8Array(12))).map((b) => b.toString(16).padStart(2, '0')).join('');
 const idNeuf = (ctx, t) => 'gen_' + t.toString(36) + ctx.aleatoire().toString(36).slice(2, 6);
-// pont.js _verrouNom : le nom d'utilisateur (staff_users), sinon le repli.
+// pont.js _verrouNom : prénom.initiale (staff_users), sinon le repli.
 function verrouNom(ctx, staffId, repli) {
   try {
     const l = JSON.parse(ctx.magasin.get('elg_staff_users') || '[]');
     const s = (Array.isArray(l) ? l : []).find((x) => x && x.id === staffId);
-    if (s) return s.username || String(s.email || '').split('@')[0] || repli || 'un autre utilisateur';
+    if (s) return require('./auteur').nomAffiche(s, repli);
   } catch (e) {}
-  return repli || 'un autre utilisateur';
+  return require('./auteur').nomAffiche(null, repli);
 }
 const parQui = async (ctx) => { const ses = await ctx.session(); return verrouNom(ctx, ses.id, [ses.firstName, ses.lastName].filter(Boolean).join(' ')) || 'vous'; };
 const stuUrl = (u) => (typeof u === 'string' && /^https?:/.test(u) ? u : '');
