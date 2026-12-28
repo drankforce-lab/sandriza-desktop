@@ -223,7 +223,7 @@ const FANT_ETAPES = ['Contrôle du prix', 'Retrait du mannequin chez The New Bla
 const COULEUR_REFUS = { source_decor_non_uni: 'décor de la photo d’origine trop chargé', source_sans_vetement: 'vêtement introuvable sur la photo d’origine', rendu_sans_vetement: 'vêtement introuvable sur le rendu' };
 /* CE QU'EST LA PIÈCE, en anglais, d'après un ou plusieurs textes (nom de vente, puis description) : le mot trouvé le PLUS TÔT
    dans le premier texte parlant — « Robe à manches cape » est une robe, « Nuit de velours » passe à la description. */
-const MOTS_EN = [[/ch[âa]le|[ée]tole|pashmina/i, 'shawl'], [/poncho/i, 'poncho'], [/\bcape\b/i, 'cape'], [/foulard|[ée]charpe/i, 'scarf'],
+const MOTS_EN = [[/ch[âa]le|[ée]tole|pashmina/i, 'shawl'], [/poncho/i, 'poncho'], [/\bcape\b/i, 'cape'], [/foulard|[ée]char?p+es?(?![a-zà-ÿ])/i, 'scarf'],
   [/kimono/i, 'kimono'], [/gilet|cardigan/i, 'cardigan'], [/manteau|parka|trench/i, 'coat'], [/veste|blazer|blouson/i, 'jacket'], [/combinaison|combishort/i, 'jumpsuit'],
   [/salopette/i, 'overalls'], [/robe/i, 'dress'], [/jupe/i, 'skirt'], [/bermuda|\bshort/i, 'shorts'], [/legging/i, 'leggings'], [/pantalon|jean/i, 'pants'],
   [/chandail|pull|tricot/i, 'sweater'], [/tunique/i, 'tunic'], [/chemisier|blouse|chemise/i, 'blouse'], [/\bhauts?\b|t-shirt|camisole|d[ée]bardeur|\btop\b/i, 'top']];
@@ -574,7 +574,11 @@ module.exports = {
     else if (!s.vue && String(s.role || '') === 'dos') corps.vue = 'dos';
     if (/^[A-Za-z0-9_-]{8,80}$/.test(String(s.tnbId || ''))) corps.tnbId = String(s.tnbId);
     if (s.correction) corps.correction = String(s.correction).slice(0, 400);
-    if (!s.vetement && s.produitNom && s.produitNom !== 'Importation de photos') { const en = pieceEn(s.produitNom); if (en) corps.vetement = (en + ' (' + String(s.produitNom).trim() + ')').slice(0, 260); }
+    if (!s.vetement && s.produitNom && s.produitNom !== 'Importation de photos') {
+      // (2026-12-28, sa capture : une écharpe au nom mal lu traitée en vêtement, un dos inventé) un nom qui ne dit pas la pièce : ses mesures, puis sa description
+      const pf = s.produit ? D.produit(ctx.magasin, String(s.produit)) : null, mv = pf && pf.mesuresVetement && pf.mesuresVetement.type;
+      const en = pieceEn(s.produitNom, mv === 'foulard' ? 'foulard' : '', pf && pf.description);
+      if (en) corps.vetement = (en + ' (' + String(s.produitNom).trim() + ')').slice(0, 260); }
     if (s.vetement) corps.vetement = String(s.vetement).slice(0, 260);   // (2026-12-20) ce qu'est la pièce : un châle n'est pas un gilet
     /* = pont.js studioTraiter. (2026-12-04) FICHES D'ENSEMBLE, lot 2 : le mannequin virtuel porte TOUTES les pièces — la face des pièces 2 et 3
        part avec la principale, dans la MÊME génération (product_images de The New Black). Données locales seulement. */

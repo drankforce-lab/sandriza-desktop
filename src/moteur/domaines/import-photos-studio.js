@@ -330,6 +330,7 @@ async function regardIA(ctx, avant, apres, geste, ens, piece) {
   const consigne = `Contrôle de qualité d'une photo produit pour une boutique de mode en ligne. Image 1 : la photo d'ORIGINE. `
     + `Image 2 : le RÉSULTAT d'un traitement dont le but était de ${BUTS[geste] || BUTS.detourage}. Compare-les attentivement. `
     + (piece ? `La pièce est : ${piece}. ` : '')
+    + (/^scarf\b/.test(String(piece || '')) ? `Une écharpe n'a NI dos NI doublure : l'espace entre ses deux pans doit être VIDE (le fond) ; du tissu ajouté derrière ou entre les pans = ajoutInvente true. ` : '')
     /* (2026-12-20, sa capture : « la génération passe en double pour chaque photo ») « une partie qu'on ne voit pas sur
        l'original » refusait le fantôme NORMAL — il montre l'intérieur du dos et la doublure par l'ouverture — et chaque
        photo repartait en reprise. Seul l'ANGLE compte ici. */
