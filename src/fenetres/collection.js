@@ -44,7 +44,7 @@ function pageCollection(id) {
   return `${TETE()}
 <title>${T("Collection — Administration Sandriza")}</title>
 <style>${CSS_SOCLE}${CSS_FICHE}${CSS_PROPRE}${CSS_JOUR}</style></head><body>
-<div class="tete"><span class="ico">${ICO.collections}</span><h1 id="titre">${T("Collection")}</h1>
+<div class="tete nomme"><span class="ico">${ICO.collections}</span><h1 id="titre">${T("Collection")}</h1>
   <span class="sous" id="sous"></span></div>
 <div class="pas" id="pas"></div>
 <div class="corps" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div>

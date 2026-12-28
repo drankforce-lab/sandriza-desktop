@@ -156,7 +156,7 @@ function pageRetour(id) {
   return `${TETE()}
 <title>${T("Demande de retour — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
-<div class="tete"><span class="ico">${ICO.returns}</span><h1 id="titre">${T("Demande de retour")}</h1>
+<div class="tete nomme"><span class="ico">${ICO.returns}</span><h1 id="titre">${T("Demande de retour")}</h1>
   <span class="pill" id="pill" style="display:none"></span>
   <span class="sous" id="sous"></span></div>
 <div class="pas" id="pas"></div>

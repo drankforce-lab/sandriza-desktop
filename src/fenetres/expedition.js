@@ -160,7 +160,7 @@ function pageExpedition(id) {
   return `${TETE()}
 <title>${T("Expédier une commande — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
-<div class="tete"><span class="ico">${ICO.shipping}</span><h1 id="titre">${T("Expédier une commande")}</h1>
+<div class="tete nomme"><span class="ico">${ICO.shipping}</span><h1 id="titre">${T("Expédier une commande")}</h1>
   <span class="sous" id="sous"></span></div>
 <div class="corps" id="corps"></div>
 <div class="pied"><span class="msg" id="msg"></span>

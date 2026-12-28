@@ -40,7 +40,7 @@ function pageFournisseur(id) {
 .imp-aide{font-size:.76rem;color:var(--tx2);line-height:1.45;margin:.6rem 0 0}
 .imp-maj-t{display:block;font-size:.73rem;color:var(--tx2);margin-bottom:.3rem}
 .imp-maj{display:block;font-size:.8rem;color:var(--tx);line-height:1.45}</style></head><body>
-<div class="tete"><span class="ico">${ICO.suppliers}</span><h1 id="titre">${T("Fournisseur")}</h1>
+<div class="tete nomme"><span class="ico">${ICO.suppliers}</span><h1 id="titre">${T("Fournisseur")}</h1>
   <span class="sous" id="sous"></span></div>
 <div class="pas" id="pas"></div>
 <div class="corps" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div>

@@ -82,7 +82,7 @@ function pageFacture(invId) {
   return `${TETE()}
 <title>${T("Facture — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
-<div class="tete"><span class="ico">${ICO.billing}</span><h1 id="titre">${T("Facture")}</h1>
+<div class="tete nomme"><span class="ico">${ICO.billing}</span><h1 id="titre">${T("Facture")}</h1>
   <span class="sous" id="sous"></span>
   <span class="actions" id="actions"></span></div>
 <div class="corps" id="corps"></div>

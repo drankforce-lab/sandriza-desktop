@@ -761,7 +761,7 @@ function pageProduit(id, importId) {
   return `${TETE()}
 <title>${T("Produit — Administration Sandriza")}</title>
 <style>${CSS_SOCLE}${CSS_FICHE}${CSS_PROPRE}${CSS_JOUR}</style></head><body>
-<div class="tete"><span class="ico">${ICO.products}</span><h1 id="titre" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${T("Produit")}</h1>
+<div class="tete nomme"><span class="ico">${ICO.products}</span><h1 id="titre" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${T("Produit")}</h1>
   <span class="outils">
     <button type="button" id="btn-jrn" title="${T("Modifications de cette fiche")}" style="display:none"><span class="ic">🕘</span> <span class="n" id="jrn-n">0</span></button>
     <button type="button" id="btn-apercu" title="${T("Aperçu boutique — dessiné par le site, avec ses vraies fonctions")}"><span class="ic">👁</span> ${T("Aperçu")}</button>

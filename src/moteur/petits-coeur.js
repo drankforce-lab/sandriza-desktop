@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.44': { d: '2026-12-28', t: 'Titres longs', r: '🪟 <strong>Fiches</strong> : un nom long reste sur une seule ligne dans l’en-tête et s’affiche en entier au survol.' },
     '9.4.43': { d: '2026-12-28', t: 'Changement de couleur et stock', r: '🎨 <strong>Fiche</strong> : remplacer une couleur conserve ses quantités et ses emplacements.<br>💾 <strong>Stock</strong> : l’enregistrement fonctionne aussi pour les articles pas encore publiés.' },
     '9.4.42': { d: '2026-12-28', t: 'Stock des variantes retirées', r: '📦 <strong>Inventaire</strong> : le total ne compte plus les tailles et les couleurs retirées d’une fiche.<br>💾 <strong>Enregistrement</strong> : le stock des variantes retirées est ramené à zéro.<br>✍️ <strong>Rédaction par l’IA</strong> : la génération du nom et de la description est rétablie.' },
     '9.4.41': { d: '2026-12-28', t: 'Couleurs combinées', r: '🎨 <strong>Couleurs</strong> : « rouge et blanc », « noir/or » et tout autre mélange donnent une pastille divisée en diagonale, créée automatiquement avec son code.<br>🔎 <strong>Fiche</strong> : bouton « Détecter » pour lire la couleur ou le mélange sur la photo.<br>📥 <strong>Importation</strong> : les couleurs combinées du fournisseur sont reconnues.' },

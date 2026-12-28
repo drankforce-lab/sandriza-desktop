@@ -6335,6 +6335,11 @@ html[data-sz-theme="epure"] .tete h1{white-space:nowrap}
 html[data-sz-theme="epure"] .tete>:is(.ed-seg,.onglets){order:10;flex:1 1 100%;margin:4px 0 -1px!important;border-bottom:0!important}
 html[data-sz-theme="epure"] .tete>:is(.ed-seg,.onglets):empty{display:none}
 html[data-sz-theme="epure"] .tete .cx-resume{overflow:visible;text-overflow:clip;flex:0 1 auto}
+/* (2026-12-28, sa capture : « Collier pendentif rectangulaire… ») UN TITRE QUI PORTE UN NOM (.tete.nomme : fiches, factures, retours…) ne pousse plus le
+   verrou et le plein écran sur une 2e rangée : la tête reste sur une ligne, le nom se coupe par « … » (entier dans l infobulle). */
+.tete.nomme{flex-wrap:nowrap!important}
+.tete.nomme>h1{flex:0 1 auto;min-width:3.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.35}
+.tete.nomme>:not(h1){flex-shrink:0;white-space:nowrap}
 html[data-sz-theme="epure"] :is(.ed-seg,.onglets,.mo-vues,.vue-bascule) button{white-space:nowrap}
 html[data-sz-theme="epure"] .kb-vide *{color:inherit!important;text-decoration:none!important}
 /* (2026-11-18, « retire le texte inutile ici ») Les renvois « … : Configuration → … » en tête de liste (Réseaux sociaux, Chat). */

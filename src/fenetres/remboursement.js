@@ -125,7 +125,7 @@ function pageRemboursement(id) {
   return `${TETE()}
 <title>${T("Remboursement — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
-<div class="tete"><span class="ico">${ICO.refunds}</span><h1 id="titre">${T("Remboursement")}</h1>
+<div class="tete nomme"><span class="ico">${ICO.refunds}</span><h1 id="titre">${T("Remboursement")}</h1>
   <span class="sous" id="sous"></span></div>
 <div class="corps" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div>
 <div class="pied"><span class="msg" id="msg"></span>
