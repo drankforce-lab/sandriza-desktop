@@ -76,6 +76,18 @@ module.exports = {
       return { ok: true, image };
     } catch (e) { return { ok: false, motif: 'generation', detail: String((e && e.message) || e) }; }
   },
+  // (2026-12-28, sa demande : « un bouton de détection de la couleur et du bon mélange dans les fiches ») sur le poste, sans crédit.
+  'produit:couleurDetecter': async (ctx, image) => {
+    if (!(await ctx.session())) return non('session');
+    if (!(await droitPhotos(ctx))) return non('droit');
+    if (!String(image || '')) return non('photo_absente');
+    let r;
+    try { r = await ctx.images.couleursLues(await imageDonnee(ctx, image)); } catch (e) { return non(e.motif || 'photo_illisible'); }
+    if (!r || r.err) return non('photo_illisible');
+    const l = require('../pastilles').lireGroupes(r.groupes);
+    if (!l) return non('introuvable');
+    return { ok: true, nom: l.nom, parts: l.parts.slice(0, 6), hex: D.couleurHex(ctx.magasin, l.nom) };
+  },
   // pont.js produitTeinter : la photo recolorée dans la teinte unie de la couleur (refus motivé sans teinte unie).
   'produit:teinter': async (ctx, image, couleur) => {
     if (!(await ctx.session())) return non('session');

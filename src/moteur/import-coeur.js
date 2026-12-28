@@ -505,6 +505,15 @@ const mapperCouleurs = (brutes, connues) => {
       }
       const n = _normal(s);
       let k = parNormal[n] || parNormal[EN_FR[n] || ''];
+      /* (2026-12-28, sa demande : « la détection lors de l'importation doit en tenir compte ») UN MÉLANGE : « Red and White », « Noir/Blanc »,
+         « Black White » → « rouge et blanc »… Chaque partie doit être une de nos couleurs ; sinon, la règle d'avant. */
+      if (!k) {
+        const une = (x) => { const m = _normal(x); return parNormal[m] || parNormal[EN_FR[m] || ''] || ''; };
+        let bouts = s.split(/\s*(?:[\/+&,;|]|\s-\s|\s(?:et|and|avec|with|y|e|und)\s)\s*/i).filter(Boolean);
+        if (bouts.length === 1 && /^\S+[ -]\S+$/.test(s) && /(^|[ -])(black|white|noir|blanc)([ -]|$)/i.test(s) && !/\b(off|or|gold)\b/i.test(s)) bouts = s.split(/[ -]/);
+        const l = bouts.map(une);
+        if (l.length > 1 && l.length < 5 && l.every(Boolean)) { const u = l.filter((x, i) => l.indexOf(x) === i); k = u.length > 1 ? u.slice(0, -1).join(', ') + ' et ' + u[u.length - 1] : u[0]; }
+      }
       if (!k) {
         // « Dark Indigo », « Bleu nuit chiné » : un mot (ou deux) connu de notre référentiel, du plus long au plus court
         const mots = n.split(' ');

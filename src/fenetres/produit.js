@@ -361,7 +361,7 @@ html.jour .vue .depl button{background:rgba(255,255,255,.92);color:#1d2433;borde
 .photo .vign.pleine{border-style:solid;border-color:var(--v22)}
 .photo .vign img{width:100%;height:100%;object-fit:cover}
 .photo .cmd{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:.45rem}
-#p-coul-sug{position:absolute;top:100%;left:0;right:5.5rem;z-index:40;margin-top:2px;
+#p-coul-sug{position:absolute;top:100%;left:0;right:11rem;z-index:40;margin-top:2px;
   background:var(--f-carte);border:1px solid var(--v14);border-radius:9px;
   box-shadow:0 10px 28px rgba(0,0,0,.45);max-height:230px;overflow-y:auto;display:none}
 #p-coul-sug.on{display:block}
@@ -1144,6 +1144,7 @@ function pageProduit(id, importId) {
       + '<div class="rech" style="margin-bottom:.4rem;position:relative">'
       + '<input aria-label="${T("Chercher une couleur, ou en saisir une nouvelle")}" id="p-coul-libre" autocomplete="off" placeholder="${T("Chercher une couleur, ou en saisir une nouvelle…")}">'
       + '<button type="button" id="p-coul-add">${T("Ajouter")}</button>'
+      + '<button type="button" id="p-coul-det" title="${T("Lire les couleurs sur la photo principale")}">${T("Détecter")}</button>'
       + '<div id="p-coul-sug"></div></div>'
       + '<div class="jetons" id="p-couleurs"></div>'
       + '<div class="aide" id="p-coul-vide" style="margin-top:.3rem">${T("Aucune couleur choisie.")}</div>'
@@ -2189,6 +2190,8 @@ function pageProduit(id, importId) {
     });
     var ca = document.getElementById('p-coul-add');
     if (ca) ca.onclick = function(){ ajouterCouleur(); };
+    var cd = document.getElementById('p-coul-det');
+    if (cd) cd.onclick = function(){ detecterCouleur(cd); };
     var cl = document.getElementById('p-coul-libre');
     if (cl) {
       cl.oninput = function(){ chercher(this.value); };
@@ -2373,8 +2376,17 @@ function pageProduit(id, importId) {
   // Les couleurs CHOISIES vivent dans ce tableau, pas dans le DOM : les jetons
   // sont redessines a chaque ajout.
   var CHOIX = [];
+  // les mélanges (« rouge et blanc », « noir/or ») : la même règle que le moteur, son texte est recopié ici
+  var composerMelange = ${require('../moteur/pastilles').composer.toString()};
+  function melange(nom){
+    return composerMelange(nom, function(n){
+      var c = CTX.couleurs.find(function(x){ return x.nom === n || String(x.libelle || '').toLowerCase() === n; });
+      return c && String(c.hex || '').charAt(0) === '#' && c.hex !== '#CCC' ? c.hex : '';
+    });
+  }
   function teinte(nom){
     var c = CTX.couleurs.find(function(x){ return x.nom === nom; });
+    if (!c || !c.hex || c.hex === '#CCC') { var m = melange(nom); if (m) return m.hex; }
     return (c && c.hex) || '#888';
   }
   /* ══ LE NOM D UNE COULEUR A DEUX FACES, ET UNE SEULE SE TRADUIT ═══════════
@@ -2409,11 +2421,24 @@ function pageProduit(id, importId) {
     var e = document.getElementById('p-coul-libre');
     var v = String(nom != null ? nom : (e ? e.value : '')).trim();
     if (!v) return;
+    if (!CTX.couleurs.some(function(x){ return x.nom === v.toLowerCase(); })) { var ml = melange(v); if (ml) v = ml.nom; }
     if (CHOIX.indexOf(v) >= 0) { dire('« ' + v +' ${T("» est déjà dans la liste.")}', 'att'); }
     else { CHOIX.push(v); dire(''); }
     if (e) e.value = '';
     cacherSug();
     dessinerJetons();
+  }
+  // La couleur (ou le mélange) lue sur la photo principale, sur le poste : rien n est facturé, et la personne garde la main.
+  function detecterCouleur(b){
+    if (!IMAGE) { dire('${T("Ajoutez d’abord la photo principale.")}', 'att'); return; }
+    b.disabled = true; dire('${T("Lecture des couleurs…")}');
+    P.appeler('produit:couleurDetecter', IMAGE).then(function(r){
+      b.disabled = false;
+      if (!r || !r.ok) { dire(r && r.motif === 'introuvable' ? '${T("Aucune couleur nette sur cette photo.")}' : expliquer(r), 'att'); return; }
+      if (CHOIX.indexOf(r.nom) >= 0) { dire('${T("Couleur confirmée par la photo :")} ' + couleurLue(r.nom) + '.', 'bon'); return; }
+      ajouterCouleur(r.nom);
+      dire('${T("Couleur détectée :")} ' + couleurLue(r.nom) + '.', 'bon');
+    });
   }
   function retirerCouleur(nom){
     var i = CHOIX.indexOf(nom);
@@ -2446,6 +2471,14 @@ function pageProduit(id, importId) {
     };
     SUG = CTX.couleurs.filter(function(c){ return _cherchable(c).indexOf(q) >= 0; })
       .sort(function(a, b){ return _debut(a) - _debut(b); }).slice(0, 40);
+    // un mélange en cours de frappe : « rouge et bl » propose « rouge et blanc », « rouge et bleu »…
+    var lie = /^(.+(?:[/+&,]| et | and | avec | with ) *)([^/+&,]+)$/.exec(q);
+    if (lie && !SUG.some(function(c){ return c.nom === q; })) {
+      var fin = lie[2].trim(), vus = {}, mel = [melange(q)].concat(CTX.couleurs.filter(function(c){ return c.nom.indexOf(fin) === 0 || String(c.libelle || '').toLowerCase().indexOf(fin) === 0; })
+        .sort(function(a, b){ return a.nom.length - b.nom.length; }).slice(0, 12).map(function(c){ return melange(lie[1] + c.nom); }))
+        .filter(function(m){ if (!m || vus[m.nom]) return false; vus[m.nom] = 1; return true; });
+      SUG = mel.concat(SUG).slice(0, 40);
+    }
     if (!SUG.length) { cacherSug(); return; }
     SUGi = 0;
     z.innerHTML = SUG.map(function(c, i){

@@ -143,6 +143,8 @@ const couleurHex = (mg, nom) => {
   if (CLES.COLOR_MAP[key]) return CLES.COLOR_MAP[key];
   const cc = invMeta(mg).customColors || {};
   if (cc[key]) return cc[key];
+  const m = require('./pastilles').melange(mg, key);   // « rouge et blanc » : la pastille coupée en diagonale
+  if (m) return m.hex;
   return '#CCC';
 };
 

@@ -257,6 +257,7 @@ const libelleChamp = (k) => CLES.PROD_LABELS[k] || k;                  // _prodL
 
 // ── admin.js Admin._pfDoSave ── rend le verdict.
 async function sauvegarderFiche(ctx, id, data, opts, histFmt) {
+  if (Array.isArray(data.colors)) await require('./pastilles').ecrireMelanges(ctx, data.colors, id);   // les mélanges nouveaux : leur pastille et leur code
   const phOrigines = [];
   if (data.colorVariants && Array.isArray(data.colors)) {
     const valides = new Set(data.colors);

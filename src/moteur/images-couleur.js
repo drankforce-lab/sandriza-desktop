@@ -283,4 +283,34 @@ const EMPREINTE_VISUELLE = `(d) => new Promise((resolve) => {
   i.src = d;
 })`;
 
-module.exports = { ASSORTIR_COULEUR, FILIGRANER, DEJA_TRANSPARENCE, VIGNETTE_PNG, EMPREINTE_VISUELLE };
+/* (2026-12-28) LES COULEURS DOMINANTES du vêtement d'une photo — le même masque que l'assortiment ci-dessus. Peau écartée s'il reste assez
+   de tissu ; rendues en teintes regroupées { rgb, part }. Sur le poste, sans crédit. */
+const COULEURS_LUES = '(source) => new Promise((resolve) => {\n' + ASSORTIR_COULEUR.slice(ASSORTIR_COULEUR.indexOf('  const LIN'), ASSORTIR_COULEUR.indexOf('  const N_MIN'))
+  + `  const groupes = (img) => {
+    const W = img.width, H = img.height, d = img.data, m = masqueVetement(img); let l = [];
+    for (let p = 0; p < W * H; p++) if (m.interieur[p]) l.push(p);
+    if (l.length < 200) return null;
+    // un tissu blanc sur fond blanc : le remplissage du fond y entre par les bords. Entre deux morceaux de vêtement proches (de haut en
+    // bas, ou d'un côté à l'autre), ce qui n'a pas EXACTEMENT la couleur du fond est du tissu ; un vide entre le bras et le corps, non.
+    if (m.fiable && !m.alpha && m.fond) { const R = Math.round(W * 0.09), pr = (p, dx) => { for (let k = 1; k <= R; k++) if (m.poids[p + dx * k] >= 0.999) return true; return false; };
+      for (let y = R; y < H - R; y++) for (let x = R; x < W - R; x++) { const p = y * W + x; if (m.interieur[p] || m.poids[p] >= 0.999 || dist76(versLab(d[p * 4], d[p * 4 + 1], d[p * 4 + 2]), m.fond) < 1.5) continue;
+        if ((pr(p, W) && pr(p, -W)) || (pr(p, 1) && pr(p, -1))) l.push(p); } }
+    if (!m.fiable) l = l.filter((p) => { const x = p % W, y = (p - x) / W; return x > W * 0.3 && x < W * 0.7 && y > H * 0.25 && y < H * 0.75; });
+    const peau = (p) => { const r = d[p * 4], g = d[p * 4 + 1], b = d[p * 4 + 2], cb = 128 - 0.169 * r - 0.331 * g + 0.5 * b, cr = 128 + 0.5 * r - 0.419 * g - 0.081 * b; return r > 110 && r > g + 18 && g > b && cb > 88 && cb < 122 && cr > 141 && cr < 172; };
+    const tissu = l.filter((p) => !peau(p)); if (tissu.length >= l.length * 0.45) l = tissu;
+    const pas = Math.max(1, Math.floor(l.length / 30000)), vote = l.filter((p, k) => k % pas === 0), B = {};
+    vote.forEach((p) => { const r = d[p * 4], g = d[p * 4 + 1], b = d[p * 4 + 2], c = (r >> 4) + '.' + (g >> 4) + '.' + (b >> 4), x = B[c] || (B[c] = [0, 0, 0, 0]); x[0] += r; x[1] += g; x[2] += b; x[3]++; });
+    return Object.keys(B).map((c) => { const x = B[c]; return { rgb: [Math.round(x[0] / x[3]), Math.round(x[1] / x[3]), Math.round(x[2] / x[3])], part: x[3] / vote.length }; });
+  };
+  const im = new Image();
+  im.onload = () => { try {
+    const e = Math.min(1, 720 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth * e)); c.height = Math.max(1, Math.round(im.naturalHeight * e));
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, c.width, c.height);
+    resolve({ groupes: groupes(x.getImageData(0, 0, c.width, c.height)) });
+  } catch (er) { resolve({ err: String((er && er.message) || er) }); } };
+  im.onerror = () => resolve({ err: 'photo_illisible' });
+  im.src = source;
+})`;
+
+module.exports = { COULEURS_LUES, ASSORTIR_COULEUR, FILIGRANER, DEJA_TRANSPARENCE, VIGNETTE_PNG, EMPREINTE_VISUELLE };

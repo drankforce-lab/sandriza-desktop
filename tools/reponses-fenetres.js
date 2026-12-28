@@ -8290,6 +8290,7 @@ const JEU = {
         },
         'produit:decrire': { ok: true, texte: 'Une coupe nette, un lainage souple.' },
         'produit:teinter': { ok: true, image: IMAGE, hex: '#1b2a4a' },
+        'produit:couleurDetecter': { ok: true, nom: 'noir et blanc', parts: [], hex: 'linear-gradient(135deg,#1C1C1E 0% 50%,#F5F5F5 50% 100%)' },
         'produit:enregistrer': { ok: true, modifie: true },
         'verrou:prendre': VERROU,
         identite: IDENTITE,

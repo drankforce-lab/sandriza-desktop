@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.41': { d: '2026-12-28', t: 'Couleurs combinées', r: '🎨 <strong>Couleurs</strong> : « rouge et blanc », « noir/or » et tout autre mélange donnent une pastille divisée en diagonale, créée automatiquement avec son code.<br>🔎 <strong>Fiche</strong> : bouton « Détecter » pour lire la couleur ou le mélange sur la photo.<br>📥 <strong>Importation</strong> : les couleurs combinées du fournisseur sont reconnues.' },
     '9.4.40': { d: '2026-12-28', t: 'Inventaire à jour immédiatement', r: '⚡ <strong>Enregistrement</strong> : l’Inventaire et les autres listes se mettent à jour dès que la fiche est enregistrée.<br>👗 <strong>Cabine d’essayage</strong> : découpe des ponchos et des capes améliorée ; bouton « Rejeter » sur une seule ligne.' },
     '9.4.39': { d: '2026-12-28', t: 'Icônes de l’inventaire', r: '📦 <strong>Inventaire</strong> : les icônes cabine et fibre agrandie ont leur colonne « Suivi », entre Variantes et Inventaire.<br>📄 <strong>Pagination</strong> : numéros espacés, page en cours mise en évidence, une seule barre de pages.' },
     '9.4.38': { d: '2026-12-28', t: 'Noms affichés dans les messages', r: '👤 <strong>Messages</strong> : l’autre personne est désignée par son prénom et l’initiale de son nom (« Julie.T »), plus par son nom d’utilisateur.' },

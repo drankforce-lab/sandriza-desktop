@@ -1305,4 +1305,11 @@ module.exports = {
   "{0} vidéo(s) déjà générée(s) ({1}). Nouveau coût : {2}.": "{0} video(s) already generated ({1}). New cost: {2}.",
   "Rouvrez pour réessayer.": "Reopen to try again.",
   "un autre utilisateur": "another user",
+  "Détecter": "Detect",
+  "Lire les couleurs sur la photo principale": "Read the colours from the main photo",
+  "Ajoutez d’abord la photo principale.": "Add the main photo first.",
+  "Lecture des couleurs…": "Reading colours…",
+  "Aucune couleur nette sur cette photo.": "No clear colour in this photo.",
+  "Couleur confirmée par la photo :": "Colour confirmed by the photo:",
+  "Couleur détectée :": "Colour detected:",
 };
