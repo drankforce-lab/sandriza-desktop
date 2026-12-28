@@ -941,7 +941,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     for (var i=0;i<roles.length;i++){ var r=roles[i];
       var n = (r.permissions||[]).length;
       h += '<button type="button" class="rcarte'+(choisi===r.key?' on':'')+'" data-role="'+esc(r.key)+'">'
-        + '<span class="rh"><span class="rico" style="background:'+esc(r.color||'#334155')+'22;color:'+esc(r.color||'var(--tx2)')+'">'+esc(r.icon||'•')+'</span>'
+        + '<span class="rh"><span class="rico" style="background:'+esc(r.color||'#334155')+'22;color:'+esc(r.color||'var(--tx)')+'">'+esc(r.icon||'•')+'</span>'
         + '<span class="rnom">'+esc(r.label)+'</span><span class="coche">✓</span></span>'
         + '<span class="rdesc">'+riche(r.desc||'')+'</span>'
         + '<span class="rn">'+n+'${T(" droits accordés par défaut")}</span>'

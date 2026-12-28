@@ -224,7 +224,8 @@ tbody tr[data-ligne]:hover td{background:var(--v045)}
 .badge.vente{background:var(--or);color:#17202c}
 /* (2026-12-28, sa demande : « plus discret ») l'attente est une mention, pas une pastille : ni fond, ni cadre, ni ambre. */
 .prod .l1 .badge.attente{background:transparent!important;border-color:transparent!important;color:var(--tx2)!important;font-weight:400;padding:0;white-space:nowrap}
-.cab-m{display:inline-flex;gap:.35rem;align-items:baseline;white-space:nowrap}.cab-m:empty{display:none}.cab-oui{color:var(--tx-ok);font-weight:600}.cab-non{color:var(--tx2)}
+.cab-m{display:inline-flex;gap:.35rem;align-items:baseline;white-space:nowrap}.cab-m:empty{display:none}
+.cadran{display:inline-flex;align-items:center;gap:.25rem}.cadran svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .badge.finale{background:#dc2626;color:var(--tx-sur-accent)}
 .puce{width:10px;height:10px;border-radius:50%;display:inline-block;
   vertical-align:middle}
@@ -559,7 +560,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
   // lieuId et section : sa demande du 2026-08-22 — « qu est-ce que j ai a la
   // Maison ? », la question qu on se pose en preparant une commande.
   // ⚠ AUCUN ACCENT GRAVE ICI : ce commentaire vit dans un gabarit.
-  var FP = { q: '', etat: '', cats: [], lieuId: '', section: '', cabine: '', cabIds: null, page: 0, parPage: 25, menu: false, auto: true };
+  var FP = { q: '', etat: '', cats: [], lieuId: '', section: '', cabine: '', cabIds: null, fibre: '', page: 0, parPage: 25, menu: false, auto: true };
   /* (2026-12-27, sa demande) LA CABINE DANS LA LISTE : quelles fiches l ont, lesquelles ne l ont pas (les vetements seulement ;
      un accessoire n en a jamais). Lu a cote, sans retarder la liste, et relu apres une minute. */
   var CAB = { oui: {}, non: {}, lu: 0, cours: false };
@@ -578,8 +579,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     });
   }
   function cabMarque(id){
-    return CAB.oui[id] ? '<span>·</span><span class="cab-oui" title="${T("La cabine d’essayage est prête pour cet article")}"><span class="ic">👗</span> ${T("Cabine")}</span>'
-      : (CAB.non[id] ? '<span>·</span><span class="cab-non" title="${T("Cet article n’a pas de cabine d’essayage")}">${T("Sans cabine")}</span>' : '');
+    return CAB.oui[id] ? '<span>·</span><span role="img" title="${T("Cabine d’essayage")}" aria-label="${T("Cabine d’essayage")}"><span class="ic">👗</span></span>' : '';
   }
   // L affichage compact de la liste des produits, retenu sur le poste (sous garde).
   var COMPACT = false;
@@ -601,7 +601,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     zone: corps, barre: 'k-barre',
     lignes: function(){ return (PRODS && PRODS.lignes) || []; },
     // Un autre filtre ou une autre recherche vide la selection ; changer de page la garde.
-    contexte: function(){ return JSON.stringify([FP.q, FP.etat, FP.cats, FP.lieuId, FP.section, FP.cabine]); },
+    contexte: function(){ return JSON.stringify([FP.q, FP.etat, FP.cats, FP.lieuId, FP.section, FP.cabine, FP.fibre]); },
     id: function(l){ return l.id; },
     nom: function(l){ return l.nom || l.sku || l.id; },
     fiche: function(l){ return Object.assign({}, l); },
@@ -1363,7 +1363,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
           +     (l.venteFinale ? '<span class="badge finale">${T("Vente finale")}</span>' : '') + '</div>'
           +   '<div class="l2">' + (l.sku ? '<span class="code">' + esc(l.sku) + '</span>'
                                        : '<span class="rien">${T("sans SKU")}</span>')
-          +     (l.categorieNom ? '<span>·</span><span>' + esc(l.categorieNom) + '</span>' : '') + '<span class="cab-m" data-cab="' + esc(l.id) + '">' + cabMarque(l.id) + '</span></div></div></div></td>'
+          +     (l.categorieNom ? '<span>·</span><span>' + esc(l.categorieNom) + '</span>' : '') + '<span class="cab-m" data-cab="' + esc(l.id) + '">' + cabMarque(l.id) + '</span>'
+          +     (l.fibre ? '<span class="cab-m"><span>·</span><span role="img" title="${T("Fibre agrandie")}" aria-label="${T("Fibre agrandie")}"><span class="ic">🧵</span></span></span>' : '') + '</div></div></div></td>'
           + '<td><div class="vars"><b>' + l.tailles + '</b> ' + (l.tailles > 1 ? '${T("tailles")}' : '${T("taille")}')
           +   ' · <b>' + l.couleurs + '</b> ' + (l.couleurs > 1 ? '${T("couleurs")}' : '${T("couleur")}') + '</div>' + jauge + '</td>'
           + '<td><div class="stk"><span><span class="n' + (l.unites === 0 ? ' zero' : '') + '">' + l.unites + '</span>'
@@ -1466,7 +1467,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
 
   /* (2026-12-28, sa demande : << il y a trop de boutons pele-mele >>) UN bouton << Filtres >> : categorie, lieu, cabine et section dans son
      panneau ; ce qui filtre se lit dessous, en pastilles qu on retire d un clic. */
-  function nbFiltres(){ return FP.cats.length + (FP.lieuId ? 1 : 0) + (FP.cabine ? 1 : 0) + (FP.section ? 1 : 0); }
+  function nbFiltres(){ return FP.cats.length + (FP.lieuId ? 1 : 0) + (FP.cabine ? 1 : 0) + (FP.fibre ? 1 : 0) + (FP.section ? 1 : 0); }
   function panneauFiltres(d){
     var n = nbFiltres(), cats = d.cats || [];
     var h = '<div class="menu fpan">' + (FP.menu ? '<div class="voile2" data-menu-cats="1"></div>' : '')
@@ -1482,6 +1483,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
         + '<div class="fg"><label class="fl" for="fp-section">${T("Section")}</label><input type="text" id="fp-section" autocomplete="off" value="' + esc(FP.section) + '"></div>'
         + '<div class="fg"><label class="fl" for="fp-cabine">${T("Cabine d’essayage")}</label><select id="fp-cabine">' + [['', '${T("Toutes")}'], ['oui', '${T("Avec cabine")}'], ['non', '${T("Sans cabine")}']].map(function(e){
           return '<option value="' + e[0] + '"' + (FP.cabine === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select></div>'
+        + '<div class="fg"><label class="fl" for="fp-fibre">${T("Fibre agrandie")}</label><select id="fp-fibre">' + [['', '${T("Toutes")}'], ['oui', '${T("Avec fibre agrandie")}'], ['non', '${T("Sans fibre agrandie")}']].map(function(e){
+          return '<option value="' + e[0] + '"' + (FP.fibre === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select></div>'
         + '</div><div class="fpied"><button type="button" class="mini" id="fp-raz"' + (n || FP.q || FP.etat ? '' : ' disabled') + '>${T("Réinitialiser")}</button>'
         + '<button type="button" class="mini prim" data-menu-cats="1">${T("Fermer")}</button></div></div>';
     }
@@ -1492,6 +1495,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     var p = FP.cats.map(function(k){ var c = (d.cats || []).find(function(x){ return x.cle === k; }); return ['cat:' + k, c ? c.nom : k]; });
     if (FP.lieuId) { var l = (d.lieux || []).find(function(x){ return x.id === FP.lieuId; }); p.push(['lieu', FP.lieuId === '_sans' ? '${T("— sans lieu —")}' : (l ? l.nom : FP.lieuId)]); }
     if (FP.cabine) p.push(['cabine', FP.cabine === 'oui' ? '${T("Avec cabine")}' : '${T("Sans cabine")}']);
+    if (FP.fibre) p.push(['fibre', FP.fibre === 'oui' ? '${T("Avec fibre agrandie")}' : '${T("Sans fibre agrandie")}']);
     if (FP.section) p.push(['section', '${T("Section")} : ' + FP.section]);
     return '<div class="fpuces">' + p.map(function(x){ return '<button type="button" data-oter="' + esc(x[0]) + '" title="${T("Retirer ce filtre")}">' + esc(x[1]) + ' <span aria-hidden="true">×</span></button>'; }).join('') + '</div>';
   }
@@ -1519,6 +1523,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
       if (!t) return;
       if (t.id === 'fp-etat') { FP.etat = t.value; FP.page = 0; chargerOnglet(); return; }
       if (t.id === 'fp-cabine') { FP.cabine = t.value; FP.cabIds = t.value ? Object.keys(t.value === 'oui' ? CAB.oui : CAB.non) : null; FP.page = 0; chargerOnglet(); return; }
+      if (t.id === 'fp-fibre') { FP.fibre = t.value; FP.page = 0; chargerOnglet(); return; }
       if (t.id === 'fp-lieu') { FP.lieuId = t.value; FP.page = 0; chargerOnglet(); return; }
       if (t.id === 'fp-taille') {
         if (t.value === 'auto') { FP.auto = true; FP.page = 0; dessiner(); pageAutoAjuste(); }
@@ -1534,7 +1539,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
       if (ot) {
         var q = ot.getAttribute('data-oter');
         if (q.indexOf('cat:') === 0) FP.cats = FP.cats.filter(function(k){ return k !== q.slice(4); });
-        else if (q === 'lieu') FP.lieuId = ''; else if (q === 'cabine') { FP.cabine = ''; FP.cabIds = null; } else if (q === 'section') FP.section = '';
+        else if (q === 'lieu') FP.lieuId = ''; else if (q === 'cabine') { FP.cabine = ''; FP.cabIds = null; } else if (q === 'fibre') FP.fibre = ''; else if (q === 'section') FP.section = '';
         FP.page = 0; chargerOnglet(); return;
       }
       if (t.closest('[data-menu-cats]')) { FP.menu = !FP.menu; dessiner(); return; }
@@ -1574,7 +1579,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
         if (PRODS && PRODS.peutEcrire) modifier(lid); else ouvrirProduit(lid);
         return;
       }
-      if (b.id === 'fp-raz') { clearTimeout(fpT); FP.q = ''; FP.etat = ''; FP.cats = []; FP.lieuId = ''; FP.cabine = ''; FP.cabIds = null; FP.section = ''; FP.menu = false; FP.page = 0; chargerOnglet(); return; }
+      if (b.id === 'fp-raz') { clearTimeout(fpT); FP.q = ''; FP.etat = ''; FP.cats = []; FP.lieuId = ''; FP.cabine = ''; FP.cabIds = null; FP.fibre = ''; FP.section = ''; FP.menu = false; FP.page = 0; chargerOnglet(); return; }
       if (b.id === 'fp-prec') { FP.page--; chargerOnglet(); return; }
       if (b.id === 'fp-suiv') { FP.page++; chargerOnglet(); return; }
       if (b.id === 'btn-nouveau-${T("produit")}') {
@@ -1661,15 +1666,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
   function venteDans(ms){
     var r = Number(ms) - Date.now();
     if (!(r > 0)) return '${T("En vente")}';
-    if (r < 3600000) return '${T("En vente dans")} ' + Math.max(1, Math.ceil(r / 60000)) + ' min';
-    return '${T("En vente dans")} ' + Math.ceil(r / 3600000) + ' h';
+    var d = r < 3600000 ? Math.max(1, Math.ceil(r / 60000)) + ' min' : Math.ceil(r / 3600000) + ' h';
+    return '<span class="cadran" title="${T("En vente dans")} ' + d + '" aria-label="${T("En vente dans")} ' + d + '"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.4V8l2.4 1.6"/></svg>(' + d + ')</span>';
   }
   setInterval(function(){
     var fini = false;
     document.querySelectorAll('[data-ouvert]').forEach(function(b){
       var ms = Number(b.getAttribute('data-ouvert'));
       if (!(ms > Date.now())) { fini = true; b.className = 'badge vente'; b.removeAttribute('data-ouvert'); }
-      b.textContent = venteDans(ms);
+      b.innerHTML = venteDans(ms);
     });
     if (fini) { try { chargerOnglet(); } catch (e) {} }
   }, 60000);
