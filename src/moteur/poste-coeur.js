@@ -525,7 +525,7 @@ const _maintExclusifDonnees = async () => {
       const r = await TursoDB.maintenanceExclusif('etat');
       if (!r || !r.ok) return { ok: false, motif: (r && r.motif) || 'echec' };
       return { ok: true, actif: !!r.actif, debut: r.debut || '', fin: r.fin || '',
-        message: r.message || '', moi: !!r.moi, dureeMaxJ: r.dureeMaxJ || 30,
+        message: r.message || '', moi: !!r.moi, parQui: r.parQui || '', dureeMaxJ: r.dureeMaxJ || 30,
         nipMin: r.nipMin || 6, nipMax: r.nipMax || 12, phrase: r.phrase || '' };
     } catch (e) {
       return { ok: false, motif: _presenceMotif(e), detail: String((e && e.message) || e), vu: _presenceVu() };

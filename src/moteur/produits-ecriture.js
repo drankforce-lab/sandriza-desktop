@@ -344,9 +344,7 @@ async function sauvegarderFiche(ctx, id, data, opts, histFmt) {
     const r = await upsertPatch(ctx, 'products', id, modifs, attendu, (opts && opts.photosNip) ? { photosNip: String(opts.photosNip) } : null);
     if (r && r.conflit) {
       const noms = (r.champs || []).map(libelleChamp);
-      ctx.avis('⚠ Fiche NON enregistrée — un collègue vient de modifier ' + (noms.length > 1 ? 'ces champs' : 'ce champ') + ' : ' + noms.slice(0, 4).join(', ')
-        + (noms.length > 4 ? ' (…)' : '') + '. Vos modifications sont TOUJOURS À L’ÉCRAN : notez-les, '
-        + 'rouvrez la fiche pour repartir de la version à jour, puis réappliquez-les.', 'error', 20000);
+      ctx.avis('Fiche non enregistrée. Champs modifiés par un autre utilisateur : ' + noms.slice(0, 4).join(', ') + (noms.length > 4 ? ' (…)' : '') + '.', 'error', 20000);
       return { ok: false, motif: 'conflit', detail: 'champs modifiés par un autre utilisateur : ' + noms.slice(0, 4).join(', ') };
     }
     if (r && r.absent) { produitMaj(ctx, id, data); deltas = null; }
