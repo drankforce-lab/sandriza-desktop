@@ -151,7 +151,7 @@ const POSER_FOND = `(transparentBase64, bg) => new Promise((resolve) => {
 })`;
 
 /* LA ZONE DE TISSU (pont.js produitGrosPlanZone, la partie canevas) : la fonction pure (zoneTissu, recopiée une fois
-   dans le moteur le 2026-11-30) sur l'image ramenée à 320 px, puis l'aperçu du carré à 480 px. Rend { motif } en cas d'échec. */
+   dans le moteur le 2026-11-30) sur l'image ramenée à 640 px, puis l'aperçu du carré à 480 px. Rend { motif } en cas d'échec. */
 const ZONE_TISSU = `(d) => new Promise((ok) => {
   const zoneTissu = (px, w, h) => {
     const N = w * h;
@@ -199,26 +199,34 @@ const ZONE_TISSU = `(d) => new Promise((ok) => {
     const pente = new Float32Array(N);
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; pente[i] = Math.abs(flou[i + 1] - flou[i - 1]) + Math.abs(flou[i + w] - flou[i - w]); }
     const IF = cumul((i) => fg[i]), IP = cumul((i) => pente[i]), IV = cumul((i) => flou[i]), IV2 = cumul((i) => flou[i] * flou[i]);
-    let c = Math.max(12, Math.round(0.22 * Math.min(bw, bh)));
-    for (let essai = 0; essai < 4; essai++, c = Math.max(10, Math.round(c * 0.8))) {
-      const pas = Math.max(1, Math.round(c / 6)), diag = Math.hypot(bw, bh) || 1, a = c * c;
+    /* (2026-12-27, sa règle : « on ne veut voir que la fibre, pas une partie où il y a des mélanges de couleurs ») LE PLUS
+       GRAND CARRÉ D'UNE SEULE COULEUR : on part de 22 % du vêtement et on rapetisse tant que la zone mêle des couleurs. Aucune
+       zone vraiment unie (imprimé serré) : la moins mêlée. L'écart se mesure sur les TROIS couleurs, pas sur la clarté seule. */
+    const canal = (q) => { const v = (i) => px[i * 4 + q]; return [cumul(v), cumul((i) => v(i) * v(i))]; };
+    const C3 = [canal(0), canal(1), canal(2)];
+    const cote = Math.min(bw, bh), diag = Math.hypot(bw, bh) || 1;
+    let repli = null;
+    for (let c = Math.max(12, Math.round(0.22 * cote)); c >= Math.max(10, Math.round(0.06 * cote)); c = Math.min(c - 1, Math.round(c * 0.85))) {
+      const pas = Math.max(1, Math.round(c / 6)), a = c * c;
       let best = null;
       for (let y = by0; y + c <= by1 + 1; y += pas) for (let x = bx0; x + c <= bx1 + 1; x += pas) {
         if (somme(IF, x, y, c, c) / a < 0.995) continue;
-        const m = somme(IV, x, y, c, c) / a, sd = Math.sqrt(Math.max(0, somme(IV2, x, y, c, c) / a - m * m));
-        const d = Math.hypot(x + c / 2 - cx, y + c / 2 - cy) / diag;
-        const score = somme(IP, x, y, c, c) / a + 0.35 * sd + 12 * d;
-        if (!best || score < best.score) best = { x, y, c, score };
+        let v3 = 0;
+        for (let q = 0; q < 3; q++) { const m = somme(C3[q][0], x, y, c, c) / a; v3 += Math.max(0, somme(C3[q][1], x, y, c, c) / a - m * m); }
+        const ecart = Math.sqrt(v3 / 3);
+        const score = ecart + 0.5 * somme(IP, x, y, c, c) / a + 4 * Math.hypot(x + c / 2 - cx, y + c / 2 - cy) / diag;
+        if (!best || score < best.score) best = { x, y, c, score, ecart };
+        if (!repli || ecart < repli.ecart) repli = { x, y, c, ecart };
       }
-      if (best) return { x: best.x, y: best.y, c: best.c, alpha };
+      if (best && best.ecart <= 7) return { x: best.x, y: best.y, c: best.c, alpha };
     }
-    return null;
+    return repli ? { x: repli.x, y: repli.y, c: repli.c, alpha } : null;
   };
   if (!/^data:image\\//i.test(d)) { ok({ motif: 'photo_format' }); return; }
   const im = new Image();
   im.onload = () => {
     const W = im.naturalWidth, H = im.naturalHeight;
-    const k = Math.min(1, 320 / Math.max(W, H)), aw = Math.max(1, Math.round(W * k)), ah = Math.max(1, Math.round(H * k));
+    const k = Math.min(1, 640 / Math.max(W, H)), aw = Math.max(1, Math.round(W * k)), ah = Math.max(1, Math.round(H * k));
     const cv = document.createElement('canvas'); cv.width = aw; cv.height = ah;
     const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, aw, ah);
     const z = zoneTissu(cx.getImageData(0, 0, aw, ah).data, aw, ah);

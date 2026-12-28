@@ -709,6 +709,7 @@ module.exports = {
   "Coûts numériques": "Digital costs",
   " appel(s)": " call(s)",
   "Marge après coûts numériques": "Margin after digital costs",
+  "Marge nette": "Net margin",
   "Génération en cours…": "Generating…",
   "Aperçu 3D retiré — enregistrez pour l’enlever de la boutique.": "3D preview removed — save to take it off the store.",
   "Choisissez d’abord la photo principale.": "Choose the main photo first.",

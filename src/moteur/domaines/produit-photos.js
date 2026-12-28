@@ -7,7 +7,8 @@ const PE = require('../produits-ecriture');
 const D = require('../donnees');
 const CLES = require('../cles.json');
 // La consigne du gros plan « pro » (pont.js GROS_PLAN_CONSIGNE), recopiée une fois dans le moteur (2026-11-30).
-const GROS_PLAN_CONSIGNE = "Turn this blurry crop into a professional high-resolution macro photograph of the exact same fabric, filling the whole frame. Keep exactly the same colour, shade and material type. Show the true textile structure in sharp focus: individual yarns, knit loops or woven threads, fibres and nap, with soft raking studio light that reveals the texture. Flat fabric only: no seams, no buttons, no zipper, no label, no text, no watermark, no logo.";
+// (2026-12-27, sa règle) TOUJOURS À PLAT : la lumière rasante d'avant inventait du relief (motif « brodé ») ; une seule couleur, la fibre seulement.
+const GROS_PLAN_CONSIGNE = "Extreme close-up photograph of this exact fabric, shot straight from above with the cloth lying perfectly flat and taut on a table, filling the whole frame edge to edge. One single uniform colour everywhere: exactly the colour of the input. Show only the real fine weave or knit of the cloth: thin, even, regular threads and tiny natural fibres, all on the same level. Even, shadowless, diffuse light. Strictly flat surface: no relief, no raised or thick yarns, no embossing, no embroidery, no quilting, no felting, no folds, no waves, no bumps. No pattern, no motif, no print, no drawing, no stripes, no second colour. No seams, no buttons, no zipper, no label, no text, no watermark, no logo.";
 const droitPhotos = async (ctx) => (await ctx.droit('products:edit')) || (await ctx.droit('inventory:edit')) || (await ctx.droit('inventory:add'));
 
 // Le détourage est gardé pour la DERNIÈRE image (pont.js produitDetourer._src / _transparente) : changer de décor

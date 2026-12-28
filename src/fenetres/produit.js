@@ -970,7 +970,7 @@ function pageProduit(id, importId) {
       + '</div>'
       /* LA FIBRE AGRANDIE (2026-10-26, sa demande) : une case à part, FACULTATIVE, sous les photos ; un bouton qui
          génère TOUJOURS le rendu le plus précis (la macro professionnelle) — pas de choix à faire. La boutique
-         l'affiche EN GRAND, dans sa propre section. Champ de la fiche : photoFibre. */
+         la montre comme dernière PHOTO de la galerie (2026-12-27). Champ de la fiche : photoFibre. */
       + '<div class="pv-fibre" id="p-fibre-bloc"></div>'
       /* LES FICHES D'ENSEMBLE (2026-12-04, lot 1) : 2 ou 3 pièces vendues dans UNE fiche — stock propre, une taille pour
          tout l'ensemble, vendu en ensemble seulement. Chaque pièce : nom, type, photo de face (exigée), dos (facultatif). */
@@ -1417,7 +1417,7 @@ function pageProduit(id, importId) {
         + (co > 0 ? '<span class="m">${T("Marge :")} ' + esc(szArgent(eff - co)) + ' (' + Math.round((eff - co) / eff * 100) + ' %)</span>' : '')
         + '</div>';
     }
-    var ligne = function(k, v){ return '<div class="l"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; };
+    var ligne = function(k, v, ti){ return '<div class="l"' + (ti ? ' title="' + esc(ti) + '"' : '') + '><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; };
     /* LES COÛTS NUMÉRIQUES DE L'ARTICLE (7.16.0) : ce que le journal a facturé pour lui (Fal.ai,
        Photoroom, 3D), et la marge une fois ce coût réparti sur ses unités en stock. */
     var totU = 0; Object.keys(STOCK).forEach(function(k){ totU += Math.max(0, +STOCK[k] || 0); });
@@ -1425,9 +1425,8 @@ function pageProduit(id, importId) {
       var NOMS_GESTE = { apercu3d_tnb: '${T("Aperçu 3D (The New Black)")}', vue360: '${T("Vue 360°")}', apercu3d: '${T("Aperçu 3D")}', fantome: '${T("Mannequin retiré")}' };
       var det = (COUTS.detail || []).map(function(x){ return x.n + ' × ' + (NOMS_GESTE[x.geste] || x.geste || x.modele) + ' : ' + szArgent(x.cout); }).join(' · ');
       var parU = COUTS.total / Math.max(1, totU);
-      h += '<div class="l" title="' + esc(det) + '"><span class="k">${T("Coûts numériques")}</span><span class="v">' + esc(szArgent(COUTS.total))
-        + ' <span class="sous" style="font-size:.72rem;color:var(--tx3)">(' + COUTS.n + ' ' + szPl(COUTS.n, '${T("appel")}', '${T("appels")}') + ')</span></span></div>';
-      if (p > 0 && co > 0) h += ligne('${T("Marge après coûts numériques")}', esc(szArgent(eff - co - parU)) + ' (' + Math.round((eff - co - parU) / eff * 100) + ' %)');
+      h += '<div class="l" title="' + esc(COUTS.n + ' ' + szPl(COUTS.n, '${T("appel")}', '${T("appels")}') + ' — ' + det) + '"><span class="k">${T("Coûts numériques")}</span><span class="v">' + esc(szArgent(COUTS.total)) + '</span></div>';   // (2026-12-27) le nombre d'appels est dans l'infobulle : la ligne était coupée
+      if (p > 0 && co > 0) h += ligne('${T("Marge nette")}', esc(szArgent(eff - co - parU)) + ' (' + Math.round((eff - co - parU) / eff * 100) + ' %)', '${T("Marge après coûts numériques")}');
     }
     h += ligne('${T("Catégorie")}', esc(libCat(val('p-cat')) || '—'));
     h += ligne('${T("Tailles")}', esc(t.length ? t.join(' · ') : '—'));
@@ -5645,7 +5644,7 @@ function pageProduit(id, importId) {
       // La photo du dos en mode simple (l'aperçu 3D) ; en mode angles, c'est la vue « Derrière » — null.
       photoDos: (modeStandard() && photoDos()) ? photoDos() : null,
       ensemble: ensPourEnvoi(),   // (2026-12-04) null = fiche ordinaire ; le pont exige 2-3 pièces, nom, type et face
-      photoFibre: FIBRE || null,   // (2026-10-26) le gros plan de la fibre, affiché en grand en boutique
+      photoFibre: FIBRE || null,   // (2026-10-26) le gros plan de la fibre, dernière photo de la galerie en boutique
       cabineVues: CAB.vues === '6' ? '6' : null,
       cabineType: CAB.type || null,   // (lot 3) le type de haut pour la cabine ; vide = déduit du nom   // (2026-10-30) cabine : face + dos par défaut, '6' = rotation
       // Les mesures du vêtement (7.13.0) : null = aucune. Le pont ne les écrit que si la clé est envoyée.
