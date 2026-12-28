@@ -6246,6 +6246,8 @@ const cadreEtatInstantane = () => {
 };
 ipcMain.handle('cadre:etat', (e) => {
   try { if (!_vivant(vueCadre) || e.sender !== vueCadre.webContents) return null; } catch (er) { return null; }
+  // la barre vient de se charger : elle a manqué l état des mises à jour envoyé avant elle
+  setTimeout(() => { try { if (_correctifPret || (_majAJour && (!_majEtape || _majEtape === 'ajour'))) majEtat(null); } catch (er) {} }, 600);
   return cadreEtatInstantane();
 });
 ipcMain.handle('cadre:memo', (e, cle, valeur) => {
@@ -6254,7 +6256,7 @@ ipcMain.handle('cadre:memo', (e, cle, valeur) => {
   if (!require('./cadre-barre').CLES_BARRE.includes(k)) return false;
   try { const M = memoireNative(); if (valeur == null) M.del(k); else M.set(k, String(valeur)); return true; } catch (er) { return false; }
 });
-const cadreEtatPousser = () => { try { const wc = _vivant(vueCadre); if (wc) wc.send('cadre:etat', cadreEtatInstantane()); } catch (e) {} try { if (_correctifPret) majEtat(null); } catch (e) {} };
+const cadreEtatPousser = () => { try { const wc = _vivant(vueCadre); if (wc) wc.send('cadre:etat', cadreEtatInstantane()); } catch (e) {} try { if (_correctifPret || (_majAJour && (!_majEtape || _majEtape === 'ajour'))) majEtat(null); } catch (e) {} };
 // les avis que la barre du site reçoit dans le mode classique (réglages, langue, mise à jour) : au cadre aussi
 const versCadre = (canal, valeur) => { try { const wc = _vivant(vueCadre); if (wc) wc.send(canal, valeur); } catch (e) {} };
 
@@ -9016,8 +9018,12 @@ let _majEtape = null;
    (« Nouvelle version 9.3.N disponible », cliquable, à gauche du nom), avec une notification ; le clic propose le
    redémarrage (proposerCorrectif). Une barre que l'updater remet à zéro (null) retrouve l'avis du correctif. */
 let _correctifPret = null;
+/* (2026-12-28, sa demande : « le “vous êtes à jour” devrait toujours être affiché ») Vrai quand la DERNIÈRE vérification réussie n a rien
+   trouvé ; une barre remise à zéro (null) le redit. Jamais avant une vérification, ni après une panne : on n affirme que ce qu on sait. */
+let _majAJour = false;
 const majEtat = (etat) => {
   if (!etat && _correctifPret) etat = { etape: 'disponible', version: _correctifPret.version, correctif: true };
+  if (!etat && _majAJour) etat = { etape: 'ajour', version: versionVue(), percent: 100 };
   _majEtape = etat ? etat.etape : null;
   try { const wc = siteWC(); if (wc) wc.send('maj:progression', etat); } catch {}
   versCadre('maj:progression', etat);
@@ -9226,7 +9232,7 @@ const getUpdater = () => {
     autoUpdater.allowDowngrade = true;
 
     autoUpdater.on('update-available', (info) => {
-      _majDispo = true; _majVersionVue = (info && info.version) ? String(info.version) : '';
+      _majDispo = true; _majAJour = false; _majVersionVue = (info && info.version) ? String(info.version) : '';
       /* ⚠ SA DEMANDE DU 2026-10-17 : « dans la zone d'état, une notification quand une nouvelle mise à
          jour est détectée, et un message via le veilleur ». La barre d'état le dit cinq secondes avant de
          passer au pourcentage du téléchargement (qui partait aussitôt et cachait la nouvelle) ; le veilleur
@@ -9242,7 +9248,7 @@ const getUpdater = () => {
       if (!_porteActive) try { require('./veilleur').annoncerMaj(_majVersionVue, () => { try { if (mainWindow && !mainWindow.isDestroyed()) { mainWindow.show(); mainWindow.focus(); } } catch {} actionApp('notes'); }); } catch {}
     });
     // Rien à télécharger : aucune raison de retenir quoi que ce soit.
-    autoUpdater.on('update-not-available', () => { _majDispo = false; _majCritique = false; majBoutonsFermeture(); majEtat(null); });
+    autoUpdater.on('update-not-available', () => { _majDispo = false; _majCritique = false; majBoutonsFermeture(); _majAJour = true; if (_majEtape !== 'verif') majEtat(null); });
 
     // Une barre qui avance est la différence entre « ça travaille » et « c'est
     // planté ». Un téléchargement de 80 Mo sur une ligne lente prend des minutes.
@@ -9445,9 +9451,10 @@ const _majVerifCorrectifs = async () => {
   let rc = null;
   try { if (_canalCorrectifs && _canalCorrectifs.chercher) rc = await _canalCorrectifs.chercher(); } catch (e) { rc = { erreur: String(e) }; }
   if (_correctifPret) { _correctifDemande = false; await proposerCorrectif(); return; }
-  // (2026-12-28, sa demande) JAMAIS DE BOÎTE pour dire que rien n est nouveau : la barre d état le dit, dix secondes.
-  majEtat({ etape: rc && rc.erreur ? 'injoignable' : 'ajour', version: versionVue(), percent: 100 });
-  setTimeout(() => { if (_majEtape === 'ajour' || _majEtape === 'injoignable') majEtat(null); }, 10000);
+  // (2026-12-28, sa demande) JAMAIS DE BOÎTE pour dire que rien n est nouveau : la barre d état le dit, en permanence.
+  _majAJour = !(rc && rc.erreur);
+  majEtat(_majAJour ? null : { etape: 'injoignable', version: versionVue(), percent: 100 });
+  if (!_majAJour) setTimeout(() => { if (_majEtape === 'injoignable') majEtat(null); }, 10000);
 };
 const checkForUpdates = async (manual) => {
   /* L'application d'ESSAI du mode natif (src/essai.js) ne se met jamais à jour : le flux est celui de l'application normale,
@@ -9525,6 +9532,7 @@ const checkForUpdates = async (manual) => {
   } catch (err) {
     _updBusy = false; _veilleEnCours = false;
     try { updater.autoDownload = true; } catch {}
+    if (manual) _majAJour = false;
     if (manual || _majEtape === 'verif') majEtat(null);   // une veille en echec ne touche pas la barre
     if (manual) {
       dialog.showMessageBox(mainWindow, {
