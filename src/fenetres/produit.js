@@ -676,7 +676,16 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 /* le prix se lit en entier : le libellé passe à la ligne au lieu d'être coupé (« Générer une vidé… », 2026-12-27) */
 .pf-outils .pf-med-l button,.pf-outils .pv-fibre-g button{white-space:normal;max-width:100%;line-height:1.25;font-size:.82rem;padding:.42rem .7rem;height:auto}
 /* L'aperçu 3D : une rangée de boutons, l'état en pastille dans le titre, le texte seulement quand il faut agir. */
-#p-3d-carte{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
+/* (2026-12-27, sa capture : « c'est pas beau ici ») Aperçu 3D et Vidéo, MÊME dessin : icône, titre, prix à droite ; dessous, un bouton
+   pleine largeur. align-content:start — sinon la carte la moins haute écartait ses rangées. */
+#p-3d-carte,#p-vidia-carte{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:.5rem}
+#p-vidia-carte>*{flex:1 1 100%;margin:0!important}
+#p-vidia-etat:empty{display:none}
+#p-vidia-etat{flex:1 1 100%;font-size:.76rem;margin:0}
+.pf-outils .pf-med-l>#p-3d-gen,.pf-outils .pf-med-l>#p-vidia-gen{flex:1 1 100%;min-height:2.3rem;font-weight:600}
+#p-3d-l button{flex:1 1 auto}
+.outil-px{margin-left:auto;font-size:.78rem;font-weight:600;color:var(--tx2);white-space:nowrap}
+.pf3-puce:not(:empty) + .outil-px{margin-left:0}
 #p-3d-carte>.outil-t,#p-3d-carte>ol,#p-3d-carte>#p-3d-attente{flex:1 1 100%}
 #p-3d-carte>.outil-t{margin-bottom:.1rem}
 #p-3dg-l,#p-3d-l{display:contents}
@@ -936,9 +945,9 @@ function pageProduit(id, importId) {
       /* LA CABINE D ESSAYAGE (2026-10-30, ses décisions) : obligatoire pour les vêtements et les accessoires de tête ;
          le coût affiché PENDANT la création est celui du serveur (cabine:etat). Dessinée par dessinerCabine. */
       + '<div class="pf-3d" id="p-3d-carte">'
-      + '<div class="outil-t"><span class="outil-ic" style="--oc:var(--vv-2,#7cb4f5)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"></path><path d="M3 7.5 12 12l9-4.5M12 12v9"></path></svg></span><b>${T("Aperçu 3D")}</b><span class="pf3-puce" id="p-3d-puce"></span></div>'
+      + '<div class="outil-t"><span class="outil-ic" style="--oc:var(--vv-2,#7cb4f5)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"></path><path d="M3 7.5 12 12l9-4.5M12 12v9"></path></svg></span><b>${T("Aperçu 3D")}</b><span class="pf3-puce" id="p-3d-puce"></span><span class="outil-px" id="p-3d-px"></span></div>'
       + '<div class="pf-med-l" id="p-3dg-l">'
-      + '<button type="button" id="p-3d-gen"><span class="ic">🧊</span> ${T("Générer l’aperçu 3D")}</button>'
+      + '<button type="button" id="p-3d-gen">${T("Générer")}</button>'
       + '<span id="p-3d-vues"></span>'
       + '<span class="aide" id="p-3dg-etat"></span></div>'
       + '<ol id="p-3dg-etapes" style="display:none"></ol>'
@@ -954,8 +963,8 @@ function pageProduit(id, importId) {
          principale → 5 secondes animées (Kling, par fal.ai). Le prix est montré AVANT le clic ; la génération continue
          si la fiche se ferme (suivie par la page principale) ; la vidéo prête attend « Ajouter à la fiche ». */
       + '<div class="pf-3d" id="p-vidia-carte" aria-live="polite">'
-      + '<div class="outil-t"><span class="outil-ic" style="--oc:var(--vv-3,#b49cf7)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path></svg></span><b>${T("Vidéo")}</b></div>'
-      + '<div class="pf-med-l"><button type="button" id="p-vidia-gen"><span class="ic">🎬</span> ${T("Générer une vidéo")}</button>'
+      + '<div class="outil-t"><span class="outil-ic" style="--oc:var(--vv-3,#b49cf7)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path></svg></span><b>${T("Vidéo")}</b><span class="outil-px" id="p-vidia-px"></span></div>'
+      + '<div class="pf-med-l"><button type="button" id="p-vidia-gen">${T("Générer")}</button>'
       + '<span class="aide" id="p-vidia-etat"></span></div>'
       + '<div class="pf-med-l" id="p-vidia-l" style="display:none"></div>'
       + '</div>'
@@ -3766,8 +3775,8 @@ function pageProduit(id, importId) {
     b.disabled = G3D.enCours || !!raison;
     b.innerHTML = G3D.enCours ? '<span class="ic">⏳</span> ${T("Génération en cours…")}'
       : (G3D.forcer ? '<span class="ic">⚠</span> ${T("Regénérer quand même")}'
-        : '<span class="ic">🧊</span> ' + (MOD3D ? '${T("Regénérer")}' : '${T("Générer")}'))
-        + ' · ' + prix3d();
+        : (MOD3D ? '${T("Regénérer")}' : '${T("Générer")}'));
+    document.getElementById('p-3d-px').textContent = prix3d();
     b.title = '${T("Aperçu 3D par The New Black")}';
     var pu = document.getElementById('p-3d-puce');
     if (pu) { pu.textContent = G3D.enCours ? '${T("en cours")}' : (MOD3D ? '${T("en ligne")}' : ''); pu.className = 'pf3-puce' + (MOD3D && !G3D.enCours ? ' ok' : ''); }
@@ -3942,7 +3951,8 @@ function pageProduit(id, importId) {
     var b = document.getElementById('p-vidia-gen'), e = document.getElementById('p-vidia-etat'), l = document.getElementById('p-vidia-l');
     if (!b || !e || !l) return;
     var prix = prixUS(VIDIA.prix || 0.42);
-    b.innerHTML = '<span class="ic">🎬</span> ' + (VIDEO ? '${T("Regénérer la vidéo")}' : '${T("Générer une vidéo")}') + ' (' + esc(prix) + ')';
+    b.textContent = VIDEO ? '${T("Regénérer")}' : '${T("Générer")}'; b.setAttribute('aria-label', (VIDEO ? '${T("Regénérer la vidéo")}' : '${T("Générer une vidéo")}') + ' ' + prix);
+    document.getElementById('p-vidia-px').textContent = prix;
     b.disabled = !ID || !IMAGE || VIDIA.etat === 'en_cours';
     l.style.display = 'none'; l.innerHTML = '';
     if (!ID) { e.textContent = '${T("Enregistrez d’abord la fiche.")}'; return; }
@@ -3980,7 +3990,7 @@ function pageProduit(id, importId) {
         + '<button type="button" id="p-vidia-retirer">${T("Retirer la vidéo")}</button>';
       return;
     }
-    e.textContent = '${T("5 s animées, sans son, à partir de la photo principale.")}';
+    e.textContent = '';   // durée, son et délai sont dans la confirmation, avant de lancer
   }
   function vidiaLancer(forcer){
     var prix = VIDIA.prix || 0.42;
