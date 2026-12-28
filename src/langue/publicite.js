@@ -170,7 +170,7 @@ module.exports = {
     'Keep gathering data to get recommendations.',
 
   /* ── LES CAMPAGNES ──────────────────────────────────────────────────────── */
-  'Aucune campagne. Créez la première !': 'No campaign. Create the first one!',
+  "Aucune campagne.": "No campaigns.",
   'Créez des campagnes ciblées combinant publication sociale et infolettre selon les segments.':
     'Create targeted campaigns combining a social post and the newsletter by segment.',
   '+ Nouvelle campagne': '+ New campaign',
@@ -287,4 +287,6 @@ module.exports = {
   "Abandonner": "Discard",
   "Lancer la campagne": "Launch the campaign",
   "sera publiée tout de suite sur les canaux choisis.": "will be published right away on the chosen channels.",
+  "Aucune évaluation.": "No ratings.",
+  "client(s) ciblé(s). Envoi depuis Infolettre.": "customer(s) targeted. Send from Newsletter.",
 };

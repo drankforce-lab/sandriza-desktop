@@ -136,7 +136,7 @@ ${JS_DIRE()}
     + '<p class="q">${T("Voulez-vous vraiment vous déconnecter ?")}</p>' + qui
     /* Une phrase ENTIERE dans un seul litteral. */
     + '<p class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12.5"/><circle cx="12" cy="16" r=".6" fill="currentColor"/></svg><span>'
-    + '${T("Le travail non enregistré sera perdu. Ce poste restera ouvert : seule la session se ferme.")}'
+    + '${T("Le travail non enregistré sera perdu.")}'
     + '</span></p>';
   document.getElementById('pied').innerHTML =
     '<div class="btns"><button type="button" id="non">${T("Annuler")}</button>'

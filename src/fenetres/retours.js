@@ -194,24 +194,24 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux retours.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cette demande n’existe plus.")}',
     // (2026-10-29, gestes groupés) les refus que le bilan d un lot peut nommer
     statut:             '${T("Son statut ne le permet plus (déjà reçue, ou changée ailleurs).")}',
     etiquette_absente:  '${T("Aucune étiquette de retour n’est enregistrée pour cette demande.")}',
     refus_serveur:      '${T("Le serveur n’a pas pris la modification.")}',
-    verrou:             '${T("Cette demande est ouverte par quelqu’un d’autre.")}',
+    verrou:             '${T("Demande ouverte par un autre utilisateur.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
     var m = r && r.motif;
-    return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
+    return szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
   }
   function appeler(op, args){
     var p;

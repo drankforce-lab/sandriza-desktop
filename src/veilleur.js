@@ -663,7 +663,7 @@ function motifPhrase(code) {
     // La veille TOURNE et le son part — c'est l'affichage qui manque. Le dire
     // évite de chercher une panne de réseau là où il y a un réglage de système
     // (et, sur macOS, une application non signée).
-    case 'sans_notif': return TV('Le système refuse les notifications (les sons et la liste ci-dessous fonctionnent)');
+    case 'sans_notif': return TV('Notifications bloquées par le système.');
     case 'base_injoignable': return TV('Base de données injoignable');
     case 'delai': return TV('Le serveur n’a pas répondu à temps');
     case 'reseau': return TV('Réseau indisponible');
@@ -1137,7 +1137,7 @@ function annoncerMaj(version, surClic) {
     if (!Notification.isSupported()) return;
     const n = new Notification({
       title: titre,
-      body: TV('Les notes de mise à jour sont disponibles : cliquez pour voir les nouveautés. Elle s’installe quand vous le décidez.'),
+      body: TV('Mise à jour disponible. Voir les nouveautés.'),
       icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
       silent: true, timeoutType: 'default', urgency: 'normal',
     });

@@ -792,17 +792,17 @@ function pageProduit(id, importId) {
   MOTIFS.stock_requis = '${T("Saisissez une quantité pour au moins une variante.")}';
   MOTIFS.couleur_non_mappee = '${T("Cette couleur n’a pas de teinte unie attribuée.")}';
   MOTIFS.fal = '${T("Fal.ai a refusé la demande.")}';
-  MOTIFS.limite3d = '${T("Trois aperçus 3D déjà générés pour cet article dans les dernières 24 heures : réessayez demain.")}';
+  MOTIFS.limite3d = '${T("Limite atteinte : 3 aperçus par article en 24 heures.")}';
   MOTIFS.cle_absente = '${T("Clé The New Black absente : posez-la dans Configuration › Sécurité.")}';
   MOTIFS.credits_insuffisants = '${T("Crédits The New Black insuffisants.")}';
   MOTIFS.tnb_echec = '${T("The New Black n’a pas pu générer le modèle 3D (crédits remboursés).")}';
-  MOTIFS.version_coquille = '${T("Cette version de l’application ne sait pas préparer l’aperçu 3D : mettez-la à jour.")}';
+  MOTIFS.version_coquille = '${T("Mise à jour de l’application requise.")}';
   MOTIFS.tnb_erreur = '${T("The New Black a refusé la demande.")}';
   MOTIFS.tnb_injoignable = '${T("The New Black est injoignable.")}';
   MOTIFS.plafond = '${T("Plafond mensuel des traitements d’image atteint.")}';
   MOTIFS.produit_non_enregistre = '${T("Enregistrez d’abord la fiche : l’aperçu 3D se pose directement sur elle, même si vous la fermez.")}';
-  MOTIFS.file_pleine = '${T("Quatre générations sont déjà en cours chez The New Black : attendez qu’une se termine.")}';
-  MOTIFS.photos_verrouillees = '${T("Un aperçu 3D est en cours de génération : les photos de cette fiche sont verrouillées jusqu’à la fin.")}';
+  MOTIFS.file_pleine = '${T("Limite de 4 générations simultanées atteinte.")}';
+  MOTIFS.photos_verrouillees = '${T("Aperçu 3D lancé par un autre utilisateur. Photos verrouillées.")}';
   // Le NIP des photos (2026-10-19) : retirer une photo de l'article l'exige — le serveur le vérifie.
   MOTIFS.photos_nip_absent = '${T("Aucun NIP des photos n’est défini : seul un administrateur général peut retirer une photo d’un article. Il se définit dans Configuration › NIP.")}';
   MOTIFS.photos_nip_bloque = '${T("Trop d’essais faux — les retraits de photos sont bloqués 15 minutes.")}';
@@ -815,16 +815,16 @@ function pageProduit(id, importId) {
   MOTIFS.modele3d_trop_lourd = '${T("L’aperçu 3D est trop lourd (plus de 5,5 Mo).")}';
   MOTIFS.modele3d_format = '${T("L’aperçu 3D n’est pas dans un format accepté.")}';
   // La cabine d’essayage (2026-10-30) : refus du pont (double filet) et du serveur (tnb-proxy.php, actions cabine*).
-  MOTIFS.cabine_requise = '${T("La cabine d’essayage est obligatoire pour cet article : préparez-la (étape Photos) avant d’enregistrer.")}';
-  MOTIFS.cabine_injoignable = '${T("La cabine d’essayage n’a pas pu être vérifiée au serveur : réessayez dans un instant.")}';
-  MOTIFS.face_non_tnb = '${T("La photo principale n’est pas une photo « sans mannequin » faite au Studio : rien n’a été lancé.")}';
-  MOTIFS.dos_non_tnb = '${T("La photo du dos n’est pas une photo « sans mannequin » faite au Studio : rien n’a été lancé.")}';
-  MOTIFS.mannequin_absente = '${T("La cabine n’est pas encore ouverte : la mannequin n’est pas configurée au serveur.")}';
-  MOTIFS.prix_change = '${T("Le prix a changé depuis l’affichage : rien n’a été lancé. Relisez le nouveau montant.")}';
+  MOTIFS.cabine_requise = '${T("Cabine d’essayage requise (étape Photos).")}';
+  MOTIFS.cabine_injoignable = '${T("Vérification de la cabine impossible. Réessayez.")}';
+  MOTIFS.face_non_tnb = '${T("Photo « sans mannequin » du Studio requise.")}';
+  MOTIFS.dos_non_tnb = '${T("Photo « sans mannequin » du Studio requise.")}';
+  MOTIFS.mannequin_absente = '${T("Cabine non configurée.")}';
+  MOTIFS.prix_change = '${T("Le prix a changé. Confirmez de nouveau.")}';
   MOTIFS.serveur_indisponible = '${T("Base injoignable : rien n’a été lancé.")}';
   MOTIFS.reprise_a_confirmer = '${T("Cet angle a été rejeté : sa reprise (payante) doit être demandée explicitement.")}';
   MOTIFS.rien_a_rejeter = '${T("Aucun essayage réussi à rejeter pour cet angle.")}';
-  MOTIFS.angle_hors_vues = '${T("Cet angle n’est essayé que si la case « Vue 6 angles » est cochée pour l’article : rien n’a été lancé.")}';
+  MOTIFS.angle_hors_vues = '${T("Angle non inclus. Cochez « 6 angles ».")}';
   MOTIFS.plafond_angle = '${T("Cet angle a déjà été repris une fois : plus de reprise possible.")}';
   MOTIFS.mannequin_incomplet = '${T("Mannequin : le prénom, la taille (120 à 220 cm) et la taille portée vont ensemble.")}';
   MOTIFS.ensemble_pieces = '${T("Ensemble : il faut 2 ou 3 pièces.")}';
@@ -836,7 +836,7 @@ function pageProduit(id, importId) {
   MOTIFS.vue360_nombre = '${T("La vue 360° demande de 8 à 36 images.")}';
   MOTIFS.vue360_format = '${T("Vue 360° : une des images est illisible.")}';
   MOTIFS.anticipe_date = '${T("Accès anticipé : indiquez la date d’ouverture à tous.")}';
-  MOTIFS.non_enregistre ='${T("La fiche n’a PAS été enregistrée. Voyez l’avis dans la fenêtre principale — le plus souvent, un collègue vient de modifier la même fiche.")}';
+  MOTIFS.non_enregistre ='${T("Fiche non enregistrée : modifiée par un autre utilisateur.")}';
 
   var ID   = ${ident};
   var IMPORT = ID ? '' : ${identImport};   // (8.33.0) la fiche d'import qui préremplit cette fiche neuve
@@ -1281,7 +1281,7 @@ function pageProduit(id, importId) {
       + ch('p-preco-date', '${T("Expédition prévue vers le")}', { type: 'date' })
       + '<div class="ch"><label for="p-preco-max">${T("Plafond de précommandes")}</label>'
       + '<input id="p-preco-max" type="number" min="1" step="1" placeholder="${T("aucun")}" '
-      + 'title="${T("Nombre de pièces qu’on accepte de promettre, toutes variantes épuisées comprises. Vide : aucun plafond.")}"></div>'
+      + 'title="${T("Plafond de précommandes. Vide : illimité.")}"></div>'
       + '</div><div class="aide" id="p-preco-etat"></div></div>'
       /* LA SECONDE MAIN (8.29.0) : une pièce déjà portée (une reprise, par exemple), vendue dans la section « Seconde
          main » de la boutique — et nulle part ailleurs en boutique. L état est dit sur la fiche et la tuile. */
@@ -1594,11 +1594,11 @@ function pageProduit(id, importId) {
   // Ce qui manque, en une phrase — la même pour la carte et pour le refus d enregistrer.
   function raisonCabine(){
     var t = CAB.t; if (!cabExigee() || t.pret) return '';
-    if (t.photosManquantes) return '${T("La cabine d’essayage est obligatoire pour cet article : il faut une photo principale (face) et une photo du dos, faites « sans mannequin » au Studio.")}';
+    if (t.photosManquantes) return '${T("Cabine d’essayage requise (étape Photos).")}';
     if (t.identiques) return '${T("La photo du dos descend de la même photo que la face : choisissez une vraie photo du dos.")}';
     var enCours = (t.angles || []).some(function(a){ return a.etat === 'cours'; });
-    if (enCours || CAB.enCours) return '${T("La cabine d’essayage se prépare : attendez la fin des essayages pour enregistrer.")}';
-    if (t.aFaire === 0 && cabRates().length) return '${T("Un essayage de la cabine est raté : reprenez-le (ou changez de photos) avant d’enregistrer.")}';
+    if (enCours || CAB.enCours) return '${T("Cabine en préparation. Enregistrement disponible à la fin.")}';
+    if (t.aFaire === 0 && cabRates().length) return '${T("Essayage non conforme. Reprenez-le avant d’enregistrer.")}';
     return (t.aFaire > 1 ? '${T("Préparez la cabine d’essayage avant d’enregistrer : {0} angles à faire, {1}.")}' : '${T("Préparez la cabine d’essayage avant d’enregistrer : {0} angle à faire, {1}.")}')
       .split('{0}').join(String(t.aFaire)).split('{1}').join(t.resteCredits != null ? cabMontant(t.resteCredits, t.resteDollars) : '…');
   }
@@ -1618,7 +1618,7 @@ function pageProduit(id, importId) {
     z.style.display = '';
     var h;
     if (!t.ok) h = tete('${T("indisponible")}', 'err') + '<div class="cab-l">' + esc(expliquer(t)) + '</div>';
-    else if (!t.ouverte) h = tete('${T("pas encore ouverte")}', '') + '<div class="cab-l">${T("Rien n’est exigé pour l’instant.")}</div>';
+    else if (!t.ouverte) h = tete('${T("pas encore ouverte")}', '') + '<div class="cab-l">${T("Facultatif.")}</div>';
     else {
       var enCours = CAB.enCours || (t.angles || []).some(function(a){ return a.etat === 'cours'; });
       h = t.pret && CAB.calque.enCours ? tete('${T("⏳ calques en cours")} <span id="p-cal-pc">(' + calPourcent() + ' %)</span>', 'att')
@@ -1629,7 +1629,7 @@ function pageProduit(id, importId) {
       // Déjà en boutique : livrée avec le site, avant que l application ne prépare les cabines. On la montre, rien n est à payer.
       var liv = (!t.pret && !enCours && t.livree && (t.livree.angles || []).length) ? t.livree.angles : null, livH = '';
       if (liv) {
-        livH = tete('${T("✓ en boutique")}', 'ok') + '<div class="cab-l">${T("Cet article est déjà dans la cabine de la boutique. Rien à faire, rien à payer.")}</div>'
+        livH = tete('${T("✓ en boutique")}', 'ok') + '<div class="cab-l">${T("Cabine en service.")}</div>'
           + '<div class="cab-v">' + liv.filter(function(a){ return a.image; }).map(function(a){
             var na = esc(CAB_ANGLES[a.angle] || a.angle);
             return '<figure><img tabindex="0" title="${T("Agrandir")}" src="' + esc(a.image) + '" alt="' + na + '"><figcaption><b><i>✓</i> ' + na + '</b></figcaption></figure>';
@@ -1644,15 +1644,15 @@ function pageProduit(id, importId) {
       if (!t.pret && sansDos && !enCours) {
         chercherDos();
         if (CAB.dos && Object.keys(VUES).some(function(k){ return VUES[k] === CAB.dos; })) {
-          h = tete('${T("facultative")}', '') + '<div class="cab-r"><img tabindex="0" title="${T("Agrandir")}" src="' + esc(CAB.dos) + '" alt="${T("Dos")}" style="height:3.4rem;border-radius:6px"><div class="cab-l">${T("Photo du dos retrouvée dans l’importation. Une fois désignée, la cabine se prépare ici, avant d’enregistrer.")}</div></div>'
-            + '<div class="pf-med-l"><button type="button" id="p-cab-dos"' + (CAB.dosCours ? ' disabled' : '') + '><span class="ic">👗</span> ' + (CAB.dosCours ? '${T("Un instant…")}' : '${T("C’est bien le dos : l’utiliser")}') + '</button></div>';
+          h = tete('${T("facultative")}', '') + '<div class="cab-r"><img tabindex="0" title="${T("Agrandir")}" src="' + esc(CAB.dos) + '" alt="${T("Dos")}" style="height:3.4rem;border-radius:6px"><div class="cab-l">${T("Photo du dos trouvée dans l’importation.")}</div></div>'
+            + '<div class="pf-med-l"><button type="button" id="p-cab-dos"' + (CAB.dosCours ? ' disabled' : '') + '><span class="ic">👗</span> ' + (CAB.dosCours ? '${T("Un instant…")}' : '${T("Utiliser cette photo de dos")}') + '</button></div>';
           if (z.getAttribute('data-h') !== h) { z.setAttribute('data-h', h); z.innerHTML = h; }
           var bd = document.getElementById('p-cab-dos'); if (bd) bd.onclick = prendreDos;
           return;
         }
       }
       if (!t.pret && (cabInchangee() || sansDos) && t.photosManquantes) {
-        h = tete('${T("facultative")}', '') + '<div class="cab-l">' + (sansDos ? '${T("Ajoutez une photo principale (« sans mannequin » du Studio) pour préparer la cabine.")}' : '${T("Il manque la face ou le dos. Rien n’est exigé tant que la photo, le dos, le nom et la catégorie restent les mêmes.")}') + '</div>';
+        h = tete('${T("facultative")}', '') + '<div class="cab-l">' + (sansDos ? '${T("Ajoutez une photo principale (« sans mannequin » du Studio) pour préparer la cabine.")}' : '${T("Photo de face ou de dos manquante.")}') + '</div>';
         if (z.getAttribute('data-h') !== h) { z.setAttribute('data-h', h); z.innerHTML = h; }
         return;
       }
@@ -1729,9 +1729,9 @@ function pageProduit(id, importId) {
     var aFaire = (t.angles || []).filter(function(a){ return a.exige && a.etat === 'a_faire'; }).map(function(a){ return a.angle; });
     if (!aFaire.length || t.prixParEssai == null) return;
     szConfirmer({ prudent: true, titre: '${T("Préparer la cabine d’essayage")}',
-      texte: '${T("Le vêtement est essayé par The New Black sur la mannequin de la boutique, sous chaque angle manquant. Chaque essayage n’est payé qu’une fois : une page rechargée, un second poste ou un double clic ne repaient rien.")}'
+      texte: '${T("Essayage par The New Black, facturé une fois par angle.")}'
         + (cabSansDos() ? ' ' + '${T("Sans photo du dos : en boutique, la cabine montre la face seulement.")}' : CAB.vues === '6' ? '' : ' ' + '${T("Face et dos seulement : en boutique, le vêtement ne tournera pas.")}')
-        + (cabReconnues() ? '' : ' ' + '${T("En lançant, vous confirmez que les photos montrent le vêtement seul, sans mannequin.")}'),
+        + (cabReconnues() ? '' : ' ' + '${T("Je confirme que les photos montrent le vêtement seul.")}'),
       details: [['${T("Angles")}', aFaire.map(function(a){ return CAB_ANGLES[a] || a; }).join(' · ')],
         ['${T("Coût")}', cabMontant(t.resteCredits, t.resteDollars)],
         ['${T("Déjà payé pour ces photos")}', prixUS(t.dejaPaye || 0)]],
@@ -1792,8 +1792,8 @@ function pageProduit(id, importId) {
     if (c.enCours) return '<div class="cab-l">${T("Calques : découpe et couleur en cours, au poste…")}</div>';
     var r = c.r; if (r && r.ok) n += r.faits || 0;
     var refus = (r && r.refus) || [];
-    if (refus.some(function(x){ return x.motif === 'silhouette_absente'; })) return '<div class="cab-l">${T("Calques en attente : la silhouette de la mannequin n’est pas encore configurée au serveur.")}</div>';
-    if (r && (!r.ok || refus.length)) return '<div class="cab-l">' + '${T("Calques : {0} faits, {1} non faits — ils seront refaits à la prochaine ouverture de la fiche.")}'.split('{0}').join(String(n)).split('{1}').join(String(refus.length || 1)) + '</div>';
+    if (refus.some(function(x){ return x.motif === 'silhouette_absente'; })) return '<div class="cab-l">${T("Calques en attente de configuration.")}</div>';
+    if (r && (!r.ok || refus.length)) return '<div class="cab-l">' + '${T("Calques : {0} faits, {1} en attente.")}'.split('{0}').join(String(n)).split('{1}').join(String(refus.length || 1)) + '</div>';
     return n ? '<div class="cab-l">' + '${T("✓ Calques prêts : {0} (couleur prise sur la photo de chaque couleur)")}'.split('{0}').join(String(n)) + '</div>' : '';
   }
   // (étape 3) Les angles exigés REJETÉS — par le serveur (image double, décalée) ou à la main.
@@ -1803,7 +1803,7 @@ function pageProduit(id, importId) {
   function rejeterCabine(angle){
     var t = CAB.t; if (!t || !t.empreintes || CAB.enCours) return;
     szConfirmer({ prudent: true, titre: '${T("Rejeter cet essayage")}',
-      texte: '${T("L’essayage est marqué raté : la cabine ne sera plus prête tant qu’il n’est pas repris. Une seule reprise est possible par angle, au prix d’un essayage.")}',
+      texte: '${T("L’essayage sera rejeté. Une reprise payante par angle.")}',
       details: [['${T("Angle")}', CAB_ANGLES[angle] || angle], ['${T("Coût de la reprise")}', t.prixParEssai != null ? cabMontant(t.creditsParEssai, t.prixParEssai) : '…']],
       oui: '${T("Rejeter")}' }).then(function(ok){
         if (!ok) return;
@@ -1818,7 +1818,7 @@ function pageProduit(id, importId) {
     var rep = cabRates().filter(function(a){ return a.payes < 2; }).map(function(a){ return a.angle; });
     if (!rep.length) return;
     szConfirmer({ prudent: true, titre: '${T("Reprendre les essayages ratés")}',
-      texte: '${T("Chaque angle raté est essayé une seconde fois, au prix d’un essayage. C’est la seule reprise : si elle sort ratée aussi, il faudra d’autres photos.")}',
+      texte: '${T("Reprise payante, une seule fois par angle.")}',
       details: [['${T("Angles")}', rep.map(function(a){ return CAB_ANGLES[a] || a; }).join(' · ')],
         ['${T("Coût")}', cabMontant(rep.length * t.creditsParEssai, rep.length * t.prixParEssai)]],
       oui: '${T("Reprendre ({0})")}'.split('{0}').join(prixUS(rep.length * t.prixParEssai)) }).then(function(ok){
@@ -1875,8 +1875,8 @@ function pageProduit(id, importId) {
   function travPourcent(k){ return k === 'cal' ? calPourcent() : k === 'cab' ? cabPourcent() : (k === 'fib' && FIBRE_DEB) ? Math.round(100 * part(FIBRE_DEB, 25000)) : 0; }
   var TRAV_VU = '';
   function occupee(){
-    if (CAB && (CAB.enCours || CAB.dosCours || CAB.calque.enCours || ((CAB.t && CAB.t.angles) || []).some(function(a){ return a.etat === 'cours'; }))) return '${T("La cabine d’essayage se prépare : l’enregistrement s’ouvre dès qu’elle est finie.")}';
-    if (FIBRE_OCC) return '${T("Le gros plan de la fibre se génère : l’enregistrement s’ouvre dès qu’il est fini.")}';
+    if (CAB && (CAB.enCours || CAB.dosCours || CAB.calque.enCours || ((CAB.t && CAB.t.angles) || []).some(function(a){ return a.etat === 'cours'; }))) return '${T("Cabine en préparation. Enregistrement disponible à la fin.")}';
+    if (FIBRE_OCC) return '${T("Gros plan en cours. Enregistrement disponible à la fin.")}';
     if (G3D && G3D.enCours) return '${T("L’aperçu 3D se génère : l’enregistrement s’ouvre dès qu’il est fini.")}';
     if (VIDIA && VIDIA.etat === 'en_cours') return '${T("La vidéo se génère : l’enregistrement s’ouvre dès qu’elle est finie.")}';
     return '';
@@ -1911,7 +1911,7 @@ function pageProduit(id, importId) {
       ids.forEach(function(id){
         P.appeler('cabine:suivre', { id: id }).then(function(r){
           if (r && r.termine) { delete CAB.suivis[id]; fini++; }
-          if (r && r.rate && r.rate.rejete) dire('${T("Un essayage est sorti raté (image double ou décalée) : il a été rejeté. Reprenez-le depuis la carte de la cabine.")}', 'err');
+          if (r && r.rate && r.rate.rejete) dire('${T("Essayage non conforme, rejeté automatiquement. Reprise possible.")}', 'err');
           if (--n > 0) return;
           CAB.minuterie = null;
           if (fini) majCabine(true);
@@ -2012,8 +2012,8 @@ function pageProduit(id, importId) {
       var promis = 0;
       Object.keys(STOCK || {}).forEach(function(k){ var n = parseInt(STOCK[k], 10) || 0; if (n < 0) promis -= n; });
       et.textContent = promis > 0
-        ? '${T("Pièces déjà promises en précommande : {0}. La prochaine réception les servira en premier.")}'.replace('{0}', String(promis))
-        : (on ? '${T("Aucune pièce promise pour l’instant.")}' : '');
+        ? '${T("Précommandes en attente : {0}.")}'.replace('{0}', String(promis))
+        : (on ? '${T("Aucune précommande.")}' : '');
     };
     var pcEl = document.getElementById('p-preco'); if (pcEl) pcEl.addEventListener('change', majPreco);
     window.__pfMajPreco = majPreco;
@@ -2152,8 +2152,8 @@ function pageProduit(id, importId) {
         // (le dos envoyé en fibre perd sa marque : la ligne suivante s'en charge)
         if (DOS_SRC === sf) DOS_SRC = '';
         dessinerVues(); dessinerFibre();
-        dire(ancienne ? '${T("Photo placée dans « Fibre agrandie » (l’ancien gros plan est retiré). Elle sera enregistrée avec la fiche.")}'
-          : '${T("Photo placée dans « Fibre agrandie ». Elle sera enregistrée avec la fiche.")}', 'bon');
+        dire(ancienne ? '${T("Photo placée dans « Fibre agrandie ».")}'
+          : '${T("Photo placée dans « Fibre agrandie ».")}', 'bon');
         return;
       }
       if (ev.target.closest('[data-dosnon]')) { DOS_SRC = ''; dessinerVues(); dire('${T("La photo redevient une photo supplémentaire.")}', 'bon'); return; }
@@ -2332,7 +2332,7 @@ function pageProduit(id, importId) {
     v.className = 'szbr-voile';
     v.innerHTML = '<div class="szbr-boite pf-rev" role="dialog" aria-modal="true" aria-labelledby="pf-rev-t">'
       + '<h3 id="pf-rev-t">${T("Proposition de l’IA — à réviser")}</h3>'
-      + '<p class="szbr-note">${T("Rien n’est appliqué tant que vous n’approuvez pas. Corrigez librement le texte proposé.")}</p>'
+      + '<p class="szbr-note">${T("Texte modifiable avant approbation.")}</p>'
       + ((avecNom && r.nom) ? '<label class="pf-rev-l" for="pf-rev-nom">${T("Nom proposé")}</label><input id="pf-rev-nom" maxlength="70">'
           + (ancienNom ? '<div class="szbr-note">${T("Nom actuel :")} « ' + esc(ancienNom) + ' »</div>' : '') : '')
       + '<label class="pf-rev-l" for="pf-rev-desc">${T("Description proposée")}</label><textarea id="pf-rev-desc" maxlength="3000"></textarea>'
@@ -2832,7 +2832,7 @@ function pageProduit(id, importId) {
     var acc = !!MV_ACC[ty];
     var h2 = document.querySelector('#p-mesv-carte h2'); if (h2) h2.textContent = acc ? '${T("Mesures de l’accessoire")}' : '${T("Mesures du vêtement")}';
     var ts = mvTs();
-    if (!ty) { z.innerHTML = '<div class="aide">${T("Aucune mesure pour ce type d’article. Choisissez un type ci-dessus si le vêtement en a besoin.")}</div>'; return; }
+    if (!ty) { z.innerHTML = '<div class="aide">${T("Aucune mesure pour ce type d’article.")}</div>'; return; }
     if (!ts.length) { z.innerHTML = '<div class="aide">${T("Choisissez d’abord les tailles à l’étape « Tailles et couleurs ».")}</div>'; return; }
     var cols = MV_TYPES[ty];
     /* DES PAGES, PAS UNE GLISSIÈRE (2026-10-20, sa question : « as-tu prévu une vingtaine de lignes ? ») : au-delà
@@ -2957,7 +2957,7 @@ function pageProduit(id, importId) {
     if (!variantes.length) {
       // (2026-11-25, sa capture : « on ne sait pas trop ce que c'est ») Une seule couleur : rien à faire ici, et on le dit.
       if (titre) titre.textContent = '${T("Photo par couleur")}';
-      p.innerHTML = '<div class="pc-vide"><b>${T("Une seule couleur : rien à faire ici")}</b>'
+      p.innerHTML = '<div class="pc-vide"><b>${T("Couleur unique.")}</b>'
         + '<span><span class="pastille-c" style="background:' + esc(teinte(cs[0])) + '"></span>' + esc(cs[0]) + ' — ${T("ses photos sont celles du produit.")}</span>'
         + '<span>${T("Une photo par couleur n’est demandée que pour les couleurs ajoutées.")}</span>'
         + '<button type="button" id="p-pc-ajout">${T("Ajouter une couleur")}</button></div>';
@@ -3389,7 +3389,7 @@ function pageProduit(id, importId) {
          efface du stockage ce qui n est plus cité. */
       if (STU_ORIG && STU_ORIG.devant && IMAGE === STU_ORIG.devant) { var a0 = IMAGE; IMAGE = url; retirerVue(a0); STU_ORIG.devant = ''; conclure('${T("photo principale")}'); return; }
       szConfirmer({ prudent: true, titre: '${T("Remplacer la photo principale ?")}',
-        texte: '${T("Le Studio envoie une nouvelle photo du devant ({c}). L’actuelle passera dans une case libre.")}'.replace('{c}', it.code || ''),
+        texte: '${T("Nouvelle photo du Studio ({c}). La photo actuelle est conservée.")}'.replace('{c}', it.code || ''),
         oui: '${T("Remplacer")}', non: '${T("Ajouter aux photos")}' }).then(function(ok){
           if (ok) { var a = IMAGE; IMAGE = url; ajouterLibre(a); conclure('${T("photo principale")}'); }
           else conclure(ajouterLibre(url) ? '${T("case libre")}' : '');
@@ -3401,7 +3401,7 @@ function pageProduit(id, importId) {
         if (!VUES.derriere) { VUES.derriere = url; conclure('${T("case « Derrière »")}'); return; }
         if (STU_ORIG && STU_ORIG.dos && VUES.derriere === STU_ORIG.dos) { var a1 = VUES.derriere; VUES.derriere = url; retirerVue(a1); STU_ORIG.dos = ''; conclure('${T("case « Derrière »")}'); return; }
         szConfirmer({ prudent: true, titre: '${T("Remplacer la photo « Derrière » ?")}',
-          texte: '${T("Le Studio envoie une nouvelle photo du dos ({c}). L’actuelle passera dans une case libre.")}'.replace('{c}', it.code || ''),
+          texte: '${T("Nouvelle photo du Studio ({c}). La photo actuelle est conservée.")}'.replace('{c}', it.code || ''),
           oui: '${T("Remplacer")}', non: '${T("Ajouter aux photos")}' }).then(function(ok){
             if (ok) { var a = VUES.derriere; VUES.derriere = url; ajouterLibre(a); conclure('${T("case « Derrière »")}'); }
             else conclure(ajouterLibre(url) ? '${T("case libre")}' : '');
@@ -3412,7 +3412,7 @@ function pageProduit(id, importId) {
       if (!photoDos()) { marquer(); return; }
       if (STU_ORIG && STU_ORIG.dos && photoDos() === STU_ORIG.dos) { var a2 = STU_ORIG.dos; STU_ORIG.dos = ''; retirerVue(a2); marquer(); return; }
       szConfirmer({ prudent: true, titre: '${T("Marquer la nouvelle photo « Dos » ?")}',
-        texte: '${T("Le Studio envoie une nouvelle photo du dos ({c}). L’actuelle reste parmi les photos, sans la marque « Dos ».")}'.replace('{c}', it.code || ''),
+        texte: '${T("Nouvelle photo du Studio ({c}). La photo actuelle est conservée.")}'.replace('{c}', it.code || ''),
         oui: '${T("Marquer « Dos »")}', non: '${T("Ajouter aux photos")}' }).then(function(ok){
           if (ok) marquer(); else conclure(ajouterLibre(url) ? '${T("case libre")}' : '');
         });
@@ -3589,7 +3589,7 @@ function pageProduit(id, importId) {
         FIBRE_OCC = false;
         if (r && r.motif === 'prix_change' && r.prixReel != null) {
           PRIX_FIBRE = Number(r.prixReel); dessinerFibre();
-          dire('${T("Le prix a changé : rien n’a été lancé. Le bouton affiche le nouveau prix — recliquez pour lancer.")}', 'att');
+          dire('${T("Le prix a changé. Confirmez de nouveau.")}', 'att');
           return;
         }
         if (!r || !r.ok || !r.image) { dessinerFibre(); dire((r && r.detail) || expliquer(r), 'err'); return; }
@@ -3802,7 +3802,7 @@ function pageProduit(id, importId) {
   function verrouPhotos(v){
     G3D.verrou = v || null;
     document.documentElement.classList.toggle('photos-verrou', !!v);
-    var txt = v ? ('${T("Aperçu 3D en cours de génération par {p} — étape {e}. Les photos sont verrouillées jusqu’à la fin ; le reste de la fiche reste modifiable, et vous pouvez l’enregistrer ou la fermer.")}'
+    var txt = v ? ('${T("Aperçu 3D en cours ({p}, étape {e}). Photos verrouillées.")}'
       .replace('{p}', v.par || '—').replace('{e}', v.etape || '…')) : '';
     Array.prototype.forEach.call(document.querySelectorAll('.p-verrou-photos'), function(b){ b.textContent = txt; });
   }
@@ -3841,7 +3841,7 @@ function pageProduit(id, importId) {
         if (g.etat === 'cours') {
           G3D.enCours = true;
           verrouPhotos({ par: g.par, etape: (g.etapeCourante + 1) + '/' + g.etapes.length + ' · ' + (ETAPES_3D[g.etapeCourante] || '') });
-          if (e) e.textContent = '${T("Suivie dans le panneau des générations : vous pouvez enregistrer, fermer ou changer de module.")}';
+          if (e) e.textContent = '${T("Génération lancée. Suivi : Générations.")}';
         } else {
           G3D.enCours = false; verrouPhotos(null);
           if (g.etat !== 'attente') clearInterval(G3D.minuterie);
@@ -3944,7 +3944,7 @@ function pageProduit(id, importId) {
       }
       var rr = raisonRefaire3d();
       rf.disabled = G3D.enCours || !!G3D.attente || !ID || !BRUT3D || !!rr;
-      rf.title = rr || (BRUT3D && BRUT3D.expireLe ? '${T("Retraite l’aperçu au poste depuis l’original de The New Black — sans nouvel appel payant. Original conservé jusqu’au")} ' + dateCourte3d(BRUT3D.expireLe) + '.' : '');
+      rf.title = rr || (BRUT3D && BRUT3D.expireLe ? '${T("Nouveau rendu sans frais. Original conservé jusqu’au")} ' + dateCourte3d(BRUT3D.expireLe) + '.' : '');
       // (2026-11-25) la raison reste au survol du bouton grisé : plus de phrase coupée sous la rangée
       rf.onclick = refaireCouleur3d;
     }
@@ -3957,7 +3957,7 @@ function pageProduit(id, importId) {
   function raisonRefaire3d(){
     if (!BRUT3D || BRUT3D.ok) return '';
     if (BRUT3D.motif === 'original_supprime') return '${T("Original expiré (30 jours) : regénérez pour refaire le rendu.")}';
-    if (BRUT3D.motif === 'original_absent') return '${T("L’original de The New Black n’a pas été conservé pour cet aperçu — générez un nouvel aperçu 3D pour pouvoir refaire le rendu.")}';
+    if (BRUT3D.motif === 'original_absent') return '${T("Original non disponible. Générez un nouvel aperçu 3D.")}';
     return expliquer(BRUT3D);
   }
   /* « REFAIRE LE RENDU » (2026-10-19) : l'aperçu est RETRAITÉ au poste depuis l'ORIGINAL de The New Black, conservé
@@ -3965,7 +3965,7 @@ function pageProduit(id, importId) {
   function refaireCouleur3d(){
     if (!ID || G3D.enCours) return;
     szConfirmer({ prudent: true, titre: '${T("Refaire le rendu de l’aperçu 3D")}',
-      texte: '${T("Le modèle est retraité au poste, sans nouvel appel payant : matière mate, relief inventé effacé sous les photos, une seule teinte vérifiée au rendu de la boutique sous huit angles (devant et dos égaux), structure du dos comparée à la photo ; puis l’aperçu est reposé sur la fiche.")}',
+      texte: '${T("Refaire le rendu à partir de l’original, sans frais")}',
       details: [['${T("Coût")}', '${T("0 $ — sans nouvel appel")}'], ['${T("Durée")}', '${T("environ 1 minute au poste")}'],
         ['${T("Source")}', '${T("l’original de The New Black, conservé 30 jours après la génération")}' + (BRUT3D && BRUT3D.expireLe ? ' (${T("jusqu’au")} ' + dateCourte3d(BRUT3D.expireLe) + ')' : '')]],
       oui: '${T("Refaire le rendu")}' }).then(function(ok){
@@ -3982,8 +3982,8 @@ function pageProduit(id, importId) {
     var g = G3D.attente; if (!g) return;
     szConfirmer({ prudent: geste !== 'rejeter', danger: geste === 'rejeter',
       titre: geste === 'rejeter' ? '${T("Rejeter le modèle 3D")}' : '${T("Publier le modèle 3D")}',
-      texte: (geste === 'rejeter' ? '${T("Le modèle sera retiré de la photothèque et rien ne sera posé sur la fiche. Le coût engagé chez The New Black n’est pas remboursé.")}'
-        : '${T("Le modèle ne correspond pas bien aux photos. Il sera posé sur la fiche tel quel, et visible en boutique.")}') + ' ' + texteConformite(g.conformite),
+      texte: (geste === 'rejeter' ? '${T("Le modèle sera supprimé. Frais non remboursables.")}'
+        : '${T("Conformité faible. Appliquer quand même le modèle ?")}') + ' ' + texteConformite(g.conformite),
       oui: geste === 'rejeter' ? '${T("Rejeter le modèle")}' : '${T("Publier quand même")}' }).then(function(ok){
         if (!ok) return;
         P.appeler('generations:agir', g.id, geste).then(function(r){ if (!r || !r.ok) dire(expliquer(r), 'err'); suivre3d(); });
@@ -3999,7 +3999,7 @@ function pageProduit(id, importId) {
     if (!G3D.conf) {
       szConfirmer({ prudent: true,
         titre: (MOD3D || G3D.forcer) ? '${T("Regénérer l’aperçu 3D")}' : '${T("Générer l’aperçu 3D")}',
-        texte: '${T("The New Black construit un modèle 3D à partir de la photo du devant ; le poste y projette ensuite les vraies photos du devant et du dos, en corrige la couleur, le compresse et en contrôle la conformité. Sous le seuil, rien n’est posé sans votre accord. Ce traitement est facturé.")}'
+        texte: '${T("Modèle 3D construit par The New Black à partir des photos. Traitement facturé.")}'
           + ((MOD3D || G3D.forcer) ? ' ${T("Il remplacera l’aperçu 3D actuel.")}' : ''),
         details: [['${T("Coût estimé")}', prix3d()], ['${T("Photos")}', '${T("devant (envoyée) + dos (projetée au poste)")}'],
           ['${T("Durée")}', '${T("environ 2 minutes 30 chez The New Black, puis 15 secondes au poste")}'],
@@ -4024,7 +4024,7 @@ function pageProduit(id, importId) {
           // ⚠ LE GARDE-FOU ANTI-BOUCLE : le serveur a déjà des aperçus 3D générés pour cet article.
           G3D.forcer = true; dessiner3d();
           dire('${T("Cet article a déjà ")}' + r.deja + '${T(" aperçu(s) 3D généré(s) (")}' + szArgent(r.dejaCout || 0) + '${T("). Un autre coûtera ")}' + prix3d()
-            + '${T(" : cliquez « Regénérer quand même » si c’est voulu.")}', 'att');
+            + '${T(". Régénérer quand même ?")}', 'att');
           return;
         }
         if (r && r.motif === 'deja_en_cours') {
@@ -4034,7 +4034,7 @@ function pageProduit(id, importId) {
         dessiner3d(); dire(expliquer(r), 'err'); return;
       }
       G3D.forcer = false; G3D.genId = r.id; chargerCouts();
-      dire('${T("Aperçu 3D lancé — il continue même si vous enregistrez, fermez la fiche ou changez de module.")}', 'bon');
+      dire('${T("Génération lancée. Suivi : Générations.")}', 'bon');
       suivre3d();
     });
   }
@@ -4091,7 +4091,7 @@ function pageProduit(id, importId) {
     if (!ID) { e.textContent = '${T("Enregistrez d’abord la fiche.")}'; return; }
     if (!IMAGE) { e.textContent = '${T("Ajoutez une photo principale : la vidéo part d’elle.")}'; return; }
     if (VIDIA.etat === 'en_cours') {
-      e.textContent = '${T("Vidéo en préparation (1 à 3 minutes). Vous pouvez fermer la fiche : elle vous attendra ici.")}'
+      e.textContent = '${T("Vidéo en préparation (1 à 3 minutes).")}'
         + (VIDIA.position ? ' ' + '${T("Rang dans la file : {0}.")}'.split('{0}').join(String(VIDIA.position)) : '');
       return;
     }
@@ -4128,7 +4128,7 @@ function pageProduit(id, importId) {
   function vidiaLancer(forcer){
     var prix = VIDIA.prix || 0.42;
     szConfirmer({ titre: '${T("Générer une vidéo du produit")}',
-      texte: '${T("La photo principale part chez fal.ai, qui en fait une vidéo de 5 secondes. Le montant est facturé au lancement, même si vous n’ajoutez pas la vidéo.")}',
+      texte: '${T("Vidéo de 5 secondes par fal.ai. Facturation au lancement.")}',
       details: [['${T("Coût")}', prixUS(prix)], ['${T("Durée")}', '${T("5 secondes, sans son")}'], ['${T("Délai")}', '${T("1 à 3 minutes")}']],
       oui: '${T("Générer la vidéo")}' }).then(function(ok){
       if (!ok) return;
@@ -4137,7 +4137,7 @@ function pageProduit(id, importId) {
         if (r && r.ok) { vidiaCharger(); return; }
         if (r && r.motif === 'avertir') {
           szConfirmer({ titre: '${T("Une vidéo existe déjà pour cet article")}', prudent: true,
-            texte: '${T("Cet article a déjà {0} vidéo(s) générée(s), pour {1}. En générer une autre coûtera de nouveau {2}.")}'
+            texte: '${T("{0} vidéo(s) déjà générée(s) ({1}). Nouveau coût : {2}.")}'
               .split('{0}').join(String(r.deja)).split('{1}').join(prixUS(r.dejaCout || 0)).split('{2}').join(prixUS(prix)),
             oui: '${T("Générer quand même")}' }).then(function(ok2){ if (ok2) vidiaLancer(true); else dessinerVidia(); });
           return;
@@ -4148,7 +4148,7 @@ function pageProduit(id, importId) {
           return;
         }
         dessinerVidia();
-        dire(r && r.motif === 'limite' ? '${T("Trois vidéos déjà générées pour cet article dans les dernières 24 heures : réessayez demain.")}'
+        dire(r && r.motif === 'limite' ? '${T("Limite atteinte : 3 vidéos par article en 24 heures.")}'
           : (r && r.motif === 'deja_en_cours' ? '${T("Une vidéo est déjà en préparation pour cet article.")}'
           : '${T("La vidéo n’a pas pu être lancée")}' + (r && r.detail ? ' : ' + r.detail : '.')), 'err');
       });
@@ -4328,7 +4328,7 @@ function pageProduit(id, importId) {
   function alerteSeuil(q){
     // (8.27.0) Sous zéro : des pièces PROMISES en précommande — on le dit sur la ligne, sans alerte de seuil.
     // Un pictogramme (la colonne est étroite) ; le nombre est dans le champ, et la carte Précommande en fait le total.
-    if (q < 0) return '<span class="al pf-promis" title="${T("Pièces promises en précommande : la prochaine réception les servira d’abord.")}">'
+    if (q < 0) return '<span class="al pf-promis" title="${T("Précommandes servies en priorité à la réception.")}">'
       + '⧗</span>';
     var s = parseInt(val('p-seuil'), 10);
     if (!(s > 0) || !(q > 0) || q >= s) return '';
@@ -4794,8 +4794,8 @@ function pageProduit(id, importId) {
       // (2026-10-17, sa remarque : « l agrandissement n est pas de haute qualité… que l on voie les mailles ») : le rendu PRO
       // refait une macro du même tissu ; l agrandissement fidèle et le simple recadrage restent au choix
       + '<div class="gp-modes" role="radiogroup" aria-label="${T("Qualité du gros plan")}">'
-      + '<label class="gp-ia"><input type="radio" name="gp-mode" value="pro" checked> ${T("Rendu professionnel par l’IA : une macro du même tissu, mailles et fibres visibles (reconstituée par FLUX) · environ 0,04 $ US")}</label>'
-      + '<label class="gp-ia"><input type="radio" name="gp-mode" value="fidele"> ${T("Agrandir avec l’IA (Real-ESRGAN : fidèle à la matière, n’invente pas de tissage) · environ 0,005 $ US")}</label>'
+      + '<label class="gp-ia"><input type="radio" name="gp-mode" value="pro" checked> ${T("Macro IA (FLUX) · environ 0,04 $ US")}</label>'
+      + '<label class="gp-ia"><input type="radio" name="gp-mode" value="fidele"> ${T("Agrandissement IA (Real-ESRGAN) · environ 0,005 $ US")}</label>'
       + '<label class="gp-ia"><input type="radio" name="gp-mode" value="non"> ${T("Recadrer seulement, sans IA")}</label></div>'
       + '<div class="pied2"><button type="button" id="gp-non">${T("Annuler")}</button>'
       + '<button type="button" id="gp-lancer" disabled>${T("Fabriquer le gros plan")}</button>'
@@ -4846,7 +4846,7 @@ function pageProduit(id, importId) {
         if (r && r.motif === 'prix_change' && r.prixReel != null) {
           var avant = PRIX_GP[mode]; PRIX_GP[mode] = Number(r.prixReel);
           var fmt = function(n){ return szArgentSymbole(szArgentNombre(Number(n), n < 0.01 ? 3 : 2)); };
-          el('gp-res').innerHTML = '<div style="padding:1rem;color:var(--tx-att)">' + esc('${T("Le prix a changé : {0} au lieu de {1}. Rien n’a été lancé — cliquez de nouveau sur « Fabriquer le gros plan » pour le lancer à ce prix.")}'.split('{0}').join(fmt(r.prixReel)).split('{1}').join(fmt(avant))) + '</div>';
+          el('gp-res').innerHTML = '<div style="padding:1rem;color:var(--tx-att)">' + esc('${T("Le prix a changé : {0} au lieu de {1}. Confirmez de nouveau.")}'.split('{0}').join(fmt(r.prixReel)).split('{1}').join(fmt(avant))) + '</div>';
           return;
         }
         if (!r || !r.ok) { el('gp-res').innerHTML = '<div style="padding:1rem;color:var(--tx-err)">' + esc((r && r.detail) || expliquer(r)) + '</div>'; return; }
@@ -5201,7 +5201,7 @@ function pageProduit(id, importId) {
       if (!z) return;
       if (!r || !r.ok) {
         z.innerHTML = '<div class="fin" style="color:var(--tx-att)">${T("Historique indisponible :")} '
-          + esc(expliquer(r)) + '${T(".<br>Rien n’est perdu — réessayez une fois reconnecté.")}</div>';
+          + esc(expliquer(r)) + '.<br>${T("Rouvrez pour réessayer.")}</div>';
         return;
       }
       var e2 = r.entrees || [];
@@ -5396,7 +5396,7 @@ function pageProduit(id, importId) {
         montrerAvisImport(p.avis || [], photos.length - ok.length);
       };
       if (!tout.length) { suite([]); return; }
-      if (!P.importFournisseur) { suite([]); dire('${T("Cette version de l’application ne sait pas télécharger les photos du fournisseur : mettez-la à jour.")}', 'err'); return; }
+      if (!P.importFournisseur) { suite([]); dire('${T("Mise à jour de l’application requise.")}', 'err'); return; }
       dire('${T("Téléchargement des photos du fournisseur…")}');
       return P.importFournisseur.images(tout).then(function(x){
         var l = (x && x.ok && Array.isArray(x.images)) ? x.images : [];
@@ -5434,12 +5434,12 @@ function pageProduit(id, importId) {
       else if (a.cle === 'traduit') l.push('${T("Le nom et la description ont été traduits en français depuis la langue du fournisseur : relisez-les.")}');
     });
     if (photosRatees > 0) l.push(photosRatees + ' ${T("photo(s) du fournisseur n’ont pas pu être téléchargées.")}');
-    l.push('${T("Rien chez le fournisseur ne donne le poids, le stock ni les emplacements : complétez-les avant d’enregistrer.")}');
+    l.push('${T("Poids, stock et emplacements à compléter.")}');
     var v = document.createElement('div');
     v.className = 'voile';
     v.innerHTML = '<div class="boite"><h3 style="color:var(--tx-creme)"><span class="ic">📦</span> ${T("Fiche préremplie depuis le fournisseur")}</h3>'
       + '<ul style="margin:.3rem 0 .6rem;padding-left:1.1rem;font-size:.84rem;line-height:1.5">' + l.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>'
-      + '<p style="font-size:.78rem;color:var(--tx2)">${T("À l’enregistrement, une copie des photos est rangée dans la photothèque, liée au produit.")}</p>'
+      + '<p style="font-size:.78rem;color:var(--tx2)">${T("Copie des photos dans la photothèque à l’enregistrement")}</p>'
       + '<div class="pied2"><button type="button" class="prim" id="imp-ok">${T("Compris")}</button></div></div>';
     document.body.appendChild(v);
     var b = document.getElementById('imp-ok'); if (b) { b.focus(); b.onclick = function(){ v.remove(); }; }
@@ -5486,7 +5486,7 @@ function pageProduit(id, importId) {
       if (!v || !v.ok) { sous.textContent = ''; return; }
       if (v.obtenu) VERROU_PRIS = String(ID);
       if (v.obtenu) { sous.textContent = v.horsLigne ? '${T("hors ligne")}' : '${T("Section verrouillée en modification par :")} ' + (v.par || '${T("vous")}'); return; }
-      sous.textContent = '${T("ouverte par ")}' + (v.parQui || '${T("quelqu’un d’autre")}');
+      sous.textContent = '${T("ouverte par ")}' + (v.parQui || '${T("un autre utilisateur")}');
       bEnr.disabled = true;
       dire('${T("Enregistrement bloqué : cette fiche est ouverte ailleurs.")}', 'err');
     });
@@ -5865,7 +5865,7 @@ function pageProduit(id, importId) {
         var im = r.import;
         dire(im.ok && im.photosCopiees === im.photosVoulues
           ? '${T("Enregistré — photos copiées dans la photothèque, liées au produit :")} ' + im.photosCopiees + '.'
-          : (im.sansDroitPhotos ? '${T("Enregistré. Votre rôle ne permet pas d’ajouter à la photothèque : les photos sont dans la fiche seulement.")}'
+          : (im.sansDroitPhotos ? '${T("Enregistré. Photos non ajoutées à la photothèque (droit requis).")}'
             : '${T("Enregistré, mais la copie dans la photothèque est incomplète :")} ' + (im.photosCopiees || 0) + ' / ' + (im.photosVoulues || 0) + '.'), im.ok && im.photosCopiees === im.photosVoulues ? 'bon' : 'att');
         setTimeout(function(){ rendreVerrou(); P.fermer(); }, 2600);
         return;

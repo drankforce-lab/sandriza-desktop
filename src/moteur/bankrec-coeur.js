@@ -59,8 +59,8 @@ const _envoyerAnnee = (y, avant) => {
           const actuel = JSON.stringify(Array.isArray(cur) ? cur : JSON.parse(_conf[y] || '[]'));
           try { TursoDB.setLocalOnly ? TursoDB.setLocalOnly(LS(y), actuel) : localStorage.setItem(LS(y), actuel); } catch (e2) {}
           _conf[y] = undefined;
-          if (typeof Toast !== 'undefined') Toast.show('⚠ Conciliation ' + y + ' modifiée sur un autre poste : votre dernier changement n’a PAS été enregistré. La version courante est rechargée.', 'error', 9000);
-          return { ok: false, motif: 'perime', detail: 'La conciliation ' + y + ' a été modifiée sur un autre poste : votre changement n’a pas été enregistré.' };
+          if (typeof Toast !== 'undefined') Toast.show('Conciliation ' + y + ' modifiée par un autre utilisateur. Version actuelle rechargée.', 'error', 9000);
+          return { ok: false, motif: 'perime', detail: 'Conciliation ' + y + ' modifiée par un autre utilisateur.' };
         }
         /* (2026-10-25, audit) UN REFUS DU SERVEUR N'EST PLUS AVALÉ. Le 423 (conciliation verrouillée, ou « vider
            l'année » refusé) ne faisait qu'un console.warn : la fenêtre affichait « ok », la conciliation revenait au

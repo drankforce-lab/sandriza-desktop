@@ -135,7 +135,7 @@ function pageChatConfig(onglet) {
   <button type="button" id="o-widget" data-onglet="widget"><span class="ic">⚙</span> ${T("Widget")}</button>
   <button type="button" id="o-ia" data-onglet="ia"><span class="ic">🤖</span> ${T("Assistant IA")}</button>
 </div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter ces réglages, pas les modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps"><div id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
 <script>
@@ -187,22 +187,22 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'c-nom':40,'c-photo':500,'c-courriel':1
   function widgetRetenu(){ var o = {}; CHAMPS_W.concat(COCHES_W).forEach(function(c){ o[c[1]] = D[c[1]]; }); return o; }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès au chat en ligne.")}',
-    indisponible:'${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:'${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     invalide:'${T("Ce fichier n’est pas une image.")}',
     trop_gros:'${T("Image trop lourde : 800 Ko au maximum.")}',
     courriel:'${T("Le courriel de notification est mal écrit.")}',
     agents:'${T("Il faut au moins un agent portant un nom.")}',
-    perime:'${T("Modifié depuis un autre poste pendant que vous travailliez : rien n’a été écrit.")}',
+    perime:'${T("Réglages modifiés par un autre utilisateur. Rechargez la fenêtre.")}',
     nuage:'${T("L’enregistrement dans le nuage a échoué. Réessayez.")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:'${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     echec:'${T("L’opération a échoué.")}'
   };
-  function expliquer(r){ var m=r&&r.motif; return (MOTIFS[m]||('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}'+esc(m||'?')+'.'))+(r&&r.detail?' — '+esc(String(r.detail).slice(0,140)):''); }
+  function expliquer(r){ var m=r&&r.motif; return (szQui(MOTIFS[m], r)||('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}'+esc(m||'?')+'.'))+(r&&r.detail?' — '+esc(String(r.detail).slice(0,140)):''); }
   function appeler(op, args){
     var p; try { p = P.appeler.apply(P, [op].concat(args||[])); } catch(e){ return Promise.resolve({ok:false,motif:'pont_indisponible'}); }
     if (!p || typeof p.then !== 'function') return Promise.resolve({ok:false,motif:'pont_indisponible'});
@@ -251,7 +251,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'c-nom':40,'c-photo':500,'c-courriel':1
       + '</label>'
       + '<label class="champ"><span class="lbl">${T("Courriel d’avis (hors ligne)")}</span>'
       + '<input class="t" id="c-courriel" type="email" value="'+esc(d.courrielAvis||'')+'" placeholder="admin@sandriza.com"'+dis+'>'
-      + '<span class="sub">${T("Prévenu quand quelqu’un laisse un message pendant que le chat est hors ligne. Vide : personne n’est prévenu.")}</span></label>'
+      + '<span class="sub">${T("Courriel avisé des messages reçus hors ligne.")}</span></label>'
       + '</div>';
 
     /* La photo de l agent fixe et la liste de rotation sont DANS LA MEME
@@ -270,7 +270,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'c-nom':40,'c-photo':500,'c-courriel':1
       + '<span class="sub">${T("Servie quand la rotation des noms est <b>désactivée</b>.")}</span></label>'
       + '<input type="file" id="c-photo-f" accept="image/*" hidden>'
       + '<label class="champ" style="margin-bottom:.35rem"><span class="lbl">${T("Agents de la rotation")}</span></label>'
-      + '<p class="quoi" style="margin:0 0 .6rem">${T("Chacun a son nom et sa photo. Décoché, un agent est sauté par la rotation sans être perdu.")}</p>'
+      + '<p class="quoi" style="margin:0 0 .6rem">${T("Décoché : agent exclu de la rotation.")}</p>'
       + '<div id="c-agents" data-pages="chat-agents"></div>'
       + (RO ? '' : '<button class="b" type="button" id="c-agent-plus">${T("＋ Ajouter un agent")}</button>')
       + '<input type="file" id="c-agent-f" accept="image/*" hidden>'
@@ -368,7 +368,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'c-nom':40,'c-photo':500,'c-courriel':1
     lecteur.onerror = function(){ dire('${T("Lecture du fichier impossible.")}', 'err'); };
     lecteur.onload = function(ev){
       /* (2026-10-25, audit) Une photo choisie pendant un enregistrement n est plus abandonnee en silence. */
-      if (OCCUPE) { dire('${T("Enregistrement en cours — réessayez dans un instant.")}', 'att'); return; }
+      if (OCCUPE) { dire('${T("Enregistrement en cours.")}', 'att'); return; }
       OCCUPE = true; SALE_W = true;
       dire('${T("Envoi de la photo…")}');
       appeler('chat:cfg:photo', [String(ev.target.result||'')]).then(function(r){
@@ -420,7 +420,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'c-nom':40,'c-photo':500,'c-courriel':1
 
     h += d.groqPosee
       ? '<div class="avis ok">${T("Clé Groq en place — modèle ")}<code>'+esc(d.groqModele||'')+'</code>.</div>'
-      : '<div class="avis non">${T("Aucune clé Groq enregistrée : l’assistant ne peut pas répondre. Elle se pose dans <b>Configuration → Clés API</b>.")}</div>';
+      : '<div class="avis non">${T("Clé Groq manquante : Configuration › Clés API.")}</div>';
 
     h += '<div class="grille">';
     h += '<div class="carte large">'

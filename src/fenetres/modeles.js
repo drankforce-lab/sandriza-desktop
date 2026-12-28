@@ -110,7 +110,7 @@ function pageModeles() {
 <title>${T("Modèles par vue — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.personne}</span><h1>${T("Modèles par vue")}</h1></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter, pas modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps">
   <div class="sect"><h2>${T("Modèles par vue")}</h2><span class="tr"></span></div>
   
@@ -176,14 +176,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:            '${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:      '${T("Votre rôle est en lecture seule.")}',
-    indisponible:       "${T('L\'administration n\'est pas encore chargée dans la fenêtre principale.')}",
+    indisponible:       "${T('Module indisponible. Actualisez la fenêtre principale (Ctrl+R).')}",
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              "${T('La fenêtre principale n\'a pas répondu à temps.')}",
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     image_invalide:     '${T("Le fichier choisi n’est pas une image.")}',
     vue_inconnue:       '${T("Angle de vue inconnu.")}',
     introuvable:        '${T("Ce mannequin n’existe plus — rechargez la fenêtre.")}',
@@ -301,7 +301,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       // On ne parle de la cle QUE si elle manque : sans elle, l habillage refusera,
       // et le dire ici evite de chercher pourquoi le bouton ne rend rien.
       av.innerHTML = (DM && DM.cleConfiguree === false)
-        ? '<strong style="color:var(--tx-att)"><span class="ic">⚠</span>${T(" Aucune clé Fal.ai n’est enregistrée")}</strong>${T(" — l’habillage refusera tant qu’elle n’est pas posée dans Configuration → Clés API.")}'
+        ? '<strong style="color:var(--tx-att)"><span class="ic">⚠</span>${T(" Clé Fal.ai manquante")}</strong>${T(" : Configuration › Clés API.")}'
         : '';
     }
     var l = (DM && DM.mannequins) || [];

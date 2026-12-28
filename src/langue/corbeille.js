@@ -25,19 +25,16 @@ module.exports = {
   'Chargement en cours': 'Loading',
 
   /* Les motifs de refus, communs a toutes les fenetres — meme formulation. */
-  'Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.':
-    'No session open in the application. Sign in from the main window.',
+  "Session requise. Connectez-vous dans la fenêtre principale.": "Session required. Sign in from the main window.",
   'Votre rôle ne permet pas ce geste sur la corbeille.':
     'Your role does not allow this action on the recycle bin.',
   'Ce dossier n’est plus dans la corbeille.': 'This record is no longer in the recycle bin.',
   'Cette commande existe déjà : elle a été recréée depuis la suppression.':
     'This order already exists: it was recreated after the deletion.',
-  'L’administration n’est pas encore chargée dans la fenêtre principale.':
-    'The administration is not loaded in the main window yet.',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   'La fenêtre principale ne répond pas.': 'The main window is not responding.',
   'La fenêtre principale n’a pas répondu à temps.': 'The main window did not answer in time.',
-  'Cette version de l’application ne connaît pas cette opération.':
-    'This version of the application does not know this operation.',
+  "Mise à jour de l’application requise.": "Application update required.",
   'L’opération a échoué.': 'The operation failed.',
   'Erreur inattendue (': 'Unexpected error (',
   'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
@@ -73,8 +70,7 @@ module.exports = {
   ' dossier': ' record',
   'Commandes supprimées': 'Deleted orders',
   'Rien ne correspond.': 'Nothing matches.',
-  'Aucune commande supprimée. C’est la bonne nouvelle — la corbeille existe pour le jour où ça arrive.':
-    'No deleted orders. That is the good news — the recycle bin exists for the day it happens.',
+  "Aucune commande supprimée.": "No deleted orders.",
   'Commande': 'Order',
   'Client': 'Customer',
   'Total': 'Total',
@@ -87,14 +83,12 @@ module.exports = {
   'Remettre': 'Restore',
   'Confirmer ?': 'Confirm?',
   'Purger': 'Purge',
-  'Votre rôle vous laisse consulter la corbeille, mais pas remettre une commande en place ni purger un dossier.':
-    'Your role lets you view the recycle bin, but not restore an order or purge a record.',
+  "Consultation seulement.": "View only.",
 
   /* ── La fiche d un dossier ──────────────────────────────────────────────── */
   '← Retour à la liste': '← Back to the list',
   'Remettre cette commande en place': 'Restore this order',
-  'Une commande portant ce numéro existe déjà : elle a été recréée depuis. Ce dossier ne peut plus être remis en place — il ne reste qu’à le consulter ou à le purger.':
-    'An order with this number already exists: it was recreated since. This record can no longer be restored — it can only be viewed or purged.',
+  "Restauration impossible : ce numéro de commande existe déjà.": "Cannot restore: this order number already exists.",
   'Un remboursement Square de ': 'A Square refund of ',
   ' est parti au moment de la suppression. L’argent est chez le client : remettre la commande en place ne le rappellera pas.':
     ' was sent when the order was deleted. The money is with the customer: restoring the order will not bring it back.',
@@ -113,8 +107,7 @@ module.exports = {
   'Retours archivés': 'Archived returns',
   'Variantes dont le stock a été rendu': 'Variants whose stock was put back',
   'Stock rendu à la suppression': 'Stock put back on deletion',
-  'Remettre la commande en place retirera de nouveau ces unités, à partir du stock d’aujourd’hui — une réception faite entre-temps est conservée.':
-    'Restoring the order will take these units out again, from today’s stock — a receipt made in between is preserved.',
+  "Le stock sera ajusté à la restauration.": "Stock will be adjusted on restore.",
   'Variante': 'Variant',
   'Unités': 'Units',
 
@@ -187,26 +180,24 @@ module.exports = {
   'Montant': 'Amount',
   // 2026-10-25, audit : la remise en place se confirme.
   'Remettre la commande en place': 'Restore the order',
-  'La commande revient dans la liste des commandes, avec ses factures, ses crédits et son stock.': 'The order returns to the order list, with its invoices, credits and stock.',
+  "Commande restaurée avec factures, crédits et stock.": "Order restored with invoices, credits and stock.",
   'Remettre en place': 'Restore',
   // Gestes groupés (2026-10-29)
   "{0} dossier sélectionné": "{0} record selected",
   "{0} dossiers sélectionnés": "{0} records selected",
-  "{0} autre dossier sélectionné ne s’y prête pas (commande recréée depuis) : il ne change pas.": "{0} other selected record does not apply (order recreated since): it stays unchanged.",
-  "{0} autres dossiers sélectionnés ne s’y prêtent pas (commandes recréées depuis) : ils ne changent pas.": "{0} other selected records do not apply (orders recreated since): they stay unchanged.",
+  "{0} dossier non admissible à la restauration.": "{0} file not eligible for restore.",
+  "{0} dossiers non admissibles à la restauration.": "{0} files not eligible for restore.",
   "Remettre les commandes en place": "Restore the orders",
-  "{0} commande revient dans la liste des commandes, avec ses factures, ses crédits et son stock.": "{0} order returns to the order list, with its invoices, credits and stock.",
-  "{0} commandes reviennent dans la liste des commandes, avec leurs factures, leurs crédits et leur stock.": "{0} orders return to the order list, with their invoices, credits and stock.",
-  "{0} de ces commandes a un remboursement Square déjà parti : cet argent est chez le client et ne revient pas.": "{0} of these orders has a Square refund already sent: that money is with the customer and does not come back.",
-  "{0} de ces commandes ont un remboursement Square déjà parti : cet argent est chez le client et ne revient pas.": "{0} of these orders have a Square refund already sent: that money is with the customer and does not come back.",
+  "{0} commande sera restaurée avec factures, crédits et stock.": "{0} order will be restored with invoices, credits and stock.",
+  "{0} commandes seront restaurées avec factures, crédits et stock.": "{0} orders will be restored with invoices, credits and stock.",
+  "{0} commande avec remboursement Square déjà émis, non récupérable.": "{0} order with a Square refund already issued, not recoverable.",
+  "{0} commandes avec remboursement Square déjà émis, non récupérable.": "{0} orders with a Square refund already issued, not recoverable.",
   "Remettre {0} commande": "Restore {0} order",
   "Remettre {0} commandes": "Restore {0} orders",
   "Remise en place": "Restoring",
   "{0} commande remise en place.": "{0} order restored.",
   "{0} commandes remises en place.": "{0} orders restored.",
-  "{0} commande remise en place avait un remboursement Square déjà parti : cet argent ne revient pas.": "{0} restored order had a Square refund already sent: that money does not come back.",
-  "{0} commandes remises en place avaient un remboursement Square déjà parti : cet argent ne revient pas.": "{0} restored orders had a Square refund already sent: that money does not come back.",
-  "Purger les dossiers": "Purge the records",
+      "Purger les dossiers": "Purge the records",
   "{0} dossier de commande et les photos de ses demandes de retour seront effacés définitivement. Cette commande ne pourra plus être remise en place. Cette action est irréversible.": "{0} order record and the photos of its return requests will be permanently erased. This order can no longer be restored. This cannot be undone.",
   "{0} dossiers de commande et les photos de leurs demandes de retour seront effacés définitivement. Ces commandes ne pourront plus être remises en place. Cette action est irréversible.": "{0} order records and the photos of their return requests will be permanently erased. These orders can no longer be restored. This cannot be undone.",
   "Purger {0} dossier": "Purge {0} record",
@@ -216,4 +207,5 @@ module.exports = {
   "{0} dossiers purgés.": "{0} records purged.",
   "{0} photo effacée.": "{0} photo erased.",
   "{0} photos effacées.": "{0} photos erased.",
+  " a été émis à la suppression. Ce montant ne sera pas récupéré.": " was issued on deletion. This amount will not be recovered.",
 };

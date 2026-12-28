@@ -135,24 +135,24 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
 
   var MOTIFS = {
-    maj_en_cours:       '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    maj_en_cours:       '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas de modifier les objectifs.")}',
-    indisponible:       '${T("Le module des objectifs n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     titre:              '${T("Donnez un titre à l’objectif.")}',
     mesure:             '${T("Choisissez ce que l’objectif mesure.")}',
     cible:              '${T("La cible doit être un nombre plus grand que zéro.")}',
     periode:            '${T("La date de fin doit suivre la date de début (400 jours au plus).")}',
-    introuvable:        '${T("Cet objectif n’existe plus — il a peut-être été retiré depuis un autre poste. La liste a été relue.")}',
-    nuage:              '${T("Le nuage a refusé l’écriture : elle n’existe que sur ce poste. Vérifiez la connexion, puis refaites le geste.")}',
+    introuvable:        '${T("Objectif supprimé par un autre utilisateur. Liste actualisée.")}',
+    nuage:              '${T("Échec de l’enregistrement au serveur. Vérifiez la connexion et réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
     var m = r && r.motif;
-    var t = MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
+    var t = szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
     if (r && r.detail && m === 'echec') t += ' (' + String(r.detail).slice(0, 150) + ')';
     return t;
   }
@@ -221,7 +221,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var quoi = szTd(m.nom) + (o.categorie ? ' · ' + nomDe('categories', o.categorie) : '');
     var quand = jour(o.debut) + ' → ' + jour(o.fin);
     var rythme = '';
-    if (o.statut === 'atteint') rythme = '${T("Cible atteinte. Bravo !")}';
+    if (o.statut === 'atteint') rythme = '${T("Cible atteinte.")}';
     else if (o.statut === 'manque') rythme = '${T("Période terminée. Il manquait {0}.")}'.split('{0}').join('<b>' + esc(nombre(o.reste, u)) + '</b>');
     else if (o.statut === 'avenir') rythme = '${T("Commence le {0}")}'.split('{0}').join(esc(jour(o.debut)));
     else if (o.mesure === 'panier') rythme = '${T("Panier moyen de la période, sur la cible.")}';
@@ -304,7 +304,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (FORM) h += formulaire();
     if (!L.length && !FORM) {
       h += '<div class="vide-ob"><span class="vo-ic" aria-hidden="true">${ICO.objectifs}</span><h2>${T("Fixez votre premier objectif")}</h2>'
-        + '<p>${T("Une cible chiffrée pour la semaine ou le mois : l’application suit la progression toute seule, à partir des ventes.")}</p>';
+        + '<p>${T("Suivi automatique d’une cible de ventes, par semaine ou par mois.")}</p>';
       if (D.peutEcrire) h += '<div class="props">' + (D.propositions || []).map(function(p){
         var m = mesure(p.mesure);
         return '<div class="prop"><b>' + esc(szTd(p.titre)) + '</b><span>' + esc(nombre(p.cible, m.unite)) + ' · ' + esc(jour(p.debut)) + ' → ' + esc(jour(p.fin)) + '</span>'

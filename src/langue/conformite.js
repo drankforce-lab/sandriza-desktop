@@ -30,8 +30,7 @@ module.exports = {
   'Conformité internationale — Administration Sandriza':
     'International compliance — Sandriza Administration',
   'Conformité internationale': 'International compliance',
-  'Lecture seule : vous pouvez consulter le registre, pas le modifier.':
-    'Read only: you can view the register, not change it.',
+  "Lecture seule.": "Read-only.",
   'Chargement en cours': 'Loading',
   'Enregistrer le registre': 'Save the register',
   '⧉ Détacher': '⧉ Detach',
@@ -42,8 +41,7 @@ module.exports = {
   'Livraison internationale : éteinte': 'International shipping: off',
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
-  'Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.':
-    'No session open in the application. Sign in from the main window.',
+  "Session requise. Connectez-vous dans la fenêtre principale.": "Session required. Sign in from the main window.",
   'Votre rôle ne donne pas accès à la configuration.':
     'Your role does not give access to configuration.',
   'Votre rôle est en lecture seule : le registre ne peut pas être modifié.':
@@ -52,8 +50,7 @@ module.exports = {
     'Configuration is not ready in the main window.',
   'La fenêtre principale ne répond pas.': 'The main window is not responding.',
   'La fenêtre principale n’a pas répondu à temps.': 'The main window did not answer in time.',
-  'Cette version de l’application ne connaît pas cette opération.':
-    'This version of the application does not know this operation.',
+  "Mise à jour de l’application requise.": "Application update required.",
   'Registre NON enregistré. Rien n’a été modifié — réessayez.':
     'Register NOT saved. Nothing was changed — try again.',
   'L’opération a échoué.': 'The operation failed.',
@@ -92,8 +89,7 @@ module.exports = {
   'non': 'no',
   'Voir l’identité': 'View identity',
   'Modifier l’identité': 'Edit identity',
-  'Ces deux blocs valent pour les 27 États membres : sans eux, aucun pays de l’Union ne s’ouvre.':
-    'These two blocks apply to all 27 member states: without them, no country of the Union opens.',
+  "Obligatoire pour les 27 États membres de l’Union européenne.": "Required for the 27 European Union member states.",
   'Personne responsable dans l’Union — nom': 'Responsible person in the Union — name',
   'Personne responsable — adresse complète': 'Responsible person — full address',
   'Personne responsable — courriel': 'Responsible person — email',
@@ -103,8 +99,7 @@ module.exports = {
 
   /* ── LES ECHEANCES ──────────────────────────────────────────────────────── */
   '(échue)': '(expired)',
-  'Des adhésions sont ÉCHUES. Une adhésion expirée vaut une adhésion absente : le pays se referme.':
-    'Some memberships have EXPIRED. An expired membership counts as none: the country closes again.',
+  "Adhésions échues : pays fermés.": "Memberships expired: countries closed.",
   'Des adhésions arrivent à échéance dans les quatre prochains mois.':
     'Some memberships fall due within the next four months.',
 
@@ -124,8 +119,7 @@ module.exports = {
   /* ── LE DOSSIER D UN PAYS ───────────────────────────────────────────────── */
   'Ce qui manque, la base légale qui l’exige, et les mandats détenus.':
     'What is missing, the legal basis that requires it, and the registrations held.',
-  'D’après ce que le registre détient, rien ne s’oppose à l’expédition dans ce pays.':
-    'Based on what the register holds, nothing stands in the way of shipping to this country.',
+  "Expédition autorisée selon le registre.": "Shipping allowed according to the register.",
   '— adhésion échue le ': '— membership expired on ',
   'Mandats détenus': 'Registrations held',
   'Aucun mandat enregistré pour ce pays.': 'No registration recorded for this country.',
@@ -144,8 +138,7 @@ module.exports = {
   'Vérifié le': 'Checked on',
 
   /* ── LA DEROGATION ──────────────────────────────────────────────────────── */
-  'Laisse passer un pays fermé — pour un dossier déposé et en attente. Le motif est obligatoire : sans lui, la dérogation ne vaut rien, et une case verte deviendrait indiscernable d’une adhésion réelle.':
-    'Lets a closed country through — for a filing that is submitted and pending. The reason is mandatory: without it the waiver counts for nothing, and a green row would become indistinguishable from a real membership.',
+  "Dérogation pour dossier en attente. Motif obligatoire.": "Exemption for a pending file. Reason required.",
   'Activer la dérogation pour ce pays': 'Activate the waiver for this country',
   'Activer la dérogation': 'Activate the waiver',
   'Motif (obligatoire)': 'Reason (mandatory)',
@@ -188,8 +181,7 @@ module.exports = {
   'Mandataire': 'Authorised representative',
   /* ── IOSS préparé (2026-10-07) ── */
   'Percevoir la TVA de l’Union à la caisse (IOSS)': 'Collect EU VAT at checkout (IOSS)',
-  'Commandes de 150 € d’articles et moins : la TVA du pays est ajoutée au total. Au-delà, la commande part en DAP par Postes Canada et le client paie à l’arrivée. Sans numéro IOSS, rien ne s’applique.':
-    'Orders of €150 of items or less: the country’s VAT is added to the total. Above that, the order ships DAP by Canada Post and the customer pays on arrival. Without an IOSS number, nothing applies.',
+  "150 € et moins : TVA ajoutée. Au-delà : DAP, taxes à l’arrivée. Numéro IOSS requis.": "€150 and under: VAT added. Above: DAP, taxes on arrival. IOSS number required.",
   'Taux de change : 1 $ CA = … €': 'Exchange rate: CA$1 = … €',
   /* ── L avis des echeances borne (2026-10-12) */
   "et {0} autres": "and {0} more",
@@ -199,4 +191,6 @@ module.exports = {
     'The changes made in this window are not saved to the register yet. Closing without saving discards them.',
   'Continuer la saisie': 'Keep editing',
   'Abandonner les changements': 'Discard changes',
+  "Registre non enregistré : modifié": "Register not saved: changed",
+  ". Version actuelle rechargée. Refaites vos changements.": ". Current version reloaded. Redo your changes.",
 };

@@ -34,6 +34,7 @@ function envoyerDansLOrdre(preparer, transport) {
      · deux écritures de la même fiche partent l'une APRÈS l'autre, jamais croisées.
    Rien n'est écrit sur le disque ; vidée à la fin de la session. */
 const { AsyncLocalStorage } = require('async_hooks');
+const AUTEUR = require('./auteur');
 const fil = new AsyncLocalStorage();
 const TABLES_SUIVIES = ['users', 'products', 'orders', 'invoices'];
 const SANS_BASE = new Set(['audit_logs', 'nl_logs', 'print_log', 'promo_print_log', 'chat_sessions']);
@@ -211,11 +212,14 @@ function creer({ base, transport, jeton, acteur, journal, suivi }) {
     }, transport);
     if (!res.ok) {
       const data = await lire(res);
+      AUTEUR.noter(data);
       const err = new Error((data && data.error) || ('Turso HTTP ' + res.status));
       err.data = data; err.status = res.status;
       throw err;
     }
-    return res.json();
+    const rep = await res.json();
+    AUTEUR.noter(rep);
+    return rep;
   }
 
   // `suivi` (l'application) : les écritures passent par l'ombre ; le banc de parité, lui, compare les envois nus du site

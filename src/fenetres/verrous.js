@@ -116,13 +116,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   function fdate(ts){ if (!ts) return ''; try { return new Date(ts).toLocaleString('${LIEU()}', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; } }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:            '${T("Aucune session ouverte dans l’application.")}',
     droit:              '${T("Seul un administrateur général peut voir et forcer les verrous.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
@@ -225,7 +225,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       else {
         var nT = (VERR || []).length;
         szConfirmer({ danger: true, titre: '${T("Libérer tous les verrous")}',
-          texte: '${T("Tous les verrous de fiches seront libérés de force. Les personnes qui modifient actuellement une fiche risquent de perdre leurs changements non enregistrés.")}',
+          texte: '${T("Tous les verrous seront libérés. Les changements non enregistrés risquent d’être perdus.")}',
           details: [['${T("Verrous")}', String(nT)]],
           oui: '${T("Libérer tous les verrous")}' }).then(function(ok){ if (ok) { CONF = 'tout'; va.onclick(); } });
       }
@@ -239,7 +239,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
           var bU = this;
           var lU = (VERR || []).filter(function(x){ return (x.scope + SEP + x.id) === cle; })[0] || {};
           szConfirmer({ danger: true, titre: '${T("Forcer le déverrouillage")}',
-            texte: '${T("Le verrou de la fiche")}' + ' « ' + (lU.label || lU.id || '') + ' » ' + '${T("sera libéré de force. Si la personne qui la tient la modifie encore, ses changements non enregistrés risquent d’être perdus.")}',
+            texte: '${T("Le verrou de la fiche")}' + ' « ' + (lU.label || lU.id || '') + ' » ' + '${T("sera libéré. Les changements non enregistrés risquent d’être perdus.")}',
             details: [['${T("Section")}', String(lU.scopeLabel || lU.scope || '')], ['${T("Tenu par")}', String(lU.who || '—')]],
             oui: '${T("Libérer le verrou")}' }).then(function(ok){ if (ok) { CONF = cle; bU.onclick(); } });
         }

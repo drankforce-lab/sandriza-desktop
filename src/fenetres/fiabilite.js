@@ -85,12 +85,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   var MOTIFS = {
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas de consulter la santé des données.")}',
-    indisponible:       '${T("L’administration n’est pas chargée dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
-    delai:              '${T("Le contrôle a pris trop de temps. Réessayez dans un moment.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    delai:              '${T("Délai dépassé. Réessayez.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     reseau:             '${T("Le serveur n’a pas répondu. Vérifiez la connexion, puis réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
@@ -106,15 +106,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* Les libellés des contrôles : ceux de la fenêtre (traduits) ; un contrôle ajouté au serveur demain paraît avec
      le libellé que le serveur lui donne. */
   var LIB = {
-    stock_non_decompte: ['${T("Ventes dont le stock n’a jamais été décompté")}', '${T("La commande est payée (ou livrée) depuis plus de 2 heures, mais le stock de ses articles n’a pas été retiré : l’inventaire affiche des pièces déjà vendues.")}'],
-    sans_facture:       ['${T("Commandes sans facture")}', '${T("La commande n’a pas de facture, ou sa facture n’existe plus : la vente manque aux pièces comptables.")}'],
-    facture_orpheline:  ['${T("Factures sans commande")}', '${T("La facture renvoie à une commande qui n’existe pas (supprimée, ou jamais arrivée au nuage).")}'],
-    totaux_differents:  ['${T("Total de la facture différent de la commande")}', '${T("La facture et sa commande ne portent pas le même total : l’une des deux a été modifiée après coup.")}'],
+    stock_non_decompte: ['${T("Ventes dont le stock n’a jamais été décompté")}', '${T("Commande payée ou livrée sans retrait de stock.")}'],
+    sans_facture:       ['${T("Commandes sans facture")}', '${T("Commande sans facture.")}'],
+    facture_orpheline:  ['${T("Factures sans commande")}', '${T("Facture sans commande associée.")}'],
+    totaux_differents:  ['${T("Total de la facture différent de la commande")}', '${T("Totaux différents entre la commande et la facture.")}'],
     livree_impayee:     ['${T("Commandes livrées, facture impayée")}', '${T("La commande est expédiée ou livrée, mais sa facture dit encore « impayée ».")}'],
     numero_double:      ['${T("Numéros en double")}', '${T("Deux commandes, ou deux factures, portent le même numéro.")}'],
     rembourse_trop:     ['${T("Remboursé plus que payé")}', '${T("La somme des remboursements dépasse le total de la commande.")}'],
-    stock_negatif:      ['${T("Stock négatif")}', '${T("Une variante affiche moins de zéro pièce alors que l’article n’est pas en précommande.")}'],
-    hors_ligne_coincee: ['${T("Ventes faites hors ligne, pas encore parties")}', '${T("Une vente faite à la caisse sans réseau il y a plus d’une journée n’a toujours pas son stock décompté au nuage : la caisse qui la garde n’a peut-être pas été rouverte.")}']
+    stock_negatif:      ['${T("Stock négatif")}', '${T("Stock négatif hors précommande.")}'],
+    hors_ligne_coincee: ['${T("Ventes faites hors ligne, pas encore parties")}', '${T("Vente hors ligne non synchronisée depuis plus de 24 heures.")}']
   };
   function lib(k){ var l = LIB[k]; if (l) return l; var s = (D && D.libelles && D.libelles[k]) || []; return [s[0] || k, s[2] || '']; }
   function argent(n){ return szArgent(+n || 0); }
@@ -148,13 +148,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var q = document.getElementById('fb-quand');
     if (q) q.textContent = der ? ('${T("Dernier contrôle : {0}")}'.split('{0}').join(quand(der.au)) + (der.origine === 'nuit' ? ' ${T("(cette nuit)")}' : '')) : '';
     if (!r) {
-      corps.innerHTML = '<div class="fc"><p class="fb-titre">${T("Aucun contrôle encore")}</p><p class="fb-sous">${T("Le contrôle passe chaque nuit. Pressez « Contrôler maintenant » pour le faire tout de suite.")}</p></div>';
+      corps.innerHTML = '<div class="fc"><p class="fb-titre">${T("Aucun contrôle encore")}</p><p class="fb-sous">${T("Contrôle quotidien, de nuit.")}</p></div>';
       return;
     }
     var tot = +r.total || 0, lus = r.lus || {};
     var h = '<div class="fb-haut"><div class="fc fb-etat"><span class="fb-pastille ' + (tot ? 'ecart' : 'ok') + '">' + (tot ? esc(tot) : '0') + '</span><div>'
       + '<p class="fb-titre">' + (tot ? '${T("{0} écart(s) à regarder")}'.split('{0}').join(String(tot)) : '${T("Tout concorde")}') + '</p>'
-      + '<p class="fb-sous">' + '${T("Relu : {0} commandes, {1} factures, {2} produits, {3} remboursements. Rien n’est corrigé automatiquement.")}'
+      + '<p class="fb-sous">' + '${T("{0} commandes, {1} factures, {2} produits et {3} remboursements vérifiés.")}'
           .split('{0}').join(String(lus.commandes || 0)).split('{1}').join(String(lus.factures || 0)).split('{2}').join(String(lus.produits || 0)).split('{3}').join(String(lus.remboursements || 0)) + '</p>'
       + '</div></div><div class="fc fb-tend"><h2>${T("Les 14 derniers contrôles")}</h2><div class="fb-barres">';
     var mx = 1; rs.forEach(function(x){ if (x.total > mx) mx = x.total; });

@@ -389,13 +389,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux produits.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cette fiche n’existe plus.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
@@ -834,7 +834,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
         champ: '<label>${T("Nouvelle catégorie")} <select id="lt-v">' + (D.cats || []).map(function(c){ return '<option value="' + esc(c.cle) + '">' + esc(c.nom) + '</option>'; }).join('') + '</select></label>',
         lire: function(v){ var x = v.querySelector('#lt-v'); return x && x.value ? x.value : null; } };
     } else if (action === 'prix') {
-      o = { titre: '${T("Ajuster le prix")}', texte: combien + ' ${T("Un nombre négatif baisse le prix, positif le monte. Le prix soldé, s’il y en a un, suit dans la même proportion.")}',
+      o = { titre: '${T("Ajuster le prix")}', texte: combien + ' ${T("Négatif : baisse. Positif : hausse. Le prix soldé suit.")}',
         oui: '${T("Ajuster {0} prix")}'.split('{0}').join(n),
         champ: '<label>${T("Variation")} <input id="lt-v" type="number" step="1" min="-90" max="200" value="-10"> %</label>'
           + '<label class="lt-c"><input id="lt-99" type="checkbox"> ${T("Arrondir à ,99")}</label>',

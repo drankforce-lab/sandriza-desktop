@@ -2891,8 +2891,8 @@ let _quitAutorise = false;
    demarrage, et le reglage marcherait « sauf pour ces deux messages-la ».
    C est le piege deja paye sur les blocs du socle, le 2026-09-12. */
 const MSG_MAJ_T = () => TP('Mise à jour en cours');
-const MSG_MAJ_D = () => TP('L’application ne peut pas être fermée pendant l’installation d’une mise à jour : le paquet est en cours d’écriture, et l’interrompre laisserait une installation incomplète.')
-  + '\n\n' + TP('Elle redémarrera toute seule dès que ce sera terminé.');
+const MSG_MAJ_D = () => TP('Installation en cours. Ne fermez pas l’application.')
+  + '\n\n' + TP('Redémarrage automatique à la fin.');
 
 // ⚠ ON NE SE CONTENTE PAS D'IGNORER LE GESTE. Un bouton qui ne fait rien est un
 // défaut qu'on ne peut pas diagnostiquer : on clique plus fort, puis on tue le
@@ -6278,7 +6278,7 @@ async function moteurSessionNative() {
      coupure qui n existait pas. Désormais : à 5 s, un texte NEUTRE (« chargement de vos données ») ; la coupure n est
      annoncée que si Windows se dit hors ligne ; à 15 s, « le serveur tarde ». Et chaque étape est chronométrée au journal. */
   const _enLigne = () => { try { return require('electron').net.isOnline(); } catch (e) { return true; } };
-  const T_COUPE = 'Le serveur ne répond pas encore : la connexion Internet semble interrompue. Nouvel essai en cours…';
+  const T_COUPE = 'Connexion au serveur interrompue. Nouvelle tentative en cours.';
   let _lent = false, _coupe = false;
   const _t0 = Date.now();
   const _tLent = setTimeout(() => {
@@ -6291,7 +6291,7 @@ async function moteurSessionNative() {
     const hors = !_enLigne();
     cnxDire('démarrage : toujours en attente après 15 s — ' + (hors ? 'hors ligne' : 'en ligne'));
     if (hors) _coupe = true;
-    attenteCadre(TC(hors ? T_COUPE : 'Le serveur Sandriza tarde à répondre. Encore un instant…'));
+    attenteCadre(TC(hors ? T_COUPE : 'Connexion au serveur en cours.'));
   }, 15000);
   const _finLent = () => { clearTimeout(_tLent); clearTimeout(_tTres); if (_lent) { _lent = false; attenteCadre(_coupe ? TC('Connexion rétablie — ouverture du tableau de bord…') : '', true); } };
   const jetonPoste = _jetonPosteNatif();
@@ -8692,8 +8692,8 @@ const _avisSecours = (sens) => {
   try {
     if (!Notification.isSupported()) return;
     new Notification(sens === 'partir'
-      ? { title: TP('Serveur de secours'), body: TP('Le serveur principal ne répond pas : l’administration passe sur le serveur de secours. Reconnectez-vous si on vous le demande.') }
-      : { title: TP('Serveur principal rétabli'), body: TP('L’administration revient sur le serveur principal. Reconnectez-vous si on vous le demande.') }).show();
+      ? { title: TP('Serveur de secours'), body: TP('Bascule vers le serveur de secours. Une reconnexion peut être requise.') }
+      : { title: TP('Serveur principal rétabli'), body: TP('Retour au serveur principal. Une reconnexion peut être requise.') }).show();
   } catch {}
 };
 const _surveillerServeur = () => {
@@ -9437,7 +9437,7 @@ const _majVerifCorrectifs = async () => {
   const ko = rc && rc.erreur;
   await dialogueApp(null, { genre: 'choix', titre: ko ? TP('Vérification incomplète') : TP('Vous êtes à jour.'),
     texte: TP('Version installée : {0}.', versionVue()),
-    note: ko ? TP('Le serveur des mises à jour n’a pas répondu ; un nouvel essai se fait seul dans quelques minutes.') : '',
+    note: ko ? TP('Serveur de mises à jour indisponible. Nouvelle tentative automatique.') : '',
     boutons: [{ id: 'ok', lib: 'OK', prim: true }] });
 };
 const checkForUpdates = async (manual) => {
@@ -9626,7 +9626,7 @@ const verifierAuLancement = async () => {
     _updBusy = false;
     montrerPorte(TP('Vérification impossible'),
       TP('Le serveur de mise à jour n’a pas répondu.') + '<br>'
-      + '<span style="opacity:.7">' + TP('Ouverture de l’administration dans un instant.') + '</span>');
+      + '<span style="opacity:.7">' + TP('Ouverture de l’administration.') + '</span>');
     setTimeout(ouvrirAdmin, 1800);
   }, PORTE_DELAI_MS);
 
@@ -9640,13 +9640,13 @@ const verifierAuLancement = async () => {
 
     if (process.platform === 'darwin') {
       montrerPorte(TP('Nouvelle version disponible'),
-        TP('Une version plus récente existe. Sur macOS, la mise à jour se fait à la main tant que l’application n’est pas signée.'), undefined, true);
+        TP('Mise à jour manuelle requise sur macOS.'), undefined, true);
       await dialog.showMessageBox(mainWindow, {
         type: 'info',
         buttons: [TP('Continuer')],
         title: TP('Mise à jour disponible'),
         message: TP('Une version plus récente d’Administration Sandriza est disponible.'),
-        detail: TP('Sur macOS, téléchargez-la et réinstallez-la manuellement. L’installation automatique exige une application signée.'),
+        detail: TP('Mise à jour manuelle requise sur macOS.'),
       });
       _updBusy = false;
       ouvrirAdmin();
@@ -9905,7 +9905,7 @@ const actionApp = (nom, arg) => {
             return;
           }
           return dialog.showMessageBox(parent, { type: 'question', title: TA('Boutique de test'), message: TA('Basculer vers la boutique de test ?'),
-            detail: TA('L’application redémarre sur la base de TEST : ce que vous y faites ne touche pas la vraie boutique, jusqu’à la synchronisation. Les courriels partent à l’adresse de redirection ; aucun texto ne part. Vous devrez vous connecter.'),
+            detail: TA('L’application redémarrera sur la boutique de test. Une nouvelle connexion sera requise.'),
             buttons: [TA('Redémarrer sur le test'), TA('Annuler')], defaultId: 0, cancelId: 1, noLink: true })
             .then((r) => { if (r.response === 0) basculer(); });
         }).catch(() => {});

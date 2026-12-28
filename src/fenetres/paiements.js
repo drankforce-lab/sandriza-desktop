@@ -137,18 +137,18 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('paiements')}
   function signe(n){ return (Number(n) >= 0 ? '+' : '') + fmt(n); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux paiements.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     non_configure:      '${T("La connexion Square n’est pas configurée (Configuration → Paiement).")}',
-    production:         '${T("Réservé au bac à sable — on ne masque pas des paiements réels.")}',
+    production:         '${T("Bac à sable seulement.")}',
     rien_en_cache:      '${T("Aucune transaction en mémoire à masquer.")}',
     square:             '${T("Square n’a pas répondu.")}',
-    quota:              '${T("La mémoire du poste est pleine : ces paiements sont affichés, mais ne seront pas gardés après la fermeture.")}',
+    quota:              '${T("Mémoire du poste insuffisante : paiements non conservés à la fermeture.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){

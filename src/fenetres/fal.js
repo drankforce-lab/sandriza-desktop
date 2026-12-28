@@ -206,12 +206,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('fal')}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la configuration.")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     echec:              '${T("La lecture a échoué.")}'
   };
   function expliquer(r){
@@ -321,7 +321,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('fal')}
     } else {
       h += '<p class="dt">' + sous_(b.depense) + '${T(" dépensés ce mois-ci")}'
         + (b.mois ? ' (' + esc(b.mois) + ')' : '')
-        + '${T(". Aucun plafond n’est appliqué : rien n’arrêtera un lot.")}</p>';
+        + '${T(". Aucun plafond de dépense défini.")}</p>';
     }
     h += '<div class="fin2" style="margin-top:.5rem"><button class="prim" id="pl-poser">${T("Enregistrer le plafond")}</button>'
       + ' <span id="pl-dit" class="dt"></span></div>';
@@ -497,7 +497,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('fal')}
     } else {
       f += '<div class="fl-gros">—</div><p class="fl-note">${T("Aucun solde saisi : Configuration › Sécurité › Clé et plafond de dépense IA.")}</p>';
     }
-    f += '<p class="franc" style="margin:.7rem 0 0">${T("Fal.ai ne donne pas son solde : c’est le montant saisi moins notre consommation mesurée depuis. Un achat de crédit fait ailleurs ne s’y voit pas.")}</p></div>';
+    f += '<p class="franc" style="margin:.7rem 0 0">${T("Solde estimé, hors achats de crédits externes.")}</p></div>';
     return barre() + '<div class="fl-deux"><div class="colonne">' + f + '</div>'
       + tableTraitements('fal', '${T("Coût par traitement")}') + '</div>';
   }
@@ -552,7 +552,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('fal')}
   function vueTnbApercu(){
     var t = TN || {}, fo = t.forfait || {};
     var solde = '<div class="carte"><h2>${T("Solde")}</h2>';
-    if (!t.clePosee) solde += '<div class="fl-gros">—</div><p class="fl-note">${T("Aucune clé The New Black : Configuration › Sécurité › Clé et plafond de dépense IA.")}</p>';
+    if (!t.clePosee) solde += '<div class="fl-gros">—</div><p class="fl-note">${T("Clé The New Black manquante (Configuration › Sécurité).")}</p>';
     else if (t.credits == null) solde += '<div class="fl-gros">—</div><p class="fl-note" style="color:var(--tx-err)">${T("Solde non lu :")} ' + esc(t.error || t.motif || '?') + '</p>';
     else solde += '<div class="fl-gros">' + nbr(t.credits) + '<small>${T("crédits")}</small></div>'
       + '<dl class="fl-dl"><dt>${T("Équivalent")}</dt><dd>≈ ' + sous_(t.dollars) + '</dd>'
@@ -571,7 +571,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('fal')}
       + '<dt>' + remplir('${T("Ce mois-ci ({0})")}', [esc(mo.mois || '')]) + '</dt><dd>' + sous_(mo.dollars) + '</dd>'
       + '<dt>${T("Générations réussies ce mois-ci")}</dt><dd>' + nbr(mo.generations) + '</dd>'
       + (d30 ? '<dt>${T("Trente derniers jours (The New Black)")}</dt><dd>' + nbr(d30.credits) + ' ${T("cr.")} · ' + sous_(d30.dollars) + '</dd>' : '')
-      + '</dl><p class="fl-note">${T("Le détourage qui suit chaque génération (fal.ai) est compté à part, avec les autres traitements.")}</p></div>';
+      + '</dl><p class="fl-note">${T("Détourage (fal.ai) comptabilisé séparément.")}</p></div>';
     var pal = t.paliers || {};
     var cles = Object.keys(pal);
     var tarif = '<div class="carte"><h2>${T("Tarif par palier")}</h2>' + (cles.length
@@ -608,7 +608,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('fal')}
   function vueTnbMouv(){
     var reg = (TN && TN.registre) || [];
     var h = barre() + '<div class="carte sz-pagee"><h2>${T("Registre The New Black")}<span class="cpt">${T("trente derniers jours")}</span></h2>';
-    if (!reg.length) return h + '<div class="vide">' + ((TN && TN.clePosee === false) ? '${T("Aucune clé The New Black : Configuration › Sécurité › Clé et plafond de dépense IA.")}'
+    if (!reg.length) return h + '<div class="vide">' + ((TN && TN.clePosee === false) ? '${T("Clé The New Black manquante (Configuration › Sécurité).")}'
       : '${T("Aucun mouvement ces trente derniers jours.")}') + '</div></div>';
     h += '<div data-pages="tnb-registre"><table><thead><tr><th>${T("Quand")}</th><th>${T("Mouvement")}</th><th>${T("Détail")}</th>'
       + '<th class="num">${T("Crédits")}</th><th class="num">${T("Équivalent")}</th></tr></thead><tbody>';

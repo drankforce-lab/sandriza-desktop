@@ -212,19 +212,19 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas d’expédier une commande.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     /* (2026-10-25, audit) Un delai sur lire / confirmer / imprimer vient de la fenetre principale :
        accuser le transporteur faisait chercher la panne du mauvais cote. Sa phrase est reservee
        a la comparaison et a l etiquette (expliquer(r, true)). */
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
     delaiTransporteur:  '${T("Le transporteur n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cette commande n’existe plus.")}',
-    verrou:             '${T("Commande ouverte par quelqu’un d’autre.")}',
+    verrou:             '${T("Commande ouverte par un autre utilisateur.")}',
     suivi_requis:       '${T("Un numéro de suivi est requis — ou confirmez l’envoi sans numéro.")}',
     poids_invalide:     '${T("Le poids du colis doit être supérieur à zéro.")}',
     deja_etiquetee:     '${T("Une étiquette existe déjà pour cette commande — rien n’a été commandé.")}',
@@ -235,20 +235,20 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     refus_transporteur: '${T("Le transporteur a refusé la demande.")}',
     etiquette_absente:  '${T("Aucune étiquette enregistrée pour cette commande.")}',
     impression:         '${T("L’impression a échoué.")}',
-    reseau:             '${T("Le réseau a échoué — rien n’a été commandé.")}',
+    reseau:             '${T("Serveur indisponible. Réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r, transporteur){
     var m = r && r.motif;
     if (m === 'delai' && transporteur) return MOTIFS.delaiTransporteur;
-    if (m === 'verrou') return MOTIFS.verrou + (r.parQui ? ' (' + r.parQui + ')' : '');
+    if (m === 'verrou') return szQui(MOTIFS.verrou, r);
     // ⚠ LE DETAIL DU TRANSPORTEUR EST CONSERVE TEL QUEL : les codes AA de Postes
     // Canada designent TOUJOURS les identifiants, jamais l etiquette, et le site
     // le dit deja en clair. Le remplacer par une phrase generique ferait chercher
     // la panne du mauvais cote pendant des heures.
     if (r && r.detail) return r.detail;
     // (2026-10-25, audit) Texte BRUT : dire() ecrit en textContent, et vide() echappe deja.
-    return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
+    return szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
   }
 
   function appeler(op, args){
@@ -353,9 +353,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '</div>';
     }
     h += pw.estime
-      ? '<div class="avis jaune"><span class="ic">⚠</span> ${T("Certains articles n’ont pas de poids configuré — estimés au poids par défaut de leur catégorie (300 g à défaut).")}'
+      ? '<div class="avis jaune"><span class="ic">⚠</span> ${T("Poids manquant pour certains articles : estimation à vérifier.")}'
         + (pw.ensEstime ? ' ${T("Un ensemble sans poids compte le poids par défaut de chacune de ses pièces.")}' : '')
-        + ' ${T("Vérifiez avant de commander : c’est le poids qui fixe le prix. Les poids par catégorie se règlent dans Configuration › Livraison.")}</div>'
+        + ' ${T("Vérifiez le poids avant de commander. Poids par catégorie : Configuration › Livraison.")}</div>'
       : '<div class="avis vert"><span class="ic">✅</span> ${T("Poids calculé depuis les articles de la commande")}'
         + (pw.remboursements ? '${T(" (remboursements déduits)")}' : '') + '.</div>';
     if (t && !t.pret) {
@@ -369,13 +369,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<div class="r2">'
       + '<div class="ch"><label for="e-suivi">${T("Numéro de suivi")}</label>'
       +   '<input id="e-suivi" autocomplete="off" value="' + esc(SUIVI_SAISI != null ? SUIVI_SAISI : (c.suivi || ''))
-      +   '" placeholder="${T("Rempli tout seul par l’étiquette")}"></div>'
+      +   '" placeholder="${T("Rempli par l’étiquette")}"></div>'
       + '<div class="ch"><label>&nbsp;</label>'
       +   '<button id="btn-expedier"' + (expediee || VERROU_REFUSE ? ' disabled' : '') + '>'
       +   (expediee ? '${T("✓ Déjà expédiée")}' : '${T("✓ Marquer expédiée")}') + '</button></div>'
       + '</div>'
-      + '<div class="aide" style="margin-top:.4rem">${T("Créer l’étiquette n’expédie pas : ")}'
-      + '${T("c’est ce bouton qui marque la commande et envoie le courriel de suivi au client.")}</div>'
+      + '<div class="aide" style="margin-top:.4rem">${T("Ce bouton marque la commande expédiée et envoie le courriel de suivi au client.")}</div>'
       + '</div>';
     corps.innerHTML = h;
 
@@ -547,9 +546,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return { motif: 'absent' };
   }
   var PRIX_MOTIFS = {
-    attente: '${T("La comparaison des transporteurs est en cours — attendez son prix avant de commander.")}',
-    poids:   '${T("Le poids a changé depuis la comparaison — cliquez « Recomparer » avant de commander.")}',
-    absent:  '${T("Aucun prix coté pour ce transporteur et ce service — choisissez une ligne de la comparaison ou recomparez. Rien n’a été commandé.")}'
+    attente: '${T("Comparaison des transporteurs en cours.")}',
+    poids:   '${T("Poids modifié. Cliquez « Recomparer ».")}',
+    absent:  '${T("Aucun prix pour ce service. Choisissez une autre ligne.")}'
   };
 
   // ══ ETIQUETTE — LE GESTE QUI COUTE ════════════════════════════════════════
@@ -576,7 +575,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     /* (2026-11-27) Une vraie fenetre de l application (szConfirmer), plus une boite dessinee sur la fiche. */
     szConfirmer({
       titre: '${T("Commander l’étiquette")}',
-      texte: '${T("Une étiquette est facturée dès sa création ; elle ne s’annule que tant que le colis n’est pas parti (« Annuler l’étiquette »).")}',
+      texte: '${T("Frais facturés à la création. Annulation possible avant l’expédition.")}',
       details: [['${T("Transporteur")}', t ? t.nom : TRANSPORTEUR], ['${T("Service")}', libelle || service || '—'],
         ['${T("Poids")}', szNombre(poids, 3) + ' kg'], ['${T("Prix coté")}', szArgent(px.reel)]],
       note: CMD.commande.aUneEtiquette
@@ -633,7 +632,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var c = CMD.commande;
     var nomT = NOMS_T[c.transporteur] || c.transporteur || '';
     szConfirmer({ danger: true, titre: '${T("Annuler l’étiquette")}',
-      texte: '${T("L’envoi")}' + ' ' + (c.suivi ? '« ' + c.suivi + ' » ' : '') + '${T("sera annulé chez")}' + ' ' + nomT + '${T(" et l’étiquette imprimée ne sera plus valide. Si elle est déjà payée (compte payé par carte), son remboursement est demandé à la place : il prend quelques jours. Le numéro de suivi est retiré de la commande ; une nouvelle étiquette pourra ensuite être créée. Cette action est irréversible.")}',
+      texte: '${T("L’envoi")}' + ' ' + (c.suivi ? '« ' + c.suivi + ' » ' : '') + '${T("sera annulé chez")}' + ' ' + nomT + '${T(" et l’étiquette annulée. Si elle est payée par carte, son remboursement sera demandé. Cette action est irréversible.")}',
       oui: '${T("Annuler l’envoi")}' }).then(function(ok){
       if (!ok) return;
       enCours = true;
@@ -777,7 +776,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (!v || !v.ok) { return; }
       VERROU_PRIS = !!v.obtenu; VERROU_ID = cid;
       if (v.obtenu) { sous.textContent = v.horsLigne ? '${T("hors ligne")}' : '${T("Section verrouillée en modification par :")} ' + (v.par || '${T("vous")}'); return; }
-      sous.textContent = '${T("ouverte par ")}' + (v.parQui || '${T("quelqu’un d’autre")}');
+      sous.textContent = '${T("ouverte par ")}' + (v.parQui || '${T("un autre utilisateur")}');
       VERROU_REFUSE = true;
       ['btn-etiquette', 'btn-expedier'].forEach(function(k){
         var b = document.getElementById(k); if (b) b.disabled = true;

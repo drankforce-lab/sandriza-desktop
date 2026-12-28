@@ -127,8 +127,8 @@ function pageGabarits(ouverture) {
   return `${TETE()}
 <title>${T("Gabarits courriel — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
-<div class="tete"><span class="ico">${ICO.gabarit}</span><h1>${T("Gabarits courriel")}</h1><span class="droite"><button class="b" id="b-exemples" style="margin-right:.5rem" title="${T("Chaque courriel envoyé aux clients, rédigé par le vrai code, part à votre adresse avec le mot « [Exemple] » : rien n’est marqué, les vrais courriels partiront toujours.")}">${T("Recevoir un exemple de chaque courriel")}</button><button class="prim" id="b-nouveau" style="display:none">${T("+ Nouveau gabarit")}</button></span></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter, pas modifier.")}</div>
+<div class="tete"><span class="ico">${ICO.gabarit}</span><h1>${T("Gabarits courriel")}</h1><span class="droite"><button class="b" id="b-exemples" style="margin-right:.5rem" title="${T("Des exemples de chaque courriel seront envoyés à votre adresse, marqués « [Exemple] ».")}">${T("Recevoir un exemple de chaque courriel")}</button><button class="prim" id="b-nouveau" style="display:none">${T("+ Nouveau gabarit")}</button></span></div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps"><div class="zone" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
 <script>
@@ -154,7 +154,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'g-name':60,'g-sub':160,'g-hfrom-t':7,'
   var bexemples = document.getElementById('b-exemples');
   if (bexemples) bexemples.onclick = function(){
     szConfirmer({ titre: '${T("Recevoir un exemple de chaque courriel")}',
-      texte: '${T("Une dizaine de courriels vont partir à votre adresse, chacun marqué « [Exemple] ». Ils utilisent votre dernière commande, votre dernier retour et des cartes-cadeaux fictives : aucun client ne reçoit rien, et rien n’est marqué comme envoyé.")}',
+      texte: '${T("Des exemples de chaque courriel seront envoyés à votre adresse, marqués « [Exemple] ».")}',
       oui: '${T("Envoyer les exemples")}', non: '${T("Annuler")}' }).then(function(ok){
       if (!ok) return;
       bexemples.disabled = true; dire('${T("Envoi des exemples… (environ une minute)")}', 'info');
@@ -186,14 +186,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'g-name':60,'g-sub':160,'g-hfrom-t':7,'
   function chk(id){ var e = document.getElementById(id); return !!(e && e.checked); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:'${T("Votre rôle est en lecture seule.")}',
-    indisponible:"${T('L\'administration n\'est pas encore chargée dans la fenêtre principale.')}",
+    indisponible:"${T('Module indisponible. Actualisez la fenêtre principale (Ctrl+R).')}",
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:"${T('La fenêtre principale n\'a pas répondu à temps.')}",
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     nom_requis:'${T("Le nom du gabarit est requis.")}',
     introuvable:'${T("Ce gabarit n’existe plus.")}',
     defaut_protege:'${T("Le gabarit « Défaut » ne peut pas être supprimé.")}',
@@ -255,16 +255,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'g-name':60,'g-sub':160,'g-hfrom-t':7,'
     h += '<div class="ged"><div class="ged-g">';
     h += '<div class="ch"><label for="g-name">${T("Nom du gabarit")}</label><input type="text" id="g-name" value="' + esc(t.name || '') + '"' + (RO ? ' disabled' : '') + '></div>';
     h += '<label class="bascule"><input type="checkbox" id="g-logo"' + (t.logoSz ? ' checked' : '') + (RO ? ' disabled' : '') + '>'
-      + '<span><span class="t"><span class="ico ic-lg" aria-hidden="true">${ICO.image}</span>${T(" Logo Sz animé (bandeau noir et monogramme)")}</span><br><span class="d">${T("L’en-tête devient le bandeau noir du logo Sandriza, souligné d’un filet caramel ; le pied crème porte le monogramme Sz. Le logo est animé (un reflet doré) ; Outlook de bureau montre le logo net. Les couleurs, l’effet animé et la bannière GIF ne s’appliquent pas.")}</span></span></label>';
+      + '<span><span class="t"><span class="ico ic-lg" aria-hidden="true">${ICO.image}</span>${T(" Logo Sz animé (bandeau noir et monogramme)")}</span><br><span class="d">${T("En-tête noir au logo Sandriza, pied crème. Couleurs et effets non applicables.")}</span></span></label>';
     h += '<div class="gr2 g-coul"' + (t.logoSz ? ' hidden' : '') + '>' + coulChamp('g-hfrom', '${T("En-tête : couleur de départ")}', t.headerBgFrom || '#1a1a2e')
       + coulChamp('g-hto', '${T("En-tête : couleur de fin")}', t.headerBgTo || '#2d1b69') + '</div>';
     h += '<div class="ch"><label for="g-sub">${T("Sous-titre (vide = tagline du pied de page)")}</label>'
       + '<input type="text" id="g-sub" value="' + esc(t.headerSubtitle || '') + '" placeholder="${T("ÉLÉGANCE · RAFFINEMENT · STYLE")}"' + (RO ? ' disabled' : '') + '></div>';
     h += '<div class="g-coul"' + (t.logoSz ? ' hidden' : '') + '>';
     h += '<label class="bascule"><input type="checkbox" id="g-anim"' + (t.animated ? ' checked' : '') + (RO ? ' disabled' : '') + '>'
-      + '<span><span class="t"><span class="ic">✨</span>${T(" Effet animé CSS (en-tête)")}</span><br><span class="d">${T("Léger dégradé chatoyant, sans image. Visible dans Apple Mail / Mail iOS ; ailleurs (Gmail, Outlook) le dégradé reste fixe.")}</span></span></label>';
+      + '<span><span class="t"><span class="ic">✨</span>${T(" Effet animé CSS (en-tête)")}</span><br><span class="d">${T("Dégradé animé (Apple Mail). Fixe dans Gmail et Outlook.")}</span></span></label>';
     h += '<label class="bascule"><input type="checkbox" id="g-gif"' + (t.gifBanner ? ' checked' : '') + (RO ? ' disabled' : '') + '>'
-      + '<span><span class="t"><span class="ico ic-lg" aria-hidden="true">${ICO.image}</span>${T(" Bannière animée GIF (compatible Gmail)")}</span><br><span class="d">${T("Remplace l’en-tête par une bannière GIF générée à partir des couleurs. S’anime dans Gmail et Outlook. Nom de marque et sous-titre intégrés à l’image.")}</span></span></label>';
+      + '<span><span class="t"><span class="ico ic-lg" aria-hidden="true">${ICO.image}</span>${T(" Bannière animée GIF (compatible Gmail)")}</span><br><span class="d">${T("Bannière GIF animée (Gmail, Outlook), avec nom et sous-titre.")}</span></span></label>';
     /* LE PIED N'A PLUS DE COULEUR À RÉGLER (2026-10-06, sa demande) : il est clair dans tous les
        courriels (lib-courriel.php). La « couleur du texte » ne colore plus que le SOUS-TITRE de
        l'en-tête (et de la bannière GIF) : le champ porte désormais ce nom-là. */

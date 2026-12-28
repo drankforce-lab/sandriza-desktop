@@ -101,7 +101,7 @@ function pageLancement() {
 <title>${T("Mode lancement — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.fusee}</span><h1>${T("Mode lancement")}</h1></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter, pas modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps"><div id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
 <script>
@@ -126,14 +126,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:'${T("Votre rôle est en lecture seule.")}',
     indisponible:'${T("État du serveur indisponible (endpoint injoignable).")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:'${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     refus:'${T("Le serveur a refusé le changement.")}',
     reseau:'${T("Erreur réseau en joignant le serveur.")}',
     echec:'${T("L’opération a échoué.")}',
@@ -163,9 +163,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var btnCoul = enLigne ? '#dc2626' : '#15803d';
 
     var src;
-    if (!D.coherent && D.envPresente) src = '<div class="src err">${T("✗ Incohérence : la variable Render <code>ELG_LAUNCHED=")}' + esc(D.envValeur) + '${T("</code> dit le contraire de l’état actuel. Le prochain déploiement suivra la variable.")}</div>';
+    if (!D.coherent && D.envPresente) src = '<div class="src err">${T("✗ Incohérence : la variable Render <code>ELG_LAUNCHED=")}' + esc(D.envValeur) + '</code> ${T("diffère de l’état actuel. S’appliquera au prochain déploiement.")}</div>';
     else if (D.envPresente) src = '<div class="src ok"><span class="ic">🔗</span>${T(" État piloté par la variable Render <code>ELG_LAUNCHED=")}' + esc(D.envValeur) + '${T("</code> — il survit aux déploiements.")}</div>';
-    else src = '<div class="src warn"><span class="ic">⚠</span>${T(" Aucune variable <code>ELG_LAUNCHED</code> dans Render : l’état actuel est un simple fichier, effacé au prochain déploiement. Ajoutez-la dans Render pour le rendre durable.")}</div>';
+    else src = '<div class="src warn"><span class="ic">⚠</span>${T(" Variable <code>ELG_LAUNCHED</code> absente de Render : état temporaire.")}</div>';
 
     var h = '<div class="etat" style="border-color:' + coul + ';background:' + fond + '">'
       + '<div class="rangee"><div class="g"><div class="lg ' + (enLigne ? 'on' : 'pre') + '">' + lbl + '</div><div class="ds">' + ds + '</div></div>'
@@ -173,19 +173,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '</div>' + src + '</div>';
 
     h += '<div class="deux-col"><div class="gauche"><div class="h4">${T("Mesures de protection")}</div><div class="prot">'
-      + protLigne('robots.txt', '${T("servi par Cloudflare, pas par ce site : ce bouton ne le change pas")}')
+      + protLigne('robots.txt', '${T("géré par Cloudflare")}')
       + protLigne('${T("X-Robots-Tag HTTP")}', enLigne ? '${T("en-tête retiré")}' : '${T("noindex, nofollow sur toutes les pages")}')
       + protLigne('${T("Meta robots HTML")}', enLigne ? '${T("balise retirée")}' : '${T("noindex dans chaque page")}')
       + protLigne('${T("En-têtes de sécurité")}', '${T("X-Frame-Options, CSP, XSS-Protection (toujours actifs)")}')
       + protLigne('${T("Fichiers sensibles")}', '${T(".env, Dockerfile, CLAUDE.md inaccessibles (toujours actif)")}')
       + '</div>';
 
-    h += '<div class="info"><b><span class="ic">ℹ</span> ${T("Comment fonctionne le bouton.")}</b>${T(" Il crée ou supprime un fichier ")}'
-      + '${T("<code>launch.flag</code> sur le serveur, qui pilote l’en-tête <code>X-Robots-Tag</code> et la balise ")}'
-      + '${T("<code>meta robots</code> — effet immédiat, sans redéploiement. <b>Mais l’état durable, c’est la variable ")}'
-      + '${T("Render <code>ELG_LAUNCHED</code></b> : chaque déploiement reconstruit le serveur et repose le drapeau selon ")}'
-      + '${T("elle. Pour lancer <b>pour de bon</b> : <code>ELG_LAUNCHED=1</code> dans Render. Sans elle, le défaut est ")}'
-      + '${T("« pré-lancement ».")}</div></div>';
+    h += '<div class="info"><span class="ic">ℹ</span> ${T("Effet immédiat. Lancement permanent : <code>ELG_LAUNCHED=1</code> dans Render.")}</div></div>';
 
     h += '<div class="vip" id="vip-zone"></div></div>';
     relever();
@@ -235,8 +230,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       h += '<div class="comptes">${T("Comptes indisponibles :")} ' + expliquer({ motif: V.compteMotif || 'echec' }) + '</div>';
     }
     var peutEnvoyer = !ro && V.lance && k && k.aEnvoyer > 0 && !VOCC;
-    var pourquoi = ro ? '${T("Lecture seule : vous pouvez consulter, pas modifier.")}'
-      : !V.lance ? '${T("Le site n’est pas encore lancé : les codes partent le jour de l’ouverture, une fois le site en ligne.")}'
+    var pourquoi = ro ? '${T("Lecture seule.")}'
+      : !V.lance ? '${T("Les codes seront envoyés à l’ouverture du site.")}'
       : (k && !k.aEnvoyer) ? '${T("Aucun code à envoyer : chaque inscrite a déjà reçu le sien.")}'
       : '';
     if (!ro) {
@@ -246,7 +241,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     if (pourquoi) h += '<div class="pourquoi">' + pourquoi + '</div>';
     if (VRES) h += '<div class="resultat">' + VRES + '</div>';
-    h += '<div class="note">${T("Chaque code est unique, à usage unique et valable sur une commande. Il ne part qu’une fois par adresse, même si vous recliquez.")}</div>';
+    h += '<div class="note">${T("Code unique, valable une fois. Un envoi par adresse.")}</div>';
     z.innerHTML = h;
     var be = document.getElementById('v-ecrire'); if (be) be.onclick = function(){ ecrireVip(); };
     var bv = document.getElementById('v-envoyer'); if (bv) bv.onclick = function(){ envoyerVip(); };

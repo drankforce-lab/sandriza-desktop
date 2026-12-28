@@ -195,13 +195,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:            '${T("Aucune session ouverte dans l’application.")}',
     droit:              '${T("Votre rôle ne permet pas de gérer les aperçus 3D.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cette génération n’est plus dans la liste.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
@@ -212,8 +212,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return t;
   }
   function raisonRefaire(m){
-    return m === 'original_supprime' ? '${T("Original supprimé après 30 jours — générez un nouvel aperçu 3D pour pouvoir refaire le rendu.")}'
-      : '${T("L’original de The New Black n’a pas été conservé pour cet aperçu — générez un nouvel aperçu 3D pour pouvoir refaire le rendu.")}';
+    return m === 'original_supprime' ? '${T("Original non disponible. Générez un nouvel aperçu 3D.")}'
+      : '${T("Original non disponible. Générez un nouvel aperçu 3D.")}';
   }
   function appeler(op, args){
     var p;
@@ -228,14 +228,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      pourcentage. The New Black : son estimation (dureeEstimee), au temps écoulé. Mêmes noms que la file. */
   var ETAPES = [
     ['${T("Envoi des photos")}', '${T("La photo du devant part chez The New Black avec la demande de modèle 3D.")}', 4],
-    ['${T("Génération 3D chez The New Black")}', '${T("The New Black sculpte le vêtement en 3D d’après la photo du devant. Le coût est engagé dès cette étape.")}', 150],
+    ['${T("Génération 3D chez The New Black")}', '${T("Construction du modèle 3D. Frais engagés.")}', 150],
     ['${T("Téléchargement du modèle")}', '${T("Le modèle brut (GLB) est rapatrié sur ce poste.")}', 4],
-    ['${T("Détourage et recalage des photos devant/dos")}', '${T("Les photos devant et dos sont détourées, puis alignées sur la silhouette du modèle.")}', 6],
-    ['${T("Projection des photos sur le modèle")}', '${T("Vos vraies photos sont peintes sur le modèle : tissu, coutures et boutons viennent d’elles.")}', 8],
-    ['${T("Relief inventé effacé sous les photos")}', '${T("Les reliefs ajoutés par The New Black sous les photos sont aplanis ; la silhouette ne bouge pas.")}', 5],
-    ['${T("Couleur fidèle")}', '${T("Une seule teinte tout autour, celle de la photo principale — vérifiée au rendu de la boutique sous huit angles.")}', 30],
+    ['${T("Détourage et recalage des photos devant/dos")}', '${T("Détourage et alignement des photos")}', 6],
+    ['${T("Projection des photos sur le modèle")}', '${T("Application des photos")}', 8],
+    ['${T("Relief inventé effacé sous les photos")}', '${T("Correction des reliefs")}', 5],
+    ['${T("Couleur fidèle")}', '${T("Harmonisation des couleurs")}', 30],
     ['${T("Compression")}', '${T("Textures et géométrie allégées pour la boutique : 2 Mo au plus.")}', 6],
-    ['${T("Contrôle de conformité")}', '${T("Le modèle est comparé aux photos devant et dos ; sous le seuil, il attend votre confirmation.")}', 3],
+    ['${T("Contrôle de conformité")}', '${T("Contrôle de conformité")}', 3],
     ['${T("Dépôt (R2 et photothèque)")}', '${T("Le modèle est déposé dans le stockage, et son rendu rangé dans la photothèque.")}', 4],
     ['${T("Posé sur la fiche")}', '${T("L’aperçu 3D est posé sur la fiche du produit et visible en boutique.")}', 2]
   ];
@@ -247,10 +247,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* LE VÊTEMENT SANS MANNEQUIN (2026-10-19) entre aussi dans la file : quatre étapes, le travail chez The New Black
      au palier choisi. Chaque genre a ses étapes ; le reste de la fenêtre lit celles de la génération montrée. */
   var ETAPES_FANT = [
-    ['${T("Contrôle du prix")}', '${T("Le prix est redemandé et comparé au montant affiché ; s’il a changé, rien ne part.")}', 2],
-    ['${T("Retrait du mannequin chez The New Black")}', '${T("The New Black refait le vêtement sans mannequin, au palier choisi (Standard, Pro ou Ultra).")}', 45],
+    ['${T("Contrôle du prix")}', '${T("Vérification du prix")}', 2],
+    ['${T("Retrait du mannequin chez The New Black")}', '${T("Rendu sans mannequin")}', 45],
     ['${T("Couleur fidèle")}', '${T("La couleur du rendu est ramenée sur celle de la photo source.")}', 2],
-    ['${T("Détourage et finition")}', '${T("Le fond est retiré ou mis à la couleur de l’ambiance, le contour lissé, le cadrage resserré.")}', 6]
+    ['${T("Détourage et finition")}', '${T("Traitement du fond et du cadrage")}', 6]
   ];
   /* (2026-10-19) les rendus de l Atelier (photo, modèle 3D) : leurs étapes viennent de la file elle-même */
   function etapesDe(g){
@@ -338,7 +338,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (PAGE >= pp.length) PAGE = Math.max(0, pp.length - 1);
     var page = pp[PAGE] || [];
     var h = '', der = -1;
-    if (!l.length) h = '<div class="vide" style="padding:2rem 1rem">' + (GENS && GENS.length ? '${T("Aucune génération dans ce filtre.")}' : '${T("Aucune génération lancée pour l’instant. Un aperçu 3D se lance depuis la fiche d’un produit.")}') + '</div>';
+    if (!l.length) h = '<div class="vide" style="padding:2rem 1rem">' + (GENS && GENS.length ? '${T("Aucune génération dans ce filtre.")}' : '${T("Aucune génération.")}') + '</div>';
     page.forEach(function(g){
       var gr = RANG[g.etat] == null ? 3 : RANG[g.etat];
       if (gr !== der) { h += '<div class="grp">' + GROUPES[gr] + '</div>'; der = gr; }
@@ -379,7 +379,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!g) {
       DER['d-haut'] = DER['d-gestes'] = null;
       poser(detailEl, '<div class="vide">' + (GENS && GENS.length ? '${T("Choisissez une génération dans la liste pour en voir le détail.")}'
-        : '${T("Les aperçus 3D lancés depuis les fiches des produits paraissent ici, avec leur suivi étape par étape.")}') + '</div>');
+        : '${T("Aucune génération.")}') + '</div>');
       return;
     }
     var av = avancement(g, maintenant), et = g.etapes || [];
@@ -429,7 +429,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     h += '<span class="esp"></span>';
     /* ⚠ (2026-10-19, sa décision) : « Refaire » ne repart que de l'ORIGINAL de The New Black, gardé 30 jours ; supprimé
        ou jamais conservé, le bouton reste visible mais GRISÉ, avec la raison — une nouvelle génération le réactive. */
-    if (g.peutRefaire) h += '<button type="button" data-g="refaire" title="${T("Retraite l’aperçu au poste depuis l’original de The New Black (conservé 30 jours) — sans nouvel appel payant")}">${T("Refaire le rendu")}</button>';
+    if (g.peutRefaire) h += '<button type="button" data-g="refaire" title="${T("Refaire le rendu à partir de l’original, sans frais")}">${T("Refaire le rendu")}</button>';
     else if (g.refaireRaison) h += '<button type="button" disabled title="' + esc(raisonRefaire(g.refaireRaison)) + '">${T("Refaire le rendu")}</button>';
     if (g.produit) h += '<button type="button" data-g="fiche">${T("Ouvrir la fiche")}</button>';
     if (etat !== 'cours' && etat !== 'attente') h += '<button type="button" data-g="retirer">${T("Retirer de la liste")}</button>';
@@ -476,7 +476,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (geste === 'retirer') { agir(g, 'retirer'); return; }
     if (geste === 'refaire') {
       szConfirmer({ prudent: true, titre: '${T("Refaire le rendu de l’aperçu 3D")}',
-        texte: '${T("Le modèle est retraité au poste, sans nouvel appel payant : matière mate, relief inventé effacé sous les photos, une seule teinte vérifiée au rendu de la boutique sous huit angles (devant et dos égaux), structure du dos comparée à la photo ; puis l’aperçu est reposé sur la fiche.")}',
+        texte: '${T("Refaire le rendu à partir de l’original, sans frais")}',
         details: [['${T("Produit")}', String(g.produitNom || g.produit)], ['${T("Coût")}', '${T("0 $ — sans nouvel appel")}'],
           ['${T("Source")}', '${T("l’original de The New Black, conservé 30 jours après la génération")}']],
         oui: '${T("Refaire le rendu")}' }).then(function(ok){
@@ -491,14 +491,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     var q;
     if (geste === 'interrompre') q = { danger: true, titre: '${T("Arrêter la génération")}',
-      texte: '${T("{n} sont déjà engagés chez The New Black : ce montant ne sera pas remboursé. Les photos de la fiche seront déverrouillées et rien ne sera posé.")}'.replace('{n}', argent(g.cout)),
+      texte: '${T("{n} engagés, non remboursables. Arrêter la génération ?")}'.replace('{n}', argent(g.cout)),
       details: [['${T("Produit")}', String(g.produitNom || g.produit)], ['${T("Montant engagé")}', argent(g.cout)]],
       oui: '${T("Arrêter la génération")}' };
     else if (geste === 'rejeter') q = { danger: true, titre: '${T("Rejeter le modèle 3D")}',
-      texte: '${T("Le modèle sera retiré de la photothèque et rien ne sera posé sur la fiche. Le coût engagé chez The New Black n’est pas remboursé.")}',
+      texte: '${T("Le modèle sera supprimé. Frais non remboursables.")}',
       oui: '${T("Rejeter le modèle")}' };
     else q = { prudent: true, titre: '${T("Publier le modèle 3D")}',
-      texte: '${T("Le modèle ne correspond pas bien aux photos. Il sera posé sur la fiche tel quel, et visible en boutique.")}' + ' ' + texteConformite(g.conformite),
+      texte: '${T("Conformité faible. Appliquer quand même le modèle ?")}' + ' ' + texteConformite(g.conformite),
       oui: '${T("Publier quand même")}' };
     szConfirmer(q).then(function(ok){ if (ok) agir(g, geste); });
   });
@@ -532,7 +532,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       peindre();
       /* (2026-10-19, lot VOLUME) La memoire du poste est pleine : la file n est plus gardee — un redemarrage
          perdrait les generations en cours. Le DIRE une fois (pas a chaque seconde de la lecture vivante). */
-      if (r.quota && !QUOTA_DIT) { QUOTA_DIT = true; dire('${T("La mémoire du poste est pleine : la file des générations n’est plus gardée — ne fermez pas l’application avant la fin des générations en cours.")}', 'err'); }
+      if (r.quota && !QUOTA_DIT) { QUOTA_DIT = true; dire('${T("Mémoire du poste insuffisante. Ne fermez pas l’application pendant les générations.")}', 'err'); }
       if (!r.quota) QUOTA_DIT = false;
     });
   }

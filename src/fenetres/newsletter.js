@@ -223,10 +223,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'nl-from-n':60,'nl-trans-from-n':60,'nl
   function chk(id){ var e = document.getElementById(id); return e ? e.checked : false; }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:'${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:'${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne permet pas cette modification.")}',
-    indisponible:'${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:'${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     format:'${T("Format d’image invalide.")}', echec:'${T("L’opération a échoué.")}',
     /* (2026-10-25, audit) Le conflit de version, dit dans la langue du poste (le
        detail du site est en francais) ; l ecran est relu aussitot (saveCfg). */

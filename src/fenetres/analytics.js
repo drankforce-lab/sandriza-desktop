@@ -84,7 +84,7 @@ function pageAnalytics() {
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.analytics}</span><h1>${T("Statistiques (Google Analytics)")}</h1>
   <label class="actif"><input type="checkbox" id="a-enabled"> ${T("Actif")}</label></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter, pas modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps"><div class="zone" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span>
   <button class="prim" id="b-save" disabled>${T("Enregistrer")}</button></div>
@@ -111,15 +111,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function val(id){ var e=document.getElementById(id); return e ? String(e.value).trim() : ''; }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:'${T("Votre rôle est en lecture seule.")}',
     /* (2026-10-25, audit) L apostrophe typographique, comme le reste de l application. */
-    indisponible:'${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:'${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:'${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     json_invalide:'${T("La clé du compte de service n’est pas un JSON valide.")}',
     json_incomplet:'${T("La clé JSON doit contenir « client_email » et « private_key ».")}',
     nuage:'${T("L’enregistrement dans le nuage a échoué. Réessayez.")}',
@@ -156,7 +156,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + badge(!!C.hasServiceAccount)
       + '<div class="aide">${T("La clé est stockée côté serveur et n’est jamais renvoyée à l’écran.")}</div></div>';
     // (2026-11-25) la phrase du tableau de bord rejoint la carte : une seconde carte pour une phrase laissait un grand vide
-    h += '<div class="aide" style="margin-top:.6rem">${T(" Le <b>tableau de bord</b> (visiteurs, pages vues, sources…) s’ouvre dans la fenêtre <b>Statistiques</b> (menu Marketing).")}</div></div>';
+    h += '<div class="aide" style="margin-top:.6rem">${T("Tableau de bord : Marketing › Statistiques.")}</div></div>';
     corps.innerHTML = h;
     bsave.disabled = RO || OCCUPE;
   }

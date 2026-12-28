@@ -103,12 +103,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   var MOTIFS = {
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas de créer des promotions.")}',
-    indisponible:       '${T("Le module de démarque n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     priorite:           '${T("Une autre promotion occupe déjà cette priorité. Réessayez.")}',
     nuage:              '${T("Le serveur n’a pas pris la promotion. Vérifiez la connexion, puis réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
@@ -196,7 +196,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!choix.length) return;
     var j = Number(document.getElementById('dm-j').value) || 21;
     szConfirmer({ titre: '${T("Créer les promotions")}',
-      texte: '${T("{0} pièces seront démarquées pendant {1} jours, une promotion par palier de rabais. Elles paraîtront aussitôt dans la boutique.")}'.split('{0}').join(String(choix.length)).split('{1}').join(String(j)),
+      texte: '${T("{0} articles seront démarqués pendant {1} jours.")}'.split('{0}').join(String(choix.length)).split('{1}').join(String(j)),
       oui: '${T("Créer les promotions")}' }).then(function(ok){
       if (!ok) return;
       OCCUPE = true; szDire('${T("Création des promotions…")}', 'att');

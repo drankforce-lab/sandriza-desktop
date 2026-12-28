@@ -38,8 +38,7 @@ module.exports = {
   'La connexion Square n’est pas configurée (Configuration → Paiement).':
     'The Square connection is not configured (Configuration → Payment).',
   /* ⚠⚠ POURQUOI LE BOUTON REFUSE EN PRODUCTION. */
-  'Réservé au bac à sable — on ne masque pas des paiements réels.':
-    'Sandbox only — real payments are not hidden.',
+  "Bac à sable seulement.": "Sandbox only.",
   'Aucune transaction en mémoire à masquer.': 'No transaction in memory to hide.',
   'Square n’a pas répondu.': 'Square did not answer.',
 
@@ -53,7 +52,7 @@ module.exports = {
   'Lecture chez Square…': 'Reading from Square…',
   'mois': 'month',
   'Arrêté au mois': 'Stopped at month',
-  'La mémoire du poste est pleine : ces paiements sont affichés, mais ne seront pas gardés après la fermeture.': 'This computer’s storage is full: these payments are shown, but will not be kept after closing.',
+  "Mémoire du poste insuffisante : paiements non conservés à la fermeture.": "Not enough memory on this workstation: payments not kept on closing.",
   '↻ Actualiser': '↻ Refresh',
   '⬇ Charger les transactions': '⬇ Load the transactions',
   'Production': 'Production',

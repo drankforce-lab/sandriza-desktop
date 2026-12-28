@@ -200,19 +200,19 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne permet pas de gérer les bons de commande fournisseurs.")}',
-    indisponible:'${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:'${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     introuvable:'${T("Ce bon n’existe plus.")}',
     fournisseur_requis:'${T("Choisissez un fournisseur de la liste.")}',
     bon_vide:'${T("Le bon n’a aucune ligne.")}',
     trop_de_lignes:'${T("Un bon ne peut pas dépasser 200 lignes.")}',
     produit_introuvable:'${T("Une fiche produit du bon n’existe plus.")}',
-    produit_disparu:'${T("Une fiche produit du bon a été supprimée : rien n’a été reçu. Mettez sa ligne à 0 pour recevoir le reste, puis utilisez « Clore ».")}',
-    ligne_changee:'${T("Le bon a été modifié sur un autre poste : rien n’a été reçu. Rouvrez-le et recommencez.")}',
-    modifie_ailleurs:'${T("Ce brouillon a été modifié sur un autre poste entre-temps. Abandonnez et rouvrez-le pour voir sa version.")}',
-    reseau:'${T("Le serveur ne répond pas. Réessayez dans un moment : un geste déjà appliqué ne le sera pas deux fois.")}',
+    produit_disparu:'${T("Produit supprimé : réception refusée. Mettez la ligne à 0, puis « Clore ».")}',
+    ligne_changee:'${T("Bon modifié par un autre utilisateur. Rouvrez-le avant de le recevoir.")}',
+    modifie_ailleurs:'${T("Brouillon modifié par un autre utilisateur. Rouvrez-le.")}',
+    reseau:'${T("Serveur indisponible. Réessayez.")}',
     variante_inconnue:'${T("Une variante du bon n’existe plus dans sa fiche (taille ou couleur retirée).")}',
     variante_illisible:'${T("Une variante du bon a un nom illisible.")}',
     ligne_en_double:'${T("La même variante figure deux fois sur le bon.")}',
@@ -225,7 +225,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     motif_requis:'${T("Dites pourquoi le reste ne viendra pas.")}',
     rien_a_recevoir:'${T("Saisissez au moins une quantité reçue.")}',
     ligne_inconnue:'${T("Une ligne du bon a changé. Rouvrez l’écran.")}',
-    conflit:'${T("Un collègue modifie les bons en même temps. Réessayez.")}',
+    conflit:'${T("Bons modifiés par un autre utilisateur. Réessayez.")}',
     lecture_seule:'${T("Votre accès est en consultation seule.")}',
     impression:'${T("L’impression a échoué.")}',
     plafond_atteint:'${T("La liste des bons est pleine (5 000).")}',
@@ -236,7 +236,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (r.motif === 'plus_que_commande') {
       return '${T("Ligne ")}' + ((r.ligne | 0) + 1) + '${T(" : vous ne pouvez pas recevoir plus que le reste (")}' + (r.reste | 0) + ').';
     }
-    if (MOTIFS[r.motif]) return MOTIFS[r.motif];
+    if (MOTIFS[r.motif]) return szQui(MOTIFS[r.motif], r);
     if (r.detail) return String(r.detail);
     return '${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(r.motif || '?') + '.';
   }
@@ -371,7 +371,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function lotGeste(cle, ids, tous){
     if (!ids.length) return;
-    if (BUSY) { dire('${T("Un geste est déjà en cours. Réessayez dans un instant.")}', 'att'); return; }
+    if (BUSY) { dire('${T("Opération en cours. Réessayez.")}', 'att'); return; }
     var n = ids.length;
     if (cle === 'imprimer') return szLotDerouler({ titre: '${T("Impression des bons")}', ids: ids, nom: lotNom, motif: lotMotif,
       faire: function(id){ return appeler('bc:imprimer', [id]); },
@@ -379,7 +379,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (cle === 'clore') {
       var reste = ids.reduce(function(m, id){ return m + (Number(lotFiche(id).reste) || 0); }, 0);
       return lotDemanderMotif({ titre: '${T("Clore les bons")}',
-        texte: szPl(n, '${T("{0} bon reçu en partie sera clos : ce qui reste à recevoir ne viendra plus. Le motif est inscrit sur le bon et au journal.")}', '${T("{0} bons reçus en partie seront clos : ce qui reste à recevoir ne viendra plus. Le motif est inscrit sur chaque bon et au journal.")}').split('{0}').join(n) + lotEcartes(ids, tous),
+        texte: szPl(n, '${T("{0} bon sera clos. Le solde ne sera plus attendu. Motif consigné.")}', '${T("{0} bons seront clos. Le solde ne sera plus attendu. Motif consigné.")}').split('{0}').join(n) + lotEcartes(ids, tous),
         details: [['${T("Unités qui ne viendront pas")}', String(reste)]].concat(lotDetails(ids)),
         oui: szPl(n, '${T("Clore {0} bon")}', '${T("Clore {0} bons")}').split('{0}').join(n) }).then(function(motif){
         if (motif == null) return;
@@ -400,7 +400,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (cle !== 'annuler') return;
     var somme = ids.reduce(function(m, id){ return m + (Number(lotFiche(id).total) || 0); }, 0);
     return szConfirmer({ danger: true, titre: '${T("Annuler les bons")}',
-      texte: szPl(n, '${T("{0} bon sera classé annulé. Rien n’a été reçu : le stock ne bouge pas.")}', '${T("{0} bons seront classés annulés. Rien n’a été reçu : le stock ne bouge pas.")}').split('{0}').join(n) + lotEcartes(ids, tous),
+      texte: szPl(n, '${T("{0} bon sera annulé, sans effet sur le stock.")}', '${T("{0} bons seront annulés, sans effet sur le stock.")}').split('{0}').join(n) + lotEcartes(ids, tous),
       details: [['${T("Montant total")}', argent(somme)]].concat(lotDetails(ids)),
       oui: szPl(n, '${T("Annuler {0} bon")}', '${T("Annuler {0} bons")}').split('{0}').join(n), non: '${T("Garder les bons")}' }).then(function(oui){
       if (!oui) return;
@@ -581,7 +581,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       +   '<button class="mini" data-act="rien">${T("Tout à zéro")}</button>'
       +   '<button class="prim" data-recok="' + b.id + '"' + (BUSY ? ' disabled' : '') + '>${T("Entrer en stock")}</button>'
       + '</div>'
-      + '<div class="dt">${T("Les quantités saisies entrent en stock tout de suite. Ce qui manque reste attendu : le bon passe « reçu en partie ».")}</div>'
+      + '<div class="dt">${T("Réception partielle : le solde reste attendu.")}</div>'
       + '</div>';
   }
 
@@ -672,13 +672,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var g = PROP.groupes || [];
     var prev = PROP.mode === 'prevision';
     if (!g.length) {
-      return baseRa() + '<div class="vide">' + (prev ? '${T("Rien à commander : selon la prévision, le stock et les commandes en cours couvrent la période choisie.")}'
-        : '${T("Rien à commander : toutes les variantes sont au-dessus de leur seuil, ou déjà en commande.")}') + '</div>';
+      return baseRa() + '<div class="vide">' + (prev ? '${T("Aucun article à commander pour cette période.")}'
+        : '${T("Aucun article à commander.")}') + '</div>';
     }
     var haut = baseRa() + '<div class="rang"><span class="dt">' + (prev
-        ? '${T("Quantité proposée : ce qui se vendra pendant la période et le délai du fournisseur, réparti entre les tailles selon leurs ventes, moins le stock et ce qui est déjà en commande.")}'
-          + (PROP.avecSaison ? '' : ' ${T("Moins d’un an d’historique : la saison n’est pas encore prise en compte.")}')
-        : '${T("Quantité proposée : de quoi revenir au double du seuil, moins ce qui est déjà en commande. Coût : celui de la fiche produit.")}') + '</span>'
+        ? '${T("Quantité : ventes prévues, moins le stock et les commandes en cours.")}'
+          + (PROP.avecSaison ? '' : ' ${T("Historique insuffisant : saisonnalité non prise en compte.")}')
+        : '${T("Quantité : double du seuil, moins les commandes en cours.")}') + '</span>'
       + '<span class="gestes"><button class="prim" data-act="tousbons"' + (BUSY ? ' disabled' : '') + '>${T("Créer tous les bons (brouillons)")}</button></span></div>';
     /* ⚠ UN SEUL TABLEAU, une rangee d en-tete par fournisseur : la liste paginee coupe par RANGEES, et un groupe
        de trente lignes dans une carte depassait la page (la carte entiere etait l element a placer). */
@@ -847,7 +847,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!total) { dire('${T("Saisissez au moins une quantité reçue.")}', 'att'); return; }
     if (!confirme) {
       szConfirmer({ titre: '${T("Entrer en stock")}',
-        texte: '${T("Les quantités saisies entrent en stock tout de suite, y compris celles des autres pages du tableau.")}',
+        texte: '${T("Les quantités de toutes les pages seront reçues en stock.")}',
         details: [['${T("Bon")}', b.numero || '—'], ['${T("Lignes reçues")}', lignes.length + ' / ' + (b.lignes || []).length],
           ['${T("Unités")}', String(total)]],
         oui: '${T("Entrer en stock")}', non: '${T("Revoir les quantités")}' }).then(function(ok){ if (ok) recevoir(id, true); });
@@ -873,7 +873,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var b = bonPar(id) || {};
     if (!confirme) {
       szConfirmer({ danger: true, titre: '${T("Annuler le bon")}',
-        texte: '${T("Le bon est classé annulé. Rien n’a été reçu : le stock ne bouge pas.")}',
+        texte: '${T("Bon annulé, sans effet sur le stock.")}',
         details: [['${T("Bon")}', b.numero || '—'], ['${T("Fournisseur")}', b.fournisseurNom || '—'], ['${T("Montant")}', argent(b.total)]],
         oui: '${T("Annuler le bon")}', non: '${T("Garder le bon")}' }).then(function(ok){ if (ok) annuler(id, true); });
       return;

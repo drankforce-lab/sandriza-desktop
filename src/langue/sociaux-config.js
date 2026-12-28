@@ -31,8 +31,7 @@ module.exports = {
   'Configuration des réseaux sociaux — Administration Sandriza':
     'Social networks configuration — Sandriza Administration',
   'Configuration des réseaux sociaux': 'Social networks configuration',
-  'Lecture seule : vous pouvez consulter ces réglages, pas les modifier.':
-    'Read only: you can look at these settings, not change them.',
+  "Lecture seule.": "Read-only.",
 
   /* ══ LES MOTIFS DE REFUS ═══════════════════════════════════════════════════
    * ⚠⚠ Voir l en-tete : refus du reseau et reseau injoignable ne sont pas la
@@ -48,8 +47,7 @@ module.exports = {
 
   /* ══ LA PUBLICATION AUTOMATIQUE ════════════════════════════════════════════
    * ⚠ Decochee, la file ATTEND — elle ne se vide pas. */
-  '<b>Publier automatiquement la file, une fois par jour</b> — décoché, la file attend une publication manuelle.':
-    '<b>Publish the queue automatically, once a day</b> — unticked, the queue waits for a manual publication.',
+  "Publier la file automatiquement chaque jour.": "Publish the queue automatically every day.",
   'Publier automatiquement la file, une fois par jour — décoché, la file attend une publication manuelle.':
     'Publish the queue automatically, once a day — unticked, the queue waits for a manual publication.',
   'Publication automatique enregistrée.': 'Automatic publishing saved.',

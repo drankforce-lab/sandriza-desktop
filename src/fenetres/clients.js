@@ -217,7 +217,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       texte: (activer
         ? szPl(ids.length, '${T("{0} compte client sera activé : le client pourra se connecter et commander.")}', '${T("{0} comptes clients seront activés : ces clients pourront se connecter et commander.")}')
         : szPl(ids.length, '${T("{0} compte client sera désactivé : le client ne pourra plus se connecter. Ses commandes et factures sont conservées.")}', '${T("{0} comptes clients seront désactivés : ces clients ne pourront plus se connecter. Leurs commandes et factures sont conservées.")}')).split('{0}').join(ids.length)
-        + (n ? ' ' + szPl(n, '${T("{0} autre client sélectionné ne s’y prête pas (déjà dans cet état, supprimé ou fiche tenue par un collègue) : il ne change pas.")}', '${T("{0} autres clients sélectionnés ne s’y prêtent pas (déjà dans cet état, supprimés ou fiches tenues par un collègue) : ils ne changent pas.")}').split('{0}').join(n) : ''),
+        + (n ? ' ' + szPl(n, '${T("{0} client non admissible à cette action.")}', '${T("{0} clients non admissibles à cette action.")}').split('{0}').join(n) : ''),
       details: ids.slice(0, 8).map(function(id){ var f = lotFiche(id); return [f.nom || '—', f.courriel || '']; })
         .concat(ids.length > 8 ? [['…', '${T("et {0} autres")}'.split('{0}').join(ids.length - 8)]] : []),
       oui: activer ? szPl(ids.length, '${T("Activer {0} compte")}', '${T("Activer {0} comptes")}').split('{0}').join(ids.length)
@@ -225,7 +225,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       if (!oui) return;
       return szLotDerouler({ titre: activer ? '${T("Activation des comptes")}' : '${T("Désactivation des comptes")}', ids: ids, nom: lotNom, motif: lotMotif,
         faire: function(id){
-          if (lotPris(id)) return { ok: false, motif: 'verrou', detail: '${T("fiche tenue par un collègue")}' };
+          if (lotPris(id)) return { ok: false, motif: 'verrou', detail: '${T("fiche ouverte par un autre utilisateur")}' };
           return appeler('client:etat', [id, activer]);
         },
         fait: function(k){ return (activer ? szPl(k, '${T("{0} compte activé.")}', '${T("{0} comptes activés.")}')
@@ -292,19 +292,19 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux clients.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cette fiche n’existe plus.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
     var m = r && r.motif;
-    return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
+    return szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
   }
   function appeler(op, args){
     var p;
@@ -531,7 +531,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       try { navigator.clipboard.writeText(r.courriel); dire('${T("Courriel copié : ")}' + r.courriel, 'bon'); } catch (e) {} } });
     if (pris) {
       l.push({ trait: true });
-      l.push({ lib: '${T("En traitement par")} ' + (v.par || '${T("un collègue")}'), off: true });
+      l.push({ lib: '${T("En traitement par")} ' + (v.par || '${T("un autre utilisateur")}'), off: true });
     } else if (ecrire) {
       l.push({ trait: true });
       if (r.supprime) l.push({ lib: '${T("Restaurer le client")}', fn: function(){

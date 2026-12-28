@@ -300,13 +300,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   function dire(t, cl, ci){ szDire(t, cl, ci); }
   var MOTIFS = {
-    maj_en_cours:       '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    maj_en_cours:       '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas de gérer le personnel et la paie.")}',
-    indisponible:       '${T("Le module des employés n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Ce membre du personnel n’existe plus. La liste a été relue.")}',
     taux:               '${T("Le taux horaire doit être entre 0 et 500 $.")}',
     sous_minimum:       '${T("Ce taux est sous le salaire minimum réglé dans la paie.")}',
@@ -317,26 +317,26 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
     en_conge:           '${T("Cette personne est en congé ce jour-là.")}',
     duree:              '${T("Un congé se saisit sur 60 jours au plus, et sa fin suit son début.")}',
     motif:              '${T("Choisissez le type de congé.")}',
-    maladie_max:        '${T("Les 2 jours de maladie payés de l’année sont déjà pris. Saisissez ce congé sans le payer.")}',
+    maladie_max:        '${T("Limite de 2 jours de maladie payés atteinte.")}',
     maladie_service:    '${T("Les jours de maladie sont payés après 3 mois de service.")}',
     entree:             '${T("L’heure d’entrée est invalide.")}',
     sortie:             '${T("La sortie doit suivre l’entrée.")}',
     trop_long:          '${T("Un pointage ne peut pas dépasser 16 heures.")}',
-    periode_approuvee:  '${T("Cette date est dans une période de paie approuvée. Rouvrez la période dans l’onglet Paie pour la modifier.")}',
-    pas_finie:          '${T("La période n’est pas terminée : elle s’approuve à partir du lendemain de son dernier jour.")}',
-    deja:               '${T("C’est déjà fait : la liste a été relue.")}',
+    periode_approuvee:  '${T("Période de paie approuvée. Rouvrez-la pour modifier cette date.")}',
+    pas_finie:          '${T("Approbation possible dès le lendemain de la fin de période.")}',
+    deja:               '${T("Déjà effectué. Liste actualisée.")}',
     limite:             '${T("Trop d’envois en peu de temps. Réessayez dans une heure.")}',
-    pointage_ouvert:    '${T("Un pointage de la période est encore ouvert. Fermez-le (oubli de sortie) avant d’approuver.")}',
-    nuage:              '${T("Le nuage a refusé l’écriture : elle n’existe que sur ce poste. Vérifiez la connexion, puis refaites le geste.")}',
+    pointage_ouvert:    '${T("Pointage ouvert. Fermez-le avant d’approuver.")}',
+    nuage:              '${T("Échec de l’enregistrement au serveur. Vérifiez la connexion et réessayez.")}',
     // (2026-11-24) Le dossier confidentiel (lib-portail-rh.php).
-    cle_absente:        '${T("La clé de chiffrement des dossiers (RH_CLE) n’est pas posée sur le serveur : rien n’a été enregistré.")}',
-    illisible:          '${T("Ce dossier ne se déchiffre pas avec la clé du serveur (clé changée ?). Rien n’a été modifié.")}',
+    cle_absente:        '${T("Chiffrement non configuré au serveur (RH_CLE). Enregistrement impossible.")}',
+    illisible:          '${T("Dossier illisible avec la clé actuelle.")}',
     naissance:          '${T("La date de naissance est invalide.")}',
     code_postal:        '${T("Le code postal doit avoir la forme A1A 1A1.")}',
     courriel:           '${T("L’adresse courriel personnelle est invalide.")}',
     nas:                '${T("Ce NAS n’est pas valide (9 chiffres, clé de contrôle).")}',
     banque:             '${T("Dépôt direct : institution 3 chiffres, transit 5 chiffres, compte 5 à 12 chiffres.")}',
-    sans_code:          '${T("Votre compte n’a pas la double authentification : activez-la pour dévoiler un NAS ou un compte.")}',
+    sans_code:          '${T("Double authentification requise.")}',
     code:               '${T("Code à 6 chiffres refusé.")}',
     essais:             '${T("Trop de codes faux : reconnectez-vous.")}',
     vide:               '${T("Rien d’enregistré à dévoiler.")}',
@@ -424,7 +424,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
       h += '<div class="em-nav"><button data-sem="-7" aria-label="${T("Semaine précédente")}">‹</button><b>'
         + esc(court(D.semaine[0]) + ' – ' + court(D.semaine[6])) + '</b><button data-sem="7" aria-label="${T("Semaine suivante")}">›</button>'
         + '<button data-sem="0">${T("Cette semaine")}</button></div>';
-      if (D.peutModifier) h += '<button class="mini fant" id="em-copier" title="${T("Reprend les quarts de la semaine précédente (ceux déjà posés et les congés restent).")}">${T("Copier la semaine précédente")}</button>'
+      if (D.peutModifier) h += '<button class="mini fant" id="em-copier" title="${T("Copie les quarts de la semaine précédente.")}">${T("Copier la semaine précédente")}</button>'
         + '<button class="mini fant" data-act="conge">${T("+ Congé")}</button>' + boutonPublier();
     } else if (ONGLET === 'paie') {
       h += '<div class="em-nav"><button data-per="-1" aria-label="${T("Période précédente")}">‹</button><b>'
@@ -443,7 +443,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
   function boutonPublier(){
     var p = D.publication || {};
     if (!p.publiee) return (p.aPublier || []).length ? '<button class="prim mini" id="em-publier" title="${T("Envoie à chaque personne ses quarts de la semaine, par courriel.")}">${T("Publier l’horaire")} (' + p.aPublier.length + ')</button>' : '';
-    if ((p.changes || []).length) return '<button class="prim mini" id="em-publier" title="${T("L’horaire a changé depuis l’envoi : seules les personnes touchées le reçoivent de nouveau.")}">${T("Republier aux personnes touchées")} (' + p.changes.length + ')</button>';
+    if ((p.changes || []).length) return '<button class="prim mini" id="em-publier" title="${T("Seules les personnes concernées recevront l’horaire modifié.")}">${T("Republier aux personnes touchées")} (' + p.changes.length + ')</button>';
     return '<span class="pill v" title="' + esc('${T("Publié par")} ' + (p.par || '')) + '">${T("Publié le")} ' + esc(court(String(p.le || '').slice(0, 10))) + '</span>';
   }
   function publier(){
@@ -515,7 +515,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
         + '<span class="pill a">${T("trou de couverture")}</span></div>';
     });
     if (!lignes) j += '<div class="vide">' + (surSemaine ? '${T("Aucun quart prévu aujourd’hui.")}' : '') + '</div>';
-    if (c && !c.connue) j += '<div class="note" style="margin-top:.5rem">${T("Les heures d’ouverture ne sont pas réglées (Configuration → Heures d’ouverture) : les trous de couverture ne se calculent pas.")}</div>';
+    if (c && !c.connue) j += '<div class="note" style="margin-top:.5rem">${T("Heures d’ouverture non configurées : couverture non calculée.")}</div>';
     j += '</div></div>';
     // À régler
     var dem = D.demandes || [];
@@ -555,7 +555,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
   function pct(m, B){ return Math.max(0, Math.min(100, (m - B[0]) / (B[1] - B[0]) * 100)); }
   function vueHoraire(){
     var l = equipe();
-    if (!l.length) return '<div class="carte vide">${T("Personne à la paie. Ajoutez les comptes du personnel (Configuration → Sécurité → Accès utilisateurs), puis ouvrez leur fiche dans l’onglet Équipe.")}</div>';
+    if (!l.length) return '<div class="carte vide">${T("Aucun compte du personnel (Configuration › Sécurité › Accès utilisateurs).")}</div>';
     var h = '';
     // Les jours de la semaine, avec leurs heures prévues.
     h += '<div class="jours" role="tablist" aria-label="${T("Jours de la semaine")}">' + D.semaine.map(function(j){
@@ -603,7 +603,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
       t += '<div class="qui couv">${T("Couverture")}</div><div class="zone ferme">' + zz + '</div><div class="tot sec">' + ((c.trous || []).length ? '<span class="pill a">' + c.trous.length + '</span>' : '✓') + '</div>';
     }
     t += '</div>';
-    if (D.peutModifier) t += '<div class="note" style="margin-top:.5rem">${T("Cliquez une ligne vide pour ajouter un quart à cette heure, un quart pour le modifier, la ligne verte pour corriger le pointage.")}</div>';
+    if (D.peutModifier) t += '<div class="note" style="margin-top:.5rem">${T("Cliquez une ligne vide pour ajouter un quart, un quart pour le modifier.")}</div>';
     t += '</div>';
     // La semaine en résumé
     var w = '<div class="carte"><h3>${T("La semaine")}<span class="dr note">${T("Cliquez un jour pour l’ouvrir.")}</span></h3><div class="sem" style="margin-top:.55rem"><div></div>'
@@ -630,7 +630,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
     /* (2026-11-28, sa demande) Les employés sont CHOISIS parmi les comptes du personnel : un compte n'en est pas un
        d'office (ni du portail RH). « Ajouter un employé » propose les autres comptes. */
     var ajout = (D && D.peutModifier && (D.autresComptes || []).length) ? '<div class="gestes"><button class="mini" data-act="ajouterEmp">${T("Ajouter un employé")}</button></div>' : '';
-    if (!tous.length) return '<div class="carte vide">${T("Aucun employé. « Ajouter un employé » choisit parmi les comptes du personnel ; un compte créé dans l’application n’en est pas un d’office.")}' + ajout + '</div>';
+    if (!tous.length) return '<div class="carte vide">${T("Aucun employé.")}' + ajout + '</div>';
     if (!CHOISI || !pers(CHOISI)) CHOISI = (equipe()[0] || tous[0]).id;
     var carte = function(s){
       var f = s.fiche || {}, ep = (D.enPoste || []).some(function(e){ return e.staffId === s.id; });
@@ -651,7 +651,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
       + (M ? '<button class="mini" data-act="fiche">${T("Modifier")}</button>' : '') + '</div>';
     h += '<div class="fi-meta">' + esc(f.embauche ? '${T("Embauche le")} ' + court(f.embauche) + ' ' + f.embauche.slice(0, 4) + (anciennete(s) ? ' · ' + anciennete(s) : '') : '${T("Date d’embauche à saisir")}') + '</div>';
     if (!inclus(s)) {
-      h += '<div class="note">${T("Hors paie : cette personne n’entre ni à l’horaire ni dans le rapport de paie (propriétaire, compte technique…).")}</div>';
+      h += '<div class="note">${T("Exclu de l’horaire et de la paie.")}</div>';
     } else {
       if (s.sousMinimum) h += '<div class="bandeau a">${T("Taux sous le salaire minimum réglé")} (' + szArgent(R.salaireMin) + ').</div>';
       h += '<section class="fi-s"><h4>${T("Rémunération")}' + (M ? '<button class="lien" data-act="taux">${T("Nouveau taux")}</button>' : '') + '</h4>'
@@ -663,7 +663,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
         var futur = x.des > D.aujourdhui;
         return '<span class="' + (futur ? 'fut' : '') + '">' + szArgent(x.taux) + ' ' + (x.des <= '2000-01-01' ? '${T("depuis le début")}' : (futur ? '${T("à partir du")} ' : '${T("depuis le")} ') + esc(court(x.des) + ' ' + x.des.slice(0, 4))) + (futur ? ' · ${T("prévu")}' : '') + '</span>';
       }).join('') + '</div>';
-      if (!(R.salaireMin > 0)) h += '<div class="note">${T("Le salaire minimum n’est pas réglé : réglez-le dans Paie → Réglages pour être averti d’un taux trop bas (il change chaque 1er mai).")}</div>';
+      if (!(R.salaireMin > 0)) h += '<div class="note">${T("Salaire minimum non configuré (Paie › Réglages).")}</div>';
       h += '</section>';
       h += '<section class="fi-s"><h4>${T("Vacances et congés")}' + (M ? '<button class="lien" data-act="conge">${T("Ajouter un congé")}</button>' : '') + '</h4>'
         + '<div class="kv"><span>${T("Vacances")}</span><b>' + s.vacancesPct + ' % · ' + (R.vacancesMode === 'accumule' ? '${T("accumulées")}' : '${T("versées à chaque paie")}') + '</b>'
@@ -711,8 +711,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
       + k(szArgent(t.brut || 0), '${T("Brut avant retenues")}', 'or') + k(String(l.length), l.length > 1 ? '${T("personnes")}' : '${T("personne")}') + '</div>');
     if (!l.length) {
       var ic = '<span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>';
-      if (!equipe().length) return h + '<div class="em-vide">' + ic + '<div><b>${T("Personne n’est encore à la paie.")}</b>'
-        + '${T("Ajoutez une personne dans Équipe : son taux horaire, ses vacances et ses avantages. Ses pointages entreront ensuite dans la paie.")}'
+      if (!equipe().length) return h + '<div class="em-vide">' + ic + '<div><b>${T("Aucun employé à la paie.")}</b>'
+        + '${T("Ajoutez une personne dans Équipe.")}'
         + '<br><button class="mini" data-og="equipe">${T("Ouvrir l’équipe")}</button></div></div>' + historique();
       return h + '<div class="em-vide">' + ic + '<div><b>${T("Rien à payer dans cette période.")}</b>'
         + '${T("Aucun pointage fermé et aucune vente au comptoir attribuée entre ces dates.")}</div></div>' + historique();
@@ -721,14 +721,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
       + '<th class="n">${T("Férié")}</th><th class="n">${T("Vacances")}</th><th class="n">${T("Commissions")}</th><th class="n">${T("Brut")}</th></tr></thead><tbody>'
       + l.map(function(x){
           return '<tr class="' + (x.staffId === CHOISI ? 'on' : '') + '" data-ligne="' + esc(x.staffId) + '"><td>' + qui(x.staffId, x.nom, szArgent(x.taux) + ' ${T("/ h")}'
-            + (x.ouverts ? ' · <span class="pill a" title="${T("Un pointage est encore ouvert : il n’entre pas dans la paie tant qu’il n’est pas fermé.")}">${T("pointage ouvert")}</span>' : '')) + '</td>'
+            + (x.ouverts ? ' · <span class="pill a" title="${T("Pointage ouvert, exclu de la paie.")}">${T("pointage ouvert")}</span>' : '')) + '</td>'
             + '<td class="n">' + h2(x.heures) + '</td><td class="n">' + ((x.heuresSup || 0) > 0 ? '<span class="pill a">' + h2(x.heuresSup) + '</span>' : '—') + '</td>'
             + '<td class="n">' + ((x.ferie || 0) + (x.maladie || 0) ? szArgent((x.ferie || 0) + (x.maladie || 0)) : '—') + '</td>'
             + '<td class="n">' + szArgent(x.vacancesVersees || 0) + '</td>'
             + '<td class="n">' + (x.commissions ? szArgent(x.commissions) : '—') + '</td><td class="n or">' + szArgent(x.brut) + '</td></tr>';
         }).join('') + '</tbody><tfoot><tr><td>${T("Total")}</td><td class="n">' + h2(t.heures) + '</td><td class="n">' + h2(t.heuresSup) + '</td><td class="n">' + szArgent((t.ferie || 0) + (t.maladie || 0))
       + '</td><td class="n">' + szArgent(t.vacances || 0) + '</td><td class="n">' + szArgent(t.commissions || 0) + '</td><td class="n or">' + szArgent(t.brut || 0) + '</td></tr></tfoot></table>'
-      + '<div class="note" style="padding:.5rem .55rem 0">${T("Montants BRUTS, avant retenues (RRQ, AE, RQAP, impôts) : l’export sert à les saisir dans votre logiciel de paie.")}</div></div>';
+      + '<div class="note" style="padding:.5rem .55rem 0">${T("Montants bruts, avant retenues.")}</div></div>';
     return h + '<div class="g3 imp">' + tab + bulletin(l.filter(function(x){ return x.staffId === CHOISI; })[0] || l[0]) + '</div>' + historique();
   }
   function bulletin(x){
@@ -773,7 +773,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
   function vuePolitiques(){
     if (!POL) return '<div class="carte vide">${T("Chargement en cours")}</div>';
     if (POL.erreur) return '<div class="carte vide">' + esc(expliquer(POL.erreur)) + '</div>';
-    if (!POL.length) return '<div class="carte vide">${T("Aucune politique. « Nouvelle politique » en publie une : chaque employé la lira et la signera dans son portail.")}</div>';
+    if (!POL.length) return '<div class="carte vide">${T("Aucune politique.")}</div>';
     return POL.map(function(p){
       var n = (p.suivi || []).length, ok = (p.suivi || []).filter(function(x){ return x.signee; }).length;
       var pct = n ? Math.round(ok / n * 100) : 0;
@@ -789,7 +789,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
   }
   function boitePolitique(p){
     p = p || {};
-    var b = boite(p.id ? '${T("Modifier la politique")}' : '${T("Nouvelle politique")}', '${T("Modifier le texte crée une nouvelle version : chaque employé devra la signer de nouveau.")}',
+    var b = boite(p.id ? '${T("Modifier la politique")}' : '${T("Nouvelle politique")}', '${T("Nouvelle version : signature de nouveau requise.")}',
       '<div class="champs"><label class="ch">${T("Titre (français)")}<input id="po-tf" maxlength="140" value="' + esc(p.titreFr || '') + '"></label>'
       + '<label class="ch">${T("Titre (anglais)")}<input id="po-te" maxlength="140" value="' + esc(p.titreEn || '') + '"></label>'
       + '<label class="ch large">${T("Texte (français)")}<textarea id="po-xf" rows="8" aria-label="${T("Texte (français)")}">' + esc(p.texteFr || '') + '</textarea></label>'
@@ -875,7 +875,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
   }
   function boiteRetirerEmp(s){
     var b = boite('${T("Retirer des employés")}', esc(s.nom),
-      '<div class="note">${T("La personne sort de l’horaire, de la paie et du portail des employés. Son compte, sa fiche et son historique (périodes payées, pointages) restent ; « Ajouter un employé » la ramène.")}</div>',
+      '<div class="note">${T("La personne sera retirée de l’horaire, de la paie et du portail. Son historique est conservé.")}</div>',
       '${T("Retirer")}');
     b.ok.onclick = function(){ CHOISI = ''; envoyer(b, 'employes:retirer', [s.id], '${T("Retiré des employés : ")}' + s.nom); };
   }
@@ -909,7 +909,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
   }
   function boitePointage(p){
     var neuf = !p.id;
-    var b = boite(neuf ? '${T("Ajouter un pointage")}' : '${T("Corriger le pointage")}', '${T("Une sortie plus tôt que l’entrée compte pour le lendemain (quart de nuit). Sans sortie, la personne reste « en poste ».")}',
+    var b = boite(neuf ? '${T("Ajouter un pointage")}' : '${T("Corriger le pointage")}', '${T("Sortie antérieure à l’entrée : quart de nuit.")}',
       '<div class="champs"><label class="ch large">${T("Personne")}<select id="p-s">' + optionsPersonnes(p.staffId) + '</select></label>'
       + '<label class="ch">${T("Date")}<input type="date" id="p-j" value="' + esc(p.date) + '"></label><span></span>'
       + '<label class="ch">${T("Entrée")}<input type="time" id="p-e" value="' + esc(p.entree) + '"></label>'
@@ -963,7 +963,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
       + (((D.reglages || {}).avantages || []).length ? '<div class="ch large">${T("Avantages sociaux")}<div class="av-f">' + D.reglages.avantages.map(function(a){
           return '<label class="ch case"><input type="checkbox" data-fav="' + esc(a.id) + '"' + ((f.avantages || []).indexOf(a.id) >= 0 ? ' checked' : '') + '>' + esc(a.nom) + '</label>'; }).join('') + '</div></div>' : '')
       + '</div>'
-      + '<div class="note">${T("Le taux saisi ici CORRIGE le taux en vigueur. Pour une augmentation à une date, utilisez « Nouveau taux » : les périodes déjà payées ne bougent pas.")}</div>',
+      + '<div class="note">${T("Corrige le taux en vigueur. Pour une augmentation datée : « Nouveau taux ».")}</div>',
       '${T("Enregistrer")}');
     b.ok.onclick = function(){
       envoyer(b, 'employes:fiche', [{ id: s.id, poste: b.val('f-po'), emploi: b.val('f-em'), embauche: b.val('f-eb'), commission: b.val('f-co'), taux: b.val('f-tx'),
@@ -982,7 +982,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
       var d = r.dossier || {}, a = d.adresse || {}, bq = d.banque || {};
       var cle = d.cle !== false;
       var b = boite('${T("Dossier confidentiel")}', esc(s.nom) + ' · ' + (d.maj ? '${T("modifié le ")}' + esc(String(d.maj).slice(0, 10)) : '${T("aucun dossier encore")}'),
-        (cle ? '' : '<div class="note" style="color:var(--tx-err)">${T("La clé de chiffrement (RH_CLE) n’est pas posée sur le serveur : le dossier ne peut pas être enregistré.")}</div>')
+        (cle ? '' : '<div class="note" style="color:var(--tx-err)">${T("Chiffrement non configuré au serveur (RH_CLE). Enregistrement impossible.")}</div>')
         + (d.lisible === false ? '<div class="note" style="color:var(--tx-err)">${T("Ce dossier ne se déchiffre pas avec la clé actuelle du serveur.")}</div>' : '')
         + '<div class="champs"><label class="ch">${T("Date de naissance")}<input type="date" id="d-na" value="' + esc(d.naissance || '') + '"></label>'
         + '<label class="ch">${T("Téléphone")}<input id="d-te" maxlength="30" value="' + esc(d.telephone || '') + '"></label>'
@@ -995,7 +995,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
         + '<label class="ch">${T("Institution")}<input id="d-bi" inputmode="numeric" maxlength="3" value="' + esc(bq.institution || '') + '" placeholder="815"></label>'
         + '<label class="ch">${T("Transit")}<input id="d-bt" inputmode="numeric" maxlength="5" value="' + esc(bq.transit || '') + '" placeholder="12345"></label>'
         + '<label class="ch large">${T("Compte (dépôt direct)")}<input id="d-bc" inputmode="numeric" maxlength="12" autocomplete="off" value="" placeholder="' + esc(bq.compte ? bq.compte + ' — ${T("laisser vide pour le garder")}' : '${T("5 à 12 chiffres")}') + '"></label></div>'
-        + '<div class="note">${T("Chiffré sur le serveur. Le NAS et le compte ne s’affichent jamais en entier ici ; « Dévoiler » demande votre code à 6 chiffres et laisse une trace au journal.")}</div>'
+        + '<div class="note">${T("Données chiffrées. « Dévoiler » exige un code à 6 chiffres ; accès consigné.")}</div>'
         + '<div class="champs" id="d-rv-z" hidden><label class="ch">${T("Votre code à 6 chiffres")}<input id="d-rv-c" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>'
         + '<div class="ch">&nbsp;<button type="button" class="mini" id="d-rv-ok">${T("Dévoiler")}</button></div><div class="note ch large" id="d-rv-v"></div></div>',
         '${T("Enregistrer le dossier")}', true,
@@ -1052,7 +1052,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
           + '<button type="button" class="mini" data-dre="' + esc(d.id) + '" data-rem="' + (d.retire ? '1' : '') + '">' + (d.retire ? '${T("Remettre")}' : '${T("Retirer")}') + '</button></td></tr>'; }).join('')
         + '</tbody></table>' : '<div class="note">${T("Aucun document dans le coffre de cette personne.")}</div>';
       var b = boite('${T("Documents de paie")}', esc(s.nom),
-        (r.cle === false ? '<div class="note" style="color:var(--tx-err)">${T("La clé de chiffrement (RH_CLE) n’est pas posée sur le serveur : rien ne peut être déposé.")}</div>' : '')
+        (r.cle === false ? '<div class="note" style="color:var(--tx-err)">${T("Chiffrement non configuré au serveur (RH_CLE). Enregistrement impossible.")}</div>' : '')
         + (r.stockage === false ? '<div class="note" style="color:var(--tx-err)">${T("Le stockage des documents (R2) n’est pas configuré sur le serveur.")}</div>' : '')
         + liste + '<div class="note" id="dj-v" style="margin-top:.4rem"></div>'
         + '<h3 style="margin:.6rem 0 0">${T("Déposer un document")}</h3>'
@@ -1061,7 +1061,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
         + '<label class="ch large">${T("Titre (facultatif)")}<input id="dc-ti" maxlength="120" placeholder="${T("Ex. : Talon du 15 novembre")}"></label>'
         + '<label class="ch large">${T("Fichier PDF (4 Mo au plus)")}<input id="dc-f" type="file" accept="application/pdf"></label>'
         + '<label class="ch case large"><input type="checkbox" id="dc-av" checked>${T("Aviser la personne par courriel (sans le document)")}</label></div>'
-        + '<div class="note">${T("Le PDF est chiffré sur le serveur avant d’être stocké. L’employé le consulte dans son portail (mot de passe et code). Chaque ouverture, la vôtre comprise, va au journal. Un document retiré reste conservé (6 ans) mais disparaît du portail.")}</div>',
+        + '<div class="note">${T("PDF chiffré, conservé 6 ans. Accès consignés.")}</div>',
         '${T("Déposer")}', true);
       if (r.cle === false || r.stockage === false) b.ok.disabled = true;
       var tSel = b.el.querySelector('#dc-t'), pIn = b.el.querySelector('#dc-p');
@@ -1136,14 +1136,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
         : '<div class="note">${T("Personne n’a été payé cette année-là.")}</div>';
       var opts = '<option value="">${T("— choisir —")}</option>' + gens.map(function(g){ return '<option value="' + esc(g.id) + '">' + esc(g.nom) + '</option>'; }).join('');
       var b = boite('${T("Feuillets T4 et Relevé 1")}', '${T("Année d’imposition ")}' + '<select id="fe-an" aria-label="${T("Année d’imposition")}">' + [0, 1, 2, 3].map(function(k){ var a = String(new Date().getFullYear() - k); return '<option' + (a === annee ? ' selected' : '') + '>' + a + '</option>'; }).join('') + '</select>',
-        (r.cle === false ? '<div class="note fe-non">${T("La clé de chiffrement (RH_CLE) n’est pas posée sur le serveur : rien ne peut être déposé.")}</div>' : '')
+        (r.cle === false ? '<div class="note fe-non">${T("Chiffrement non configuré au serveur (RH_CLE). Enregistrement impossible.")}</div>' : '')
         + tete + '<div style="margin:.4rem 0">' + liste + '</div>'
         + '<h3 style="margin:.6rem 0 0">${T("Déposer en lot")}</h3>'
         + '<div class="champs"><label class="ch">${T("Type")}<select id="fe-t"><option value="t4">${T("T4")}</option><option value="rl1">${T("Relevé 1")}</option></select></label>'
         + '<label class="ch">${T("Fichiers PDF (un par personne)")}<input id="fe-f" type="file" accept="application/pdf" multiple></label>'
         + '<label class="ch case large"><input type="checkbox" id="fe-av" checked>${T("Aviser chaque personne par courriel (sans le document)")}</label></div>'
         + '<div id="fe-ass"></div>'
-        + '<div class="note">${T("Chaque fichier est associé à une personne d’après son nom de fichier (ex. : T4-2025-Marie-Tremblay.pdf). Vérifiez l’association avant de déposer : un feuillet déposé chez la mauvaise personne lui montre le NAS d’une autre.")}</div>',
+        + '<div class="note">${T("Association selon le nom du fichier. Vérifiez chaque destinataire avant le dépôt.")}</div>',
         '${T("Déposer les feuillets")}', true);
       b.ok.disabled = true;
       b.el.querySelector('#fe-an').onchange = function(){ b.fermer(); boiteFeuillets(this.value); };
@@ -1206,11 +1206,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
         + '<label><input type="checkbox" data-ak="imposableQc"' + (a.imposableQc ? ' checked' : '') + '>${T("Qc")}</label>'
         + '<button type="button" class="mini" data-ax="' + i + '" aria-label="${T("Retirer cet avantage")}">✕</button></div>';
     };
-    var b = boite('${T("Avantages sociaux")}', '${T("Le catalogue de la boutique. Cochez ensuite ceux de chaque personne dans sa fiche.")}',
+    var b = boite('${T("Avantages sociaux")}', '${T("Avantages offerts. Attribution dans la fiche de chaque personne.")}',
       '<div class="ch large"><div class="av-t"><span>${T("Avantage")}</span><span>${T("Type")}</span><span>${T("Calcul")}</span><span>${T("Employeur")}</span><span>${T("Employé")}</span><span>${T("Imposable")}</span><span></span><span></span></div>'
       + '<div class="mods" id="a-cat">' + cat.map(ligne).join('') + '</div>'
       + '<button type="button" class="mini" id="a-add" style="align-self:flex-start">${T("+ Ajouter un avantage")}</button></div>'
-      + '<div class="note">${T("« Imposable » : la part de l’employeur est un avantage imposable pour la personne (au fédéral, au Québec, ou aux deux). Ex. : l’assurance maladie payée par l’employeur est imposable au Québec seulement ; l’assurance vie, aux deux. Le logiciel de paie fait les retenues et les feuillets.")}</div>',
+      + '<div class="note">${T("Imposable : part de l’employeur soumise à l’impôt fédéral ou provincial.")}</div>',
       '${T("Enregistrer")}', true);
     var lire = function(){ var out = []; b.el.querySelectorAll('#a-cat .m').forEach(function(r){
       var g = function(k){ var e = r.querySelector('[data-ak="' + k + '"]'); return e.type === 'checkbox' ? e.checked : e.value; };
@@ -1256,7 +1256,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
       + '<button type="button" class="mini" id="r-madd" style="align-self:flex-start">${T("+ Ajouter un modèle")}</button></div>'
       + '<div class="ch large" style="margin-top:.2rem">${T("Vacances selon l’ancienneté (politique de la boutique)")}<div class="mods" id="r-pals">' + pals.map(lignePal).join('') + '</div>'
       + '<button type="button" class="mini" id="r-padd" style="align-self:flex-start">${T("+ Ajouter un palier")}</button>'
-      + '<span class="note">${T("Années de service complètes au 1er mai. Chacun reçoit le plus généreux de la loi (10 jours dès 1 an, 15 dès 3 ans) et de son palier ; l’indemnité suit (2 % par semaine). Le réglage de la fiche d’une personne passe avant.")}</span></div>'
+      + '<span class="note">${T("Années de service au 1er mai. Le régime le plus avantageux s’applique.")}</span></div>'
       + '<div class="note">${T("Normes du travail du Québec : supplémentaires au-delà de 40 h par semaine à 150 % ; pause de 30 min non payée après 5 h ; vacances 4 %, 6 % dès 3 ans ; fériés et maladie payés à 1/20 du salaire des 4 semaines précédentes. Le salaire minimum change chaque 1er mai.")}</div>',
       '${T("Enregistrer")}', true);
     var lire = function(){ var out = []; b.el.querySelectorAll('#r-mods .m').forEach(function(r){ var g = function(k){ return r.querySelector('[data-mk="' + k + '"]').value; };
@@ -1332,7 +1332,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
     }
     if ((b = t.closest('[data-cgx]'))) {
       var cid = b.getAttribute('data-cgx');
-      szConfirmer({ titre: '${T("Retirer ce congé")}', texte: '${T("Le jour redevient libre à l’horaire. Les quarts retirés ne reviennent pas d’eux-mêmes.")}', oui: '${T("Retirer")}' }).then(function(okc){
+      szConfirmer({ titre: '${T("Retirer ce congé")}', texte: '${T("Supprimer ce congé ?")}', oui: '${T("Retirer")}' }).then(function(okc){
         if (!okc) return;
         appeler('employes:congeSupprimer', [cid]).then(function(r){ if (!r.ok) { dire(expliquer(r), 'err'); return; } dire('${T("Congé retiré.")}', 'bon'); charger(); });
       });
@@ -1341,7 +1341,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
     if ((b = t.closest('[data-absent]'))) {
       var an = (D.anomalies || [])[+b.getAttribute('data-absent')]; if (!an) return;
       var qq = (an.prevu || '').split('–');
-      szConfirmer({ titre: nomDe(an.staffId) + ' · ' + jourLong(an.date), texte: '${T("Ce quart n’a aucun pointage. Était-ce une absence (congé), ou un oubli de pointage ?")}', oui: '${T("Saisir le pointage")}', non: '${T("C’était un congé")}' }).then(function(okc){
+      szConfirmer({ titre: nomDe(an.staffId) + ' · ' + jourLong(an.date), texte: '${T("Aucun pointage pour ce quart. Absence ou oubli ?")}', oui: '${T("Saisir le pointage")}', non: '${T("C’était un congé")}' }).then(function(okc){
         if (okc) natif('pointage', { staffId: an.staffId, date: an.date, entree: qq[0] || '09:00', sortie: qq[1] || '17:00', note: '${T("Oubli de pointage")}' });
         else natif('conge', { staffId: an.staffId, date: an.date });
       });
@@ -1363,7 +1363,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
     if ((b = t.closest('[data-polmod]'))) { natif('politique', { id: b.getAttribute('data-polmod') }); return; }
     if ((b = t.closest('[data-polret]'))) {
       var pid2 = b.getAttribute('data-polret');
-      szConfirmer({ titre: '${T("Retirer la politique")}', texte: '${T("Elle disparaît du portail des employés. Les signatures déjà données sont gardées.")}', oui: '${T("Retirer")}' }).then(function(okc){
+      szConfirmer({ titre: '${T("Retirer la politique")}', texte: '${T("Retirer du portail des employés ? Les signatures sont conservées.")}', oui: '${T("Retirer")}' }).then(function(okc){
         if (!okc) return;
         appeler('employes:politiqueRetirer', [pid2]).then(function(r){ if (!r.ok) { dire(expliquer(r), 'err'); return; } chargerPol(); });
       });
@@ -1386,14 +1386,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('employes')}
       return;
     }
     if (t.id === 'em-approuver') {
-      szConfirmer({ titre: '${T("Approuver la période")}', texte: '${T("La paie de cette période sera figée : aucun pointage, quart ou congé de ces dates ne pourra changer sans rouvrir la période.")}', oui: '${T("Approuver")}' }).then(function(okc){
+      szConfirmer({ titre: '${T("Approuver la période")}', texte: '${T("La période sera verrouillée.")}', oui: '${T("Approuver")}' }).then(function(okc){
         if (!okc) return;
         appeler('employes:approuver', [D.periode.debut]).then(function(r){ if (!r.ok) { dire(expliquer(r), 'err'); return; } dire('${T("Période approuvée.")}', 'bon'); PAIE = null; charger(); });
       });
       return;
     }
     if (t.id === 'em-rouvrir') {
-      szConfirmer({ danger: true, titre: '${T("Rouvrir la période")}', texte: '${T("Les chiffres se recalculeront. Si la paie a déjà été versée, refaites l’export et corrigez-la dans le logiciel de paie. La réouverture est notée.")}', oui: '${T("Rouvrir")}' }).then(function(okc){
+      szConfirmer({ danger: true, titre: '${T("Rouvrir la période")}', texte: '${T("La paie sera recalculée. Si elle est déjà versée, refaites l’export.")}', oui: '${T("Rouvrir")}' }).then(function(okc){
         if (!okc) return;
         appeler('employes:rouvrir', [D.periode.debut, '${T("rouverte depuis la fenêtre Employés")}']).then(function(r){ if (!r.ok) { dire(expliquer(r), 'err'); return; } dire('${T("Période rouverte.")}', 'bon'); PAIE = null; charger(); });
       });

@@ -39,7 +39,7 @@ const campagne = (nom, prep) => async (ctx, f) => {
   try {
     r = await an(nom, prep)(ctx, f);
     if (r && r.ok && file.length && !(await ECR.verdictConfig(ctx, 'elg_campaigns'))) {
-      return { ok: false, motif: 'echec', detail: 'le serveur n’a pas pris la campagne (un collègue l’a peut-être lancée au même moment) — rien n’a été publié' };
+      return { ok: false, motif: 'echec', detail: 'Campagne déjà lancée par un autre utilisateur.' };
     }
   } finally { ctx.etat.__socialAttente = null; }
   if (r && r.ok && ctx.effets && ctx.effets.social) file.forEach((x) => ctx.effets.social(x[0], x[1]));

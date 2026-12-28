@@ -130,14 +130,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:      '${T("Votre rôle est en lecture seule : les heures ne peuvent pas être modifiées.")}',
     indisponible:       '${T("La configuration n’est pas prête dans la fenêtre principale.")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     nuage:              '${T("L’enregistrement dans le nuage a échoué. Réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
@@ -158,7 +158,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dessiner(){
     var days = (CFG && CFG.days) || [];
     var h = [];
-    if (RO) { h.push('<div class="ro">${T("Lecture seule : vous pouvez consulter les heures, pas les modifier.")}</div>'); }
+    if (RO) { h.push('<div class="ro">${T("Lecture seule.")}</div>'); }
     h.push('<div class="carte">');
     h.push('<div class="chef"><div><strong>${T("Afficher les heures dans le pied de page")}</strong>'
       + '<p>${T("Statut « ouvert / fermé » calculé en temps réel à l’heure de l’Est.")}</p></div>'

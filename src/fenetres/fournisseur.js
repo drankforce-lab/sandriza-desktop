@@ -133,7 +133,7 @@ function pageFournisseur(id) {
       + ch('f-imp-rech', '${T("Adresse de recherche (facultative)")}', { large: true, placeholder: 'https://…/recherche?q={q}' })
       + '</div><div class="imp-verif"><button type="button" id="f-imp-verif">${T("Vérifier le site")}</button>'
       + '<span id="f-imp-etat" class="imp-etat"></span></div>'
-      + '<p class="imp-aide">${T("Le site sert à chercher les produits par leur nom dans la fenêtre Import de produits fournisseurs. La famille limite les catégories proposées. Laissez l’adresse de recherche vide : elle n’est utile que pour un site que l’application ne sait pas fouiller seule ({q} est remplacé par le nom cherché).")}</p>'
+      + '<p class="imp-aide">${T("Adresse du site utilisée pour la recherche de produits. {q} : nom recherché.")}</p>'
       + '</div></div>');
 
     document.getElementById('corps').innerHTML = h.join('')
@@ -238,7 +238,7 @@ function pageFournisseur(id) {
     return P.appeler('verrou:prendre', 'suppliers', ID).then(function(v){
       if (!v || !v.ok) { sous.textContent = ''; return; }
       if (v.obtenu) { sous.textContent = v.horsLigne ? '${T("hors ligne")}' : '${T("Section verrouillée en modification par :")} ' + (v.par || '${T("vous")}'); return; }
-      sous.textContent = '${T("ouverte par ")}' + (v.parQui || '${T("quelqu’un d’autre")}');
+      sous.textContent = '${T("ouverte par ")}' + (v.parQui || '${T("un autre utilisateur")}');
       bEnr.disabled = true;
       dire('${T("Enregistrement bloqué : cette fiche est ouverte ailleurs.")}', 'err');
     });
@@ -311,19 +311,19 @@ function pageFournisseur(id) {
   szBrouillonEcouter();
 
   /* Vérifier le site : la coquille le lit et dit ce qu elle y trouve (Shopify, WooCommerce, une page). */
-  var PLATES = { shopify: '${T("Boutique Shopify reconnue : la recherche et les fiches seront complètes (photos, tailles, couleurs, prix).")}',
-    woocommerce: '${T("Boutique WooCommerce reconnue : la recherche et les fiches seront complètes.")}',
-    page: '${T("Site joignable : la recherche passera par ses pages (selon le site, certaines informations seront à compléter).")}' };
+  var PLATES = { shopify: '${T("Boutique reconnue. Fiches complètes disponibles.")}',
+    woocommerce: '${T("Boutique reconnue. Fiches complètes disponibles.")}',
+    page: '${T("Site accessible. Certaines informations seront à compléter.")}' };
   function verifierSite(){
     var et = document.getElementById('f-imp-etat');
     var site = String(val('f-imp-site') || '').trim();
     if (!site) { et.className = 'imp-etat att'; et.textContent = '${T("Saisissez d’abord l’adresse du site.")}'; return; }
-    if (!P.importFournisseur) { et.className = 'imp-etat err'; et.textContent = '${T("Cette version de l’application ne sait pas lire un site : mettez-la à jour.")}'; return; }
+    if (!P.importFournisseur) { et.className = 'imp-etat err'; et.textContent = '${T("Mise à jour de l’application requise.")}'; return; }
     et.className = 'imp-etat'; et.textContent = '${T("Lecture du site…")}';
     P.importFournisseur.detecter({ site: site }).then(function(r){
       if (!r || !r.ok) { et.className = 'imp-etat err'; et.textContent = '${T("Site injoignable ou adresse invalide.")}'; return; }
       et.className = 'imp-etat bon';
-      et.textContent = (r.protege ? '${T("Le site refuse les lectures directes : la recherche passera par une fenêtre cachée, plus lente.")}' : (PLATES[r.plateforme] || PLATES.page));
+      et.textContent = (r.protege ? '${T("Accès direct refusé. Recherche plus lente.")}' : (PLATES[r.plateforme] || PLATES.page));
     });
   }
 

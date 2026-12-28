@@ -165,13 +165,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}${JS_BROUILLON()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas de distribuer l’application.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
@@ -234,7 +234,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}${JS_BROUILLON()}
         pour: function(f){ return f.etat === 'actif'; } },
       { cle: 'csv', libelle: '${T("Exporter (CSV)")}' },
       { cle: 'supprimer', libelle: '${T("Supprimer")}', danger: true,
-        aide: '${T("Seulement les liens qui ne fonctionnent plus : un lien actif se révoque d’abord.")}',
+        aide: '${T("Liens inactifs seulement.")}',
         pour: function(f){ return f.etat !== 'actif'; } }
     ],
     geste: function(cle, ids, tous){ return lotGeste(cle, ids, tous); }
@@ -522,9 +522,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}${JS_BROUILLON()}
             + '<input id="n-mdp" type="text" readonly aria-hidden="true" tabindex="-1" value="' + esc(n.mdp) + '" style="position:absolute;left:-9999px">'
             + '<div class="barreoutils" style="margin-top:.4rem">'
             + '<button id="n-copier-mdp"><span class="ic">📋</span> ${T("Copier le mot de passe")}</button></div>'
-            + '<p class="aide"><strong>${T("Il ne sera plus jamais affiché")}</strong>${T(" — la base n’en garde ")}'
-            + '${T("que l’empreinte. Notez-le ou envoyez-le maintenant, et de préférence par un autre ")}'
-            + '${T("canal que le lien.")}</p>')
+            + '<p class="aide"><strong>${T("Affiché une seule fois")}</strong>${T(". Transmettez-le par un autre canal que le lien.")}</p>')
       + '<div class="duo" style="margin-top:.6rem">'
       + '<div><label for="n-a">${T("Envoyer le lien par courriel à")}</label>'
       + '<input id="n-a" type="email" value="' + esc(n.destinataire || '') + '" placeholder="${T("personne@exemple.com")}"></div>'
@@ -561,8 +559,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}${JS_BROUILLON()}
       + '<option value="3">${T("3 fois")}</option><option value="5">${T("5 fois")}</option>'
       + '<option value="0">${T("Illimitées")}</option></select></div>'
       + '</div>'
-      + '<p class="aide">${T("Un mot de passe d’ouverture est engendré au hasard&nbsp;: il ne sera ")}'
-      + '${T("affiché qu’une seule fois, juste après la création.")}</p>'
+      + '<p class="aide">${T("Mot de passe généré automatiquement, affiché une seule fois.")}</p>'
       + '</div><div class="pied-boite"><button id="f-annuler">${T("Annuler")}</button>'
       + '<button class="prim" id="f-creer">${T("Fabriquer")}</button></div>'
       + '</div></div>';

@@ -186,12 +186,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('journaux')}
     return d.toLocaleDateString('${LIEU()}', { dateStyle: 'medium' }) + ', ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); } catch(e){ return '—'; } }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès aux journaux.")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:"${T('La fenêtre principale n\'a pas répondu à temps.')}",
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     echec:'${T("L’opération a échoué.")}'
   };
   function expliquer(r){ var m=r&&r.motif; return (MOTIFS[m]||('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}'+esc(m||'?')+'.'))+(r&&r.detail?' — '+esc(r.detail):''); }
@@ -483,7 +483,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('journaux')}
       return;
     }
     var rows = SMS_D;
-    var h = '<div class="note">ℹ ${T("Les SMS reçus et envoyés (Twilio). Leur gestion complète (répondre, marquer lu, supprimer) reste dans ")}<b>${T("Communications → Téléphonie")}</b>.</div>'
+    var h = '<div class="note">ℹ ${T("SMS (Twilio). Gestion : ")}<b>${T("Communications → Téléphonie")}</b>.</div>'
       + '<div class="carte sz-pagee"><div class="barre"><span class="sub">'+rows.length+' '+szPl(rows.length,'${T("message")}','${T("messages")}')+'</span><span class="pousse"></span><button class="b" id="sms-reload"><span class="ic">🔄</span> ${T("Actualiser")}</button></div>'
       + '<div data-pages="journaux-sms"><table class="tb"><thead><tr><th>${T("Date")}</th><th>${T("Sens")}</th><th>${T("De")}</th><th>${T("À")}</th><th>${T("Message")}</th></tr></thead><tbody>';
     if (!rows.length) h += '<tr><td colspan="5" class="vide">${T("Aucun SMS.")}</td></tr>';
@@ -529,7 +529,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('journaux')}
       if (a.status==='completed') sec += (parseInt(a.duration,10)||0);
       if (a.status==='no-answer'||a.status==='busy'||a.status==='failed'||a.status==='canceled') manques++;
       if (a.price!=null){ cout += +a.price; if (!unite) unite = a.priceUnit||''; } }
-    var h = '<div class="note">ℹ ${T("Les appels reçus et émis (Twilio) des 90 derniers jours. Rappeler ou écouter la messagerie se fait dans ")}<b>${T("Communications → Téléphonie")}</b>.</div>'
+    var h = '<div class="note">ℹ ${T("Appels des 90 derniers jours. Gestion : ")}<b>${T("Communications → Téléphonie")}</b>.</div>'
       + '<div class="carte sz-pagee"><div class="barre"><span class="sub">'+rows.length+' '+szPl(rows.length,'${T("appel")}','${T("appels")}')
       + ' · '+manques+' '+szPl(manques,'${T("manqué")}','${T("manqués")}')+' · '+Math.round(sec/60)+' min'
       + (cout ? ' · '+appCout(cout, 2, unite) : '')
@@ -683,7 +683,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('journaux')}
       if (!ENV_ARME){
         /* Une phrase ENTIERE dans un seul litteral. */
         szConfirmer({ danger: true, titre: '${T("Effacer le journal des envois")}',
-          texte: '${T("Toutes les entrées du journal des envois seront effacées définitivement, et avec elles la preuve de ce qui a été expédié. Les courriels déjà envoyés ne sont pas annulés. Cette action est irréversible.")}',
+          texte: '${T("Le journal des envois sera effacé définitivement.")}',
           details: [['${T("Entrées")}', String((ENV_D && ENV_D.total) || 0)]],
           oui: '${T("Effacer le journal")}' }).then(function(ok){ if (ok) { ENV_ARME=true; bv.onclick(); } });
         return;
@@ -819,7 +819,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('journaux')}
       + '</tr></thead><tbody>';
     if (!rows.length) {
       h += '<tr><td colspan="5" class="vide">${T("Aucune erreur rapportée.")} '
-        + '${T("C’est la bonne nouvelle — mais elle ne vaut que depuis la mise en place de ce journal.")}</td></tr>';
+        + '${T("Aucune entrée.")}</td></tr>';
     }
     for (var i = 0; i < rows.length; i++) {
       var x = rows[i];
@@ -873,7 +873,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('journaux')}
     if (OCCUPE) return;
     if (!JS_ARME) {
       szConfirmer({ danger: true, titre: '${T("Vider le journal des erreurs")}',
-        texte: '${T("Toutes les erreurs rapportées seront effacées pour l’ensemble des utilisateurs, ainsi que leurs compteurs, qui ne pourront pas être reconstitués. Cette action est irréversible.")}',
+        texte: '${T("Les erreurs et leurs compteurs seront effacés définitivement.")}',
         details: [['${T("Défauts distincts")}', String((D && (D.jsErreursTotal || (D.jsErreurs || []).length)) || 0)]],
         oui: '${T("Vider le journal")}' }).then(function(ok){ if (ok) { JS_ARME = true; jsPurger(); } });
       return;

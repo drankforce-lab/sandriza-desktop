@@ -119,13 +119,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function poids(o){ return szOctets(o); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne permet pas de modifier les fiches produits.")}',
-    indisponible:'${T("Le catalogue n’est pas encore chargé dans la fenêtre principale.")}',
+    indisponible:'${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:'${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     echec:'${T("L’opération a échoué.")}',
   };
   /* Les motifs d'un ÉCHEC PAR IMAGE. Ils ne sont pas décoratifs : chacun mène à
@@ -133,7 +133,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      mauvais endroit pendant des heures. */
   var MOTIFS_IMG = {
     televersement:'${T("le dépôt de l’image a échoué (relais indisponible, ou fichier refusé)")}',
-    illisible:'${T("l’image a bien été déposée, mais impossible de la relire ensuite — rien n’a donc été remplacé")}',
+    illisible:'${T("Échec de la vérification. Aucune image remplacée.")}',
     enregistrement:'${T("les images sont déposées, mais la fiche n’a pas pu être enregistrée")}',
   };
   // (2026-10-25, audit) Texte BRUT : szDire l ecrit en textContent ; ce qui va dans du HTML est echappe sur place.
@@ -151,8 +151,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!E.base64) {
       h += '<div class="carte"><div class="info bien"><span class="ic">✅</span> '
         + szPl(E.champs,
-            '${T("<b>Rien à déplacer.</b>")} ' + E.champs + ' ${T("image du catalogue est déjà dans le seau d’images : le navigateur des clients peut la garder en cache, et le catalogue ne la transporte plus à chaque visite.")}',
-            '${T("<b>Rien à déplacer.</b> Les ")}' + E.champs + ' ${T("images du catalogue sont déjà dans le seau d’images : le navigateur des clients peut les garder en cache, et le catalogue ne les transporte plus à chaque visite.")}')
+            '${T("<b>Rien à déplacer.</b>")} ' + E.champs + ' ${T("image du catalogue déjà optimisée.")}',
+            '${T("<b>Rien à déplacer.</b>")} ' + E.champs + ' ${T("images du catalogue déjà optimisées.")}')
         + '</div>';
       if (ECHECS.length) h += echecsHtml();
       h += '</div>';
@@ -165,9 +165,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       /* Deux paragraphes ENTIERS, chacun dans un seul litteral : les <b> coupent
          la phrase, pas la pensee — une cle par paragraphe, balises comprises. */
       + '<div class="info"><span class="ico ic-info" aria-hidden="true">${ICO.image}</span>'
-      + '${T("Ces fiches portent encore leur image <b>collée dans la fiche</b> plutôt qu’une adresse. Elles s’affichent très bien — c’est pour ça que personne ne les voit passer : leur image voyage <b>entière, à chaque chargement du catalogue</b>, et le navigateur ne peut pas la garder en cache.")}'
+      + '${T("Images intégrées aux fiches, à déplacer vers le stockage.")}'
       + '<br><br>'
-      + '${T("Le déplacement <b>ne perd rien</b> : une image n’est retirée de la fiche que si son dépôt a réussi <b>et</b> qu’elle a pu être relue ensuite. Il peut être interrompu et repris — ce qui est déjà fait ne sera pas refait.")}'
+      + '${T("Opération sécurisée, pouvant être reprise.")}'
       + '</div>';
 
     h += '<div class="chiffres">'
@@ -205,7 +205,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function echecsHtml(){
     var h = '<div class="echec"><b>' + ECHECS.length + ' '
       + szPl(ECHECS.length, '${T("image n’a pas pu être déplacée")}', '${T("images n’ont pas pu être déplacées")}') + '</b> '
-      + szPl(ECHECS.length, '${T("— elle est <b>restée intacte</b> dans sa fiche, rien n’a été perdu. Vous pouvez relancer.")}', '${T("— elles sont <b>restées intactes</b> dans leur fiche, rien n’a été perdu. Vous pouvez relancer.")}')
+      + '${T("Vous pouvez relancer.")}'
       + '<ul>';
     ECHECS.slice(0, 12).forEach(function(e){
       h += '<li>' + esc(e.nom || e.id) + ' <span class="sku">(' + esc(e.chemin) + ')</span> — '

@@ -34,8 +34,7 @@ module.exports = {
   'Configuration du chat en ligne': 'Live chat configuration',
   '⚙ Widget': '⚙ Widget',
   'Assistant IA': 'AI assistant',
-  'Lecture seule : vous pouvez consulter ces réglages, pas les modifier.':
-    'Read only: you can view these settings, not change them.',
+  "Lecture seule.": "Read-only.",
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
   'Votre rôle ne donne pas accès au chat en ligne.':
@@ -56,8 +55,7 @@ module.exports = {
   'Courriel d’avis (hors ligne)': 'Notice email (offline)',
   /* ⚠ « Vide : personne n’est prévenu » : sans cette moitie, on croit qu un
      message laisse hors ligne finit toujours par arriver a quelqu un. */
-  'Prévenu quand quelqu’un laisse un message pendant que le chat est hors ligne. Vide : personne n’est prévenu.':
-    'Told when someone leaves a message while the chat is offline. Empty: nobody is told.',
+  "Courriel avisé des messages reçus hors ligne.": "Email notified of messages received while offline.",
 
   /* ── QUI REPOND ─────────────────────────────────────────────────────────── */
   'Qui répond': 'Who answers',
@@ -72,8 +70,7 @@ module.exports = {
   'Servie quand la rotation des noms est désactivée .':
     'Served when the name rotation is turned off .',
   'Agents de la rotation': 'Agents in the rotation',
-  'Chacun a son nom et sa photo. Décoché, un agent est sauté par la rotation sans être perdu.':
-    'Each has a name and a photo. Unticked, an agent is skipped by the rotation without being lost.',
+  "Décoché : agent exclu de la rotation.": "Unchecked: agent excluded from the rotation.",
   '＋ Ajouter un agent': '＋ Add an agent',
   'Aucun agent. La rotation servira le nom de repli.':
     'No agent. The rotation will serve the fallback name.',
@@ -154,6 +151,8 @@ module.exports = {
   // 2026-10-25, audit : placeholders traduits, photo pendant un enregistrement.
   "Nom": "Name",
   "Support": "Support",
-  "Enregistrement en cours — réessayez dans un instant.": "Saving in progress — try again in a moment.",
+  "Enregistrement en cours.": "Saving.",
   'Widget': 'Widget',
+  "Réglages modifiés par un autre utilisateur. Rechargez la fenêtre.": "Settings changed by another user. Reload the window.",
+  "Clé Groq manquante : Configuration › Clés API.": "Groq key missing: Configuration › API keys.",
 };

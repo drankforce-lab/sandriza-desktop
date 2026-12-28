@@ -408,7 +408,7 @@ const _telephonieEcrireCoeur = async (saisie) => {
     try {
       const res = await DB.savePhoneConfig(cfg);
       // (2026-10-19, lot M) Version périmée : refus NOMMÉ, la version du serveur est rechargée.
-      if (res && res.stale) return { ok: false, motif: 'perime', detail: 'Les réglages de téléphonie ont été modifiés ailleurs : la version actuelle est rechargée — refaites vos changements.' };
+      if (res && res.stale) return { ok: false, motif: 'perime', detail: 'Réglages de téléphonie modifiés par un autre utilisateur. Version actuelle rechargée.' };
       if (res && res.ok === false) return { ok: false, motif: 'nuage', detail: (res && res.error) || '' };
     } catch (e) { return { ok: false, motif: 'nuage', detail: String((e && e.message) || e) }; }
     return Object.assign({ ok: true }, _telephonieDonnees());
@@ -559,7 +559,7 @@ const _accueilEcrireCoeur = async (saisie) => {
       if (s.content && typeof s.content === 'object') b.content = s.content;
     });
     const _r = await DB.saveHomepageBlocks(cur, _prev);
-    if (_r && _r.stale) return { ok: false, motif: 'conflit', detail: 'la page d’accueil vient d’être modifiée ailleurs — rouvrez-la pour repartir de sa version' };
+    if (_r && _r.stale) return { ok: false, motif: 'conflit', detail: 'page d’accueil modifiée par un autre utilisateur, à rouvrir' };
     if (!_r || !_r.ok) return { ok: false, motif: 'serveur', detail: (_r && _r.error) || 'non enregistré' };
     _accueilAutoTrad();
     return Object.assign({ ok: true }, _accueilDonnees());
@@ -575,7 +575,7 @@ const _accueilReinitCoeur = async () => {
       // Refus ou version devancée : le miroir reprend ce qu'il avait (ou la version du serveur, posée par saveHomepageBlocks).
       if (!(r && r.stale) && brut !== null) { try { TursoDB.setLocalOnly('elg_hp_blocks_v2', brut); } catch (e) {} }
       return r && r.stale
-        ? { ok: false, motif: 'conflit', detail: 'la page d’accueil vient d’être modifiée ailleurs — rouvrez-la pour repartir de sa version' }
+        ? { ok: false, motif: 'conflit', detail: 'page d’accueil modifiée par un autre utilisateur, à rouvrir' }
         : { ok: false, motif: 'serveur', detail: (r && r.error) || 'non enregistré' };
     }
     return Object.assign({ ok: true }, _accueilDonnees());

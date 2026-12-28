@@ -236,13 +236,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('sauvegarde')}
   function txv(id){ var e=document.getElementById(id); return e?String(e.value||''):''; }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès aux sauvegardes.")}',
-    indisponible:'${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:'${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:'${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     echec:'${T("L’opération a échoué.")}'
   };
   // (2026-10-25, audit) Texte BRUT : szDire / ferr l ecrivent en textContent (echappe, « & » s y lisait « &amp; »).
@@ -439,7 +439,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('sauvegarde')}
   function ouvrirCreer(){
     if (!D.peutEcrire) { dire(MOTIFS.droit, 'err'); return; }
     ouvrirSur('${T("Nouvelle sauvegarde")}',
-      '<p class="quoi" style="margin:0 0 1rem">${T("Ajoutez une ")}<b>${T("note")}</b>${T(" pour reconnaître cette sauvegarde plus tard — c’est facultatif. L’opération dompe toute la base, elle peut prendre un moment.")}</p>'
+      '<p class="quoi" style="margin:0 0 1rem">${T("Note facultative. L’opération peut prendre quelques minutes.")}</p>'
       + '<label class="champ"><span class="lbl">${T("Note (facultatif)")}</span>'
       + '<input class="t" id="s-note" maxlength="200" placeholder="${T("Ex. : avant mise à jour")}">'
       + '<span class="sub">${T("200 caractères au plus.")}</span></label>'
@@ -573,7 +573,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('sauvegarde')}
   function ouvrirRestaurer(encKey, id){
     if (!D.peutEcrire) { dire(MOTIFS.droit, 'err'); return; }
     ouvrirSur('${T("↩ Restaurer la base de données")}',
-      '<div class="garde jaune"><span class="ic">⚠</span> ${T("Cette opération ")}<b>${T("réécrit")}</b>${T(" les données actuelles de Turso avec le contenu de la sauvegarde ")}<b>'+esc(id)+'</b>${T(". La base revient EXACTEMENT à cette date : ce qui a été créé depuis (commandes, fiches, comptes, réglages) sera supprimé. Une sauvegarde de l’état actuel est prise juste avant, pour pouvoir y revenir.")}</div>'
+      '<div class="garde jaune"><span class="ic">⚠</span> ${T("Les données actuelles seront remplacées par celles de la sauvegarde ")}<b>'+esc(id)+'</b>${T(". Les données plus récentes seront supprimées. Une sauvegarde préalable est créée.")}</div>'
       + '<label class="champ"><span class="lbl">${T("Pour confirmer, tapez ")}' + MOT_RESTAURER + '</span>'
       + '<input class="t" id="s-conf" autocomplete="off" placeholder="' + MOT_RESTAURER + '"></label>'
       /* Sa demande du 2026-09-09 : << le processus de restauration doit etre
@@ -714,8 +714,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('sauvegarde')}
         corps.innerHTML = '<div class="carte"><div class="vide"><span class="ic">✅</span> ${T("Restauration terminée — ")}<b>'+(r.total||0)+'</b>${T(" enregistrements rétablis.")}'
           + ((r && r.sessionsFermees) ? '<br>' + r.sessionsFermees + ' ' + szPl(r.sessionsFermees, '${T("session fermée pendant l’opération.")}', '${T("sessions fermées pendant l’opération.")}') : '')
           + appTxt
-          + (fil.encKey ? '<br><br><b>${T("Retour en arrière possible")}</b>${T(" — l’état d’avant cette restauration a été sauvegardé sous ")}<span class="mono">' + esc(fil.id) + '</span>.' : '')
-          + '<br><br>${T("La fenêtre principale se recharge pour relire la base. Patientez quelques secondes, puis cliquez « ↻ Actualiser ».")}'
+          + (fil.encKey ? '<br><br>${T("État précédent sauvegardé sous ")}<span class="mono">' + esc(fil.id) + '</span>.' : '')
+          + '<br><br>${T("Rechargement en cours. Cliquez ensuite « Actualiser ».")}'
           + '<br><br><button class="b" id="s-reprendre">${T("↻ Actualiser")}</button>'
           + (fil.encKey ? ' <button class="b att" id="s-retour" disabled>${T("↩ Revenir à l’état d’avant")}</button>' : '')
           + '</div></div>';
@@ -821,10 +821,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('sauvegarde')}
       if (!r||!r.ok){ c.innerHTML='<div class="garde rouge"><span class="ic">⚠</span> '+esc(expliquer(r))+'</div>'; return; }
       var tables=Object.keys(r.parTable||{});
       var h='<p class="quoi" style="margin:0 0 .6rem">${T("Ancienne adresse : ")}<b>'+esc(r.ancien)+'</b><br>${T("Nouvelle adresse : ")}<b>'+esc(r.nouveau)+'</b></p>';
-      if (!r.total){ c.innerHTML=h+'<div class="garde"><span class="ic">✓</span> ${T("Aucune adresse à changer : toutes les photos utilisent déjà la nouvelle adresse.")}</div>'; return; }
+      if (!r.total){ c.innerHTML=h+'<div class="garde"><span class="ic">✓</span> ${T("Aucune adresse à modifier.")}</div>'; return; }
       h+='<p class="quoi" style="margin:0 0 .4rem"><b>'+r.total+'</b> '+szPl(r.total, '${T("enregistrement cite l’ancienne adresse :")}', '${T("enregistrements citent l’ancienne adresse :")}')+'</p>'
         +'<ul style="margin:0 0 .7rem 1.1rem;padding:0">'+tables.map(function(t){ return '<li>'+esc(t)+' — '+(+r.parTable[t]||0)+'</li>'; }).join('')+'</ul>'
-        +'<div class="garde rouge"><span class="ic">⚠</span> ${T("Créez d’abord une sauvegarde : c’est elle qui permet de revenir en arrière. Le journal inviolable et le journal des accès ne sont jamais réécrits.")}</div>';
+        +'<div class="garde rouge"><span class="ic">⚠</span> ${T("Sauvegarde préalable requise. Les journaux ne sont pas modifiés.")}</div>';
       c.innerHTML=h;
       var pied=document.getElementById('s-annuler');
       if (pied && !document.getElementById('s-go')){

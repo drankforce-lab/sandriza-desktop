@@ -30,11 +30,8 @@ module.exports = {
   'Configuration de la livraison': 'Shipping configuration',
 
   /* ── LA LECTURE SEULE ET LES REFUS ──────────────────────────────────────── */
-  'Lecture seule : vous pouvez consulter les réglages, pas les modifier.':
-    'Read only: you can look at the settings, not change them.',
-  'Votre rôle est en lecture seule : la livraison ne peut pas être modifiée.':
-    'Your role is read only: the shipping cannot be changed.',
-  'L’enregistrement dans le nuage a échoué. Réessayez.':
+  "Lecture seule.": "Read-only.",
+    'L’enregistrement dans le nuage a échoué. Réessayez.':
     'Saving to the cloud failed. Try again.',
 
   /* ══ LA LIVRAISON INTERNATIONALE ═══════════════════════════════════════════ */
@@ -42,8 +39,7 @@ module.exports = {
   'Permet aux clients de saisir une adresse hors Canada.':
     'Lets customers enter an address outside Canada.',
   'Activer la livraison internationale': 'Turn on international shipping',
-  'La recherche d’adresse s’adapte au monde entier et un champ Pays apparaît à la caisse.':
-    'The address lookup opens to the whole world and a Country field appears at checkout.',
+  "Recherche d’adresse internationale et champ Pays à la caisse.": "International address search and Country field at checkout.",
   /* ⚠⚠ Rien ne change avant l ENREGISTREMENT. */
   'Enregistrez pour activer la livraison internationale.':
     'Save to turn on international shipping.',
@@ -118,13 +114,10 @@ module.exports = {
   'Tarifs': 'Rates',
   // Les poids par catégorie (F4, 2026-12-03)
   'Poids par défaut par catégorie': 'Default weight by category',
-  'Quand un produit n’a pas de poids, l’expédition prend celui de sa catégorie au lieu de 300 g. Le poids fixe le prix de l’étiquette.':
-    'When a product has no weight, shipping uses its category’s weight instead of 300 g. The weight sets the label price.',
+  "Poids par défaut selon la catégorie, sinon 300 g.": "Default weight by category, otherwise 300 g.",
   ' sans poids': ' without weight',
   'tous pesés': 'all weighed',
   'aucun produit': 'no products',
-  ' produits n’ont pas de poids : ils seront estimés avec ces valeurs. Leur poids se complète dans la fiche produit (Inventaire).':
-    ' products have no weight: they will be estimated with these values. Their weight is filled in on the product sheet (Inventory).',
-  ' produit n’a pas de poids : il sera estimé avec ces valeurs. Son poids se complète dans la fiche produit (Inventaire).':
-    ' product has no weight: it will be estimated with these values. Its weight is filled in on the product sheet (Inventory).',
+  " produits sans poids : valeurs estimées.": " products without weight: estimated values.",
+  " produit sans poids : valeurs estimées.": " product without weight: estimated value.",
 };

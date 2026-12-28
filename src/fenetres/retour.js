@@ -209,20 +209,20 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     refunded: '${T("Remboursée")}', completed: '${T("Complétée")}', disputed: '${T("En attente d’analyse")}'
   };
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas de traiter les retours.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cette demande n’existe plus.")}',
-    verrou:             '${T("Dossier ouvert par quelqu’un d’autre.")}',
+    verrou:             '${T("Dossier ouvert par un autre utilisateur.")}',
     echange_indisponible:'${T("Échange impossible : l’article n’est plus disponible.")}',
     liberation_echouee: '${T("La taille réservée n’a pas pu être libérée — réessayez.")}',
     raison_requise:     '${T("Une raison est requise pour chaque article non remis en inventaire.")}',
-    plafond_depasse: '${T("Ce remboursement dépasserait ce qui a été payé (ou les frais retenus). Rien n’a été remboursé.")}',
-    commande_modifiee: '${T("La commande vient de recevoir un autre remboursement. Rouvrez-la pour voir le solde à jour ; rien n’a été remboursé.")}',
+    plafond_depasse: '${T("Le montant dépasse le solde remboursable.")}',
+    commande_modifiee: '${T("Remboursement déjà émis par un autre utilisateur. Rouvrez la commande.")}',
     droit_insuffisant: '${T("Le serveur refuse : votre rôle ne permet pas ce geste.")}',
     base_injoignable: '${T("La base de données ne répond pas. Rien n’a été remboursé — réessayez.")}',
     commande_introuvable: '${T("Commande introuvable sur le serveur.")}',
@@ -230,12 +230,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     montant_invalide:   '${T("Montant du remboursement invalide.")}',
     /* (2026-10-25, audit) Deux motifs de _retourFinaliser qui sortaient bruts. */
     deja_finalise:      '${T("Ce retour a déjà été réglé (remboursé ou complété). Rien n’a été refait.")}',
-    refus_serveur:      '${T("Le serveur a refusé l’enregistrement du retour. Rien n’a été modifié — réessayez.")}',
+    refus_serveur:      '${T("Échec de l’enregistrement. Réessayez.")}',
     etiquette_absente:  '${T("Aucune étiquette générée pour cette demande.")}',
     /* Les motifs du RECOURS (reprendre l’étiquette chez Postes Canada). Chacun
        dit où aller : un « échec » sans direction fait rouvrir le dossier demain
        avec la même question. */
-    envoi_absent:       '${T("Aucun envoi Postes Canada n’est rattaché à cette demande — il n’y a rien à reprendre. Générez l’étiquette depuis l’étape Décision.")}',
+    envoi_absent:       '${T("Aucun envoi Postes Canada associé. Générez l’étiquette à l’étape Décision.")}',
     identifiants:       '${T("Identifiants Postes Canada indisponibles.")}',
     config:             '${T("Configuration Postes Canada incomplète — Configuration → Transporteurs.")}',
     cp_refus:           '${T("Postes Canada a refusé la demande.")}',
@@ -250,7 +250,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   var COMPLEMENT = { identifiants: 1, config: 1, cp_refus: 1, reseau: 1 };
   function expliquer(r){
     var m = r && r.motif;
-    if (m === 'verrou') return MOTIFS.verrou + (r.parQui ? ' (' + r.parQui + ')' : '');
+    if (m === 'verrou') return szQui(MOTIFS.verrou, r);
     if (m === 'echange_indisponible') return MOTIFS.echange_indisponible + ' ${T("Basculez sur")} '
       + (r.modeRepli === 'creditOnly' ? '${T("un crédit boutique.")}' : '${T("un remboursement complet.")}');
     if (m === 'raison_requise' && r.article) return '${T("Raison requise pour «")} ' + r.article + ' ».';
@@ -259,9 +259,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
        recours d etiquette, ca donnait « mot de passe API » tout court, sans dire
        ni ce qui a echoue ni ou aller. Le detail y est un fragment (la liste des
        champs manquants, le message brut de Postes Canada), pas une phrase. */
-    if (COMPLEMENT[m]) return MOTIFS[m] + (r.detail ? ' ' + r.detail : '');
+    if (COMPLEMENT[m]) return szQui(MOTIFS[m], r) + (r.detail ? ' ' + r.detail : '');
     if (r && r.detail) return r.detail;
-    return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
+    return szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
   }
 
   function appeler(op, args){
@@ -362,7 +362,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     // Photo — la demande n est pas actionnable sans elle.
     hPhotos += '<div class="carte"><h2>${T("Photo de l’article")}</h2>'
       + (d.photo ? '<img class="photo" src="' + esc(d.photo) + '">'
-                 : '<div class="aide">${T("⏳ Le client n’a pas encore téléversé de photo — la demande n’est pas actionnable.")}</div>')
+                 : '<div class="aide">${T("En attente de la photo du client.")}</div>')
       + '</div>';
 
     if (d.suivi) {
@@ -390,7 +390,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
       h += '<div class="aide"><span class="ic">🗄</span> ${T("Demande archivée — lecture seule.")}</div>';
     } else if (fige) {
       h += '<div class="aide">' + (d.statut === 'awaiting_photo'
-        ? '${T("Pas de changement de statut tant que la photo n’est pas fournie — seules les notes s’enregistrent.")}'
+        ? '${T("En attente de la photo du client.")}'
         : '${T("Dossier ")}' + (d.statut === 'refunded' ? '${T("remboursé")}' : '${T("complété")}') + ' ${T("— seules les notes s’enregistrent.")}') + '</div>';
     } else {
       h += '<div class="r2"><div class="ch"><label for="r-statut">${T("Statut")}</label><select id="r-statut">'
@@ -411,7 +411,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
         + '<div class="ch" style="margin-bottom:.5rem"><label for="r-frais">${T("Frais de retour")}</label><select id="r-frais">'
         + '<option value="store"' + (fraisV === 'store' ? ' selected' : '') + '>${T("À nos frais — étiquette prépayée")}</option>'
         + '<option value="customer"' + (fraisV === 'customer' ? ' selected' : '') + '>${T("À la charge du client — il expédie lui-même")}</option></select>'
-        + '<div class="aide">' + (d.fauteMarchande ? '${T("Préréglé : le motif indique un défaut ou une erreur de notre part.")}' : '${T("Préréglé : le motif est un choix du client (taille, couleur, changement d’avis).")}') + '</div></div>'
+        + '<div class="aide">' + (d.fauteMarchande ? '${T("Préréglé : le motif indique un défaut ou une erreur de notre part.")}' : '${T("Valeur proposée selon le motif.")}') + '</div></div>'
         + '<div id="z-etiq-l"' + (fraisV === 'store' ? '' : ' style="display:none"') + '>'
         + '<div style="font-size:.72rem;color:var(--tx2);font-weight:700;text-transform:uppercase;letter-spacing:.07em"><span class="ic">📦</span> ${T("Étiquette de retour")}</div>'
         + (d.aUneEtiquette ? '<div class="avis jaune"><span class="ic">⚠</span> ${T("Une étiquette existe déjà (")}'
@@ -434,7 +434,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
         + (d.aUneEtiquette ? '${T("Régénérer et joindre au courriel")}' : '${T("Générer et joindre l’étiquette au courriel")}') + '</label>'
         + (R.etiquette.cpPret ? '' : '<div class="aide" style="margin-top:.3rem"><span class="ic">💡</span> ${T("Postes Canada non configuré : un PDF interne sera généré (sans suivi réel).")}</div>')
         + '</div>'
-        + '<div class="aide" id="z-etiq-client"' + (fraisV === 'store' ? ' style="display:none"' : '') + '>${T("Aucune étiquette : le courriel d’approbation donne votre adresse de retour, et le client expédie à ses frais (il saisit son numéro de suivi dans son compte).")}</div>'
+        + '<div class="aide" id="z-etiq-client"' + (fraisV === 'store' ? ' style="display:none"' : '') + '>${T("Retour aux frais du client, à votre adresse de retour.")}</div>'
         + '</div>';
     }
     if (!R.archive) {
@@ -460,7 +460,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
        L envoi, lui, existe toujours chez Postes Canada : on redemande l imprime,
        on n en commande pas un second (ce qui serait FACTURE). */
     if (d.aUnEnvoiCP && R.peutEcrire) {
-      boutons += '<button id="btn-reprendre" title="${T("Redemande le PDF de l’envoi déjà créé chez Postes Canada. Aucun nouvel envoi n’est commandé, rien n’est facturé.")}">'
+      boutons += '<button id="btn-reprendre" title="${T("Récupère le PDF existant, sans frais.")}">'
         + '<span class="ic">📥</span> ' + (d.aUneEtiquette ? '${T("Reprendre chez Postes Canada")}' : '${T("Reprendre l’étiquette")}') + '</button>';
     }
     if (R.peutEcrire && d.statut === 'in_transit') boutons += '<button id="btn-recu"><span class="ic">📬</span> ${T("Marquer reçu")}</button>';
@@ -489,7 +489,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
 
   function dessinerTraitement(){
     var h = '<div class="carte"><h2>${T("Décision inventaire ")}<span class="note">${T("— par article")}</span></h2>'
-      + '<div class="aide">${T("La remise en stock incrémente la VARIANTE (taille · couleur) reprise de la commande d’origine.")}</div>'
+      + '<div class="aide">${T("Remise en stock de la variante d’origine.")}</div>'
       + R.articles.map(function(a, i){
           var dec = DECISIONS[i] || { backToStock: true, reason: '' };
           return '<div class="art"><div class="rf-prod"><span class="rf-av" aria-hidden="true">' + esc(String(a.nom || '?').trim().charAt(0).toUpperCase() || '?') + '</span><div>'
@@ -506,7 +506,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
         }).join('')
       + '</div>';
     h += '<div class="carte"><h2>${T("Réexpédition au client ")}<span class="note">${T("— échange ou renvoi")}</span></h2>'
-      + '<div class="aide">${T("La fenêtre Expédition fait ce travail — service, poids et confirmation avant de dépenser.")}</div>'
+      + '<div class="aide">${T("Service, poids et confirmation dans la fenêtre Expédition.")}</div>'
       + '<button class="mini" id="btn-reexp" style="margin-top:.45rem"><span class="ic">🚚</span> ${T("Ouvrir l’expédition de la commande")}</button>'
       + '</div>';
     corps.innerHTML = h;
@@ -774,7 +774,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
       enCours = false;
       if (!r.ok) { dire(expliquer(r), 'err'); return; }
       /* (2026-12-22, audit) le serveur n'a PAS pris la demande : le dire, et garder la saisie */
-      if (r.enregistre === false) { dire('${T("Le serveur n’a pas enregistré la demande : votre saisie est gardée, recommencez.")}' + (r.etiquetteErreur ? ' ' + r.etiquetteErreur : ''), 'err'); return; }
+      if (r.enregistre === false) { dire('${T("Échec de l’enregistrement. Votre saisie est conservée ; réessayez.")}' + (r.etiquetteErreur ? ' ' + r.etiquetteErreur : ''), 'err'); return; }
       var t = '${T("Demande mise à jour.")}';
       if (r.etiquetteErreur) t += ' ${T("Étiquette :")} ' + r.etiquetteErreur;
       if (r.avisFrais) t += ' ' + '${T("Une étiquette Postes Canada payée existait : reprenez-la (« Reprendre chez Postes Canada ») pour être remboursé.")}';
@@ -911,9 +911,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     szConfirmer({
       titre: rembourse ? '${T("Rembourser et clore le dossier")}' : '${T("Clore le dossier")}',
       texte: rembourse ? '${T("Le remboursement sera émis et le dossier clos. Les taxes s’ajoutent aux taux réels de la commande.")}'
-        : '${T("Aucun remboursement ne sera émis ici — le règlement s’est fait autrement (échange, crédit déjà émis…).")}',
+        : '${T("Fermeture sans remboursement (règlement distinct).")}',
       details: dF,
-      note: rembourse ? '${T("Un remboursement ne s’annule pas d’un clic.")}' : '',
+      note: rembourse ? '${T("Remboursement irréversible.")}' : '',
       oui: rembourse ? '${T("Rembourser")}' : '${T("Clore")}',
       prudent: rembourse
     }).then(function(oui){
@@ -968,7 +968,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
       if (!v || !v.ok) return;
       VERROU_PRIS = !!v.obtenu;
       if (v.obtenu) { sous.textContent = v.horsLigne ? '${T("hors ligne")}' : '${T("Section verrouillée en modification par :")} ' + (v.par || '${T("vous")}'); return; }
-      sous.textContent = '${T("ouvert par")} ' + (v.parQui || '${T("quelqu’un d’autre")}');
+      sous.textContent = '${T("ouvert par")} ' + (v.parQui || '${T("un autre utilisateur")}');
       dire('${T("Ce dossier est déjà ouvert ailleurs — lecture seule conseillée.")}', 'att');
     });
   }

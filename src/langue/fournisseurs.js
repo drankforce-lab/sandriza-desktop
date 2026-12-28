@@ -46,8 +46,7 @@ module.exports = {
    * ⚠⚠ Un carnet de grossistes connus — pas la liste de vos fournisseurs. */
   ' Répertoire': ' Directory',
   '🔎 Répertoire': '🔎 Directory',
-  'Un carnet de grossistes connus, à ajouter en un clic':
-    'A book of known wholesalers, to add in one click',
+  "Fournisseurs suggérés": "Suggested suppliers",
   'Lecture du répertoire…': 'Reading the directory…',
   '← Mes fournisseurs': '← My suppliers',
   'Toutes catégories': 'All categories',

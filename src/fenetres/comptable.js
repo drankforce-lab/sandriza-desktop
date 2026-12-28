@@ -145,13 +145,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptable')}${JS_BROUILLON()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Seul un administrateur général peut remettre l’exercice à un comptable.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
@@ -243,7 +243,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptable')}${JS_BROUILLON()}
             }).join('') + '</div>'
           : '<div class="vide">—</div>')
       + (document.documentElement.getAttribute('data-sz-theme') === 'epure' ? '' :   // (2026-11-18) pas de phrases d'aide en Épuré
-        '<div class="cx-sub">${T("Un seul lien pour tout l’exercice : le révoquer le coupe pour tous ses destinataires.")}</div>'
+        '<div class="cx-sub">${T("Lien unique pour l’exercice.")}</div>'
       + '<div class="cx-sub">${T("Réservé à l’administrateur général.")}</div>')
       + '</div>';
   }
@@ -336,9 +336,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptable')}${JS_BROUILLON()}
       + '<input id="n-mdp" type="text" readonly aria-hidden="true" tabindex="-1" value="' + esc(n.motDePasse || '') + '" style="position:absolute;left:-9999px">'
       + '<div class="barreoutils" style="margin-top:.4rem">'
       + '<button id="n-copier-mdp"><span class="ic">📋</span> ${T("Copier le mot de passe")}</button></div>'
-      + '<p class="aide"><strong>${T("Il ne sera plus jamais affiché")}</strong>${T(" — le serveur n’en garde ")}'
-      + '${T("aucune copie en clair, c’est lui qui déchiffre le rapport. Notez-le ou transmettez-le ")}'
-      + '${T("maintenant, de préférence par un autre canal que le lien.")}</p>'
+      + '<p class="aide"><strong>${T("Affiché une seule fois")}</strong>${T(". Transmettez-le par un autre canal que le lien.")}</p>'
       + (envoyes.length
           ? '<p class="aide">${T("Courriel envoyé à : ")}' + esc(envoyes.join(', ')) + '.</p>' : '')
       + (rates.length
@@ -371,9 +369,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptable')}${JS_BROUILLON()}
       + carnet
       + '<label for="f-manuel" style="margin-top:.5rem">${T("Ajouter une adresse")}</label>'
       + '<input id="f-manuel" type="email" placeholder="${T("facultatif — comptable@cabinet.com")}">'
-      + '<p class="aide">${T("Un mot de passe d’ouverture est engendré au hasard : il ne sera affiché ")}'
-      + '${T("qu’une seule fois, juste après la création. Le lien peut être créé sans destinataire (à ")}'
-      + '${T("remettre à la main), ou envoyé par courriel à ceux qui sont choisis.")}</p>'
+      + '<p class="aide">${T("Mot de passe généré automatiquement, affiché une seule fois. Le lien peut être créé sans destinataire.")}</p>'
       + '<div class="barreoutils" style="margin-top:.5rem">'
       + '<button class="prim" id="f-creer">${T("Fabriquer")}</button>'
       + '<span class="droite"><button id="f-annuler">${T("Annuler")}</button></span></div>'

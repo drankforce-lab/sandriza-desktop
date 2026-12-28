@@ -94,7 +94,7 @@ function pageLogotheque() {
 <title>${T("Logothèque — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.image}</span><h1>${T("Logothèque")}</h1><span class="droite"></span></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter, pas modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps"><div class="zone" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <input type="file" id="fichier" accept="image/*" style="display:none">
 <div class="pied"><span class="msg" id="msg"></span></div>
@@ -125,14 +125,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function num(v, d){ var n = parseFloat(v); return isFinite(n) ? n : d; }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:'${T("Votre rôle est en lecture seule.")}',
-    indisponible:'${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:'${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:'${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     image_invalide:'${T("Le fichier choisi n’est pas une image.")}',
     nom_requis:'${T("Le nom est requis.")}',
     introuvable:'${T("Cette image n’existe plus.")}',
@@ -193,7 +193,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var logos = (D && D.logos) || [];
     var h = '<div class="barre">'
       + (RO ? '' : '<label class="prim upl"><span class="ic">⭱</span>${T(" Téléverser une image")}<input type="file" accept="image/*" id="upl-input" style="display:none"></label>')
-      + '<span style="font-size:.78rem;color:var(--tx2)">${T("Les dimensions vous seront présentées avant l’envoi. Stockage Cloudflare R2, réutilisable partout.")}</span></div>';
+      + '<span style="font-size:.78rem;color:var(--tx2)">${T("Dimensions à confirmer avant l’envoi.")}</span></div>';
     h += logos.length ? ('<div class="grille" data-pages="logotheque">' + logos.map(carteHtml).join('') + '</div>')
       : '<div class="vide">${T("Aucune image dans la logothèque.")}' + (RO ? '' : '${T(" Téléversez-en une ci-dessus.")}') + '</div>';
     return h;
@@ -266,7 +266,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       +   '<div class="ch"><label for="lg-name">${T("Nom")}</label><input id="lg-name" value="' + esc(st.name) + '" placeholder="${T("Nom du logo ou de l’image")}"></div>'
       +   '<div class="h">${T("Format")}</div><div class="modes">' + modeBtn('keep','${T("Conserver")}') + modeBtn('crop','${T("Rogner")}') + modeBtn('fit','${T("Ajuster (marges)")}') + '</div>'
       +   '<div id="lg-ratios" style="' + (st.mode==='keep'?'display:none':'') + '"><div class="h">${T("Rapport visé")}</div><div class="rrow">' + RATIOS.map(ratioBtn).join('') + '</div>'
-      +     '<p class="hint">${T("« Rogner » coupe au centre pour atteindre le rapport (rien n’est déformé). « Ajuster » n’enlève rien et complète avec des marges transparentes.")}</p></div>'
+      +     '<p class="hint">${T("Rogner : recadrage centré. Ajuster : marges transparentes.")}</p></div>'
       +   '<div class="h">${T("Taille d’impression prévue")}</div><div class="deux">'
       +     '<div class="ch"><label for="lg-printw">${T("Largeur (po)")}</label><input id="lg-printw" type="number" step="0.05" min="0" value="" placeholder="${T("ex. 2")}"></div>'
       +     '<div class="ch"><label for="lg-maxw">${T("Largeur max (px)")}</label><input id="lg-maxw" type="number" step="50" min="0" max="' + MAXPX + '" value="" placeholder="' + MAXPX + '"></div>'

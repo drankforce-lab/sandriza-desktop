@@ -31,8 +31,7 @@ module.exports = {
   'Incidents de sécurité — Administration Sandriza':
     'Security incidents — Sandriza Administration',
   'Incidents de sécurité': 'Security incidents',
-  'Lecture seule : vous pouvez consulter le registre, pas le modifier.':
-    'Read only: you can view the register, not change it.',
+  "Lecture seule.": "Read-only.",
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
   'Votre rôle ne donne pas accès au registre des incidents.':
@@ -47,8 +46,7 @@ module.exports = {
   'Échec :': 'Failed:',
 
   /* ══ LA PHRASE DE LA LOI 25 — QUATRE FAITS, AUCUN NE SE RESUME ═════════════ */
-  'La <b>Loi 25</b> impose de consigner <b>tout</b> incident de confidentialité — même sans risque de préjudice sérieux — et de pouvoir remettre ce registre à la <b>Commission d’accès à l’information</b> sur demande. Chaque entrée est conservée <b>cinq ans</b> après la prise de connaissance, puis retirée d’elle-même. Ce registre n’est pas public.':
-    '<b>Law 25</b> requires every confidentiality incident to be recorded — even with no risk of serious harm — and this register to be handed to the <b>Commission d’accès à l’information</b> on request. Each entry is kept for <b>five years</b> after it became known, then removes itself. This register is not public.',
+  "Registre obligatoire (Loi 25), conservé cinq ans. Non public.": "Mandatory register (Law 25), kept for five years. Not public.",
   'La Loi 25 impose de consigner tout incident de confidentialité — même sans risque de préjudice sérieux — et de pouvoir remettre ce registre à la Commission d’accès à l’information sur demande. Chaque entrée est conservée cinq ans après la prise de connaissance, puis retirée d’elle-même. Ce registre n’est pas public.':
     'Law 25 requires every confidentiality incident to be recorded — even with no risk of serious harm — and this register to be handed to the Commission d’accès à l’information on request. Each entry is kept for five years after it became known, then removes itself. This register is not public.',
   '＋ Consigner un incident': '＋ Record an incident',
@@ -97,15 +95,13 @@ module.exports = {
   'Consigner un incident': 'Record an incident',
   'Modifier l’incident': 'Edit the incident',
   /* ⚠ Le <b> coupe la phrase : la cle porte la balise, et la forme rendue suit. */
-  'Registre des incidents de sécurité (Loi 25) — parcourez les étapes ; seule la <b>date de prise de connaissance</b> est obligatoire.':
-    'Security incident register (Law 25) — walk through the steps; only the <b>date it became known</b> is required.',
+  "Seule la date de prise de connaissance est obligatoire.": "Only the date of discovery is required.",
   'Registre des incidents de sécurité (Loi 25) — parcourez les étapes ; seule la date de prise de connaissance est obligatoire.':
     'Security incident register (Law 25) — walk through the steps; only the date it became known is required.',
   'Un incident': 'An incident',
   'Enregistrer les modifications': 'Save the changes',
   /* ⚠⚠ POURQUOI CETTE DATE-LA EST OBLIGATOIRE. */
-  'La date de prise de connaissance est obligatoire — elle fait courir les délais légaux.':
-    'The date it became known is required — it starts the legal deadlines running.',
+  "Date de prise de connaissance obligatoire.": "Date of discovery required.",
 
   /* ── LA FICHE ET LES VERDICTS ───────────────────────────────────────────── */
   'Incident — ': 'Incident — ',
@@ -155,6 +151,8 @@ module.exports = {
   "{0} entrées retirées du registre.": "{0} entries removed from the register.",
   // relooking (2026-12-03)
   'Registre des incidents': 'Incident register',
-  'Tout incident de confidentialité, consigné comme l’exige la Loi 25 et gardé cinq ans. Ce registre n’est pas public.': 'Every privacy incident, recorded as Law 25 requires and kept five years. This register is not public.',
-  'Incident de sécurité': 'Security incident',
+    'Incident de sécurité': 'Security incident',
+  "{0} entrée sera retirée du registre. Suppression réservée aux saisies erronées. Conservation obligatoire : cinq ans.": "{0} entry will be removed from the register. Deletion reserved for data entry errors. Must be kept for five years.",
+  "{0} entrées seront retirées du registre. Suppression réservée aux saisies erronées. Conservation obligatoire : cinq ans.": "{0} entries will be removed from the register. Deletion reserved for data entry errors. Must be kept for five years.",
+  "sera retirée du registre. Suppression réservée aux saisies erronées. Conservation obligatoire : cinq ans.": "will be removed from the register. Deletion reserved for data entry errors. Must be kept for five years.",
 };

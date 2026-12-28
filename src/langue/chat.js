@@ -188,7 +188,7 @@ module.exports = {
   "Supprimer": "Delete",
   "et {0} autres": "and {0} more",
   "{0} autre conversation sélectionnée est déjà fermée : elle ne change pas.": "{0} other selected conversation is already closed: it does not change.",
-  "{0} autres conversations sélectionnées sont déjà fermées : elles ne changent pas.": "{0} other selected conversations are already closed: they do not change.",
+  "{0} autres conversations déjà fermées.": "{0} other conversations already closed.",
   "{0} conversation fermée.": "{0} conversation closed.",
   "{0} conversations fermées.": "{0} conversations closed.",
   "{0} conversation sera marquée « Fermée ».": "{0} conversation will be marked “Closed”.",
@@ -201,4 +201,5 @@ module.exports = {
   "{0} conversations sélectionnées": "{0} conversations selected",
   // Gestes groupés (2026-10-29)
   "Marquer fermées": "Mark as closed",
+  "Conversation fermée par un autre utilisateur.": "Conversation closed by another user.",
 };

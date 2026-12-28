@@ -61,8 +61,7 @@ module.exports = {
     'This build of the application has no key (build fault)',
   'Le serveur a refusé cette version de l’application':
     'The server refused this build of the application',
-  'Le système refuse les notifications (les sons et la liste ci-dessous fonctionnent)':
-    'The system is blocking notifications (the sounds and the list below still work)',
+  "Notifications bloquées par le système.": "Notifications blocked by the system.",
   'Base de données injoignable': 'Database unreachable',
   'Le serveur n’a pas répondu à temps': 'The server did not answer in time',
   'Réseau indisponible': 'Network unavailable',
@@ -113,5 +112,5 @@ module.exports = {
   'conversations attendent votre réponse': 'conversations await your reply',
   'Ouvrez le clavardage pour répondre.': 'Open the chat to reply.',
   'Mise à jour {0} disponible': 'Update {0} available',
-  'Les notes de mise à jour sont disponibles : cliquez pour voir les nouveautés. Elle s’installe quand vous le décidez.': 'The update notes are available: click to see what’s new. It installs when you decide.',
+  "Mise à jour disponible. Voir les nouveautés.": "Update available. See what’s new.",
 };

@@ -33,14 +33,12 @@ module.exports = {
   'Modèles par vue': 'Models by view',
   /* ⚠⚠ L AUTRE BLOC : une liste ouverte, pas les quatre angles. */
   'Mannequins (habillage IA)': 'Models (AI try-on)',
-  'Lecture seule : vous pouvez consulter, pas modifier.':
-    'Read only: you can look, not change.',
+  "Lecture seule.": "Read-only.",
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
   'Votre rôle est en lecture seule.': 'Your role is read only.',
   /* ⚠ L apostrophe DROITE : la source ecrit ces trois-la entre guillemets. */
-  "L'administration n'est pas encore chargée dans la fenêtre principale.":
-    'The administration is not loaded in the main window yet.',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   "La fenêtre principale n'a pas répondu à temps.":
     'The main window did not answer in time.',
   "L'opération a échoué.": 'The operation failed.',
@@ -88,4 +86,6 @@ module.exports = {
   'Supprimer le mannequin': 'Delete the model',
   'Ce mannequin et son image seront supprimés du stockage ; l’habillage IA ne le proposera plus. Cette action est irréversible.': 'This model and its image will be deleted from storage; AI try-on will no longer offer it. This action cannot be undone.',
   'Mannequin': 'Model',
+  " Clé Fal.ai manquante": " Fal.ai key missing",
+  " : Configuration › Clés API.": ": Configuration › API keys.",
 };

@@ -263,7 +263,7 @@ function pagePages(onglet) {
 <title>${T("Pages du site — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.pages}</span><h1>${T("Pages du site")}</h1></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter, pas modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="onglets" id="onglets"></div>
 <div class="corps"><div id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
@@ -366,7 +366,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'pol-t':120,'pol-s':200})}${JS_BROUILLO
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès aux pages du site.")}',
     lecture_seule:'${T("Votre rôle est en lecture seule.")}',
@@ -374,13 +374,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'pol-t':120,'pol-s':200})}${JS_BROUILLO
     slug_pris:'${T("Ce slug est déjà utilisé par une autre page.")}',
     introuvable:'${T("Élément introuvable.")}',
     protege:'${T("Cette page est protégée et ne peut pas être supprimée.")}',
-    perime:'${T("Modifié depuis un autre poste pendant que vous travailliez : rien n’a été écrit.")}',
+    perime:'${T("Réglages modifiés par un autre utilisateur. Rechargez la fenêtre.")}',
     nuage:'${T("L’enregistrement dans le nuage a échoué. Réessayez.")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     echec:'${T("L’opération a échoué.")}'
   };
-  function expliquer(r){ var m=r&&r.motif; return (MOTIFS[m]||('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}'+esc(m||'?')+'.'))+(r&&r.detail?' — '+esc(r.detail):''); }
+  function expliquer(r){ var m=r&&r.motif; return (szQui(MOTIFS[m], r)||('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}'+esc(m||'?')+'.'))+(r&&r.detail?' — '+esc(r.detail):''); }
   function appeler(op, args){
     var p; try { p = P.appeler.apply(P, [op].concat(args||[])); } catch(e){ return Promise.resolve({ok:false,motif:'pont_indisponible'}); }
     if (!p || typeof p.then !== 'function') return Promise.resolve({ok:false,motif:'pont_indisponible'});
@@ -711,7 +711,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'pol-t':120,'pol-s':200})}${JS_BROUILLO
     var m=r.messages||[];
     var tete='<div class="entete" style="margin-bottom:.7rem"><span style="font-size:.82rem;color:var(--tx2)">'+m.length+' '+szPl(m.length, '${T("message")}', '${T("messages")}')+'</span>'
       +(m.length&&!RO?'<button class="b dgr" id="ib-vider">${T("Tout supprimer")}</button>':'')+'</div>';
-    if (r.etat==='reseau') tete+='<div class="note" style="margin-bottom:.7rem"><span class="ic">⚠</span> ${T("Relecture depuis le nuage impossible (réseau) — rien n’est perdu. Rouvrez pour réessayer.")}</div>';
+    if (r.etat==='reseau') tete+='<div class="note" style="margin-bottom:.7rem"><span class="ic">⚠</span> ${T("Connexion interrompue. Rouvrez pour réessayer.")}</div>';
     var corpsl='';
     if (!m.length) corpsl='<div class="vide">${T("Aucun message reçu.")}</div>';
     // Les messages en PAGES mesurees (la boite ne defile plus) : un message = un element de page.
@@ -1012,7 +1012,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'pol-t':120,'pol-s':200})}${JS_BROUILLO
   function edVars(id){
     var groupes=D.variables||[];
     var h='<div class="boite"><div class="tt"><h3>${T("Variables disponibles")}</h3><button class="mini" id="v-x">${T("Fermer")}</button></div><div class="liste">'
-      +'<div class="note" style="margin-bottom:.8rem">${T("Elles sont remplacées par la vraie valeur au moment de l’affichage sur la boutique. Cliquez pour insérer à la position du curseur.")}</div>';
+      +'<div class="note" style="margin-bottom:.8rem">${T("Variables remplacées à l’affichage. Cliquez pour insérer.")}</div>';
     if (!groupes.length) h+='<div class="vide">${T("Aucune variable.")}</div>';
     for (var i=0;i<groupes.length;i++){
       h+='<div class="vgrp">'+esc(groupes[i].groupe)+'</div>';

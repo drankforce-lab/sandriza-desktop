@@ -117,19 +117,19 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
 
   var MOTIFS = {
-    maj_en_cours:       '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    maj_en_cours:       '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas de fermer la caisse.")}',
-    indisponible:       '${T("Le module de fermeture n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     deja:               '${T("Cette journée est déjà fermée.")}',
-    futur:              '${T("On ne peut pas fermer une journée qui n’est pas encore arrivée.")}',
+    futur:              '${T("Date future non permise.")}',
     compte:             '${T("Comptez le tiroir avant de fermer.")}',
     impression:         '${T("L’impression n’a pas pu s’ouvrir.")}',
     introuvable:        '${T("Cette fermeture n’existe plus.")}',
-    nuage:              '${T("Le nuage a refusé l’écriture : elle n’existe que sur ce poste. Vérifiez la connexion, puis refaites le geste.")}',
+    nuage:              '${T("Échec de l’enregistrement au serveur. Vérifiez la connexion et réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
@@ -272,7 +272,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var saisie = { jour: D.jour, fond: nombre(S.fond), coupures: coup, terminalRapport: S.terminal === '' ? '' : nombre(S.terminal),
       sorties: S.sorties.filter(function(x){ return nombre(x.montant) > 0; }).map(function(x){ return { motif: x.motif, montant: nombre(x.montant) }; }),
       fondSuivant: nombre(S.fondSuivant), remplacer: REFAIRE };
-    var texte = '${T("Attendu {0}, compté {1}, écart {2}. La journée sera fermée et son rapport Z gardé.")}'
+    var texte = '${T("Attendu : {0} · Compté : {1} · Écart : {2}. Fermer la journée ?")}'
       .split('{0}').join(szArgent(c.attendu)).split('{1}').join(szArgent(c.compte)).split('{2}').join(szArgent(c.ecart));
     szConfirmer({ titre: '${T("Fermer la journée")}', texte: texte, oui: '${T("Fermer la journée")}', prudent: Math.abs(c.ecart) >= 0.005 }).then(function(oui){
       if (!oui) return;

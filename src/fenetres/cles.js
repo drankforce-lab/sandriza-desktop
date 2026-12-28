@@ -106,7 +106,7 @@ function pageClesConfig() {
 <title>${T("Clés API — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.cles}</span><h1>${T("Clés API")}</h1></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter les clés, pas les modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps" id="corps"><div class="carte"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span>
   <button class="prim" id="b-save" disabled>${T("Enregistrer les clés")}</button></div>
@@ -152,16 +152,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:      '${T("Votre rôle est en lecture seule : les clés ne peuvent pas être modifiées.")}',
     cle_inconnue:       '${T("Cette clé est inconnue.")}',
     rien_a_ecrire:      '${T("Aucun changement à enregistrer.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     nuage:              '${T("L’enregistrement dans le nuage a échoué. Réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
@@ -190,15 +190,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         /* (2026-10-17, sa demande : « il devrait afficher 7,26 US ») la clé de génération n a pas le droit de lire le
            solde ; une clé à la permission billing:usage:read le donne au tableau de bord. Au serveur seulement. */
         { k: 'falLecture', label: '${T("Clé de lecture du solde")}', place: 'xxxxxxxx:xxxx…',
-          aide: '${T("Facultative. Une clé fal.ai avec la permission « billing:usage:read » (préréglage BILLING ou READONLY, dans API Keys) : le tableau de bord affiche alors le vrai solde. Elle reste au serveur.")}' }],
+          aide: '${T("Facultatif. Permission requise : billing:usage:read.")}' }],
       solde: true },
     /* (2026-10-18, sa décision) The New Black fait le vêtement sans mannequin du Studio. Sa clé dépense des crédits :
        elle reste au serveur (tnb-proxy.php), l écran n en connaît que les quatre derniers caractères. */
     { titre: '${T("The New Black — Studio virtuel")}',
-      sous: '${T("Le vêtement sans mannequin, le mannequin virtuel et le produit à plat (Studio virtuel, photothèque). Facturé en crédits du forfait.")}',
+      sous: '${T("Studio virtuel et photothèque. Facturation en crédits.")}',
       lien: ['thenewblack.ai', 'https://thenewblack.ai'],
       champs: [{ k: 'tnb', label: '${T("Clé API")}', place: 'tnb_live_…',
-        aide: '${T("Payant en crédits. La clé reste au serveur : elle n’est jamais recopiée dans l’application.")}' }] },
+        aide: '${T("Facturation en crédits. Clé conservée au serveur.")}' }] },
     // (2026-10-21, sa décision) Photoroom est retiré : The New Black fait le sans mannequin, le mannequin virtuel et le produit à plat.
     { titre: '${T("Groq — Description IA")}',
       sous: '${T("Génération de descriptions de produits à partir de la photo.")}',
@@ -212,10 +212,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     /* (2026-10-25) La même clé sert aussi aux ANALYSES DE FIBRES (lecture des photos au microscope) : la carte le dit,
        sinon on la cherche ailleurs (sa question : « où dois-je enregistrer ma clé pour les analyses ? »). */
     { titre: '${T("Anthropic — Écriture IA et analyses de fibres")}',
-      sous: '${T("Rédige les courriels et les publications, et lit les photos au microscope des analyses de fibres (≈ 0,01 à 0,02 $ par lecture). Facturé à l’usage : le plafond mensuel ci-dessous est la seule limite de dépense, pour les deux.")}',
+      sous: '${T("Rédaction et analyse de fibres. Facturation à l’usage, plafonnée ci-dessous.")}',
       lien: ['console.anthropic.com', 'https://console.anthropic.com/settings/keys'],
       champs: [{ k: 'iaTexte', label: '${T("Clé API")}', place: 'sk-ant-…',
-        aide: '${T("Payant à l’usage. La clé reste au serveur : elle n’est jamais recopiée dans l’application.")}' }],
+        aide: '${T("Facturation à l’usage. Clé conservée au serveur.")}' }],
       budget: true },
     { titre: '${T("Resend — Courriel transactionnel")}',
       sous: '${T("Infolettres, confirmations de commande, cartes-cadeaux.")}',
@@ -242,10 +242,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function soldeHtml(){
     var sv = (D && D.falSolde) || '';
     var maj = (D && D.falSoldeMaj) ? ('${T(" — saisi le ")}' + esc(szJour(String(D.falSoldeMaj).slice(0, 10)))) : '';
-    return '<div class="ch"><label for="f-falSolde">${T("Solde du compte (saisi à la main)")}</label>'
+    return '<div class="ch"><label for="f-falSolde">${T("Solde du compte (saisie manuelle)")}</label>'
       + '<input id="f-falSolde" class="solde" type="number" step="0.01" min="0" value="' + esc(sv) + '"'
       + ' placeholder="${T("ex. 25.00")}"' + (RO ? ' disabled' : '') + '>'
-      + '<div class="aide">${T("Sans clé de lecture du solde, le tableau de bord estime : ce montant moins la consommation mesurée depuis")}'
+      + '<div class="aide">${T("Solde estimé : montant saisi moins la consommation depuis")}'
       + maj + '${T(". À tenir à jour.")}</div></div>';
   }
   /* Le plafond mensuel de l ecriture IA. Ce n est pas un solde a tenir a jour
@@ -256,8 +256,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return '<div class="ch"><label for="f-iaBudget">${T("Plafond de dépense par mois ($ US)")}</label>'
       + '<input id="f-iaBudget" class="solde" type="number" step="1" min="0" value="' + esc(bv) + '"'
       + ' placeholder="${T("ex. 25")}"' + (RO ? ' disabled' : '') + '>'
-      + '<div class="aide">${T("Vérifié avant chaque appel : une fois le plafond atteint, l’écriture IA s’arrête ")}'
-      + '${T("d’elle-même jusqu’au mois suivant. 0 lève la limite.")}</div></div>';
+      + '<div class="aide">${T("Écriture IA suspendue une fois le plafond atteint, jusqu’au mois suivant. 0 : aucune limite.")}</div></div>';
   }
   function etatInterne(k, e){
     /* Refonte fine (2026-09-26) : l etat se DIT en pastille, la fin de la cle
@@ -312,7 +311,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         var e = (D && D[k]) || { fin: '' };
         szConfirmer({ danger: true, titre: '${T("Retirer la clé")}',
           texte: '${T("La clé enregistrée")}' + ' « ' + (ch ? ch.label : k) + ' »' + (sv ? ' ${T("du service")} ' + sv.titre : '')
-            + ' ${T("sera retirée. Les fonctions qui en dépendent cesseront de fonctionner jusqu’à ce qu’une nouvelle clé soit saisie.")}',
+            + ' ${T("sera retirée. Les fonctions associées seront désactivées.")}',
           details: e.fin ? [['${T("Fin de la clé")}', '…' + e.fin]] : [],
           oui: '${T("Retirer la clé")}' }).then(function(ok){ if (ok) retirer(k); });
       };

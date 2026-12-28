@@ -16,12 +16,10 @@ module.exports = {
   'Analyses de fibres et étiquettes': 'Fibre analyses and labels',
   'Choisir des photos': 'Choose photos',
   'Votre rôle ne permet pas de modifier les analyses de fibres.': 'Your role does not allow changing fibre analyses.',
-  'Le module des analyses de fibres n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).':
-    'The fibre analysis module is not loaded in the main window. Reload it (Ctrl+R).',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   'Cette analyse n’existe plus — elle a peut-être été retirée depuis un autre poste. La liste a été relue.':
     'This analysis no longer exists — it may have been removed from another workstation. The list was reloaded.',
-  'Ce produit n’existe plus dans l’inventaire. Choisissez-en un autre ou écrivez un nom provisoire.':
-    'This product is no longer in the inventory. Choose another one or type a temporary name.',
+  "Produit introuvable. Choisissez-en un autre.": "Product not found. Choose another.",
   'Choisissez un produit de l’inventaire, ou écrivez un nom provisoire.': 'Choose a product from the inventory, or type a temporary name.',
   'La composition doit faire exactement 100 %.': 'The composition must add up to exactly 100%.',
   'Une fibre est inscrite deux fois.': 'A fibre is listed twice.',
@@ -33,8 +31,7 @@ module.exports = {
   'L’IA a répondu dans un format illisible. Relancez la lecture.': 'The AI answered in an unreadable format. Run the reading again.',
   'Le relais IA est injoignable. Vérifiez la connexion.': 'The AI relay cannot be reached. Check the connection.',
   'La lecture par l’IA a échoué.': 'The AI reading failed.',
-  'Le nuage a refusé l’écriture : rien n’a été enregistré. Vérifiez la connexion, puis refaites le geste.':
-    'The cloud refused the write: nothing was saved. Check the connection, then try again.',
+  "Échec de l’enregistrement. Vérifiez la connexion et réessayez.": "Save failed. Check the connection and try again.",
   'Rien à noter.': 'Nothing to record.',
   'Total actuel :': 'Current total:',
   'faible': 'low',
@@ -71,8 +68,7 @@ module.exports = {
   'Rechercher': 'Search',
   'N°, fibre, produit, remarque…': 'No., fibre, product, note…',
   'Aucune analyse pour l’instant': 'No analysis yet',
-  'Prenez une photo de la surface du vêtement au microscope (1200×), déposez-la ici : l’IA décrit la fibre étape par étape, vous confirmez la composition avec la fiche du fournisseur, puis l’étiquette se prépare toute seule.':
-    'Take a photo of the garment surface under the microscope (1200×) and drop it here: the AI describes the fibre step by step, you confirm the composition with the supplier sheet, then the label prepares itself.',
+  "Déposez une photo au microscope (1200×), puis confirmez la composition.": "Add a microscope photo (1200×), then confirm the composition.",
   'Banque des analyses': 'Analysis library',
   'analyses': 'analyses',
   'analyse': 'analysis',
@@ -105,15 +101,13 @@ module.exports = {
   'étiquette(s) au total': 'label(s) in total',
   'aucune': 'none',
   'sans taille': 'no size',
-  'Pas encore rattachée à un produit. Une fois le produit créé dans l’inventaire, rattachez-la : l’analyse, l’étiquette et son historique d’impression le suivront.':
-    'Not linked to a product yet. Once the product is created in the inventory, link it: the analysis, the label and its print history will follow.',
+  "Aucun produit associé.": "No associated products.",
   'Rattacher à un produit': 'Link to a product',
   'Total': 'Total',
   'Photo de surface · microscope 1200×': 'Surface photo · 1200× microscope',
   'Déposer ou choisir des photos': 'Drop or choose photos',
   'Glissez une photo ici': 'Drag a photo here',
-  'ou cliquez pour choisir (JPEG, PNG, WEBP — 4 au plus). Plusieurs vues du même tissu donnent une lecture plus sûre.':
-    'or click to choose (JPEG, PNG, WEBP — 4 at most). Several views of the same fabric give a safer reading.',
+  "ou cliquez pour choisir (JPEG, PNG, WEBP, 4 au plus).": "or click to choose (JPEG, PNG, WEBP, 4 at most).",
   'Photo': 'Photo',
   'Retirer la photo': 'Remove photo',
   '≈ 0,01 à 0,02 $ par lecture (clé API). Les photos ne sont pas conservées.': '≈ $0.01 to $0.02 per reading (API key). Photos are not kept.',
@@ -121,8 +115,7 @@ module.exports = {
   'Relire les photos': 'Read the photos again',
   'Lire les photos': 'Read the photos',
   'expert en microscopie textile': 'textile microscopy expert',
-  'La lecture paraît ici, en quatre étapes : morphologie, parois et diamètre, comparaison aux fibres connues, estimation finale.':
-    'The reading appears here, in four steps: morphology, walls and diameter, comparison with known fibres, final estimate.',
+  "Résultat : morphologie, diamètre, comparaison, estimation.": "Result: morphology, diameter, comparison, estimate.",
   '1) Morphologie': '1) Morphology',
   '2) Parois et diamètre': '2) Walls and diameter',
   '3) Comparaison aux standards': '3) Comparison with standards',
@@ -135,8 +128,7 @@ module.exports = {
   'Lue le': 'Read on',
   'photos effacées après la lecture': 'photos deleted after reading',
   'ce qui s’imprime': 'what gets printed',
-  'Une photo de surface dit QUELLE fibre on voit (fiable à 60-70 %) ; elle ne pèse pas un mélange. Les pourcentages viennent de la fiche du fournisseur — la loi tolère 5 % d’écart.':
-    'A surface photo tells WHICH fibre is visible (60–70% reliable); it does not weigh a blend. Percentages come from the supplier sheet — the law allows a 5% tolerance.',
+  "Identification fiable à 60-70 %. Pourcentages selon la fiche du fournisseur (tolérance légale : 5 %).": "Identification 60-70% reliable. Percentages per the supplier’s sheet (legal tolerance: 5%).",
   'Fibre': 'Fibre',
   '— fibre —': '— fibre —',
   'Pourcentage de la fibre': 'Fibre percentage',
@@ -162,8 +154,7 @@ module.exports = {
   'Couleur du vêtement': 'Garment colour',
   'Papier transparent : texte noir, imprimé en miroir.': 'Transparent paper: black text, printed mirrored.',
   'Papier opaque : fond foncé imprimé, texte blanc (le papier).': 'Opaque paper: dark background printed, white text (the paper).',
-  '« CA xxxxxxx » : le numéro CA n’est pas encore saisi (Fiscalité › Mon entreprise). Il remplacera le gabarit tout seul.':
-    '“CA xxxxxxx”: the CA number is not entered yet (Tax › My business). It will replace the placeholder on its own.',
+  "« CA xxxxxxx » : numéro CA à saisir (Fiscalité › Mon entreprise).": "“CA xxxxxxx”: CA number to enter (Tax › My business).",
   'Enregistrer l’analyse': 'Save the analysis',
   '4 photos au plus : les suivantes sont ignorées.': '4 photos at most: the others are ignored.',
   'Lecture des photos par l’IA… (10 à 30 secondes)': 'The AI is reading the photos… (10 to 30 seconds)',
@@ -192,8 +183,7 @@ module.exports = {
     'One Letter PDF, 32 labels per sheet, cut marks in the margin. Print at 100% (“Actual size”), without fitting to the page.',
   'Feuille déjà entamée ? Cliquez dans l’aperçu les cases déjà utilisées : elles restent vides. Chaque papier a les siennes.':
     'Sheet already started? Click the spots already used in the preview: they stay empty. Each paper has its own.',
-  'Le numéro CA n’est pas encore saisi : l’aperçu montre « CA xxxxxxx », et l’export attend le vrai numéro (Fiscalité › Mon entreprise).':
-    'The CA number is not entered yet: the preview shows “CA xxxxxxx”, and exporting waits for the real number (Tax › My business).',
+  "Numéro CA requis pour l’export (Fiscalité › Mon entreprise).": "CA number required for export (Tax › My business).",
   'Ouvrir Fiscalité': 'Open Tax',
   'Une analyse choisie n’a plus de composition confirmée : elle est retirée de l’export.': 'A chosen analysis no longer has a confirmed composition: it is left out of the export.',
   'Ouvrir le dossier des exports': 'Open the exports folder',
@@ -214,15 +204,14 @@ module.exports = {
   'case(s) marquée(s) comme déjà utilisée(s).': 'spot(s) marked as already used.',
   'Les cases utilisées se marquent sur la première feuille de chaque papier.': 'Used spots are marked on the first sheet of each paper.',
   'Saisissez d’abord le numéro CA (Fiscalité › Mon entreprise).': 'Enter the CA number first (Tax › My business).',
-  'Cette version de l’application ne sait pas enregistrer de fichier.': 'This version of the application cannot save files.',
+  "Mise à jour de l’application requise.": "Application update required.",
   'Fabrication des fichiers…': 'Making the files…',
   'fichier(s) dans le dossier des exports.': 'file(s) in the exports folder.',
   '(Impression non notée sur les analyses : le nuage a refusé.)': '(Print not recorded on the analyses: the cloud refused.)',
   'Export annulé.': 'Export cancelled.',
   'écriture refusée': 'write refused',
   'Export interrompu :': 'Export interrupted:',
-  'Cette version de l’application ne sait pas fabriquer de PDF.': 'This version of the application cannot make PDFs.',
-  'Le PDF n’a pas pu être fabriqué.': 'The PDF could not be made.',
+    'Le PDF n’a pas pu être fabriqué.': 'The PDF could not be made.',
   'étiquettes imprimées en tout': 'labels printed in total',
   'ce mois-ci': 'this month',
   'planches exportées': 'sheets exported',
@@ -240,8 +229,7 @@ module.exports = {
   'Fiche produit mise à jour.': 'Product page updated.',
   'La fiche produit n’a PAS été mise à jour.': 'The product page was NOT updated.',
   'Elle reste « à confirmer » tant que la composition n’est pas saisie.': 'It stays “to confirm” until the composition is entered.',
-  'Cherchez le produit créé, choisissez-le, puis enregistrez : l’analyse et son historique lui seront rattachés.':
-    'Search for the created product, choose it, then save: the analysis and its history will be linked to it.',
+  "Choisissez un produit, puis enregistrez.": "Choose a product, then save.",
   'Supprimer l’analyse': 'Delete the analysis',
   'L’analyse': 'The analysis',
   'sera supprimée définitivement de la banque (la lecture de l’IA et la composition confirmée). Cette action est irréversible.':
@@ -254,9 +242,9 @@ module.exports = {
   'COMPOSITION À CONFIRMER': 'COMPOSITION TO CONFIRM',
   'Photo et lecture de l’IA': 'Photo and AI reading',
   'Composition et entretien': 'Composition and care',
-  'Conseil : une photo de la surface, une du ruban adhésif collé sur une lame, et une fibre dans une goutte de glycérine.': 'Tip: one photo of the surface, one of the tape stuck on a slide, and one fibre in a drop of glycerine.',
-  'Aucune fibre pour l’instant : ajoutez-en une, ou reprenez l’estimation de l’IA (étape 1).': 'No fibre yet: add one, or use the AI estimate (step 1).',
-  'Une fois le produit créé, « Rattacher à un produit » relie l’analyse, son étiquette et son historique d’impression.': 'Once the product is created, “Link to a product” links the analysis, its label and its print history.',
+  "Vues suggérées : surface, ruban adhésif sur lame, fibre dans la glycérine.": "Suggested views: surface, adhesive tape on a slide, fibre in glycerin.",
+  "Aucune fibre.": "No fibres.",
+  "Rattachement possible une fois le produit créé.": "Can be linked once the product is created.",
   'Étiquette': 'Label',
   'Composition : 100 %': 'Composition: 100%',
   'Composition à confirmer': 'Composition to confirm',
@@ -269,9 +257,9 @@ module.exports = {
   'Étapes de l’analyse': 'Analysis steps',
   'Scanner': 'Scan',
   'Étiquette d’analyse…': 'Analysis label…',
-  'Scannez le code de l’étiquette thermocollante, ou tapez le numéro d’analyse : l’analyse s’ouvre.': 'Scan the code on the heat-transfer label, or type the analysis number: the analysis opens.',
+  "Scannez l’étiquette ou saisissez le numéro d’analyse.": "Scan the label or enter the analysis number.",
   'Étiquette scannée': 'Label scanned',
-  'Une petite étiquette, au format de vos codes-barres, à coller sur le vêtement le temps de poser l’étiquette thermocollante.': 'A small label, in your barcode format, to stick on the garment until the heat-transfer label is applied.',
+  "Étiquette temporaire, au format code-barres.": "Temporary label, in barcode format.",
   'Étiquette temporaire': 'Temporary label',
   'Impression de l’étiquette temporaire…': 'Printing the temporary label…',
   'Aucune imprimante de codes-barres n’est choisie pour ce poste (Configuration › Imprimantes).': 'No barcode printer is chosen for this workstation (Settings › Printers).',
@@ -308,13 +296,13 @@ module.exports = {
   'Faire une seconde analyse': 'Run a second analysis',
   'lecture(s) précédente(s) gardée(s)': 'previous reading(s) kept',
   'Analyse non concluante : l’étiquette passe à « 100 % fibres mixtes ». Une seconde analyse peut trancher.': 'Inconclusive analysis: the label switches to “100 % mixed fibres”. A second analysis can decide.',
-  'Seconde analyse : déposez une nouvelle photo (une fibre isolée donne le meilleur résultat), puis « Relire les photos ».': 'Second analysis: drop a new photo (a single isolated fibre works best), then “Read the photos again”.',
+  "Déposez une nouvelle photo, puis « Relire les photos ».": "Add a new photo, then “Read the photos again”.",
   'Faites d’abord lire la photo par l’IA (étape 1).': 'First have the photo read by the AI (step 1).',
   'La composition doit d’abord faire 100 % (étape 2).': 'The composition must first total 100% (step 2).',
   // 2026-10-25, audit : quitter une analyse non enregistrée.
   'Lecture des photos en cours : attendez son résultat avant de quitter l’analyse.': 'The photos are being read: wait for the result before leaving the analysis.',
   'Quitter l’analyse': 'Leave the analysis',
-  'Cette analyse a des changements non enregistrés (lecture de l’IA, composition, entretien ou photos). Les quitter les perdra.': 'This analysis has unsaved changes (AI reading, composition, care or photos). Leaving will discard them.',
+  "Changements non enregistrés. Quitter l’analyse ?": "Unsaved changes. Leave the analysis?",
   'Quitter sans enregistrer': 'Leave without saving',
   'Lecture terminée, mais l’analyse a été fermée entre-temps.': 'Reading finished, but the analysis was closed in the meantime.',
   /* (2026-11-01) Plusieurs types de fibres sur la même lame */
@@ -326,8 +314,7 @@ module.exports = {
   'Numéro réservé': 'Number reserved',
   'numéro réservé': 'number reserved',
   'Réserver le numéro et imprimer l’étiquette': 'Reserve the number and print the label',
-  'Donne tout de suite son numéro à l’analyse et imprime une petite étiquette à coller sur le vêtement. Le reste se remplit ensuite, comme d’habitude.':
-    'Gives the analysis its number right away and prints a small label to stick on the garment. The rest is filled in afterwards, as usual.',
+  "Attribue un numéro et imprime une étiquette temporaire.": "Assigns a number and prints a temporary label.",
   'Réimprimer l’étiquette': 'Reprint the label',
   'Réservation du numéro…': 'Reserving the number…',
   'Ce qui manque pour atteindre': 'What is missing to reach',
@@ -350,28 +337,22 @@ module.exports = {
     'BLACK heat transfer vinyl, cut with the Cricut.',
   'Vinyle thermocollant BLANC, découpé à la Cricut.':
     'WHITE heat transfer vinyl, cut with the Cricut.',
-  'Vinyle thermocollant, découpé à la Cricut : un PNG par feuille et par couleur de vinyle (300 ppp, fond transparent), recadré sur les étiquettes à couper. Les réglages de Design Space sont rappelés à l’export.':
-    'Heat transfer vinyl, cut with the Cricut: one PNG per sheet and per vinyl colour (300 dpi, transparent background), cropped to the labels to cut. The Design Space settings are shown again at export.',
+  "PNG 300 ppp transparent, un par feuille et par couleur.": "Transparent 300 dpi PNG, one per sheet and per colour.",
   'Feuille déjà entamée ? Cliquez dans l’aperçu les cases déjà utilisées : elles restent vides. Chaque couleur de vinyle a les siennes.':
     'Sheet already started? Click the spots already used in the preview: they stay empty. Each vinyl colour has its own.',
   'Aperçu à l’endroit — activez « Miroir » dans Design Space':
     'Preview shown right way round — turn on “Mirror” in Design Space',
-  'Le pointillé est la feuille de vinyle de 8,5 × 12 po. Le fichier ne contient que les étiquettes remplies, recadrées : posez-le où il reste de la matière.':
-    'The dotted line is the 8.5 × 12 in vinyl sheet. The file holds only the filled labels, cropped: place it where there is vinyl left.',
+  "Le pointillé indique la feuille de 8,5 × 12 po.": "The dotted line shows the 8.5 × 12 in sheet.",
   'Les cases utilisées se marquent sur la première feuille de chaque couleur de vinyle.':
     'Used spots are marked on the first sheet of each vinyl colour.',
   'Pour une bonne découpe du vinyle dans Design Space':
     'For a clean vinyl cut in Design Space',
-  'Un fichier par feuille : les étiquettes en noir sur fond transparent. Design Space en fait une image à découper ; la couleur réelle est celle du vinyle posé sur le tapis.':
-    'One file per sheet: the labels in black on a transparent background. Design Space turns it into a cut image; the real colour is the vinyl on the mat.',
+  "Un fichier par feuille, étiquettes en noir sur fond transparent.": "One file per sheet, black labels on a transparent background.",
   'Téléverser':
     'Upload',
-  'Téléverser › image › choisir le PNG. Écran de l’arrière-plan : ne rien toucher, Continuer. Écran Convertir : « Monocalque » (une image à découper, pas « Design plat », qui imprime).':
-    'Upload › image › choose the PNG. Background screen: change nothing, Continue. Convert screen: “Single Layer” (a cut image, not “Flat Design”, which prints).',
-  'Régler la largeur exactement à celle écrite dans le nom du fichier (en po), cadenas fermé. Ne pas accepter de redimensionnement automatique.':
-    'Set the width exactly to the one written in the file name (in inches), padlock closed. Do not accept automatic resizing.',
-  'ACTIVER « Miroir » sur l’écran du tapis, pour chaque tapis. Sans lui, l’étiquette sera à l’envers sur le vêtement.':
-    'TURN ON “Mirror” on the mat screen, for every mat. Without it, the label will be backwards on the garment.',
+  "Téléverser › PNG › Continuer › « Monocalque ».": "Upload › PNG › Continue › “Single Layer”.",
+  "Largeur : celle du nom de fichier (po), cadenas fermé.": "Width: the one in the file name (in), lock closed.",
+  "Activez « Miroir » pour chaque tapis.": "Turn on “Mirror” for each mat.",
   'Vinyle thermocollant (« Iron-On »), côté BRILLANT (la pellicule transparente) CONTRE le tapis, côté mat vers la lame.':
     'Heat transfer vinyl (“Iron-On”), SHINY side (the clear carrier) DOWN on the mat, matte side toward the blade.',
   'Écheniller':
@@ -380,8 +361,9 @@ module.exports = {
     'Remove the vinyl around and inside the letters (weeding hook), then cut the carrier with scissors between the labels.',
   'Presser':
     'Press',
-  'Pellicule en haut, papier de protection par-dessus. La température du vinyle, sans dépasser celle de la fibre (étiquette temporaire de l’analyse) ; essai d’abord sur une couture cachée.':
-    'Carrier on top, protective sheet over it. Use the vinyl temperature without going above the fibre one (the analysis temporary label); test on a hidden seam first.',
+  "Température du vinyle, sans dépasser celle de la fibre. Essai préalable recommandé.": "Vinyl temperature, without exceeding the fibre’s. Testing first is recommended.",
   'Tapis': 'Mat',
   'Tapis de 12 × 12 po : la feuille de vinyle de 8,5 × 12 po, posée bien d’équerre dans le coin en haut à gauche.': '12 × 12 in mat: the 8.5 × 12 in vinyl sheet, placed square in the top-left corner.',
+  "Analyse supprimée par un autre utilisateur. Liste actualisée.": "Analysis deleted by another user. List refreshed.",
+  "Cliquez les cases déjà utilisées pour les laisser vides.": "Click the cells already used to leave them blank.",
 };

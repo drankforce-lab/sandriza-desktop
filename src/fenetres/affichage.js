@@ -153,7 +153,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return '<div class="vide">'
       + (MARQUE.logo ? '<img src="' + esc(MARQUE.logo) + '" alt="">'
                      : '<div class="nom">' + esc(MARQUE.nom) + '</div>')
-      + '<div class="msg">${T("Bienvenue. Votre commande s’affichera ici.")}</div></div>';
+      + '<div class="msg">${T("Bienvenue")}</div></div>';
   }
 
   var dernierNb = 0;
@@ -240,7 +240,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (!r || !r.ok) {
         // ⚠ ON LE DIT. Sans cet avis, la cliente verrait << Bienvenue >> et la
         // caissiere croirait l afficheur branche alors qu il ne recoit rien.
-        dire('${T("Pas encore relié à la caisse")}');
+        dire('${T("Caisse non reliée")}');
         return;
       }
       dire('');
@@ -259,7 +259,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       dessiner(etat);
     });
   } else {
-    dire('${T("Cette version de l’application ne relaie pas la caisse")}');
+    dire('${T("Mise à jour de l’application requise.")}');
   }
 
   initial();

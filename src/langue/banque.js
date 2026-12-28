@@ -117,8 +117,7 @@ module.exports = {
   /* ⚠⚠ LE SIGNE NEGATIF EST LA REGLE, PAS UNE PRECISION. Sans lui l ecart ne
      tombe jamais a zero, et rien ne dit pourquoi. La phrase est ecrite deux
      fois dans l ecran, aux deux endroits ou l on saisit. */
-  'Une SORTIE se saisit en négatif — c’est ce qui fait que l’écart tombe à zéro quand elle est appariée.':
-    'A WITHDRAWAL is entered as a negative — that is what makes the difference fall to zero once it is matched.',
+  "Saisissez les sorties en négatif.": "Enter withdrawals as negative amounts.",
   'Une SORTIE (dépense payée) se saisit en négatif.':
     'A WITHDRAWAL (an expense paid) is entered as a negative.',
 
@@ -284,4 +283,7 @@ module.exports = {
   'frais': 'fees',
   'net': 'net',
   'au': 'to',
+  "« Complétée » : écart nul requis.": "“Completed”: zero difference required.",
+  "La conciliation sera verrouillée définitivement.": "The reconciliation will be permanently locked.",
+  "Elle restera consultable et imprimable.": "It can still be viewed and printed.",
 };

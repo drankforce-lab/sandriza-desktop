@@ -1064,7 +1064,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:            '${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès au traitement d’image.")}',
     photo_absente:      '${T("Importez d’abord une photo.")}',
@@ -1072,22 +1072,22 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     indisponible:       '${T("Le service n’est pas prêt dans la fenêtre principale.")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
-    module_photos:      '${T("La photothèque n’a pas pu être chargée. Rechargez (Ctrl+R) ; si cela revient, reconnectez-vous.")}',
-    version_coquille:   '${T("Cette version de l’application ne sait pas encore ouvrir cet écran.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
+    module_photos:      '${T("Photothèque indisponible. Actualisez (Ctrl+R) ou reconnectez-vous.")}',
+    version_coquille:   '${T("Mise à jour de l’application requise.")}',
     /* (2026-10-18) LE VÊTEMENT SANS MANNEQUIN PAR THE NEW BLACK : chaque refus est NOMMÉ — aucune bascule silencieuse
        sur un autre service. */
-    cle_absente:          '${T("Aucune clé The New Black configurée (Configuration ▸ Sécurité ▸ Clé et plafond de dépense IA). Rien n’a été lancé.")}',
+    cle_absente:          '${T("Clé The New Black manquante (Configuration › Sécurité).")}',
     cle_refusee:          '${T("The New Black refuse la clé configurée. Rien n’a été lancé.")}',
     credits_insuffisants: '${T("Crédits The New Black insuffisants pour ce palier. Rien n’a été lancé.")}',
     tnb_echec:            '${T("The New Black n’a pas pu générer l’image ; les crédits sont remboursés.")}',
-    tnb_delai:            '${T("The New Black n’a pas rendu l’image à temps. Elle restera visible dans votre compte The New Black.")}',
+    tnb_delai:            '${T("Délai dépassé. Image disponible dans votre compte The New Black.")}',
     tnb_injoignable:      '${T("The New Black est injoignable. Rien n’a été lancé.")}',
     tnb_erreur:           '${T("The New Black a refusé la demande.")}',
     detourage:            '${T("Le détourage du vêtement généré a échoué.")}',
     plafond:              '${T("Plafond mensuel de dépense atteint.")}',
     // (2026-10-25, audit) s affichait « Erreur inattendue (prix_change). » en mode fiche
-    prix_change:          '${T("Le prix annoncé a changé : rien n’a été lancé. Relisez le prix, puis recommencez.")}',
+    prix_change:          '${T("Le prix a changé. Vérifiez-le avant de relancer.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
@@ -1392,7 +1392,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     /* (2026-11-27) Une vraie fenetre de l application (szConfirmer), modale et fille de celle-ci. */
     szConfirmer({
       titre: '${T("Rendu non enregistré")}',
-      texte: '${T("Le rendu affiché n’est pas enregistré dans la photothèque. Passer à une autre photo le fera disparaître.")}',
+      texte: '${T("Rendu non enregistré. Il sera perdu au changement de photo.")}',
       oui: '${T("Changer de photo")}',
       danger: true
     }).then(function(oui){ if (oui) suite(); });
@@ -1625,7 +1625,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
       + POSES.map(function(p){ return '<option value="' + p.cle + '"'
           + (POSE_SEL === p.cle ? ' selected' : '') + '>' + esc(p.t) + '</option>'; }).join('')
       + '</select></div></div>'
-      + '<div class="aidep">${T("Décrivez la scène, la tenue et les accessoires dans les réglages avancés (Décor, Précisions) : le mannequin est généré d’après votre description.")}</div>';
+      + '<div class="aidep">${T("Décrivez la scène dans les réglages avancés.")}</div>';
     return h;
   }
   /* REFONTE 2026-09-29 : chaque ambiance porte une BANDE DE COULEUR qui évoque son
@@ -1770,12 +1770,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     if (VOIE === 'humain') {
       h.push('<div class="avsec prem">${T("Mise en scène du mannequin")}</div>');
       h.push(chSel('av-decor', '${T("Décor")}', [{ cle: '', t: '${T("Celui de l’ambiance choisie")}' }].concat(DECORS),
-        AV.decor, '${T("Choisi ici, il remplace celui de l’ambiance. Ce sont les 23 décors que le service")} '
-        + '${T("connaît : un nom hors liste serait refusé.")}'));
+        AV.decor, '${T("Remplace le décor de l’ambiance.")}'));
       h.push(chSel('av-sourire', '${T("Expression")}',
         [{ cle: '1', t: '${T("Sourire naturel (défaut)")}' }, { cle: '0', t: '${T("Neutre")}' }],
-        AV.sourire ? '1' : '0', '${T("Sans consigne, le service rend un visage presque fermé — mesuré sur")} '
-        + '${T("pièce. Le sourire se demande, il ne vient pas tout seul.")}'));
+        AV.sourire ? '1' : '0', '${T("Expression du mannequin.")}'));
       h.push('<div class="ch avun"><label for="av-extra">${T("Précisions libres")}</label>'
         + '<textarea id="av-extra" rows="3" maxlength="200"' + (RO ? ' disabled' : '')
         + ' placeholder="black heels, hair tied back, delicate jewellery">' + esc(AV.extra) + '</textarea>'
@@ -1809,9 +1807,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     h.push('<div class="avsec prem">${T("Ombre portée")}</div>');
     h.push('<label class="bascule avun"><input type="checkbox" id="av-ombre"'
         + (AV.ombreActive ? ' checked' : '') + (RO ? ' disabled' : '')
-        + '> <span><strong>${T("Régler l’ombre moi-même")}</strong><span class="d">${T("Décochée, c’est l’ombre de")} '
-        + '${T("l’ambiance qui s’applique. Cochée, <strong>vos réglages remplacent entièrement les ")}'
-        + '${T("siens</strong> — ce n’est pas un mélange des deux.")}</span></span></label>');
+        + '> <span><strong>${T("Régler l’ombre moi-même")}</strong><span class="d">${T("Vos réglages remplacent ceux de l’ambiance.")}</span></span></label>');
       if (AV.ombreActive) {
         h.push(chRange('av-oi', '${T("Intensité")}', AV.ombreIntensite));
         h.push(chRange('av-od', '${T("Douceur")}', AV.ombreDouceur));
@@ -1829,9 +1825,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     var h = [];
     h.push('<div class="avsec prem">${T("Relumière")}</div>');
     h.push(chSel('av-lum', '${T("Accorder la lumière du sujet au décor")}', LUMIERES, AV.lumiere,
-      '${T("« Préserver la teinte » garde la <strong>vraie couleur du tissu</strong> : c’est le seul choix sûr ")}'
-      + '${T("quand on vend l’article sur sa couleur. « Automatique » éclaire mieux mais peut la déplacer —")} '
-      + '${T("un bleu nuit qui ressort bleu roi fait un retour.")}'));
+      '${T("« Préserver la teinte » : couleur fidèle du tissu.")}'));
     return '<div class="avgrille">' + h.join('') + '</div>';
   }
 
@@ -1933,7 +1927,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
          attend. */
       + '<div class="aidep">'
       + (!lg ? '${T("Choisissez un logo ci-dessus.")}'
-        : (!imageAMarquer() ? (aUnePhoto() ? '${T("L’image entière de la photo se charge — un instant.")}'
+        : (!imageAMarquer() ? (aUnePhoto() ? '${T("Chargement de l’image.")}'
                                            : '${T("Choisissez d’abord une photo.")}')
           : (RESULT ? '${T("S’applique à l’image de droite.")}' : '${T("S’applique à la photo choisie, sans rendu et sans crédit.")}')))
       + '</div>'
@@ -2275,7 +2269,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     if (cle === 'decor')     return '${T("Ce qu’il y a derrière le vêtement. Facultatif : l’ambiance en pose déjà un.")}';
     if (cle === 'ombres')    return '${T("Facultatif : sans réglage, c’est l’ombre de l’ambiance qui s’applique.")}';
     if (cle === 'lumiere')   return '${T("Facultatif : accorder la lumière du sujet à celle du décor.")}';
-    if (cle === 'interieur') return '${T("La seconde prise de vue, vêtement retourné — le seul col qui ne soit pas inventé.")}';
+    if (cle === 'interieur') return '${T("Photo du vêtement retourné (col intérieur).")}';
     if (cle === 'agrandir')  return '${T("Facultatif, et <strong>facturé un appel de plus</strong>.")}';
     if (cle === 'filigrane') return '${T("Le logo de la marque, posé sur l’image. Aucun appel, aucun crédit.")}';
     return '';
@@ -2362,7 +2356,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     if (PROD) {
       var rf = refCouleur();
       h += '<div class="pdref">' + (rf ? '<span>${T("Référence couleur :")} ' + esc(rf.lib) + '</span>'
-          : '<span class="att">${T("Pas encore de photo du devant pour ce produit : choisissez une référence de couleur.")}</span>')
+          : '<span class="att">${T("Choisissez une référence de couleur.")}</span>')
         + '<button type="button" id="pd-harm">${T("Harmoniser avec…")}</button></div>';
     }
     return h;
@@ -2460,7 +2454,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   }
   // La grille elle-meme : ici (repli) elle retient le choix ; en fenetre fille, elle le renvoie a la mere.
   function grilleReference(c, choisi){
-    var h = '<h3>${T("Harmoniser la couleur avec…")}</h3><p>${T("La teinte du résultat sera comparée à celle de la photo choisie, et ramenée sur elle si vous le demandez.")}</p>'
+    var h = '<h3>${T("Harmoniser la couleur avec…")}</h3><p>${T("Teinte comparée à la photo de référence.")}</p>'
       + '<div class="refg">' + c.map(function(x, i){ return '<button type="button" data-ref="' + i + '">' + (x.src ? '<img src="' + esc(x.src) + '" alt="">' : '') + '<span>' + esc(x.lib) + '</span></button>'; }).join('')
       + '</div><div class="fin2"><button id="ref-non">${T("Annuler")}</button></div>';
     voile(h, function(fermer){
@@ -2541,8 +2535,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
         try { szBrouillonJeter(); } catch (e) {}
         peindreResultat();
         dire(r.envoye === 'assistant' ? '${T("Envoyée à l’assistant de la fiche ({r}) — il la pose dans sa case.")}'.replace('{r}', nomRole(ROLE))
-          : (r.envoye === 'fiche' ? '${T("La fiche est ouverte : la photo y est proposée ({r}). Enregistrez la fiche pour l’attacher.")}'.replace('{r}', nomRole(ROLE))
-          : '${T("Rangée dans la photothèque, étiquetée pour cet article : elle sera proposée à l’enregistrement de la fiche.")}'), 'bon');
+          : (r.envoye === 'fiche' ? '${T("Photo proposée dans la fiche. Enregistrez pour l’associer.")}'.replace('{r}', nomRole(ROLE))
+          : '${T("Photo proposée dans la fiche. Enregistrez pour l’associer.")}'), 'bon');
       });
     });
   }
@@ -2595,7 +2589,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     var prix = FS.prix != null && n ? ' — ≈ ' + szArgentSymbole(argent(FS.prix * n)) : '';
     return '<div class="carte fs">'
       + '<h2>' + '${T("Photos de « {p} »")}'.replace('{p}', esc(PROD.nom)) + '</h2>'
-      + '<p class="aide">${T("Choisissez les photos, la présentation et le fond, puis générez : les photos reviennent toutes seules dans la fiche. Le devant sert de référence de couleur au dos.")}</p>'
+      + '<p class="aide">${T("Choisissez les photos, la présentation et le fond, puis générez.")}</p>'
       + '<h3>${T("1. Les photos")}</h3><div class="fs-photos">' + cartes + '</div>'
       + '<h3>${T("2. La présentation")}</h3><div class="fs-voies">' + voies + '</div>'
       + '<div class="fs-reglages">' + modele + fond + defr + '</div>'
@@ -2691,7 +2685,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
       ROLE = c.role || (c.devant ? 'dos' : 'devant'); REF_CHOIX = null; TEINTE = null;
       ficheEntrer(c);
       dessiner(); verifierTeinte();
-      dire('${T("Studio ouvert pour {p} : « Placer dans la fiche » renvoie les photos à l’assistant.")}'.replace('{p}', PROD.nom), 'bon');
+      dire('${T("Photo proposée dans la fiche. Enregistrez pour l’associer.")}'.replace('{p}', PROD.nom), 'bon');
     });
   }
   function recetteChoisie(){
@@ -2871,8 +2865,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     if (!x || RO) return;
     szConfirmer({
       titre: '${T("Retirer le profil")}',
-      texte: '« ' + x.nom + ' ${T("» sera effacé. Les réglages restent à l’écran :")} '
-        + '${T("c’est le raccourci qui disparaît, pas la mise en scène.")}',
+      texte: '« ' + x.nom + ' ${T("» sera supprimé. Les réglages affichés sont conservés.")}',
       oui: '${T("Retirer")}',
       danger: true
     }).then(function(oui){
@@ -3380,7 +3373,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     if (rc) rc.onclick = function(){
       if (OCCUPE || rc.disabled) return;
       szConfirmer({ titre: '${T("Uniformiser le cadrage des photos")}',
-        texte: '${T("Chaque photo des fiches produits sur fond uni sera recadrée au même gabarit : le vêtement à la même hauteur et centré, pour que rien ne saute en changeant de photo. Les gros plans et les photos sur fond chargé ne sont pas touchés. Les nouvelles générations sont déjà recadrées d’elles-mêmes.")}',
+        texte: '${T("Les photos sur fond uni seront recadrées au même gabarit.")}',
         details: [['${T("Originales")}', '${T("gardées 30 jours dans le stockage (retour possible)")}'], ['${T("Durée")}', '${T("quelques secondes par photo — la fenêtre peut rester ouverte en arrière-plan")}']],
         oui: '${T("Recadrer les photos")}' }).then(function(ok){
         if (!ok) return;
@@ -3664,7 +3657,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     };
     szConfirmer({
       titre: '${T("Recommencer le projet")}',
-      texte: '${T("La photo, les réglages et le rendu affiché seront effacés.")}',
+      texte: '${T("Effacer la photo, les réglages et le rendu ?")}',
       note: (RESULT && !RESULT.essai && !ENREG) ? '${T("Le rendu payé n’est pas enregistré dans la photothèque.")}' : '',
       oui: '${T("Recommencer")}',
       danger: true
@@ -3790,9 +3783,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     }
     var voie = voiePourQuoi(quoi);
     if (!estVoie(voie)) {
-      return '<p style="color:var(--tx-or);margin:.6rem 0 0"><span class="ic">⚠</span> ${T("Ce traitement ne passe pas par Photoroom :")} '
-        + '${T("ni l’ambiance, ni la mise en scène, ni les réglages avancés n’y changent quoi que ce soit.")} '
-        + '${T("Le détourage se fait au détoureur, et il n’a pas de décor à composer.")}</p>';
+      return '<p style="color:var(--tx-or);margin:.6rem 0 0"><span class="ic">⚠</span> ${T("Ambiance, mise en scène et réglages avancés sans effet sur ce traitement.")}</p>';
     }
     var r = resumeReglages(voie);
     if (!r) {
@@ -3963,7 +3954,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
          sur le premier de la liste SANS LE DIRE — on venait de regler un produit
          a plat et l on lancait un detourage. On le dit, en tete, avant le choix. */
       + (inst.voie === 'plat'
-          ? '<div class="aidep att" style="margin:0 0 .6rem"><span class="ic">⚠</span> ${T("« Produit à plat » ne se traite pas en lot : choisissez ci-dessous le traitement à appliquer.")}</div>'
+          ? '<div class="aidep att" style="margin:0 0 .6rem"><span class="ic">⚠</span> ${T("« Produit à plat » non offert en lot. Choisissez un autre traitement.")}</div>'
           : '')
       + '<div class="ch"><label for="lot-quoi">${T("Traitement à appliquer")}</label>'
       + '<select id="lot-quoi">' + opts.map(function(t){
@@ -3978,8 +3969,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
       + '<label class="rc"><input type="checkbox" id="lot-refaire"> '
       + '<span><strong>${T("Refaire celles déjà traitées.")}</strong> ${T("Par défaut elles sont écartées :")} '
       + '${T("les repasser coûte un appel chacune pour un résultat identique.")}</span></label>'
-      + '<p style="color:var(--tx2)">${T("Chaque photo est un appel facturé. Le lot part en arrière-plan :")} '
-      + '${T("vous pouvez fermer cette fenêtre, le traitement continue et se suit depuis n’importe quel écran.")}</p>'
+      + '<p style="color:var(--tx2)">${T("Facturation par photo. Traitement en arrière-plan.")}</p>'
       /* ⚠ CE QUE ÇA VA COÛTER, AVANT DE CLIQUER. Le chiffre est demandé au relais
          (« studio:estimer ») et jamais recalculé ici : lui seul sait qu un fantôme
          avec décor est DEUX appels, et que le détourage part chez un autre
@@ -4298,7 +4288,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   function causesAppels(){
     var c = [];
     if (VOIE === 'fantome') {
-      c.push('${T("le <strong>vêtement sans mannequin</strong> avec décor, ombre ou lumière IA demande deux gestes : retirer le mannequin, puis poser le décor")}');
+      c.push('${T("deux étapes : retrait du mannequin, puis décor")}');
     }
     if (AV.upActive) c.push('${T("l’<strong>agrandissement ×4</strong> est un appel de plus, après le traitement")}');
     return c;
@@ -4324,7 +4314,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
         // choisi + le détourage — son prix se dit (et ses crédits) et se vérifie avant l envoi
         var parTnb = r.voie === 'tnb';
         PRIX_ANNONCE = r.coutMax;
-        if (parTnb) { dire('${T("Vêtement sans mannequin par The New Black ({1}, {2} crédit(s)) ≈ {0} — vérifié avant l’envoi.")}'
+        if (parTnb) { dire('${T("Vêtement sans mannequin, The New Black ({1}, {2} crédit(s)) ≈ {0}")}'
           .split('{0}').join(szArgentSymbole(szArgentNombre(r.coutMax, 3))).split('{1}').join(String(r.resolution || '1K'))
           .split('{2}').join(String(r.credits || 1))); suite(); return; }
         // Un seul appel par image : rien a confirmer, on ne met pas un voile
@@ -4384,9 +4374,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     if (!ARME) {
       clearTimeout(ARME_T);
       szConfirmer({ prudent: true, titre: '${T("Générer en pleine qualité")}',
-        texte: (VOIE === 'fantome' ? '${T("Le vêtement sans mannequin est un traitement payant de The New Black (crédits du forfait). Son prix est vérifié avant l’envoi.")}'
+        texte: (VOIE === 'fantome' ? '${T("Traitement payant (The New Black). Prix vérifié avant l’envoi.")}'
           // (2026-10-25, audit) sans renvoi vers « l aperçu filigrané, gratuit » : ce bouton n existe plus
-          : '${T("Le rendu en pleine qualité est un traitement payant : il consomme des crédits du service de génération d’images.")}')
+          : '${T("Traitement payant.")}')
           + (prixTexte(PRIX_EST) ? ' ' + '${T("Coût estimé : {0}.")}'.split('{0}').join(prixTexte(PRIX_EST)) : ''),
         details: PRIX_EST ? [['${T("Coût estimé")}', prixTexte(PRIX_EST)], ['${T("Appels facturés")}', String(PRIX_EST.appelsMax || 1)]] : null,
         oui: prixTexte(PRIX_EST) ? '${T("Lancer — {0}")}'.split('{0}').join(prixTexte(PRIX_EST)) : '${T("Lancer le rendu payant")}' }).then(function(ok){ if (ok) { ARME = true; bFinal.onclick(); } });

@@ -32,8 +32,7 @@ module.exports = {
   /* ⚠⚠ Le fuseau, dit en toutes lettres. Montreal et Quebec sont des noms
      propres : ils ne se traduisent pas. */
   'Heure de l’Est — Montréal / Québec': 'Eastern time — Montréal / Québec',
-  'Lecture seule : vous pouvez consulter les heures, pas les modifier.':
-    'Read only: you can look at the hours, not change them.',
+  "Lecture seule.": "Read-only.",
   'Votre rôle est en lecture seule : les heures ne peuvent pas être modifiées.':
     'Your role is read only: the hours cannot be changed.',
   'La configuration n’est pas prête dans la fenêtre principale.':

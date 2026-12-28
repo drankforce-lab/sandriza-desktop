@@ -32,8 +32,7 @@ module.exports = {
   /* ── LA FENETRE ─────────────────────────────────────────────────────────── */
   'Liste noire — Administration Sandriza': 'Blocklist — Sandriza Administration',
   'Liste noire': 'Blocklist',
-  'Lecture seule : vous pouvez consulter la liste, pas la modifier.':
-    'Read only: you can look at the list, not change it.',
+  "Lecture seule.": "Read-only.",
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
   'Votre rôle ne donne pas accès à la liste noire.':
@@ -142,4 +141,6 @@ module.exports = {
   "{0} entrées retirées.": "{0} entries removed.",
   // 2026-11-22
   'Ajouter à la liste noire': 'Add to the blocklist',
+  "Courriels, codes postaux et adresses refusés à la caisse.": "Emails, postal codes and addresses refused at checkout.",
+  "Aucune entrée.": "No entries.",
 };

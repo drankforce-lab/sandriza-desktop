@@ -29,7 +29,7 @@
  */
 
 module.exports = {
-  'Ce remboursement dépasserait ce qui a été payé (ou les frais retenus). Rien n’a été remboursé.': 'This refund would exceed what was paid (or the retained fees). Nothing was refunded.',
+  "Le montant dépasse le solde remboursable.": "The amount exceeds the refundable balance.",
   'La commande vient de recevoir un autre remboursement. Rouvrez-la pour voir le solde à jour ; rien n’a été remboursé.': 'The order just received another refund. Reopen it to see the current balance; nothing was refunded.',
   'Le serveur refuse : votre rôle ne permet pas ce geste.': 'The server refused: your role does not allow this action.',
   'La base de données ne répond pas. Rien n’a été remboursé — réessayez.': 'The database is not responding. Nothing was refunded — try again.',
@@ -77,8 +77,7 @@ module.exports = {
     'A reason is required for each item not put back into inventory.',
   'Montant du remboursement invalide.': 'Invalid refund amount.',
   'Aucune étiquette générée pour cette demande.': 'No label generated for this request.',
-  'Aucun envoi Postes Canada n’est rattaché à cette demande — il n’y a rien à reprendre. Générez l’étiquette depuis l’étape Décision.':
-    'No Canada Post shipment is attached to this request — there is nothing to fetch back. Generate the label from the Decision step.',
+  "Aucun envoi Postes Canada associé. Générez l’étiquette à l’étape Décision.": "No associated Canada Post shipment. Generate the label at the Decision step.",
   'Identifiants Postes Canada indisponibles.': 'Canada Post credentials unavailable.',
   'Configuration Postes Canada incomplète — Configuration → Transporteurs.':
     'Canada Post configuration incomplete — Configuration → Carriers.',
@@ -112,8 +111,7 @@ module.exports = {
   'Articles': 'Items',
   'Articles —': 'Items —',
   'Photo de l’article': 'Photo of the item',
-  '⏳ Le client n’a pas encore téléversé de photo — la demande n’est pas actionnable.':
-    '⏳ The customer has not uploaded a photo yet — the request cannot be acted on.',
+  "En attente de la photo du client.": "Waiting for the customer’s photo.",
   'Retour expédié par le client': 'Return shipped by the customer',
   'Numéro de suivi': 'Tracking number',
   'Réponse du client — suite au rejet automatique':
@@ -121,9 +119,7 @@ module.exports = {
   '(aucun message écrit)': '(no written message)',
   '↩ Rouvrir la demande': '↩ Reopen the request',
   '✕ Confirmer le rejet': '✕ Confirm the rejection',
-  'Pas de changement de statut tant que la photo n’est pas fournie — seules les notes s’enregistrent.':
-    'No status change until the photo is provided — only the notes are saved.',
-  '— seules les notes s’enregistrent.': '— only the notes are saved.',
+    '— seules les notes s’enregistrent.': '— only the notes are saved.',
   'Note de refus — visible au client': 'Rejection note — visible to the customer',
 
   /* ── L ETIQUETTE DE RETOUR : REPRENDRE NE COUTE RIEN, REGENERER COUTE ───── */
@@ -168,7 +164,7 @@ module.exports = {
   'Rejet confirmé.': 'Rejection confirmed.',
   'Une modification de cette demande': 'A change to this request',
   'Demande mise à jour.': 'Request updated.',
-  'Le serveur n’a pas enregistré la demande : votre saisie est gardée, recommencez.': 'The server did not save the request: your entry is kept, please try again.',
+  "Échec de l’enregistrement. Votre saisie est conservée ; réessayez.": "Save failed. Your entry is kept; try again.",
   'Courriel envoyé.': 'Email sent.',
   'Courriel NON envoyé :': 'Email NOT sent:',
   '» (étape Traitement).': '» (Processing step).',
@@ -176,8 +172,7 @@ module.exports = {
   /* ── LA DECISION INVENTAIRE ─────────────────────────────────────────────── */
   'Décision inventaire — par article': 'Inventory decision — per item',
   'Décision inventaire —': 'Inventory decision —',
-  'La remise en stock incrémente la VARIANTE (taille · couleur) reprise de la commande d’origine.':
-    'Putting it back in stock increments the VARIANT (size · colour) taken from the original order.',
+  "Remise en stock de la variante d’origine.": "Return to stock of the original variant.",
   '✅ Remettre en inventaire': '✅ Put back into inventory',
   '❌ Ne pas remettre': '❌ Do not put back',
   'Raison (obligatoire)': 'Reason (required)',
@@ -185,8 +180,7 @@ module.exports = {
 
   /* ── LA REEXPEDITION ────────────────────────────────────────────────────── */
   'Réexpédition au client — échange ou renvoi': 'Reshipment to the customer — exchange or resend',
-  'La fenêtre Expédition fait ce travail — service, poids et confirmation avant de dépenser.':
-    'The Shipping window does this work — service, weight and confirmation before spending.',
+  "Service, poids et confirmation dans la fenêtre Expédition.": "Service, weight and confirmation in the Shipping window.",
   '🚚 Ouvrir l’expédition de la commande': '🚚 Open the order’s shipping',
   'Ouverture de l’expédition…': 'Opening the shipping…',
   'Expédition ouverte dans sa fenêtre.': 'Shipping opened in its own window.',
@@ -226,9 +220,8 @@ module.exports = {
   '(+ taxes aux taux réels)': '(+ taxes at the real rates)',
   'Méthode :': 'Method:',
   'moyen de paiement original (Square)': 'original payment method (Square)',
-  'Un remboursement ne s’annule pas d’un clic.': 'A refund cannot be undone with a click.',
-  'Aucun remboursement ne sera émis ici — le règlement s’est fait autrement (échange, crédit déjà émis…).':
-    'No refund will be issued here — the settlement was made another way (exchange, credit already issued…).',
+  "Remboursement irréversible.": "Refund cannot be undone.",
+  "Fermeture sans remboursement (règlement distinct).": "Closed without refund (settled separately).",
   'Règlement en cours…': 'Settling…',
   'Retour traité.': 'Return processed.',
   ') émis.': ') issued.',
@@ -298,7 +291,7 @@ module.exports = {
   /* ── CE QUE LE BANC RESIDUEL A TROUVE ──────────────────────────────────── */
   'Confirmer': 'Confirm',
   'Expliquez la raison du refus…': 'Explain the reason for the refusal…',
-  'Redemande le PDF de l’envoi déjà créé chez Postes Canada. Aucun nouvel envoi n’est commandé, rien n’est facturé.': 'Asks Canada Post again for the PDF of the shipment already created. No new shipment is ordered, nothing is charged.',
+  "Récupère le PDF existant, sans frais.": "Retrieves the existing PDF, at no charge.",
   'Ex : article endommagé, article porté…': 'E.g. damaged item, worn item…',
   'Issue du retour': 'Outcome of the return',
   'Demande': 'Request',
@@ -326,7 +319,7 @@ module.exports = {
   'Marquer comme reçu': 'Mark as received',
   // 2026-10-25, audit : motifs bruts, fragments restés en français, rejet confirmé.
   'Ce retour a déjà été réglé (remboursé ou complété). Rien n’a été refait.': 'This return has already been settled (refunded or completed). Nothing was redone.',
-  'Le serveur a refusé l’enregistrement du retour. Rien n’a été modifié — réessayez.': 'The server refused to save the return. Nothing was changed — try again.',
+  "Échec de l’enregistrement. Réessayez.": "Save failed. Try again.",
   'moyen original': 'original payment method',
   'suivi': 'tracking',
   'ligne': 'line',
@@ -340,8 +333,8 @@ module.exports = {
   'À nos frais — étiquette prépayée': 'At our expense — prepaid label',
   'À la charge du client — il expédie lui-même': 'Customer pays — they ship it themselves',
   'Préréglé : le motif indique un défaut ou une erreur de notre part.': 'Preset: the reason points to a defect or a mistake on our part.',
-  'Préréglé : le motif est un choix du client (taille, couleur, changement d’avis).': 'Preset: the reason is the customer’s choice (size, colour, change of mind).',
-  'Aucune étiquette : le courriel d’approbation donne votre adresse de retour, et le client expédie à ses frais (il saisit son numéro de suivi dans son compte).': 'No label: the approval email gives your return address, and the customer ships at their own cost (they enter their tracking number in their account).',
+  "Valeur proposée selon le motif.": "Value suggested based on the reason.",
+  "Retour aux frais du client, à votre adresse de retour.": "Return at the customer’s expense, to your return address.",
   'Une étiquette Postes Canada payée existait : reprenez-la (« Reprendre chez Postes Canada ») pour être remboursé.': 'A paid Canada Post label existed: void it (“Void with Canada Post”) to be refunded.',
   /* (2026-11-27) Le reglement et la suppression passent par une vraie fenetre (szConfirmer). */
   'Rembourser et clore le dossier': 'Refund and close the file',
@@ -354,4 +347,7 @@ module.exports = {
   'La demande disparaît de la liste, et la photo envoyée par le client est effacée du stockage.':
     'The request disappears from the list, and the photo sent by the customer is erased from storage.',
   'La demande disparaît de la liste.': 'The request disappears from the list.',
+  "Dossier ouvert par un autre utilisateur.": "File opened by another user.",
+  "Remboursement déjà émis par un autre utilisateur. Rouvrez la commande.": "Refund already issued by another user. Reopen the order.",
+  "un autre utilisateur": "another user",
 };

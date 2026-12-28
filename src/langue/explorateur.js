@@ -283,4 +283,13 @@ module.exports = {
   'C’est ce que la boutique affichera : la photo du produit change pour de bon, en ligne.': 'That is what the storefront will show: the product photo changes for good, online.',
   ' encore l’image d’avant le dernier traitement : c’est justement ce qu’on répare.': ' still the image from before the last processing: that is exactly what this fixes.',
   'Une photo rattachée avant la version 3.49 dont la fiche porte plusieurs images sera laissée de côté : on ne peut pas savoir laquelle lui appartient, et remplacer la mauvaise mettrait un vêtement à la place d’un autre.': 'A photo linked before version 3.49 whose product has several images will be skipped: there is no way to know which one is its own, and replacing the wrong one would put one garment in place of another.',
+  "Fiche produit à mettre à jour": "Product record to update",
+  "Aucun crédit utilisé.": "No credits used.",
+  "Action réversible.": "Can be undone.",
+  "La photo sera remplacée dans la boutique.": "The photo will be replaced in the store.",
+  " fiches à mettre à jour.": " records to update.",
+  " fiche à mettre à jour.": " record to update.",
+  "Fiches déjà à jour.": "Records already up to date.",
+  "Photo exclue si son association à la fiche est incertaine.": "Photo excluded if its match with the record is uncertain.",
+  "Utiliser cette image dans la fiche produit": "Use this image in the product record",
 };

@@ -213,20 +213,20 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès à l’inventaire.")}',
-    indisponible:'${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:'${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     introuvable:'${T("Ce transfert n’existe plus.")}',
     produit_disparu:'${T("La fiche produit n’existe plus — le stock ne peut pas être remis.")}',
     deja_clos:'${T("Ce transfert est déjà clos.")}',
     sans_stock:'${T("Cette variante n’a plus de stock à envoyer.")}',
-    sans_origine:'${T("Cette variante n’a pas d’emplacement : on ne saurait pas d’où elle part.")}',
+    sans_origine:'${T("Emplacement requis pour cette variante.")}',
     destination_inconnue:'${T("Choisissez un entrepôt de destination.")}',
     meme_entrepot:'${T("L’origine et la destination sont le même entrepôt.")}',
     deja_en_transit:'${T("Un transfert est déjà en cours pour cette variante.")}',
     quantite_invalide:'${T("Saisissez une quantité reçue valide.")}',
-    verrou:'${T("La fiche produit est ouverte par un collègue — réessayez dans un moment.")}',
+    verrou:'${T("Fiche ouverte par un autre utilisateur. Réessayez plus tard.")}',
     grille_incomplete:'${T("La fiche produit a changé (tailles ou couleurs). Rouvrez cet écran.")}',
     echec:'${T("L’opération a échoué.")}',
   };
@@ -239,7 +239,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       + (r.parti > 1 ? '${T(" unités parties.")}' : '${T(" unité partie.")}');
     if (r.motif === 'ecart_sans_motif') return '${T("Il manque ")}' + r.ecart
       + (r.ecart > 1 ? '${T(" unités : dites pourquoi avant d’enregistrer.")}' : '${T(" unité : dites pourquoi avant d’enregistrer.")}');
-    return MOTIFS[r.motif] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(r.motif || '?') + '.');
+    return szQui(MOTIFS[r.motif], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(r.motif || '?') + '.');
   }
 
   function appeler(op, args){
@@ -325,7 +325,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     if (BUSY) return;
     var n = ids.length;
     return szConfirmer({ danger: true, titre: '${T("Annuler les transferts")}',
-      texte: szPl(n, '${T("{0} transfert sera clos comme annulé et sa quantité partie rendue à l’entrepôt d’origine.")}', '${T("{0} transferts seront clos comme annulés et leur quantité partie rendue à l’entrepôt d’origine.")}').split('{0}').join(n) + lotEcartes(ids, tous),
+      texte: szPl(n, '${T("{0} transfert annulé. Quantité remise à l’entrepôt d’origine.")}', '${T("{0} transferts annulés. Quantités remises à l’entrepôt d’origine.")}').split('{0}').join(n) + lotEcartes(ids, tous),
       details: ids.slice(0, 8).map(function(id){ var t = lotFiche(id);
           return [lotNom(id), String(t.deNom || '—') + ' → ' + String(t.versNom || '—') + ' · ' + String(t.quantite || 0)]; })
         .concat(n > 8 ? [['…', '${T("et {0} autres")}'.split('{0}').join(n - 8)]] : []),
@@ -411,8 +411,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
        est EPUISE sur la boutique : c est exact (il est dans un camion), mais
        quelqu un qui l ignore croira a un defaut. On le dit avant, pas apres. */
     return '<div class="avis jaune">${T("Les unités en transit sont <strong>retirées du stock vendable</strong> : ")}'
-      + '${T("l’article s’affiche épuisé sur la boutique le temps du trajet, et les clients inscrits à l’alerte ")}'
-      + '${T("« de retour en stock » sont prévenus à la réception.")}</div>'
+      + '${T("l’article est affiché épuisé pendant le transfert.")}</div>'
       + '<div class="sz-pagee"><div class="lot-haut">' + lotTout() + '<span class="lot-lib">${T("Tout sélectionner")}</span>' + CK.barre() + '</div><div class="pile" data-pages="transferts-transit">' + l.map(carteTransit).join('') + '</div></div>';
   }
 
@@ -460,7 +459,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       + '</div>'
       + '<div class="rangee" id="rw-' + t.id + '"' + (ecv > 0 ? '' : ' style="display:none"') + '>'
       +   '<div class="avis jaune" style="flex:1">${T("Il manque ")}<strong id="re-' + t.id + '">' + ecv + '</strong> <span id="reu-' + t.id + '">' + szPl(ecv, '${T("unité")}', '${T("unités")}') + '</span>. '
-      +     '${T("Ce manque sera <strong>inscrit au journal</strong> avec son motif — il ne disparaît pas de l’inventaire tout seul.")}</div>'
+      +     '${T("Écart consigné au journal avec son motif.")}</div>'
       + '</div>'
       + '<div class="rangee">'
       +   '<button class="prim" data-recok="' + t.id + '"' + (BUSY ? ' disabled' : '') + '>${T("Enregistrer la réception")}</button>'
@@ -554,7 +553,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     }
     if ((D.entrepots || []).length < 2) {
       return '<div class="vide">${T("Un seul entrepôt est configuré.")}<br>'
-        + '<span class="dt">${T("Un transfert va d’un lieu à un autre : il en faut au moins deux.")}</span></div>';
+        + '<span class="dt">${T("Deux entrepôts requis.")}</span></div>';
     }
     /* ⚠ CHERCHER PAR NOM SUPPOSE QU ON SAIT LEQUEL ON CHERCHE. Devant les
        etageres, la question est plutot << qu est-ce qui est a la Maison ? >> ou
@@ -694,7 +693,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     if (!confirme) {
       var tA = enTransit().filter(function(x){ return x.id === id; })[0] || {};
       szConfirmer({ danger: true, titre: '${T("Annuler le transfert")}',
-        texte: '${T("Le transfert est clos comme annulé et la quantité partie est rendue à l’entrepôt d’origine.")}',
+        texte: '${T("Transfert annulé. Quantité remise à l’entrepôt d’origine.")}',
         details: [['${T("Article")}', (tA.nom || '—') + (tA.cle ? ' · ' + tA.cle : '')],
           ['${T("Trajet")}', String(tA.deNom || '—') + ' → ' + String(tA.versNom || '—')],
           ['${T("Quantité")}', String(tA.quantite || 0)]],

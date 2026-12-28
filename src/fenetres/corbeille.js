@@ -159,15 +159,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('corbeille')}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas ce geste sur la corbeille.")}',
     introuvable:        '${T("Ce dossier n’est plus dans la corbeille.")}',
     deja_presente:      '${T("Cette commande existe déjà : elle a été recréée depuis la suppression.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
@@ -214,7 +214,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('corbeille')}
   function lotNom(id){ var f = lotFiche(id); return (f.orderNumber || f.orderId || id) + (f.client ? ' — ' + f.client : ''); }
   function lotEcartes(ids, tous){
     var n = tous.length - ids.length;
-    return n ? ' ' + szPl(n, '${T("{0} autre dossier sélectionné ne s’y prête pas (commande recréée depuis) : il ne change pas.")}', '${T("{0} autres dossiers sélectionnés ne s’y prêtent pas (commandes recréées depuis) : ils ne changent pas.")}').split('{0}').join(n) : '';
+    return n ? ' ' + szPl(n, '${T("{0} dossier non admissible à la restauration.")}', '${T("{0} dossiers non admissibles à la restauration.")}').split('{0}').join(n) : '';
   }
   function lotGeste(cle, ids, tous){
     if (!ids.length) return;
@@ -225,8 +225,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('corbeille')}
       var sq = ids.filter(function(id){ return lotFiche(id).squareRembourse; }).length;
       var vus = 0;
       return szConfirmer({ prudent: true, titre: '${T("Remettre les commandes en place")}',
-        texte: szPl(n, '${T("{0} commande revient dans la liste des commandes, avec ses factures, ses crédits et son stock.")}', '${T("{0} commandes reviennent dans la liste des commandes, avec leurs factures, leurs crédits et leur stock.")}').split('{0}').join(n)
-          + (sq ? ' ' + szPl(sq, '${T("{0} de ces commandes a un remboursement Square déjà parti : cet argent est chez le client et ne revient pas.")}', '${T("{0} de ces commandes ont un remboursement Square déjà parti : cet argent est chez le client et ne revient pas.")}').split('{0}').join(sq) : '')
+        texte: szPl(n, '${T("{0} commande sera restaurée avec factures, crédits et stock.")}', '${T("{0} commandes seront restaurées avec factures, crédits et stock.")}').split('{0}').join(n)
+          + (sq ? ' ' + szPl(sq, '${T("{0} commande avec remboursement Square déjà émis, non récupérable.")}', '${T("{0} commandes avec remboursement Square déjà émis, non récupérable.")}').split('{0}').join(sq) : '')
           + lotEcartes(ids, tous),
         details: details,
         oui: szPl(n, '${T("Remettre {0} commande")}', '${T("Remettre {0} commandes")}').split('{0}').join(n) }).then(function(oui){
@@ -240,7 +240,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('corbeille')}
           .then(function(){
             /* Le compte rendu redit ce qui ne revient pas : une restauration silencieuse laisserait croire
                que l argent de Square est rentré avec le reste. */
-            if (vus) dire(szPl(vus, '${T("{0} commande remise en place avait un remboursement Square déjà parti : cet argent ne revient pas.")}', '${T("{0} commandes remises en place avaient un remboursement Square déjà parti : cet argent ne revient pas.")}').split('{0}').join(vus), 'att');
+            if (vus) dire(szPl(vus, '${T("{0} commande avec remboursement Square déjà émis, non récupérable.")}', '${T("{0} commandes avec remboursement Square déjà émis, non récupérable.")}').split('{0}').join(vus), 'att');
             FICHE = null; CK.vider(); charger();
           });
       });
@@ -325,7 +325,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('corbeille')}
     h += '<div class="carte sz-pagee"><h2>${T("Commandes supprimées")}</h2>' + (lotOn() ? CK.barre() : '');
     if (!rows.length) {
       h += '<div class="vide">' + (Q ? '${T("Rien ne correspond.")}'
-        : '${T("Aucune commande supprimée. C’est la bonne nouvelle — la corbeille existe pour le jour où ça arrive.")}') + '</div>';
+        : '${T("Aucune commande supprimée.")}') + '</div>';
     } else {
       h += '<div data-pages="corbeille"><table><thead><tr>' + (lotOn() ? CK.th() : '') + '<th>${T("Client et commande")}</th>'
         + '<th class="num">${T("Total")}</th><th>${T("Supprimée")}</th>'
@@ -355,7 +355,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('corbeille')}
     h += '</div>';
 
     if (!D.peutRestaurer) {
-      h += '<div class="avis">${T("Votre rôle vous laisse consulter la corbeille, mais pas remettre une commande en place ni purger un dossier.")}</div>';
+      h += '<div class="avis">${T("Consultation seulement.")}</div>';
     }
     corps.innerHTML = h;
     CK.apres();
@@ -373,13 +373,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('corbeille')}
       + '</div></div>';
 
     if (FICHE.dejaPresente) {
-      h += '<div class="avis">${T("Une commande portant ce numéro existe déjà : elle a été recréée depuis. Ce dossier ne peut plus être remis en place — il ne reste qu’à le consulter ou à le purger.")}</div>';
+      h += '<div class="avis">${T("Restauration impossible : ce numéro de commande existe déjà.")}</div>';
     }
     /* ⚠ L AVERTISSEMENT SUR L ARGENT EST AU-DESSUS DU BOUTON, pas en dessous.
        Une mise en garde qu on lit apres avoir cliqué n est pas une mise en garde. */
     if (d.square && d.square.etat === 'initie') {
       h += '<div class="avis mal">${T("Un remboursement Square de ")}' + argent(d.square.montant)
-        + '${T(" est parti au moment de la suppression. L’argent est chez le client : remettre la commande en place ne le rappellera pas.")}</div>';
+        + '${T(" a été émis à la suppression. Ce montant ne sera pas récupéré.")}</div>';
     }
 
     /* ⚠ LA FICHE ET LE CONTENU DU DOSSIER COTE A COTE (2026-10-04) : empiles,
@@ -413,7 +413,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('corbeille')}
     // Le stock rendu prend le reste de la hauteur et se pagine (2026-10-12).
     if ((d.stock || []).length) {
       h += '<div class="carte sz-pagee"><h2>${T("Stock rendu à la suppression")}</h2>'
-        + '<div class="dt" style="margin-bottom:.4rem">${T("Remettre la commande en place retirera de nouveau ces unités, à partir du stock d’aujourd’hui — une réception faite entre-temps est conservée.")}</div>'
+        + '<div class="dt" style="margin-bottom:.4rem">${T("Le stock sera ajusté à la restauration.")}</div>'
         + '<div data-pages="corbeille-stock"><table><thead><tr><th>${T("Variante")}</th><th class="num">${T("Unités")}</th></tr></thead><tbody>'
         + d.stock.map(function(m){
             return '<tr><td>' + esc(m.cle) + ' <span class="dt">' + esc(m.productId) + '</span></td>'
@@ -507,7 +507,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('corbeille')}
       var idR = br.getAttribute('data-remettre');
       var dR = ((D && D.dossiers) || []).filter(function(d){ return d.id === idR; })[0];
       szConfirmer({ prudent: true, titre: '${T("Remettre la commande en place")}',
-        texte: '${T("La commande revient dans la liste des commandes, avec ses factures, ses crédits et son stock.")}',
+        texte: '${T("Commande restaurée avec factures, crédits et stock.")}',
         details: dR ? [['${T("Commande")}', dR.orderNumber || dR.orderId || idR], ['${T("Client")}', dR.client || '—'], ['${T("Montant")}', argent(dR.total)]] : [],
         oui: '${T("Remettre en place")}' }).then(function(ok){
         if (!ok) return;

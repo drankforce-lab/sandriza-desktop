@@ -241,21 +241,21 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('promo')}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès au Centre d’impression.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
-    module_promo:       '${T("Le Centre d’impression n’a pas pu être chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
+    module_promo:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     introuvable:        '${T("Ce modèle n’existe plus.")}',
     format_introuvable: '${T("Ce format n’existe plus.")}',
     nom_requis:         '${T("Donnez un nom au format.")}',
     dimensions:         '${T("Dimensions invalides — en pouces, au moins 0,2.")}',
     agent_absent:       '${T("Le programme d’impression n’est pas disponible sur ce poste.")}',
     imprimante:         '${T("L’imprimante d’étiquettes n’est pas prête.")}',
-    image_illisible:    '${T("Une image de ce modèle n’est pas lisible par le navigateur : rien n’a été imprimé. Réenregistrez-la depuis la logothèque (écran web), puis réessayez.")}',
+    image_illisible:    '${T("Image illisible. Enregistrez-la de nouveau dans la logothèque.")}',
     envoi:              '${T("L’envoi à l’imprimante a échoué.")}',
     aucune_planche:     '${T("Aucun gabarit de planche ne correspond à ce format.")}',
     planche:            '${T("La planche n’a pas pu être générée.")}',
@@ -518,9 +518,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('promo')}
       h += '<div class="avis" style="margin-bottom:.5rem">' + esc(IMPR.message || MOTIFS.imprimante) + '</div>';
     }
     if (cible && !cible.rendable) {
-      h += '<div class="avis" style="margin-bottom:.5rem">${T("Une image de ce modèle n’est pas lisible")} '
-        + '${T("par le navigateur : l’impression échouera. Réenregistrez-la depuis la logothèque")} '
-        + '${T("(écran web), puis revenez.")}</div>';
+      h += '<div class="avis" style="margin-bottom:.5rem">${T("Image illisible. Enregistrez-la de nouveau dans la logothèque.")}</div>';
     }
 
     if (!ro && CAL) {
@@ -605,7 +603,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('promo')}
       if (PANNEAU) PANNEAU.className = 'suivi arret';
       var r = document.getElementById('sv-r');
       if (r) r.textContent = '${T("Arrêt demandé — le lot déjà envoyé sortira quand même.")}';
-      dire('${T("Arrêt demandé. Le lot déjà parti à l’imprimante sortira ; les suivants sont abandonnés.")}', 'att');
+      dire('${T("Arrêt demandé. Le lot en cours sera imprimé.")}', 'att');
     };
   }
   function suiviFermer(){
@@ -659,7 +657,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('promo')}
         if (!EN_COURS || !JOB || JOB.id !== jobId) return;
         EN_COURS = false; JOB = null;
         dessiner();
-        suiviFin('${T("Sans réponse")}', '${T("La fenêtre principale n’a pas répondu. Des étiquettes ont peut-être été imprimées — vérifiez l’imprimante.")}');
+        suiviFin('${T("Sans réponse")}', '${T("Délai dépassé. Vérifiez l’imprimante.")}');
         dire('${T("Aucune réponse pour cette impression. Vérifiez l’imprimante avant de relancer.")}', 'err');
       }, 120000);
     };

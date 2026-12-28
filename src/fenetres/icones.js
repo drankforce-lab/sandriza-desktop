@@ -131,7 +131,7 @@ function pageIcones() {
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.image}</span><h1>${T("Icônes personnalisées")}</h1>
   <span class="cpt" id="cpt"></span></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter les icônes, pas les modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps" id="corps"><div class="carte"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
 <script>
@@ -178,8 +178,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:      '${T("Votre rôle est en lecture seule : les icônes ne peuvent pas être modifiées.")}',
     nom_requis:         '${T("Donnez un nom à l’icône.")}',
@@ -191,7 +191,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     indisponible:       '${T("La configuration n’est pas prête dans la fenêtre principale.")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     nuage:              '${T("L’enregistrement dans le nuage a échoué. Réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
@@ -263,7 +263,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     // ── Ajouter et convertir : deux cartes qui se partagent une ligne ──────
     h.push('<div class="rangee">');
     h.push('<div class="carte"><h2>${T("Ajouter une icône")}</h2>');
-    h.push('<p class="sous">${T("Insérez ensuite son code dans n’importe quel texte du site : il devient l’image.")}</p>');
+    h.push('<p class="sous">${T("Insérez le code dans un texte pour afficher l’icône.")}</p>');
     h.push('<div class="pose">' + vignette('pose', POSE, RO) + '<div>');
     h.push('<div class="ch"><label for="i-nom">${T("Nom")}</label><input id="i-nom" type="text" placeholder="${T("coeur, etoile, feu…")}"'
       + (RO ? ' disabled' : '') + '></div>');

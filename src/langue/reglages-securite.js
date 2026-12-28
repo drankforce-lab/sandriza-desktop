@@ -26,8 +26,7 @@ module.exports = {
   'Réglages de sécurité — Administration Sandriza':
     'Security settings — Sandriza Administration',
   'Réglages de sécurité': 'Security settings',
-  'Lecture seule : vous pouvez consulter ces réglages, pas les modifier.':
-    'Read only: you can view these settings, not change them.',
+  "Lecture seule.": "Read-only.",
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
   'Votre rôle ne donne pas accès aux réglages de sécurité.':

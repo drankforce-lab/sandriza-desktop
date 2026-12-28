@@ -132,18 +132,18 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
 
   var MOTIFS = {
-    maj_en_cours:       '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    maj_en_cours:       '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas d’envoyer des relances.")}',
-    indisponible:       '${T("Le module de relance n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     resend:             '${T("L’envoi de courriels n’est pas configuré (Infolettre, Configuration : clé Resend et adresse d’envoi).")}',
     pause:              '${T("Les envois automatiques sont en pause dans les réglages des courriels.")}',
     plafond:            '${T("Le plafond doit être plus grand que le seuil.")}',
     introuvable:        '${T("Ce client n’est plus dans la liste des endormis. La liste a été relue.")}',
-    nuage:              '${T("Le nuage a refusé l’écriture : elle n’existe que sur ce poste. Vérifiez la connexion, puis refaites le geste.")}',
+    nuage:              '${T("Échec de l’enregistrement au serveur. Vérifiez la connexion et réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
@@ -189,7 +189,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function bilan(){
     var b = (D && D.bilan) || {};
-    if (!b.envoyes90) return '<div class="bilan">${T("Aucune relance ces 90 derniers jours : le résultat de chaque envoi s’affichera ici.")}</div>';
+    if (!b.envoyes90) return '<div class="bilan">${T("Aucune relance depuis 90 jours.")}</div>';
     return '<div class="bilan">' + '${T("90 derniers jours : {0} relancés, {1} revenus ({2} %), {3} de ventes.")}'
       .split('{0}').join('<b>' + b.envoyes90 + '</b>').split('{1}').join('<b>' + b.revenus + '</b>')
       .split('{2}').join('<b>' + esc(nb(b.taux)) + '</b>').split('{3}').join('<b>' + esc(szArgent(b.montant)) + '</b>') + '</div>';
@@ -198,14 +198,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var r = REG;
     return '<form class="reg" id="f-reg" onsubmit="return false"><h2>${T("Réglages de la relance")}</h2><div class="chps">'
       + '<div class="ch"><label for="g-seuil">${T("Endormi après (jours)")}</label><input id="g-seuil" inputmode="numeric" value="' + esc(r.seuil) + '"></div>'
-      + '<div class="ch"><label for="g-plafond">${T("Ignoré après (jours)")}</label><input id="g-plafond" inputmode="numeric" value="' + esc(r.plafond) + '"><small>${T("Au-delà, le client est perdu de vue.")}</small></div>'
+      + '<div class="ch"><label for="g-plafond">${T("Ignoré après (jours)")}</label><input id="g-plafond" inputmode="numeric" value="' + esc(r.plafond) + '"><small>${T("Au-delà : client inactif.")}</small></div>'
       + '<div class="ch"><label for="g-delai">${T("Pas de nouvelle relance avant (jours)")}</label><input id="g-delai" inputmode="numeric" value="' + esc(r.delai) + '"></div>'
       + '<div class="ch l3"><label for="g-sujet">${T("Objet du courriel")}</label><input id="g-sujet" maxlength="140" value="' + esc(r.sujet) + '"><small>${T("{prenom} est remplacé par le prénom du client.")}</small></div>'
       + '<div class="ch l3"><label for="g-mot">${T("Le mot d’introduction")}</label><textarea id="g-mot" rows="2" maxlength="600">' + esc(r.mot) + '</textarea></div>'
       + '<div class="ch"><label for="g-code">${T("Code promo offert (facultatif)")}</label><input id="g-code" maxlength="30" value="' + esc(r.code) + '"></div>'
       /* (2026-11-22, la fidélisation automatique) L ENVOI AUTOMATIQUE — éteint tant qu il n est pas coché. */
-      + '<div class="ch l3"><label class="bascule"><input type="checkbox" id="g-auto"' + (r.auto ? ' checked' : '') + '> ${T("Envoi automatique : chaque jour, l’application relance elle-même les clients prêts")}</label>'
-      + '<small>${T("À partir de 10 h, les plus fidèles d’abord. Seulement les abonnés à l’infolettre, jamais deux fois dans le délai ci-dessus. Un seul poste envoie par jour.")}</small></div>'
+      + '<div class="ch l3"><label class="bascule"><input type="checkbox" id="g-auto"' + (r.auto ? ' checked' : '') + '> ${T("Relance automatique quotidienne")}</label>'
+      + '<small>${T("Dès 10 h, abonnés à l’infolettre seulement.")}</small></div>'
       + '<div class="ch"><label for="g-parjour">${T("Au plus, par jour")}</label><input id="g-parjour" inputmode="numeric" value="' + esc(r.parJour == null ? 5 : r.parJour) + '"></div>'
       + '</div><div class="f-act"><button type="button" id="g-annuler">${T("Annuler")}</button><button type="button" class="prim" id="g-ok">${T("Enregistrer")}</button></div></form>';
   }
@@ -255,7 +255,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (ONGLET === 'historique') { corps.innerHTML = h + historique(); return; }
     if (!C.length) {
       h += '<div class="vide-r"><span class="vr-ic" aria-hidden="true">${ICO.relance}</span><h2>${T("Personne ne dort")}</h2>'
-        + '<p>' + '${T("Aucun client n’a laissé passer plus de {0} jours sans acheter. Revenez la semaine prochaine.")}'.split('{0}').join(String((D.reglages || {}).seuil || 90)) + '</p></div>';
+        + '<p>' + '${T("Aucun client inactif depuis plus de {0} jours.")}'.split('{0}').join(String((D.reglages || {}).seuil || 90)) + '</p></div>';
       corps.innerHTML = h; return;
     }
     var tousCoches = np > 0 && prets().every(function(c){ return SEL[c.id]; });

@@ -790,7 +790,7 @@ const _notifyLocked = (table, e) => {
     const quoi = { orders: 'Cette commande', refunds: 'Ce remboursement', users: 'Cette fiche client',
                    products: 'Ce produit', invoices: 'Cette facture', store_credits: 'Ce crédit' }[table] || 'Cet enregistrement';
     try {
-      Toast.show('🔒 ' + quoi + ' est pris par un collègue — votre modification n\'a PAS été appliquée. '
+      Toast.show('🔒 ' + quoi + ' : ouvert par un autre utilisateur. Modification non enregistrée. '
         + 'Réessayez dans un moment.', 'warning', 11000);
     } catch {}
   };
@@ -2735,7 +2735,7 @@ const _hoursEcrire = (saisie) => {
        a chargées ; sinon refus nommé, et la version du serveur remplace la copie locale. */
     return TursoDB.cfgVersion('hours', 'elg_hours', cfg)
       .then((r) => r && r.ok ? ({ ok: true, cfg })
-        : (r && r.stale ? { ok: false, motif: 'perime', detail: 'Les heures ont été modifiées ailleurs : la version actuelle est rechargée.' }
+        : (r && r.stale ? { ok: false, motif: 'perime', detail: 'Heures modifiées par un autre utilisateur. Version actuelle rechargée.' }
           : { ok: false, motif: 'nuage', detail: String((r && r.error) || '') }))
       .catch((e) => ({ ok: false, motif: 'nuage', detail: String((e && e.message) || e) }));
   };
@@ -3423,7 +3423,7 @@ const _navDonnees = () => ({ ok: true,
     categories: Object.keys(_NAV_CAT_LABELS).map((k) => ({ key: k, label: _NAV_CAT_LABELS[k] })),
     collections: DB.getCollections().filter((c) => c.active).map((c) => ({ id: c.id, name: c.name })),
     peutModifier: !!_hp('config-appearance:edit') });
-const _navVerdict = (v) => v && v.ok ? null : (v && v.stale ? { ok:false, motif:'perime', detail:'Modifié ailleurs entre-temps : rien n’a été écrit. La version de l’autre poste est maintenant la référence — enregistrez de nouveau pour la remplacer.' } : { ok:false, motif:'nuage', detail:String((v && v.error) || '') });
+const _navVerdict = (v) => v && v.ok ? null : (v && v.stale ? { ok:false, motif:'perime', detail:'Modifié par un autre utilisateur. Enregistrez de nouveau pour remplacer sa version.' } : { ok:false, motif:'nuage', detail:String((v && v.error) || '') });
 const _navEcrireCoeur = async (liste) => {
     if (!_hp('config-appearance:edit')) return { ok: false, motif: 'lecture_seule' };
     if (!Array.isArray(liste)) return { ok: false, motif: 'echec', detail: 'liste attendue' };

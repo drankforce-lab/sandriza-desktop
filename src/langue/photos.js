@@ -90,10 +90,8 @@ module.exports = {
     'Your role does not give access to the photo library.',
   'Attacher une photo modifie une fiche produit — votre rôle ne le permet pas.':
     'Attaching a photo changes a product record — your role does not allow it.',
-  'La fenêtre principale n’a pas répondu à temps. Une photo très lourde peut en être la cause.':
-    'The main window did not answer in time. A very large photo can be the cause.',
-  'La photothèque n’a pas pu être chargée dans la fenêtre principale. Rechargez-la (Ctrl+R) ; si le message revient, la session du personnel a peut-être expiré.':
-    'The photo library could not be loaded in the main window. Reload it (Ctrl+R); if the message comes back, the staff session may have expired.',
+  "Délai dépassé.": "Timed out.",
+  "Photothèque indisponible. Actualisez (Ctrl+R) ou reconnectez-vous.": "Photo library unavailable. Refresh (Ctrl+R) or sign in again.",
   'Cette photo n’existe plus.': 'This photo no longer exists.',
   'Cet article n’existe plus.': 'This item no longer exists.',
   'Aucune image lisible dans ce fichier.': 'No readable image in this file.',
@@ -101,12 +99,9 @@ module.exports = {
     'Cut out the garment first: a background goes behind a cut-out.',
   'L’isolation a échoué.': 'The cut-out failed.',
   'Le fond n’a pas pu être appliqué.': 'The background could not be applied.',
-  'L’attache a échoué — rien n’a été écrit sur la fiche.':
-    'Attaching failed — nothing was written to the record.',
+  "Échec de l’opération. Réessayez.": "Operation failed. Try again.",
   'L’import a échoué.': 'The import failed.',
-  'Écriture dans le nuage refusée — rien n’a été retiré.':
-    'Write to the cloud refused — nothing was removed.',
-  'La détection de clé USB n’existe que dans l’application de bureau.':
+    'La détection de clé USB n’existe que dans l’application de bureau.':
     'USB stick detection only exists in the desktop application.',
   'L’enregistrement de fichier n’existe que dans l’application de bureau.':
     'Saving a file only exists in the desktop application.',
@@ -339,7 +334,7 @@ module.exports = {
   'Aucune clé ou carte mémoire branchée avec des photos.':
     'No connected stick or memory card with photos.',
   'Chargement des aperçus…': 'Loading previews…',
-  'Les photos sont seulement LUES : rien n’est importé': 'The photos are only READ: nothing is imported',
+  "Lecture seule, sans importation": "Read-only, no import",
   'tant que vous n’avez pas choisi.': 'until you have chosen.',
   'Cette source ne contient aucune photo lisible.': 'This source holds no readable photo.',
   'Choisissez au moins une photo.': 'Choose at least one photo.',
@@ -356,8 +351,7 @@ module.exports = {
     'No image in this drop (JPG, PNG or WebP).',
   'Annulation… la tâche en cours se termine, les suivantes sont abandonnées.':
     'Cancelling… the current task finishes, the following ones are dropped.',
-  'Annulation demandée — la tâche en cours va au bout, les suivantes sont abandonnées.':
-    'Cancellation requested — the current task runs to the end, the following ones are dropped.',
+  "Annulation après la tâche en cours.": "Cancelling after the current task.",
   '← Retour': '← Back',
   'Continuer →': 'Continue →',
   'depuis la clé': 'from the drive',
@@ -430,8 +424,7 @@ module.exports = {
   'à refaire': 'to redo',
 
   /* ── LE STUDIO ──────────────────────────────────────────────────────────── */
-  'Cette version ne sait pas encore ouvrir le Studio.':
-    'This version cannot open the Studio yet.',
+  "Mise à jour de l’application requise.": "Application update required.",
   'Ouverture du Studio impossible.': 'Could not open the Studio.',
   'Confirmer — supprimer': 'Confirm — delete',
   /* ══ LES CLES TELLES QUE LA *SOURCE* LES ECRIT ══════════════════════════════
@@ -627,7 +620,7 @@ module.exports = {
   // Fond uni du catalogue (2026-10-06)
   "Détourer les photos des fiches produits (fond gris ou blanc uni) — avant / après à vérifier": "Cut out the product-page photos (plain grey or white background) — before / after to check",
   "Fond uni du catalogue": "Catalogue plain backgrounds",
-  "Le site chargé dans la fenêtre principale est trop ancien pour ce geste. Rechargez-la (Ctrl+R).": "The site loaded in the main window is too old for this. Reload it (Ctrl+R).",
+  "Fenêtre principale à actualiser (Ctrl+R).": "Main window to refresh (Ctrl+R).",
   "Retirer le fond uni du catalogue": "Remove plain backgrounds from the catalogue",
   "Détourage des photos des fiches…": "Cutting out the product-page photos…",
   "Remplacement des photos cochées…": "Replacing the ticked photos…",
@@ -664,7 +657,7 @@ module.exports = {
   "sera retirée de la photothèque. Si elle est attachée à un article, la fiche conserve son image. Cette action est irréversible.": "will be removed from the photo library. If it is attached to an item, the product page keeps its image. This action cannot be undone.",
   'Ouvrir le studio virtuel': 'Open the virtual studio',
   'Les retouches (fond, mannequin, mise en scène) se font dans le studio virtuel': 'Edits (background, mannequin, staging) are done in the virtual studio',
-  'Les photos sont importées telles quelles dans la photothèque. Pour retirer le fond ou le mannequin, ou mettre en scène, ouvrez le studio virtuel.': 'Photos are imported as they are into the photo library. To remove the background or the mannequin, or to stage them, open the virtual studio.',
+  "Importation sans traitement. Retouches : Studio virtuel.": "Import without processing. Retouching: virtual Studio.",
   'à importer.': 'to import.',
   'Import': 'Import',
   'Envoyer au studio virtuel': 'Send to the virtual studio',
@@ -689,9 +682,9 @@ module.exports = {
   "réessayez à la fin.": "try again when it ends.",
   "Supprimer une photo attachée": "Delete an attached photo",
   "Cette photo est utilisée par :": "This photo is used by:",
-  "La fiche garde sa propre copie de l’image, mais le lien vers la photothèque sera perdu.": "The product keeps its own copy of the image, but the link to the photo library will be lost.",
+  "Le lien avec la photothèque sera supprimé.": "The link with the photo library will be removed.",
   "Supprimer quand même": "Delete anyway",
-  "Créée au Studio pour cet article ; elle s’attachera à l’enregistrement de sa fiche.": "Created in the Studio for this item; it will be attached when its product is saved.",
+  "Associée à l’enregistrement de la fiche.": "Associated when the record is saved.",
   "Pour : {p}": "For: {p}",
   "Dos": "Back",
   "Devant": "Front",
@@ -710,7 +703,7 @@ module.exports = {
   // (2026-10-25, audit) Textes sortis des littéraux, et phrases réécrites.
   "{0} sur la page affichée (photothèque : {1})": "{0} on the displayed page (library: {1})",
   "; seules celles de cette page sont cochées — agrandissez la fenêtre pour en voir davantage.": "; only the ones on this page are ticked — enlarge the window to see more.",
-  "Aucune photo de ce lot sur cette page — passez aux autres pages, ou agrandissez la fenêtre.": "No photo from this batch on this page — go to the other pages, or enlarge the window.",
+  "Sélection limitée à la page affichée.": "Selection limited to the displayed page.",
   "Code, nom, article": "Code, name, item",
   "Rechercher…": "Search…",
   "Lot": "Batch",
@@ -758,4 +751,6 @@ module.exports = {
   "Effacer": "Delete",
   "Non liées du": "Unlinked from",
   "La plage choisie n’a pas pu être lue — réessayez.": "The chosen range could not be read — try again.",
+  "— opération en cours. Réessayez.": "— operation in progress. Try again.",
+  "; sélection limitée à la page affichée.": "; selection limited to the displayed page.",
 };

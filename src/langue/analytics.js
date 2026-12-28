@@ -32,14 +32,12 @@ module.exports = {
   'Statistiques — Administration Sandriza': 'Statistics — Sandriza Administration',
   'Statistiques (Google Analytics)': 'Statistics (Google Analytics)',
   'Actif': 'On',
-  'Lecture seule : vous pouvez consulter, pas modifier.':
-    'Read only: you can look, not change.',
+  "Lecture seule.": "Read-only.",
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
   'Votre rôle est en lecture seule.': 'Your role is read only.',
   /* (2026-10-25, audit) Ces quatre-la passent a l apostrophe typographique, comme la source. */
-  'L’administration n’est pas encore chargée dans la fenêtre principale.':
-    'The administration is not loaded in the main window yet.',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   'La fenêtre principale n’a pas répondu à temps.':
     'The main window did not answer in time.',
   'L’enregistrement dans le nuage a échoué. Réessayez.':
@@ -96,5 +94,6 @@ module.exports = {
     '📈 The dashboard (visitors, page views, sources…) opens in the Statistics window (Marketing menu).',
 
   /* ── LE VERDICT ─────────────────────────────────────────────────────────── */
-  'Statistiques enregistrées.': 'Statistics saved.'
+  'Statistiques enregistrées.': 'Statistics saved.',
+  "Tableau de bord : Marketing › Statistiques.": "Dashboard: Marketing › Statistics.",
 };

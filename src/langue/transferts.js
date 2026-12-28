@@ -61,8 +61,7 @@ module.exports = {
   'Ce transfert est déjà clos.': 'This transfer is already closed.',
   'Cette variante n’a plus de stock à envoyer.':
     'This variant has no stock left to send.',
-  'Cette variante n’a pas d’emplacement : on ne saurait pas d’où elle part.':
-    'This variant has no location: we would not know where it leaves from.',
+  "Emplacement requis pour cette variante.": "Location required for this variant.",
   'Choisissez un entrepôt de destination.': 'Choose a destination warehouse.',
   'L’origine et la destination sont le même entrepôt.':
     'The origin and the destination are the same warehouse.',
@@ -122,8 +121,7 @@ module.exports = {
   'unité': 'unit',
   'unités': 'units',
   '0 unité(s).': '0 unit(s).',
-  'Ce manque sera <strong>inscrit au journal</strong> avec son motif — il ne disparaît pas de l’inventaire tout seul.':
-    'This shortfall will be <strong>written to the log</strong> with its reason — it does not leave the inventory on its own.',
+  "Écart consigné au journal avec son motif.": "Difference recorded in the log with its reason.",
   'Ce manque sera inscrit au journal avec son motif — il ne disparaît pas de l’inventaire tout seul.':
     'This shortfall will be written to the log with its reason — it does not leave the inventory on its own.',
   'Enregistrer la réception': 'Save the reception',
@@ -153,8 +151,7 @@ module.exports = {
   'Créez-en au moins deux dans Inventaire → Emplacements .':
     'Create at least two in Inventory → Locations .',
   'Un seul entrepôt est configuré.': 'Only one warehouse is configured.',
-  'Un transfert va d’un lieu à un autre : il en faut au moins deux.':
-    'A transfer goes from one place to another: at least two are needed.',
+  "Deux entrepôts requis.": "Two warehouses required.",
   'Choisir la variante à envoyer': 'Choose the variant to send',
   'Tous les lieux': 'All the places',
   '— sans lieu —': '— no place —',
@@ -233,7 +230,7 @@ module.exports = {
   'Fermer': 'Close',
   /* (2026-10-25, audit) Textes visibles qui restaient hors T(). */
   'Annuler le transfert': 'Cancel the transfer',
-  'Le transfert est clos comme annulé et la quantité partie est rendue à l’entrepôt d’origine.': 'The transfer is closed as cancelled and the quantity sent is returned to the origin warehouse.',
+  "Transfert annulé. Quantité remise à l’entrepôt d’origine.": "Transfer cancelled. Quantity returned to the original warehouse.",
   'Quantité': 'Quantity',
   'Garder le transfert': 'Keep the transfer',
   // Gestes groupés (2026-10-29)
@@ -246,8 +243,8 @@ module.exports = {
   "{0} transfert exporté": "{0} transfer exported",
   "{0} transferts exportés": "{0} transfers exported",
   "Annuler les transferts": "Cancel transfers",
-  "{0} transfert sera clos comme annulé et sa quantité partie rendue à l’entrepôt d’origine.": "{0} transfer will be closed as cancelled and its shipped quantity returned to the origin warehouse.",
-  "{0} transferts seront clos comme annulés et leur quantité partie rendue à l’entrepôt d’origine.": "{0} transfers will be closed as cancelled and their shipped quantity returned to the origin warehouse.",
+  "{0} transfert annulé. Quantité remise à l’entrepôt d’origine.": "{0} transfer cancelled. Quantity returned to the original warehouse.",
+  "{0} transferts annulés. Quantités remises à l’entrepôt d’origine.": "{0} transfers cancelled. Quantities returned to the original warehouse.",
   "et {0} autres": "and {0} more",
   "Annuler {0} transfert": "Cancel {0} transfer",
   "Annuler {0} transferts": "Cancel {0} transfers",
@@ -255,4 +252,6 @@ module.exports = {
   "Annulation des transferts": "Cancelling transfers",
   "{0} transfert annulé — le stock est rendu à l’entrepôt d’origine.": "{0} transfer cancelled — the stock is returned to the origin warehouse.",
   "{0} transferts annulés — le stock est rendu à l’entrepôt d’origine.": "{0} transfers cancelled — the stock is returned to the origin warehouse.",
+  "Fiche ouverte par un autre utilisateur. Réessayez plus tard.": "Record opened by another user. Try again later.",
+  "l’article est affiché épuisé pendant le transfert.": "the item is shown as sold out during the transfer.",
 };

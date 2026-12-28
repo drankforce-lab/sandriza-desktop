@@ -24,8 +24,7 @@ module.exports = {
   'Thème et apparence — Administration Sandriza':
     'Theme and appearance — Sandriza Administration',
   'Thème et apparence': 'Theme and appearance',
-  'Lecture seule : vous pouvez consulter les thèmes, pas les changer.':
-    'Read only: you can look at the themes, not change them.',
+  "Lecture seule.": "Read-only.",
   'Votre rôle est en lecture seule : le thème ne peut pas être changé.':
     'Your role is read only: the theme cannot be changed.',
   'Ce thème n’existe pas dans cette version.':

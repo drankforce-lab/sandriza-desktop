@@ -1333,8 +1333,8 @@ function remplirPanierRobot(o, opts) {
   const apprentissage = async (l, i) => {
     evts.length = 0;
     const choix = l.valeurs.length ? l.valeurs.join(' / ') : TK('les options voulues');
-    await bandeau(TK('Article {0} sur {1} — « {2} » : je n’ai pas trouvé comment l’ajouter.', i + 1, lignes.length, l.nom) + '\n'
-      + TK('Choisissez {0}, quantité {1}, puis cliquez sur le bouton d’ajout au panier de ce site : je le retiendrai pour la prochaine fois.', choix, l.qte), [{ id: 'passer', lib: TK('Passer cet article') }]);
+    await bandeau(TK('Article {0} sur {1} : « {2} » non ajouté.', i + 1, lignes.length, l.nom) + '\n'
+      + TK('Sélectionnez {0}, quantité {1}, puis cliquez le bouton d’ajout du site.', choix, l.qte), [{ id: 'passer', lib: TK('Passer cet article') }]);
     const t0 = Date.now();
     while (vivant() && Date.now() - t0 < 10 * 60000) {
       await dodo(500);
@@ -1356,7 +1356,7 @@ function remplirPanierRobot(o, opts) {
         const l = lignes[i];
         await bandeau(TK('Article {0} sur {1} — « {2} » : j’ouvre la page…', i + 1, lignes.length, l.nom), []);
         await charger(l.url);
-        await bandeau(TK('Article {0} sur {1} — « {2} » : je choisis {3} et la quantité {4}…', i + 1, lignes.length, l.nom, l.valeurs.join(' / ') || '—', l.qte), []);
+        await bandeau(TK('Article {0} sur {1} : « {2} », {3}, quantité {4}', i + 1, lignes.length, l.nom, l.valeurs.join(' / ') || '—', l.qte), []);
         const c0 = await exec({ mode: 'compter' });
         const t0 = Date.now();
         const r = await exec({ mode: 'agir', valeurs: l.valeurs, qte: l.qte, bouton: recette.bouton || '', champQte: recette.champQte || '' });

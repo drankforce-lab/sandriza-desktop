@@ -97,7 +97,7 @@ ${JS_DIRE()}
     '<p class="q">${T("Entrez le code à 6 chiffres de votre application d’authentification pour enregistrer ce fichier.")}</p>'
     + (D.quoi ? ('<p class="quoi">${T("Fichier : ")}<b>' + D.quoi + '</b></p>') : '')
     + '<input class="champ" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="${T("Code à 6 chiffres")}">'
-    + '<p class="note">${T("Le code vaut 5 minutes pour toutes les exportations. Chaque exportation est inscrite au journal de sécurité.")}</p>';
+    + '<p class="note">${T("Code valide 5 minutes. Exportations consignées.")}</p>';
   document.getElementById('pied').innerHTML =
     '<span class="msg" id="msg"></span><span class="ecart"></span>'
     + '<button type="button" id="non">${T("Annuler")}</button>'
@@ -133,14 +133,14 @@ ${JS_DIRE()}
     champ.value = '';
     champ.focus();
     if (motif === 'code') szDire('${T("Code refusé. Essais restants : ")}' + (restant | 0), 'err');
-    else if (motif === 'sans_code') szDire('${T("Ce compte n’a pas de second facteur : activez le code à 6 chiffres dans votre profil pour pouvoir exporter.")}', 'err');
+    else if (motif === 'sans_code') szDire('${T("Second facteur requis. Activez-le dans votre profil.")}', 'err');
     else if (motif === 'essais') { BLOQUE = true; oui.disabled = true; champ.disabled = true; szDire('${T("Trop de codes faux : la session est fermée. Reconnectez-vous.")}', 'err'); }
     else if (motif === 'session') szDire('${T("Votre session n’est plus active : reconnectez-vous, puis réessayez.")}', 'err');
     else szDire('${T("Le serveur n’a pas répondu. Vérifiez la connexion et réessayez.")}', 'err');
   };
   window.szCodeAccepte = function(){
     oui.disabled = true; non.disabled = true; champ.disabled = true;
-    szDire('${T("Code accepté. Si le fichier ne s’est pas enregistré, relancez l’exportation : vous avez 5 minutes.")}', '');
+    szDire('${T("Code accepté, valide 5 minutes.")}', '');
   };
 
   oui.onclick = valider;

@@ -123,7 +123,7 @@ function pageMessagerie(mode) {
   const CORPS = CFG
     ? '<div class="corps" id="corps"><div class="mc-carte" id="ret" hidden>'
       + '<h2>' + T("Réponses conservées") + '</h2>'
-      + '<p>' + T("Les demandes répondues sont supprimées passé ce délai. Les demandes en attente ne le sont jamais.") + '</p>'
+      + '<p>' + T("Demandes répondues supprimées après ce délai.") + '</p>'
       + '<div class="mc-l"><input id="ret-mois" aria-label="' + T("Durée de conservation en mois") + '" type="number" min="1" max="120"><span>' + T("mois") + '</span>'
       + '<button id="ret-save" class="prim">' + T("Enregistrer") + '</button></div></div></div>'
     : '<div class="corps" id="corps"><div class="vide charge">' + T("Chargement… (les demandes se resynchronisent)") + '</div></div>';
@@ -162,13 +162,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la messagerie.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cette demande n’existe plus.")}',
     reponse:            '${T("La réponse a échoué.")}',
     echec:              '${T("L’opération a échoué.")}'

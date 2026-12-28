@@ -698,7 +698,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
   function blocsHtml(){
     var h = '<div class="ed-titre"><span>${T("Blocs du courriel")}</span><span>' + BLOCS.length + '</span></div>';
     if (!BLOCS.length) {
-      h += '<div class="bvide">${T("Aucun bloc pour l’instant. Ajoutez-en un, partez d’un modèle ou demandez à l’IA.")}</div>';
+      h += '<div class="bvide">${T("Aucun bloc.")}</div>';
     } else {
       // En PAGES mesurees (JS_PAGES du socle) : une ligne = un element de page, jamais de glissiere.
       h += '<div data-pages="campagnes-blocs">' + BLOCS.map(function(b, i){
@@ -764,7 +764,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
        (les premiers qui ont des blocs), chargés d un clic comme par « Partir d un modèle ». */
     if (!b && !BLOCS.length) {
       var dep = MODLISTE.filter(function(m){ return BMODELES[m.cle] && BMODELES[m.cle].length; }).slice(0, 3);
-      if (dep.length) return '<div class="ed-depart"><p>${T("Le courriel est vide. Partez d’un modèle, ajoutez un bloc à gauche ou demandez à l’IA de le rédiger.")}</p>'
+      if (dep.length) return '<div class="ed-depart"><p>${T("Courriel vide. Ajoutez un bloc ou choisissez un modèle.")}</p>'
         + dep.map(function(m){
             var n = BMODELES[m.cle].length;
             return '<button type="button" data-bmodele="' + esc(m.cle) + '"><b>' + esc(m.nom) + '</b><span>' + n + ' ' + szPl(n, '${T("bloc")}', '${T("blocs")}') + '</span></button>';
@@ -773,7 +773,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
     if (!b) {
       return '<div class="ed-vide">' + (BLOCS.length
         ? '${T("Choisissez un bloc à gauche, ou cliquez-le dans l’aperçu, pour le modifier.")}'
-        : '${T("Le courriel est vide. Ajoutez un bloc, partez d’un modèle ou demandez à l’IA de le rédiger.")}') + '</div>';
+        : '${T("Courriel vide. Ajoutez un bloc ou choisissez un modèle.")}') + '</div>';
     }
     var t = typeDe(b.type), i = BSEL;
     var defs = BCHAMPS[b.type] || [];
@@ -961,7 +961,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
       + '<button class="mini' + (IAMODE === 'avance' ? ' on' : '') + '" id="f-ia-avance">${T("Avancé")}</button>'
       + '</div>';
     if (IAETAT && !pret) {
-      return h + '<div class="iaavis">${T("Aucune clé d’écriture IA n’est enregistrée. Elle se pose dans Configuration ▸ Clés API.")}</div>';
+      return h + '<div class="iaavis">${T("Clé manquante : Configuration › Clés API.")}</div>';
     }
     h += '<div class="iag"><div class="iaplein"><label for="f-ia-but">${T("Que faut-il annoncer ?")}</label>'
       + '<textarea id="f-ia-but" rows="4" placeholder="${T("ex. l’arrivée de la collection d’automne, avec 15 % sur les manteaux")}"></textarea></div></div>';
@@ -1008,7 +1008,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
   function iaDemander(){
     var v = function(id){ var e = document.getElementById(id); return e ? e.value : ''; };
     var but = v('f-ia-but').trim();
-    if (!but) { dire('${T("Dites d’abord ce qu’il faut annoncer.")}', 'att'); return; }
+    if (!but) { dire('${T("Précisez le sujet.")}', 'att'); return; }
     var src = v('f-ia-src') || 'tout';
     var d = { but: but,
       ton: v('f-ia-ton') || 'chaleureux',
@@ -1019,7 +1019,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
       consignesLibres: v('f-ia-plus') || '' };
     var suite = (v('f-ia-quoi') === 'suite');
     IAOCC = true; majIa();
-    dire('${T("Rédaction en cours — cela prend une dizaine de secondes.")}');
+    dire('${T("Rédaction en cours.")}');
     appeler('nl:iaRediger', [d]).then(function(r){
       IAOCC = false;
       if (!r || !r.ok) { majIa(); dire(iaExpliquer(r), 'err'); return; }
@@ -1051,8 +1051,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
      dans le reseau alors qu il suffit de relever un chiffre. */
   function iaExpliquer(r){
     var m = (r && (r.motif || r.error)) || '';
-    if (m === 'budget') return r.error || '${T("Le plafond mensuel d’écriture IA est atteint. Il se règle dans Configuration ▸ Clés API.")}';
-    if (m === 'sans_but') return '${T("Dites d’abord ce qu’il faut annoncer.")}';
+    if (m === 'budget') return r.error || '${T("Plafond mensuel IA atteint (Configuration › Clés API).")}';
+    if (m === 'sans_but') return '${T("Précisez le sujet.")}';
     if (m === 'aucun_bloc') return '${T("Le modèle n’a rien produit d’utilisable. Reformulez la demande.")}';
     if (m === 'json_illisible') return '${T("La réponse du modèle n’a pas pu être lue. Réessayez.")}';
     if (m === 'lecture_seule') return '${T("Vous n’avez pas le droit de modifier les campagnes.")}';
@@ -1226,21 +1226,21 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à l’infolettre.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
-    delai:              '${T("La fenêtre principale n’a pas répondu à temps. L’envoi peut avoir continué : vérifiez le journal d’envoi avant de recommencer.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    delai:              '${T("Délai dépassé. Vérifiez le journal d’envoi avant de recommencer.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cet élément n’existe plus.")}',
     deja_envoyee:       '${T("Cette campagne est déjà partie. Une campagne ne s’envoie pas deux fois.")}',
-    en_envoi:           '${T("Cette campagne est déjà en cours d’envoi (lancée ici ou depuis un autre poste). Le serveur la termine : rien n’est relancé.")}',
-    occupe:             '${T("Un traitement des chaînes tourne déjà sur le serveur. Réessayez dans quelques minutes.")}',
-    resend_absent:      '${T("Aucune clé Resend n’est configurée : rien ne peut partir. Écran Infolettre, onglet Configuration.")}',
-    envois_suspendus:   '${T("Les « Séquences automatisées » sont en pause dans les contrôles d’envoi. Traiter maintenant abandonnerait les inscriptions sans rien envoyer.")}',
+    en_envoi:           '${T("Envoi déjà lancé par un autre utilisateur.")}',
+    occupe:             '${T("Traitement déjà en cours sur le serveur.")}',
+    resend_absent:      '${T("Clé Resend manquante (Infolettre › Configuration).")}',
+    envois_suspendus:   '${T("Séquences automatisées en pause. Le traitement abandonnerait les inscriptions.")}',
     rien_en_attente:    '${T("Aucune inscription en attente.")}',
-    rien_echu:          '${T("Des inscriptions attendent, mais aucune étape n’est échue : leur délai n’est pas écoulé.")}',
+    rien_echu:          '${T("Aucune étape échue.")}',
     refus:              '${T("L’envoi a été refusé.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
@@ -1248,7 +1248,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
      textContent, un « & » s affichait « &amp; ». vide() echappe de lui-meme. */
   function expliquer(r){
     var m = r && r.motif;
-    var t = MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
+    var t = szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
     if (r && r.detail) t += ' ' + String(r.detail).slice(0, 160);
     return t;
   }
@@ -1406,7 +1406,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
       + '<button type="button" class="retour" id="f-annuler">${T("← Campagnes")}</button><span class="sep">/</span>'
       + '<div class="nom"><input id="f-nom" aria-label="${T("Nom interne")}" value="' + esc(c.nom || '')
       + '" placeholder="${T("Nom de la campagne")}">'
-      + '<span class="ed-pill" title="${T("Rien ne part tant que vous n’appuyez pas sur « Envoyer ».")}">${T("Brouillon")}</span></div>'
+      + '<span class="ed-pill" title="${T("Brouillon enregistré.")}">${T("Brouillon")}</span></div>'
       + '<button type="button" class="ed-bt ia" id="f-ia-ouvrir"><span class="ic">✶</span> ${T("Rédiger avec l’IA")}</button>'
       + '<button type="button" class="ed-bt fort" id="f-ok">${T("Enregistrer")}</button>'
       + '</div>'
@@ -1451,7 +1451,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
       + (BMODE === 'visuel' ? '' : ' style="display:none"') + '></iframe>'
       + '<textarea id="f-html" spellcheck="false" aria-label="HTML"' + (BMODE === 'visuel' ? ' style="display:none"' : '') + '>'
       + esc(c.html || '') + '</textarea></div>'
-      + '<div class="ed-note">${T("Enregistrée en brouillon : rien ne part tant que vous n’appuyez pas sur « Envoyer ».")}</div>'
+      + '<div class="ed-note">${T("Brouillon enregistré.")}</div>'
       + '</div>'
       + '<div class="ed-col"><div class="ed-insp" id="f-insp">' + inspHtml() + '</div></div>'
       + '</div>'
@@ -1493,7 +1493,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
       + '<div class="ed-col">'
       + '<div class="ed-titre"><span id="f-et-titre">' + esc(titreEtape()) + '</span></div>'
       + '<div class="ed-scene"><iframe id="f-et-vivant" sandbox="" title="${T("Aperçu du courriel")}"></iframe></div>'
-      + '<div class="ed-note">${T("Les étapes partent d’elles-mêmes selon leur délai — rien ne part à l’enregistrement.")}</div>'
+      + '<div class="ed-note">${T("Envoi automatique selon le délai de chaque étape.")}</div>'
       + '</div>'
       + '<div class="ed-col"><div class="ed-insp" id="f-etapes">' + vueEtapes() + '</div></div>'
       + '</div>'
@@ -1791,7 +1791,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
       // ⚠ Le courriel emploie {{promoCode}} sans code : on le dit à l'enregistrement, pas au moment d'envoyer.
       // (2026-10-25, audit) Antislashs DOUBLES : le gabarit Node mangeait les simples (\\s devenait s).
       if (data.offre.mode === 'aucun' && /\\{\\{\\s*(promoCode|discountPercent|expiryDate)\\s*\\}\\}/.test(data.sujet + data.html + data.sms)) {
-        dire('${T("Ce courriel contient un code promo : choisissez « Créer automatiquement » ou un coupon existant, sinon l’envoi sera refusé.")}', 'err'); return;
+        dire('${T("Code promo sans coupon associé. Sélectionnez un coupon ou « Créer automatiquement ».")}', 'err'); return;
       }
       if (!data.nom) { dire('${T("Le nom interne est requis.")}', 'err'); return; }
       if (!data.sujet) { dire('${T("Le sujet est requis.")}', 'err'); return; }
@@ -1913,7 +1913,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
           if (ta) ta.value = htm;
           BMODE = 'html';
           majMode();
-          dire('${T("Mode HTML — c’est exactement ce qui partira.")}', 'att');
+          dire('${T("Mode HTML : contenu envoyé tel quel.")}', 'att');
         });
       };
       majMode();
@@ -2016,9 +2016,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
       + '<span class="cp-ch"><b>' + segs.length + '</b>' + (segs.length > 1 ? '${T("segments composés")}' : '${T("segment composé")}') + '</span></div>';
 
     // ⚠ La phrase du consentement ne se resume pas (voir src/langue/campagnes.js) : elle reste entiere.
-    h += '<div class="ls-note">${T("Un segment ne fait que <strong>restreindre</strong> la liste ")}'
-      + '${T("des abonnées actives : il ne peut jamais joindre quelqu’un qui n’a pas consenti")} '
-      + '${T("à recevoir l’infolettre.")}</div>';
+    h += '<div class="ls-note">${T("Le segment filtre les abonnées actives.")}</div>';
 
     h += '<div class="ls-liste sz-pagee">';
     if (!segs.length) {
@@ -2074,7 +2072,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
       + '<span class="lbl">${T("Portée de ce segment")}</span>'
       + '<div class="gros"><strong id="f-portee-n">—</strong><span>${T("sur")} ' + (d.abonnesActifs || 0) + ' ${T("abonnées actives")}</span></div>'
       + '<div class="barre"><i id="f-portee-barre" style="width:0%"></i></div>'
-      + '<p class="aide">${T("Un segment ne fait que restreindre la liste des abonnées actives : il n’ajoute jamais personne.")}</p>'
+      + '<p class="aide">${T("Le segment filtre les abonnées actives.")}</p>'
       + '<button type="button" id="f-compter">${T("Recompter")}</button>'
       + '</div></div>'
       + '</div></div>';
@@ -2235,8 +2233,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
 
     /* Ce qui empeche un envoi, ou le detourne, se dit AVANT le clic. */
     if (!D.resendPret) {
-      h += '<div class="avis mal">${T("Aucune clé Resend n’est configurée : <strong>rien ne peut partir</strong>. ")}'
-        + '${T("Écran Infolettre → Configuration, dans la fenêtre principale.")}</div>';
+      h += '<div class="avis mal">${T("Clé Resend manquante (Infolettre › Configuration).")}</div>';
     } else if (D.modeTest) {
       h += '<div class="avis att">${T("Mode test allumé : les envois partiront <strong>uniquement</strong> à vos coordonnées de test")}'
         + ' (' + esc([D.courrielTest, D.telTest].filter(Boolean).join(' · ') || '—') + ')' + '${T(", jamais aux clients. La campagne restera en brouillon.")}</div>';
@@ -2441,12 +2438,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
           return '<button type="button" class="' + (ST_ONG === o[0] ? 'on' : '') + '" data-sto="' + o[0] + '">' + o[1] + '</button>';
         }).join('') + '</div></div>';
     if (E && E.branche === false) {
-      h += '<div class="avis att">${T("Le suivi des ouvertures et des clics n’est pas branché sur le serveur : la variable RESEND_WEBHOOK_SECRET est absente.")}</div>';
+      h += '<div class="avis att">${T("Suivi non configuré : RESEND_WEBHOOK_SECRET absente.")}</div>';
     } else if (!E && S.engagementErreur) {
       h += '<div class="avis att">${T("Les événements de suivi n’ont pas pu être lus")} (' + esc(S.engagementErreur) + ').</div>';
     } else if (c.suiviAvant) {
-      h += '<div class="st-note">${T("Cette campagne est partie avant le branchement du suivi (premier événement reçu le")} '
-        + esc(szQuand(E.premierEvenement)) + '${T(") : ses livraisons, ouvertures et clics n’ont pas été enregistrés. Les campagnes suivantes le seront.")}</div>';
+      h += '<div class="st-note">${T("Campagne antérieure au suivi (premier événement reçu le")} '
+        + esc(szQuand(E.premierEvenement)) + '${T(") : statistiques non disponibles.")}</div>';
     }
     h += '<div class="st-pan">';
     if (ST_ONG === 'liens') h += vueStLiens(liens, c);
@@ -2843,7 +2840,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
       OCCUPE = true;
       be.disabled = true;
       be.textContent = '${T("Envoi…")}';
-      dire('${T("Envoi lancé au serveur… la progression s’affiche ici (fermer la fenêtre n’interrompt plus l’envoi).")}', 'att');
+      dire('${T("Envoi en cours. Vous pouvez fermer la fenêtre.")}', 'att');
       appeler('campagnes:envoyer', [idE]).then(function(r){
         OCCUPE = false;
         if (!r.ok) { dire(expliquer(r), 'err'); charger(); return; }
@@ -2935,7 +2932,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('campagnes')}
       if (!versActive && enCours && ARME !== 'bas:' + idB) {
         szConfirmer({ danger: true, titre: '${T("Suspendre la chaîne")}',
           texte: '${T("La chaîne")}' + ' « ' + (ch ? ch.nom : '') + ' » ' + '${T("compte")}' + ' ' + pluriel(enCours, '${T("inscription en cours")}', '${T("inscriptions en cours")}') + '. '
-            + '${T("Une fois la chaîne suspendue, ces inscriptions seront abandonnées au prochain traitement : la suite de la séquence ne leur sera jamais envoyée.")}',
+            + '${T("Les inscriptions en cours seront abandonnées.")}',
           oui: '${T("Suspendre la chaîne")}' }).then(function(ok){ if (ok) { ARME = 'bas:' + idB; bb.click(); } });
         return;
       }

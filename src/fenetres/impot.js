@@ -277,13 +277,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('impot')}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la fiscalité.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     document_inconnu:   '${T("Ce document n’existe pas.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
@@ -319,9 +319,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('impot')}
     { cle: 'tp80', trim: false, titre: '${T("TP-80-V — État des résultats (Québec)")}',
       desc: '${T("L’équivalent québécois, aux mêmes chiffres.")}' },
     { cle: 'grand-livre', trim: false, titre: '${T("Grand livre des ventes")}',
-      desc: '${T("Chaque vente de l’année, avec la TPS et la TVQ perçues — le registre que demande un comptable.")}' },
+      desc: '${T("Registre annuel des ventes, avec TPS et TVQ perçues.")}' },
     { cle: 'inventaire', trim: false, titre: '${T("Inventaire de fin d’exercice")}',
-      desc: '${T("La valeur du stock à la date de clôture, au coût — nécessaire au calcul du coût des marchandises vendues.")}' }
+      desc: '${T("Valeur du stock à la clôture, au coût.")}' }
   ];
 
   /* Les icônes des onglets (trait courant : elles suivent le thème). */
@@ -357,9 +357,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('impot')}
        dans la pastille, la phrase ENTIERE au clic, et la sortie juste a cote. */
     if (!D.profil.complet && ONGLET !== 'entreprise' && !SEULE) {
       h += '<div class="cx-barre"><details class="cx-det"><summary class="cx-averti"><span><b>${T("Profil d’entreprise incomplet")}</b>'
-        + ' ${T("· détail")}</span></summary><div class="cx-sub">${T("— il manque le nom, ")}'
-        + '${T("le NEQ ou vos numéros de TPS/TVQ. Les documents s’imprimeront sans eux, et ils ne")} '
-        + '${T("seront pas recevables. ")}</div></details><button class="mini" data-onglet="entreprise">${T("Compléter maintenant")}</button></div>';
+        + ' ${T("· détail")}</span></summary><div class="cx-sub">${T("Nom, NEQ ou numéros de taxes manquants : documents non recevables.")}</div></details><button class="mini" data-onglet="entreprise">${T("Compléter maintenant")}</button></div>';
     }
 
     /* Les onglets segmentes et les gestes vivent dans la TETE (esquisse Impot.dc). */
@@ -454,7 +452,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('impot')}
       + '<div class="ent-nom"><strong>' + esc(nom || '${T("Entreprise sans nom")}') + '</strong>'
       + '<span>' + esc(typeL) + (p.neq ? ' · NEQ ' + esc(p.neq) : '') + (p.city ? ' · ' + esc(p.city) : '') + '</span></div>'
       + (PROFIL.complet
-          ? '<span class="ent-etat ok">✓ ${T("Profil complet")}<small>${T("vos documents fiscaux se remplissent tout seuls")}</small></span>'
+          ? '<span class="ent-etat ok">✓ ${T("Profil complet")}</span>'
           : '<span class="ent-etat manque">${T("Profil incomplet")}<small>${T("il manque le nom, le NEQ ou un numéro de taxe")}</small></span>')
       + '<div class="ent-liens">' + LIENS_OFFICIELS.map(function(l){
           return '<a href="' + esc(l[0]) + '" target="_blank" rel="noopener">' + esc(l[1]) + ' ↗</a>'; }).join('') + '</div></div>';
@@ -509,9 +507,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('impot')}
     /* L avis devient une PASTILLE en tete (la phrase entiere au clic), puis trois
        colonnes, chacune paginee : rien ne defile. */
     var h = '<div class="cx-barre"><details class="cx-det"><summary class="cx-info"><span><b>${T("À titre indicatif seulement.")}</b>'
-      + ' ${T("· détail")}</span></summary><div class="cx-sub">${T("<strong>À titre indicatif seulement.</strong> Les lois fiscales changent ")}'
-      + '${T("chaque année : faites confirmer votre situation par un comptable agréé. Les chiffres viennent")} '
-      + '${T("des ventes de")} ' + esc(MEMO.marque) + '.</div></details></div>';
+      + ' ${T("· détail")}</span></summary><div class="cx-sub">${T("À faire confirmer par un comptable agréé. Source : ventes de")} ' + esc(MEMO.marque) + '.</div></details></div>';
 
     h += '<div class="cx-trois">';
     h += '<div class="cx-carte sz-pagee"><h2>${T("Dates limites —")} ' + esc(MEMO.annee) + ' / ' + esc(MEMO.annee + 1) + '</h2>'
@@ -616,8 +612,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('impot')}
       + '</tbody></table>'
       + '<div class="cx-sub">'
       + (t.aucunCredit
-          ? '${T("Aucune taxe payée sur des dépenses n’est saisie — vos crédits sur intrants sont donc à zéro. Saisissez vos dépenses avec leur TPS et leur TVQ pour les récupérer.")}'
-          : '${T("Un montant négatif est un remboursement de taxe en votre faveur, pas une erreur.")}')
+          ? '${T("Aucune taxe payée saisie : crédits sur intrants à zéro.")}'
+          : '${T("Montant négatif : remboursement en votre faveur.")}')
       + '</div>' + remb + '</div>';
     h += '</div><div class="cx-col">';
 
@@ -798,7 +794,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('impot')}
       /* On relit le reste : l en-tete et l avis << profil incomplet >> viennent
          de l op impot:donnees, ils mentiraient sinon jusqu au prochain passage. */
       charger();
-      dire(r.complet ? '${T("Profil enregistré — vos documents seront complets.")}'
+      dire(r.complet ? '${T("Profil enregistré.")}'
                      : '${T("Profil enregistré, mais il manque encore le nom, le NEQ ou un numéro de taxe.")}',
         r.complet ? 'bon' : 'att');
     });
@@ -856,7 +852,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('impot')}
       appeler('impot:document', [dc.getAttribute('data-doc'), D.annee, TRIM]).then(function(r){
         OCCUPE = false; dessiner();
         // l'application autonome l'enregistre en PDF dans les exports ; sinon la page du site l'ouvre
-        dire(r.ok ? (r.pdf ? '${T("Document enregistré en PDF dans les exports.")}' : '${T("Document ouvert dans la fenêtre principale — prêt à imprimer.")}') : expliquer(r),
+        dire(r.ok ? (r.pdf ? '${T("Document enregistré en PDF dans les exports.")}' : '${T("Document prêt à imprimer.")}') : expliquer(r),
           r.ok ? 'bon' : 'err');
       });
     }

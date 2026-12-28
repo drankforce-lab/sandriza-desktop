@@ -30,8 +30,7 @@ module.exports = {
   /* ── LA FENETRE ─────────────────────────────────────────────────────────── */
   'Transporteurs — Administration Sandriza': 'Carriers — Sandriza Administration',
   'Transporteurs': 'Carriers',
-  'Lecture seule : vous pouvez consulter, pas modifier.':
-    'Read only: you can view, not change.',
+  "Lecture seule.": "Read-only.",
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
   'Votre rôle est en lecture seule.': 'Your role is read only.',
@@ -179,7 +178,7 @@ module.exports = {
   'Transporteurs enregistrés — vérification de la cotation…': 'Carriers saved — checking the quote…',
   'Enregistré — mais un transporteur actif ne cote pas : voir sa carte.': 'Saved — but an active carrier does not quote: see its card.',
   'Enregistré — tous les transporteurs actifs cotent.': 'Saved — all active carriers quote.',
-  'Le Client Secret est identique au Client ID — il a sans doute été collé dans la mauvaise case.': 'The Client Secret is identical to the Client ID — it was probably pasted in the wrong box.',
+  "Client Secret identique au Client ID. Vérifiez la saisie.": "Client Secret identical to the Client ID. Check the entry.",
   'Pas encore coté — cliquez « Tester la cotation » en bas de la fenêtre.': 'Not quoted yet — click “Test the quote” at the bottom of the window.',
   /* ── PUROLATOR (2026-10-11) : la clé et son mot de passe, l'environnement, les comptes d'essai. */
   "Client ID (clé)": "Client ID (key)",
@@ -223,12 +222,12 @@ module.exports = {
   "Jeu complet": "Complete set",
   "Incomplet": "Incomplete",
   "Jeu actif": "Active set",
-  "Le jeu qui sert à CRÉER les étiquettes. Les tarifs se lisent toujours en production quand elle est posée (gratuit).": "The set used to CREATE labels. Rates are always read in production when it is set (free).",
+  "Environnement de création des étiquettes.": "Label creation environment.",
   "Créer les étiquettes avec": "Create labels with",
   "Bac à sable — rien n’est facturé": "Sandbox — nothing is billed",
   "Production — étiquettes facturées": "Production — labels are billed",
   "Numéros de suivi": "Tracking numbers",
-  "Nouvelle plateforme (OAuth) — un seul hôte : c’est la clé qui est de test ou de production.": "New platform (OAuth) — a single host: the key itself is test or production.",
+  "Plateforme OAuth. L’environnement dépend de la clé.": "OAuth platform. The environment depends on the key.",
   "Ancienne passerelle (soa-gw) — hôte de test ct.soa-gw.canadapost.ca.": "Legacy gateway (soa-gw) — test host ct.soa-gw.canadapost.ca.",
   "Clé d’API": "API key",
   "Clé d’API du portail": "API key from the portal",
@@ -236,5 +235,6 @@ module.exports = {
   "Portail développeur de Postes Canada › Identifiants : Credential for [Test] = bac à sable, [Production] = production. Copiez la « Clé d’API » et le « Code API secret » dans le bloc correspondant.": "Canada Post developer portal › Credentials: Credential for [Test] = sandbox, [Production] = production. Copy the « API key » and the « API secret » into the matching block.",
   // (2026-10-25, audit)
   'votre_client_id': 'your_client_id',
-  'Enregistrez d’abord : le test porte sur la configuration enregistrée, pas sur ce qui vient d’être saisi.': 'Save first: the test uses the saved configuration, not what was just entered.',
+  "Enregistrez avant de tester.": "Save before testing.",
+  ". Rechargez avant d’enregistrer.": ". Reload before saving.",
 };

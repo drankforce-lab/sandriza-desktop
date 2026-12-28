@@ -44,8 +44,7 @@ module.exports = {
   'Impression par lot': 'Batch printing',
 
   /* ── LES REFUS ──────────────────────────────────────────────────────────── */
-  'Le Centre d’impression n’a pas pu être chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).':
-    'The Print Centre could not be loaded in the main window. Reload it (Ctrl+R).',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   'Ce modèle n’existe plus.': 'This template no longer exists.',
   'Ce format n’existe plus.': 'This format no longer exists.',
   'Donnez un nom au format.': 'Give the format a name.',
@@ -55,8 +54,7 @@ module.exports = {
   'L’imprimante d’étiquettes n’est pas prête.': 'The label printer is not ready.',
   /* ⚠⚠ ELLE DIT QUE RIEN N A ETE IMPRIME. Sans ce « rien », on relance un lot en
      croyant l avoir deja sorti — et l on imprime deux fois. */
-  'Une image de ce modèle n’est pas lisible par le navigateur : rien n’a été imprimé. Réenregistrez-la depuis la logothèque (écran web), puis réessayez.':
-    'One image in this template cannot be read by the browser: nothing was printed. Save it again from the logo library (web screen), then try again.',
+  "Image illisible. Enregistrez-la de nouveau dans la logothèque.": "Unreadable image. Save it again in the logo library.",
   'L’envoi à l’imprimante a échoué.': 'Sending to the printer failed.',
   'Aucun gabarit de planche ne correspond à ce format.':
     'No sheet template matches this format.',
@@ -169,8 +167,7 @@ module.exports = {
   'Arrêt demandé.': 'Stop requested.',
   'Arrêt demandé — le lot déjà envoyé sortira quand même.':
     'Stop requested — the batch already sent will come out anyway.',
-  'Arrêt demandé. Le lot déjà parti à l’imprimante sortira ; les suivants sont abandonnés.':
-    'Stop requested. The batch already sent to the printer will come out; the following ones are dropped.',
+  "Arrêt demandé. Le lot en cours sera imprimé.": "Stop requested. The current batch will be printed.",
   'Lot de': 'Batch of',
   'en cours d’envoi…': 'being sent…',
   'Impression arrêtée': 'Printing stopped',
@@ -180,8 +177,7 @@ module.exports = {
   'déjà envoyée(s).': 'already sent.',
   'étiquette(s) déjà envoyée(s).': 'label(s) already sent.',
   /* ⚠⚠ SANS REPONSE, ON NE SAIT PAS — et on le DIT plutot que de deviner. */
-  'La fenêtre principale n’a pas répondu. Des étiquettes ont peut-être été imprimées — vérifiez l’imprimante.':
-    'The main window did not answer. Labels may have been printed — check the printer.',
+  "Délai dépassé. Vérifiez l’imprimante.": "Timed out. Check the printer.",
   'Aucune réponse pour cette impression. Vérifiez l’imprimante avant de relancer.':
     'No answer for this print run. Check the printer before starting again.',
 

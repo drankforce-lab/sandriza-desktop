@@ -27,7 +27,7 @@
  */
 
 module.exports = {
-  'Ces tailles s’affichent dans le formulaire d’édition des produits. Le cadenas et le chiffre disent combien de produits l’utilisent : elle ne peut alors pas être retirée.': 'These sizes appear in the product edit form. The lock and the number show how many products use a size: it cannot be removed then.',
+  "Tailles offertes dans les fiches. Une taille utilisée ne peut pas être retirée.": "Sizes offered in records. A size in use cannot be removed.",
   'unités': 'units',
   'par article': 'per item',
   'Le nombre maximal d’exemplaires d’un même article dans une commande.': 'The maximum number of copies of the same item in one order.',
@@ -141,8 +141,7 @@ module.exports = {
   'Couleur mise à jour.': 'Colour updated.',
   'Couleur supprimée.': 'Colour deleted.',
   'Entrez un nom de couleur d’abord.': 'Enter a colour name first.',
-  'Couleur non trouvée. Entrez la valeur hex à la main.':
-    'Colour not found. Enter the hex value by hand.',
+  "Couleur introuvable. Saisissez la valeur hexadécimale.": "Colour not found. Enter the hexadecimal value.",
   'Couleur trouvée :': 'Colour found:',
 
   /* ── LES CODES SKU DE COULEUR ───────────────────────────────────────────── */
@@ -349,7 +348,7 @@ module.exports = {
   "Bagues (5 à 10)": "Rings (5 to 10)",
   "Ceintures (S à XL)": "Belts (S to XL)",
   "Taille unique (TU)": "One size (TU)",
-  "Chaque groupe a ses tailles et ses sections de la boutique. Une fiche produit propose les tailles des groupes de sa section. Une section peut être dans plusieurs groupes ; sans groupe, elle propose toutes les tailles.": "Each group has its own sizes and shop sections. A product record offers the sizes of the groups in its section. A section can be in several groups; with no group, it offers all sizes.",
+  "Les tailles offertes dépendent du groupe de la section.": "The sizes offered depend on the section’s group.",
   "Nom du nouveau groupe": "New group name",
   "Nom du nouveau groupe, ex. Bagues": "New group name, e.g. Rings",
   "Tailles de départ": "Starting sizes",
@@ -366,7 +365,7 @@ module.exports = {
   "Ajouter une série de tailles": "Add a set of sizes",
   "Ajouter une série de tailles…": "Add a set of sizes…",
   "Tailles sans groupe": "Sizes without a group",
-  "Elles ne sont proposées dans aucune section qui a un groupe. Choisissez où les placer.": "They are not offered in any section that has a group. Choose where to place them.",
+  "Tailles sans groupe, à attribuer.": "Sizes without a group, to be assigned.",
   "Placer dans…": "Place in…",
   "Tapez une taille puis <strong>Entrée</strong> ou <strong>,</strong> — ou collez-en plusieurs séparées par des virgules. Le cadenas et le chiffre disent combien de produits de ces sections l’utilisent : elle ne peut alors pas être retirée.": "Type a size then <strong>Enter</strong> or <strong>,</strong> — or paste several separated by commas. The padlock and number show how many products in these sections use it: it cannot then be removed.",
   "Enregistré.": "Saved.",
@@ -375,4 +374,7 @@ module.exports = {
   "sera supprimé. Les tailles des produits ne changent pas.": "will be deleted. Product sizes do not change.",
   "Il faut garder au moins un groupe.": "At least one group must be kept.",
   "Groupes": "Groups",
+  "Saisissez une taille, puis Entrée. Séparez-en plusieurs par des virgules. Une taille utilisée ne peut pas être retirée.": "Enter a size, then press Enter. Separate several with commas. A size in use cannot be removed.",
+  "Saisissez une taille, puis Entrée. Séparez-en plusieurs par des virgules.": "Enter a size, then press Enter. Separate several with commas.",
+  "Priorité : variante, produit, puis seuil général.": "Priority: variant, product, then general threshold.",
 };

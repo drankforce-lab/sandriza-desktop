@@ -219,8 +219,7 @@ module.exports = {
   'Retour en arrière possible': 'Rollback possible',
   ' — l’état d’avant cette restauration a été sauvegardé sous ':
     ' — the state before this restore was saved as ',
-  'La fenêtre principale se recharge pour relire la base. Patientez quelques secondes, puis cliquez « ↻ Actualiser ».':
-    'The main window is reloading to re-read the database. Wait a few seconds, then click « ↻ Refresh ».',
+  "Rechargement en cours. Cliquez ensuite « Actualiser ».": "Reloading. Then click “Refresh”.",
   '↩ Revenir à l’état d’avant': '↩ Go back to the previous state',
   'Disponible dès que la fenêtre principale a fini de se recharger.':
     'Available as soon as the main window has finished reloading.',
@@ -293,16 +292,18 @@ module.exports = {
   'Décompte des adresses à changer…': 'Counting the addresses to change…',
   'Ancienne adresse : ': 'Old address: ',
   'Nouvelle adresse : ': 'New address: ',
-  'Aucune adresse à changer : toutes les photos utilisent déjà la nouvelle adresse.':
-    'Nothing to change: every photo already uses the new address.',
+  "Aucune adresse à modifier.": "No addresses to change.",
   'enregistrement cite l’ancienne adresse :': 'record cites the old address:',
   'enregistrements citent l’ancienne adresse :': 'records cite the old address:',
-  'Créez d’abord une sauvegarde : c’est elle qui permet de revenir en arrière. Le journal inviolable et le journal des accès ne sont jamais réécrits.':
-    'Create a backup first: it is what lets you go back. The tamper-proof log and the access log are never rewritten.',
+  "Sauvegarde préalable requise. Les journaux ne sont pas modifiés.": "Prior backup required. The logs are not changed.",
   'Changer les adresses': 'Change the addresses',
   '⏳ Changement…': '⏳ Changing…',
   'enregistrement mis à jour : les photos utilisent maintenant ': 'record updated: the photos now use ',
   'enregistrements mis à jour : les photos utilisent maintenant ': 'records updated: the photos now use ',
   ' — rien n’a été changé.': ' — nothing was changed.',
   'Un installateur n’a pas été conservé': 'An installer was not kept',
+  "Note facultative. L’opération peut prendre quelques minutes.": "Optional note. The operation may take a few minutes.",
+  "Les données actuelles seront remplacées par celles de la sauvegarde ": "Current data will be replaced with the data from the backup ",
+  ". Les données plus récentes seront supprimées. Une sauvegarde préalable est créée.": ". More recent data will be deleted. A backup is made first.",
+  "État précédent sauvegardé sous ": "Previous state backed up as ",
 };

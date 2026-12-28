@@ -178,7 +178,7 @@ function pageIncidents(ouverture) {
 <title>${T("Incidents de sécurité — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.secincident}</span><h1>${T("Incidents de sécurité")}</h1></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter le registre, pas le modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps"><div id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
 <script>
@@ -214,7 +214,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
   function txv(id){ var e=document.getElementById(id); return e?String(e.value||''):''; }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès au registre des incidents.")}',
     lecture_seule:'${T("Votre rôle est en lecture seule.")}',
@@ -223,7 +223,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
     refus:'${T("Action refusée par le serveur.")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:'${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     echec:'${T("L’opération a échoué.")}'
   };
   // (2026-10-25, audit) Texte BRUT : szDire et ferr l ecrivent en textContent ; ce qui va dans du HTML est echappe sur place.
@@ -286,7 +286,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
     if (OCCUPE) { dire('${T("Une opération est déjà en cours.")}', 'att'); return; }
     var n = ids.length;
     return szConfirmer({ danger: true, titre: '${T("Retirer les entrées du registre")}',
-      texte: szPl(n, '${T("{0} entrée sera retirée du registre des incidents. Le registre doit être conservé cinq ans : ne retirez qu’une saisie erronée, jamais un incident réel.")}', '${T("{0} entrées seront retirées du registre des incidents. Le registre doit être conservé cinq ans : ne retirez que des saisies erronées, jamais un incident réel.")}').split('{0}').join(n),
+      texte: szPl(n, '${T("{0} entrée sera retirée du registre. Suppression réservée aux saisies erronées. Conservation obligatoire : cinq ans.")}', '${T("{0} entrées seront retirées du registre. Suppression réservée aux saisies erronées. Conservation obligatoire : cinq ans.")}').split('{0}').join(n),
       details: ids.slice(0, 8).map(function(id){ var f = lotFiche(id);
         return [String(f.ref || szTd(f.type) || id), '${T("survenu le")} ' + String(szQuand(f.occurredAt) || '—')]; }),
       oui: szPl(n, '${T("Retirer {0} entrée")}', '${T("Retirer {0} entrées")}').split('{0}').join(n) }).then(function(oui){
@@ -306,8 +306,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
     /* (2026-12-03, relooking) un titre et sa phrase, comme Acces utilisateurs ; le long rappel de la Loi 25 reste
        hors du theme Epure, ou la phrase courte le remplace. */
     var h = '<div class="entete"><div class="in-titre"><h2>${T("Registre des incidents")}</h2>'
-      + '<p>${T("Tout incident de confidentialité, consigné comme l’exige la Loi 25 et gardé cinq ans. Ce registre n’est pas public.")}</p>'
-      + (document.documentElement.getAttribute('data-sz-theme') === 'epure' ? '' : '<p class="loi">${T("La <b>Loi 25</b> impose de consigner <b>tout</b> incident de confidentialité — même sans risque de préjudice sérieux — et de pouvoir remettre ce registre à la <b>Commission d’accès à l’information</b> sur demande. Chaque entrée est conservée <b>cinq ans</b> après la prise de connaissance, puis retirée d’elle-même. Ce registre n’est pas public.")}</p>')
+      + '<p>${T("Registre obligatoire (Loi 25), conservé cinq ans. Non public.")}</p>'
+      + (document.documentElement.getAttribute('data-sz-theme') === 'epure' ? '' : '<p class="loi">${T("Registre obligatoire (Loi 25), conservé cinq ans. Non public.")}</p>')
       + '</div>' + (D.peutModifier ? '<button class="prim" id="i-nouveau">${T("＋ Consigner un incident")}</button>' : '')
       + '</div>';
     /* ⚠ szTuiles(...) ENVELOPPE, il ne remplace rien : le bandeau est ecrit tel
@@ -327,7 +327,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
       + '</div>');
 
     if (!lg.length){
-      h += '<div class="carte"><div class="vide">${T("Aucun incident consigné.")}<br>${T("C’est la bonne nouvelle — le registre doit tout de même exister et être tenu à jour.")}</div></div>';
+      h += '<div class="carte"><div class="vide">${T("Aucun incident consigné.")}</div></div>';
       corps.innerHTML = h; CK.apres(); lier(); return;
     }
 
@@ -376,7 +376,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
         var bI=this;
         var rI=((D && D.lignes) || []).filter(function(x){ return x.id === id; })[0] || {};
         szConfirmer({ danger: true, titre: '${T("Retirer l’entrée du registre")}',
-          texte: '${T("L’entrée")}' + ' « ' + (szTd(rI.type) || rI.ref || id) + ' » ' + '${T("sera retirée du registre des incidents. Le registre doit être conservé cinq ans : ne retirez qu’une saisie erronée, jamais un incident réel.")}',
+          texte: '${T("L’entrée")}' + ' « ' + (szTd(rI.type) || rI.ref || id) + ' » ' + '${T("sera retirée du registre. Suppression réservée aux saisies erronées. Conservation obligatoire : cinq ans.")}',
           details: [['${T("Référence")}', String(rI.ref || '—')], ['${T("Survenu le")}', String(szQuand(rI.occurredAt) || '—')]],
           oui: '${T("Retirer l’entrée")}' }).then(function(ok){ if (ok) { DELID=id; bI.onclick(); } });
       }
@@ -456,7 +456,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
     var el=document.getElementById('f-knownAt');
     if (el && !String(el.value||'').trim()){
       el.classList.add('manque');
-      dire('${T("La date de prise de connaissance est obligatoire — elle fait courir les délais légaux.")}', 'att');
+      dire('${T("Date de prise de connaissance obligatoire.")}', 'att');
       try { el.focus(); } catch(e){}
       return false;
     }
@@ -492,7 +492,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('incidents')}
       + '<div><button class="sz-btnplein" id="a-plein" title="${T("Occuper toute la fenêtre")}">${T("⛶ Plein écran")}</button>'
       + '<button class="mini" id="a-x">${T("Fermer")}</button></div></div>'
       + '<div class="liste">'
-      + '<p class="loi" style="margin:0 0 1rem">${T("Registre des incidents de sécurité (Loi 25) — parcourez les étapes ; seule la <b>date de prise de connaissance</b> est obligatoire.")}</p>'
+      + '<p class="loi" style="margin:0 0 1rem">${T("Seule la date de prise de connaissance est obligatoire.")}</p>'
       + '<div class="ferr" id="a-err"></div>'
       + '<div class="fil" id="a-fil">'+filHtml()+'</div>'
       + pasH

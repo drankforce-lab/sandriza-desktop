@@ -139,8 +139,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   function dire(t, cl){ szDire(t, cl); }
   var MOTIFS = {
-    maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session: '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session: '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit: '${T("Votre rôle ne permet pas cette opération.")}',
     indisponible: '${T("La fenêtre principale ne répond pas. Rechargez-la (Ctrl+R).")}',
     parametre: '${T("Ces réglages ne sont pas valides.")}',
@@ -298,7 +298,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return h + '</div>';
   }
   function panOffres(o){
-    return '<div class="go-pan"><div class="go-col"><div class="go-note">${T("Chaque offre active devient une vraie promotion (ou un code) aux dates de l’occasion : elle commence et s’arrête toute seule. Une seule offre par pièce : la plus prioritaire.")}</div>'
+    return '<div class="go-pan"><div class="go-col"><div class="go-note">${T("Offres actives aux dates de l’occasion. Une offre par article, selon la priorité.")}</div>'
       + '<div class="go-l" data-pages="go-offres">' + (OFFRES[o.id] || []).map(function(def){ return carteOffre(o, def); }).join('') + '</div></div></div>';
   }
 
@@ -398,7 +398,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     appeler('grandesoccasions:annoncer', [SEL]).then(function(r){
       OCCUPE = false; resume();
       if (!r || !r.ok) { dire(expliquer(r), 'err'); return; }
-      dire('${T("Brouillon « {0} » créé dans Campagnes et chaînes : relisez-le, rien n’est envoyé.")}'.replace('{0}', r.nom || ''), 'bon');
+      dire('${T("Brouillon « {0} » créé dans Campagnes.")}'.replace('{0}', r.nom || ''), 'bon');
       if (P && P.ouvrirModule) P.ouvrirModule('campagnes');
     });
   }
@@ -413,7 +413,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       OCCUPE = false;
       if (r && r.occasions) { SALE[id] = false; apres(r, true); dessiner(); }
       else resume();
-      if (r && r.ok) dire('${T("Enregistré dans la boutique de test (écritures : {0}, retraits : {1}). Les promotions partent en ligne avec Publication ; les codes sont actifs à leurs dates.")}'.replace('{0}', r.ecrits || 0).replace('{1}', r.retires || 0), 'bon');
+      if (r && r.ok) dire('${T("Enregistré dans la boutique préparée. Publication requise pour la mise en ligne.")}'.replace('{0}', r.ecrits || 0).replace('{1}', r.retires || 0), 'bon');
       else dire(expliquer(r), 'err');
     });
   }

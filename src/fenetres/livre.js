@@ -238,13 +238,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('livre')}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès au livre de comptes.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     saisie:             '${T("L’écriture envoyée n’a pas la forme attendue.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
@@ -410,7 +410,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('livre')}
     var r = D.rapprochement;
     if (r.resultatDeCompta === null || r.resultatDeCompta === undefined) {
       return '<div class="rappro non"><span class="t">${T("Contrôle impossible")}</span>'
-           + '<span>${T("Le moteur des rapports n’a pas répondu : le résultat du livre n’a été comparé à rien.")}</span></div>';
+           + '<span>${T("Comparaison indisponible.")}</span></div>';
     }
     /* ⚠ QUAND ILS CONCORDENT, LE CONTROLE MONTE DANS LA BARRE D OUTILS
        (2026-09-29, sa regle : aucune barre de defilement). Il reste EN HAUT de
@@ -420,7 +420,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('livre')}
     return '<div class="rappro non"><span class="t">${T("LES DEUX MOTEURS DIVERGENT")}</span>'
          + '<span>${T("Livre")} <b>' + argent(r.resultatDuLivre) + '</b> · ${T("Rapports")} <b>'
          + argent(r.attendu) + '</b> · ${T("écart")} <b class="mauvais">' + argent(r.ecart) + '</b></span>'
-         + '<span class="gris">${T("L’un des deux est faux. Ne vous fiez à aucun chiffre de cet écran tant que l’écart n’est pas expliqué.")}</span></div>';
+         + '<span class="gris">${T("Écart détecté. Chiffres à valider.")}</span></div>';
   }
 
   /* ── LES AVERTISSEMENTS — ce que le livre ne sait pas ───────────────────── */
@@ -433,34 +433,34 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('livre')}
     var items = D.avertissements.map(function(a){
       if (a.code === 'sans-solde-ouverture') {
         return '<li><strong>${T("Aucun solde d’ouverture.")}</strong> '
-             + '${T("La boutique n’a jamais enregistré l’encaisse ni le stock de départ : le livre part de zéro. L’encaisse affiche")} '
+             + '${T("L’encaisse affiche")} '
              + '<b>' + argent(a.encaisse) + '</b>'
-             + (a.encaisseNegative ? ' — ${T("un négatif qui n’existe pas dans la réalité.")}' : '.')
-             + ' ${T("Une seule écriture manuelle d’ouverture, une fois, et tout le reste devient juste.")}</li>';
+             + (a.encaisseNegative ? '.' : '.')
+             + ' ${T("Une écriture d’ouverture est requise.")}</li>';
       }
       if (a.code === 'cout-inconnu') {
-        return '<li>' + a.nombre + ' ' + szPl(a.nombre, '${T("unité vendue sans coût d’acquisition connu : sa sortie de stock n’est PAS écrite, et la marge est incomplète.")}', '${T("unités vendues sans coût d’acquisition connu : leur sortie de stock n’est PAS écrite, et la marge est incomplète.")}') + ' '
+        return '<li>' + a.nombre + ' ' + szPl(a.nombre, '${T("unité vendue sans coût d’acquisition : marge incomplète.")}', '${T("unités vendues sans coût d’acquisition : marge incomplète.")}') + ' '
              + esc((a.produits || []).join(', ')) + '.</li>';
       }
       if (a.code === 'frais-inconnus') {
-        return '<li>${T("Les frais d’encaissement n’ont pas été rapatriés pour cet exercice : aucune écriture ne les porte. Ce n’est pas la même chose que « aucun frais ».")}</li>';
+        return '<li>${T("Frais d’encaissement non importés pour cet exercice.")}</li>';
       }
       if (a.code === 'frais-au-31-decembre') {
-        return '<li>${T("Les frais d’encaissement sont portés en UNE écriture au 31 décembre : l’encaisseur ne rend qu’un total annuel, pas la date de chaque frais.")}</li>';
+        return '<li>${T("Frais d’encaissement inscrits en une écriture au 31 décembre.")}</li>';
       }
       if (a.code === 'ecarts-de-total') {
-        return '<li>' + a.nombre + ' ' + szPl(a.nombre, '${T("commande dont le total enregistré diffère de quelques cents de la somme de ses composantes (arrondi de la caisse). L’écriture est équilibrée par construction ; aucun total du livre n’en dépend.")}', '${T("commandes dont le total enregistré diffère de quelques cents de la somme de leurs composantes (arrondi de la caisse). Les écritures sont équilibrées par construction ; aucun total du livre n’en dépend.")}') + '</li>';
+        return '<li>' + a.nombre + ' ' + szPl(a.nombre, '${T("commande avec écart d’arrondi, sans effet sur les totaux.")}', '${T("commandes avec écart d’arrondi, sans effet sur les totaux.")}') + '</li>';
       }
       if (a.code === 'lignes-hors-plan') {
         return '<li class="mauvais"><strong>' + a.nombre + ' ' + szPl(a.nombre, '${T("ligne posée sur un compte absent du plan.")}', '${T("lignes posées sur un compte absent du plan.")}') + '</strong> '
-             + szPl(a.nombre, '${T("Elle n’est dans aucun compte : le livre est amputé. C’est un défaut, pas un réglage.")}', '${T("Elles ne sont dans aucun compte : le livre est amputé. C’est un défaut, pas un réglage.")}') + '</li>';
+             + szPl(a.nombre, '${T("Écriture absente des comptes. Correction requise.")}', '${T("Écritures absentes des comptes. Correction requise.")}') + '</li>';
       }
       if (a.code === 'balance-desequilibree' || a.code === 'bilan-desequilibre') {
         return '<li class="mauvais"><strong>${T("La balance ne balance pas")}</strong> — ${T("écart")} '
              + argent(a.ecart) + '. ${T("Une écriture bancale a franchi le contrôle : signalez-le.")}</li>';
       }
       if (a.code === 'ecritures-refusees') {
-        return '<li class="mauvais">' + a.nombre + ' ' + szPl(a.nombre, '${T("écriture refusée parce qu’elle ne s’équilibrait pas. Elle n’est dans aucun total.")}', '${T("écritures refusées parce qu’elles ne s’équilibraient pas. Elles ne sont dans aucun total.")}') + '</li>';
+        return '<li class="mauvais">' + a.nombre + ' ' + szPl(a.nombre, '${T("écriture non équilibrée, exclue des totaux.")}', '${T("écritures non équilibrées, exclues des totaux.")}') + '</li>';
       }
       if (a.code === 'rapprochement-impossible' || a.code === 'rapprochement-diverge') return '';
       return '<li>' + esc(a.code) + '</li>';
@@ -477,7 +477,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('livre')}
     if (!grave && document.documentElement.getAttribute('data-sz-theme') === 'epure') return '';
     /* La PASTILLE (.cx-averti) est le resume ; le detail entier s ouvre dessous, au clic. */
     return '<details class="avert"' + (grave || AVERT_OUVERT ? ' open' : '') + '><summary class="cx-averti"><b>' + nb + ' ' + szPl(nb, '${T("point")}', '${T("points")}') + '</b>'
-      + '<span>${T("Ce que ce livre ne dit pas tout seul")}</span></summary><ul>' + items + '</ul></details>';
+      + '<span>${T("Limites")}</span></summary><ul>' + items + '</ul></details>';
   }
 
   /* ══ ONGLET JOURNAL ══════════════════════════════════════════════════════
@@ -699,7 +699,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('livre')}
       + '</b> &nbsp;+&nbsp; ${T("Capitaux propres")} <b>'
       + argent(b.totalCapitaux) + '</b>'
       + '<div class="cx-sub" style="margin-top:.35rem">'
-      + '${T("Elle est toujours vraie dès que chaque écriture s’équilibre : elle ne prouve donc pas que les chiffres sont justes, seulement que le journal est sain.")}'
+      + '${T("Contrôle d’équilibre du journal.")}'
       + '</div></div></div>';
     return h;
   }
@@ -809,13 +809,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('livre')}
         + '<button class="prim" id="ec-enr">${T("Enregistrer l’écriture")}</button>'
         + '<button class="mini" id="ec-annul">${T("Annuler")}</button></div>'
         + '<div class="cx-sub">'
-        + '${T("Débits et crédits doivent s’équilibrer au cent. Une même ligne ne porte jamais les deux.")}</div>'
+        + '${T("Débits et crédits doivent être égaux.")}</div>'
         + '</div>';
     }
     var man = (D.journal || []).filter(function(e){ return e.source === 'manuelle'; });
     if (!man.length) {
       h += '<div class="vide">${T("Aucune écriture manuelle pour cet exercice.")}<br>'
-        + '${T("C’est ici que vivent les apports, les retraits, les prêts, l’amortissement et les ajustements de votre comptable — tout ce que la boutique ne peut pas savoir.")}</div>';
+        + '${T("Apports, retraits, prêts, amortissement et ajustements comptables.")}</div>';
       return h;
     }
     // La liste en PAGES mesurees, jamais de glissiere (2026-10-12).

@@ -59,8 +59,7 @@ module.exports = {
   'vide': 'empty',
   'ECHEC : ': 'FAILED: ',
   'L’appel au pont, ou le dessin, a échoué': 'The bridge call, or the drawing, failed',
-  'rien n’est arrivé après 3 s — le pont ne répond pas':
-    'nothing arrived after 3 s — the bridge does not answer',
+  "Délai dépassé. Aucune réponse.": "Timed out. No response.",
   'La fenêtre n’a pas reçu de réponse': 'The window received no answer',
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */

@@ -36,15 +36,13 @@ module.exports = {
   'Ramener cet écran dans la fenêtre principale': 'Bring this screen back into the main window',
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
-  'Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.':
-    'No session open in the application. Sign in from the main window.',
+  "Session requise. Connectez-vous dans la fenêtre principale.": "Session required. Sign in from the main window.",
   'Votre rôle ne donne pas accès aux paiements.': 'Your role does not give access to payments.',
   'Le compte de paiement n’est pas prêt dans la fenêtre principale.':
     'The payment account is not ready in the main window.',
   'La fenêtre principale ne répond pas.': 'The main window is not responding.',
   'La fenêtre principale n’a pas répondu à temps.': 'The main window did not answer in time.',
-  'Cette version de l’application ne connaît pas cette opération.':
-    'This version of the application does not know this operation.',
+  "Mise à jour de l’application requise.": "Application update required.",
   'L’opération a échoué.': 'The operation failed.',
   'Erreur inattendue (': 'Unexpected error (',
   'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
@@ -57,15 +55,13 @@ module.exports = {
   'Dépôt à la banque': 'Deposit to bank',
 
   /* ── LES AVIS, ET C EST LA QUE L ECRAN DIT LA VERITE SUR LUI-MEME ───────── */
-  'Aucun dépôt n’est enregistré pour cette année. Les dépôts se saisissent à la Conciliation bancaire — tant qu’ils manquent, le solde ci-dessous compte comme détenu par le processeur de l’argent qui est peut-être déjà à la banque.':
-    'No deposit is recorded for this year. Deposits are entered in Bank reconciliation — until they are, the balance below counts as held by the processor money that may already be in the bank.',
+  "Aucun dépôt enregistré pour cette année (Conciliation bancaire). Solde à confirmer.": "No deposits recorded for this year (Bank reconciliation). Balance to be confirmed.",
   'Le solde du fil et le total par nature ne concordent pas — écart de ':
     'The running balance and the totals by type do not agree — difference of ',
   '. Un mouvement manque, ou un signe est faux.': '. A movement is missing, or a sign is wrong.',
   'Bac à sable : ces chiffres ne sont pas ceux de la production.':
     'Sandbox: these figures are not the production ones.',
-  'Aucune transaction en cache pour cette année. Ouvrez « Paiements reçus » et chargez-les — cet écran ne va pas chercher les données lui-même.':
-    'No transactions cached for this year. Open “Square payments” and load them — this screen does not fetch the data itself.',
+  "Aucune transaction chargée. Ouvrez « Paiements reçus ».": "No transactions loaded. Open “Payments received”.",
 
   /* ── LES TUILES ─────────────────────────────────────────────────────────── */
   'Solde chez le processeur': 'Balance held by the processor',
@@ -76,8 +72,7 @@ module.exports = {
   /* ── LE FIL ─────────────────────────────────────────────────────────────── */
   'Mouvements': 'Movements',
   'Aucun mouvement pour cette année.': 'No movement for this year.',
-  'Du plus ancien au plus récent. Une vente donne deux lignes : le brut entre, les frais sortent.':
-    'Oldest first. A sale yields two lines: the gross comes in, the fee goes out.',
+  "Ordre chronologique. Brut et frais sur deux lignes.": "Chronological order. Gross and fees on two lines.",
   '(date illisible)': '(unreadable date)',
   'Date': 'Date',
   'Nature': 'Type',
@@ -129,5 +124,5 @@ module.exports = {
   'Dépôts Variation': 'Deposits Net change',
   // 2026-11-22
   'Estimé d’après les commandes': 'Estimated from orders',
-  'Ventes et remboursements d’après les commandes de la boutique ; frais estimés (2,9 % + 0,30 $). Chargez les transactions dans « Paiements reçus » pour les montants exacts de Square.': 'Sales and refunds from the shop’s orders; fees estimated (2.9% + $0.30). Load the transactions in “Payments received” for Square’s exact amounts.',
+  "Frais estimés (2,9 % + 0,30 $). Montants exacts : « Paiements reçus ».": "Estimated fees (2.9% + $0.30). Exact amounts: “Payments received”.",
 };

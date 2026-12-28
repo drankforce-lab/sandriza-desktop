@@ -106,8 +106,7 @@ module.exports = {
 
   /* ── LES CLÉS D’IDENTIFICATION, UNE PAR POSTE (2026-10-19) ──────────────── */
   'Clés d’identification': 'Passkeys',
-  'Une clé par poste ou par appareil — Windows Hello, téléphone ou clé de sécurité. Sur l’appareil où elle vit, elle remplace le mot de passe et le code.':
-    'One passkey per computer or device — Windows Hello, phone or security key. On the device where it lives, it replaces the password and the code.',
+  "Windows Hello, téléphone ou clé de sécurité. Remplace le mot de passe et le code.": "Windows Hello, phone or security key. Replaces the password and code.",
   'Aucune clé pour le moment.': 'No passkey yet.',
   'Nom de la clé': 'Passkey name',
   'Enregistrer': 'Save',
@@ -124,8 +123,7 @@ module.exports = {
   'Une clé s’ajoute à la vérification en deux étapes : demandez à un administrateur de l’activer pour votre compte.':
     'A passkey comes on top of two-step verification: ask an administrator to turn it on for your account.',
   'Ce poste ne propose pas de clé d’identification.': 'This computer does not offer passkeys.',
-  'Ce poste a déjà une clé : vous pouvez en ajouter une autre, par exemple une clé de sécurité USB ou votre téléphone.':
-    'This computer already has a passkey: you can add another one, for example a USB security key or your phone.',
+  "Une clé est déjà enregistrée sur ce poste.": "A key is already registered on this workstation.",
   'Le nom de l’ordinateur est proposé ; vous pouvez le changer.': 'The computer’s name is suggested; you can change it.',
   'Ajouter une clé sur ce poste': 'Add a passkey on this computer',
   'En attente de la clé (Windows Hello, téléphone ou clé de sécurité)…': 'Waiting for the passkey (Windows Hello, phone or security key)…',
@@ -135,7 +133,7 @@ module.exports = {
   'La clé': 'The passkey',
   'ne permettra plus d’entrer dans votre compte. Vos autres clés, votre mot de passe et votre code restent valides.':
     'will no longer sign in to your account. Your other passkeys, your password and your code remain valid.',
-  'C’est votre dernière clé : vous entrerez avec le mot de passe et le code.': 'This is your last passkey: you will sign in with your password and code.',
+  "Dernière clé enregistrée. Mot de passe et code requis ensuite.": "Last key saved. Password and code required from now on.",
   'Retirer la clé': 'Remove passkey',
   'Clé d’identification retirée.': 'Passkey removed.',
   'Aucune': 'None',
@@ -145,8 +143,7 @@ module.exports = {
 
   /* ── SON PRENOM ET SON NOM (2026-11-28) ─────────────────────────────────── */
   'Prénom et nom': 'First and last name',
-  'Ils vous nomment dans l’administration, au journal et dans les avis. Le <b>prénom</b> sert aussi à vous accueillir à la connexion.':
-    'They name you in the administration, in the log and in notifications. Your <b>first name</b> is also used to greet you at sign-in.',
+  "Affichés dans l’administration et au journal.": "Shown in the administration and in the log.",
   'Prénom': 'First name',
   'Nom': 'Last name',
   'Le prénom est obligatoire.': 'First name is required.',
@@ -155,12 +152,12 @@ module.exports = {
   'Prénom et nom enregistrés.': 'First and last name saved.',
 
   /* ── CE POSTE (2026-12-27) ──────────────────────────────────────────────── */
-  'Ces options valent pour cet ordinateur seulement, quel que soit le compte connecté.': 'These options apply to this computer only, whichever account is signed in.',
+  "Préférences de ce poste.": "Preferences for this workstation.",
   'Les options de ce poste n’ont pas pu être lues.': 'This computer’s options could not be read.',
   'Démarrer avec Windows': 'Start with Windows',
   'L’application s’ouvre à l’ouverture de la session Windows.': 'The application opens when you sign in to Windows.',
   'Veille des commandes': 'Order watch',
-  'Une icône près de l’horloge annonce les nouvelles commandes ; le bouton X garde l’application en veille.': 'An icon near the clock announces new orders; the X button keeps the application running in the background.',
+  "Icône de notification des commandes. X : réduire en veille.": "Order notification icon. X: minimize to standby.",
   'Dossier des exports': 'Export folder',
   'Ouvrir': 'Open',
   'Changer…': 'Change…',

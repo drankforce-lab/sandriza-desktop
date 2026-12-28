@@ -48,8 +48,7 @@ module.exports = {
   'Fichier illisible.': 'File unreadable.',
   'Élément introuvable.': 'Item not found.',
   'Aucune réponse de la fenêtre principale.': 'No answer from the main window.',
-  'Cette version de l’application ne sait pas encore écrire le fichier ici.':
-    'This version of the application cannot write the file here yet.',
+  "Mise à jour de l’application requise.": "Application update required.",
   'Fermez et relancez l’application : elle se met à jour au démarrage.':
     'Close and restart the application: it updates itself on startup.',
   'Le fichier n’a pas été reçu. Fermez et relancez l’application.':
@@ -73,9 +72,7 @@ module.exports = {
     'your choice is kept and takes effect again as soon as it comes back.',
   'Revenir au dossier standard': 'Back to the standard folder',
   'Votre dossier ne répondait pas.': 'Your folder was not answering.',
-  'Cette version de l’application ne sait pas encore changer le dossier des exports.':
-    'This version of the application cannot change the exports folder yet.',
-  'Les fichiers sortiront maintenant dans': 'Files will now come out in',
+    'Les fichiers sortiront maintenant dans': 'Files will now come out in',
   'Impossible d’écrire dans': 'Cannot write in',
   '. Le dossier n’a pas été changé — choisissez-en un autre,':
     '. The folder was not changed — choose another one,',
@@ -167,7 +164,7 @@ module.exports = {
   'Choisir un autre fichier': 'Choose another file',
   'Importer un autre fichier': 'Import another file',
   'Analyse du fichier…': 'Analysing the file…',
-  'Aperçu prêt. Rien n’est encore écrit.': 'Preview ready. Nothing is written yet.',
+  "Aperçu prêt.": "Preview ready.",
 
   /* ── L APERCU ───────────────────────────────────────────────────────────── */
   'À créer': 'To create',
@@ -208,7 +205,7 @@ module.exports = {
   ': rien ne sera écrit': ': nothing will be written',
   'en erreur : ignorée': 'in error: ignored',
   'Import en cours — ne fermez pas cette fenêtre.': 'Import running — do not close this window.',
-  'Application en cours, ne fermez pas cette fenêtre…': 'Applying, do not close this window…',
+  "Application en cours.": "Applying.",
 
   /* ── LE COMPTE RENDU ────────────────────────────────────────────────────── */
   'Photos reprises': 'Photos taken over',
@@ -233,8 +230,7 @@ module.exports = {
      clientes prevenues alors que personne n a rien envoye. */
   '🔔 Demandes « avisez-moi » satisfaites': '🔔 « Notify me » requests fulfilled',
   'Demandes « avisez-moi » satisfaites': '« Notify me » requests fulfilled',
-  'Des clients attendaient le retour de ces articles. Les avis ne partent pas tout seuls.':
-    'Customers were waiting for these items to come back. The notices do not go out on their own.',
+  "Des clients attendent le retour de ces articles. Avis à envoyer manuellement.": "Customers are waiting for these items to return. Notice to be sent manually.",
   'Envoyer les avis (': 'Send the notices (',
   'Envoi des avis…': 'Sending the notices…',
   'avis envoyé': 'notice sent',
@@ -371,7 +367,7 @@ module.exports = {
   '{0} ligne en erreur : <strong>ignorée</strong>': '{0} row with errors: <strong>ignored</strong>',
   '{0} lignes en erreur : <strong>ignorées</strong>': '{0} rows with errors: <strong>ignored</strong>',
   'motif inconnu': 'unknown reason',
-  'Suivi de l’import perdu — vérifiez l’inventaire avant de relancer quoi que ce soit.': 'Import tracking lost — check the inventory before restarting anything.',
+  "Suivi de l’importation interrompu. Vérifiez l’inventaire avant de relancer.": "Import tracking interrupted. Check the inventory before restarting.",
   '{0} fiche enregistrée': '{0} record saved',
   '{0} fiches enregistrées': '{0} records saved',
   '{0} refusée': '{0} refused',
@@ -384,4 +380,14 @@ module.exports = {
   'Préparation du modèle catalogue…': 'Preparing the catalogue template…',
   'Modèle inventaire (en-têtes seuls)': 'Inventory template (headers only)',
   'Modèle catalogue (en-têtes seuls)': 'Catalogue template (headers only)',
+  "Seules les colonnes présentes sont modifiées.": "Only the columns present are changed.",
+  "Fichier CSV avec les en-têtes dans l’ordre. ": "CSV file with the headers in order. ",
+  "Une ligne par produit ou par variante.": "One row per product or per variant.",
+  "Séparateur : celui de l’onglet <strong>Exporter</strong> (actuellement ": "Separator: the one in the <strong>Export</strong> tab (currently ",
+  "à copier dans votre stockage.": "to copy to your storage.",
+  "Produit créé hors vente. Ajoutez les photos avant la mise en vente.": "Product created off sale. Add the photos before putting it on sale.",
+  "{0} produits créés hors vente. Ajoutez les photos avant la mise en vente.": "{0} products created off sale. Add the photos before putting them on sale.",
+  "Modifié par un autre utilisateur :": "Changed by another user:",
+  "Les produits absents du fichier restent inchangés. Une fiche": "Products missing from the file remain unchanged. A record",
+  "déjà ouverte par un autre utilisateur sera refusée.": "already opened by another user will be refused.",
 };

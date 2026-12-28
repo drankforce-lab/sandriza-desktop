@@ -397,34 +397,34 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   /* (2026-11-28, sa demande : chaque message dit CE QUI S EST PASSE et QUOI FAIRE) Chaque code que le serveur ou le
      pont peut rendre a sa phrase ; un code inconnu reste lisible et se signale. */
   var MOTIFS = {
-    depuis_la_production: '${T("La publication se fait depuis l’application de PRODUCTION : vous êtes sur la boutique de test. Ouvrez l’application normale pour publier.")}',
+    depuis_la_production: '${T("Publication offerte dans l’application de production seulement.")}',
     session: '${T("Aucune session ouverte : connectez-vous dans la fenêtre principale, puis relancez l’analyse.")}',
     droit: '${T("La publication est réservée aux administrateurs généraux : demandez à l’un d’eux de publier ces changements.")}',
-    jamais_copie: '${T("La boutique préparée n’a jamais été copiée depuis la boutique en ligne : faites d’abord la copie (Configuration › Base de données), puis revenez ici.")}',
-    jeton_test_absent: '${T("La boutique préparée n’est pas branchée sur le serveur (son accès manque) : rien ne peut être publié. Prévenez la personne qui gère l’hébergement.")}',
-    change_depuis_analyse: '${T("Cet élément a encore changé depuis l’analyse : relancez l’analyse (bouton en haut à droite), vérifiez-le, puis publiez-le de nouveau.")}',
-    modifie_depuis: '${T("Cet élément a été modifié en ligne depuis cette publication : l’annuler effacerait ce changement plus récent. Rien n’a été annulé.")}',
-    production_occupee: '${T("La boutique en ligne a changé pendant l’envoi (des ventes en cours ?) : rien n’est parti. Réessayez dans une minute.")}',
+    jamais_copie: '${T("Copie initiale requise (Configuration › Base de données).")}',
+    jeton_test_absent: '${T("Accès à la boutique préparée non configuré.")}',
+    change_depuis_analyse: '${T("Élément modifié depuis l’analyse. Relancez-la.")}',
+    modifie_depuis: '${T("Annulation impossible : élément modifié depuis cette publication.")}',
+    production_occupee: '${T("Boutique en cours de modification. Réessayez.")}',
     deja_annule: '${T("Cet envoi est déjà annulé : il n’y a rien d’autre à faire.")}',
     quand_passe: '${T("Choisissez une date et une heure à venir (dans plus d’une minute).")}',
     quand_loin: '${T("Une publication se planifie au plus 90 jours à l’avance : choisissez une date plus proche.")}',
-    deja_partie: '${T("Cette publication planifiée est déjà partie, ou a déjà été annulée : consultez l’historique.")}',
-    limite: '${T("Trop d’opérations d’affilée : le serveur demande une pause. Patientez une minute, puis réessayez.")}',
-    delai: '${T("La fenêtre principale n’a pas répondu à temps : vérifiez qu’elle est ouverte et connectée, puis réessayez.")}',
-    pont_indisponible: '${T("La fenêtre principale ne répond pas : rouvrez-la (ou redémarrez l’application), puis réessayez.")}',
-    indisponible: '${T("L’administration n’est pas encore chargée dans la fenêtre principale : attendez quelques secondes, puis réessayez.")}',
-    echec: '${T("L’opération n’a pas abouti (connexion au serveur interrompue ?) : vérifiez la connexion Internet, puis réessayez.")}',
-    bad_params: '${T("La demande envoyée au serveur était incomplète : relancez l’analyse, puis réessayez. Si cela se répète, signalez-le.")}',
-    base_test_injoignable: '${T("La boutique préparée ne répond pas : réessayez dans quelques minutes. Rien n’a changé.")}',
-    production_illisible: '${T("La boutique en ligne n’a pas pu être lue : réessayez dans quelques minutes. Rien n’a changé.")}',
-    lecture_impossible: '${T("Les deux boutiques n’ont pas pu être lues jusqu’au bout : réessayez dans un instant. Rien n’a changé.")}',
-    choix_refuse: '${T("Une fiche entière ne se fusionne pas : choisissez la version en ligne ou la version préparée.")}',
-    cle_refusee: '${T("Ce réglage ne passe pas par la Publication : il s’enregistre directement en ligne. Rien n’a été envoyé.")}',
-    ecriture_prod_refusee: '${T("La boutique en ligne a refusé l’enregistrement : rien n’a changé. Relancez l’analyse, puis réessayez.")}',
-    ecriture_test_refusee: '${T("La boutique préparée a refusé l’enregistrement : rien n’a changé. Réessayez dans un instant.")}',
-    ugs_double: '${T("Cette UGS est déjà utilisée par un autre produit en ligne : changez-la dans la fiche du produit, puis publiez de nouveau. Rien n’est parti.")}',
+    deja_partie: '${T("Publication déjà effectuée ou annulée.")}',
+    limite: '${T("Limite de requêtes atteinte. Réessayez dans une minute.")}',
+    delai: '${T("Fenêtre principale indisponible. Actualisez-la (Ctrl+R).")}',
+    pont_indisponible: '${T("Fenêtre principale indisponible. Actualisez-la (Ctrl+R).")}',
+    indisponible: '${T("Chargement en cours. Réessayez.")}',
+    echec: '${T("Échec de la connexion. Réessayez.")}',
+    bad_params: '${T("Échec de l’opération. Relancez l’analyse.")}',
+    base_test_injoignable: '${T("Boutique indisponible. Réessayez plus tard.")}',
+    production_illisible: '${T("Boutique indisponible. Réessayez plus tard.")}',
+    lecture_impossible: '${T("Boutique en cours de modification. Réessayez.")}',
+    choix_refuse: '${T("Choisissez la version en ligne ou la version préparée.")}',
+    cle_refusee: '${T("Réglage enregistré directement en ligne, sans publication.")}',
+    ecriture_prod_refusee: '${T("Échec de l’opération. Relancez l’analyse.")}',
+    ecriture_test_refusee: '${T("Échec de l’opération. Relancez l’analyse.")}',
+    ugs_double: '${T("UGS déjà utilisée en ligne. Modifiez-la, puis publiez.")}',
     introuvable: '${T("Cet envoi n’existe plus dans l’historique : rechargez l’historique.")}',
-    etape_inconnue: '${T("Le serveur ne reconnaît pas cette opération (l’application et le site ne sont pas à la même version ?) : mettez l’application à jour, puis réessayez.")}'
+    etape_inconnue: '${T("Mise à jour de l’application requise.")}'
   };
   function motif(r){ var m = r && r.motif; return MOTIFS[m] || ('${T("Erreur inattendue")}' + (m ? ' (' + esc(m) + ')' : '') + ' : ' + '${T("réessayez ; si cela se répète, notez ce code et signalez-le.")}'); }
 
@@ -482,13 +482,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var CTRL = { sans_nom: '${T("Sans nom")}', sans_photo: '${T("Sans photo")}', prix_nul: '${T("Prix à zéro")}', solde_invalide: '${T("Prix soldé au-dessus du prix")}',
     sous_cout: '${T("Vendu sous le coût")}', stock_vide: '${T("Aucun stock")}', ugs_double: '${T("UGS déjà prise en ligne")}' };
   /* (2026-11-28) La même alerte, en phrase : ce qui cloche et quoi faire (montrée dans la carte, sous les étiquettes). */
-  var CTRL_AIDE = { sans_nom: '${T("Ce produit n’a pas de nom : donnez-lui un nom dans sa fiche avant de le publier.")}',
-    sans_photo: '${T("Ce produit n’a aucune photo : il paraîtra vide dans la boutique. Ajoutez au moins une photo.")}',
+  var CTRL_AIDE = { sans_nom: '${T("Nom du produit manquant.")}',
+    sans_photo: '${T("Photo du produit manquante.")}',
     prix_nul: '${T("Le prix est à zéro : le produit serait offert gratuitement. Vérifiez le prix.")}',
-    solde_invalide: '${T("Le prix soldé dépasse le prix courant : le client paierait plus cher en solde. Corrigez l’un des deux prix.")}',
-    sous_cout: '${T("Le prix de vente est sous le coût : chaque vente fera perdre de l’argent. Vérifiez le prix ou indiquez la raison dans la fiche.")}',
-    stock_vide: '${T("Aucune pièce en stock : le produit s’affichera épuisé. Ajoutez du stock ou activez la précommande.")}',
-    ugs_double: '${T("Cette UGS est déjà prise par un autre produit en ligne : la publication sera refusée tant qu’elle n’est pas changée.")}' };
+    solde_invalide: '${T("Prix soldé supérieur au prix courant.")}',
+    sous_cout: '${T("Prix de vente inférieur au coût.")}',
+    stock_vide: '${T("Stock épuisé, sans précommande.")}',
+    ugs_double: '${T("UGS déjà utilisée en ligne. Modifiez-la avant de publier.")}' };
   function alertes(e){ var a = (e.controles || []).slice(); if (e.avert === 'ugs_double') a.push('ugs_double'); return a; }
   // une clé encore inconnue s'écrit en mots (« gift_cfg » → « Gift ») plutôt qu'en nom de base de données
   function nomCle(e){
@@ -591,7 +591,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var nPub = R.elements.filter(aPublier).length, nEnLigne = R.elements.length - nPub;
     if (!nPub && FILTRE !== 'enligne') {
       vPub.innerHTML = '<div class="etat"><div class="in"><div class="rond ok"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>'
-        + '<h3>' + '${T("Tout est publié")}' + '</h3><p>' + '${T("La boutique en ligne est identique à la boutique préparée. Ce que vous modifierez dans la boutique apparaîtra ici.")}' + '</p>'
+        + '<h3>' + '${T("Tout est publié")}' + '</h3><p>' + '${T("Aucun changement à publier.")}' + '</p>'
         + (nEnLigne ? '<button type="button" class="btn" id="voirEnLigne">' + nEnLigne + ' ' + '${T("changement(s) faits directement en ligne")}' + '</button>' : '') + '</div></div>';
       var v = document.getElementById('voirEnLigne'); if (v) v.onclick = function(){ FILTRE = 'enligne'; dessiner(); };
       return;
@@ -614,7 +614,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     h += '</div>';
     var sel = selection(), sansChoix = R.elements.filter(function(e){ return e.sens === 'conflit' && SEL[cle(e)] && !choixDe(e); }).length;
     h += '<div class="pied"><div class="r">' + (sel.length ? '<b>' + sel.length + '</b> ' + '${T("changement(s) sélectionné(s)")}' : '${T("Rien de sélectionné")}')
-      + (sansChoix ? ' · <span style="color:var(--tx-att)">' + sansChoix + ' ' + '${T("conflit(s) à trancher : dans chaque carte marquée Conflit, choisissez la version à garder.")}' + '</span>' : '')
+      + (sansChoix ? ' · <span style="color:var(--tx-att)">' + sansChoix + ' ' + '${T("conflit(s) à résoudre.")}' + '</span>' : '')
       + (R.ms ? ' <span class="msg">· ' + '${T("analysé en")}' + ' ' + (R.ms / 1000).toFixed(1) + ' s</span>' : '') + '</div>'
       + '<span class="sy-kbd" title="' + esc('${T("↑ ↓ naviguer · Espace inclure · Entrée déplier · / chercher · V affichage · Ctrl + Entrée publier")}') + '"><kbd>↑</kbd><kbd>↓</kbd> <kbd>' + '${T("Espace")}' + '</kbd> <kbd>Ctrl</kbd>+<kbd>↵</kbd></span>'
       + '<button type="button" class="btn pri" id="publier"' + (sel.length && !LECTURE ? '' : ' disabled') + '><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
@@ -962,10 +962,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   }
   function corpsHtml(e){
     var k = cle(e), h = '<div class="sy-corps">', q = RECH.trim().toLowerCase(), tr = trouveDans(e, q);
-    if (e.avert === 'ugs_double') h += '<div class="avert">' + '${T("Cette UGS existe déjà en ligne sur un autre produit : la publication sera refusée tant qu’elle n’est pas changée.")}' + '</div>';
+    if (e.avert === 'ugs_double') h += '<div class="avert">' + '${T("UGS déjà utilisée en ligne. Modifiez-la avant de publier.")}' + '</div>';
     if (e.sens === 'prod') h += '<div class="avert">' + (e.type === 'ajout_prod'
-      ? '${T("Ce réglage a été enregistré directement dans la boutique en ligne : la boutique préparée ne l’a pas encore. Voici ce qu’il contient en ligne. « Reprendre » le copie dans la boutique préparée ; rien ne change en ligne.")}'
-      : '${T("Ce changement a été fait directement en ligne : la boutique préparée a encore l’ancienne version. « Reprendre » la met à jour ; rien ne change en ligne.")}') + '</div>';
+      ? '${T("Modifié directement en ligne. « Reprendre » met à jour la boutique préparée.")}'
+      : '${T("Modifié directement en ligne. « Reprendre » met à jour la boutique préparée.")}') + '</div>';
     var ctl = (e.controles || []);
     if (ctl.length) h += '<div class="sy-ctrl"><span>' + '${T("Contrôle avant départ :")}' + '</span>' + ctl.map(function(a){ return '<b>' + esc(CTRL[a] || a) + '</b>'; }).join('')
       + '<div class="sy-ctrl-a">' + ctl.map(function(a){ return '<span>' + esc(CTRL_AIDE[a] || CTRL[a] || a) + '</span>'; }).join('') + '</div></div>';
@@ -976,16 +976,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         + (ph.length ? '<div class="photos" style="margin-top:.5rem">' + ph.map(function(u){ return '<span class="ph" style="background-image:url(&quot;' + esc(u) + '&quot;)"></span>'; }).join('') + '</div>' : '') + '</div></div></div>';
     } else {
       var vis = visiblesDe(e);
-      if (e.cle === 'rec_manual' && vis.length) h += '<div class="sy-tuiles"><div class="sy-tuile sy-large"><div class="v">' + esc(nbMots(vis.length, '${T("produit dont les recommandations choisies à la main changent")}', '${T("produits dont les recommandations choisies à la main changent")}')) + '</div></div></div>';
+      if (e.cle === 'rec_manual' && vis.length) h += '<div class="sy-tuiles"><div class="sy-tuile sy-large"><div class="v">' + esc(nbMots(vis.length, '${T("produit aux recommandations modifiées")}', '${T("produits aux recommandations modifiées")}')) + '</div></div></div>';
       else h += '<div class="sy-tuiles">' + (vis.length ? vis.map(function(c){ return tuile(e, c, tr); }).join('')
-        : '<div class="sy-tuile sy-large"><div class="v"><span class="sy-tech">' + '${T("Changement technique sans effet visible : rien ne change pour la clientèle. Le publier garde simplement les deux boutiques alignées.")}' + '</span></div></div>') + '</div>';
+        : '<div class="sy-tuile sy-large"><div class="v"><span class="sy-tech">' + '${T("Changement technique, sans effet visible.")}' + '</span></div></div>') + '</div>';
     }
     if (e.sens === 'conflit') {
       var ch = choixDe(e), entier = /^(ajout|suppression|ajout_prod|suppression_prod)$/.test(e.type);
       var opt = function(v, t, ti){ return '<button type="button" class="opt' + (ch === v ? ' on' : '') + '" data-o="' + v + '" data-k="' + esc(k) + '"' + (ti ? ' title="' + esc(ti) + '"' : '') + '>' + t + '</button>'; };
-      h += '<div class="choix"><span class="q">' + '${T("Ce changement a été fait dans la boutique préparée ET directement en ligne. Choisissez la version à garder :")}' + '</span><div class="opts">'
+      h += '<div class="choix"><span class="q">' + '${T("Modifié en ligne et dans la boutique préparée. Version à conserver :")}' + '</span><div class="opts">'
         + opt('prod', '${T("La version en ligne")}', '${T("La boutique préparée reprend la version en ligne.")}')
-        + (entier ? '' : opt('fusion', '${T("Fusionner")}', '${T("Le reste de la version préparée part ; la version en ligne garde ses valeurs en conflit.")}'))
+        + (entier ? '' : opt('fusion', '${T("Fusionner")}', '${T("Les champs en conflit conservent leur valeur en ligne.")}'))
         + opt('test', '${T("La version préparée")}', '${T("Elle remplace la version en ligne.")}') + '</div></div>';
     } else if (e.sens === 'prod') {
       h += '<div class="actions-d"><button type="button" class="btn" data-rp="' + esc(k) + '">' + '${T("Reprendre dans la boutique préparée")}' + '</button></div>';
@@ -1066,7 +1066,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       if (estPrim(x)) return primC(x, k);
       var j = JSON.stringify(x, null, 1); return '<code class="sy-brut">' + esc(j.length > 6000 ? j.slice(0, 6000) + ' …' : j) + '</code>';
     };
-    h += '<p><b>' + '${T("Données techniques")}' + '</b> · ' + '${T("les valeurs telles qu’elles sont enregistrées. Le résumé de la carte suffit pour décider.")}' + '</p>'
+    h += '<p><b>' + '${T("Données techniques")}' + '</b> · ' + '${T("valeurs enregistrées.")}' + '</p>'
       + '<p>' + n + ' ' + (n > 1 ? '${T("champs modifiés")}' : '${T("champ modifié")}') + ' ' + '${T("sur")}' + ' ' + lignes.length + '</p>'
       + '<div class="sy-quand" role="group"><button type="button" data-fct="0" class="' + (FC_TOUT ? '' : 'on') + '">' + '${T("Seulement les changements")}' + '</button><button type="button" data-fct="1" class="' + (FC_TOUT ? 'on' : '') + '">' + '${T("Toute la fiche")}' + '</button></div></div>'
       + '<div class="sy-fc"><div class="sy-fc-l sy-fc-h"><span></span><span>' + esc(libA) + '</span><span>' + esc(libB) + '</span></div>'
@@ -1140,7 +1140,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var demain = new Date(Date.now() + 86400000); demain.setMinutes(0, 0, 0);
     feuille.innerHTML = '<div class="fh"><h3>' + '${T("Publier dans la boutique en ligne ?")}' + '</h3><p>'
       + (nP ? nP + ' ' + '${T("produit(s)")}' : '') + (nP && nR ? ' · ' : '') + (nR ? nR + ' ' + '${T("réglage(s)")}' : '')
-      + '. ' + '${T("Chaque envoi est sauvegardé et peut être annulé.")}' + '</p>'
+      + '. ' + '${T("Mise en ligne immédiate, annulable depuis l’historique.")}' + '</p>'
       + '<label class="sy-f"><span>' + '${T("Nom de la publication")}' + ' <i>' + '${T("(facultatif)")}' + '</i></span><input id="pnom" maxlength="80" placeholder="' + esc('${T("Ex : Collection hiver")}') + '"></label>'
       + '<div class="sy-f"><span>' + '${T("Quand")}' + '</span><div class="sy-quand" role="group">'
       + '<button type="button" data-q="maintenant" class="' + (QUAND === 'maintenant' ? 'on' : '') + '">' + '${T("Maintenant")}' + '</button>'
@@ -1158,7 +1158,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       feuille.querySelectorAll('[data-q]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-q') === QUAND); });
       pq.hidden = QUAND !== 'plus'; document.getElementById('pq-aide').hidden = QUAND !== 'plus';
       var tq = new Date(pq.value).getTime();
-      if (tq > 0) document.getElementById('pq-aide').textContent = '${T("Elle partira {0} (plus tôt si l’application est ouverte), dans la version préparée à ce moment-là.")}'.split('{0}').join(fenetre(Math.floor(tq / 1000)));
+      if (tq > 0) document.getElementById('pq-aide').textContent = '${T("Publication prévue {0}, dans la version alors préparée.")}'.split('{0}').join(fenetre(Math.floor(tq / 1000)));
     };
     feuille.querySelectorAll('[data-q]').forEach(function(b){ b.onclick = function(){ QUAND = b.getAttribute('data-q'); peindre(); if (QUAND === 'plus') pq.focus(); }; });
     pq.addEventListener('input', peindre); pq.addEventListener('change', peindre);
@@ -1210,7 +1210,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       if (window.__szBoite) szBoiteRendre({ faits: FAITS_CLES });   // remis a la mere meme si la fenetre est fermee par sa croix
       appeler('config:bt:sync', ['fin', { n: l.length, erreurs: err }]);
       document.getElementById('ph').textContent = err ? ('${T("Publication terminée avec")}' + ' ' + err + ' ' + '${T("échec(s)")}') : (nom ? '« ' + nom + ' » ' + '${T("est en ligne")}' : '${T("La publication est en ligne")}');
-      document.getElementById('pc').textContent = (l.length - err) + ' ' + '${T("changement(s) en ligne.")}' + (err ? ' ' + '${T("Ceux en échec restent dans À publier : leur ligne ci-dessus dit pourquoi ; corrigez, puis publiez-les de nouveau.")}' : '');
+      document.getElementById('pc').textContent = (l.length - err) + ' ' + '${T("changement(s) en ligne.")}' + (err ? ' ' + '${T("Les éléments en échec restent dans « À publier ».")}' : '');
       var pf = document.getElementById('pf'); pf.hidden = false;
       /* (2026-11-25) L'ÉCRAN DE FIN : « Annuler cette publication » tout de suite, sans aller chercher dans l'historique. */
       pf.innerHTML = (faits.length ? '<button type="button" class="btn dgr" id="annl">' + '${T("Annuler cette publication")}' + '</button><span style="flex:1"></span>' : '')
@@ -1218,7 +1218,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       document.getElementById('ok').onclick = function(){ FINI = false; voile.hidden = true; };
       var an = document.getElementById('annl');
       if (an) an.onclick = function(){
-        szConfirmer({ danger: true, titre: '${T("Annuler cette publication")}', texte: faits.length + ' ' + '${T("changement(s) : la boutique en ligne retrouvera leur version d’avant. Le stock du moment est gardé.")}', oui: '${T("Annuler cette publication")}' })
+        szConfirmer({ danger: true, titre: '${T("Annuler cette publication")}', texte: faits.length + ' ' + '${T("changement(s). La version précédente sera rétablie. Le stock est conservé.")}', oui: '${T("Annuler cette publication")}' })
           .then(function(ok){
             if (!ok) return;
             an.disabled = true;
@@ -1273,7 +1273,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         + (p.etat === 'attente' ? '<button type="button" class="mini" data-dp="' + p.id + '">' + '${T("Annuler la planification")}' + '</button>' : '') + '</div>';
     }).join('') : '';
     if (!L.length && hp) { vHist.innerHTML = '<div class="hist">' + hp + '</div>'; brancherPl(); return; }
-    if (!L.length) { vHist.innerHTML = '<div class="etat"><div class="in"><div class="rond"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>' + '${T("Aucune publication")}' + '</h3><p>' + '${T("Chaque publication apparaîtra ici, avec ce qu’elle a changé, qui l’a faite et quand.")}' + '</p></div></div>'; return; }
+    if (!L.length) { vHist.innerHTML = '<div class="etat"><div class="in"><div class="rond"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>' + '${T("Aucune publication")}' + '</h3><p>' + '${T("Aucune publication.")}' + '</p></div></div>'; return; }
     vHist.innerHTML = '<div class="hist">' + hp + (hp ? '<div class="sy-pl-t">' + '${T("Publiées")}' + '</div>' : '') + L.map(function(g){
       var actifs = g.el.filter(function(x){ return !x.annule; }).length;
       return '<div class="lot' + (OUVERTS[g.k] ? ' ouvert' : '') + '" data-l="' + esc(g.k) + '"><div class="lt"><div><div class="q">' + (NOMS[g.k] ? '« ' + esc(NOMS[g.k]) + ' » · ' : '') + esc(quand(g.le)) + '</div>'
@@ -1291,13 +1291,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     vHist.querySelectorAll('.lot .lt').forEach(function(t){ t.onclick = function(){ var k = t.parentNode.getAttribute('data-l'); OUVERTS[k] = !OUVERTS[k]; if (OUVERTS[k]) chargerDetails(k); dessinerHist(); }; });
     vHist.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = function(){
       var id = +b.getAttribute('data-a'), x = (HI || []).filter(function(y){ return y.id === id; })[0]; if (!x) return;
-      szConfirmer({ danger: true, titre: '${T("Annuler l’envoi")}', texte: '« ' + (x.tbl === 'products' ? (x.titre || x.cle) : (CLES[x.cle] || x.titre || x.cle)) + ' » — ' + '${T("La boutique en ligne retrouvera sa version d’avant. Le stock du moment est gardé.")}', oui: '${T("Annuler l’envoi")}' })
+      szConfirmer({ danger: true, titre: '${T("Annuler l’envoi")}', texte: '« ' + (x.tbl === 'products' ? (x.titre || x.cle) : (CLES[x.cle] || x.titre || x.cle)) + ' » — ' + '${T("La version précédente sera rétablie. Le stock est conservé.")}', oui: '${T("Annuler l’envoi")}' })
         .then(function(ok){ if (ok) annuler([id], b); });
     }; });
     vHist.querySelectorAll('[data-al]').forEach(function(b){ b.onclick = function(){
       var g = lots().filter(function(x){ return x.k === b.getAttribute('data-al'); })[0]; if (!g) return;
       var ids = g.el.filter(function(x){ return !x.annule; }).map(function(x){ return x.id; });
-      szConfirmer({ danger: true, titre: '${T("Annuler toute la publication")}', texte: ids.length + ' ' + '${T("changement(s) : la boutique en ligne retrouvera leur version d’avant. Le stock du moment est gardé.")}', oui: '${T("Annuler toute la publication")}' })
+      szConfirmer({ danger: true, titre: '${T("Annuler toute la publication")}', texte: ids.length + ' ' + '${T("changement(s). La version précédente sera rétablie. Le stock est conservé.")}', oui: '${T("Annuler toute la publication")}' })
         .then(function(ok){ if (ok) annuler(ids, b); });
     }; });
   }
@@ -1307,7 +1307,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (!d) return '<div class="sy-hd"><span class="sy-hd-att">' + '${T("Lecture du détail…")}' + '</span></div>';
     if (!d.ok) return '<div class="sy-hd"><span class="sy-hd-att">' + esc(motif(d)) + '</span></div>';
     var visH = (d.champs || []).filter(function(c){ return !c.tech; });
-    if (!visH.length) return '<div class="sy-hd"><span class="sy-hd-att">' + '${T("Aucun champ visible n’a changé (stock, horodatage ou donnée technique seulement).")}' + '</span></div>';
+    if (!visH.length) return '<div class="sy-hd"><span class="sy-hd-att">' + '${T("Changement technique, sans effet visible.")}' + '</span></div>';
     var e = { tbl: x.tbl, cle: x.cle, type: 'modif', photos: d.photos ? { prod: d.photos.avant || [], test: d.photos.apres || [] } : null, ctx: d.ctx || null };
     return '<div class="sy-hd"><div class="sy-tuiles">' + visH.map(function(c){ return tuile(e, { champ: c.champ, prod: c.avant, test: c.apres, delta: c.delta }, []); }).join('') + '</div>'
       + '<div class="sy-plus"><button type="button" class="btn" data-hfc="' + x.id + '">' + SVG_FICHE + ' ' + '${T("Afficher la fiche complète")}' + ' <span class="sy-mut">· ' + '${T("Données techniques")}' + '</span></button></div></div>';
@@ -1329,7 +1329,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function brancherPl(){
     vHist.querySelectorAll('[data-dp]').forEach(function(b){ b.onclick = function(){
       var id = +b.getAttribute('data-dp');
-      szConfirmer({ danger: true, titre: '${T("Annuler la planification")}', texte: '${T("Rien ne partira à la date prévue. Les changements restent dans la boutique préparée.")}', oui: '${T("Annuler la planification")}' })
+      szConfirmer({ danger: true, titre: '${T("Annuler la planification")}', texte: '${T("La publication planifiée sera annulée.")}', oui: '${T("Annuler la planification")}' })
         .then(function(ok){ if (!ok) return; b.disabled = true;
           appeler('config:bt:sync', ['deplanifier', { id: id }]).then(function(r){ if (r && r.ok) szDire('${T("Planification annulée.")}', 'bon'); else szDire(motif(r), 'err'); historique(); }); });
     }; });

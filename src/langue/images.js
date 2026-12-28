@@ -37,8 +37,7 @@ module.exports = {
   'Votre rôle ne permet pas de modifier les fiches produits.':
     'Your role does not allow changing the product records.',
   /* (2026-10-25, audit) Apostrophe typographique, comme dans toutes les autres fenetres. */
-  'Le catalogue n’est pas encore chargé dans la fenêtre principale.':
-    'The catalogue is not loaded in the main window yet.',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   'La fenêtre principale n’a pas répondu à temps.':
     'The main window did not answer in time.',
   'L’opération a échoué.': 'The operation failed.',
@@ -47,8 +46,7 @@ module.exports = {
    * ⚠⚠⚠ Voir l en-tete : trois pannes, trois gestes. Ne pas les rapprocher. */
   'le dépôt de l’image a échoué (relais indisponible, ou fichier refusé)':
     'the image upload failed (relay unavailable, or file refused)',
-  'l’image a bien été déposée, mais impossible de la relire ensuite — rien n’a donc été remplacé':
-    'the image was uploaded, but it could not be read back afterwards — so nothing was replaced',
+  "Échec de la vérification. Aucune image remplacée.": "Verification failed. No images replaced.",
   'les images sont déposées, mais la fiche n’a pas pu être enregistrée':
     'the images are uploaded, but the product record could not be saved',
 
@@ -66,8 +64,7 @@ module.exports = {
    * pas la pensee. */
   'Ces fiches portent encore leur image <b>collée dans la fiche</b> plutôt qu’une adresse. Elles s’affichent très bien — c’est pour ça que personne ne les voit passer : leur image voyage <b>entière, à chaque chargement du catalogue</b>, et le navigateur ne peut pas la garder en cache.':
     'These records still carry their image <b>pasted into the record</b> rather than an address. They display perfectly well — which is exactly why nobody notices them: their image travels <b>whole, at every load of the catalogue</b>, and the browser cannot keep it in cache.',
-  'Le déplacement <b>ne perd rien</b> : une image n’est retirée de la fiche que si son dépôt a réussi <b>et</b> qu’elle a pu être relue ensuite. Il peut être interrompu et repris — ce qui est déjà fait ne sera pas refait.':
-    'Moving them <b>loses nothing</b>: an image is removed from the record only if its upload succeeded <b>and</b> it could be read back afterwards. It can be interrupted and resumed — what is already done will not be done again.',
+  "Opération sécurisée, pouvant être reprise.": "Safe operation, can be resumed.",
   /* Les formes RENDUES, pour le compteur. ⚠ L espace avant la virgule apres
      « catalogue » vient du <b> qui se ferme la : c est ce que la page DIT. */
   'Ces fiches portent encore leur image collée dans la fiche plutôt qu’une adresse. Elles s’affichent très bien — c’est pour ça que personne ne les voit passer : leur image voyage entière, à chaque chargement du catalogue , et le navigateur ne peut pas la garder en cache.':
@@ -115,10 +112,8 @@ module.exports = {
   /* ── LES PLURIELS ACCORDES (2026-09-29) : szPl choisit la forme selon le nombre ── */
   '<b>Rien à déplacer.</b>': '<b>Nothing to move.</b>',
   'Rien à déplacer.': 'Nothing to move.',
-  'image du catalogue est déjà dans le seau d’images : le navigateur des clients peut la garder en cache, et le catalogue ne la transporte plus à chaque visite.':
-    'catalogue image is already in the image bucket: the customers’ browser can keep it in cache, and the catalogue no longer carries it at every visit.',
-  'images du catalogue sont déjà dans le seau d’images : le navigateur des clients peut les garder en cache, et le catalogue ne les transporte plus à chaque visite.':
-    'catalogue images are already in the image bucket: the customers’ browser can keep them in cache, and the catalogue no longer carries them at every visit.',
+  "image du catalogue déjà optimisée.": "catalogue image already optimized.",
+  "images du catalogue déjà optimisées.": "catalogue images already optimized.",
   'fiche concernée': 'record concerned',
   'fiches concernées': 'records concerned',
   'image à déplacer': 'image to move',
@@ -138,4 +133,6 @@ module.exports = {
     '— it stayed intact in its record, nothing was lost. You can start again.',
   '— elles sont restées intactes dans leur fiche, rien n’a été perdu. Vous pouvez relancer.':
     '— they stayed intact in their record, nothing was lost. You can start again.',
+  "Images intégrées aux fiches, à déplacer vers le stockage.": "Images embedded in the records, to be moved to storage.",
+  "Vous pouvez relancer.": "You can run it again.",
 };

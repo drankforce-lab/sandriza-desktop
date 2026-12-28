@@ -225,13 +225,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptabilite')}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux rapports comptables.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     annee:              '${T("Cette année n’est pas valable.")}',
     saisie:             '${T("Le budget envoyé n’a pas la forme attendue.")}',
     superadmin_requis:  '${T("Réservé à l’administrateur général.")}',
@@ -364,7 +364,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptabilite')}
     var fin = an + '-12-31';
     szConfirmer({ danger: true, titre: '${T("Clôturer l’exercice")} ' + an,
       texte: '${T("Les dépenses et les écritures manuelles datées jusqu’au")} ' + dateLongue(fin)
-        + ' ${T("ne pourront plus être ajoutées, modifiées ni supprimées. Faites-le une fois la déclaration remise. Seul un administrateur général peut rouvrir l’exercice, et le geste est inscrit au journal.")}',
+        + ' ${T("seront verrouillées. Réouverture réservée à l’administrateur général.")}',
       details: [['${T("Exercice")}', String(an)], ['${T("Date de clôture")}', dateLongue(fin)]],
       oui: '${T("Continuer")}' }).then(function(oui){
       if (!oui) return false;
@@ -513,7 +513,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptabilite')}
     h += '<div class="cx-deux rap">';
     /* La LIMITE du rapport (texte fixe) en bulle sur le titre : un paragraphe
        identique a chaque ouverture poussait les tableaux hors de la fenetre. */
-    var lim = (D && D.limite) ? '${T("Ces chiffres se calculent sur ce que la boutique enregistre : ventes, remboursements, dépenses, encaissements et stock. Un apport du propriétaire, un prêt, un amortissement, une paie hors dépenses ou un ajustement demandé par votre comptable n’y figurent pas — ce sera l’objet du livre de comptes complet.")}' : '';
+    var lim = (D && D.limite) ? '${T("Exclut les apports, prêts, amortissements, paies hors dépenses et ajustements comptables.")}' : '';
     h += '<div class="cx-carte"><h2>${T("État des résultats")} ' + r.annee
       + (lim ? ' <span class="info-bulle" title="' + esc(lim) + '" aria-label="' + esc(lim) + '">ⓘ</span>' : '') + '</h2><div>'
       + etat('${T("Ventes brutes de marchandise")}', r.ventesBrutes)
@@ -596,8 +596,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptabilite')}
     ];
     var h = '';
     if (c.resultats.length === 1) {
-      h += '<div class="cx-barre"><span class="cx-averti" title="${T("Un seul exercice est choisi : il n’y a rien à comparer. Cochez une autre année dans la barre du haut.")}">'
-        + '<span>${T("Un seul exercice est choisi : il n’y a rien à comparer. Cochez une autre année dans la barre du haut.")}</span></span></div>';
+      h += '<div class="cx-barre"><span class="cx-averti" title="${T("Sélectionnez un second exercice pour comparer.")}">'
+        + '<span>${T("Sélectionnez un second exercice pour comparer.")}</span></span></div>';
     }
     h += '<div class="cx-carte"><h2>${T("Exercices côte à côte")}</h2><table>'
       + '<thead><tr><th>${T("Poste")}</th>'
@@ -672,7 +672,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptabilite')}
     h += '<div class="cx-carte"><h2>${T("Budget")} ' + (D.budget ? D.budget.annee : '') + '</h2>'
       + '<div class="cx-sub">'
       + '${T("Le prévu est comparé au réel jusqu’à")} ' + new Date(2000, (e.jusquAuMois || 12) - 1, 1).toLocaleDateString('${LIEU()}', { month: 'long' })
-      + ' ${T("inclusivement — comparer douze mois de budget à quelques mois de ventes annoncerait une catastrophe tous les printemps.")}'
+      + ' ${T("inclusivement (comparaison à période égale).")}'
       + '</div>'
       + '<table><thead><tr><th>${T("Poste")}</th><th class="n">${T("Prévu (année)")}</th>'
       + '<th class="n">${T("Prévu à ce jour")}</th><th class="n">${T("Réel")}</th>'
@@ -716,7 +716,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptabilite')}
       + '<td class="n">' + (l ? argent(l.reel) : '—') + '</td>';
     if (l && l.budgete) {
       h += '<td class="n ' + (l.favorable ? 'bon' : 'mauvais') + '">' + argent(l.ecart)
-        + (l.partiel && p.sens === 'charge' ? ' <span class="rf-pill ambre" title="${T("Le réel de ce poste est annuel ; le prévu est coupé au mois. L’écart est indicatif.")}">${T("partiel")}</span>' : '')
+        + (l.partiel && p.sens === 'charge' ? ' <span class="rf-pill ambre" title="${T("Réel annuel, prévu au prorata : écart indicatif.")}">${T("partiel")}</span>' : '')
         + '</td>';
     } else {
       h += '<td class="n gris">${T("non budgété")}</td>';
@@ -816,17 +816,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptabilite')}
     var extra = '';
     if (r && r.achatsMarchandise) {
       extra += '<li>${T("Achats de marchandise saisis dans les Dépenses :")} ' + argent(r.achatsMarchandise)
-        + ' — ${T("écartés des charges à dessein : ils appartiennent au coût des marchandises, déjà calculé ci-dessus sur les unités vendues. Les additionner facturerait la même marchandise deux fois.")}</li>';
+        + ' — ${T("inclus dans le coût des marchandises vendues.")}</li>';
     }
     if (!A.length && !extra) return '';
     var items = A.map(function(a){
       if (a.code === 'cout-inconnu') {
         return '<li>' + a.annee + ' — <strong>' + a.nombre + ' ' + szPl(a.nombre, '${T("unité vendue sans coût d’acquisition connu")}', '${T("unités vendues sans coût d’acquisition connu")}') + '</strong>. '
-          + '${T("La marge et le résultat net sont donc SURESTIMÉS : un produit sans coût est compté comme gratuit. Inscrivez le coût d’acquisition sur")} '
+          + '${T("Marge et résultat net surestimés : coût d’acquisition manquant sur")} '
           + esc((a.produits || []).join(', ')) + '.</li>';
       }
       if (a.code === 'frais-inconnus') {
-        return '<li>' + a.annee + ' — ${T("les frais d’encaissement n’ont pas été rapatriés pour cet exercice : ils comptent pour zéro, ce qui n’est pas la même chose que « aucun frais ». Ouvrez Paiements et actualisez l’année.")}</li>';
+        return '<li>' + a.annee + ' — ${T("frais d’encaissement non importés. Actualisez l’année dans Paiements.")}</li>';
       }
       if (a.code === 'aucun-budget') {
         return '<li>' + a.annee + ' — ${T("aucun budget n’a été posé : la colonne « écart » ne compare rien.")}</li>';
@@ -853,7 +853,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptabilite')}
      l envoyer et l ecran cesse de l afficher, sans qu il faille y penser. */
   function limite(){
     if (!D || !D.limite) return '';
-    return '<div class="limite">' + '${T("Ces chiffres se calculent sur ce que la boutique enregistre : ventes, remboursements, dépenses, encaissements et stock. Un apport du propriétaire, un prêt, un amortissement, une paie hors dépenses ou un ajustement demandé par votre comptable n’y figurent pas — ce sera l’objet du livre de comptes complet.")}' + '</div>';
+    return '<div class="limite">' + '${T("Exclut les apports, prêts, amortissements, paies hors dépenses et ajustements comptables.")}' + '</div>';
   }
 
   function dessiner(){
@@ -901,7 +901,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptabilite')}
       h += '<tr class="tot"><td><b>' + esc(m) + '</b></td><td><b>${T("Total du mois")}</b></td><td class="n"><b>' + n + '</b></td><td class="n"><b>' + usd(tot) + '</b></td><td class="n"><b>' + argent(tot * t) + '</b></td></tr>';
     });
     h += '</tbody></table>';
-    h += '<div class="limite">${T("Estimations calculées d’après le nombre de jetons de chaque appel. La facture du fournisseur fait foi : saisissez-la dans les Dépenses à sa réception. Le $ CA suit le taux du jour.")}</div>';
+    h += '<div class="limite">${T("Estimation. La facture du fournisseur fait foi.")}</div>';
     return h;
   }
 

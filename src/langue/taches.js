@@ -22,8 +22,7 @@ module.exports = {
   'en cours': 'in progress',
   'faite': 'done',
   'échec': 'failed',
-  '{m} sont déjà engagés chez The New Black : ce montant ne sera pas remboursé. Arrêter la génération ?':
-    '{m} is already committed at The New Black: this amount will not be refunded. Stop the generation?',
+  "{m} engagés, non remboursables. Arrêter la génération ?": "{m} committed, non-refundable. Stop the generation?",
   'Arrêt demandé…': 'Stop requested…',
   'Terminé.': 'Finished.',
   'Génération arrêtée.': 'Generation stopped.',

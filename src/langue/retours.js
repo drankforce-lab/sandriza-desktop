@@ -141,4 +141,5 @@ module.exports = {
   "Aucune étiquette de retour n’est enregistrée pour cette demande.": "No return label is recorded for this request.",
   "Le serveur n’a pas pris la modification.": "The server did not accept the change.",
   "Cette demande est ouverte par quelqu’un d’autre.": "This request is open by someone else.",
+  "Demande ouverte par un autre utilisateur.": "Request opened by another user.",
 };

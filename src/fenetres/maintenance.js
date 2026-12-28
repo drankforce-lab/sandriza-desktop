@@ -143,7 +143,7 @@ function pageMaintenance() {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:            '${T("Aucune session ouverte dans l’application.")}',
     superadmin_required:'${T("Le serveur refuse : cette action est réservée à l’administrateur général.")}',
     /* ⚠ Meme 403, autre cause : le role a change DEPUIS la connexion. Voir le
@@ -152,10 +152,10 @@ function pageMaintenance() {
     role_perime:        '${T("Votre rôle a changé depuis votre connexion : vous n’êtes plus administrateur général.")} '
                         + '${T("Reconnectez-vous pour voir vos droits actuels.")}',
     session_serveur:    '${T("Le serveur ne reconnaît plus cette session — reconnectez-vous.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     base_injoignable:   '${T("La base de données n’a pas répondu.")}',
     parametre:          '${T("Demande incomplète.")}',
     echec:              '${T("L’opération a échoué.")}'
@@ -167,7 +167,7 @@ function pageMaintenance() {
   function expliquer(r){
     var m = r && r.motif;
     // (2026-10-25, audit) Texte BRUT : szDire l ecrit en textContent ; le corps l echappe ou il le pose.
-    var t = MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
+    var t = szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
     if (r && r.detail) t += ' (' + String(r.detail).slice(0, 140) + ')';
     return t;
   }
@@ -202,9 +202,8 @@ function pageMaintenance() {
         + '<div class="expl">' + esc(MX.phrase || '') + '<br><br>'
         + '${T("Personne ne peut se connecter, sauf ")}'
         + (MX.moi ? '${T("<strong>vous</strong> (vous l’avez activé)")}' : '${T("la personne qui l’a activé")}')
-        + '${T(". Vous pouvez vous déconnecter et vous reconnecter sans problème.")}'
-        + (MX.moi ? '' : '<br><br>${T("<strong>Attention :</strong> ce mode a été activé par quelqu’un d’autre. ")}'
-            + '${T("Le lever rouvre les connexions pendant qu’il travaille peut-être dessus.")}')
+        + '.'
+        + (MX.moi ? '' : '<br><br>' + szQui('${T("<strong>Attention :</strong> mode activé par un autre utilisateur.")}', { parQui: MX.parQui }))
         + '</div>'
         /* ══ PROLONGER, SANS RELANCER — sa demande du 2026-09-10 ══════════════
            « Je préfère que ça se lève automatiquement, et de toute façon si j ai
@@ -231,9 +230,7 @@ function pageMaintenance() {
         + '<button id="mx-p4" data-h="4">${T("+ 4 h")}</button>'
         + '<button class="prim" id="mx-prolonger">${T("Prolonger")}</button>'
         + '</div>'
-        + '<div class="avert">${T("<strong>Le mode se lève tout seul à l’heure de fin.</strong> ")}'
-        + '${T("Aucun geste à faire — les connexions rouvrent à la seconde dite, sur tous les ")}'
-        + '${T("postes, sans que personne ait à fermer ou rouvrir l’application.")}<br>'
+        + '<div class="avert">${T("Fin automatique à l’heure prévue.")}<br>'
         + '${T("Depuis l’écran de connexion, <strong>Ctrl + Maj + 0</strong> demande le NIP ")}'
         + '${T("et lève la maintenance immédiatement.")}</div>'
         + '<div class="pieds"><button class="dgr" id="mx-lever">${T("Lever maintenant")}</button>'
@@ -266,8 +263,7 @@ function pageMaintenance() {
       + '<div class="avert">${T("<strong>Notez ce NIP ailleurs.</strong> Il se saisit depuis l’écran ")}'
       + '${T("de connexion avec <strong>Ctrl + Maj + 0</strong>, et il lève la maintenance ")}'
       + '${T("immédiatement.")}<br>'
-      + '${T("<strong>Le mode se lève tout seul à l’heure de fin</strong> — vous pourrez le ")}'
-      + '${T("prolonger en cours de route sans le relancer, et sans changer ce NIP.")}</div>'
+      + '${T("Fin automatique à l’heure prévue. Prolongation possible sans changer le NIP.")}</div>'
       + '<div class="pieds"><button class="prim" id="mx-poser">${T("Activer le mode")}</button>'
       + '<button id="mx-fermer">${T("Annuler")}</button></div>'
       + '</div>';

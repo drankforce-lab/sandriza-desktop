@@ -103,12 +103,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   var MOTIFS = {
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas de voir la prévision des ventes.")}',
-    indisponible:       '${T("Le module de prévision n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
@@ -195,10 +195,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return '<p class="resume">' + t + '</p>';
   }
   function saisonAvis(d){
-    if (!d.avecSaison) return '<p class="avis">' + '${T("Moins de 64 semaines de ventes : la saison n’est pas encore comptée, la prévision suit le rythme des dernières semaines.")}' + '</p>';
+    if (!d.avecSaison) return '<p class="avis">' + '${T("Historique insuffisant : saisonnalité non prise en compte.")}' + '</p>';
     var pct = Math.round((d.saison - 1) * 100);
-    return '<p class="avis">' + (pct === 0 ? '${T("D’après l’an dernier, les semaines à venir se vendent au même rythme que les dernières.")}'
-      : (pct > 0 ? '${T("D’après l’an dernier, les semaines à venir se vendent {0} % de plus que les dernières.")}' : '${T("D’après l’an dernier, les semaines à venir se vendent {0} % de moins que les dernières.")}').split('{0}').join(String(Math.abs(pct)))) + '</p>';
+    return '<p class="avis">' + (pct === 0 ? '${T("Tendance : stable par rapport aux dernières semaines.")}'
+      : (pct > 0 ? '${T("Tendance : +{0} % par rapport aux dernières semaines.")}' : '${T("Tendance : −{0} % par rapport aux dernières semaines.")}').split('{0}').join(String(Math.abs(pct)))) + '</p>';
   }
   function liste(d){
     var L = d.lignes || [];

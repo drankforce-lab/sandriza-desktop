@@ -93,11 +93,11 @@ module.exports = {
   'menus': 'menus',
   // 2026-10-15 : confirmations en boîte à part.
   "Revenir au mode classique": "Return to classic mode",
-  "L’application va redémarrer en mode classique. Enregistrez au préalable toute saisie en cours.": "The application will restart in classic mode. Save any work in progress first.",
+  "L’application redémarrera en mode classique. Enregistrez votre travail.": "The application will restart in classic mode. Save your work.",
   "Redémarrer en mode classique": "Restart in classic mode",
   // 2026-12-04 : le serveur tarde au démarrage
-  "Le serveur ne répond pas encore : la connexion Internet semble interrompue. Nouvel essai en cours…": "The server is not responding yet: the Internet connection seems to be down. Retrying…",
+  "Connexion au serveur interrompue. Nouvelle tentative en cours.": "Server connection lost. Trying again.",
   "Connexion rétablie — ouverture du tableau de bord…": "Connection restored — opening the dashboard…",
   "Chargement de vos données depuis le serveur…": "Loading your data from the server…",
-  "Le serveur Sandriza tarde à répondre. Encore un instant…": "The Sandriza server is slow to respond. Just a moment more…",
+  "Connexion au serveur en cours.": "Connecting to the server.",
 };

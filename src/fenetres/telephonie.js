@@ -186,7 +186,7 @@ function pageTelephonie() {
   <button class="mini" id="t-refresh" title="${T("Actualiser le solde, la file et les messages")}">↻</button>
   <label class="actif"><input type="checkbox" id="t-enabled"> ${T("Active")}</label>
 </div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter, pas modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="onglets" id="onglets"></div>
 <div class="corps"><div id="t-tuiles"></div><div class="panneau" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span>
@@ -315,15 +315,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('telephonie')}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:            '${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:      '${T("Votre rôle est en lecture seule.")}',
-    perime:             '${T("Ces réglages ont été modifiés depuis un autre poste. La version actuelle est rechargée : refaites vos changements.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    perime:             '${T("Réglages modifiés par un autre utilisateur. Version actuelle rechargée.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     nuage:              '${T("L’enregistrement dans le nuage a échoué. Réessayez.")}',
     tel_desactive:      '${T("La téléphonie est désactivée.")}',
     numero_invalide:    '${T("Numéro invalide.")}',
@@ -335,7 +335,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('telephonie')}
   /* (2026-10-25, audit) SANS esc : ce texte part vers dire() (textContent) ; ce qui le pose en HTML l echappe. */
   function expliquer(r){
     var m = r && r.motif;
-    return (MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.'))
+    return (szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.'))
       + (r && r.detail ? ' (' + r.detail + ')' : '');
   }
   function appeler(op, args){
@@ -419,7 +419,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('telephonie')}
        ⚠ Elles se collent sur le NUMERO, pas dans Monitor > Errors : c est
        l erreur qui a fait perdre du temps la premiere fois. */
     h += '<div class="carte"><h2>${T("Adresses de rappel (webhooks)")}</h2>'
-      + '<div class="aide">${T("À coller dans la fiche de votre numéro, chez Twilio — sans elles, aucun appel ni message n’arrive ici.")}</div>';
+      + '<div class="aide">${T("À saisir dans la configuration du numéro Twilio.")}</div>';
     h += crochetHtml('${T("A CALL COMES IN (Voice)")}', D.webhookVoice || '', 't-wh-voice');
     h += crochetHtml('${T("A MESSAGE COMES IN (Messaging)")}', D.webhookSms || '', 't-wh-sms');
     return h + '</div>';
@@ -452,7 +452,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('telephonie')}
       + texteHtml('t-greet-pause', '${T("Délai après l’accueil (secondes)")}', (C.greetingPause != null ? C.greetingPause : 5), '5', false, '', 'number')
       + texteHtml('t-menu-timeout', '${T("Attente au menu avant de raccrocher (secondes)")}', (C.menuTimeout != null ? C.menuTimeout : 10), '10', false, '', 'number');
     h += '</div><div class="carte"><div class="stitre">${T("Aucun choix au menu")}</div>'
-      + '<div class="aide" style="margin:0 0 .6rem">${T("Si l’appelant ne fait aucun choix après le délai, on joue ce message (FR + EN) puis on raccroche.")}</div>';
+      + '<div class="aide" style="margin:0 0 .6rem">${T("Message joué en l’absence de choix, avant la fin de l’appel.")}</div>';
     h += ''
       + taHtml('t-noinput-fr', '${T("Message « aucun choix » (FR)")}', ni.fr, '${T("Merci d’avoir contacté SANDRIZA. Au revoir !")}')
       + taHtml('t-noinput-en', '${T("Message « aucun choix » (EN)")}', ni.en, '${T("Thank you for contacting SANDRIZA. Goodbye!")}');
@@ -518,7 +518,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('telephonie')}
     /* Reglages a gauche, boite de reception a droite : empilees, elles
        depassaient la fenetre (sonde des debordements, 2026-09-26). */
     var h = '<div class="duo"><div class="carte"><div class="stitre">${T("Messagerie vocale")}</div>'
-      + '<div class="note"><span class="ic">🎧</span> ${T("Chaque message vocal est joint en MP3 au courriel ci-dessous, puis supprimé de Twilio. Un courriel valide est requis.")}</div>';
+      + '<div class="note"><span class="ic">🎧</span> ${T("Messages vocaux transmis en MP3 par courriel.")}</div>';
     h += texteHtml('t-vm-email', '${T("Courriel de notification (reçoit le MP3)")}', C.voicemailEmail, '${T("vous@exemple.com")}');
     h += '<div class="gr2">'
       + taHtml('t-vm-fr', '${T("Invite — heures ouverture (FR)")}', vp.fr, '${T("Laissez votre message après le bip…")}')
@@ -587,7 +587,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('telephonie')}
   function panBloques(){
     var l = Array.isArray(C.bloques) ? C.bloques : [];
     var h = '<div class="carte"><div class="stitre">${T("Bloquer un numéro")}</div>'
-      + '<div class="aide" style="margin:0 0 .7rem">${T("Twilio refuse les appels de ces numéros sans faire sonner (l’appelant entend « occupé ») et ignore leurs textos : aucune messagerie, aucune réponse automatique.")}</div>';
+      + '<div class="aide" style="margin:0 0 .7rem">${T("Appels et textos refusés pour ces numéros.")}</div>';
     if (!RO) {
       h += '<div class="gr2">'
         + texteHtml('t-bl-num', '${T("Numéro de téléphone")}', '', '(514) 555-1234', false, '', 'tel')
@@ -642,7 +642,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('telephonie')}
       var el = this, nB = el.getAttribute('data-bloquer');
       /* 2026-10-15 : le blocage se confirme dans une boite a part (szConfirmer). */
       szConfirmer({ titre: '${T("Bloquer le numéro")}',
-        texte: '${T("Le numéro")}' + ' ' + nB + ' ' + '${T("sera bloqué : ses appels et ses textos ne seront plus acceptés. Vous pourrez le débloquer en tout temps dans l’onglet « Numéros bloqués ».")}',
+        texte: '${T("Le numéro")}' + ' ' + nB + ' ' + '${T("sera bloqué (appels et textos).")}',
         oui: '${T("Bloquer le numéro")}' }).then(function(ok){
         if (ok) bloquer(nB, '').then(function(){ rendreVm(); rendreSms(); });
       });
@@ -656,14 +656,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('telephonie')}
   function panIa(){
     var a = C.assistant || {};
     var h = '<div class="duo"><div class="carte"><div class="stitre">${T("Réceptionniste vocale IA")}</div>'
-      + '<div class="aide" style="margin:0 0 .6rem">${T("Elle répond aux questions sur vos heures, la livraison et les retours, et donne l’état d’une commande. Pour une plainte, un remboursement ou une demande délicate, elle passe la main : un conseiller aux heures d’ouverture, sinon la messagerie.")}</div>'
+      + '<div class="aide" style="margin:0 0 .6rem">${T("Répond aux questions courantes et au suivi des commandes, puis transfère au besoin.")}</div>'
       + '<div class="note">${T("Pour l’activer : choisissez « Réceptionniste IA » sur une touche du menu (onglet Menu IVR), ou comme action par défaut (Accueil & routage).")}</div>';
     h += checkHtml('t-ia-hh', '${T("Hors des heures d’ouverture, elle répond à la place du message « fermé »")}', !!a.horsHeures);
     h += texteHtml('t-ia-nom', '${T("Son prénom (facultatif)")}', a.nom || '', '${T("ex. : Sofia")}');
     h += taHtml('t-ia-consignes', '${T("Ce qu’elle doit savoir en plus")}', a.consignes || '', '${T("Adresse, stationnement, cabines d’essayage, rendez-vous…")}');
-    h += '<div class="aide">${T("Elle connaît déjà vos heures d’ouverture et vos politiques de retour et de livraison. Elle n’invente ni prix, ni stock, ni promotion.")}</div>'
-      + '<div class="note">${T("Confidentialité : les paroles de l’appelant partent au fournisseur d’IA pour être comprises, jamais son numéro. L’état d’une commande est lu par le serveur et donné seulement au numéro de téléphone inscrit sur la commande ; l’IA ne le voit pas.")}</div>'
-      + '<div class="note">${T("Coût : quelques sous par appel (reconnaissance vocale chez Twilio, réponses de l’IA sous le plafond mensuel). Au plus 12 échanges par appel.")}</div>';
+    h += '<div class="aide">${T("Utilise vos heures et vos politiques.")}</div>'
+      + '<div class="note">${T("Seules les paroles de l’appelant sont transmises au fournisseur d’IA.")}</div>'
+      + '<div class="note">${T("Coût à l’usage, 12 échanges par appel au plus.")}</div>';
     h += '</div><div class="carte"><div class="stitre">${T("Derniers appels")} <span id="t-ia-mois" class="aide"></span></div>'
       + '<div class="liste" id="t-ia-journal" data-pages="tel-ia"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div></div>';
     return h;

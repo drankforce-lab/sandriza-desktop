@@ -48,8 +48,7 @@ module.exports = {
   'Votre rôle ne donne pas accès aux statistiques.':
     'Your role does not give access to the statistics.',
   /* ⚠⚠ UN REFUS PASSAGER NE VIDE PAS L ECRAN : les chiffres restent, vieux. */
-  'Le service n’a pas répondu à temps. Réessayez : les chiffres affichés sont ceux de la dernière lecture réussie.':
-    'The service did not answer in time. Try again: the figures shown are those of the last successful read.',
+  "Service indisponible. Dernières données connues affichées.": "Service unavailable. Showing the last known data.",
   'Le suivi Google Analytics est désactivé. Configuration → Statistiques, dans la fenêtre principale.':
     'Google Analytics tracking is turned off. Configuration → Statistics, in the main window.',
   'Aucun identifiant de propriété GA4 n’est renseigné. Configuration → Statistiques.':

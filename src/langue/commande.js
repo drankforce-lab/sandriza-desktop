@@ -70,8 +70,7 @@ module.exports = {
     'This carrier has no credentials: Configuration → Carriers.',
   'Ce transporteur n’a pas d’identifiants — aucune étiquette ne peut être achetée. Configuration → Transporteurs.':
     'This carrier has no credentials — no label can be bought. Configuration → Carriers.',
-  'Certains articles n’ont pas de poids configuré — estimation à 300 g par article. Vérifiez : le poids fixe le prix.':
-    'Some items have no configured weight — estimated at 300 g each. Check it: the weight sets the price.',
+  "Poids manquant pour certains articles : estimation à vérifier.": "Weight missing for some items: estimate to be checked.",
   'Poids calculé depuis les articles de la commande.': 'Weight calculated from the order’s items.',
   'Le poids du colis doit être supérieur à zéro.': 'The parcel weight must be greater than zero.',
   'Demande au transporteur…': 'Requesting from the carrier…',
@@ -85,7 +84,7 @@ module.exports = {
     'No number received: the label was NOT generated.',
   'Aucune étiquette enregistrée pour cette commande.': 'No label recorded for this order.',
   'L’impression a échoué.': 'Printing failed.',
-  'Le réseau a échoué — rien n’a été commandé.': 'The network failed — nothing was ordered.',
+  "Serveur indisponible. Réessayez.": "Server unavailable. Try again.",
   'Le transporteur a refusé la demande.': 'The carrier refused the request.',
   'Identifiants du transporteur indisponibles. Reconnectez-vous, puis réessayez.':
     'Carrier credentials unavailable. Sign in again, then try again.',
@@ -219,7 +218,7 @@ module.exports = {
   "Prête à expédier": "Ready to ship",
   "Statut": "Status",
   // Refonte de la préparation, deux jeux de clés des transporteurs (2026-10-19).
-  "Les étiquettes de ce transporteur se créent avec les clés de test : rien n’est facturé.": "This carrier’s labels are created with the test keys: nothing is billed.",
+  "Mode test : aucune facturation.": "Test mode: no billing.",
   "BAC À SABLE": "SANDBOX",
   "Étapes de la préparation": "Preparation steps",
   "Cette commande est déjà expédiée.": "This order has already shipped.",
@@ -279,7 +278,7 @@ module.exports = {
   "articles déjà scannés": "items already scanned",
   "par": "by",
   "Recommencer la vérification": "Restart the check",
-  "Tous les articles déjà scannés de cette commande repassent à zéro, ici et sur les autres postes.": "All items already scanned for this order go back to zero, here and on other workstations.",
+  "Réinitialiser les articles scannés de cette commande ?": "Reset the scanned items of this order?",
   "Remettre à zéro": "Reset to zero",
   "Vérification remise à zéro.": "Check reset.",
   "Impression du bon de commande…": "Printing the picking slip…",
@@ -314,7 +313,7 @@ module.exports = {
   "Votre choix": "Your choice",
   "Écart": "Difference",
   "Créer quand même": "Create anyway",
-  "Une étiquette a déjà été créée pour cette commande. En créer une seconde la facturerait une seconde fois (sauf en bac à sable).": "A label was already created for this order. Creating a second one would bill it a second time (except in the sandbox).",
+  "Une étiquette existe déjà. En créer une seconde entraînera des frais.": "A label already exists. Creating a second one will incur charges.",
   "Suivi actuel": "Current tracking",
   "Créer une seconde étiquette": "Create a second label",
   "Étiquette facturée": "Billed label",
@@ -396,7 +395,7 @@ module.exports = {
   'Annuler l’envoi': 'Cancel the shipment',
   'L’envoi est annulé chez le transporteur : il n’est pas facturé et l’étiquette imprimée n’est plus valable. Le numéro de suivi est retiré de la commande ; vous pourrez ensuite créer une nouvelle étiquette. Cette action est irréversible.': 'The shipment is cancelled with the carrier: it is not billed and the printed label is no longer valid. The tracking number is removed from the order; you can then create a new label. This cannot be undone.',
   'Demande d’annulation au transporteur…': 'Asking the carrier to cancel…',
-  'Étiquette annulée chez le transporteur — rien n’est facturé. Vous pouvez en créer une nouvelle.': 'Label cancelled with the carrier — nothing is billed. You can create a new one.',
+  "Étiquette annulée. Aucun frais.": "Label cancelled. No charge.",
   'L’envoi est annulé chez le transporteur et l’étiquette imprimée n’est plus valable. Si elle est déjà payée (compte payé par carte), son remboursement est demandé à la place : il prend quelques jours. Le numéro de suivi est retiré de la commande ; vous pourrez ensuite créer une nouvelle étiquette. Cette action est irréversible.': 'The shipment is cancelled with the carrier and the printed label is no longer valid. If it is already paid (credit-card account), a refund is requested instead: it takes a few days. The tracking number is removed from the order; you can then create a new label. This cannot be undone.',
   // (2026-10-25, audit) Une commande ne s’expédie qu’une fois.
   'Cette commande est déjà expédiée.': 'This order has already been shipped.',
@@ -439,4 +438,8 @@ module.exports = {
   'Vérification retirée.': 'Verification removed.',
   'Le serveur ne répond pas.': 'The server is not responding.',
   'Ensemble · {0} pièces : {1}': 'Set · {0} pieces: {1}',
+  ": article non valide pour cette commande.": ": item not valid for this order.",
+  ": article remboursé, non valide pour cette commande.": ": refunded item, not valid for this order.",
+  "L’étiquette sera annulée et le numéro de suivi retiré. Si elle est payée par carte, son remboursement sera demandé. Cette action est irréversible.": "The label will be cancelled and the tracking number removed. If it was paid by card, its refund will be requested. This action cannot be undone.",
+  "un autre utilisateur": "another user",
 };

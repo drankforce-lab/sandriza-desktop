@@ -84,7 +84,7 @@ function pageAutomations() {
 <title>${T("Automatisations — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.config}</span><h1>${T("Automatisations")}</h1></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter, pas modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 
 <div class="corps" id="corps" data-pages="automations-taches"><div class="carte"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
@@ -114,15 +114,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session: '${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit: '${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule: '${T("Votre rôle est en lecture seule.")}',
     introuvable: '${T("Cette tâche n’existe plus.")}',
-    indisponible: '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible: '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible: '${T("La fenêtre principale ne répond pas.")}',
     delai: '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     echec: '${T("L’opération a échoué.")}'
   };
   function expliquer(r){ var m = r && r.motif;
@@ -205,7 +205,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var fait = false;
     try { fait = document.execCommand('copy'); } catch (e) { fait = false; }
     z.remove();
-    dire(fait ? '${T("URL copiée.")}' : '${T("Copie impossible — sélectionnez et copiez à la main.")}', fait ? 'bon' : 'att');
+    dire(fait ? '${T("URL copiée.")}' : '${T("Copie impossible. Copiez le texte manuellement.")}', fait ? 'bon' : 'att');
   }
 
   function enregistrerEmail(key){

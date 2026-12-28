@@ -27,7 +27,7 @@
  */
 
 module.exports = {
-  'Ce remboursement dépasserait ce qui a été payé (ou les frais retenus). Rien n’a été remboursé.': 'This refund would exceed what was paid (or the retained fees). Nothing was refunded.',
+  "Le montant dépasse le solde remboursable.": "The amount exceeds the refundable balance.",
   'La commande vient de recevoir un autre remboursement. Rouvrez-la pour voir le solde à jour ; rien n’a été remboursé.': 'The order just received another refund. Reopen it to see the current balance; nothing was refunded.',
   'Le serveur refuse : votre rôle ne permet pas ce geste.': 'The server refused: your role does not allow this action.',
   'La base de données ne répond pas. Rien n’a été remboursé — réessayez.': 'The database is not responding. Nothing was refunded — try again.',
@@ -93,8 +93,7 @@ module.exports = {
      donc rembourser la livraison sort de la poche de la boutique. « A votre
      discretion » n est pas une politesse, c est le rappel que personne d autre
      ne le decidera. */
-  'Déjà expédiée : le transporteur a été payé. À votre discrétion (erreur, défaut, geste commercial).':
-    'Already shipped: the carrier has been paid. At your discretion (error, defect, goodwill).',
+  "Commande expédiée : frais remboursables à votre discrétion.": "Order shipped: fees refundable at your discretion.",
 
   /* ── LES DEUX MODES ─────────────────────────────────────────────────────── */
   'Mode de remboursement': 'Refund method',
@@ -174,7 +173,7 @@ module.exports = {
   'crédit boutique (n’expire jamais)': 'store credit (never expires)',
   'moyen de paiement original — Square': 'original payment method — Square',
   /* ⚠⚠ LA DERNIERE PHRASE AVANT LE CLIC. Elle est la pour qu on relise. */
-  'Un remboursement ne s’annule pas d’un clic.': 'A refund cannot be undone with one click.',
+  "Remboursement irréversible.": "Refund cannot be undone.",
   'Remboursement en cours…': 'Refund in progress…',
 
   /* ── LE VERDICT ─────────────────────────────────────────────────────────── */
@@ -225,4 +224,7 @@ module.exports = {
   "Crédit au client": "Credit to customer",
   // (2026-11-27) La saisie du code d exemption passe par une vraie fenetre (szDemanderNip).
   'Accorder l’exemption': 'Grant the exemption',
+  "Commande ouverte par un autre utilisateur.": "Order opened by another user.",
+  "Remboursement déjà émis par un autre utilisateur. Rouvrez la commande.": "Refund already issued by another user. Reopen the order.",
+  "un autre utilisateur": "another user",
 };

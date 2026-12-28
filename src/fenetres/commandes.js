@@ -764,17 +764,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux commandes.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
-    version_coquille:   '${T("Cette version de l’application ne sait pas ouvrir cette fenêtre — quittez et relancez pour la mettre à jour.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
+    version_coquille:   '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cette commande n’existe plus.")}',
-    plafond_depasse: '${T("Ce remboursement dépasserait ce qui a été payé (ou les frais retenus). Rien n’a été remboursé.")}',
-    commande_modifiee: '${T("La commande vient de recevoir un autre remboursement. Rouvrez-la pour voir le solde à jour ; rien n’a été remboursé.")}',
+    plafond_depasse: '${T("Le montant dépasse le solde remboursable.")}',
+    commande_modifiee: '${T("Remboursement déjà émis par un autre utilisateur. Rouvrez la commande.")}',
     droit_insuffisant: '${T("Le serveur refuse : votre rôle ne permet pas ce geste.")}',
     base_injoignable: '${T("La base de données ne répond pas. Rien n’a été remboursé — réessayez.")}',
     commande_introuvable: '${T("Commande introuvable sur le serveur.")}',
@@ -788,7 +788,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   function expliquer(r){
     var m = r && r.motif;
     if (r && r.detail) return r.detail;
-    return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
+    return szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
   }
 
   function appeler(op, args){
@@ -865,7 +865,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
        file prend (comptes du pont, liste entière) ; la commande elle-même est choisie AU CLIC par le site. */
     var nFile = 0; ['pending', 'confirmed', 'preparing', 'verification'].forEach(function(k){ nFile += (cs[k] || 0); });
     if (actT) actT.innerHTML = (expedition || EPD()) ? (EPD() && !expedition ? '<button class="mini" id="c-corbeille" title="${T("Voir les commandes supprimées et les remettre en place")}">${T("Corbeille")}</button>' : '') : (nFile ? '<button class="prim" id="c-file" '
-      + 'title="${T("Ouvre la commande à préparer en premier — prioritaires d’abord, jamais une qu’un collègue tient ; « Commande suivante » enchaîne")}">'
+      + 'title="${T("Ouvrir la prochaine commande à préparer, par ordre de priorité")}">'
       + '${T("Lancer la préparation")} (' + nFile + ')</button>' : '')
       + '<button class="mini" id="c-corbeille" '
       + 'title="${T("Voir les commandes supprimées et les remettre en place")}">${T("Corbeille")}</button>';
@@ -898,7 +898,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
         + (expedition ? '' : vueB('kanban', '${T("Kanban")}', KB()))
         + '</div>';
       h += '<div class="mo-outils">'
-        + (!expedition && nFile ? '<button class="prim" id="c-file" title="${T("Ouvre la commande à préparer en premier — prioritaires d’abord, jamais une qu’un collègue tient ; « Commande suivante » enchaîne")}">${T("Lancer la préparation")} (' + nFile + ')</button><span class="mo-sep"></span>' : '')
+        + (!expedition && nFile ? '<button class="prim" id="c-file" title="${T("Ouvrir la prochaine commande à préparer, par ordre de priorité")}">${T("Lancer la préparation")} (' + nFile + ')</button><span class="mo-sep"></span>' : '')
         + '<label class="rf-rch mo-rch">${ICO.loupe}<input id="rech" aria-label="${T("Rechercher une commande")}" autocomplete="off" placeholder="${T("Rechercher")}" value="' + esc(F.q) + '"></label>'
         + '<span class="mo-fil"><button type="button" class="mo-o' + (nSel ? ' actif' : '') + '" data-mo-filtre="1" aria-haspopup="menu" aria-expanded="' + MO_FILTRE + '">'
         +   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>${T("Filtrer")}' + (nSel ? '<span class="nb">' + nSel + '</span>' : '') + '</button>'
@@ -941,7 +941,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       +     '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1.2"/><rect x="2" y="9" width="12" height="4.5" rx="1.2"/></svg></button>'
       +   '<button type="button" data-vue="compact" aria-label="${T("Affichage compact : une ligne par commande, plus de commandes par page")}" aria-pressed="' + (COMPACT && !KB()) + '" class="' + (COMPACT && !KB() ? 'on' : '') + '" title="${T("Affichage compact : une ligne par commande, plus de commandes par page")}">'
       +     '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M2 6.5h12M2 9.5h12M2 12.5h12"/></svg></button>'
-      + (expedition ? '' : '<button type="button" data-vue="kanban" aria-label="${T("Vue Kanban : une colonne par statut, glisser une commande pour changer son statut")}" aria-pressed="' + KB() + '" class="' + (KB() ? 'on' : '') + '" title="${T("Vue Kanban : une colonne par statut, glisser une commande pour changer son statut")}">'
+      + (expedition ? '' : '<button type="button" data-vue="kanban" aria-label="${T("Vue Kanban par statut")}" aria-pressed="' + KB() + '" class="' + (KB() ? 'on' : '') + '" title="${T("Vue Kanban par statut")}">'
       +     '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2.5" width="3.6" height="11" rx="1"/><rect x="6.2" y="2.5" width="3.6" height="7.5" rx="1"/><rect x="10.9" y="2.5" width="3.6" height="9.5" rx="1"/></svg></button>')
       + '</span>';
     if (expedition && CTX && (CTX.annees || []).length) {
@@ -1752,7 +1752,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
         if (v.horsLigne) sous.textContent = '${T("hors ligne")}';
         else sous.innerHTML = puce(v.par || '${T("vous")}', false, '${T("Section verrouillée en modification par :")} ' + (v.par || '${T("vous")}'));
       } else {
-        VERROU_PRIS = false; VERROU_PAR = v.parQui || '${T("quelqu’un d’autre")}';
+        VERROU_PRIS = false; VERROU_PAR = v.parQui || '${T("un autre utilisateur")}';
         sous.innerHTML = puce(VERROU_PAR, true, '${T("en traitement par")} ' + VERROU_PAR);
       }
       if (VUE === 'detail') dessiner();
@@ -1862,7 +1862,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
         szConfirmer(oStatut).then(function(oui){ if (oui) executer(false, null); });
         return;
       }
-      oStatut.caseLib = '${T("Tests : réautoriser l’envoi des courriels de cette commande (le client pourra les recevoir à nouveau). Sinon, la protection anti-doublon reste active.")}';
+      oStatut.caseLib = '${T("Tests : réautoriser l’envoi des courriels de cette commande.")}';
       oStatut.caseValeur = false;
       szConfirmerCase(oStatut).then(function(r){ if (r && r.oui) executer(!!r.coche, null); });
     });
@@ -2035,7 +2035,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
         appeler('commandes:supprimerEcrire', [cible]).then(function(r){
           var sq = r.square || {};
           var note = sq.etat === 'initie' ? ' ${T("Remboursement Square de")} ' + argent(sq.montant) + '${T(" initié.")}'
-            : sq.etat === 'deja' ? ' ${T("Déjà entièrement remboursée — rien de plus envoyé à Square.")}'
+            : sq.etat === 'deja' ? ' ${T("Commande déjà entièrement remboursée.")}'
             : sq.etat === 'echec' ? ' ${T("Remboursement Square échoué :")} ' + (sq.detail || '?')
             : sq.etat === 'reseau' ? ' ${T("Erreur réseau Square :")} ' + (sq.detail || '?') : '';
           if (!r.ok) {
@@ -2064,7 +2064,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     if (CTX && CTX.peutEditer) {
       if (o.enTraitement) {
         l.push({ trait: true });
-        l.push({ lib: '${T("En traitement par")} ' + (o.par || '${T("quelqu’un d’autre")}'), off: true });
+        l.push({ lib: '${T("En traitement par")} ' + (o.par || '${T("un autre utilisateur")}'), off: true });
       } else {
         var cibles = ((CTX && CTX.statuts) || []).filter(function(x){
           return ['pending', 'cancelled'].indexOf(x.cle) < 0 && x.cle !== o.statut;
@@ -2262,12 +2262,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
         /* CRÉER LES ÉTIQUETTES EN LOT (2026-10-29, sa décision : « oui, avec récapitulatif du prix »). Une commande
            active, sans étiquette, tenue par personne, et pas une vente de caisse (déjà remise). */
         { cle: 'etiqCreer', libelle: '${T("Créer les étiquettes")}', cache: function(){ return !peutX; },
-          aide: '${T("Cotation de chaque commande, puis un récapitulatif du prix total à confirmer avant de rien acheter.")}',
+          aide: '${T("Cotation, puis confirmation du prix total.")}',
           pour: function(f){ return !f.tenue && !finie(f) && !f.aUneEtiquette && !f.manuelle; } },
         { cle: 'expedier', libelle: '${T("Marquer expédiée")}', cache: function(){ return !peutX; },
           /* (2026-10-29, sa décision : « seulement si vérifiée ») la fiche exige le scan complet du colis avant
              d expédier ; le lot aussi — verifiee vient du site (même règle que la fiche). */
-          aide: '${T("Seulement les commandes vérifiées en entier, avec leur étiquette : le numéro de suivi part au client.")}',
+          aide: '${T("Commandes vérifiées et étiquetées seulement.")}',
           pour: function(f){ return !f.tenue && !finie(f) && !!f.aUneEtiquette && !!f.suivi && f.verifiee === true; } },
         { cle: 'csv', libelle: '${T("Exporter (CSV)")}' }
       ],
@@ -2309,7 +2309,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     });
     if (cle === 'etiqCreer') return lotEtiquettes(ids, tous);
     if (cle === 'expedier') return szConfirmer({ titre: '${T("Marquer expédiée")}', prudent: true,
-        texte: '${T("Avant de continuer : chaque colis a son étiquette collée et son bordereau glissé.")}' + ' ' + szPl(ids.length, '${T("{0} commande passera « Expédiée » : le client reçoit son courriel avec le numéro de suivi de l’étiquette.")}', '${T("{0} commandes passeront « Expédiée » : chaque client reçoit son courriel avec le numéro de suivi de son étiquette.")}').split('{0}').join(ids.length) + lotEcartes(ids, tous),
+        texte: '${T("Vérifiez l’étiquette et le bordereau de chaque colis.")}' + ' ' + szPl(ids.length, '${T("{0} commande passera à « Expédiée ». Courriel de suivi envoyé au client.")}', '${T("{0} commandes passeront à « Expédiée ». Courriel de suivi envoyé à chaque client.")}').split('{0}').join(ids.length) + lotEcartes(ids, tous),
         details: ids.slice(0, 8).map(function(id){ var f = lotFiche(id); return [f.numero || id, (f.transporteur ? f.transporteur + ' · ' : '') + (f.suivi || '')]; }),
         oui: szPl(ids.length, '${T("Expédier {0} commande")}', '${T("Expédier {0} commandes")}').split('{0}').join(ids.length) }).then(function(oui){
       if (!oui) return;
@@ -2379,7 +2379,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
         + (x.estime ? ' ${T("(estimé)")}' : '') + (x.client ? ' · ${T("choix du client")}' : '') + ' — ' + argent(x.prix)]; });
       ecartees.forEach(function(e){ det.push([e[0], '${T("laissée de côté : ")}' + e[1]]); });
       return szConfirmer({ titre: '${T("Créer les étiquettes")}', prudent: true,
-        texte: szPl(cotes.length, '${T("{0} étiquette sera achetée maintenant — facturée dès sa création, annulable tant que le colis n’est pas parti.")}', '${T("{0} étiquettes seront achetées maintenant — facturées dès leur création, annulables tant que le colis n’est pas parti.")}').split('{0}').join(cotes.length)
+        texte: szPl(cotes.length, '${T("{0} étiquette sera achetée et facturée.")}', '${T("{0} étiquettes seront achetées et facturées.")}').split('{0}').join(cotes.length)
           + (tous.length > ids.length ? lotEcartes(ids, tous) : ''),
         details: [['${T("Total coté (avant taxes)")}', argent(total)]].concat(det),
         oui: szPl(cotes.length, '${T("Acheter {0} étiquette — {1}")}', '${T("Acheter {0} étiquettes — {1}")}').split('{0}').join(cotes.length).split('{1}').join(argent(total)) })

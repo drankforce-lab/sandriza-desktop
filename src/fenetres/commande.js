@@ -342,7 +342,7 @@ function pageCommande(id) {
 <div class="tete"><span class="ico">${ICO.orders}</span>
   <div class="qui"><h1 id="titre">${T("Préparation")}</h1><span class="cli" id="cli"></span></div>
   <span class="note-cli" id="note-cli" hidden></span>
-  <span class="bas" id="bas" hidden title="${T("Les étiquettes de ce transporteur se créent avec les clés de test : rien n’est facturé.")}">${T("BAC À SABLE")}</span>
+  <span class="bas" id="bas" hidden title="${T("Mode test : aucune facturation.")}">${T("BAC À SABLE")}</span>
   <span class="sous" id="sous"></span></div>
 <div class="rq" id="rq" role="status" hidden></div>
 <div class="fil" id="fil" role="tablist" aria-label="${T("Étapes de la préparation")}"></div>
@@ -364,7 +364,7 @@ function pageCommande(id) {
   MOTIFS.etiquette_absente = '${T("Aucune étiquette enregistrée pour cette commande.")}';
   MOTIFS.impression = '${T("L’impression a échoué.")}';
   MOTIFS.deja_expediee = '${T("Cette commande est déjà expédiée — aucun second courriel n’est parti.")}';
-  MOTIFS.reseau = '${T("Le réseau a échoué — rien n’a été commandé.")}';
+  MOTIFS.reseau = '${T("Serveur indisponible. Réessayez.")}';
   MOTIFS.deja_expediee = '${T("Cette commande est déjà expédiée.")}';
   // Les refus du SERVEUR à la création (2026-10-19) : le détail donne la raison exacte.
   MOTIFS.prix_different = '${T("Création refusée : le prix a changé.")}';
@@ -877,9 +877,9 @@ function pageCommande(id) {
         if (!r || !r.ok) {
           bip(false);
           if (r && r.motif === 'pas_dans_commande') {
-            retour('<span><b>' + esc(r.sku || code) + '</b> ' + esc(r.nom ? '(' + r.nom + ') ' : '') + '${T("n’est pas dans cette commande. Rien n’a été compté — scannez l’article suivant.")}</span>', 'err');
+            retour('<span><b>' + esc(r.sku || code) + '</b> ' + esc(r.nom ? '(' + r.nom + ') ' : '') + '${T(": article non valide pour cette commande.")}</span>', 'err');
           } else if (r && r.motif === 'code_inconnu') {
-            retour('<span>${T("Code inconnu :")} <b>' + esc(r.code || code) + '</b>${T(". Rien n’a été compté — scannez l’article suivant.")}</span>', 'err');
+            retour('<span>${T("Code inconnu :")} <b>' + esc(r.code || code) + '</b>.</span>', 'err');
           } else {
             retour(esc(expliquer(r)), 'err');
           }
@@ -888,7 +888,7 @@ function pageCommande(id) {
         var att = 0;
         CMD.articles.forEach(function(a){ if (a.cle === r.cle) att = a.quantite; });
         var v = COMPTES[r.cle] || 0;
-        if (!att) { bip(false); retour('<span><b>' + esc(r.sku) + '</b> ${T("n’est plus à expédier (remboursé). Rien n’a été compté.")}</span>', 'att'); return; }
+        if (!att) { bip(false); retour('<span><b>' + esc(r.sku) + '</b> ${T(": article remboursé, non valide pour cette commande.")}</span>', 'att'); return; }
         if (v >= att) { bip(false); retour('<span>${T("Déjà complet :")} <b>' + esc(r.sku) + '</b> (' + att + '/' + att + ')</span>', 'att'); return; }
         compter(r.cle, 1);
         bip(true);
@@ -946,7 +946,7 @@ function pageCommande(id) {
   }
   function recommencer(){
     szConfirmer({ titre: '${T("Recommencer la vérification")}',
-      texte: '${T("Tous les articles déjà scannés de cette commande repassent à zéro, ici et sur les autres postes.")}',
+      texte: '${T("Réinitialiser les articles scannés de cette commande ?")}',
       oui: '${T("Remettre à zéro")}', prudent: true }).then(function(ok){
       if (!ok) { focusScan(); return; }
       COMPTES = {}; AUTO_FAIT = false; CMD.verif = null;
@@ -1206,7 +1206,7 @@ function pageCommande(id) {
     if (CMD.aUneEtiquette || aSuivi()) {
       forcer = true;
       etapes.push({ titre: '${T("Une étiquette existe déjà")}',
-        texte: '${T("Une étiquette a déjà été créée pour cette commande. En créer une seconde la facturerait une seconde fois (sauf en bac à sable).")}',
+        texte: '${T("Une étiquette existe déjà. En créer une seconde entraînera des frais.")}',
         details: CMD.suivi ? [['${T("Suivi actuel")}', CMD.suivi]] : [], oui: '${T("Créer une seconde étiquette")}', danger: true });
     }
     var i = infoT(CHOIX.t);
@@ -1483,7 +1483,7 @@ function pageCommande(id) {
     document.getElementById('x-annuler-etiq').onclick = function(){
       var b = this;
       szConfirmer({ danger: true, titre: '${T("Annuler l’étiquette")}',
-        texte: '${T("L’envoi est annulé chez le transporteur et l’étiquette imprimée n’est plus valable. Si elle est déjà payée (compte payé par carte), son remboursement est demandé à la place : il prend quelques jours. Le numéro de suivi est retiré de la commande ; vous pourrez ensuite créer une nouvelle étiquette. Cette action est irréversible.")}',
+        texte: '${T("L’étiquette sera annulée et le numéro de suivi retiré. Si elle est payée par carte, son remboursement sera demandé. Cette action est irréversible.")}',
         oui: '${T("Annuler l’envoi")}' }).then(function(ok){
         if (!ok) return;
         b.disabled = true;
@@ -1493,7 +1493,7 @@ function pageCommande(id) {
           if (!r || !r.ok) { dire((r && r.detail) ? r.detail : expliquer(r), 'err'); return; }
           CMD.suivi = ''; CMD.aUneEtiquette = false; CMD.etiquette = null; CMD.etiquetteBloquee = '';
           PDF = null; VIGN = null; poser('c-suivi', '');
-          dire(r.remboursement ? r.detail : '${T("Étiquette annulée chez le transporteur — rien n’est facturé. Vous pouvez en créer une nouvelle.")}', 'bon');
+          dire(r.remboursement ? r.detail : '${T("Étiquette annulée. Aucun frais.")}', 'bon');
           aller(1);
         });
       });
@@ -1574,7 +1574,7 @@ function pageCommande(id) {
     return P.appeler('verrou:prendre', 'orders', ID).then(function(v){
       if (!v || !v.ok) { sous.textContent = ''; return; }
       if (v.obtenu) { VERROU_PRIS = true; sous.textContent = v.horsLigne ? '${T("hors ligne")}' : '${T("Section verrouillée en modification par :")} ' + (v.par || '${T("vous")}'); return; }
-      sous.textContent = '${T("en traitement par")} ' + (v.parQui || '${T("quelqu’un d’autre")}');
+      sous.textContent = '${T("en traitement par")} ' + (v.parQui || '${T("un autre utilisateur")}');
       // EN LECTURE POUR DE BON : ni scan, ni impression, ni ACHAT D ÉTIQUETTE (deux étiquettes facturées sinon).
       LECTURE = true;
       dire('${T("Cette commande est déjà en traitement ailleurs — lecture seule.")}', 'err');
@@ -1727,7 +1727,7 @@ function pageCommande(id) {
         var n = document.getElementById('c-poids-note');
         if (n) {
           n.textContent = r.poids.estime
-            ? '${T("Certains articles n’ont pas de poids configuré — estimation à 300 g par article. Vérifiez : le poids fixe le prix.")}'
+            ? '${T("Poids manquant pour certains articles : estimation à vérifier.")}'
             : '${T("Poids calculé depuis les articles de la commande.")}';
           n.style.color = r.poids.estime ? 'var(--tx-att)' : 'var(--tx2)';
         }

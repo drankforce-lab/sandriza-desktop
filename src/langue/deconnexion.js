@@ -29,8 +29,7 @@ module.exports = {
   'Session ouverte au nom de': 'Session open in the name of',
   /* ⚠⚠⚠ LES DEUX MOITIES DE LA NOTE. Voir l en-tete : l une sans l autre
      change la reponse. */
-  'Le travail non enregistré sera perdu. Ce poste restera ouvert : seule la session se ferme.':
-    'Unsaved work will be lost. This workstation stays open: only the session closes.',
+  "Le travail non enregistré sera perdu.": "Unsaved work will be lost.",
   'Le travail non enregistré sera perdu. Ce poste restera':
     'Unsaved work will be lost. This workstation stays',
   'ouvert : seule la session se ferme.': 'open: only the session closes.',

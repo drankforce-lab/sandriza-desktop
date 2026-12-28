@@ -200,7 +200,7 @@ module.exports = {
   "Supprimer": "Delete",
   "et {0} autres": "and {0} more",
   "{0} autre carte sélectionnée n’attend pas d’activation : elle ne change pas.": "{0} other selected card is not awaiting activation: it does not change.",
-  "{0} autres cartes sélectionnées n’attendent pas d’activation : elles ne changent pas.": "{0} other selected cards are not awaiting activation: they do not change.",
+  "{0} autres cartes non admissibles.": "{0} other cards not eligible.",
   "{0} carte activée.": "{0} card activated.",
   "{0} cartes activées.": "{0} cards activated.",
   "{0} carte en attente d’activation deviendra utilisable en boutique.": "{0} card awaiting activation will become usable in the store.",
@@ -216,5 +216,6 @@ module.exports = {
   "{0} d’entre elles a encore un solde : il sera perdu.": "{0} of them still has a balance: it will be lost.",
   "{0} d’entre elles ont encore un solde : il sera perdu.": "{0} of them still have a balance: it will be lost.",
   // Gestes groupés (2026-10-29)
-  "Seulement les cartes sans solde : une carte qui a encore un solde se supprime depuis sa fiche.": "Only cards without a balance: a card that still has a balance is deleted from its own page.",
+  "Cartes sans solde seulement.": "Cards with no balance only.",
+  ". Au besoin, activez la carte manuellement ci-dessous.": ". If needed, activate the card manually below.",
 };

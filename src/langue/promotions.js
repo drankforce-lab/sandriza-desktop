@@ -143,7 +143,7 @@ module.exports = {
   'Lien du bouton': 'Button link',
   'Vide : la page de l’offre': 'Empty: the offer’s page',
   'Page de l’offre': 'Offer page',
-  'Le lien de l’offre mène à une page de ses pièces, avec sa propre bannière. Laissez vide pour le texte automatique (nom, rabais, date de fin).': 'The offer’s link leads to a page of its pieces, with its own banner. Leave empty for the automatic text (name, discount, end date).',
+  "Lien vers la page de l’offre. Vide : texte automatique.": "Link to the offer page. Empty: automatic text.",
   'Lien à partager : ': 'Link to share: ',
   'Grand titre': 'Headline',
   'Grand titre (anglais)': 'Headline (English)',

@@ -79,7 +79,7 @@ function pageAssistante() {
 <div id="corps"><div class="fil" id="fil"></div>
   <div class="saisie"><textarea id="q" rows="1" maxlength="500" placeholder="${T("Posez une question sur vos ventes, votre stock, vos clients…")}" aria-label="${T("Votre question")}"></textarea>
   <button type="button" class="prim" id="envoyer">${T("Demander")}</button></div></div>
-<div class="pied"><span class="msg" id="msg">${T("Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne. Chaque question coûte quelques sous, sous le plafond mensuel de l’IA.")}</span></div>
+<div class="pied"><span class="msg" id="msg">${T("Entrée : envoyer · Maj+Entrée : nouvelle ligne")}</span></div>
 <script>
 (function(){
   'use strict';
@@ -90,15 +90,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   var MOTIFS = {
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas d’interroger l’assistante.")}',
-    indisponible:       '${T("L’assistante n’est pas chargée dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     cle_absente:        '${T("La clé de l’IA n’est pas configurée : Configuration › Sécurité › Clé et plafond de dépense IA.")}',
     budget:             '${T("Le plafond mensuel de dépense IA est atteint. Il se relève dans Configuration › Sécurité › Clé et plafond de dépense IA.")}',
     injoignable:        '${T("Le service d’IA est injoignable. Vérifiez la connexion, puis réessayez.")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("L’assistante a mis trop de temps à répondre. Réessayez.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     echec:              '${T("L’assistante n’a pas pu répondre.")}'
   };
   function expliquer(r){ var m = r && r.motif; return MOTIFS[m] || MOTIFS.echec; }
@@ -121,7 +121,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dessiner(){
     if (!fil) return;
     if (!ECH.length) {
-      fil.innerHTML = '<div class="accueil"><h2>${T("Que voulez-vous savoir ?")}</h2><p>${T("L’assistante lit vos ventes, votre stock, vos commandes et vos promotions, et répond avec des chiffres. Elle ne modifie rien, et aucune donnée personnelle de vos clients ne lui est envoyée.")}</p>'
+      fil.innerHTML = '<div class="accueil"><h2>${T("Que voulez-vous savoir ?")}</h2><p>${T("Consultation des ventes, du stock, des commandes et des promotions. Aucune donnée personnelle transmise.")}</p>'
         + '<div class="idees">' + IDEES.map(function(t){ return '<button type="button" data-idee="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div></div>';
       return;
     }
@@ -166,7 +166,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function vider(){
     if (!textes().length) return;
-    szConfirmer({ titre: '${T("Vider la conversation")}', texte: '${T("Les questions et réponses affichées seront effacées. Rien n’est enregistré ailleurs.")}', oui: '${T("Vider")}' })
+    szConfirmer({ titre: '${T("Vider la conversation")}', texte: '${T("Effacer les questions et réponses affichées ?")}', oui: '${T("Vider")}' })
       .then(function(ok){ if (!ok) return; ECH = []; HIST = []; dessiner(); majGestes(); if (q) q.focus(); });
   }
   function envoyer(texte){

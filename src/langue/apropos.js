@@ -88,6 +88,6 @@ module.exports = {
   "Le serveur de la boutique de test ne répond pas (code {0}). Vérifiez que admtest.sandriza.com est bien branché sur le service de test.": "The test store server is not responding (code {0}). Check that admtest.sandriza.com is connected to the test service.",
   "Impossible d’ouvrir la boutique de test": "Cannot open the test store",
   "Basculer vers la boutique de test ?": "Switch to the test store?",
-  "L’application redémarre sur la base de TEST : ce que vous y faites ne touche pas la vraie boutique, jusqu’à la synchronisation. Les courriels partent à l’adresse de redirection ; aucun texto ne part. Vous devrez vous connecter.": "The app restarts on the TEST database: what you do there does not touch the real store until synchronisation. Emails go to the redirect address; no text message is sent. You will need to sign in.",
+  "L’application redémarrera sur la boutique de test. Une nouvelle connexion sera requise.": "The application will restart on the test store. You will need to sign in again.",
   "Redémarrer sur le test": "Restart on test",
 };

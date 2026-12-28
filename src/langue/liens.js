@@ -289,7 +289,7 @@ module.exports = {
   "{0} lien sélectionné": "{0} link selected",
   "{0} liens sélectionnés": "{0} links selected",
   "Exporter (CSV)": "Export (CSV)",
-  "Seulement les liens qui ne fonctionnent plus : un lien actif se révoque d’abord.": "Only links that no longer work: an active link must be revoked first.",
+  "Liens inactifs seulement.": "Inactive links only.",
   "{0} autre lien sélectionné ne s’y prête pas : il ne change pas.": "{0} other selected link does not qualify: it stays unchanged.",
   "{0} autres liens sélectionnés ne s’y prêtent pas : ils ne changent pas.": "{0} other selected links do not qualify: they stay unchanged.",
   "Destinataire": "Recipient",
@@ -314,4 +314,7 @@ module.exports = {
   "{0} liens révoqués. Chaque révocation est inscrite au journal.": "{0} links revoked. Each revocation is recorded in the log.",
   "{0} lien retiré de la liste — son journal d’accès reste consultable.": "{0} link removed from the list — its access log remains available.",
   "{0} liens retirés de la liste — leur journal d’accès reste consultable.": "{0} links removed from the list — their access log remains available.",
+  "Affiché une seule fois": "Shown only once",
+  ". Transmettez-le par un autre canal que le lien.": ". Send it by a different channel than the link.",
+  "Mot de passe généré automatiquement, affiché une seule fois.": "Password generated automatically, shown only once.",
 };

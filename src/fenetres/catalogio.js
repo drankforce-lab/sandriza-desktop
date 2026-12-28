@@ -247,10 +247,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('catalogio')}
   function nomFeuille(s){ return s === 'inventaire' ? '${T("Inventaire")}' : '${T("Catalogue")}'; }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:      '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:      '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:        '${T("Votre rôle ne donne pas accès à cette opération.")}',
-    indisponible: '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible: '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     occupe:       '${T("Un import est déjà en cours.")}',
     couts:        '${T("Coûts non relus depuis le serveur — décochez la colonne Coût, ou actualisez la fenêtre principale.")}',
     rien:         '${T("Aucun fichier analysé.")}',
@@ -262,7 +262,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('catalogio')}
   function expliquer(r){
     if (!r) return '${T("Aucune réponse de la fenêtre principale.")}';
     if (r.detail) return String(r.detail);
-    return MOTIFS[r.motif] || MOTIFS.echec;
+    return szQui(MOTIFS[r.motif], r) || MOTIFS.echec;
   }
 
   function appeler(op, arg){
@@ -424,8 +424,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('catalogio')}
          on le ferme : c est une boite, pas un etage. */
       +   (!COL_BOITE ? '' :
             '<div class="voile" id="col-voile"><div class="boite cl-boite"><h3>${T("Colonnes de la feuille")} ' + esc(nomFeuille(SHEET)) + '</h3>'
-          + '<div class="avis" style="margin:.7rem 0">${T("À l’import, <strong>seules les colonnes présentes dans votre fichier sont touchées</strong> : ")}'
-          +   '${T("un fichier « SKU ; Prix » ne change que le prix. Les colonnes <em>information</em> sont exportées pour vous repérer et ignorées à la relecture.")}</div>'
+          + '<div class="avis" style="margin:.7rem 0">${T("Seules les colonnes présentes sont modifiées.")}</div>'
           + '<div class="cl-g">' + lignesCol + '</div>'
           + '<div style="display:flex;justify-content:flex-end;margin-top:.7rem"><button class="ghost" data-act="colrepli">${T("Fermer")}</button></div></div></div>')
       + '</div>'
@@ -448,9 +447,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('catalogio')}
          parce que cet onglet n a pas de sélecteur de feuille. */
       + '<div style="margin-top:1.1rem">'
       +   '<div class="lbl">${T("Partir d’un modèle")}</div>'
-      +   '<div class="avis" style="margin-bottom:.6rem">${T("Un fichier CSV avec les <strong>bons en-têtes, dans le bon ordre</strong>, ")}'
-      +     '${T("et rien d’autre : remplissez une ligne par produit (ou par variante) et remontez-le ici.")} '
-      +     '${T("Le séparateur suit ce que vous avez choisi dans <strong>Exporter</strong> (actuellement ")}'
+      +   '<div class="avis" style="margin-bottom:.6rem">${T("Fichier CSV avec les en-têtes dans l’ordre. ")}'
+      +     '${T("Une ligne par produit ou par variante.")} '
+      +     '${T("Séparateur : celui de l’onglet <strong>Exporter</strong> (actuellement ")}'
       +     (SEP === ',' ? '${T("la virgule")}' : '${T("le point-virgule")}') + ').</div>'
       +   '<div class="barre">'
       +     '<button class="ghost" data-act="modele" data-feuille="catalogue">${T("⬇ Modèle catalogue")}</button>'
@@ -513,8 +512,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('catalogio')}
         + esc(IMP.ignorees.slice(0,12).join(', ')) + (IMP.ignorees.length > 12 ? '…' : '') + '</div>' : '';
     var notePhoto = IMP.nbPhotos
       ? '<div class="avis jaune" style="margin-bottom:.7rem"><span class="ic">📷</span> <strong>' + nb(IMP.nbPhotos, '${T("{0} photo")}', '${T("{0} photos")}')
-        + '</strong> ${T("seront téléchargées depuis les adresses du fichier et copiées dans votre stockage — la boutique")} '
-        + '${T("ne pointera jamais sur le site du fournisseur. Une photo introuvable n’empêche pas le reste de sa ligne de passer.")}</div>' : '';
+        + '</strong> ${T("à copier dans votre stockage.")}</div>' : '';
     return ''
       + '<div class="barre" style="border:none;padding:0;margin:0 0 .3rem">'
       +   '<div style="font-size:.85rem"><strong>' + esc(IMP.fichier) + '</strong> · ${T("feuille")} <strong>' + esc(nomFeuille(IMP.feuille))
@@ -573,15 +571,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('catalogio')}
         + '</tbody></table>' + reste(r.photosEchecs.length) + '</div>' : '';
     var noteCrees = r.crees
       ? '<div class="avis" style="margin-top:.8rem">' + nb(r.crees,
-          '${T("Le produit créé est <strong>hors vente</strong> : il attend dans <strong>Inventaire.</strong> Ajoutez ses photos, puis mettez-le en vente.")}',
-          '${T("Les {0} produits créés sont <strong>hors vente</strong> : ils attendent dans <strong>Inventaire.</strong> Ajoutez leurs photos, puis mettez-les en vente.")}') + '</div>' : '';
+          '${T("Produit créé hors vente. Ajoutez les photos avant la mise en vente.")}',
+          '${T("{0} produits créés hors vente. Ajoutez les photos avant la mise en vente.")}') + '</div>' : '';
     var noteHist = r.histEchecs
       ? '<div class="avis" style="margin-top:.8rem">' + nb(r.histEchecs,
           '${T("{0} modification enregistrée mais absente de l’historique du produit.")}',
           '${T("{0} modifications enregistrées mais absentes de l’historique du produit.")}') + '</div>' : '';
     var blocNotifs = r.notifs.length
       ? '<div class="carte" style="margin-top:.8rem"><h2><span class="ic">🔔</span> ${T("Demandes « avisez-moi » satisfaites")}</h2>'
-        + '<div class="dt" style="margin-bottom:.4rem">${T("Des clients attendaient le retour de ces articles. Les avis ne partent pas tout seuls.")}</div>'
+        + '<div class="dt" style="margin-bottom:.4rem">${T("Des clients attendent le retour de ces articles. Avis à envoyer manuellement.")}</div>'
         + r.notifs.map(function(g){ return '<div class="notif"><span>' + esc(g.nom) + ' <span class="dt">— ' + nb(g.count, '${T("{0} personne")}', '${T("{0} personnes")}') + '</span></span>'
             + '<button class="mini" data-avis="' + esc(g.pid) + '">${T("Envoyer les avis (")}' + g.count + ')</button></div>'; }).join('')
         + '</div>' : '';
@@ -589,7 +587,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('catalogio')}
       ? '<div class="carte" style="margin-top:.8rem"><h2>${T("Lignes refusées — rien n’a été écrit pour celles-ci")}</h2>'
         + '<table><thead><tr><th style="width:52px">${T("Ligne")}</th><th style="width:120px">${T("SKU")}</th><th>${T("Produit")}</th><th>${T("Motif")}</th></tr></thead><tbody>'
         + r.conflits.slice(0, RAP_MAX).map(function(c){ return '<tr><td class="dt">' + c.n + '</td><td><code>' + esc(c.sku || '—') + '</code></td><td>' + esc(c.nom || '—') + '</td>'
-            + '<td class="rouge">${T("Un collègue vient de modifier :")} ' + esc((c.champs || []).join(', ')) + '${T(". Valeur actuelle :")} ' + esc(c.actuel || '') + '</td></tr>'; }).join('')
+            + '<td class="rouge">${T("Modifié par un autre utilisateur :")} ' + esc((c.champs || []).join(', ')) + '${T(". Valeur actuelle :")} ' + esc(c.actuel || '') + '</td></tr>'; }).join('')
         + r.echecs.slice(0, Math.max(0, RAP_MAX - r.conflits.length)).map(function(c){ return '<tr><td class="dt">' + c.n + '</td><td><code>' + esc(c.sku || '—') + '</code></td><td>' + esc(c.nom || '—') + '</td>'
             + '<td class="rouge">' + esc(c.msg) + '</td></tr>'; }).join('')
         + '</tbody></table>' + reste(refus) + '</div>' : '';
@@ -632,8 +630,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('catalogio')}
     return { prudent: true, titre: '${T("Appliquer l’import")}',
       texte: '${T("Fichier")} ' + String(IMP.fichier || '') + ' ${T("— feuille")} ' + nomFeuille(IMP.feuille) + '.',
       liste: parts.map(brut),
-      note: '${T("Aucun produit absent du fichier n’est touché, et rien n’est supprimé. Une fiche")} '
-        + '${T("qu’un collègue est en train de modifier sera refusée et listée à la fin.")}',
+      note: '${T("Les produits absents du fichier restent inchangés. Une fiche")} '
+        + '${T("déjà ouverte par un autre utilisateur sera refusée.")}',
       oui: '${T("Appliquer")}' };
   }
 
@@ -680,7 +678,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('catalogio')}
      dossier des exports, en DISANT ou il est alle. */
   function ecrireExport(r, quoi){
     if (!P || !P.enregistrerExport) {
-      dire('${T("Cette version de l’application ne sait pas encore écrire le fichier ici.")} '
+      dire('${T("Mise à jour de l’application requise.")} '
         + '${T("Fermez et relancez l’application : elle se met à jour au démarrage.")}', 'err');
       return;
     }
@@ -720,7 +718,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('catalogio')}
      qui répare (relancer l application, elle se met à jour au démarrage) —
      sinon deux boutons restent muets et se lisent comme des boutons cassés. */
   function pasCesCanaux(){
-    dire('${T("Cette version de l’application ne sait pas encore changer le dossier des exports.")} '
+    dire('${T("Mise à jour de l’application requise.")} '
       + '${T("Fermez et relancez l’application : elle se met à jour au démarrage.")}', 'err');
   }
   function relireDossier(){
@@ -823,7 +821,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('catalogio')}
       if (!r || !r.ok) { dire(expliquer(r), 'err'); return; }
       IMP = r.imp; if (r.peut) PEUT = r.peut;
       RAP = null; FILTRE = 'tous'; PAGE = 0; LIGNES = null;
-      chargerLignes().then(function(){ dire('${T("Aperçu prêt. Rien n’est encore écrit.")}', 'bon'); });
+      chargerLignes().then(function(){ dire('${T("Aperçu prêt.")}', 'bon'); });
     });
   }
   function ouvrirConfirmer(){
@@ -848,7 +846,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('catalogio')}
     BUSY = false; AVANCE = null;
     if (SUIVI) { clearTimeout(SUIVI); SUIVI = null; }
     dessiner();
-    dire('${T("Suivi de l’import perdu — vérifiez l’inventaire avant de relancer quoi que ce soit.")}', 'err');
+    dire('${T("Suivi de l’importation interrompu. Vérifiez l’inventaire avant de relancer.")}', 'err');
   }
   function finImport(rap){
     BUSY = false; AVANCE = null;
@@ -872,7 +870,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('catalogio')}
         if (r && r.ok && r.busy) {
           SUIVI_ECHECS = 0; SUIVI_VIDES = 0;
           AVANCE = r.avance || null;
-          if (AVANCE) dire('${T("Application en cours, ne fermez pas cette fenêtre…")} ' + AVANCE.fait + ' / ' + AVANCE.total
+          if (AVANCE) dire('${T("Application en cours.")} ' + AVANCE.fait + ' / ' + AVANCE.total
             + ' · ${T("lot")} ' + AVANCE.lot + ' / ' + AVANCE.lots);
           dessiner(); suivre(); return;
         }
@@ -886,7 +884,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('catalogio')}
   function appliquer(){
     if (BUSY) return;
     CONFIRM = false; BUSY = true; AVANCE = null; SUIVI_ECHECS = 0; SUIVI_VIDES = 0; dessiner();
-    dire('${T("Application en cours, ne fermez pas cette fenêtre…")}');
+    dire('${T("Application en cours.")}');
     appeler('catalogio:appliquer', { attendre: false }).then(function(r){
       if (!r || !r.ok) { BUSY = false; dire(expliquer(r), 'err'); dessiner(); return; }
       if (r.lance) { suivre(); return; }

@@ -78,18 +78,14 @@ module.exports = {
   'Ajouter la matrice des droits et les questions de secours':
     'Add the permission grid and the recovery questions',
   'Il ne pourra plus être modifié après la création.': 'It cannot be changed after creation.',
-  'Le rôle décrit le <b>métier</b> de la personne et coche les droits qui vont avec. C’est la seule question à laquelle il faut répondre neuf fois sur dix.':
-    'The role describes the person’s <b>job</b> and ticks the permissions that go with it. Nine times out of ten it is the only question to answer.',
+  "Le rôle définit les droits par défaut.": "The role sets the default permissions.",
   'En mode <b>simple</b>, le rôle décide seul. Passez en <b>avancé</b> (en haut à droite) pour ajouter ou retirer un droit précis.':
     'In <b>simple</b> mode the role decides on its own. Switch to <b>advanced</b> (top right) to add or remove one specific permission.',
-  'Comment cette personne prouve son identité, et si son compte est utilisable dès maintenant.':
-    'How this person proves who they are, and whether the account works right away.',
+  "Identification et état du compte.": "Account identification and status.",
   'Vide : un mot de passe temporaire est créé et envoyé au courriel indiqué.':
     'Empty: a temporary password is created and sent to the email given.',
-  'Les droits cochés par le rôle, et ce que vous en changez. Le <b>?</b> devant un module explique ce qu’il ouvre.':
-    'The permissions ticked by the role, and what you change. The <b>?</b> before a module explains what it opens.',
-  'Relisez avant de créer. C’est la seule étape où l’on voit d’un coup ce que ce compte pourra faire.':
-    'Read it over before creating. This is the only step that shows at a glance what this account will be able to do.',
+  "Droits du rôle et ajustements.": "Role permissions and adjustments.",
+  "Vérifiez les droits avant de créer le compte.": "Check the permissions before creating the account.",
   ' droits accordés par défaut': ' permissions granted by default',
   ' droits cochés': ' permissions ticked',
   ' droits': ' permissions',
@@ -114,16 +110,14 @@ module.exports = {
   'Droit sensible': 'Sensitive permission',
   /* ⚠ LE TROU {0} PORTE LE PICTOGRAMME, qui est pose par la fenetre dans une
      classe ic. La phrase reste entiere des deux cotes. */
-  'Le <b>?</b> devant un module explique ce que le droit ouvre. Le signe {0} marque ce qui coûte cher si on se trompe.':
-    'The <b>?</b> before a module explains what the permission opens. The {0} sign marks what costs dearly if you get it wrong.',
+  "{0} : droit critique.": "{0}: critical permission.",
   '<b>Questions de secours</b> — elles servent à rouvrir le compte si le mot de passe est perdu. Facultatives, mais sans elles la seule issue est de recréer le compte.':
     '<b>Recovery questions</b> — they reopen the account if the password is lost. Optional, but without them the only way out is to create the account again.',
 
   /* ── LA FENETRE ─────────────────────────────────────────────────────────── */
   'Accès Utilisateurs — Administration Sandriza': 'User access — Sandriza Administration',
   'Accès Utilisateurs': 'User access',
-  'Lecture seule : vous pouvez consulter les comptes, pas les modifier.':
-    'Read only: you can view the accounts, not change them.',
+  "Lecture seule.": "Read-only.",
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
   'Votre rôle ne donne pas accès aux comptes du personnel.':
@@ -179,8 +173,7 @@ module.exports = {
 
   /* ── ONGLET « IDENTITE » ────────────────────────────────────────────────── */
   /* ⚠ Le <b> coupe la phrase : la cle porte la balise, comme dans campagnes.js. */
-  'Qui est cette personne. Le <b>nom d’utilisateur</b> lui sert à se connecter ; le courriel reçoit l’invitation et les avis de sécurité.':
-    'Who this person is. The <b>username</b> is what they sign in with; the email receives the invitation and the security notices.',
+  "Identité, nom d’utilisateur et courriel.": "Identity, username and email.",
   'Prénom': 'First name',
   'Nom': 'Last name',
   'Nom d’utilisateur': 'Username',
@@ -196,8 +189,7 @@ module.exports = {
   'Ce que cette personne peut faire, et comment elle prouve son identité.':
     'What this person can do, and how they prove their identity.',
   'Rôle': 'Role',
-  'Le rôle coche les permissions par défaut. L’onglet <b>Permissions</b> permet de s’en écarter.':
-    'The role ticks the default permissions. The <b>Permissions</b> tab lets you depart from them.',
+  "Permissions par défaut selon le rôle.": "Default permissions by role.",
   'Mot de passe': 'Password',
   'Nouveau mot de passe': 'New password',
   'laisser vide = généré et envoyé par courriel': 'leave empty = generated and emailed',
@@ -246,8 +238,8 @@ module.exports = {
   'Mot de passe temporaire': 'Temporary password',
   'Le courriel envoyé à ': 'The email sent to ',
   ' donne le nom d’utilisateur et le lien de l’application, mais PAS ce mot de passe : remettez-le en personne, par téléphone ou par texto.': ' gives the username and the app link, but NOT this password: hand it over in person, by phone or by text message.',
-  'Aucun courriel n’est parti : remettez ce mot de passe en personne, par téléphone ou par texto.': 'No email was sent: hand this password over in person, by phone or by text message.',
-  'Valide 24 heures. Il devra être changé à la première connexion. Il ne sera plus affiché après la fermeture de cette boîte.': 'Valid for 24 hours. It must be changed at first sign-in. It will not be shown again once this box is closed.',
+  "Mot de passe à remettre en personne, par téléphone ou par texto.": "Password to be given in person, by phone or by text message.",
+  "Valide 24 heures, à changer à la première connexion. Affiché une seule fois.": "Valid for 24 hours, to be changed at first sign-in. Shown only once.",
   'Mot de passe temporaire :': 'Temporary password:',
   ' (courriel non envoyé).': ' (email not sent).',
   '(courriel non envoyé).': '(email not sent).',
@@ -321,8 +313,7 @@ module.exports = {
     'The role ticks the default permissions. The Permissions tab lets you depart from them.',
   'Compte actif Décoché, la personne ne peut plus se connecter — sans que le compte ni son historique soient supprimés.':
     'Account active Unticked, the person can no longer sign in — without the account or its history being deleted.',
-  'Exiger la configuration MFA à la 1 re connexion Elle devra lier une application d’authentification avant d’accéder à l’administration.':
-    'Require MFA setup at the 1 st sign-in They will have to link an authenticator app before reaching the administration.',
+  'Exiger la configuration MFA à la 1 re connexion': 'Require MFA setup at first sign-in',
   'Exempté de MFA À réserver aux cas où le second facteur est impossible : c’est un rempart en moins.':
     'Exempt from MFA Only for the cases where the second factor is impossible: it is one safeguard less.',
   'Exempter ce compte Connexion autorisée sans code — un rempart en moins.':
@@ -419,11 +410,11 @@ module.exports = {
   'Nom d’utilisateur invalide : de 2 à 30 caractères (minuscules, chiffres, tiret ou soulignement).': 'Invalid username: 2 to 30 characters (lowercase letters, digits, hyphen or underscore).',
   // (2026-11-28) Un compte n'est employé (horaire, paie, portail RH) que sur choix.
   'Donner accès au portail des employés': 'Give access to the employee portal',
-  'Coché, la personne devient un employé : horaire, paie et portail RH. Décoché, c’est un compte de l’administration seulement ; le module Employés peut l’ajouter plus tard.': 'Checked, the person becomes an employee: schedule, payroll and HR portal. Unchecked, it is an administration-only account; the Staff module can add them later.',
+  "Coché : ajouté aux employés (horaire, paie, portail RH).": "Checked: added to employees (schedule, payroll, HR portal).",
   'Employé': 'Employee',
   'Oui — horaire, paie et portail des employés': 'Yes — schedule, payroll and employee portal',
   'Non — administration seulement': 'No — administration only',
-  ' La fiche d’employé n’a pas pu être créée : ajoutez la personne dans le module Employés.': ' The employee record could not be created: add the person in the Staff module.',
+  "Fiche d’employé non créée. Ajoutez la personne dans Employés.": "Employee record not created. Add the person in Employees.",
   // (2026-12-03) relooking
   'Sans MFA': 'No MFA',
   'Qui peut entrer dans l’administration, avec quel rôle et quelle protection.': 'Who can enter the administration, with which role and which protection.',
@@ -436,4 +427,11 @@ module.exports = {
   'Les champs marqués * sont obligatoires.': 'Fields marked * are required.',
   'Réduire': 'Show less',
   ' autres': ' more',
+  "Mode simple : droits du rôle. Mode avancé : ajustement par droit.": "Simple mode: role permissions. Advanced mode: adjust each permission.",
+  "Désactivé : connexion refusée, historique conservé.": "Disabled: sign-in refused, history kept.",
+  "Réduit la sécurité du compte.": "Reduces account security.",
+  "<b>Questions de secours</b>, recommandées pour la récupération du compte.": "<b>Backup questions</b>, recommended for account recovery.",
+  " contient un lien sécurisé, valable 24 heures et une seule fois.": " contains a secure link, valid for 24 hours and one use only.",
+  "Sans effet si le compte est exempté.": "No effect if the account is exempt.",
+  "Une nouvelle connexion sera requise.": "A new sign-in will be required.",
 };

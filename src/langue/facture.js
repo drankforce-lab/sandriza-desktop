@@ -30,8 +30,7 @@ module.exports = {
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
   'Votre rôle ne donne pas accès aux factures.':
     'Your role does not give access to the invoices.',
-  'Le module de facturation n’est pas encore chargé dans la fenêtre principale.':
-    'The billing module is not loaded in the main window yet.',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   'Cette facture n’existe plus.': 'This invoice no longer exists.',
   'L’impression a échoué.': 'The printing failed.',
 

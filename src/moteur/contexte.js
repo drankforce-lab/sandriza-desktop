@@ -386,7 +386,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
         const type = (r.headers && r.headers.get && r.headers.get('content-type')) || 'application/octet-stream';
         return 'data:' + type.split(';')[0].trim() + ';base64,' + Buffer.from(await r.arrayBuffer()).toString('base64');
       },
-      avis: (message, genre, duree) => { if (natif) { if (natif.effets && natif.effets.avis) natif.effets.avis(message, genre, duree); return; } enPage('if(typeof Toast!=="undefined"&&Toast.show)Toast.show(' + [message, genre, duree].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ');return null'); },
+      avis: (texte, genre, duree) => { const message = require('./auteur').nommer(texte, require('./auteur').nom()); if (natif) { if (natif.effets && natif.effets.avis) natif.effets.avis(message, genre, duree); return; } enPage('if(typeof Toast!=="undefined"&&Toast.show)Toast.show(' + [message, genre, duree].map((v) => JSON.stringify(v === undefined ? null : v)).join(',') + ');return null'); },
       // La file des générations 3D vit encore dans la page (étape 3) : son stockage fait foi (_genSauver écrit à chaque changement).
       generations: async () => { try { return JSON.parse(magasin.get('sz_generations') || '[]'); } catch (e) { return []; } },
       // Une tâche de fond (la sonde des vidéos) reprend un contexte FRAIS à chaque ronde.

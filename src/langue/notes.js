@@ -21,8 +21,7 @@ module.exports = {
   /* ⚠ La pastille posee sur la version de CETTE application. « here » plutot que
      « on this computer » : elle vit dans une pastille etroite, a cote du numero. */
   'installée ici': 'installed here',
-  'Rien aux archives pour l’instant : les versions au-delà des {0} dernières viendront ici.':
-    'Nothing archived yet: versions beyond the latest {0} will appear here.',
+  "Aucune archive.": "No archives.",
   /* Les deux onglets. */
   'Récentes': 'Recent',
   'Archives': 'Archive',

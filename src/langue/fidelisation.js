@@ -47,7 +47,7 @@ module.exports = {
   'Programme inactif': 'Programme inactive',
   'Réservé à l’administration (rôle admin ou administrateur général).': 'Reserved for administration (admin or general administrator role).',
   'Les versements commencent au lancement de la boutique.': 'Payouts start when the store is launched.',
-  'Le serveur ne répond pas — rien n’a été écrit. Réessayez.': 'The server is not responding — nothing was written. Try again.',
+  "Serveur indisponible. Réessayez.": "Server unavailable. Try again.",
   'Le site ne connaît pas encore ce programme : rechargez la fenêtre principale.': 'The site does not know this programme yet: reload the main window.',
   'Code promo invalide : 3 à 24 lettres, chiffres, tirets.': 'Invalid promo code: 3 to 24 letters, digits, dashes.',
   'Ce code appartient déjà à une autre ambassadrice ou à un autre coupon.': 'This code already belongs to another ambassador or another coupon.',
@@ -59,8 +59,8 @@ module.exports = {
   '% des articles': '% of items',
   'Points de fidélité (par dollar)': 'Loyalty points (per dollar)',
   'points par dollar': 'points per dollar',
-  'Commission en % (payée à la main)': 'Commission in % (paid manually)',
-  'Montant fixe par commande (payé à la main)': 'Fixed amount per order (paid manually)',
+  "Commission en % (versement manuel)": "Commission in % (manual payout)",
+  "Montant fixe par commande (versement manuel)": "Fixed amount per order (manual payout)",
   '$ par commande': '$ per order',
   'Aucune récompense due pour l’instant.': 'No reward due for now.',
   'Due': 'Due',
@@ -80,8 +80,7 @@ module.exports = {
   'Active': 'Active',
   'Inactive': 'Inactive',
   '— désactivée, son code ne fonctionne plus à la caisse': '— when deactivated, her code no longer works at checkout',
-  'Le coupon est créé ou mis à jour : le rabais du programme, une fois par client. Le crédit et les points se versent au compte client qui porte ce courriel.':
-    'The coupon is created or updated: the programme discount, once per customer. Credit and points are paid to the customer account that has this email.',
+  "Coupon à usage unique par client, créé ou mis à jour.": "Single-use coupon per customer, created or updated.",
   '+ Ajouter une ambassadrice': '+ Add an ambassador',
   'En attente :': 'Pending:',
   'Dû :': 'Due:',
@@ -114,8 +113,7 @@ module.exports = {
   'Description du programme (français)': 'Programme description (French)',
   'Description du programme (anglais)': 'Programme description (English)',
   'Annuler les changements': 'Discard the changes',
-  'La page Ambassadrices de la boutique et la politique du programme suivent ces réglages. Éteindre le programme éteint aussi les codes des ambassadrices.':
-    'The store’s Ambassadors page and the programme policy follow these settings. Turning the programme off also turns off the ambassadors’ codes.',
+  "Désactiver le programme désactive aussi les codes.": "Turning off the program also turns off the codes.",
   'Candidatures reçues': 'Applications received',
   'Aucune candidature pour l’instant.': 'No application yet.',
   'Elles arrivent par le formulaire de la page Ambassadrices de la boutique.': 'They arrive through the form on the store’s Ambassadors page.',
@@ -127,8 +125,7 @@ module.exports = {
   'Message': 'Message',
   'Créer l’ambassadrice': 'Create the ambassador',
   'Refuser': 'Decline',
-  'Enregistrée. Aucun compte client ne porte ce courriel : le crédit ou les points ne pourront pas lui être versés.':
-    'Saved. No customer account has this email: credit or points cannot be paid to her.',
+  "Enregistré. Aucun compte client associé à ce courriel.": "Saved. No customer account associated with this email.",
   'Ambassadrice enregistrée — son code est prêt.': 'Ambassador saved — her code is ready.',
   'Cliquez « Confirmer le versement ? » —': 'Click “Confirm the payout?” —',
   'pour': 'for',
@@ -323,7 +320,7 @@ module.exports = {
   /* ── RELOOKING 2026 (2026-10-04) ── */
   'Un courriel de questions envoyé au client au moment choisi.': 'A questions email sent to the customer at the chosen moment.',
   'Le sondage': 'The survey',
-  'Il part tout seul à chaque déclenchement.': 'It goes out on its own at every trigger.',
+  "Envoi automatique à chaque déclenchement.": "Sent automatically at each trigger.",
   'Un code de réduction est envoyé à qui répond.': 'A discount code is sent to whoever answers.',
   // Onglet Points (2026-10-06)
   "Points à ajouter ou retirer": "Points to add or remove",
@@ -346,7 +343,7 @@ module.exports = {
   "Solde minimal pour utiliser": "Minimum balance to redeem",
   "en points (0 = dès le premier)": "in points (0 = from the first one)",
   "Enregistrer les réglages": "Save the settings",
-  "Les points sont attribués quand la commande passe « livrée », une seule fois. Le solde de chaque client est tenu par le serveur.": "Points are awarded once, when the order becomes “delivered”. Each customer’s balance is kept by the server.",
+  "Points attribués à la livraison.": "Points awarded on delivery.",
   "Soldes des clients": "Customer balances",
   "points en circulation": "points outstanding",
   "Choisir un client…": "Choose a customer…",
@@ -434,8 +431,7 @@ module.exports = {
   'Versé :': 'Paid:',
   'Amies invitées': 'Invited friends',
   'Aucune amie invitée pour l’instant.': 'No invited friend yet.',
-  'Un code s’émet quand une amie arrivée par un lien de parrainage demande son rabais à la caisse.':
-    'A code is issued when a friend who came through a referral link asks for her discount at checkout.',
+  "Code émis à la première utilisation du lien de parrainage.": "Code issued on first use of the referral link.",
   'Émis le': 'Issued on',
   'Marraine': 'Referrer',
   'Amie': 'Friend',
@@ -452,8 +448,7 @@ module.exports = {
   'Récompense de la marraine ($)': 'Referrer’s reward ($)',
   'en crédit boutique': 'in store credit',
   'Délai avant de verser (jours)': 'Delay before paying (days)',
-  'Le rabais de l’amie est un coupon à usage unique, réservé à son courriel et non cumulable. Refusés par le serveur : la marraine elle-même, son adresse de livraison, et toute personne qui a déjà commandé.':
-    'The friend’s discount is a single-use coupon, reserved for her email address and not combinable. Refused by the server: the referrer herself, her shipping address, and anyone who has already ordered.',
+  "Coupon à usage unique, nominatif et non cumulable. Nouveaux clients seulement.": "Single-use coupon, in the customer’s name, not combinable. New customers only.",
   'Amies invitées et bilan': 'Invited friends and statement',
   'en crédit boutique. Ce geste ne se défait pas.': 'in store credit. This cannot be undone.',
   'non versées :': 'not paid:',
@@ -476,10 +471,8 @@ module.exports = {
   'Points en prime (%)': 'Bonus points (%)',
   '+ Ajouter un palier': '+ Add a tier',
   'Enregistrer les paliers': 'Save the tiers',
-  'Le palier d’un client se calcule au serveur sur ses achats des 12 derniers mois : articles après rabais, sans taxes ni livraison, commandes payées et non annulées, moins les remboursements. Les points en prime s’ajoutent au gel des points d’une commande.':
-    'A customer’s tier is calculated by the server from their purchases over the last 12 months: items after discounts, excluding taxes and shipping, paid and non-cancelled orders, minus refunds. Bonus points are added when an order’s points are frozen.',
-  'La livraison gratuite et l’accès anticipé s’appliquent dans la boutique, à partir du palier calculé par le serveur ; les frais de livraison d’une commande ne sont pas revérifiés au serveur.':
-    'Free shipping and early access apply in the store, based on the tier calculated by the server; an order’s shipping fees are not rechecked by the server.',
+  "Palier calculé sur les achats nets des 12 derniers mois.": "Tier calculated on net purchases over the last 12 months.",
+  "Avantages appliqués selon le palier du client.": "Benefits applied according to the customer’s tier.",
   'Produits en accès anticipé': 'Early-access products',
   'Aucun produit marqué.': 'No product marked.',
   'Cochez « Accès anticipé » dans la fenêtre Produit et donnez la date d’ouverture à tous.':
@@ -492,13 +485,10 @@ module.exports = {
   'Paliers enregistrés.': 'Tiers saved.',
   /* ── ACCÈS ANTICIPÉ AUTOMATIQUE (2026-10-07) ── */
   'Les nouveaux produits passent d’office en accès anticipé': 'New products automatically go into early access',
-  'Dès sa mise en vente, un produit est réservé aux paliers qui ont droit à l’accès anticipé, puis il s’ouvre à tous après le délai ci-dessous. La page « Accès anticipé » de la boutique les présente.':
-    'As soon as it goes on sale, a product is reserved for the tiers entitled to early access, then opens to everyone after the delay below. The shop’s “Early access” page showcases them.',
+  "Accès anticipé réservé aux paliers admissibles, puis ouverture à tous.": "Early access reserved for eligible tiers, then open to all.",
   'Durée de l’accès anticipé (heures)': 'Early-access duration (hours)',
   /* L'onglet « Accès anticipé » (2026-10-10) : la carte a quitté l'onglet Paliers. */
-  'Un produit coché « Accès anticipé » dans la fenêtre Produit garde la date que vous lui donnez. Les paliers qui y ont droit se cochent dans l’onglet Paliers.':
-    'A product checked “Early access” in the Product window keeps the date you give it. The tiers entitled to it are checked in the Tiers tab.',
-  'Accès anticipé enregistré.': 'Early access saved.',
+    'Accès anticipé enregistré.': 'Early access saved.',
   'Aucun produit en accès anticipé pour le moment.': 'No product in early access right now.',
   'Origine': 'Origin',
   'Automatique': 'Automatic',
@@ -507,7 +497,7 @@ module.exports = {
   'Réglages': 'Settings',
   // 2026-10-15 : confirmations en boîte à part.
   'Verser les récompenses des ambassadrices': 'Pay ambassador rewards',
-  'Les récompenses dues seront versées aux ambassadrices concernées. Un versement effectué ne peut pas être annulé.': 'The rewards due will be paid to the ambassadors concerned. A completed payout cannot be reversed.',
+  "Les récompenses dues seront versées. Cette action est irréversible.": "Rewards owed will be paid out. This action cannot be undone.",
   'Montant dû': 'Amount due',
   'Commandes concernées': 'Orders concerned',
   'Verser les récompenses': 'Pay rewards',
@@ -515,8 +505,7 @@ module.exports = {
   'La candidature de': 'The application from',
   'sera supprimée définitivement. Cette action est irréversible.': 'will be permanently deleted. This action cannot be undone.',
   'Verser les récompenses de parrainage': 'Pay referral rewards',
-  'Les récompenses dues seront versées en crédit boutique aux clients concernés. Un versement effectué ne peut pas être annulé.': 'The rewards due will be paid as store credit to the customers concerned. A completed payout cannot be reversed.',
-  'Supprimer toutes les invitations': 'Delete all invitations',
+    'Supprimer toutes les invitations': 'Delete all invitations',
   'Toutes les invitations aux sondages seront supprimées définitivement. Les réponses déjà reçues sont conservées. Cette action est irréversible.': 'All survey invitations will be permanently deleted. Responses already received are kept. This action cannot be undone.',
   'Supprimer les invitations': 'Delete invitations',
   'Supprimer le sondage': 'Delete survey',
@@ -525,4 +514,5 @@ module.exports = {
   // (2026-10-25, audit)
   'consultation seulement': 'view only',
   'Des réglages ne sont pas enregistrés : enregistrez-les ou annulez les changements avant de fermer.': 'Some settings are not saved: save them or cancel the changes before closing.',
+  "maximum : solde disponible": "maximum: available balance",
 };

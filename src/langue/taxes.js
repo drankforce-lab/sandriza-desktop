@@ -25,8 +25,7 @@ module.exports = {
   /* ── LA FENETRE ─────────────────────────────────────────────────────────── */
   'Gestion des taxes — Administration Sandriza': 'Tax management — Sandriza Administration',
   'Gestion des taxes': 'Tax management',
-  'Lecture seule : vous pouvez consulter les taux, pas les modifier.':
-    'Read only: you can view the rates, not change them.',
+  "Lecture seule.": "Read-only.",
   'Comparer à la référence': 'Compare to the reference',
   'Enregistrer les taux': 'Save the rates',
   'Dernière révision : ': 'Last reviewed: ',
@@ -109,7 +108,9 @@ module.exports = {
   'la composante': 'the component',
   // 2026-10-25, audit : réinitialisation confirmée, comparaison sur la grille enregistrée.
   'Réinitialiser les taux': 'Reset the rates',
-  'Toute la grille sera remplacée par les taux par défaut. Les taux saisis à la main, enregistrés ou non, seront perdus.': 'The whole grid will be replaced with the default rates. Rates entered by hand, saved or not, will be lost.',
+  "Tous les taux seront remplacés par les valeurs par défaut.": "All rates will be replaced with the default values.",
   'Réinitialiser la grille': 'Reset the grid',
-  'Enregistrez d’abord vos changements : la comparaison porte sur la grille enregistrée.': 'Save your changes first: the comparison uses the saved grid.'
+  'Enregistrez d’abord vos changements : la comparaison porte sur la grille enregistrée.': 'Save your changes first: the comparison uses the saved grid.',
+  "Taux non enregistrés : grille modifiée": "Rates not saved: table changed",
+  ". Version actuelle rechargée. Refaites vos changements.": ". Current version reloaded. Redo your changes.",
 };

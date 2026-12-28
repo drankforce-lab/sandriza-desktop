@@ -345,13 +345,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:            '${T("Aucune session ouverte dans l’application.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la photothèque.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     module_photos:      '${T("La photothèque n’a pas pu être chargée.")}',
     aucune_photo:       '${T("Aucune photo choisie.")}',
     toutes_deja_faites: '${T("Toutes ces photos ont déjà ce traitement.")}',
@@ -467,7 +467,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
          concatenation, elle donnait au poseur des cles generiques (« fiche »,
          « montre ») qui allaient se poser AILLEURS. Une infobulle est un texte
          comme un autre : il lui faut SA cle, entiere. */
-      h += '<span class="pt retard" title="${T("La fiche produit montre encore l’image d’avant le dernier traitement")}">'
+      h += '<span class="pt retard" title="${T("Fiche produit à mettre à jour")}">'
         + '<span class="ic">⚠</span>${T(" fiche")}</span>';
     }
     if (p.isole) h += '<span class="pt" title="${T("Détourée")}">◇</span>';
@@ -873,8 +873,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + ' ' + (ids.length > 1 ? '${T("choisies")}' : '${T("choisie")}')
         + ' ' + (k > 1 ? '${T("retrouveront")}' : '${T("retrouvera")}')
         + ' ${T("l’état d’avant")} ' + quoi + '. '
-        + '${T("Aucun crédit n’est dépensé : l’image d’avant est déjà rangée, on ne fait que la remettre en place.")} '
-        + '${T("Le geste est réversible : le même bouton rétablira ce que vous venez d’annuler.")}',
+        + '${T("Aucun crédit utilisé.")} '
+        + '${T("Action réversible.")}',
       /* ⚠ CE QU ON NE PEUT PAS DEFAIRE EST DIT AVANT, pas apres coup : une photo
          traitee deux fois n a gardé qu UN état, celui d avant le dernier geste.
          DEUX PHRASES ENTIERES (2026-10-25, audit) : le pluriel recolle a la main (« nt » ecrit en dur)
@@ -943,13 +943,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       titre: '${T("Mettre à jour la fiche produit")}',
       texte: '${T("L’image courante de")} ' + k + ' ' + (k > 1 ? '${T("photos")}' : '${T("photo")}')
         + ' ${T("sera portée dans la fiche de l’article auquel elle est rattachée.")} '
-        + '${T("C’est ce que la boutique affichera : la photo du produit change pour de bon, en ligne.")} '
-        + (r ? (r + (r > 1 ? '${T(" fiches montrent")}' : '${T(" fiche montre")}')
-                + '${T(" encore l’image d’avant le dernier traitement : c’est justement ce qu’on répare.")}')
-             : ('${T("Aucune de ces fiches n’est en retard : elles montrent déjà")} '
-                + '${T("l’image courante. Rien ne changera visiblement.")}')),
-      note: '${T("Une photo rattachée avant la version 3.49 dont la fiche porte plusieurs images sera laissée de côté : on ne peut pas savoir laquelle lui appartient, et remplacer la mauvaise mettrait un vêtement à la place d’un autre.")} '
-        + '${T("Rattachez-la de nouveau pour lever le doute.")}'
+        + '${T("La photo sera remplacée dans la boutique.")} '
+        + (r ? (r + (r > 1 ? '${T(" fiches à mettre à jour.")}' : '${T(" fiche à mettre à jour.")}'))
+             : ('${T("Fiches déjà à jour.")}')),
+      note: '${T("Photo exclue si son association à la fiche est incertaine.")}'
         + (k < ids.length
             ? ' ' + (ids.length - k) + ' '
               + ((ids.length - k) > 1
@@ -1001,7 +998,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
          ne touche pas a la phototheque, il change ce que la CLIENTE voit. Le
          libelle doit le dire avant le clic, pas le voile apres. */
       + '<button class="jeton" id="a-appliquer"' + (nAppliquer() ? '' : ' disabled')
-      + ' title="${T("Porter l’image courante dans la fiche de l’article — c’est ce que la boutique montrera")}">'
+      + ' title="${T("Utiliser cette image dans la fiche produit")}">'
       + '<span class="ic">📦</span> ${T("Mettre à jour la fiche (")}' + nAppliquer() + ')</button>'
       /* ⚠ ON N EXECUTE PLUS LE LOT ICI (corrige le 2026-08-14, sa demande :
          << la selection doit etre ramenee au studio virtuel et l on execute le

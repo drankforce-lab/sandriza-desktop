@@ -228,7 +228,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('publicite')}
   function val(id){ var e = document.getElementById(id); return e ? e.value : ''; }
   function chk(id){ var e = document.getElementById(id); return e ? e.checked : false; }
 
-  var MOTIFS = { maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}', session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
+  var MOTIFS = { maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}', session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne permet pas cette action.")}', indisponible:'${T("L’administration n’est pas chargée.")}',
     nom:'${T("Nom requis.")}', message:'${T("Message requis.")}', introuvable:'${T("Campagne introuvable.")}', echec:'${T("L’opération a échoué.")}' };
   function expliquer(r){ if (!r) return '${T("Aucune réponse de la fenêtre principale.")}'; if (r.detail) return String(r.detail); return MOTIFS[r.motif] || MOTIFS.echec; }
@@ -392,7 +392,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('publicite')}
         + '<td style="font-size:.74rem;color:var(--tx2)">' + esc(c.channels || '—') + '</td><td style="font-size:.74rem;color:var(--tx2)">' + esc(szQuand(c.date)) + '</td>'
         + '<td><span class="badge ' + (c.status === 'sent' ? 'ok' : 'warn') + '">' + (c.status === 'sent' ? '${T("Envoyée")}' : '${T("Brouillon")}') + '</span></td>'
         + '<td class="num">' + (PEUT.edit ? ((c.status !== 'sent' ? '<button class="prim mini" data-launch="' + esc(c.id) + '">${T("Lancer")}</button> ' : '') + '<button class="ghost mini" data-del="' + esc(c.id) + '" style="color:var(--tx-err)">✕</button>') : '') + '</td></tr>';
-    }).join('') : '<tr><td colspan="7" class="vide">${T("Aucune campagne. Créez la première !")}</td></tr>';
+    }).join('') : '<tr><td colspan="7" class="vide">${T("Aucune campagne.")}</td></tr>';
     return '<div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">'
       + '<div style="font-size:.82rem;color:var(--tx2)">${T("Créez des campagnes ciblées combinant publication sociale et infolettre selon les segments.")}</div>'
       + (PEUT.edit ? '<button class="prim" data-act="newcamp">${T("+ Nouvelle campagne")}</button>' : '') + '</div>'
@@ -437,7 +437,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('publicite')}
   /* ══ SATISFACTION ══════════════════════════════════════════════════════════ */
   function vueSatisfaction(){
     if (D.indisponible) return '<div class="vide">${T("Module chat non chargé.")}</div>';
-    if (!D.rated) return '<div class="carte"><div class="vide"><div style="font-size:2rem"><span class="ic">💬</span></div>${T("Aucune évaluation chat pour le moment.")}<br><span style="font-size:.8rem">${T("Les données apparaissent après que des clients aient noté leur conversation.")}</span></div></div>';
+    if (!D.rated) return '<div class="carte"><div class="vide"><div style="font-size:2rem"><span class="ic">💬</span></div>${T("Aucune évaluation.")}</div></div>';
     /* Lot F (2026-10-26) : une barre coupee, une legende, la couverture en une ligne ; les commentaires en rangs,
        la pastille « satisfait / insatisfait » d abord (la meme que la fenetre Chat). */
     var pc = function(v){ return D.rated ? Math.round(v / D.rated * 100) : 0; };
@@ -519,7 +519,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('publicite')}
       relire().then(function(){
         // ⚠ Le canal infolettre de Publicité n'ENVOIE aucun courriel : on le dit (l'envoi se fait dans Infolettre).
         var m = r.launched ? ('${T("Campagne lancée ! ")}' + r.audienceCount + ' ${T("contact")}' + plur(r.audienceCount)
-          + (r.mailCount ? ' · ' + r.mailCount + ' ${T("client(s) avec courriel visé(s) — aucun courriel n’est envoyé d’ici : créez la campagne dans Infolettre.")}' : '')) : '${T("Brouillon enregistré.")}';
+          + (r.mailCount ? ' · ' + r.mailCount + ' ${T("client(s) ciblé(s). Envoi depuis Infolettre.")}' : '')) : '${T("Brouillon enregistré.")}';
         dire(m, 'bon');
       });
     });

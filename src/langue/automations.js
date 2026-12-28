@@ -28,8 +28,7 @@ module.exports = {
   'Automatisations — Administration Sandriza':
     'Automations — Sandriza Administration',
   'Automatisations': 'Automations',
-  'Lecture seule : vous pouvez consulter, pas modifier.':
-    'Read only: you can look, not change.',
+  "Lecture seule.": "Read-only.",
   'Votre rôle est en lecture seule.': 'Your role is read only.',
   'Cette tâche n’existe plus.': 'This task no longer exists.',
   'Aucune tâche.': 'No task.',
@@ -66,8 +65,7 @@ module.exports = {
   ' Copier': ' Copy',
   '📋 Copier': '📋 Copy',
   'URL copiée.': 'URL copied.',
-  'Copie impossible — sélectionnez et copiez à la main.':
-    'Copy failed — select it and copy by hand.',
+  "Copie impossible. Copiez le texte manuellement.": "Cannot copy. Copy the text manually.",
   'Sélectionnez le champ et copiez à la main.':
     'Select the field and copy by hand.',
   'Copie impossible.': 'Copy failed.'

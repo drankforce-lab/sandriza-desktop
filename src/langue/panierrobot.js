@@ -11,11 +11,10 @@
 module.exports = {
   'Panier chez {0} — Sandriza': 'Cart at {0} — Sandriza',
   'Article {0} sur {1} — « {2} » : j’ouvre la page…': 'Item {0} of {1} — “{2}”: opening the page…',
-  'Article {0} sur {1} — « {2} » : je choisis {3} et la quantité {4}…': 'Item {0} of {1} — “{2}”: choosing {3} and quantity {4}…',
+  "Article {0} sur {1} : « {2} », {3}, quantité {4}": "Item {0} of {1}: “{2}”, {3}, quantity {4}",
   'Article {0} sur {1} — « {2} » : ajout {3} sur {4}…': 'Item {0} of {1} — “{2}”: adding {3} of {4}…',
-  'Article {0} sur {1} — « {2} » : je n’ai pas trouvé comment l’ajouter.': 'Item {0} of {1} — “{2}”: I could not find how to add it.',
-  'Choisissez {0}, quantité {1}, puis cliquez sur le bouton d’ajout au panier de ce site : je le retiendrai pour la prochaine fois.':
-    'Choose {0}, quantity {1}, then click this site’s add-to-cart button: I will remember it next time.',
+  "Article {0} sur {1} : « {2} » non ajouté.": "Item {0} of {1}: “{2}” not added.",
+  "Sélectionnez {0}, quantité {1}, puis cliquez le bouton d’ajout du site.": "Select {0}, quantity {1}, then click the site’s add button.",
   'les options voulues': 'the options you want',
   'Passer cet article': 'Skip this item',
   'Code {0} posé dans le panier.': 'Code {0} entered in the cart.',

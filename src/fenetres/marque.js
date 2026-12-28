@@ -159,7 +159,7 @@ function pageMarque(onglet) {
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.image}</span><h1>${T("Logos et marque")}</h1></div>
 <div class="onglets" id="onglets"></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter les logos, pas les modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div>
 <div class="pied"><span class="msg" id="msg"></span>
   <button id="b-reinit" disabled>${T("Réinitialiser")}</button>
@@ -209,8 +209,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'m-name':40,'m-slogan':80,'m-slogan-en'
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:      '${T("Votre rôle est en lecture seule : les logos ne peuvent pas être modifiés.")}',
     depot:              '${T("Le dépôt du logo dans le stockage a échoué. Rien n’a été modifié.")}',
@@ -222,7 +222,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'m-name':40,'m-slogan':80,'m-slogan-en'
     indisponible:       '${T("La configuration n’est pas prête dans la fenêtre principale.")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     nuage:              '${T("L’enregistrement dans le nuage a échoué. Réessayez.")}',
     fichier_inconnu:    '${T("Ce fichier ne fait pas partie des logos à télécharger.")}',
     reseau:             '${T("Le fichier n’a pas pu être lu sur le site. Vérifiez la connexion.")}',
@@ -355,14 +355,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'m-name':40,'m-slogan':80,'m-slogan-en'
         + (on ? '' : '<button class="pt" data-jeu="' + k + '"' + (RO ? ' disabled' : '') + '>${T("Utiliser ce logo")}</button>') + '</div>';
     };
     return '<div class="carte pleine"><h2>${T("Jeu de logos")}</h2>'
-      + '<p class="sous">${T("Bascule d’un coup les six logos et l’en-tête des courriels. L’autre jeu reste prêt : on peut revenir à tout moment.")}</p>'
+      + '<p class="sous">${T("Change les six logos et l’en-tête des courriels.")}</p>'
       + '<div class="jeux">' + tuile('nouveau', '${T("Nouveau logo")}', '${T("Monogramme « Sz », noir et caramel.")}')
       + tuile('ancien', '${T("Ancien logo")}', '${T("Monogramme « SS », marine et bordeaux.")}') + '</div></div>';
   }
   function basculerJeu(k){
     if (RO) return;
     szConfirmer({ titre: k === 'nouveau' ? '${T("Passer au nouveau logo ?")}' : '${T("Revenir à l’ancien logo ?")}',
-      texte: '${T("Les six logos (boutique, connexion, factures) et l’en-tête des courriels changent tout de suite. L’autre jeu reste disponible ici.")}',
+      texte: '${T("Change les six logos et l’en-tête des courriels.")}',
       oui: k === 'nouveau' ? '${T("Passer au nouveau logo")}' : '${T("Revenir à l’ancien logo")}' }).then(function(ok){
       if (!ok) return;
       occuper(true); dire('${T("Changement du logo…")}');
@@ -571,7 +571,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'m-name':40,'m-slogan':80,'m-slogan-en'
   /* Un a un, dans l ordre. Un echec arrete la file et dit pourquoi. */
   function telecharger(chemins){
     if (TL_OCCUPE || !chemins.length) return;
-    if (!P || typeof P.enregistrerExport !== 'function') { dire('${T("Cette version de l’application ne sait pas enregistrer un export.")}', 'err'); return; }
+    if (!P || typeof P.enregistrerExport !== 'function') { dire('${T("Mise à jour de l’application requise.")}', 'err'); return; }
     TL_OCCUPE = true;
     var faits = 0, n = chemins.length;
     var suivant = function(){

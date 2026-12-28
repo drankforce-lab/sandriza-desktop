@@ -71,8 +71,7 @@ module.exports = {
   'La version ': 'Version ',
   'La version': 'Version',
   ' s’installe.': ' is installing.',
-  'Enregistrez ce qui est ouvert. L’application va redémarrer d’elle-même.':
-    'Save what is open. The application will restart by itself.',
+  "Redémarrage automatique à la fin.": "Restarts automatically when finished.",
   /* ⚠ Celui-la fait vraiment quelque chose : il n attend pas les 30 secondes. */
   'Redémarrer maintenant': 'Restart now',
   'Redémarrage…': 'Restarting…',
@@ -87,14 +86,14 @@ module.exports = {
   'Fermer': 'Close',
   'Réessayer': 'Try again',
   "Au redémarrage": "At restart",
-  "Installez-la maintenant, ou laissez-la s’installer au prochain redémarrage de l’application. Avant d’installer maintenant, l’application vérifie qu’aucune fenêtre n’est ouverte et que rien n’attend d’être enregistré.": "Install it now, or let it install the next time the application restarts. Before installing now, the application checks that no window is open and that nothing is waiting to be saved.",
+  "Installez-la maintenant ou au prochain redémarrage.": "Install it now or at the next restart.",
   "Installation impossible pour l’instant": "Cannot install right now",
   "Des éléments sont encore ouverts.": "Some items are still open.",
   "Pour ne rien perdre, la mise à jour ne s’installe que lorsque tout est fermé et enregistré.": "So nothing is lost, the update only installs once everything is closed and saved.",
   "1. Enregistrer d’abord": "1. Save first",
   "Enregistrez et fermez les éléments ci-dessus, puis cliquez « Réessayer ».": "Save and close the items above, then click “Try again”.",
   "2. Fermer sans enregistrer": "2. Close without saving",
-  "Tout se ferme et la mise à jour s’installe. Les modifications non enregistrées seront perdues.": "Everything closes and the update installs. Unsaved changes will be lost.",
+  "L’application redémarrera. Les modifications non enregistrées seront perdues.": "The application will restart. Unsaved changes will be lost.",
   "Fermer sans enregistrer et installer": "Close without saving and install",
   "Fermer sans enregistrer ?": "Close without saving?",
   "Annuler": "Cancel",
@@ -125,4 +124,5 @@ module.exports = {
   "Elle est reportée depuis 24 heures. Enregistrez ce qui est ouvert.": "It has been postponed for 24 hours. Save what is open.",
   "La mise à jour {0} s’installera dans une heure": "Update {0} will install in one hour",
   "Une mise à jour ne peut pas être reportée plus de 24 heures.": "An update cannot be postponed for more than 24 hours.",
+  "Fermez et enregistrez tous les éléments avant l’installation.": "Close and save everything before installing.",
 };

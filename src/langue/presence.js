@@ -65,8 +65,7 @@ module.exports = {
   'rôle vu par la page :': 'role seen by the page:',
   /* ⚠ Se deconnecter SOI-MEME passe par le menu, qui previent de ce qu il
      emporte : c est pourquoi cet ecran ne le propose pas. */
-  'Pour vous déconnecter vous-même, utilisez Fichier → Déconnexion : elle prévient de ce qu’elle emporte.':
-    'To sign yourself out, use File → Sign out: it warns you about what it takes with it.',
+  "Pour fermer votre session : Fichier › Déconnexion.": "To close your session: File › Sign out.",
 
   /* ══ LA NOTE QUI PREVIENT AVANT LE GESTE ═══════════════════════════════════ */
   '<strong>Déconnecter quelqu’un coupe sa session sans lui demander</strong> : ':
@@ -167,5 +166,7 @@ module.exports = {
   '(aucun)': '(none)',
   // relooking (2026-12-03)
   'Qui est connecté': 'Who is signed in',
-  'Les sessions ouvertes du personnel, leur dernier passage, et de quoi écrire ou couper une session.': 'Open staff sessions, when each was last seen, and ways to message or end a session.',
+  "Sessions ouvertes du personnel": "Open staff sessions",
+  "Une déconnexion ferme la session immédiatement. Le travail non enregistré est perdu. ": "Disconnecting closes the session immediately. Unsaved work is lost. ",
+  ": session fermée immédiatement. Le travail non enregistré sera perdu.": ": session closed immediately. Unsaved work will be lost.",
 };

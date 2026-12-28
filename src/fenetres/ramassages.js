@@ -144,19 +144,19 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux expéditions.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     annulation:         '${T("L’annulation a échoué auprès du transporteur.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
     var m = r && r.motif;
-    var t = MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
+    var t = szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
     if (r && r.detail) t += ' (' + esc(String(r.detail).slice(0, 140)) + ')';
     return t;
   }
@@ -627,7 +627,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var btn = this; btn.disabled = true; szDire('${T("Demandes envoyées aux transporteurs…")}', 'att');
     appeler('ramassages:planifier', [{ date: val('pl-date'), de: de, a: a, poids: parseFloat(val('pl-poids')) || 0.5,
       endroit: val('pl-endroit').trim(), transporteurs: c.transporteurs, commandes: c.ids }]).then(function(r){
-      if (!r.ok) { btn.disabled = false; szDire(r.motif === 'aucun_colis' ? '${T("Aucun colis à ramasser.")}' : r.motif === 'deja_en_cours' ? '${T("Ces colis sont déjà en cours de planification sur un autre poste.")}' : '${T("L’opération a échoué.")}', 'err'); return; }
+      if (!r.ok) { btn.disabled = false; szDire(r.motif === 'aucun_colis' ? '${T("Aucun colis à ramasser.")}' : r.motif === 'deja_en_cours' ? '${T("Planification déjà lancée par un autre utilisateur.")}' : '${T("L’opération a échoué.")}', 'err'); return; }
       szDire('${T("Ramassage")} ' + libJour(r.date) + ' — ' + r.total + ' ${T("colis")}' + ((r.parties || []).length ? ' · ' + r.parties.join(' · ') : ''), r.echec ? 'err' : 'bon');
       if (!r.echec) setTimeout(function(){ try { window.close(); } catch (e) {} }, 1600); else btn.disabled = false;
     });

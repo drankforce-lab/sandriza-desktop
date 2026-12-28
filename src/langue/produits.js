@@ -24,7 +24,7 @@ module.exports = {
   'Changer pour {0}': 'Change for {0}',
   'Nouvelle catégorie': 'New category',
   'Ajuster le prix': 'Adjust the price',
-  'Un nombre négatif baisse le prix, positif le monte. Le prix soldé, s’il y en a un, suit dans la même proportion.': 'A negative number lowers the price, a positive one raises it. The sale price, if any, follows in the same proportion.',
+  "Négatif : baisse. Positif : hausse. Le prix soldé suit.": "Negative: decrease. Positive: increase. The sale price follows.",
   'Ajuster {0} prix': 'Adjust {0} prices',
   'Variation': 'Change',
   'Arrondir à ,99': 'Round to .99',

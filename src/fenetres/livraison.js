@@ -143,7 +143,7 @@ function pageLivraison() {
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.shipping}</span><h1>${T("Configuration de la livraison")}</h1></div>
 <nav class="onglets" id="ong" role="tablist" aria-label="${T("Sections de la livraison")}" hidden></nav>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter les réglages, pas les modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps" id="corps"><div class="carte"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span>
   <button class="prim" id="b-save" disabled>${T("Enregistrer")}</button></div>
@@ -193,14 +193,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:            '${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la configuration.")}',
-    lecture_seule:      '${T("Votre rôle est en lecture seule : la livraison ne peut pas être modifiée.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    lecture_seule:      '${T("Lecture seule.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     nuage:              '${T("L’enregistrement dans le nuage a échoué. Réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
@@ -286,7 +286,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!L.length) return '';
     var manquants = L.reduce(function(n, r){ return n + (r.sansPoids || 0); }, 0);
     return '<div class="carte large"><h2>${T("Poids par défaut par catégorie")}</h2>'
-      + '<p class="sous">${T("Quand un produit n’a pas de poids, l’expédition prend celui de sa catégorie au lieu de 300 g. Le poids fixe le prix de l’étiquette.")}</p>'
+      + '<p class="sous">${T("Poids par défaut selon la catégorie, sinon 300 g.")}</p>'
       + '<div class="poids-cat">' + L.map(function(r){
         var g = r.kg ? Math.round(r.kg * 1000) : '';
         return '<div class="pc-l"><span class="pc-t"><label for="pc-' + esc(r.cle) + '">' + esc(r.libelle) + '</label>'
@@ -295,7 +295,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
               : (r.produits ? '${T("tous pesés")}' : '${T("aucun produit")}')) + '</span></span>'
           + '<span class="pc-v"><input id="pc-' + esc(r.cle) + '" data-poids="' + esc(r.cle) + '" type="number" min="0" step="10" placeholder="300" value="' + g + '"' + dis + '><span class="u">g</span></span></div>';
       }).join('') + '</div>'
-      + (manquants ? '<div class="resume-liv">' + manquants + (manquants > 1 ? '${T(" produits n’ont pas de poids : ils seront estimés avec ces valeurs. Leur poids se complète dans la fiche produit (Inventaire).")}' : '${T(" produit n’a pas de poids : il sera estimé avec ces valeurs. Son poids se complète dans la fiche produit (Inventaire).")}') + '</div>' : '')
+      + (manquants ? '<div class="resume-liv">' + manquants + (manquants > 1 ? '${T(" produits sans poids : valeurs estimées.")}' : '${T(" produit sans poids : valeurs estimées.")}') + '</div>' : '')
       + '</div>';
   }
   function dessiner(){
@@ -315,7 +315,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     h.push('<div class="carte"><h2>${T("Livraison internationale")}</h2>'
       + '<p class="sous">${T("Permet aux clients de saisir une adresse hors Canada.")}</p>'
       + szInter('f-intl', '${T("Activer la livraison internationale")}',
-          '${T("La recherche d’adresse s’adapte au monde entier et un champ Pays apparaît à la caisse.")}', !!d.international, RO ? 'disabled' : '')
+          '${T("Recherche d’adresse internationale et champ Pays à la caisse.")}', !!d.international, RO ? 'disabled' : '')
       + '</div>');
     h.push('<div class="carte"><h2>${T("Tarification")}</h2><div class="tarifs">'
       + '<div class="ch"><label for="f-cost">${T("Frais de livraison standard (CA$)")}</label>'

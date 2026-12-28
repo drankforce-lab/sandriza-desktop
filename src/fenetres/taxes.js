@@ -116,7 +116,7 @@ function pageTaxes(ouverture) {
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.argent}</span><h1>${T("Gestion des taxes")}</h1>
   <span class="rev" id="rev"></span></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter les taux, pas les modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps" id="corps"><div class="carte"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span>
   <button id="b-reinit" disabled>${T("Réinitialiser aux défauts")}</button>
@@ -165,25 +165,25 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:      '${T("Votre rôle est en lecture seule : les taux ne peuvent pas être modifiés.")}',
     taux_invalide:      '${T("Ce taux n’est pas un nombre valide.")}',
     indisponible:       '${T("La configuration n’est pas prête dans la fenêtre principale.")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     nuage:              '${T("Taux NON enregistrés. Rien n’a été modifié — réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
     var m = r && r.motif;
     if (m === 'concurrence') {
-      return '${T("Taux NON enregistrés : la grille a changé")}'
+      return '${T("Taux non enregistrés : grille modifiée")}'
         + (r.par ? '${T(" par ")}' + esc(r.par) : '')
         + (r.le ? '${T(" (révision du ")}' + esc(r.le) + ')' : '')
-        + '${T(" pendant votre saisie. La grille affichée vient d’être rechargée — refaites vos changements.")}';
+        + '${T(". Version actuelle rechargée. Refaites vos changements.")}';
     }
     return (MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.'))
       + (r && r.detail ? ' (' + esc(r.detail) + ')' : '');
@@ -391,7 +391,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function reinit(){
     if (RO || OCCUPE || !D) return;
     szConfirmer({ danger: true, titre: '${T("Réinitialiser les taux")}',
-      texte: '${T("Toute la grille sera remplacée par les taux par défaut. Les taux saisis à la main, enregistrés ou non, seront perdus.")}',
+      texte: '${T("Tous les taux seront remplacés par les valeurs par défaut.")}',
       oui: '${T("Réinitialiser la grille")}' }).then(function(oui){
       if (!oui || RO || OCCUPE) return;
       occuper(true); dire('${T("Réinitialisation…")}');

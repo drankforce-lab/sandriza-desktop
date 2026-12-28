@@ -29,7 +29,7 @@ function creer() {
       h.timer = setInterval(async () => {
         if (tenus.get(cle(h.scope, h.id)) !== h) { clearInterval(h.timer); return; }
         if (h.fenetre && ctx.maintenant() - (h.touche || 0) > 20 * 60000) { clearInterval(h.timer); tenus.delete(cle(h.scope, h.id));
-          if (ctx.avis) ctx.avis('🔓 Une fiche ouverte depuis plus de 20 minutes n’est plus réservée pour vous : un collègue peut la modifier. Rouvrez-la avant de continuer.', 'warning', 15000);
+          if (ctx.avis) ctx.avis('Réservation de la fiche expirée après 20 minutes. Rouvrez-la.', 'warning', 15000);
           return; }
         /* (2026-12-22, audit) LE REFUS SE LIT : un verrou passé à un collègue (poste en veille, coupure) n'est plus à nous — on
            cesse de le croire et on le dit, au lieu de laisser quelqu'un travailler sans protection. */
@@ -37,7 +37,7 @@ function creer() {
         if (r && r.ok) h.vu = ctx.maintenant();
         if (r && r.ok === false && !r.offline && tenus.get(cle(h.scope, h.id)) === h) {
           clearInterval(h.timer); tenus.delete(cle(h.scope, h.id));
-          if (ctx.avis) ctx.avis('🔒 ' + verrouNom(ctx, r.heldBy && r.heldBy.staffId, r.heldBy && r.heldBy.staffName) + ' a repris une fiche que vous aviez ouverte : rouvrez-la avant de continuer.', 'warning', 13000);
+          if (ctx.avis) ctx.avis('Fiche ouverte par ' + verrouNom(ctx, r.heldBy && r.heldBy.staffId, r.heldBy && r.heldBy.staffName) + '. Rouvrez-la avant de continuer.', 'warning', 13000);
         }
       }, RENOUVELER_MS);
       if (h.timer && h.timer.unref) h.timer.unref();
@@ -81,9 +81,9 @@ function creer() {
     try {
       const l = JSON.parse(ctx.magasin.get('elg_staff_users') || '[]') || [];
       const s = (Array.isArray(l) ? l : []).find((x) => x && x.id === staffId) || null;
-      if (s) return s.username || String(s.email || '').split('@')[0] || repli || 'un collègue';
+      if (s) return s.username || String(s.email || '').split('@')[0] || repli || 'un autre utilisateur';
     } catch (e) {}
-    return repli || 'un collègue';
+    return repli || 'un autre utilisateur';
   };
   // pont.js verrouPrendre
   async function prendre(ctx, portee, id) {

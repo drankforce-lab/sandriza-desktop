@@ -53,7 +53,11 @@ const liste = () => Object.keys(OPS).sort();
 /* SzPont.executer, à l'identique : une opération d'ÉCRITURE ouvre son journal ; son « ok » ne sort que si toutes ses
    écritures ont été prises par le serveur (ecritures.js). Une exception rend « erreur », comme la page. */
 const ECR = require('./ecritures');
-async function executer(nom, args, ctx) {
+const AUT = require('./auteur');
+// Un refus nomme l'autre personne quand le serveur la connaît (auteur.js) ; la demande à part, en mode natif seulement.
+const executer = (nom, args, ctx) => AUT.suivre(async () => AUT.completer(await executer0(nom, args, ctx), args,
+  _natif && ctx && ctx.turso ? (ids) => ctx.turso('suivi_auteur', { ids }) : null));
+async function executer0(nom, args, ctx) {
   const f = OPS[nom];
   if (!f) return non('operation_inconnue');
   const garder = ECR.garderVerdict(nom);

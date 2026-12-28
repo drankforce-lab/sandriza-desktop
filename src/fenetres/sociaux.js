@@ -340,13 +340,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('sociaux')}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux réseaux sociaux.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cette publication n’existe plus.")}',
     file_vide:          '${T("Il n’y a rien à publier.")}',
     publication:        '${T("La publication a échoué.")}',
@@ -669,7 +669,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('sociaux')}
     // ── ② L idee ─────────────────────────────────────────────────────────
     h += '<div class="ep-et" id="ep-ia">' + num(2, '${T("Que voulez-vous annoncer ?")}', '');
     if (EPETAT && !pret) {
-      h += '<div class="ep-corps"><div class="vide">${T("Aucune clé d’écriture IA n’est enregistrée. Elle se pose dans Configuration ▸ Clés API.")}</div></div>';
+      h += '<div class="ep-corps"><div class="vide">${T("Clé manquante : Configuration › Clés API.")}</div></div>';
     } else {
       var valProd = EP.carrousel ? ('cat:' + EP.carrousel) : EP.produitId;
       var selProd = '<div><label for="ep-prod">${T("Produit ou carrousel")}</label><select id="ep-prod">'
@@ -932,9 +932,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('sociaux')}
     var v = EPVID || {};
     var h = '<div class="ep-vid">';
     if (v.etat === 'en_cours') {
-      h += '<div>' + '${T("Fabrication en cours")}' + (v.position != null ? ' · ${T("place en file : ")}' + v.position : '') + '${T(" — 1 à 3 minutes. Vous pouvez continuer ailleurs.")}</div>';
+      h += '<div>' + '${T("Fabrication en cours")}' + (v.position != null ? ' · ${T("place en file : ")}' + v.position : '') + '${T("— 1 à 3 minutes.")}</div>';
     } else if (v.etat === 'prete') {
-      h += '<div>${T("La vidéo de 5 s est prête (sans son). Elle est aussi proposée dans la fiche du produit.")}</div>'
+      h += '<div>${T("Vidéo de 5 s prête.")}</div>'
         + '<div class="ligne"><button type="button" class="prim" id="ep-vid-enr">${T("Enregistrer la vidéo (.mp4)")}</button></div>';
     } else {
       if (v.etat === 'echec') h += '<div>${T("La dernière vidéo a échoué : ")}' + esc(v.erreur || '') + '</div>';
@@ -981,8 +981,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('sociaux')}
 
   function epExpliquer(r){
     var m = (r && (r.motif || r.error)) || '';
-    if (m === 'budget') return r.error || '${T("Le plafond mensuel d’écriture IA est atteint. Il se règle dans Configuration ▸ Clés API.")}';
-    if (m === 'sans_but') return '${T("Dites d’abord ce qu’il faut annoncer.")}';
+    if (m === 'budget') return r.error || '${T("Plafond mensuel IA atteint (Configuration › Clés API).")}';
+    if (m === 'sans_but') return '${T("Précisez le sujet.")}';
     if (m === 'epingle_vide') return '${T("Le modèle n’a rien produit d’utilisable. Reformulez la demande.")}';
     if (m === 'canevas_teint') return r.detail || '${T("Cette photo ne peut pas être relue pour l’export.")}';
     /* ⚠ LES QUATRE REFUS DE L ENVOI DISENT CHACUN QUOI FAIRE. << Echec de
@@ -990,7 +990,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('sociaux')}
        qu il suffit parfois de retirer deux diapos ou de poser une cle. */
     if (m === 'sans_destinataire') return '${T("Indiquez une adresse courriel.")}';
     if (m === 'adresse') return '${T("Cette adresse ne ressemble pas à une adresse courriel : ")}' + esc(r.detail || '');
-    if (m === 'resend_absent') return '${T("Aucune clé Resend n’est enregistrée. Elle se pose dans Configuration ▸ Clés API.")}';
+    if (m === 'resend_absent') return '${T("Clé manquante : Configuration › Clés API.")}';
     if (m === 'sans_image') return '${T("Aucune image à envoyer.")}';
     if (m === 'trop_lourd') return '${T("Le message est trop lourd (")}' + esc(r.detail || '')
       + '${T("). Retirez des diapos, ou envoyez-les en deux fois.")}';
@@ -1004,7 +1004,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('sociaux')}
   function epRediger(){
     var v = function(id){ var e = document.getElementById(id); return e ? e.value : ''; };
     var but = v('ep-but').trim();
-    if (!but) { dire('${T("Dites d’abord ce qu’il faut annoncer.")}', 'att'); return; }
+    if (!but) { dire('${T("Précisez le sujet.")}', 'att'); return; }
     var p = epProduit();
     var carr = EP.carrousel ? epProduitsCat(EP.carrousel) : [];
     var base = { but: but, ton: v('ep-ton') || 'elegant', langue: v('ep-langue') || 'fr',
@@ -1033,7 +1033,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('sociaux')}
       return m;
     };
     EPOCC = true; dessiner();
-    dire(cles.length > 1 ? '${T("Rédaction pour les 4 réseaux — une vingtaine de secondes…")}' : '${T("Rédaction en cours — cela prend une dizaine de secondes.")}');
+    dire(cles.length > 1 ? '${T("Rédaction pour les 4 réseaux — une vingtaine de secondes…")}' : '${T("Rédaction en cours.")}');
     var cout = 0, faits = 0, rates = [], restant = cles.length, dernier = null;
     if (cles.length > 1) EPMAP = {};
     cles.forEach(function(cle){
@@ -1329,7 +1329,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('sociaux')}
         EP = epVide(); EPMAP = {}; EP.produitId = x.produitId;
         EP.motsCles = (x.motsCles || []).slice(0, 15);
         var p = epProduit(); if (p && p.lien) EP.lien = p.lien;
-        EPSAISIE.but = (x.sorte === 'retour' ? '${T("De retour en stock : ")}' : '${T("On le remet de l’avant : ")}') + x.produit;
+        EPSAISIE.but = (x.sorte === 'retour' ? '${T("De retour en stock : ")}' : '${T("Produit remis de l’avant : ")}') + x.produit;
         EPIMG = ''; dessiner(); epDemanderRendu();
         dire('${T("Prêt à réécrire : vérifiez l’idée, puis « Rédiger ».")}', 'bon');
       };
@@ -1472,7 +1472,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('sociaux')}
         return '<span class="pill neutre">#' + esc(m.mot) + ' · ' + m.clics + ' ${T("clics")}' + (m.ventes ? ' · ' + m.ventes + ' ${T("ventes")}' : '') + '</span>';
       }).join('') + '</div>';
     }
-    if (!l.length) return h + '<div class="ls-vide">${T("Aucun lien suivi pour l’instant : planifiez une publication depuis la Publication IA, le lien se pose tout seul.")}</div></div>';
+    if (!l.length) return h + '<div class="ls-vide">${T("Aucun lien suivi.")}</div></div>';
     var AB = { gagne: '<span class="pill bon">${T("gagnante")}</span>', perd: '<span class="pill neutre">${T("moins bonne")}</span>',
                tot: '<span class="pill neutre" title="${T("Moins de 10 clics en tout : trop tôt pour départager.")}">${T("trop tôt")}</span>' };
     h += '<div data-pages="sociaux-perf"><table><thead><tr><th>${T("Publication")}</th><th>${T("Réseau")}</th><th>${T("A/B")}</th>'

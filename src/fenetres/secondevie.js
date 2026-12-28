@@ -118,22 +118,22 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   function dire(t, cl, ci){ szDire(t, cl, ci); }
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:              '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:              '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:                '${T("Votre rôle ne permet pas ce geste.")}',
     lecture_seule:        '${T("Votre rôle est en lecture seule.")}',
-    indisponible:         '${T("Le module Seconde vie n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:         '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:    '${T("La fenêtre principale ne répond pas.")}',
     delai:                '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:   '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:   '${T("Mise à jour de l’application requise.")}',
     montant_hors_plafond: '${T("Le montant dépasse le plafond de cette reprise : le serveur l’a refusé.")}',
     etat_invalide:        '${T("Cette reprise a changé d’état entre-temps. Rechargez la liste.")}',
-    modifiee_ailleurs:    '${T("Cette reprise a été traitée sur un autre poste. Rechargez la liste.")}',
+    modifiee_ailleurs:    '${T("Reprise déjà traitée par un autre utilisateur. Actualisez la liste.")}',
     droit_insuffisant:    '${T("Le serveur a refusé : droit manquant.")}',
     nuage:                '${T("Le serveur n’a pas pris la modification. Réessayez.")}',
     echec:                '${T("L’opération a échoué.")}'
   };
-  function expliquer(r){ var m = r && r.motif; return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.'); }
+  function expliquer(r){ var m = r && r.motif; return szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.'); }
   function appeler(op, args){
     var p;
     try { p = P.appeler.apply(P, [op].concat(args || [])); }
@@ -197,7 +197,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '<input id="rp-montant" type="number" min="0.01" step="0.01" max="' + r.offreMax + '" value="' + r.offreMax.toFixed(2) + '" style="max-width:9rem"' + (ro ? ' disabled' : '') + '></div>'
         + '<div class="actions"><button type="button" class="prim" data-a="accepter"' + (ro ? ' disabled' : '') + '>${T("Accepter la reprise")}</button>'
         + '<button type="button" class="danger droite" data-a="refuser"' + (ro ? ' disabled' : '') + '>${T("Refuser")}</button></div>'
-        + '<div class="aide">${T("Accepter fixe l’offre ; le crédit n’est versé qu’à la réception de l’article (bouton « Article reçu »).")}</div>';
+        + '<div class="aide">${T("Crédit versé à la réception de l’article.")}</div>';
     } else if (r.statut === 'acceptee') {
       h += '<div class="actions"><button type="button" class="prim" data-a="recevoir"' + (ro ? ' disabled' : '') + '>${T("Article reçu : verser le crédit")}</button>'
         + '<button type="button" class="danger droite" data-a="refuser"' + (ro ? ' disabled' : '') + '>${T("Refuser")}</button></div>';
@@ -217,14 +217,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<div class="ch"><label for="g-pct">${T("Crédit maximal, en % du prix payé")}</label><input id="g-pct" type="number" min="1" max="50" step="1" value="' + c.reprise.pctMax + '" style="max-width:7rem"' + dis + '></div>'
       + '<div class="ch"><label for="g-cond">${T("Conditions (français)")}</label><textarea id="g-cond" rows="3" maxlength="600"' + dis + '>' + esc(c.reprise.conditions) + '</textarea></div>'
       + '<div class="ch"><label for="g-cond-en">${T("Conditions (anglais)")}</label><textarea id="g-cond-en" rows="3" maxlength="600"' + dis + '>' + esc(c.reprise.conditionsEN) + '</textarea></div>'
-      + '<div class="aide">${T("Le % est figé sur chaque demande au moment où elle est faite : le changer ne modifie pas les demandes en cours.")}</div></div>'
+      + '<div class="aide">${T("Pourcentage fixé à la date de la demande.")}</div></div>'
       + '<div class="carte"><h2>${T("Section seconde main")}</h2>'
       + '<label class="bascule"><input type="checkbox" id="g-sm"' + (c.secondeMain.actif ? ' checked' : '') + dis + '> ${T("Afficher la section Seconde main dans la boutique")}</label>'
       + '<div class="ch"><label for="g-titre">${T("Titre (français)")}</label><input id="g-titre" maxlength="60" value="' + esc(c.secondeMain.titre) + '"' + dis + '></div>'
       + '<div class="ch"><label for="g-titre-en">${T("Titre (anglais)")}</label><input id="g-titre-en" maxlength="60" value="' + esc(c.secondeMain.titreEN) + '"' + dis + '></div>'
       + '<div class="ch"><label for="g-texte">${T("Texte (français)")}</label><textarea id="g-texte" rows="3" maxlength="600"' + dis + '>' + esc(c.secondeMain.texte) + '</textarea></div>'
       + '<div class="ch"><label for="g-texte-en">${T("Texte (anglais)")}</label><textarea id="g-texte-en" rows="3" maxlength="600"' + dis + '>' + esc(c.secondeMain.texteEN) + '</textarea></div>'
-      + '<div class="aide">${T("Un article se marque « seconde main » dans sa fiche (Mise en marché) : il ne paraît alors que dans cette section. Section désactivée : ces articles disparaissent de la boutique.")}</div></div>'
+      + '<div class="aide">${T("Articles « seconde main » visibles dans cette section seulement.")}</div></div>'
       + '</div><div class="actions"><button type="button" class="prim droite" data-a="regler"' + dis + '>${T("Enregistrer les réglages")}</button></div>';
   }
 
@@ -238,7 +238,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         oui: '${T("Accepter et offrir {0}")}'.replace('{0}', szArgent(m)) }).then(function(ok){ if (ok) envoyer(r.id, 'accepter', m, '', '${T("Reprise acceptée.")}'); });
     } else if (action === 'recevoir') {
       szConfirmer({ titre: '${T("Verser le crédit")}',
-        texte: '${T("L’article est arrivé et convient : un crédit boutique de {0} sera créé au compte de {1}. Ce geste ne s’annule pas.")}'.replace('{0}', szArgent(r.offre || 0)).replace('{1}', r.client || '—'),
+        texte: '${T("Un crédit de {0} sera versé à {1}. Cette action est irréversible.")}'.replace('{0}', szArgent(r.offre || 0)).replace('{1}', r.client || '—'),
         oui: '${T("Verser {0}")}'.replace('{0}', szArgent(r.offre || 0)) }).then(function(ok){ if (ok) envoyer(r.id, 'recevoir', r.offre, '', '${T("Crédit versé.")}'); });
     } else if (action === 'refuser') {
       var motif = String((document.getElementById('rp-motif') || {}).value || '').trim();

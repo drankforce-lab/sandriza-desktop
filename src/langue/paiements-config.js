@@ -31,8 +31,7 @@ module.exports = {
   'Configuration des paiements — Administration Sandriza':
     'Payment configuration — Sandriza Administration',
   'Configuration des paiements': 'Payment configuration',
-  'Lecture seule : vous pouvez consulter les réglages, pas les modifier.':
-    'Read only: you can view the settings, not change them.',
+  "Lecture seule.": "Read-only.",
   'Tester la connexion': 'Test the connection',
   'Enregistrer les identifiants': 'Save the credentials',
 
@@ -169,12 +168,11 @@ module.exports = {
     'An Apple Pay button on the product page and the cart. It only appears on iPhone or iPad, in Safari, with a card in Wallet, and only if Apple Pay is turned on above.',
   'Google Pay': 'Google Pay',
   'Visible dans Chrome et sur Android, avec une carte enregistrée dans un compte Google.': 'Shown in Chrome and on Android, with a card saved in a Google account.',
-  'Des boutons Apple Pay et Google Pay sur la fiche produit et le panier, pour ceux activés ci-dessus. Apple Pay ne paraît que sur iPhone ou iPad (Safari, carte dans Wallet) ; Google Pay dans Chrome et sur Android.':
-    'Apple Pay and Google Pay buttons on the product page and the cart, for those turned on above. Apple Pay only appears on iPhone or iPad (Safari, card in Wallet); Google Pay in Chrome and on Android.',
+  "Apple Pay : iPhone et iPad. Google Pay : Chrome et Android.": "Apple Pay: iPhone and iPad. Google Pay: Chrome and Android.",
   // 2026-10-25, audit : tarifs mis en forme, test des identifiants enregistrés.
   'max.': 'max.',
-  'Enregistrez d’abord : le test éprouve les identifiants enregistrés, pas ceux affichés.': 'Save first: the test checks the saved credentials, not the ones shown.',
-  'Rien n’a été enregistré : la clé contient un caractère qui n’existe pas dans une clé Square, souvent le masque ●●●● du tableau de bord Square. Cliquez « Show » à côté du jeton, copiez-le, puis recollez-le ici.': 'Nothing was saved: the key contains a character that does not exist in a Square key, often the ●●●● mask of the Square dashboard. Click “Show” next to the token, copy it, then paste it here again.',
+  "Enregistrez avant de tester.": "Save before testing.",
+  "Clé invalide. Dans Square, cliquez « Show », puis copiez le jeton.": "Invalid key. In Square, click “Show”, then copy the token.",
   // (2026-11-23) La maintenance de la boutique.
   'Maintenance EN COURS — paiements en ligne suspendus': 'Maintenance IN PROGRESS — online payments paused',
   'Avis affiché sur le site': 'Notice shown on the site',
@@ -203,9 +201,9 @@ module.exports = {
   'Maintenance ACTIVE : les paiements en ligne sont suspendus.': 'Maintenance ON: online payments are paused.',
   'Maintenance enregistrée.': 'Maintenance saved.',
   'Activer la maintenance maintenant': 'Turn on maintenance now',
-  'Aucun client ne pourra payer en ligne tant que vous ne la lèverez pas. Le bandeau s’affiche sur le site.': 'No customer can pay online until you lift it. The banner shows on the site.',
+  "Les paiements en ligne seront suspendus jusqu’à la levée de la maintenance.": "Online payments will be suspended until maintenance ends.",
   'Activer': 'Turn on',
-  'Aucun paiement en ligne pendant la maintenance ; le comptoir et les remboursements restent permis.': 'No online payment during maintenance; the in-store register and refunds remain allowed.',
+  "Paiements en ligne suspendus. Comptoir et remboursements permis.": "Online payments suspended. In-store sales and refunds allowed.",
   'Planifier…': 'Schedule…',
   'Afficher l’avis à partir du': 'Show the notice from',
   'Début (activation automatique)': 'Start (turns on automatically)',

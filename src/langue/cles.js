@@ -29,8 +29,7 @@ module.exports = {
   /* ── LA FENETRE ─────────────────────────────────────────────────────────── */
   'Clés API — Administration Sandriza': 'API keys — Sandriza Administration',
   'Clés API': 'API keys',
-  'Lecture seule : vous pouvez consulter les clés, pas les modifier.':
-    'Read only: you can view the keys, not change them.',
+  "Lecture seule.": "Read-only.",
   'Enregistrer les clés': 'Save the keys',
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
@@ -73,10 +72,8 @@ module.exports = {
      la seule cle de la maison qui ne descend JAMAIS dans l application. La phrase
      anglaise doit dire la meme chose aussi platement. */
   'Anthropic — Écriture IA et analyses de fibres': 'Anthropic — AI writing and fibre analyses',
-  'Rédige les courriels et les publications, et lit les photos au microscope des analyses de fibres (≈ 0,01 à 0,02 $ par lecture). Facturé à l’usage : le plafond mensuel ci-dessous est la seule limite de dépense, pour les deux.':
-    'Writes emails and posts, and reads the microscope photos of fibre analyses (≈ $0.01 to $0.02 per reading). Billed per use: the monthly limit below is the only spending limit, for both.',
-  'Payant à l’usage. La clé reste au serveur : elle n’est jamais recopiée dans l’application.':
-    'Paid per use. The key stays on the server: it is never copied into the application.',
+  "Rédaction et analyse de fibres. Facturation à l’usage, plafonnée ci-dessous.": "Writing and fibre analysis. Usage-based billing, capped below.",
+  "Facturation à l’usage. Clé conservée au serveur.": "Usage-based billing. Key stored on the server.",
 
   'Resend — Courriel transactionnel': 'Resend — Transactional email',
   'Infolettres, confirmations de commande, cartes-cadeaux.':
@@ -92,7 +89,7 @@ module.exports = {
     'Free — Settings, Access Tokens, New token (Read). segformer_b2_clothes model.',
 
   /* ── LE SOLDE FAL.AI, SAISI A LA MAIN ───────────────────────────────────── */
-  'Solde du compte (saisi à la main)': 'Account balance (entered by hand)',
+  "Solde du compte (saisie manuelle)": "Account balance (manual entry)",
   'ex. 25.00': 'e.g. 25.00',
   'fal.ai n’expose aucun solde par API. La fenêtre Traitements d’image affiche ':
     'fal.ai exposes no balance through its API. The Image treatments window shows ',
@@ -147,12 +144,15 @@ module.exports = {
   'sera retirée. Les fonctions qui en dépendent cesseront de fonctionner jusqu’à ce qu’une nouvelle clé soit saisie.': 'will be removed. Features that depend on it will stop working until a new key is entered.',
   'Fin de la clé': 'Key ending',
   'Clé de lecture du solde': 'Balance read key',
-  'Facultative. Une clé fal.ai avec la permission « billing:usage:read » (préréglage BILLING ou READONLY, dans API Keys) : le tableau de bord affiche alors le vrai solde. Elle reste au serveur.': 'Optional. A fal.ai key with the « billing:usage:read » permission (BILLING or READONLY preset, under API Keys): the dashboard then shows the real balance. It stays on the server.',
+  "Facultatif. Permission requise : billing:usage:read.": "Optional. Required permission: billing:usage:read.",
   'Sans clé de lecture du solde, le tableau de bord estime : ce montant moins la consommation mesurée depuis': 'Without a balance read key, the dashboard estimates: this amount minus the usage measured since',
   // (2026-10-18) The New Black
   'The New Black — Vêtement sans mannequin': 'The New Black — Garment without mannequin',
   'Le mannequin retiré, le col et le volume reconstruits (Studio virtuel). Facturé en crédits du forfait.': 'Mannequin removed, collar and volume rebuilt (Virtual studio). Billed in plan credits.',
-  'Payant en crédits. La clé reste au serveur : elle n’est jamais recopiée dans l’application.': 'Paid in credits. The key stays on the server: it is never copied into the application.',
+  "Facturation en crédits. Clé conservée au serveur.": "Billed in credits. Key stored on the server.",
   "The New Black — Studio virtuel": "The New Black — Virtual studio",
-  "Le vêtement sans mannequin, le mannequin virtuel et le produit à plat (Studio virtuel, photothèque). Facturé en crédits du forfait.": "Garment without mannequin, virtual model and flat lay (Virtual studio, photo library). Billed in plan credits.",
+  "Studio virtuel et photothèque. Facturation en crédits.": "Virtual Studio and photo library. Billed in credits.",
+  "Solde estimé : montant saisi moins la consommation depuis": "Estimated balance: amount entered minus usage since",
+  "Écriture IA suspendue une fois le plafond atteint, jusqu’au mois suivant. 0 : aucune limite.": "AI writing suspended once the limit is reached, until the next month. 0: no limit.",
+  "sera retirée. Les fonctions associées seront désactivées.": "will be removed. The associated functions will be turned off.",
 };

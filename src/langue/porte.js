@@ -45,7 +45,7 @@ module.exports = {
   'Vous êtes à jour.': 'You are up to date.',
   'Version installée : {0}.': 'Installed version: {0}.',
   'Vérification incomplète': 'Check incomplete',
-  'Le serveur des mises à jour n’a pas répondu ; un nouvel essai se fait seul dans quelques minutes.': 'The update server did not respond; it will try again on its own in a few minutes.',
+  "Serveur de mises à jour indisponible. Nouvelle tentative automatique.": "Update server unavailable. Trying again automatically.",
   'L’application redémarre pour l’installer.': 'The application restarts to install it.',
   'Installer et redémarrer': 'Install and restart',
   'Plus tard': 'Later',
@@ -58,11 +58,9 @@ module.exports = {
   // (2026-11-30) LE SECOURS : la sonde du serveur au lancement, et les deux avis de bascule (src/secours.js).
   'Vérification du serveur…': 'Checking the server…',
   'Serveur de secours': 'Backup server',
-  'Le serveur principal ne répond pas : l’administration passe sur le serveur de secours. Reconnectez-vous si on vous le demande.':
-    'The main server is not responding: the administration is switching to the backup server. Sign in again if asked.',
+  "Bascule vers le serveur de secours. Une reconnexion peut être requise.": "Switching to the backup server. You may need to sign in again.",
   'Serveur principal rétabli': 'Main server restored',
-  'L’administration revient sur le serveur principal. Reconnectez-vous si on vous le demande.':
-    'The administration is returning to the main server. Sign in again if asked.',
+  "Retour au serveur principal. Une reconnexion peut être requise.": "Back to the main server. You may need to sign in again.",
 
   /* ── LA VERIFICATION ────────────────────────────────────────────────────── */
   'Vérification des mises à jour': 'Checking for updates',
@@ -70,24 +68,20 @@ module.exports = {
     'A few seconds, while the server is queried.',
   'Vérification impossible': 'Check failed',
   'Le serveur de mise à jour n’a pas répondu.': 'The update server did not answer.',
-  'Ouverture de l’administration dans un instant.':
-    'Opening the administration in a moment.',
+  "Ouverture de l’administration.": "Opening the administration.",
   'Impossible de joindre le serveur de mise à jour. Ouverture de l’administration…':
     'Cannot reach the update server. Opening the administration…',
 
   /* ── LA NOUVELLE VERSION ────────────────────────────────────────────────── */
   'Nouvelle version disponible': 'New version available',
-  'Une version plus récente existe. Sur macOS, la mise à jour se fait à la main tant que l’application n’est pas signée.':
-    'A newer version exists. On macOS the update is done by hand as long as the application is not signed.',
+  "Mise à jour manuelle requise sur macOS.": "Manual update required on macOS.",
   'L’application redémarrera dès qu’elle sera prête.':
     'The application will restart as soon as it is ready.',
   'Continuer': 'Continue',
   'Mise à jour disponible': 'Update available',
   'Une version plus récente d’Administration Sandriza est disponible.':
     'A newer version of Sandriza Administration is available.',
-  'Sur macOS, téléchargez-la et réinstallez-la manuellement. L’installation automatique exige une application signée.':
-    'On macOS, download it and reinstall it by hand. Automatic installation requires a signed application.',
-
+  
   /* ── LE TELECHARGEMENT ──────────────────────────────────────────────────── */
   /* ⚠⚠ « L APPLICATION REDEMARRERA A LA FIN » : c est ce qui empeche de tuer le
      processus en croyant l application figee. */
@@ -108,10 +102,8 @@ module.exports = {
   'L’application redémarre, puis reprend où vous en étiez.':
     'The application restarts, then picks up where you left off.',
   'Mise à jour en cours': 'Update in progress',
-  'L’application ne peut pas être fermée pendant l’installation d’une mise à jour : le paquet est en cours d’écriture, et l’interrompre laisserait une installation incomplète.':
-    'The application cannot be closed while an update is installing: the package is being written, and interrupting it would leave an incomplete installation.',
-  'Elle redémarrera toute seule dès que ce sera terminé.':
-    'It will restart on its own as soon as this is finished.',
+  "Installation en cours. Ne fermez pas l’application.": "Installing. Do not close the application.",
+  "Redémarrage automatique à la fin.": "Restarts automatically when finished.",
   /* ⚠ Le bouton de cette boite — trouve par `banc-langue-processus-principal`
      (alors nomme `banc-langue-porte`) des sa premiere execution, pas par la
      relecture. Un bouton reste le dernier mot qu on lit. */

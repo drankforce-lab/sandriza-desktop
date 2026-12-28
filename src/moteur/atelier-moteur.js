@@ -1953,10 +1953,10 @@ module.exports = function creerAtelier(env) {
     const images = vis.filter((c) => c.type === 'image');
     if (pr === 'serigraphie') {
       r.push({ niveau: 'bon', cle: 'encres', v: { n: encres.length }, texte: encres.length + ' encre' + (encres.length > 1 ? 's' : '') + ' : ' + encres.length + ' écran' + (encres.length > 1 ? 's' : '') + ', une séparation par encre avec repères de calage.' });
-      if (images.length) r.push({ niveau: 'err', cle: 'image_serigraphie', v: {}, texte: 'Les images en couleurs continues ne se séparent pas en aplats : vectorisez-les, ou passez en DTF / DTG.' });
+      if (images.length) r.push({ niveau: 'err', cle: 'image_serigraphie', v: {}, texte: 'Image en couleurs continues : vectorisation, DTF ou DTG requis.' });
     }
-    if (pr === 'vinyle' && images.length) r.push({ niveau: 'err', cle: 'image_vinyle', v: {}, texte: 'Le vinyle se DÉCOUPE : une image ne se découpe pas. Gardez des textes et des formes, ou passez en DTF.' });
-    if (pr === 'broderie') r.push({ niveau: 'err', cle: 'broderie', v: {}, texte: 'Fichier de broderie (DST, PES) non produit : la broderie demande un numérisage point par point, à faire chez le brodeur à partir du PDF.' });
+    if (pr === 'vinyle' && images.length) r.push({ niveau: 'err', cle: 'image_vinyle', v: {}, texte: 'Vinyle : textes et formes seulement. Pour une image, utilisez le DTF.' });
+    if (pr === 'broderie') r.push({ niveau: 'err', cle: 'broderie', v: {}, texte: 'Broderie : fichier DST ou PES à produire par le brodeur à partir du PDF.' });
     if (pr === 'sublimation') r.push({ niveau: 'bon', cle: 'miroir', v: {}, texte: 'Sublimation : le fichier sort en MIROIR, pour un tissu clair à fort taux de polyester.' });
     if ((pr === 'dtf' || pr === 'dtg') && mo.souscouche !== 'aucune') r.push({ niveau: 'bon', cle: 'souscouche', v: { pleine: mo.souscouche === 'pleine' }, texte: 'Sous-couche blanche : ' + (mo.souscouche === 'pleine' ? 'pleine' : 'automatique (sous ce qui est imprimé)') + ' — à régler dans le logiciel de l’imprimante.' });
     return r;

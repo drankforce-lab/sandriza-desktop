@@ -88,14 +88,11 @@ module.exports = {
   'La fenêtre principale n’a pas répondu à temps.': 'The main window did not answer in time.',
   'Erreur inattendue (': 'Unexpected error (',
   'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
-  'Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.': 'An update is being installed: this operation is paused until the application restarts.',
-  'Cette version de l’application ne connaît pas cette opération.':
-    'This version of the application does not know this operation.',
+  "Mise à jour en cours. Opération suspendue.": "Update in progress. Operation suspended.",
+  "Mise à jour de l’application requise.": "Application update required.",
   'L’opération a échoué.': 'The operation failed.',
-  'L’administration n’est pas encore chargée dans la fenêtre principale.':
-    'Administration is not loaded in the main window yet.',
-  'Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.':
-    'No session is open in the application. Sign in from the main window.',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
+  "Session requise. Connectez-vous dans la fenêtre principale.": "Session required. Sign in from the main window.",
   'Aucune session ouverte. Connectez-vous dans la fenêtre principale.':
     'No session is open. Sign in from the main window.',
   'Votre rôle ne donne pas accès à la configuration.':
@@ -132,15 +129,13 @@ module.exports = {
 
   /* ── LES REFUS QUI VIENNENT DU PONT (suite) ──────────────────────── */
   'Votre rôle ne donne pas accès à cette opération.': 'Your role does not give access to this operation.',
-  'La fenêtre principale n’a pas répondu à temps. Réessayez ; si cela persiste, rechargez-la (Ctrl+R).':
-    'The main window did not answer in time. Try again; if it persists, reload it (Ctrl+R).',
+  "Fenêtre principale indisponible. Actualisez-la (Ctrl+R).": "Main window unavailable. Refresh it (Ctrl+R).",
   'Cette fiche n’existe plus.': 'This record no longer exists.',
   'Le nom est obligatoire.': 'A name is required.',
   'Le dépôt de l’image a échoué. Rien n’a été enregistré.':
     'The image upload failed. Nothing was saved.',
   'Fiche ouverte par quelqu’un d’autre.': 'Record open by someone else.',
-  'La photothèque n’a pas pu être chargée dans la fenêtre principale. Rechargez-la (Ctrl+R) ; si le message revient, la session du personnel a peut-être expiré — reconnectez-vous.':
-    'The photo library could not be loaded in the main window. Reload it (Ctrl+R); if the message comes back, the staff session may have expired — sign in again.',
+  "Photothèque indisponible. Actualisez (Ctrl+R) ou reconnectez-vous.": "Photo library unavailable. Refresh (Ctrl+R) or sign in again.",
 
   /* ── LES VERROUS, VUS DEPUIS LA FENETRE ────────────────────────── */
   'Section verrouillée en modification par :': 'Section locked for editing by:',
@@ -176,8 +171,7 @@ module.exports = {
   'Un brouillon disparaît de lui-même après': 'A draft disappears on its own after',
   'heures, et il est jeté dès que la fiche est enregistrée.':
     'hours, and it is discarded as soon as the record is saved.',
-  'Cette saisie est trop volumineuse pour être gardée en brouillon (images). Enregistrez pour ne rien perdre.':
-    'This entry is too large to keep as a draft (images). Save it so nothing is lost.',
+  "Saisie trop volumineuse pour un brouillon. Enregistrez-la.": "Entry too large for a draft. Save it.",
   'Le brouillon n’a pas pu être conservé (stockage du poste plein).':
     'The draft could not be kept (this computer’s storage is full).',
   'Une saisie': 'An entry',
@@ -264,9 +258,7 @@ module.exports = {
      qui affiche la page. C est le banc des effets de langue qui l a dit —
      << leur traduction existe deja >>, et c etait vrai : ailleurs.
      ➡ UN VERBE QUI DESCEND AU SOCLE EMMENE SES MOTS AVEC LUI. */
-  'Cette version de l’application ne sait pas encore écrire le fichier ici.':
-    'This version of the application cannot write the file here yet.',
-  'Fermez et relancez l’application : elle se met à jour au démarrage.':
+    'Fermez et relancez l’application : elle se met à jour au démarrage.':
     'Close and restart the application: it updates itself on startup.',
   'Rien à exporter.': 'Nothing to export.',
   /* ⚠ AU SOCLE, et pas dans une fenetre : ce libelle va paraitre dans le pied
@@ -332,8 +324,8 @@ module.exports = {
   "Détourage et recalage des photos devant/dos": "Cut-out and alignment of the front/back photos",
   "En attente de votre confirmation": "Awaiting your confirmation",
   "Génération 3D chez The New Black": "3D generation at The New Black",
-  "Le modèle ne correspond pas bien aux photos. Il sera posé sur la fiche tel quel, et visible en boutique.": "The model does not match the photos well. It will be placed on the product as is, and visible in the store.",
-  "Le modèle sera retiré de la photothèque et rien ne sera posé sur la fiche. Le coût engagé chez The New Black n’est pas remboursé.": "The model will be removed from the photo library and nothing will be placed on the product. The cost committed at The New Black is not refunded.",
+  "Conformité faible. Appliquer quand même le modèle ?": "Low compliance. Apply the model anyway?",
+  "Le modèle sera supprimé. Frais non remboursables.": "The model will be deleted. Charges are non-refundable.",
   "Projection des photos sur le modèle": "Projecting the photos onto the model",
   "Publier le modèle 3D": "Publish the 3D model",
   "Publier quand même": "Publish anyway",
@@ -368,4 +360,6 @@ module.exports = {
   "Un numéro : chiffres, espaces, + ( ) -.": "A number: digits, spaces, + ( ) -.",
   "Lettres et chiffres seulement.": "Letters and digits only.",
   "Cette action n’est pas encore disponible dans l’application autonome.": "This action is not available in the standalone application yet.",
+  "un autre utilisateur": "another user",
+  "Fiche ouverte par un autre utilisateur.": "Record opened by another user.",
 };

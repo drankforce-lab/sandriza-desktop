@@ -281,13 +281,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la fidélisation.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cet élément n’existe plus.")}',
     courriel:           '${T("Adresse courriel invalide.")}',
     rien:               '${T("Il n’y a aucune invitation à supprimer.")}',
@@ -455,7 +455,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
       + '</div>'
       + '<p class="dt">${T("Ne s’applique qu’une fois la boutique lancée.")}</p>'
       + (ro ? '' : '<button class="prim" id="pt-enr">${T("Enregistrer les réglages")}</button>')
-      + '<p class="dt">${T("Les points sont attribués quand la commande passe « livrée », une seule fois. Le solde de chaque client est tenu par le serveur.")}</p>'
+      + '<p class="dt">${T("Points attribués à la livraison.")}</p>'
       + '</div>';
     /* DEUX SOUS-ONGLETS (2026-10-07, sa capture : la liste des soldes débordait sous les réglages) :
        « Soldes des clients » (le geste de tous les jours, ouvert par défaut) et « Réglages ». */
@@ -600,7 +600,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
     if (!(n > 0)) { a.innerHTML = '${T("Solde actuel :")} <b>' + szNombre(solde, 0) + '</b>'; return; }
     var nouv = PSENS > 0 ? solde + n : Math.max(0, solde - n);
     a.innerHTML = '${T("Nouveau solde :")} <b>' + szNombre(nouv, 0) + '</b> (' + szArgent(nouv * vp) + ')'
-      + (PSENS < 0 && n > solde ? ' — ${T("on ne retire pas plus que le solde")}' : '');
+      + (PSENS < 0 && n > solde ? ' — ${T("maximum : solde disponible")}' : '');
   }
   function ptsConfirmer(){
     var ok = document.getElementById('pt-ok'); if (!ok || ok.disabled) return;
@@ -707,7 +707,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
   var AMBMOTIFS = {
     role:        '${T("Réservé à l’administration (rôle admin ou administrateur général).")}',
     pas_lance:   '${T("Les versements commencent au lancement de la boutique.")}',
-    reseau:      '${T("Le serveur ne répond pas — rien n’a été écrit. Réessayez.")}',
+    reseau:      '${T("Serveur indisponible. Réessayez.")}',
     version_site:'${T("Le site ne connaît pas encore ce programme : rechargez la fenêtre principale.")}',
     nom:         '${T("Le nom est obligatoire.")}',
     courriel:    '${T("Adresse courriel invalide.")}',
@@ -722,8 +722,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
   var AMBTYPES = [
     { v: 'credit',      l: '${T("Crédit boutique (% des articles)")}',            u: '${T("% des articles")}' },
     { v: 'points',      l: '${T("Points de fidélité (par dollar)")}',             u: '${T("points par dollar")}' },
-    { v: 'pourcentage', l: '${T("Commission en % (payée à la main)")}',           u: '${T("% des articles")}' },
-    { v: 'fixe',        l: '${T("Montant fixe par commande (payé à la main)")}',  u: '${T("$ par commande")}' }
+    { v: 'pourcentage', l: '${T("Commission en % (versement manuel)")}',           u: '${T("% des articles")}' },
+    { v: 'fixe',        l: '${T("Montant fixe par commande (versement manuel)")}',  u: '${T("$ par commande")}' }
   ];
   function ambType(v){ return AMBTYPES.filter(function(t){ return t.v === v; })[0] || AMBTYPES[0]; }
   function chargerAmb(){
@@ -788,7 +788,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
       + '<label>${T("Notes internes")}<textarea data-amb-champ="notes" maxlength="2000">' + esc(e.notes) + '</textarea></label>'
       + '</div>'
       + '<label class="pt-ligne"><input type="checkbox" data-amb-champ="actif"' + (e.actif !== false ? ' checked' : '') + '> <b>${T("Active")}</b>' + ' <span class="dt">${T("— désactivée, son code ne fonctionne plus à la caisse")}</span></label>'
-      + '<p class="dt">${T("Le coupon est créé ou mis à jour : le rabais du programme, une fois par client. Le crédit et les points se versent au compte client qui porte ce courriel.")}</p>'
+      + '<p class="dt">${T("Coupon à usage unique par client, créé ou mis à jour.")}</p>'
       + '<div class="amb-actions"><button type="button" class="prim" data-amb="enregistrer-ed">${T("Enregistrer")}</button>'
       + '<button type="button" data-amb="annuler-ed">${T("Annuler")}</button></div></div>';
   }
@@ -884,7 +884,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
       + '</div>'
       + (ro ? '' : '<div class="amb-actions"><button type="button" class="prim" data-amb="cfg-enr">${T("Enregistrer les réglages")}</button>'
           + (c._vierge ? '' : '<button type="button" data-amb="cfg-annuler">${T("Annuler les changements")}</button>') + '</div>')
-      + '<p class="dt">${T("La page Ambassadrices de la boutique et la politique du programme suivent ces réglages. Éteindre le programme éteint aussi les codes des ambassadrices.")}</p>'
+      + '<p class="dt">${T("Désactiver le programme désactive aussi les codes.")}</p>'
       + '</div>';
   }
   function ambVueDemandes(){
@@ -942,7 +942,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
       AMBED = null;
       var type = (r.cfg && (r.cfg.recompense || {}).type) || 'credit';
       ambApres(r);
-      if (r.sansCompte && (type === 'credit' || type === 'points')) dire('${T("Enregistrée. Aucun compte client ne porte ce courriel : le crédit ou les points ne pourront pas lui être versés.")}', 'att');
+      if (r.sansCompte && (type === 'credit' || type === 'points')) dire('${T("Enregistré. Aucun compte client associé à ce courriel.")}', 'att');
       else dire('${T("Ambassadrice enregistrée — son code est prêt.")}', 'bon');
       if (dem) appeler('fidelisation:amb:demande', [dem, 'acceptee']).then(function(r2){ if (r2.ok) { AMB = r2; dessiner(); } });
     });
@@ -951,7 +951,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
     var t = ambTotaux();
     if (AMBARME !== 'verser') {
       szConfirmer({ prudent: true, titre: '${T("Verser les récompenses des ambassadrices")}',
-        texte: '${T("Les récompenses dues seront versées aux ambassadrices concernées. Un versement effectué ne peut pas être annulé.")}',
+        texte: '${T("Les récompenses dues seront versées. Cette action est irréversible.")}',
         details: [['${T("Montant dû")}', ambVal(t.du, t.duP)], ['${T("Commandes concernées")}', szNombre(t.nb, 0)]],
         oui: '${T("Verser les récompenses")}' }).then(function(ok){ if (ok) { AMBARME = 'verser'; ambVerser(b); } });
       return;
@@ -1047,7 +1047,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
     role:             '${T("Réservé à l’administration (rôle admin ou administrateur général).")}',
     pas_lance:        '${T("Les versements commencent au lancement de la boutique.")}',
     inactif:          '${T("Le programme est inactif : rien ne se verse.")}',
-    reseau:           '${T("Le serveur ne répond pas — rien n’a été écrit. Réessayez.")}',
+    reseau:           '${T("Serveur indisponible. Réessayez.")}',
     version_site:     '${T("Le site ne connaît pas encore ce programme : rechargez la fenêtre principale.")}',
     montant_amie:     '${T("Rabais de l’amie : entre 1 et 500 $.")}',
     montant_marraine: '${T("Récompense de la marraine : entre 0 et 500 $.")}',
@@ -1112,7 +1112,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
     if (raison && !ro) h += '<div class="dt amb-raison">' + esc(raison) + '</div>';
     h += '<div class="carte plein"><h2>${T("Amies invitées")}</h2>';
     if (!l.length) {
-      return h + '<div class="vide">${T("Aucune amie invitée pour l’instant.")}' + '<div style="margin-top:.35rem">${T("Un code s’émet quand une amie arrivée par un lien de parrainage demande son rabais à la caisse.")}</div></div></div>';
+      return h + '<div class="vide">${T("Aucune amie invitée pour l’instant.")}' + '<div style="margin-top:.35rem">${T("Code émis à la première utilisation du lien de parrainage.")}</div></div></div>';
     }
     var pp = Math.max(1, PARPP), morceau = l.slice(PARPAGE * pp, PARPAGE * pp + pp);
     h += '<div id="par-table" class="liste"><table><thead><tr><th>${T("Émis le")}</th>' + '<th>${T("Marraine")}</th>' + '<th>${T("Amie")}</th>'
@@ -1152,7 +1152,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
       + '<p class="amb-exemple" id="par-exemple">' + parExemple(c) + '</p>'
       + (ro ? '' : '<div class="amb-actions"><button type="button" class="prim" data-par="cfg-enr">${T("Enregistrer les réglages")}</button>'
           + (c._vierge ? '' : '<button type="button" data-par="cfg-annuler">${T("Annuler les changements")}</button>') + '</div>')
-      + '<p class="dt">${T("Le rabais de l’amie est un coupon à usage unique, réservé à son courriel et non cumulable. Refusés par le serveur : la marraine elle-même, son adresse de livraison, et toute personne qui a déjà commandé.")}</p>'
+      + '<p class="dt">${T("Coupon à usage unique, nominatif et non cumulable. Nouveaux clients seulement.")}</p>'
       + '</div>';
   }
   function vuePar(){
@@ -1174,7 +1174,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
     if (PARARME !== 'verser') {
       var tP = PAR.totaux || {};
       szConfirmer({ prudent: true, titre: '${T("Verser les récompenses de parrainage")}',
-        texte: '${T("Les récompenses dues seront versées en crédit boutique aux clients concernés. Un versement effectué ne peut pas être annulé.")}',
+        texte: '${T("Les récompenses dues seront versées. Cette action est irréversible.")}',
         details: [['${T("Montant dû")}', szArgent(tP.du || 0)]],
         oui: '${T("Verser les récompenses")}' }).then(function(ok){ if (ok) { PARARME = 'verser'; parVerser(b); } });
       return;
@@ -1284,8 +1284,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
           + (e.paliers.length < PALMAX ? '<button type="button" class="mini" data-pal="ajouter">${T("+ Ajouter un palier")}</button>' : '')
           + '<button type="button" class="prim" data-pal="enr">${T("Enregistrer les paliers")}</button>'
           + (e._vierge ? '' : '<button type="button" data-pal="annuler">${T("Annuler les changements")}</button>') + '</div>')
-      + '<p class="dt">${T("Le palier d’un client se calcule au serveur sur ses achats des 12 derniers mois : articles après rabais, sans taxes ni livraison, commandes payées et non annulées, moins les remboursements. Les points en prime s’ajoutent au gel des points d’une commande.")}</p>'
-      + '<p class="dt">${T("La livraison gratuite et l’accès anticipé s’appliquent dans la boutique, à partir du palier calculé par le serveur ; les frais de livraison d’une commande ne sont pas revérifiés au serveur.")}</p>'
+      + '<p class="dt">${T("Palier calculé sur les achats nets des 12 derniers mois.")}</p>'
+      + '<p class="dt">${T("Avantages appliqués selon le palier du client.")}</p>'
       + '</div>';
     return h + '</div>';
   }
@@ -1303,10 +1303,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
     h += '<div class="carte"><h2>${T("Produits en accès anticipé")}</h2>'
       /* Sa demande du 2026-10-07 : << des que j ajoute de nouveaux produits, ils doivent tomber dans cet acces >>. */
       + szInter('pal-anticipe-auto', '${T("Les nouveaux produits passent d’office en accès anticipé")}',
-          '${T("Dès sa mise en vente, un produit est réservé aux paliers qui ont droit à l’accès anticipé, puis il s’ouvre à tous après le délai ci-dessous. La page « Accès anticipé » de la boutique les présente.")}', !!e.anticipeAuto, ro ? 'disabled' : '')
+          '${T("Accès anticipé réservé aux paliers admissibles, puis ouverture à tous.")}', !!e.anticipeAuto, ro ? 'disabled' : '')
       + '<div class="ch" style="max-width:16rem;margin-top:.5rem"><label for="pal-anticipe-heures">${T("Durée de l’accès anticipé (heures)")}</label>'
       + '<input id="pal-anticipe-heures" type="number" min="1" max="720" step="1" value="' + esc(e.anticipeHeures) + '"' + dis + '></div>'
-      + '<p class="dt">${T("Un produit coché « Accès anticipé » dans la fenêtre Produit garde la date que vous lui donnez. Les paliers qui y ont droit se cochent dans l’onglet Paliers.")}</p>'
+      + '<p class="dt">${T("Accès anticipé réservé aux paliers admissibles, puis ouverture à tous.")}</p>'
       + (ro ? '' : '<div class="amb-actions"><button type="button" class="prim" data-pal="enr">${T("Enregistrer")}</button>'
           + (e._vierge ? '' : '<button type="button" data-pal="annuler">${T("Annuler les changements")}</button>') + '</div>');
     if (!an.length) h += '<div class="vide">${T("Aucun produit en accès anticipé pour le moment.")}</div>';
@@ -1442,7 +1442,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('fidelisation')}
       + '</select></label>'
       + '<label class="champ"><span class="lbl">${T("Texte d’introduction du courriel")}</span>'
       + '<textarea class="t" id="sd-intro" rows="3">' + esc(e.intro) + '</textarea></label>'
-      + szInter('sd-actif', '${T("Sondage actif")}', '${T("Il part tout seul à chaque déclenchement.")}', !!e.actif)
+      + szInter('sd-actif', '${T("Sondage actif")}', '${T("Envoi automatique à chaque déclenchement.")}', !!e.actif)
       + '</section>';
 
     var hq = '<section class="sz-sect qs"><div class="qstitre">${T("Questions")}<span class="dt">'

@@ -40,9 +40,9 @@ function verrouNom(ctx, staffId, repli) {
   try {
     const l = JSON.parse(ctx.magasin.get('elg_staff_users') || '[]');
     const s = (Array.isArray(l) ? l : []).find((x) => x && x.id === staffId);
-    if (s) return s.username || String(s.email || '').split('@')[0] || repli || 'un collègue';
+    if (s) return s.username || String(s.email || '').split('@')[0] || repli || 'un autre utilisateur';
   } catch (e) {}
-  return repli || 'un collègue';
+  return repli || 'un autre utilisateur';
 }
 // Les cadenas de la page (lock_list, sondage temps réel). Une panne ne prive personne de sa liste.
 const verrousPage = async (ctx, scopes) => {
@@ -229,8 +229,8 @@ async function supprimerCommande(ctx, id, contexte) {
     try { await configEntree(ctx, 'orders_corbeille', dossier.id, null); } catch (e2) {}
     corbeillePoser(ctx, corbeille(ctx).filter((x) => x.id !== dossier.id));
     const m = String((e && e.message) || e);
-    const detail = /suppression_en_cours/.test(m) ? 'un collègue supprime cette commande en ce moment — rien n’a été fait ici'
-      : /commande_introuvable/.test(m) ? 'cette commande a déjà été supprimée par un collègue — rien n’a été fait ici'
+    const detail = /suppression_en_cours/.test(m) ? 'Suppression en cours par un autre utilisateur.'
+      : /commande_introuvable/.test(m) ? 'Commande déjà supprimée par un autre utilisateur.'
       : /gardien|423|verrou/i.test(m)
       ? 'le gardien de sécurité a verrouillé le compte (trop de suppressions en peu de temps) — rien n’a été supprimé'
       : /unauthorized|401/i.test(m) ? 'votre session a été fermée par le serveur — reconnectez-vous ; rien n’a été supprimé'
@@ -347,7 +347,7 @@ async function restaurer(ctx, cid) {
     const m = (srv && srv.motif) || 'echec';
     if (m === 'introuvable') {
       corbeillePoser(ctx, corbeille(ctx).filter((x) => x.id !== cid));
-      return { ok: false, error: 'introuvable', detail: 'Ce dossier n’est plus dans la corbeille du serveur : il vient d’être remis en place (ou purgé) depuis un autre poste. Rien n’a été remis une seconde fois.' };
+      return { ok: false, error: 'introuvable', detail: 'Dossier déjà traité par un autre utilisateur. Liste actualisée.' };
     }
     if (m === 'deja_presente') return { ok: false, error: 'deja_presente' };
     return { ok: false, error: m, detail: m };

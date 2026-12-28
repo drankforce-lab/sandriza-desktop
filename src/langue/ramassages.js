@@ -169,4 +169,5 @@ module.exports = {
   'L’heure de fin doit suivre l’heure de début (au moins 2 h d’écart).': 'The end time must come after the start time (at least 2 h apart).',
   'Ces colis sont déjà en cours de planification sur un autre poste.': 'These parcels are already being scheduled on another computer.',
   'Les colis prêts n’ont pas pu être lus.': 'The ready parcels could not be read.',
+  "Planification déjà lancée par un autre utilisateur.": "Scheduling already started by another user.",
 };

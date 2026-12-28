@@ -108,17 +108,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     superadmin_requis:'${T("Réservé à l’administrateur général.")}',
     role_perime:'${T("Votre rôle a changé : reconnectez-vous.")}',
     nip_invalide:'${T("Le NIP doit compter uniquement des chiffres, dans la longueur permise.")}',
     nip_inconnu:'${T("NIP inconnu.")}',
     reseau:'${T("Le serveur n’a pas répondu.")}',
-    indisponible:'${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:'${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:'${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     echec:'${T("L’opération a échoué.")}'
   };
   function expliquer(r){ var m=r&&r.motif; return MOTIFS[m]||('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}'+esc(m||'?')+'.'); }
@@ -132,7 +132,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* Les trois NIP qui se reglent ici. ⚠ La cle (caisse, photos, frais) est celle que le serveur attend. */
   var NIPS = [
     { cle: 'caisse', ico: '<span class="ic">🧾</span>', titre: '${T("Prix modifiés et rabais (caisse)")}',
-      texte: '${T("Demandé à la caisse pour modifier un prix ou accorder un rabais. Les administrateurs généraux en sont dispensés.")}',
+      texte: '${T("NIP exigé pour modifier un prix ou accorder un rabais.")}',
       sans: '${T("Aucun NIP : prix modifiés et rabais sont refusés à la caisse (sauf aux administrateurs généraux).")}' },
     { cle: 'photos', ico: '<span class="ic">🖼</span>', titre: '${T("Retrait d’une photo d’un article")}',
       texte: '${T("Demandé pour retirer une photo d’un article : la détacher de la fiche, ou supprimer de la photothèque une photo attachée à un produit. Les administrateurs généraux en sont dispensés ; le remplacement automatique d’un rendu 3D ne le demande pas.")}',
@@ -170,7 +170,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var poses = NIPS.filter(function(n){ return D && D[n.cle] && D[n.cle].defini; }).length;
     /* (2026-12-03, relooking) un titre et sa phrase (comme Acces utilisateurs), et le compte de ce qui est pose */
     var h = '<div class="np-ent"><div><h2>${T("Les NIP de l’entreprise")}</h2>'
-      + '<p>${T("Un NIP ne s’affiche jamais : on le pose, on le change ou on le retire. Le serveur n’en garde que l’empreinte, et cinq essais faux le bloquent pour un moment.")}</p></div>'
+      + '<p>${T("Cinq essais erronés entraînent un blocage temporaire.")}</p></div>'
       + '<span class="np-bilan"><b>' + poses + '</b> / ' + NIPS.length + ' ${T("posés")}</span></div>'
       + '<div class="grille" data-pages="nips-cartes">' + NIPS.map(carteNip).join('')
       + '<div class="carte">' + enTete('<span class="ic">🧵</span>', '${T("Modèles de l’Atelier")}',
@@ -180,7 +180,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<div class="gestes"><button type="button" class="b" data-ouvrir="atelier">${T("Ouvrir l’Atelier")}</button></div></div>'
       + '<div class="carte">' + enTete('<span class="ic">🚨</span>', '${T("NIP d’urgence du mode usage exclusif")}',
           '<span class="etat ' + (u.actif ? 'oui' : 'non') + '">' + (u.actif ? '${T("Mode actif — NIP posé")}' : '${T("Mode inactif")}') + '</span>')
-      + '<p>${T("Posé à chaque activation du mode usage exclusif ; il le lève depuis l’écran de connexion. Il n’existe que pendant le mode.")}</p>'
+      + '<p>${T("Défini à l’activation du mode usage exclusif.")}</p>'
       + '<div class="gestes"><button type="button" class="b" data-ouvrir="maintenance">${T("Ouvrir le mode usage exclusif")}</button></div></div>'
       + '</div>';
     corps.innerHTML = h;

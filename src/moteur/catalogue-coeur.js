@@ -138,7 +138,7 @@ const _notifyLocked = (table, e) => {
     const quoi = { orders: 'Cette commande', refunds: 'Ce remboursement', users: 'Cette fiche client',
                    products: 'Ce produit', invoices: 'Cette facture', store_credits: 'Ce crédit' }[table] || 'Cet enregistrement';
     try {
-      Toast.show('🔒 ' + quoi + ' est pris par un collègue — votre modification n\'a PAS été appliquée. '
+      Toast.show('🔒 ' + quoi + ' : ouvert par un autre utilisateur. Modification non enregistrée. '
         + 'Réessayez dans un moment.', 'warning', 11000);
     } catch {}
   };
@@ -476,6 +476,7 @@ return { getStockNotifs };
 const Admin = (() => {
 const renderSection = env.renderSection;
 const _sendBackInStockEmails = env._sendBackInStockEmails;
+const fmt = n => `${parseFloat(n||0).toFixed(2)} $`;
 const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
 const _PROD_HIST_FIELDS = [
     ['name','Nom'], ['category','Catégorie'], ['brand','Marque'], ['tag','Étiquette'],
@@ -522,29 +523,27 @@ const _prodHistFmt = (field, val) => {
     }
     return String(val);
   };
-/* (2026-12-28, « les modifications ne s'enregistrent pas ») LE RESTE DE LA FICHE : l'historique ne suivait qu'une quinzaine de
-   champs. Photos, fibre, cabine, poids, stock, mesures, entretien… sont écrits en mots simples (jamais une adresse). */
 const _histPlus = (avant, apres) => {
-  const l = [], vide = (v) => v == null || v === '' || v === false || (typeof v === 'object' && !Object.keys(v).length);
-  const tri = (v) => (v && typeof v === 'object' && !Array.isArray(v)) ? Object.keys(v).sort().reduce((o, k) => { if (!vide(v[k])) o[k] = tri(v[k]); return o; }, {}) : v;
-  const pareil = (a, b) => (vide(a) && vide(b)) || JSON.stringify(tri(a)) === JSON.stringify(tri(b));
-  const dire = (field, label, old, neuf) => l.push({ field, label, old: old || '—', new: neuf || '—' });
-  const photo = (f, label) => { const a = avant[f], b = apres[f]; if (!pareil(a, b)) dire(f, label, vide(a) ? '' : (vide(b) ? 'présente' : 'ancienne'), vide(b) ? 'retirée' : (vide(a) ? 'ajoutée' : 'remplacée')); };
-  photo('image', 'Photo principale');
-  const suite = (v) => Object.values(v || {}).filter(Boolean);
-  if (JSON.stringify(suite(avant.additionalImages)) !== JSON.stringify(suite(apres.additionalImages))) { const a = suite(avant.additionalImages).length, b = suite(apres.additionalImages).length; dire('additionalImages', 'Photos supplémentaires', String(a), a === b ? b + ' (modifiées)' : String(b)); }
-  photo('photoDos', 'Photo du dos'); photo('photoFibre', 'Photo de la fibre'); photo('video', 'Vidéo'); photo('modele3d', 'Aperçu 3D'); photo('vue360', 'Vue 360°');
-  const simple = (f, label, fmt) => { const a = avant[f], b = apres[f]; if (!pareil(a, b) && String(a == null ? '' : a) !== String(b == null ? '' : b)) dire(f, label, vide(a) && a !== false ? '' : fmt ? fmt(a) : String(a), vide(b) && b !== false ? '' : fmt ? fmt(b) : String(b)); };
-  const on = (v) => (v ? 'Oui' : 'Non');
-  simple('weight', 'Poids'); simple('sku', 'SKU'); simple('colorHex', 'Couleur (code)'); simple('lowStock', 'Seuil d’alerte'); simple('buyMaxClient', 'Maximum par client');
-  simple('refFournisseur', 'Référence du fournisseur'); simple('noReturn', 'Sans retour', on); simple('accesAnticipe', 'Accès anticipé', on); simple('publieLe', 'Date de mise en vente');
-  simple('cabineVues', 'Cabine — angles'); simple('cabineType', 'Cabine — type'); simple('ajustement', 'Ajustement');
-  const qte = (v) => ((v && typeof v === 'object') ? parseInt(v.qty, 10) : parseInt(v, 10)) || 0, sa = avant.stock || {}, sb = apres.stock || {};
-  Object.keys(Object.assign({}, sa, sb)).forEach((k) => { if (qte(sa[k]) !== qte(sb[k])) dire('stock', 'Inventaire — ' + k, String(qte(sa[k])), String(qte(sb[k]))); });
-  [['colorVariants', 'Photos par couleur'], ['warehouseLocations', 'Emplacements'], ['supplierId', 'Fournisseur'], ['sourceFournisseur', 'Lien du fournisseur'], ['mesuresVetement', 'Mesures'], ['entretien', 'Composition et entretien'],
-    ['ensemble', 'Ensemble'], ['secondeMain', 'Seconde main'], ['precommande', 'Précommande']].forEach(([f, label]) => { if (!pareil(avant[f], apres[f])) dire(f, label, vide(avant[f]) ? '' : 'rempli', vide(apres[f]) ? 'retiré' : (vide(avant[f]) ? 'ajouté' : 'modifié')); });
-  return l;
-};
+    const l = [], vide = (v) => v == null || v === '' || v === false || (typeof v === 'object' && !Object.keys(v).length);
+    const tri = (v) => (v && typeof v === 'object' && !Array.isArray(v)) ? Object.keys(v).sort().reduce((o, k) => { if (!vide(v[k])) o[k] = tri(v[k]); return o; }, {}) : v;
+    const pareil = (a, b) => (vide(a) && vide(b)) || JSON.stringify(tri(a)) === JSON.stringify(tri(b));
+    const dire = (field, label, old, neuf) => l.push({ field, label, old: old || '—', new: neuf || '—' });
+    const photo = (f, label) => { const a = avant[f], b = apres[f]; if (!pareil(a, b)) dire(f, label, vide(a) ? '' : (vide(b) ? 'présente' : 'ancienne'), vide(b) ? 'retirée' : (vide(a) ? 'ajoutée' : 'remplacée')); };
+    photo('image', 'Photo principale');
+    const suite = (v) => Object.values(v || {}).filter(Boolean);
+    if (JSON.stringify(suite(avant.additionalImages)) !== JSON.stringify(suite(apres.additionalImages))) { const a = suite(avant.additionalImages).length, b = suite(apres.additionalImages).length; dire('additionalImages', 'Photos supplémentaires', String(a), a === b ? b + ' (modifiées)' : String(b)); }
+    photo('photoDos', 'Photo du dos'); photo('photoFibre', 'Photo de la fibre'); photo('video', 'Vidéo'); photo('modele3d', 'Aperçu 3D'); photo('vue360', 'Vue 360°');
+    const simple = (f, label, fmt) => { const a = avant[f], b = apres[f]; if (!pareil(a, b) && String(a == null ? '' : a) !== String(b == null ? '' : b)) dire(f, label, vide(a) && a !== false ? '' : fmt ? fmt(a) : String(a), vide(b) && b !== false ? '' : fmt ? fmt(b) : String(b)); };
+    const on = (v) => (v ? 'Oui' : 'Non');
+    simple('weight', 'Poids'); simple('sku', 'SKU'); simple('colorHex', 'Couleur (code)'); simple('lowStock', 'Seuil d’alerte'); simple('buyMaxClient', 'Maximum par client');
+    simple('refFournisseur', 'Référence du fournisseur'); simple('noReturn', 'Sans retour', on); simple('accesAnticipe', 'Accès anticipé', on); simple('publieLe', 'Date de mise en vente');
+    simple('cabineVues', 'Cabine — angles'); simple('cabineType', 'Cabine — type'); simple('ajustement', 'Ajustement');
+    const qte = (v) => ((v && typeof v === 'object') ? parseInt(v.qty, 10) : parseInt(v, 10)) || 0, sa = avant.stock || {}, sb = apres.stock || {};
+    Object.keys(Object.assign({}, sa, sb)).forEach((k) => { if (qte(sa[k]) !== qte(sb[k])) dire('stock', 'Inventaire — ' + k, String(qte(sa[k])), String(qte(sb[k]))); });
+    [['colorVariants', 'Photos par couleur'], ['warehouseLocations', 'Emplacements'], ['supplierId', 'Fournisseur'], ['sourceFournisseur', 'Lien du fournisseur'], ['mesuresVetement', 'Mesures'], ['entretien', 'Composition et entretien'],
+      ['ensemble', 'Ensemble'], ['secondeMain', 'Seconde main'], ['precommande', 'Précommande']].forEach(([f, label]) => { if (!pareil(avant[f], apres[f])) dire(f, label, vide(avant[f]) ? '' : 'rempli', vide(apres[f]) ? 'retiré' : (vide(avant[f]) ? 'ajouté' : 'modifié')); });
+    return l;
+  };
 const _prodHistRecord = (id, before, after) => {
     if (!id || !before || !after) return;
     const changes = [];

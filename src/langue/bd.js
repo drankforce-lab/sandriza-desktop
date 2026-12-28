@@ -28,15 +28,13 @@ module.exports = {
   /* ── LA FENETRE ─────────────────────────────────────────────────────────── */
   'Base de données — Administration Sandriza': 'Database — Sandriza Administration',
   'Base de données': 'Database',
-  'Lecture seule : vous pouvez consulter, pas modifier.':
-    'Read only: you can view, not change.',
+  "Lecture seule.": "Read-only.",
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
   'Votre rôle est en lecture seule.': 'Your role is read only.',
   /* ⚠ L apostrophe DROITE : la source ecrit ces trois-la entre guillemets
      doubles. */
-  "L'administration n'est pas encore chargée dans la fenêtre principale.":
-    'The administration is not loaded yet in the main window.',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   "La fenêtre principale n'a pas répondu à temps.": 'The main window did not answer in time.',
   "L'opération a échoué.": 'The operation failed.',
   'Le stockage R2 n’est pas disponible.': 'R2 storage is not available.',
@@ -124,18 +122,18 @@ module.exports = {
   'erreurs.': 'errors.',
   // 2026-10-15 : confirmations en boîte à part.
   'Restaurer depuis Turso': 'Restore from Turso',
-  'La configuration enregistrée dans Turso remplacera la configuration locale, puis la fenêtre principale sera rechargée. Les réglages locaux qui n’ont pas été poussés vers Turso seront perdus.': 'The configuration stored in Turso will replace the local configuration, then the main window will reload. Local settings that have not been pushed to Turso will be lost.',
+  "La configuration de Turso remplacera la configuration locale. Les réglages non synchronisés seront perdus.": "The Turso configuration will replace the local configuration. Unsynced settings will be lost.",
   'Restaurer la configuration': 'Restore the configuration',
   'Migrer les images vers R2': 'Migrate images to R2',
-  'Les images encore stockées en base64 dans la base de données seront déplacées vers Cloudflare R2. L’opération peut durer plusieurs minutes et n’est à lancer qu’une seule fois.': 'Images still stored as base64 in the database will be moved to Cloudflare R2. The operation may take several minutes and only needs to be run once.',
+  "Les images en base64 seront déplacées vers Cloudflare R2. Durée : plusieurs minutes.": "Base64 images will be moved to Cloudflare R2. Duration: several minutes.",
   'Lancer la migration': 'Start the migration',
   /* (2026-10-25, audit) Textes visibles qui restaient hors T(). */
   'Pousser la configuration locale': 'Push the local configuration',
-  'La configuration de ce poste remplacera celle enregistrée dans Turso, pour tous les postes. Si ce poste a un cache périmé, il écrasera les réglages faits ailleurs.': 'This workstation’s configuration will replace the one saved in Turso, for every workstation. If this workstation has a stale cache, it will overwrite settings made elsewhere.',
+  "La configuration de ce poste remplacera celle de tous les postes.": "This workstation’s configuration will replace that of all workstations.",
   'Pousser vers Turso': 'Push to Turso',
   // 2026-11-24 : la porte de la boutique de test.
   'Boutique de test — accès': 'Test store — access',
-  'Seules les adresses IP de cette liste ouvrent <b>test.sandriza.com</b>. Une liste vide ferme le test à tout le monde. Les pays, s’il y en a, s’ajoutent comme seconde condition.': 'Only the IP addresses in this list open <b>test.sandriza.com</b>. An empty list closes the test store to everyone. Countries, if any, are added as a second condition.',
+  "Adresses IP autorisées sur test.sandriza.com. Liste vide : accès fermé.": "IP addresses allowed on test.sandriza.com. Empty list: access closed.",
   'Réservé aux administrateurs généraux.': 'General administrators only.',
   'Votre adresse :': 'Your address:',
   'pays :': 'country:',
@@ -155,7 +153,7 @@ module.exports = {
   'Adresse IP invalide : ': 'Invalid IP address: ',
   'Le serveur n’a pas le jeton de la base de test (TESTBD_SANDRIZA).': 'The server does not have the test database token (TESTBD_SANDRIZA).',
   'Boutique de test — copie depuis la production': 'Test store — copy from production',
-  'Remplace le contenu du test par celui de la production : catalogue et réglages tels quels, <b>clients brouillés</b> (noms, courriels, téléphones, adresses). Les <b>finances et le RH ne sont jamais copiés</b> ; Square passe en bac à sable.': 'Replaces the test store content with production’s: catalogue and settings as they are, <b>customers scrambled</b> (names, emails, phones, addresses). <b>Finance and HR are never copied</b>; Square switches to sandbox.',
+  "Remplace le test par la production. Clients anonymisés ; finances et RH exclus.": "Replaces the test with production. Customers anonymized; finance and HR excluded.",
   'Dernière copie :': 'Last copy:',
   'Progression de la copie': 'Copy progress',
   'Copier la production vers le test': 'Copy production to test',
@@ -268,11 +266,11 @@ module.exports = {
   "Annulation…": "Undoing…",
   "Envoi annulé : la production a retrouvé sa version d’avant.": "Send undone: production is back to its previous version.",
   "Production verrouillée": "Production locked",
-  "Verrouillée, la production refuse toute création ou modification de produit (le stock reste permis) et de réglage de la boutique : tout passe par le test, puis par la synchronisation. Les finances et le RH ne sont pas touchés. Une <b>urgence</b> rouvre la production pour un temps, avec un motif ; chaque modification faite pendant ce temps va au journal.": "When locked, production refuses any product creation or change (stock stays allowed) and any store setting change: everything goes through test, then synchronisation. Finance and HR are not affected. An <b>emergency</b> reopens production for a while, with a reason; every change made meanwhile is logged.",
+  "Verrouillage du catalogue et des réglages en production. Stock, finances et RH non touchés. Accès d’urgence consigné au journal.": "Locks the catalogue and settings in production. Stock, finance and HR not affected. Emergency access recorded in the log.",
   "Verrouillée": "Locked",
   "Déverrouillée : le catalogue se modifie encore directement en production.": "Unlocked: the catalogue is still edited directly in production.",
   "Urgence ouverte jusqu’à": "Emergency open until",
-  "À activer une fois que l’application sait basculer vers la boutique de test (prochaine étape) : d’ici là, le catalogue ne se modifierait plus nulle part.": "Turn on once the app can switch to the test store (next step): until then, the catalogue could not be edited anywhere.",
+  "À activer après la mise en service de la boutique de test.": "To be turned on once the test store is live.",
   "Déverrouiller la production": "Unlock production",
   "Verrouiller la production": "Lock production",
   "Motif de l’urgence (obligatoire)": "Emergency reason (required)",
@@ -280,8 +278,8 @@ module.exports = {
   "Durée de l’urgence": "Emergency duration",
   "Ouvrir une urgence": "Open an emergency",
   "Fermer l’urgence": "Close the emergency",
-  "Le catalogue et les réglages de la boutique se modifieront de nouveau directement en production, sans passer par le test.": "The catalogue and store settings will again be edited directly in production, without going through test.",
-  "Dès maintenant, la production refuse les créations et modifications de produits et de réglages de la boutique. Tout se fera dans le test, puis par la synchronisation.": "From now on, production refuses product and store setting creations and changes. Everything will be done in test, then synchronised.",
+  "Le catalogue et les réglages redeviendront modifiables en production.": "The catalogue and settings will be editable in production again.",
+  "Le catalogue et les réglages ne seront plus modifiables en production.": "The catalogue and settings will no longer be editable in production.",
   "Déverrouiller": "Unlock",
   "Verrouiller": "Lock",
   "Donnez le motif de l’urgence (5 caractères au moins).": "Give the emergency reason (at least 5 characters).",
@@ -294,4 +292,9 @@ module.exports = {
   "Adresse de redirection des courriels du test": "Redirect address for test store emails",
   "Les textos ne partent jamais du test : il n’a pas la configuration de Twilio.": "Text messages never leave the test store: it does not have the Twilio configuration.",
   "Adresse courriel invalide : ": "Invalid email address: ",
+  "Synchronisation automatique à chaque sauvegarde. Synchronisation manuelle :": "Syncs automatically at each backup. Manual sync:",
+  "<b>Pousser</b> : envoie la configuration locale vers Turso. ": "<b>Push</b>: sends the local configuration to Turso. ",
+  "<b>Restaurer</b> : recharge les données depuis Turso. ": "<b>Restore</b>: reloads the data from Turso. ",
+  "<b>Migrer</b> : déplace vers R2 les images en base64.": "<b>Migrate</b>: moves base64 images to R2.",
+  "Le contenu du test sera remplacé, y compris les changements non synchronisés. Tables : ": "The test content will be replaced, including unsynced changes. Tables: ",
 };

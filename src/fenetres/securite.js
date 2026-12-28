@@ -447,7 +447,7 @@ function pageSecurite(onglet) {
 <title>${T("Accès Utilisateurs — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.acces}</span><h1>${T("Accès Utilisateurs")}</h1></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter les comptes, pas les modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps"><div id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
 <script>
@@ -497,7 +497,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function txv(id){ var e=document.getElementById(id); return e?String(e.value||''):''; }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès aux comptes du personnel.")}',
     lecture_seule:'${T("Votre rôle est en lecture seule.")}',
@@ -509,7 +509,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     refus:'${T("Action refusée par le serveur.")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:'${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     echec:'${T("L’opération a échoué.")}'
   };
   // (2026-10-25, audit) Sans esc() : le texte part vers dire() (textContent) ; « & » s affichait « &amp; ».
@@ -1046,7 +1046,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var perms = permsCourantes();
     var vol = '';
     if (cle === 'qui') {
-      vol = '<p class="aideOng">${T("Qui est cette personne. Le <b>nom d’utilisateur</b> lui sert à se connecter ; le courriel reçoit l’invitation et les avis de sécurité.")}</p>'
+      vol = '<p class="aideOng">${T("Identité, nom d’utilisateur et courriel.")}</p>'
         + '<div class="cols2">'
         + '<label class="champ"><span class="lbl">${T("Prénom")} <span class="req">*</span></span><input class="t" id="a-first" maxlength="60" autocomplete="off" required aria-required="true" value="'+esc(A.first)+'"></label>'
         + '<label class="champ"><span class="lbl">${T("Nom")} <span class="req">*</span></span><input class="t" id="a-last" maxlength="60" autocomplete="off" required aria-required="true" value="'+esc(A.last)+'"></label>'
@@ -1058,29 +1058,29 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '</div>';
     } else if (cle === 'role') {
       var rc = roleCourant();
-      vol = '<p class="aideOng">${T("Le rôle décrit le <b>métier</b> de la personne et coche les droits qui vont avec. C’est la seule question à laquelle il faut répondre neuf fois sur dix.")}</p>'
+      vol = '<p class="aideOng">${T("Le rôle définit les droits par défaut.")}</p>'
         + cartesRoles(A.F.roles||[], A.role)
         + (rc ? '<div class="note" style="margin-top:1rem"><b>'+esc(rc.label)+'</b> — '+riche(rc.desc||'')+'</div>' : '')
         + (MODE==='simple'
-            ? '<div class="note">${T("En mode <b>simple</b>, le rôle décide seul. Passez en <b>avancé</b> (en haut à droite) pour ajouter ou retirer un droit précis.")}</div>'
+            ? '<div class="note">${T("Mode simple : droits du rôle. Mode avancé : ajustement par droit.")}</div>'
             : '');
     } else if (cle === 'acces') {
-      vol = '<p class="aideOng">${T("Comment cette personne prouve son identité, et si son compte est utilisable dès maintenant.")}</p>'
+      vol = '<p class="aideOng">${T("Identification et état du compte.")}</p>'
         + '<label class="champ"><span class="lbl">${T("Mot de passe")}</span>'
         + '<input class="t" type="password" id="a-pw" autocomplete="new-password" value="'+esc(A.pw)+'" placeholder="${T("laisser vide = généré et envoyé par courriel")}">'
         + '<span class="sub">${T("Vide : un mot de passe temporaire est créé et envoyé au courriel indiqué.")}</span></label>'
         + '<label class="case"><input type="checkbox" id="a-active" '+(A.active?'checked':'')+'>'
-        + '<span>${T("Compte actif")}<span class="quoi">${T("Décoché, la personne ne peut plus se connecter — sans que le compte ni son historique soient supprimés.")}</span></span></label>'
+        + '<span>${T("Compte actif")}<span class="quoi">${T("Désactivé : connexion refusée, historique conservé.")}</span></span></label>'
         + '<label class="case"><input type="checkbox" id="a-reqmfa" '+(A.reqmfa?'checked':'')+'>'
-        + '<span>${T("Exiger la configuration MFA à la 1<sup>re</sup> connexion")}<span class="quoi">${T("Elle devra lier une application d’authentification avant d’accéder à l’administration.")}</span></span></label>'
+        + '<span>${T("Exiger la configuration MFA à la 1<sup>re</sup> connexion")}</span></label>'
         + '<label class="case"><input type="checkbox" id="a-employe" '+(A.employe?'checked':'')+'>'
-        + '<span>${T("Donner accès au portail des employés")}<span class="quoi">${T("Coché, la personne devient un employé : horaire, paie et portail RH. Décoché, c’est un compte de l’administration seulement ; le module Employés peut l’ajouter plus tard.")}</span></span></label>'
+        + '<span>${T("Donner accès au portail des employés")}<span class="quoi">${T("Coché : ajouté aux employés (horaire, paie, portail RH).")}</span></span></label>'
         + '<label class="case"><input type="checkbox" id="a-exempt" '+(A.exempt?'checked':'')+'>'
-        + '<span>${T("Exempté de MFA")}<span class="quoi">${T("À réserver aux cas où le second facteur est impossible : c’est un rempart en moins.")}</span></span></label>'
+        + '<span>${T("Exempté de MFA")}<span class="quoi">${T("Réduit la sécurité du compte.")}</span></span></label>'
         + (MODE==='avance' ? questionsHtml('a') : '');
     } else if (cle === 'droits') {
       var rc2 = roleCourant();
-      vol = '<p class="aideOng">${T("Les droits cochés par le rôle, et ce que vous en changez. Le <b>?</b> devant un module explique ce qu’il ouvre.")}</p>'
+      vol = '<p class="aideOng">${T("Droits du rôle et ajustements.")}</p>'
         + '<div class="note"><b>'+esc(rc2?rc2.label:'')+'</b> — '
         + perms.length+'${T(" droits cochés")}'
         + ' <button type="button" class="mini" id="a-replacer">${T("Replacer sur le rôle")}</button></div>'
@@ -1089,7 +1089,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       var rc3 = roleCourant();
       var sens = sensiblesDe(perms);
       var nomComplet = ((A.first||'')+' '+(A.last||'')).trim();
-      vol = '<p class="aideOng">${T("Relisez avant de créer. C’est la seule étape où l’on voit d’un coup ce que ce compte pourra faire.")}</p>'
+      vol = '<p class="aideOng">${T("Vérifiez les droits avant de créer le compte.")}</p>'
         + '<dl class="recap">'
         + '<dt>${T("Personne")}</dt><dd>'+esc(nomComplet||'—')+(A.username?' <span class="pill role">@'+esc(A.username)+'</span>':'')+'</dd>'
         + '<dt>${T("Courriel")}</dt><dd>'+esc(A.email||'—')+'</dd>'
@@ -1099,7 +1099,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '<dt>${T("Mot de passe")}</dt><dd>'+(A.pw?'${T("Choisi ici")}':'${T("Généré et envoyé par courriel")}')+'</dd>'
         + '<dt>${T("État")}</dt><dd>'+(A.active?'${T("Actif dès la création")}':'${T("Créé désactivé")}')+'</dd>'
         + '<dt>${T("Employé")}</dt><dd>'+(A.employe?'${T("Oui — horaire, paie et portail des employés")}':'${T("Non — administration seulement")}')+'</dd>'
-        + '<dt>MFA</dt><dd>'+(A.exempt?'${T("Exempté — un rempart en moins")}':(A.reqmfa?'${T("Exigé à la 1re connexion")}':'${T("Facultatif")}'))+'</dd>'
+        + '<dt>MFA</dt><dd>'+(A.exempt?'${T("Exempté")}':(A.reqmfa?'${T("Exigé à la 1re connexion")}':'${T("Facultatif")}'))+'</dd>'
         + '</dl>'
         + (sens.length ? '<div class="sens"><b>${T("Ce compte recevra des droits sensibles :")}</b><ul><li>'
             + sens.map(esc).join('</li><li>')+'</li></ul></div>' : '');
@@ -1232,7 +1232,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var qs = (A ? A.F.questions : []) || [];
     var opts=function(sel){ var o='<option value="">${T("— Choisir —")}</option>';
       for (var i=0;i<qs.length;i++) o+='<option value="'+esc(qs[i])+'"'+(sel===qs[i]?' selected':'')+'>'+esc(qs[i])+'</option>'; return o; };
-    return '<div class="note" style="margin-top:1.1rem">${T("<b>Questions de secours</b> — elles servent à rouvrir le compte si le mot de passe est perdu. Facultatives, mais sans elles la seule issue est de recréer le compte.")}</div>'
+    return '<div class="note" style="margin-top:1.1rem">${T("<b>Questions de secours</b>, recommandées pour la récupération du compte.")}</div>'
       + '<div class="cols2">'
       + '<label class="champ"><span class="lbl">${T("Question 1")}</span><select class="t" id="'+p+'-q1">'+opts(A.q1)+'</select></label>'
       + '<label class="champ"><span class="lbl">${T("Réponse 1")}</span><input class="t" id="'+p+'-a1" autocomplete="off" value="'+esc(A.a1)+'"></label>'
@@ -1303,7 +1303,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         var msg = '${T("Compte créé.")}' + (r.courrielEnvoye
           ? '${T(" Courriel d’accueil envoyé à ")}'+(r.courriel||'')+'.'
           : '${T(" (courriel non envoyé).")}')
-          + (r.employeEchec ? '${T(" La fiche d’employé n’a pas pu être créée : ajoutez la personne dans le module Employés.")}' : '');
+          + (r.employeEchec ? '${T("Fiche d’employé non créée. Ajoutez la personne dans Employés.")}' : '');
         recharger(msg, 'bon');
         if (r.tempPassword) montrerMdp(r.tempPassword, r.courriel||'', !!r.courrielEnvoye, false);
       } else aerr(expliquer(r));
@@ -1348,7 +1348,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var tabs = '';
     for (var t=0;t<ONG.length;t++) tabs += '<button data-ong="'+ONG[t][0]+'" class="'+(ONGED===ONG[t][0]?'on':'')+'">'+esc(ONG[t][1])+'</button>';
 
-    var volIdentite = '<p class="aideOng">${T("Qui est cette personne. Le <b>nom d’utilisateur</b> lui sert à se connecter ; le courriel reçoit l’invitation et les avis de sécurité.")}</p>'
+    var volIdentite = '<p class="aideOng">${T("Identité, nom d’utilisateur et courriel.")}</p>'
       + '<div class="cols2">'
       /* (2026-11-28) Le prenom et le nom sont REQUIS, a la creation comme a la modification (le serveur refuse un nom vide, nom_requis) ;
          60 caracteres chacun, le plafond du serveur (SZ_STAFF_NOM_MAX). */
@@ -1363,7 +1363,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var volAcces = '<p class="aideOng">${T("Ce que cette personne peut faire, et comment elle prouve son identité.")}</p>'
       + '<div class="cols2">'
       + '<label class="champ"><span class="lbl">${T("Rôle")}</span><select class="t" id="u-role">'+roleOpts+'</select>'
-      + '<span class="sub">${T("Le rôle coche les permissions par défaut. L’onglet <b>Permissions</b> permet de s’en écarter.")}</span></label>'
+      + '<span class="sub">${T("Permissions par défaut selon le rôle.")}</span></label>'
       + '<label class="champ"><span class="lbl">'+(nouv?'${T("Mot de passe")}':'${T("Nouveau mot de passe")}')+'</span>'
       + '<input class="t" type="password" id="u-pw" autocomplete="new-password" placeholder="'+(nouv?'${T("laisser vide = généré et envoyé par courriel")}':'${T("laisser vide = inchangé")}')+'">'
       + '<span class="sub">'+(nouv?'${T("Vide : un mot de passe temporaire est créé et envoyé.")}':'${T("Vide : le mot de passe actuel est conservé.")}')+'</span></label>'
@@ -1373,16 +1373,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
          decoupage du 2026-09-13. */
       + '<div class="note" id="u-roledesc">'+(roleAct?('<b>'+esc(roleAct.label)+'</b> — '+riche(roleAct.desc||'')):'')+'</div>'
       + '<label class="case"><input type="checkbox" id="u-active" '+(c.active!==false?'checked':'')+'>'
-      + '<span>${T("Compte actif")}<span class="quoi">${T("Décoché, la personne ne peut plus se connecter — sans que le compte ni son historique soient supprimés.")}</span></span></label>'
+      + '<span>${T("Compte actif")}<span class="quoi">${T("Désactivé : connexion refusée, historique conservé.")}</span></span></label>'
       + '<label class="case"><input type="checkbox" id="u-reqmfa" '+(c.requireMfaSetup&&!c.mfaEnabled?'checked':'')+'>'
-      + '<span>${T("Exiger la configuration MFA à la 1<sup>re</sup> connexion")}<span class="quoi">${T("Elle devra lier une application d’authentification avant d’accéder à l’administration.")}</span></span></label>'
+      + '<span>${T("Exiger la configuration MFA à la 1<sup>re</sup> connexion")}</span></label>'
       + '<label class="case"><input type="checkbox" id="u-exempt" '+(c.mfaExempt?'checked':'')+'>'
-      + '<span>${T("Exempté de MFA")}<span class="quoi">${T("À réserver aux cas où le second facteur est impossible : c’est un rempart en moins.")}</span></span></label>'
+      + '<span>${T("Exempté de MFA")}<span class="quoi">${T("Réduit la sécurité du compte.")}</span></span></label>'
       // (2026-11-28) À la CRÉATION seulement : un compte n'est employé (horaire, paie, portail RH) que sur choix.
       + (nouv ? '<label class="case"><input type="checkbox" id="u-employe">'
-        + '<span>${T("Donner accès au portail des employés")}<span class="quoi">${T("Coché, la personne devient un employé : horaire, paie et portail RH. Décoché, c’est un compte de l’administration seulement ; le module Employés peut l’ajouter plus tard.")}</span></span></label>' : '');
+        + '<span>${T("Donner accès au portail des employés")}<span class="quoi">${T("Coché : ajouté aux employés (horaire, paie, portail RH).")}</span></span></label>' : '');
 
-    var volQuestions = '<div class="note">${T("<b>Questions de secours</b> — elles servent à rouvrir le compte si le mot de passe est perdu. Facultatives, mais sans elles la seule issue est de recréer le compte.")}</div>'
+    var volQuestions = '<div class="note">${T("<b>Questions de secours</b>, recommandées pour la récupération du compte.")}</div>'
       + '<div class="cols2">'
       + '<label class="champ"><span class="lbl">${T("Question 1")}</span><select class="t" id="u-q1">'+qOpts(c.securityQ1||'')+'</select></label>'
       + '<label class="champ"><span class="lbl">${T("Réponse 1")}</span><input class="t" id="u-a1" autocomplete="off" placeholder="'+(ansSet?'${T("Inchangée")}':'${T("Réponse")}')+'"></label>'
@@ -1395,7 +1395,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
        la phrase doit rester ENTIERE pour la traduction — la couper en deux
        fragments donnerait deux morceaux qui ne veulent rien dire seuls. */
     var volPerms = '<p class="aideOng">'
-      + '${T("Le <b>?</b> devant un module explique ce que le droit ouvre. Le signe {0} marque ce qui coûte cher si on se trompe.")}'
+      + '${T("{0} : droit critique.")}'
         .split('{0}').join('<span class="ic">⚠</span>') + '</p>'
       + '<div id="u-perms">'+permMatrice(F2, (c&&c.effectivePerms)||[])+'</div>';
 
@@ -1484,7 +1484,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         fermerEditeurCompte();
         var msg = (r.mode==='create')
           ? ('${T("Compte créé.")}' + (r.courrielEnvoye ? '${T(" Courriel d’accueil envoyé à ")}'+(r.courriel||'')+'.' : '${T(" (courriel non envoyé).")}')
-            + (r.employeEchec ? '${T(" La fiche d’employé n’a pas pu être créée : ajoutez la personne dans le module Employés.")}' : ''))
+            + (r.employeEchec ? '${T("Fiche d’employé non créée. Ajoutez la personne dans Employés.")}' : ''))
           : '${T("Compte modifié.")}';
         recharger(msg, 'bon');
         if (r.mode==='create' && r.tempPassword) montrerMdp(r.tempPassword, r.courriel||'', !!r.courrielEnvoye, false);
@@ -1518,12 +1518,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + (renvoi?'${T("Nouveau mot de passe temporaire")}':'${T("Mot de passe temporaire")}')+'</h3><button class="mini" id="mdp-x">${T("Fermer")}</button></div>'
       + '<div class="liste">'
       + '<div class="note">'+(envoye
-          ? '${T("Le courriel envoyé à ")}'+esc(courriel)+'${T(" contient un lien sécurisé vers ce mot de passe (chiffré, une seule lecture, 24 heures, après confirmation de son adresse). Il s’affiche aussi ici.")}'
-          : '${T("Aucun courriel n’est parti : remettez ce mot de passe en personne, par téléphone ou par texto.")}')+'</div>'
+          ? '${T("Le courriel envoyé à ")}'+esc(courriel)+'${T(" contient un lien sécurisé, valable 24 heures et une seule fois.")}'
+          : '${T("Mot de passe à remettre en personne, par téléphone ou par texto.")}')+'</div>'
       + '<label for="mdp-val" style="display:block;margin:12px 0 6px;color:var(--tx2)">${T("Mot de passe temporaire :")}</label>'
       + '<div style="display:flex;gap:8px"><input id="mdp-val" readonly value="'+esc(mdp)+'" style="flex:1;font-family:Consolas,monospace;font-size:18px;letter-spacing:.06em" aria-label="${T("Mot de passe temporaire")}">'
       + '<button class="b" id="mdp-copier">${T("Copier")}</button></div>'
-      + '<p style="margin:10px 0 0;color:var(--tx2);font-size:12.5px">${T("Valide 24 heures. Il devra être changé à la première connexion. Il ne sera plus affiché après la fermeture de cette boîte.")}</p>'
+      + '<p style="margin:10px 0 0;color:var(--tx2);font-size:12.5px">${T("Valide 24 heures, à changer à la première connexion. Affiché une seule fois.")}</p>'
       + '</div></div>';
     document.body.appendChild(sur);
     var fermer=function(){ var x=document.getElementById('sur-mdp'); if (x) x.remove(); };
@@ -1555,14 +1555,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     sur.innerHTML='<div class="boite" style="max-width:520px"><div class="tt"><h3><span class="ic">🔐</span> MFA — '+esc(e.nom||'')+'</h3><button class="mini" id="m-x">${T("Fermer")}</button></div>'
       + '<div class="liste">'
       + '<div class="note" style="background:rgba(22,163,74,.12);border-color:rgba(22,163,74,.3);color:var(--tx-ok2)">${T("Authentification à deux facteurs activée pour ce compte.")}</div>'
-      + '<label class="case"><input type="checkbox" id="m-exempt" '+(e.mfaExempt?'checked':'')+'> <span><b>${T("Exempter ce compte")}</b><span class="quoi">${T("Connexion autorisée sans code — un rempart en moins.")}</span></span></label>'
+      + '<label class="case"><input type="checkbox" id="m-exempt" '+(e.mfaExempt?'checked':'')+'> <span><b>${T("Exempter ce compte")}</b><span class="quoi">${T("Réduit la sécurité du compte.")}</span></span></label>'
       /* 2026-09-29 — sa demande : « si j active cette option la personne a sa
          prochaine connexion doit refaire le processus d enrolement MFA
          obligatoirement sauf si il est exempte ». Un DRAPEAU : rien n est
          efface avant sa reconnexion, la case se decoche sans degat. */
-      + '<label class="case"><input type="checkbox" id="m-reinit" '+(e.mfaReinit?'checked':'')+'> <span><b>${T("Refaire l’enrôlement à la prochaine connexion")}</b><span class="quoi">${T("Son code actuel reste valide jusque-là ; elle liera ensuite une nouvelle application. Sans effet tant que le compte est exempté.")}</span></span></label>'
+      + '<label class="case"><input type="checkbox" id="m-reinit" '+(e.mfaReinit?'checked':'')+'> <span><b>${T("Refaire l’enrôlement à la prochaine connexion")}</b><span class="quoi">${T("Sans effet si le compte est exempté.")}</span></span></label>'
       + cleSectionHtml(e)
-      + (e.soi ? '' : '<div class="sess"><span><b>${T("Sessions ouvertes")}</b><span class="quoi">${T("Les fermer la déconnecte partout : mot de passe et code redemandés.")}</span></span>'
+      + (e.soi ? '' : '<div class="sess"><span><b>${T("Sessions ouvertes")}</b><span class="quoi">${T("Une nouvelle connexion sera requise.")}</span></span>'
           + '<button class="b" id="m-sess">${T("Fermer ses sessions")}</button></div>')
       + '</div>'
       + '<div class="tt" style="justify-content:flex-end;gap:.5rem;border-bottom:0;border-top:1px solid var(--v08)">'

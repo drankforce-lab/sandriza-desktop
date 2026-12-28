@@ -98,9 +98,9 @@ function pageConfigNavigation() {
 <title>${T("Configuration de la navigation — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.navmenu}</span><h1>${T("Configuration de la navigation")}</h1></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter le menu, pas le modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="barre">
-  <span class="aide"><span class="ic">🔒</span> ${T("Les éléments fixes ne se suppriment pas — masquez-les ou ajoutez-leur des sous-menus. « + Ajouter » crée un élément personnalisé.")}</span>
+  <span class="aide"><span class="ic">🔒</span> ${T("Les éléments fixes se masquent, mais ne se suppriment pas.")}</span>
   <button class="mini danger" id="b-reset" disabled>${T("Réinitialiser")}</button>
   <button class="mini prim" id="b-add" disabled>${T("+ Ajouter un élément")}</button>
 </div>
@@ -160,21 +160,21 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'input[data-field=label]':30,'input[dat
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:            '${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:      '${T("Votre rôle est en lecture seule : le menu ne peut pas être modifié.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     nuage:              '${T("L’enregistrement dans le nuage a échoué. Réessayez.")}',
-    perime:             '${T("Modifié depuis un autre poste pendant que vous travailliez : rien n’a été écrit.")}',
+    perime:             '${T("Réglages modifiés par un autre utilisateur. Rechargez la fenêtre.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
     var m = r && r.motif;
-    return (MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.'))
+    return (szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.'))
       + (r && r.detail ? ' (' + esc(r.detail) + ')' : '');
   }
   function appeler(op, args){

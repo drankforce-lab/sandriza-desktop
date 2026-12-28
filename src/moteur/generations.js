@@ -105,9 +105,9 @@ function verrouNom(ctx, staffId, repli) {
   try {
     const l = JSON.parse(ctx.magasin.get('elg_staff_users') || '[]');
     const s = (Array.isArray(l) ? l : []).find((x) => x && x.id === staffId);
-    if (s) return s.username || String(s.email || '').split('@')[0] || repli || 'un collègue';
+    if (s) return s.username || String(s.email || '').split('@')[0] || repli || 'un autre utilisateur';
   } catch (e) {}
-  return repli || 'un collègue';
+  return repli || 'un autre utilisateur';
 }
 const parQui = async (ctx) => { const ses = await ctx.session(); return verrouNom(ctx, ses.id, [ses.firstName, ses.lastName].filter(Boolean).join(' ')) || 'vous'; };
 const stuUrl = (u) => (typeof u === 'string' && /^https?:/.test(u) ? u : '');

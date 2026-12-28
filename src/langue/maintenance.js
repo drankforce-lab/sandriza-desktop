@@ -159,4 +159,7 @@ module.exports = {
   'Fermer sans enregistrer ?': 'Close without saving?',
   'Ce qui a été saisi (période, message, NIP) n’a pas été envoyé. Il sera perdu.': 'What was entered (period, message, PIN) has not been sent. It will be lost.',
   'Rester': 'Stay',
+  "<strong>Attention :</strong> mode activé par un autre utilisateur.": "<strong>Warning:</strong> mode turned on by another user.",
+  "Fin automatique à l’heure prévue.": "Ends automatically at the scheduled time.",
+  "Fin automatique à l’heure prévue. Prolongation possible sans changer le NIP.": "Ends automatically at the scheduled time. Can be extended without changing the PIN.",
 };

@@ -45,16 +45,13 @@ module.exports = {
   'Rapports indisponibles': 'Reports unavailable',
 
   /* ── Les refus, mot pour mot ────────────────────────────────────────────── */
-  'Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.':
-    'No session is open in the application. Sign in from the main window.',
+  "Session requise. Connectez-vous dans la fenêtre principale.": "Session required. Sign in from the main window.",
   'Votre rôle ne donne pas accès aux rapports comptables.':
     'Your role does not give access to the accounting reports.',
-  'L’administration n’est pas encore chargée dans la fenêtre principale.':
-    'The administration is not loaded yet in the main window.',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   'La fenêtre principale ne répond pas.': 'The main window is not responding.',
   'La fenêtre principale n’a pas répondu à temps.': 'The main window did not respond in time.',
-  'Cette version de l’application ne connaît pas cette opération.':
-    'This version of the application does not know this operation.',
+  "Mise à jour de l’application requise.": "Application update required.",
   'Cette année n’est pas valable.': 'That year is not valid.',
   'Le budget envoyé n’a pas la forme attendue.': 'The budget sent is not in the expected form.',
   'L’opération a échoué.': 'The operation failed.',
@@ -145,8 +142,7 @@ module.exports = {
   'Coût des marchandises': 'Cost of goods',
   'Charges totales': 'Total expenses',
   'Commandes': 'Orders',
-  'Un seul exercice est choisi : il n’y a rien à comparer. Cochez une autre année dans la barre du haut.':
-    'Only one fiscal year is selected, so there is nothing to compare. Tick another year in the bar above.',
+  "Sélectionnez un second exercice pour comparer.": "Select a second fiscal year to compare.",
   'Exercices côte à côte': 'Fiscal years side by side',
   'Poste': 'Line',
   'Écart': 'Variance',
@@ -168,8 +164,7 @@ module.exports = {
     'Read only — your role does not allow setting a budget.',
   'revenu': 'revenue',
   'budget annuel': 'annual budget',
-  'Le réel de ce poste est annuel ; le prévu est coupé au mois. L’écart est indicatif.':
-    'The actual for this line covers the full year while the budget is cut off at the month. The variance is indicative.',
+  "Réel annuel, prévu au prorata : écart indicatif.": "Actual is annual, planned is prorated: difference for reference only.",
   'partiel': 'partial',
   'non budgété': 'not budgeted',
   'Replier': 'Collapse',
@@ -218,8 +213,7 @@ module.exports = {
     '— no budget was set, so the “variance” column compares nothing.',
 
   'Ce que ces chiffres ne disent pas': 'What these figures do not tell you',
-  'Ces chiffres se calculent sur ce que la boutique enregistre : ventes, remboursements, dépenses, encaissements et stock. Un apport du propriétaire, un prêt, un amortissement, une paie hors dépenses ou un ajustement demandé par votre comptable n’y figurent pas — ce sera l’objet du livre de comptes complet.':
-    'These figures are computed from what the shop records: sales, refunds, expenses, payments and inventory. An owner contribution, a loan, depreciation, payroll outside of expenses, or an adjustment requested by your accountant do not appear here — that will be the job of the full general ledger.',
+  "Exclut les apports, prêts, amortissements, paies hors dépenses et ajustements comptables.": "Excludes contributions, loans, depreciation, payroll outside expenses and accounting adjustments.",
   // 2026-10-16 : la refonte de la Comptabilité.
   'La barre : le revenu du mois.': 'The bar: the month’s revenue.',
   // 2026-10-25, audit : changer d’exercice avec un budget non enregistré.
@@ -243,5 +237,10 @@ module.exports = {
   'Coût ($ US)': 'Cost (US$)',
   'Coût ($ CA)': 'Cost (C$)',
   'Total du mois': 'Month total',
-  'Estimations calculées d’après le nombre de jetons de chaque appel. La facture du fournisseur fait foi : saisissez-la dans les Dépenses à sa réception. Le $ CA suit le taux du jour.': 'Estimates based on the number of tokens in each call. The provider’s invoice prevails: enter it in Expenses when you receive it. C$ follows today’s rate.',
+  "Estimation. La facture du fournisseur fait foi.": "Estimate. The supplier’s invoice prevails.",
+  "seront verrouillées. Réouverture réservée à l’administrateur général.": "will be locked. Reopening reserved for the general administrator.",
+  "inclusivement (comparaison à période égale).": "inclusive (comparison over the same period).",
+  "inclus dans le coût des marchandises vendues.": "included in the cost of goods sold.",
+  "Marge et résultat net surestimés : coût d’acquisition manquant sur": "Margin and net income overstated: acquisition cost missing on",
+  "frais d’encaissement non importés. Actualisez l’année dans Paiements.": "processing fees not imported. Refresh the year in Payments.",
 };

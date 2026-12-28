@@ -159,15 +159,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function cle(a){ return a.productId + '|' + a.taille + '|' + a.couleur; }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session: '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session: '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit: '${T("Votre rôle ne permet pas de rembourser.")}',
-    indisponible: '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible: '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible: '${T("La fenêtre principale ne répond pas.")}',
     delai: '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable: '${T("Cette commande n’existe plus.")}',
-    verrou: '${T("Commande ouverte par quelqu’un d’autre.")}',
+    verrou: '${T("Commande ouverte par un autre utilisateur.")}',
     motif_requis: '${T("Indiquez le motif du remboursement.")}',
     aucun_article: '${T("Sélectionnez au moins un article.")}',
     deja_remboursee: '${T("Commande déjà entièrement remboursée.")}',
@@ -181,8 +181,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     bloque: '${T("Trop de tentatives. Réessayez dans quelques minutes.")}',
     nip_bloque: '${T("Trop de tentatives. Réessayez dans quelques minutes.")}',
     nip_indisponible: '${T("Le code n’a pas pu être vérifié : le serveur n’a pas répondu.")}',
-    plafond_depasse: '${T("Ce remboursement dépasserait ce qui a été payé (ou les frais retenus). Rien n’a été remboursé.")}',
-    commande_modifiee: '${T("La commande vient de recevoir un autre remboursement. Rouvrez-la pour voir le solde à jour ; rien n’a été remboursé.")}',
+    plafond_depasse: '${T("Le montant dépasse le solde remboursable.")}',
+    commande_modifiee: '${T("Remboursement déjà émis par un autre utilisateur. Rouvrez la commande.")}',
     droit_insuffisant: '${T("Le serveur refuse : votre rôle ne permet pas ce geste.")}',
     base_injoignable: '${T("La base de données ne répond pas. Rien n’a été remboursé — réessayez.")}',
     commande_introuvable: '${T("Commande introuvable sur le serveur.")}',
@@ -190,14 +190,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   };
   function expliquer(r){
     var m = r && r.motif;
-    if (m === 'verrou') return MOTIFS.verrou + (r.parQui ? ' (' + r.parQui + ')' : '');
+    if (m === 'verrou') return szQui(MOTIFS.verrou, r);
     /* On dit COMBIEN DE TEMPS quand le serveur le sait : « quelques minutes »
        fait réessayer toutes les trente secondes. */
     if ((m === 'bloque' || m === 'nip_bloque') && r.minutes) {
       return szPl(r.minutes, '${T("Trop de tentatives. Réessayez dans {0} minute.")}', '${T("Trop de tentatives. Réessayez dans {0} minutes.")}').split('{0}').join(r.minutes);
     }
     if (r && r.detail) return r.detail;
-    return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
+    return szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
   }
   function appeler(op, args){
     var p;
@@ -261,7 +261,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '<input type="checkbox" id="m-livraison"> ${T("Inclure les frais de livraison")}</label>'
         + '<div class="aide" style="margin-top:.3rem">' + (R.livraison.nonExpediee
             ? '${T("La commande n’a pas encore été expédiée — frais remboursables.")}'
-            : '${T("Déjà expédiée : le transporteur a été payé. À votre discrétion (erreur, défaut, geste commercial).")}')
+            : '${T("Commande expédiée : frais remboursables à votre discrétion.")}')
         + '</div></div>';
     }
 
@@ -521,7 +521,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       VERROU_PRIS = !!v.obtenu;
       VERROU_REFUSE = !v.obtenu;
       if (v.obtenu) { sous.textContent = (sous.textContent ? sous.textContent + ' · ' : '') + '${T("Section verrouillée en modification par :")} ' + (v.par || '${T("vous")}'); return; }
-      sous.textContent = '${T("ouverte par ")}' + (v.parQui || '${T("quelqu’un d’autre")}');
+      sous.textContent = '${T("ouverte par ")}' + (v.parQui || '${T("un autre utilisateur")}');
       var b = document.getElementById('btn-rembourser');
       if (b) b.disabled = true;
       dire('${T("Cette commande est ouverte ailleurs — remboursement bloqué.")}', 'err');

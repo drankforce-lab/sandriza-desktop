@@ -58,16 +58,13 @@ module.exports = {
   'Livre indisponible': 'Ledger unavailable',
 
   /* ── Les refus, mot pour mot ────────────────────────────────────────────── */
-  'Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.':
-    'No session is open in the application. Sign in from the main window.',
+  "Session requise. Connectez-vous dans la fenêtre principale.": "Session required. Sign in from the main window.",
   'Votre rôle ne donne pas accès au livre de comptes.':
     'Your role does not give access to the general ledger.',
-  'L’administration n’est pas encore chargée dans la fenêtre principale.':
-    'The administration panel is not loaded yet in the main window.',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   'La fenêtre principale ne répond pas.': 'The main window is not responding.',
   'La fenêtre principale n’a pas répondu à temps.': 'The main window did not respond in time.',
-  'Cette version de l’application ne connaît pas cette opération.':
-    'This version of the application does not know this operation.',
+  "Mise à jour de l’application requise.": "Application update required.",
   'L’écriture envoyée n’a pas la forme attendue.': 'The entry sent does not have the expected shape.',
   'L’opération a échoué.': 'The operation failed.',
   'Erreur inattendue (': 'Unexpected error (',
@@ -87,8 +84,7 @@ module.exports = {
 
   /* ── Le rapprochement — le contrôle en haut de l’écran ──────────────────── */
   'Contrôle impossible': 'Check impossible',
-  'Le moteur des rapports n’a pas répondu : le résultat du livre n’a été comparé à rien.':
-    'The reporting engine did not respond: the ledger result was not compared to anything.',
+  "Comparaison indisponible.": "Comparison not available.",
   'Les deux moteurs concordent': 'Both engines agree',
   'Résultat du livre': 'Ledger result',
   '= résultat des rapports': '= reports result',
@@ -97,11 +93,10 @@ module.exports = {
   'Livre': 'Ledger',
   'Rapports': 'Reports',
   'écart': 'variance',
-  'L’un des deux est faux. Ne vous fiez à aucun chiffre de cet écran tant que l’écart n’est pas expliqué.':
-    'One of the two is wrong. Do not rely on any figure on this screen until the variance is explained.',
+  "Écart détecté. Chiffres à valider.": "Difference detected. Figures to be confirmed.",
 
   /* ── Les avertissements ─────────────────────────────────────────────────── */
-  'Ce que ce livre ne dit pas tout seul': 'What this ledger does not tell you on its own',
+  "Limites": "Limits",
   'Aucun solde d’ouverture.': 'No opening balance.',
   'La boutique n’a jamais enregistré l’encaisse ni le stock de départ : le livre part de zéro. L’encaisse affiche':
     'The shop never recorded the opening cash or inventory: the ledger starts from zero. Cash shows',
@@ -110,15 +105,12 @@ module.exports = {
     'A single manual opening entry, once, and everything else becomes correct.',
   'unité(s) vendue(s) sans coût d’acquisition connu : leur sortie de stock n’est PAS écrite, et la marge est incomplète.':
     'unit(s) sold with no known acquisition cost: their removal from inventory is NOT recorded, and the margin is incomplete.',
-  'Les frais d’encaissement n’ont pas été rapatriés pour cet exercice : aucune écriture ne les porte. Ce n’est pas la même chose que « aucun frais ».':
-    'Processing fees were not retrieved for this fiscal year: no entry carries them. That is not the same as “no fees”.',
-  'Les frais d’encaissement sont portés en UNE écriture au 31 décembre : l’encaisseur ne rend qu’un total annuel, pas la date de chaque frais.':
-    'Processing fees are posted as ONE entry on December 31: the processor returns only an annual total, not the date of each fee.',
+  "Frais d’encaissement non importés pour cet exercice.": "Processing fees not imported for this fiscal year.",
+  "Frais d’encaissement inscrits en une écriture au 31 décembre.": "Processing fees recorded as one entry on December 31.",
   'commande(s) dont le total enregistré diffère de quelques cents de la somme de ses composantes (arrondi de la caisse). L’écriture est équilibrée par construction ; aucun total du livre n’en dépend.':
     'order(s) whose recorded total differs by a few cents from the sum of its components (checkout rounding). The entry balances by construction; no ledger total depends on it.',
   'ligne(s) posée(s) sur un compte absent du plan.': 'line(s) posted to an account missing from the chart of accounts.',
-  'Elles ne sont dans aucun compte : le livre est amputé. C’est un défaut, pas un réglage.':
-    'They are in no account: the ledger is incomplete. This is a defect, not a setting.',
+  "Écritures absentes des comptes. Correction requise.": "Entries missing from the accounts. Correction required.",
   'La balance ne balance pas': 'The trial balance does not balance',
   'Une écriture bancale a franchi le contrôle : signalez-le.': 'An unbalanced entry got past the check: please report it.',
   'écriture(s) refusée(s) parce qu’elles ne s’équilibraient pas. Elles ne sont dans aucun total.':
@@ -147,22 +139,15 @@ module.exports = {
   'dérivées': 'derived',
   'manuelle': 'manual',
   'manuelles': 'manual',
-  'unité vendue sans coût d’acquisition connu : sa sortie de stock n’est PAS écrite, et la marge est incomplète.':
-    'unit sold with no known acquisition cost: its removal from inventory is NOT recorded, and the margin is incomplete.',
-  'unités vendues sans coût d’acquisition connu : leur sortie de stock n’est PAS écrite, et la marge est incomplète.':
-    'units sold with no known acquisition cost: their removal from inventory is NOT recorded, and the margin is incomplete.',
-  'commande dont le total enregistré diffère de quelques cents de la somme de ses composantes (arrondi de la caisse). L’écriture est équilibrée par construction ; aucun total du livre n’en dépend.':
-    'order whose recorded total differs by a few cents from the sum of its components (checkout rounding). The entry balances by construction; no ledger total depends on it.',
-  'commandes dont le total enregistré diffère de quelques cents de la somme de leurs composantes (arrondi de la caisse). Les écritures sont équilibrées par construction ; aucun total du livre n’en dépend.':
-    'orders whose recorded total differs by a few cents from the sum of their components (checkout rounding). The entries balance by construction; no ledger total depends on them.',
+  "unité vendue sans coût d’acquisition : marge incomplète.": "unit sold without acquisition cost: incomplete margin.",
+  "unités vendues sans coût d’acquisition : marge incomplète.": "units sold without acquisition cost: incomplete margin.",
+  "commande avec écart d’arrondi, sans effet sur les totaux.": "order with a rounding difference, no effect on totals.",
+  "commandes avec écart d’arrondi, sans effet sur les totaux.": "orders with a rounding difference, no effect on totals.",
   'ligne posée sur un compte absent du plan.': 'line posted to an account missing from the chart of accounts.',
   'lignes posées sur un compte absent du plan.': 'lines posted to an account missing from the chart of accounts.',
-  'Elle n’est dans aucun compte : le livre est amputé. C’est un défaut, pas un réglage.':
-    'It is in no account: the ledger is incomplete. This is a defect, not a setting.',
-  'écriture refusée parce qu’elle ne s’équilibrait pas. Elle n’est dans aucun total.':
-    'entry refused because it did not balance. It is in no total.',
-  'écritures refusées parce qu’elles ne s’équilibraient pas. Elles ne sont dans aucun total.':
-    'entries refused because they did not balance. They are in no total.',
+  "Écriture absente des comptes. Correction requise.": "Entry missing from the accounts. Correction required.",
+  "écriture non équilibrée, exclue des totaux.": "unbalanced entry, excluded from totals.",
+  "écritures non équilibrées, exclues des totaux.": "unbalanced entries, excluded from totals.",
 
   /* ── Le grand livre ─────────────────────────────────────────────────────── */
   'Actif': 'Assets',
@@ -190,8 +175,7 @@ module.exports = {
   'Total': 'Total',
   'Résultat de l’exercice': 'Net income for the year',
   'L’équation': 'The equation',
-  'Elle est toujours vraie dès que chaque écriture s’équilibre : elle ne prouve donc pas que les chiffres sont justes, seulement que le journal est sain.':
-    'It always holds as soon as every entry balances: it therefore proves nothing about the figures being right, only that the journal is sound.',
+  "Contrôle d’équilibre du journal.": "Journal balance check.",
 
   /* ── Les écritures manuelles ────────────────────────────────────────────── */
   '— choisir un compte —': '— choose an account —',
@@ -200,11 +184,9 @@ module.exports = {
   'Ajouter une ligne': 'Add a line',
   'Enregistrer l’écriture': 'Save entry',
   'Annuler': 'Cancel',
-  'Débits et crédits doivent s’équilibrer au cent. Une même ligne ne porte jamais les deux.':
-    'Debits and credits must balance to the cent. A single line never carries both.',
+  "Débits et crédits doivent être égaux.": "Debits and credits must be equal.",
   'Aucune écriture manuelle pour cet exercice.': 'No manual entries for this fiscal year.',
-  'C’est ici que vivent les apports, les retraits, les prêts, l’amortissement et les ajustements de votre comptable — tout ce que la boutique ne peut pas savoir.':
-    'This is where contributions, drawings, loans, amortization and your accountant’s adjustments live — everything the shop cannot know.',
+  "Apports, retraits, prêts, amortissement et ajustements comptables.": "Contributions, withdrawals, loans, depreciation and accounting adjustments.",
   'Supprimer': 'Delete',
   'Confirmer': 'Confirm',
   'Une écriture en partie double garde au moins deux lignes.': 'A double-entry record keeps at least two lines.',
@@ -287,4 +269,6 @@ module.exports = {
   'Verdict :': 'Verdict:',
   'Montant illisible à la ligne': 'Unreadable amount on line',
   'Tapez par exemple 1 200,50.': 'Type, for example, 1,200.50.',
+  "L’encaisse affiche": "Cash shows",
+  "Une écriture d’ouverture est requise.": "An opening entry is required.",
 };

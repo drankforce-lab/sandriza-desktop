@@ -360,8 +360,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:      '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:      '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:        '${T("Votre compte n’a pas le droit de modifier les objets promotionnels.")}',
     module_promo: '${T("Le module d’impression n’est pas chargé dans la fenêtre principale.")}',
     introuvable:  '${T("Ce modèle n’existe plus — il a peut-être été supprimé ailleurs.")}',
@@ -653,8 +653,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     h += '<div class="bloc"><label>${T("Repères (aperçu seulement)")}</label><div class="rang">'
       + champNum('safe', '${T("Marge sûre (po)")}', M, .01, 'mnum')
       + (M.shape === 'circle' ? '' : champNum('corner', '${T("Coins (po)")}', M, .01, 'mnum'))
-      + '</div><div class="note">${T("La marge sûre ne sort pas sur le papier : elle rappelle que les découpes")}'
-      + ' ${T("ne sont jamais parfaitement centrées. Affichez-la avec « Zone sûre », en haut.")}</div></div>';
+      + '</div><div class="note">${T("Marge sûre non imprimée. Centrage approximatif : voir « Zone sûre ».")}</div></div>';
     /* ⚠ LE FORMAT A SA PROPRE PORTE, et la note dit pourquoi on peut oser :
        toute la geometrie est en POURCENTAGES, donc rien ne se deforme. Sans
        cette phrase, personne ne touche a ce champ. */
@@ -665,9 +664,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
             + '<div><label class="p">${T("Hauteur (po)")}</label><input type="number" id="rd-h" step="0.05" min="0.4" value="' + nb(M.h, 0) + '"></div>')
       + '</div><div class="acts" style="margin-top:.35rem">'
       + '<button class="btn" type="button" data-redim="1">${T("Appliquer le format")}</button></div>'
-      + '<div class="note">${T("Les éléments sont placés en pourcentage : ils suivent le nouveau format sans se")}'
-      + ' ${T("déformer. Attention : ce changement s’enregistre tout de suite, et il ne s’annule pas")}'
-      + ' ${T("par Ctrl+Z — il ne passe pas par le même chemin que le reste.")}</div></div>';
+      + '<div class="note">${T("Attention : enregistrement immédiat et irréversible.")}</div></div>';
     h += '<div class="note">${T("Forme :")} ' + (M.shape === 'circle' ? '${T("ronde")}' : '${T("rectangulaire")}')
       + '${T(". Elle se choisit à la création du modèle, dans le Centre d’impression.")}</div>';
     prop.innerHTML = h;
@@ -749,8 +746,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     var h = '';
     h += '<div class="bloc"><label>${T("Contenu")}</label><input type="text" data-txt="text" value="' + esc(el.text || '') + '">'
       + (CODES[el.id] === false
-          ? '<div class="avert">${T("Attention : ce contenu ne s’encode pas en Code 128. Le code se dessinera,")}'
-            + ' ${T("mais aucun lecteur ne le lira. Lettres, chiffres et ponctuation ASCII seulement.")}</div>'
+          ? '<div class="avert">${T("Caractères non pris en charge. Lettres, chiffres et ponctuation ASCII seulement.")}</div>'
           : '<div class="note">${T("Code 128 — lettres, chiffres et ponctuation ASCII.")}</div>')
       + '</div>';
     h += couleur('color', '${T("Couleur")}', el.color || '#000000', 'txt');
@@ -765,7 +761,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     var h = '';
     h += '<div class="bloc"><label>${T("Adresse ou texte")}</label><input type="text" data-txt="text" value="' + esc(el.text || '') + '">'
       + (CODES[el.id] === false
-          ? '<div class="avert">${T("Trop long pour un code QR : 271 caractères au plus. Le code est barré sur l’aperçu et ne s’imprimera pas lisible.")}</div>'
+          ? '<div class="avert">${T("Code QR limité à 271 caractères.")}</div>'
           : '<div class="note">${T("Le téléphone ouvre cette adresse en visant le code.")}</div>')
       + '</div>';
     h += couleur('color', '${T("Couleur du code")}', el.color || '#111111', 'txt');
@@ -773,7 +769,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
       + bascule('el:fondOn', el.fondOn ? '${T("Affiché")}' : '${T("Masqué")}', !!el.fondOn)
       + '</div></div>';
     if (el.fondOn) h += couleur('fond', '${T("Couleur du fond")}', el.fond || '#ffffff', 'txt');
-    h += '<div class="bloc"><div class="note">${T("Code foncé sur fond pâle, au moins 0,8 po de côté : c’est ce qui se lit du premier coup.")}</div></div>';
+    h += '<div class="bloc"><div class="note">${T("Code foncé sur fond pâle, 0,8 po au minimum.")}</div></div>';
     return h;
   }
   function propForme(el){

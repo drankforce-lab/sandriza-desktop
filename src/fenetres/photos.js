@@ -653,8 +653,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
      casse ; un bouton qui dit pourquoi il attend passe pour occupe. */
   function occupeDeja(quoi){
     if (!OCCUPE) return false;
-    dire(quoi + ' ${T("— un travail est déjà en cours dans cette fenêtre. Patientez,")} '
-      + '${T("ou rechargez la liste s’il ne se termine pas.")}', 'att');
+    dire(quoi + ' ${T("— opération en cours. Réessayez.")}', 'att');
     return true;
   }
 
@@ -671,25 +670,25 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la photothèque.")}',
     droit_produit:      '${T("Attacher une photo modifie une fiche produit — votre rôle ne le permet pas.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
-    delai:              '${T("La fenêtre principale n’a pas répondu à temps. Une photo très lourde peut en être la cause.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
-    module_photos:      '${T("La photothèque n’a pas pu être chargée dans la fenêtre principale. Rechargez-la (Ctrl+R) ; si le message revient, la session du personnel a peut-être expiré.")}',
+    delai:              '${T("Délai dépassé.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
+    module_photos:      '${T("Photothèque indisponible. Actualisez (Ctrl+R) ou reconnectez-vous.")}',
     introuvable:        '${T("Cette photo n’existe plus.")}',
-    version_site:       '${T("Le site chargé dans la fenêtre principale est trop ancien pour ce geste. Rechargez-la (Ctrl+R).")}',
+    version_site:       '${T("Fenêtre principale à actualiser (Ctrl+R).")}',
     produit_introuvable:'${T("Cet article n’existe plus.")}',
     image_absente:      '${T("Aucune image lisible dans ce fichier.")}',
     non_isolee:         '${T("Isolez d’abord le vêtement : un fond se pose derrière un détourage.")}',
     isolation:          '${T("L’isolation a échoué.")}',
     fond:               '${T("Le fond n’a pas pu être appliqué.")}',
-    attache:            '${T("L’attache a échoué — rien n’a été écrit sur la fiche.")}',
+    attache:            '${T("Échec de l’opération. Réessayez.")}',
     import:             '${T("L’import a échoué.")}',
-    nuage:              '${T("Écriture dans le nuage refusée — rien n’a été retiré.")}',
+    nuage:              '${T("Échec de l’opération. Réessayez.")}',
     /* Le NIP des photos (2026-10-19) : retirer une photo d un article l exige, le serveur le verifie. */
     photos_nip_absent:  '${T("Aucun NIP des photos n’est défini : seul un administrateur général peut retirer une photo d’un article. Il se définit dans Configuration › NIP.")}',
     photos_nip_bloque:  '${T("Trop d’essais faux — les retraits de photos sont bloqués 15 minutes.")}',
@@ -1108,9 +1107,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
         dire(n
           ? (n + ' ' + szPl(n, '${T("photo cochée")}', '${T("photos cochées")}')
              + (lot && lot.nombre > n
-                 ? (' ${T("— le lot en compte")} ' + lot.nombre + ' ${T("; seules celles de cette page sont cochées — agrandissez la fenêtre pour en voir davantage.")}')
+                 ? (' ${T("— le lot en compte")} ' + lot.nombre + ' ${T("; sélection limitée à la page affichée.")}')
                  : '.'))
-          : '${T("Aucune photo de ce lot sur cette page — passez aux autres pages, ou agrandissez la fenêtre.")}',
+          : '${T("Sélection limitée à la page affichée.")}',
           n ? 'bon' : 'att');
       };
     });
@@ -1223,7 +1222,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
         + '<div class="tourne"></div>'
         + '<div class="gros">${T("Chargement des aperçus…")}</div>'
         + '<div class="cpt"><b id="a-fait">' + A.fait + '</b> / ' + A.fichiers.length + '</div>'
-        + '<div class="aide">${T("Les photos sont seulement LUES : rien n’est importé")} '
+        + '<div class="aide">${T("Lecture seule, sans importation")} '
         + '${T("tant que vous n’avez pas choisi.")}</div>'
         + '</div>';
 
@@ -1274,7 +1273,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
         + '<p class="aide">${T("Les photos importées seront nommées « Nom 01 », « Nom 02 »…")} '
         + '${T("Laissé vide, on garde le nom d’origine.")}</p>'
         // (2026-10-17) l import ne retouche plus : les photos sont rangées, les retouches se font dans le studio virtuel
-        + '<div class="franc" style="margin-top:.6rem">${T("Les photos sont importées telles quelles dans la photothèque. Pour retirer le fond ou le mannequin, ou mettre en scène, ouvrez le studio virtuel.")}</div>'
+        + '<div class="franc" style="margin-top:.6rem">${T("Importation sans traitement. Retouches : Studio virtuel.")}</div>'
         + '<p class="aide"><b>' + m + '</b> ' + (m > 1 ? '${T("photos")}' : '${T("photo")}')
         + ' ${T("à importer.")}</p>';
     }
@@ -2081,7 +2080,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     if (r.genre === 'rendu3d') h = '<span class="pill info">${T("Rendu 3D")}</span>' + (h ? ' ' + h : '');
     if (r.genre === 'grosplan') h = '<span class="pill info">${T("Gros plan fibre")}</span>' + (h ? ' ' + h : '');
     // l'ÉTIQUETTE du Studio (2026-10-19) : la fiche à laquelle la photo est destinée, et son rôle — tant qu'elle n'y est pas attachée
-    if (r.prevuPour && !r.lieId) h = '<span class="pill info" title="' + esc('${T("Créée au Studio pour cet article ; elle s’attachera à l’enregistrement de sa fiche.")}') + '">'
+    if (r.prevuPour && !r.lieId) h = '<span class="pill info" title="' + esc('${T("Associée à l’enregistrement de la fiche.")}') + '">'
       + esc('${T("Pour : {p}")}'.replace('{p}', r.prevuPour)) + (r.role ? ' · ' + (r.role === 'dos' ? '${T("Dos")}' : (r.role === 'devant' ? '${T("Devant")}' : '${T("Autre")}')) : '') + '</span>' + (h ? ' ' + h : '');
     if (r.lieId) h = '<span class="pill bon" title="' + esc('${T("Utilisée dans :")} ' + (r.fiches || [r.lieNom]).join(', ')) + '">'
       + cap('${T("attachée")}') + '</span>' + (h ? ' ' + h : '');
@@ -2303,7 +2302,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       if (SUIVI) SUIVI.className = 'suivi annule';
       var r = document.getElementById('sv-r');
       if (r) r.textContent = '${T("Annulation… la tâche en cours se termine, les suivantes sont abandonnées.")}';
-      dire('${T("Annulation demandée — la tâche en cours va au bout, les suivantes sont abandonnées.")}', 'att');
+      dire('${T("Annulation après la tâche en cours.")}', 'att');
     };
   }
   /* ⚠⚠ FERMER NE DOIT PAS VOULOIR DIRE PERDRE. Le compte rendu disparaissait
@@ -2995,7 +2994,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     if (stud) stud.onclick = function(){
       appeler('studio:ouvrir', []).then(function(r){
         if (!r || !r.ok) dire((r && r.motif === 'version_coquille')
-          ? '${T("Cette version ne sait pas encore ouvrir le Studio.")}'
+          ? '${T("Mise à jour de l’application requise.")}'
           : '${T("Ouverture du Studio impossible.")}', 'err');
       });
     };
@@ -3177,7 +3176,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       return;
     }
     szConfirmer({ danger: true, titre: '${T("Supprimer une photo attachée")}',
-      texte: '${T("Cette photo est utilisée par :")} ' + (r.produits || []).join(', ') + '. ${T("La fiche garde sa propre copie de l’image, mais le lien vers la photothèque sera perdu.")}',
+      texte: '${T("Cette photo est utilisée par :")} ' + (r.produits || []).join(', ') + '. ${T("Le lien avec la photothèque sera supprimé.")}',
       oui: '${T("Supprimer quand même")}' }).then(function(ok){
         if (!ok) return;
         supprimerAvecNip(id, '', fini);
@@ -3228,7 +3227,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     ids = (ids || []).filter(Boolean);
     var ouvrir = function(){
       appeler('studio:ouvrir', []).then(function(r){
-        if (!r || !r.ok) dire(r && r.motif === 'version_coquille' ? '${T("Cette version ne sait pas encore ouvrir le Studio.")}' : '${T("Ouverture du Studio impossible.")}', 'err');
+        if (!r || !r.ok) dire(r && r.motif === 'version_coquille' ? '${T("Mise à jour de l’application requise.")}' : '${T("Ouverture du Studio impossible.")}', 'err');
       });
     };
     if (!ids.length) { ouvrir(); return; }

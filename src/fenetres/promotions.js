@@ -256,13 +256,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}${JS_BROUILLON()}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux promotions.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cet élément n’existe plus.")}',
     nom:                '${T("Un nom interne est requis.")}',
     /* 2026-10-07, sa regle : deux priorites egales n existent jamais. */
@@ -535,7 +535,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}${JS_BROUILLON()}
          correspondant uniquement pour cette page ») La bannière de LA PAGE DE L'OFFRE (#shop?promo=<id>) : vide = le nom
          de l'offre, son rabais, sa portée et sa date de fin, écrits tout seuls. */
       + '<section class="sect"><h4>${T("Page de l’offre")}</h4>'
-      + '<p class="aide-off">${T("Le lien de l’offre mène à une page de ses pièces, avec sa propre bannière. Laissez vide pour le texte automatique (nom, rabais, date de fin).")}</p>'
+      + '<p class="aide-off">${T("Lien vers la page de l’offre. Vide : texte automatique.")}</p>'
       + (o.lienPage ? '<p class="aide-off"><b>${T("Lien à partager : ")}</b><code>' + esc('https://www.sandriza.com/' + o.lienPage) + '</code></p>' : '')
       + '<div class="grille g2">'
       + ch('', '${T("Grand titre")}', '<input id="of-p-titre" maxlength="80" aria-label="${T("Grand titre")}" value="' + esc(o.pageTitre || '') + '" placeholder="${T("ex. Méga solde : 70 % de rabais")}">')

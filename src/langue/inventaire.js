@@ -96,8 +96,7 @@ module.exports = {
   'Lecture seule': 'Read only',
 
   /* ── CE QUI PEUT EMPECHER D ENREGISTRER ─────────────────────────────────── */
-  'Inventaire NON enregistré — session expirée (inactivité, ou même compte utilisé ailleurs). Reconnectez-vous, puis refaites la saisie.':
-    'Inventory NOT saved — session expired (inactivity, or the same account used elsewhere). Sign in again, then re-enter it.',
+  "Session expirée. Inventaire non enregistré. Reconnectez-vous.": "Session expired. Inventory not saved. Sign in again.",
   'Inventaire NON enregistré (réseau). Réessayez.': 'Inventory NOT saved (network). Try again.',
   'Inventaire NON enregistré — la grille est incomplète (': 'Inventory NOT saved — the grid is incomplete (',
   '). Rouvrez le produit.': '). Reopen the product.',
@@ -218,8 +217,7 @@ module.exports = {
   'Donnez au moins un lieu, un casier ou une section.': 'Give at least a place, a bin or a section.',
   'Donnez un nom au lieu.': 'Give the place a name.',
   'Ce lieu n’existe plus — rechargez l’écran.': 'This place no longer exists — reload the screen.',
-  'Cette version de l’application ne sait pas ouvrir cette fenêtre — quittez et relancez pour la mettre à jour.':
-    'This version of the application cannot open this window — quit and restart it to update.',
+  "Mise à jour de l’application requise.": "Application update required.",
   'Impossible :': 'Not possible:',
   ', déjà utilisé.': ', already in use.',
   'Suppression impossible —': 'Cannot delete —',
@@ -678,4 +676,7 @@ module.exports = {
   "produits seront renumérotés.": "products will be renumbered.",
   "Exemple": "Example",
   "Les étiquettes déjà imprimées ne correspondront plus au nouveau code : il faudra les réimprimer pour la marchandise concernée. Cette action est irréversible.": "Labels ALREADY printed will no longer match the new code: they must be reprinted for the affected merchandise. This action is irreversible.",
+  "Produit ouvert par un autre utilisateur.": "Product opened by another user.",
+  "un autre utilisateur": "another user",
+  "Quantités modifiées par un autre utilisateur. Rechargez la grille, puis refaites la saisie.": "Quantities changed by another user. Reload the grid, then redo the entry.",
 };

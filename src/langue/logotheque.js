@@ -27,14 +27,12 @@ module.exports = {
   /* ── LA FENETRE ─────────────────────────────────────────────────────────── */
   'Logothèque — Administration Sandriza': 'Logo library — Sandriza Administration',
   'Logothèque': 'Logo library',
-  'Lecture seule : vous pouvez consulter, pas modifier.':
-    'Read only: you can view, not change.',
+  "Lecture seule.": "Read-only.",
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
   'Votre rôle est en lecture seule.': 'Your role is read only.',
   /* (2026-10-25, audit) Apostrophe typographique, comme dans toutes les autres fenetres. */
-  'L’administration n’est pas encore chargée dans la fenêtre principale.':
-    'The administration is not loaded yet in the main window.',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   'La fenêtre principale n’a pas répondu à temps.': 'The main window did not answer in time.',
   'L’opération a échoué.': 'The operation failed.',
   'Le fichier choisi n’est pas une image.': 'The chosen file is not an image.',
@@ -55,8 +53,7 @@ module.exports = {
   /* ── LA LISTE ───────────────────────────────────────────────────────────── */
   ' Téléverser une image': ' Upload an image',
   '⭱ Téléverser une image': '⭱ Upload an image',
-  'Les dimensions vous seront présentées avant l’envoi. Stockage Cloudflare R2, réutilisable partout.':
-    'The dimensions are shown to you before sending. Cloudflare R2 storage, reusable anywhere.',
+  "Dimensions à confirmer avant l’envoi.": "Dimensions to be confirmed before sending.",
   'Aucune image dans la logothèque.': 'No image in the logo library.',
   ' Téléversez-en une ci-dessus.': ' Upload one above.',
   'Téléversez-en une ci-dessus.': 'Upload one above.',
@@ -104,8 +101,7 @@ module.exports = {
   'Rapport visé': 'Target ratio',
   'libre': 'free',
   /* ⚠⚠ LA PHRASE QUI SEPARE LES DEUX MODES — les deux moities comptent. */
-  '« Rogner » coupe au centre pour atteindre le rapport (rien n’est déformé). « Ajuster » n’enlève rien et complète avec des marges transparentes.':
-    '« Crop » cuts at the centre to reach the ratio (nothing is stretched). « Fit » removes nothing and fills with transparent margins.',
+  "Rogner : recadrage centré. Ajuster : marges transparentes.": "Crop: centred reframing. Fit: transparent margins.",
   'Taille d’impression prévue': 'Expected print size',
   'Largeur (po)': 'Width (in)',
   'ex. 2': 'e.g. 2',

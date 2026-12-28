@@ -61,8 +61,7 @@ module.exports = {
   'Image de couverture': 'Cover image',
   'aucune image': 'no image',
   'Retirer l’image': 'Remove the image',
-  'L’image est déposée dans le stockage au moment de l’enregistrement, comme partout ailleurs dans l’administration. Maximum 8 Mo.':
-    'The image is uploaded to storage when you save, as everywhere else in the administration. Maximum 8 Mo.',
+  "8 Mo au maximum.": "8 MB maximum.",
   'L’image est déposée dans le stockage au moment de l’enregistrement,':
     'The image is uploaded to storage when you save,',
   'comme partout ailleurs dans l’administration. Maximum 8 Mo.':
@@ -124,4 +123,5 @@ module.exports = {
   'Page de lancement : #lancement?col=': 'Launch page: #lancement?col=',
   'La page de lancement aura son adresse une fois la collection enregistrée.': 'The launch page gets its address once the collection is saved.',
   'Indiquez la date et l’heure d’ouverture du lancement.': 'Enter the launch opening date and time.',
+  "un autre utilisateur": "another user",
 };

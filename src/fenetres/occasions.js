@@ -93,8 +93,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   function dire(t, cl){ szDire(t, cl); }
   var MOTIFS = {
-    maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session: '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session: '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit: '${T("Votre rôle ne permet pas de changer les thèmes d’occasion.")}',
     indisponible: '${T("La fenêtre principale ne répond pas. Rechargez-la (Ctrl+R).")}',
     parametre: '${T("Ces réglages ne sont pas valides.")}',
@@ -160,7 +160,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<b>' + esc(act ? '${T("Aujourd’hui ({0}) : {1} est en vitrine, jusqu’au {2}.")}'.replace('{0}', szJour(D.aujourdhui)).replace('{1}', act).replace('{2}', szJour(D.activeAu))
         : '${T("Aujourd’hui ({0}) : aucune occasion en vitrine.")}'.replace('{0}', szJour(D.aujourdhui))) + '</b>'
       + '<span>${T("Selon les réglages enregistrés. Quand deux occasions se chevauchent, la plus courte l’emporte.")}</span>'
-      + '<span>${T("L’enregistrement va dans la boutique de test ; la boutique en ligne change seulement après Publication.")}</span>'
+      + '<span>${T("Enregistré dans la boutique préparée. Publication requise.")}</span>'
       + (RO ? '<span>${T("Lecture seule : votre rôle ne permet pas de modifier ces réglages.")}</span>' : '')
       + '</div>';
     h += '<div class="oc-l" data-pages="occasions">' + (D.liste || []).map(ligne).join('') + '</div>';
@@ -212,7 +212,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       OCCUPE = false;
       if (r && r.ok) {
         D = r; RO = !r.peutModifier; SALE = false; depuisDonnees(); dessiner();
-        dire('${T("Enregistré dans la boutique de test. Publiez-le avec Publication pour la boutique en ligne.")}', 'bon');
+        dire('${T("Enregistré dans la boutique préparée. Publication requise.")}', 'bon');
       } else { resume(); dire(expliquer(r), 'err'); }
     });
   }

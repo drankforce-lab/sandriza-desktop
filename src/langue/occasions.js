@@ -24,8 +24,8 @@ module.exports = {
   "L’Escapade (été)": "The Getaway (summer)",
   "Le Nouveau Chapitre (rentrée)": "The New Chapter (back to school)",
   "L’Automne enchanteur (octobre)": "Enchanted Autumn (October)",
-  "Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.": "An update is being installed: this operation is suspended until the application restarts.",
-  "Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.": "No session is open in the application. Sign in from the main window.",
+  "Mise à jour en cours. Opération suspendue.": "Update in progress. Operation suspended.",
+  "Session requise. Connectez-vous dans la fenêtre principale.": "Session required. Sign in from the main window.",
   "Votre rôle ne permet pas de changer les thèmes d’occasion.": "Your role does not allow changing the occasion themes.",
   "La fenêtre principale ne répond pas. Rechargez-la (Ctrl+R).": "The main window is not responding. Reload it (Ctrl+R).",
   "Ces réglages ne sont pas valides.": "These settings are not valid.",
@@ -48,11 +48,10 @@ module.exports = {
   "Aujourd’hui ({0}) : {1} est en vitrine, jusqu’au {2}.": "Today ({0}): {1} is showing in the shop, until {2}.",
   "Aujourd’hui ({0}) : aucune occasion en vitrine.": "Today ({0}): no occasion is showing in the shop.",
   "Selon les réglages enregistrés. Quand deux occasions se chevauchent, la plus courte l’emporte.": "Based on the saved settings. When two occasions overlap, the shorter one wins.",
-  "L’enregistrement va dans la boutique de test ; la boutique en ligne change seulement après Publication.": "Saving goes to the test shop; the live shop only changes after Publishing.",
+  "Enregistré dans la boutique préparée. Publication requise.": "Saved in the prepared store. Publication required.",
   "Lecture seule : votre rôle ne permet pas de modifier ces réglages.": "Read only: your role does not allow changing these settings.",
   "Modifications non enregistrées.": "Unsaved changes.",
   "Toutes les occasions en service, aux dates par défaut. Enregistrez pour confirmer.": "All occasions active, on their default dates. Save to confirm.",
   "Enregistrement…": "Saving…",
-  "Enregistré dans la boutique de test. Publiez-le avec Publication pour la boutique en ligne.": "Saved to the test shop. Publish it with Publishing for the live shop.",
-  "Lecture…": "Loading…"
+    "Lecture…": "Loading…"
 };

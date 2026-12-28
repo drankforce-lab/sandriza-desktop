@@ -27,8 +27,7 @@ module.exports = {
   /* ⚠ Le nom de la marque : il ne se traduit pas. */
   'SANDRIZA': 'SANDRIZA',
   'Votre commande': 'Your order',
-  'Bienvenue. Votre commande s’affichera ici.':
-    'Welcome. Your order will appear here.',
+  "Bienvenue": "Welcome",
 
   /* ── LE TOTAL ───────────────────────────────────────────────────────────── */
   'Rabais': 'Discount',
@@ -36,9 +35,8 @@ module.exports = {
 
   /* ══ LES DEUX PANNES ═══════════════════════════════════════════════════════
    * ⚠⚠ Pas encore, ou jamais. Voir l en-tete. */
-  'Pas encore relié à la caisse': 'Not linked to the till yet',
-  'Cette version de l’application ne relaie pas la caisse':
-    'This version of the application does not relay the till',
+  "Caisse non reliée": "Till not linked",
+  "Mise à jour de l’application requise.": "Application update required.",
 
   /* ── LES MOTS SEULS (2026-09-13) — le pied du ticket de caisse. */
   'Sous-total': 'Subtotal',

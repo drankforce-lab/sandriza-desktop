@@ -133,7 +133,7 @@ function pageBd() {
 <title>${T("Base de données — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.nuage}</span><h1>${T("Base de données")}</h1></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter, pas modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps"><div class="zone" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
 <script>
@@ -159,14 +159,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function octets(n){ return szOctets(n); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:'${T("Votre rôle est en lecture seule.")}',
-    indisponible:"${T('L\'administration n\'est pas encore chargée dans la fenêtre principale.')}",
+    indisponible:"${T('Module indisponible. Actualisez la fenêtre principale (Ctrl+R).')}",
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:"${T('La fenêtre principale n\'a pas répondu à temps.')}",
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     r2_indispo:'${T("Le stockage R2 n’est pas disponible.")}',
     echec:"${T('L\'opération a échoué.')}",
   };
@@ -215,18 +215,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     /* (2026-11-25, SA DEMANDE : « surtout pas fusionné avec Base de données ») La publication a SON module (fenêtre
        « synchro », bouton « Publier » de la barre). Ici : l'accès au test, la copie, le journal. */
     var h = '<div class="carte"><div class="stitre"><span class="ic">☁</span>${T(" Turso Cloud DB")}</div>'
-      + '<div class="expl">${T("Toute la configuration (thèmes, logos, clés API, navigation, profil…) est ")}'
-      + '${T("synchronisée vers Turso à <b>chaque sauvegarde</b>. Ces boutons servent à forcer une synchronisation, ")}'
-      + '${T("par exemple après avoir vidé le cache du navigateur.")}</div>'
+      + '<div class="expl">${T("Synchronisation automatique à chaque sauvegarde. Synchronisation manuelle :")}</div>'
       + '<div class="gestes">'
       + '<button class="prim" type="button" data-act="pousser"' + dis + '>${T("↑ Pousser tout vers Turso")}</button>'
       + '<button class="b" type="button" data-act="restaurer"' + dis + '>${T("↓ Restaurer depuis Turso")}</button>'
       + '<button class="b" type="button" data-act="tester">${T("Tester la connexion")}</button>'
       + '<button class="b" type="button" data-act="migrer"' + dis + '>${T("↦ Migrer les images vers R2")}</button>'
       + '</div>'
-      + '<div class="expl" style="margin:0">${T("<b>Pousser</b> : envoie toutes les configs locales vers Turso. ")}'
-      + '${T("<b>Restaurer</b> : recharge depuis Turso puis recharge la fenêtre principale (utile après un vidage de cache). ")}'
-      + '${T("<b>Migrer</b> : déplace vers R2 les images encore stockées en base64 (à lancer une fois).")}</div></div>';
+      + '<div class="expl" style="margin:0">${T("<b>Pousser</b> : envoie la configuration locale vers Turso. ")}'
+      + '${T("<b>Restaurer</b> : recharge les données depuis Turso. ")}'
+      + '${T("<b>Migrer</b> : déplace vers R2 les images en base64.")}</div></div>';
     h += btHtml();
     h += '<div class="carte"><div class="stitre">${T("Occupation du stockage")}</div>' + stockHtml() + '</div>';
     var cles = (D && D.cles) || [];
@@ -250,7 +248,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      Liste vide = personne. Administrateur général seulement (le serveur le vérifie). */
   function btHtml(){
     var h = '<div class="carte"><div class="stitre">${T("Boutique de test — accès")}</div>'
-      + '<div class="expl">${T("Seules les adresses IP de cette liste ouvrent <b>test.sandriza.com</b>. Une liste vide ferme le test à tout le monde. Les pays, s’il y en a, s’ajoutent comme seconde condition.")}</div>';
+      + '<div class="expl">${T("Adresses IP autorisées sur test.sandriza.com. Liste vide : accès fermé.")}</div>';
     if (!BT) return h + '<div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i></div></div>';
     if (!BT.ok) return h + '<div class="vide">' + (BT.motif === 'droit' ? '${T("Réservé aux administrateurs généraux.")}' : expliquer(BT)) + '</div></div>';
     var a = BT.acces || { ips: [], pays: [] }, moi = BT.moi || {};
@@ -268,7 +266,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<div class="gestes"><button class="prim" type="button" id="bt-ok">${T("Enregistrer l’accès")}</button></div></div>';
     /* LA COPIE PRODUCTION → TEST (lot 3) : son bouton, sa progression, son journal en direct. */
     h += '<div class="carte"><div class="stitre">${T("Boutique de test — copie depuis la production")}</div>'
-      + '<div class="expl">${T("Remplace le contenu du test par celui de la production : catalogue et réglages tels quels, <b>clients brouillés</b> (noms, courriels, téléphones, adresses). Les <b>finances et le RH ne sont jamais copiés</b> ; Square passe en bac à sable.")}</div>'
+      + '<div class="expl">${T("Remplace le test par la production. Clients anonymisés ; finances et RH exclus.")}</div>'
       + (BT.derniere ? '<div class="bt-etat">${T("Dernière copie :")} ' + esc(String(BT.derniere.le || '').replace('T', ' ').slice(0, 16)) + ' UTC</div>' : '')
       + (CP ? '<div class="bt-prog" role="progressbar" aria-label="${T("Progression de la copie")}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + CP.pct + '"><i style="width:' + CP.pct + '%"></i></div>' : '')
       + '<div class="gestes"><button class="b" type="button" id="bt-copier"' + (CP ? ' disabled' : '') + '>${T("Copier la production vers le test")}</button></div></div>';
@@ -284,10 +282,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function vrHtml(){
     var v = (BT && BT.verrou) || { actif: false }, u = v.urgence;
     var h = '<div class="carte"><div class="stitre">${T("Production verrouillée")}</div>'
-      + '<div class="expl">${T("Verrouillée, la production refuse toute création ou modification de produit (le stock reste permis) et de réglage de la boutique : tout passe par le test, puis par la synchronisation. Les finances et le RH ne sont pas touchés. Une <b>urgence</b> rouvre la production pour un temps, avec un motif ; chaque modification faite pendant ce temps va au journal.")}</div>'
+      + '<div class="expl">${T("Verrouillage du catalogue et des réglages en production. Stock, finances et RH non touchés. Accès d’urgence consigné au journal.")}</div>'
       + '<div class="bt-etat">' + (v.actif ? '<span class="non"><span class="ic">🔒</span> ${T("Verrouillée")}</span>' : '<span><span class="ic">🔓</span> ${T("Déverrouillée : le catalogue se modifie encore directement en production.")}</span>')
       + (u ? ' · <span class="att">${T("Urgence ouverte jusqu’à")} ' + new Date(u.jusqu * 1000).toLocaleTimeString().slice(0, 5) + ' — ' + esc(u.motif) + '</span>' : '') + '</div>';
-    if (!v.actif) h += '<div class="sy-av">${T("À activer une fois que l’application sait basculer vers la boutique de test (prochaine étape) : d’ici là, le catalogue ne se modifierait plus nulle part.")}</div>';
+    if (!v.actif) h += '<div class="sy-av">${T("À activer après la mise en service de la boutique de test.")}</div>';
     h += '<div class="gestes"><button class="b" type="button" id="vr-bascule">' + (v.actif ? '${T("Déverrouiller la production")}' : '${T("Verrouiller la production")}') + '</button></div>';
     if (v.actif && !u) h += '<div class="vr-urg"><input id="vr-motif" maxlength="200" placeholder="${T("Motif de l’urgence (obligatoire)")}" aria-label="${T("Motif de l’urgence")}">'
       + '<select id="vr-min" aria-label="${T("Durée de l’urgence")}"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">60 min</option><option value="120">120 min</option></select>'
@@ -299,8 +297,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var b = document.getElementById('vr-bascule'); if (b) b.onclick = function(){
       var actif = BT.verrou && BT.verrou.actif;
       szConfirmer({ danger: !actif, titre: actif ? '${T("Déverrouiller la production")}' : '${T("Verrouiller la production")}',
-        texte: actif ? '${T("Le catalogue et les réglages de la boutique se modifieront de nouveau directement en production, sans passer par le test.")}'
-                     : '${T("Dès maintenant, la production refuse les créations et modifications de produits et de réglages de la boutique. Tout se fera dans le test, puis par la synchronisation.")}',
+        texte: actif ? '${T("Le catalogue et les réglages redeviendront modifiables en production.")}'
+                     : '${T("Le catalogue et les réglages ne seront plus modifiables en production.")}',
         oui: actif ? '${T("Déverrouiller")}' : '${T("Verrouiller")}' }).then(function(ok){ if (ok) vrAgir(actif ? 'desactiver' : 'activer'); });
     };
     var u = document.getElementById('vr-urgence'); if (u) u.onclick = function(){
@@ -331,7 +329,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (!p || !p.ok) { dire('${T("Échec : ")}' + expliquer(p), 'err'); return; }
       var total = 0; var lst = (p.tables || []).map(function(t){ total += t.lignes; return t.nom + ' (' + t.lignes + ')'; }).join(', ');
       return szConfirmer({ danger: true, titre: '${T("Copier la production vers le test")}',
-        texte: '${T("Tout le contenu actuel du test sera remplacé, y compris ce qui y a été modifié et pas encore synchronisé vers la production. Tables copiées : ")}' + lst + '.',
+        texte: '${T("Le contenu du test sera remplacé, y compris les changements non synchronisés. Tables : ")}' + lst + '.',
         oui: '${T("Remplacer le test")}' }).then(function(ok){ if (ok) btCopieLancer(p.tables || [], total); else dire(''); });
     });
   }
@@ -388,14 +386,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (CONF !== act) {
         var oC = (act === 'pousser')
           ? { prudent: true, titre: '${T("Pousser la configuration locale")}',
-              texte: '${T("La configuration de ce poste remplacera celle enregistrée dans Turso, pour tous les postes. Si ce poste a un cache périmé, il écrasera les réglages faits ailleurs.")}',
+              texte: '${T("La configuration de ce poste remplacera celle de tous les postes.")}',
               oui: '${T("Pousser vers Turso")}' }
           : (act === 'restaurer')
           ? { danger: true, titre: '${T("Restaurer depuis Turso")}',
-              texte: '${T("La configuration enregistrée dans Turso remplacera la configuration locale, puis la fenêtre principale sera rechargée. Les réglages locaux qui n’ont pas été poussés vers Turso seront perdus.")}',
+              texte: '${T("La configuration de Turso remplacera la configuration locale. Les réglages non synchronisés seront perdus.")}',
               oui: '${T("Restaurer la configuration")}' }
           : { prudent: true, titre: '${T("Migrer les images vers R2")}',
-              texte: '${T("Les images encore stockées en base64 dans la base de données seront déplacées vers Cloudflare R2. L’opération peut durer plusieurs minutes et n’est à lancer qu’une seule fois.")}',
+              texte: '${T("Les images en base64 seront déplacées vers Cloudflare R2. Durée : plusieurs minutes.")}',
               oui: '${T("Lancer la migration")}' };
         szConfirmer(oC).then(function(ok){ if (ok) { CONF = act; agir(act); } });
         return;

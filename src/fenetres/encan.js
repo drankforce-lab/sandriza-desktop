@@ -291,7 +291,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var EN = (P && P.encan && typeof P.encan.geste === 'function') ? P.encan : null;
   var $ = function(id){ return document.getElementById(id); };
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     encan_en_cours: '${T("Un encan est en cours : terminez-le avant.")}',
     article_requis: '${T("Choisissez d’abord un article.")}',
     deja_lance: '${T("L’encan est déjà lancé.")}',
@@ -304,7 +304,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     pseudo_requis: '${T("Le pseudo est obligatoire.")}',
     essai_coupe: '${T("Le mode essai est coupé.")}',
     introuvable: '${T("Cet élément n’existe plus.")}',
-    indisponible: '${T("Cette version de l’application ne connaît pas l’encan.")}',
+    indisponible: '${T("Mise à jour de l’application requise.")}',
     /* (2026-10-25, audit) Les refus de la CAISSE (scan, recherche) : sans eux, une session expiree
        se lisait « Article introuvable. » et la recherche restait vide sans un mot. */
     session: '${T("Session expirée : reconnectez-vous dans la fenêtre principale.")}',
@@ -313,7 +313,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   };
   /* La vente au serveur (2026-10-23) : pourquoi il n y a pas de lien. */
   var MOTIFS_VENTE = {
-    article_catalogue: '${T("Article libre : pas de lien de paiement. Mettez à l’encan un article du catalogue.")}',
+    article_catalogue: '${T("Article hors catalogue : aucun lien de paiement.")}',
     epuise: '${T("Article épuisé : plus aucune unité à réserver. Aucun lien n’a été créé.")}',
     variante_inconnue: '${T("Cette taille ou couleur n’existe plus sur la fiche : aucun lien n’a été créé.")}',
     produit_introuvable: '${T("La fiche de l’article est introuvable : aucun lien n’a été créé.")}',
@@ -498,7 +498,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     zone.className = 'alerte-d' + (/_retabli$/.test(al) ? ' att' : '');
     $('alerte-d-texte').textContent = al === 'coupe' ? '${T("Commentaires coupés : l’encan est EN PAUSE. Reconnexion en cours…")}'
       : al === 'fin' ? '${T("Le direct est terminé : l’encan est en pause.")}'
-      : /_retabli$/.test(al) ? '${T("Lecture rétablie. L’encan est toujours en pause : vérifiez dans TikTok les offres faites pendant la coupure (saisie manuelle), puis Reprendre.")}' : '';
+      : /_retabli$/.test(al) ? '${T("Lecture rétablie. Vérifiez les offres reçues pendant l’interruption, puis reprenez.")}' : '';
   }
   // Silence anormal pendant un encan : rien recu depuis 45 s alors que la lecture se dit branchee.
   function silence(){
@@ -601,7 +601,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   $('g-remise').onclick = function(){ geste('remettreEnVente'); };
   $('g-annuler').onclick = function(){
     szConfirmer({ danger: true, titre: '${T("Annuler l’encan")}',
-      texte: '${T("L’encan de cet article s’arrête sans gagnante : les offres reçues sont abandonnées. L’article reste disponible pour un prochain encan.")}',
+      texte: '${T("L’encan sera arrêté sans gagnante. Offres abandonnées.")}',
       oui: '${T("Annuler l’encan")}' }).then(function(ok){ if (ok) geste('annuler'); });
   };
   $('g-gagne').onclick = function(){ geste('confirmerGagne').then(function(r){ if (r.ok) szDire('${T("Vendu — noté aux ventes de la séance.")}', 'bon'); }); };
@@ -636,7 +636,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   };
   $('nouvelle-seance').onclick = function(){
     szConfirmer({ titre: '${T("Nouvelle séance")}',
-      texte: '${T("La séance en cours est close et gardée dans les rapports. La suivante commencera au prochain encan lancé. Les ventes en attente de paiement restent suivies.")}',
+      texte: '${T("Clore la séance en cours ?")}',
       oui: '${T("Clore la séance")}' }).then(function(ok){
       if (ok) geste('nouvelleSeance').then(function(r){ if (r && r.ok) szDire('${T("Séance close : elle est dans les rapports.")}', 'bon'); });
     });
@@ -660,7 +660,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (bl) {
       var p = bl.getAttribute('data-bloquer');
       szConfirmer({ danger: true, titre: '${T("Bloquer ce pseudo")}',
-        texte: '${T("Les offres de {p} sont retirées de cet encan et ne compteront plus de la séance. Son commentaire reste visible dans TikTok : pour le masquer, faites-le dans TikTok.")}'.replace('{p}', p),
+        texte: '${T("Les offres de {p} seront retirées. Son commentaire reste visible dans TikTok.")}'.replace('{p}', p),
         oui: '${T("Bloquer")}' }).then(function(ok){ if (ok) geste('bloquer', [p]); });
     }
   };

@@ -107,7 +107,7 @@ function pageCollection(id) {
       + '<input type="file" id="c-fichier" accept="image/*">'
       + '<button type="button" id="c-vider">${T("Retirer l’image")}</button>'
       + '<div class="aide">'
-      + '${T("L’image est déposée dans le stockage au moment de l’enregistrement, comme partout ailleurs dans l’administration. Maximum 8 Mo.")}'
+      + '${T("8 Mo au maximum.")}'
       + '</div>'
       + '</div></div></div>'
       /* LE LANCEMENT (8.29.0, sa demande du 2026-11-05) : l ouverture à heure fixe, avec sa page de compte à rebours et de
@@ -311,7 +311,7 @@ function pageCollection(id) {
          pictogrammes par le faux commentaire qu ouvrait le type de fichier
          accepte par le selecteur d image, 110 lignes plus haut. */
       if (v.obtenu) { sous.textContent = v.horsLigne ? '${T("hors ligne")}' : '${T("Section verrouillée en modification par :")} ' + (v.par || '${T("vous")}'); return; }
-      sous.textContent = '${T("ouverte par ")}' + (v.parQui || '${T("quelqu’un d’autre")}');
+      sous.textContent = '${T("ouverte par ")}' + (v.parQui || '${T("un autre utilisateur")}');
       bEnr.disabled = true;
       dire('${T("Enregistrement bloqué : cette fiche est ouverte ailleurs.")}', 'err');
     });

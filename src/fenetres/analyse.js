@@ -111,13 +111,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   function dire(t, cl, ci){ szDire(t, cl, ci); }
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:           '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:           '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:             '${T("Votre rôle ne permet pas de consulter cette analyse.")}',
-    indisponible:      '${T("Le module d’analyse n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:      '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible: '${T("La fenêtre principale ne répond pas.")}',
     delai:             '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     fournisseur_requis:'${T("Un fournisseur est requis pour créer un bon de commande.")}',
     echec:             '${T("L’opération a échoué.")}'
   };
@@ -171,13 +171,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         return '<div class="tab ra"><span class="d">' + esc(l.nom) + '<small>' + esc([l.taille, l.couleur].filter(Boolean).join(' · ')) + (l.sku ? ' · ' + esc(l.sku) : '') + '</small></span>'
           + '<span class="d">' + (l.fournisseurId ? esc(f || '—') : '<span class="neg">${T("Aucun")}</span>') + '</span>'
           + '<span class="n">' + l.vendus + '</span>'
-          + '<span class="n' + (l.stock < 0 ? ' neg' : '') + '" title="' + (l.stock < 0 ? '${T("Sous zéro : des pièces promises en précommande.")}' : '') + '">' + l.stock + '</span>'
+          + '<span class="n' + (l.stock < 0 ? ' neg' : '') + '" title="' + (l.stock < 0 ? '${T("Sous zéro : précommandes.")}' : '') + '">' + l.stock + '</span>'
           + '<span class="n">' + l.enCommande + '</span>'
           + '<span class="n">' + (l.joursRestants == null ? '—' : l.joursRestants) + '</span>'
           + '<span class="n"><input class="q" type="number" min="0" max="9999" data-k="' + esc(l.productId + '|' + l.cle) + '" value="' + qteDe(l) + '" aria-label="${T("Quantité à commander")}"></span>'
           + '<span><span class="pill ' + l.urgence + '">' + URG[l.urgence] + '</span></span></div>';
       }).join('') + '</div></div>'
-      + '<div class="aide">${T("Les variantes sans fournisseur restent hors des bons : attribuez-leur un fournisseur dans la fiche du produit.")}</div></div>';
+      + '<div class="aide">${T("Variantes sans fournisseur exclues des bons.")}</div></div>';
     return h;
   }
 
@@ -211,9 +211,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<span class="sep"></span>'
       + '<span class="l">${T("Marge")}</span><span class="v' + (t.marge < 0 ? ' neg' : '') + '">' + esc(szArgent(t.marge)) + (t.margePct != null ? ' (' + pct(t.margePct) + ')' : '') + '</span>'
       + '</div></div>'
-      + '<div class="aide">${T("Hors taxes, livraison et frais de paiement : ce sont des coûts de la commande, pas du produit. Les rabais d’une commande sont répartis entre ses articles selon leur valeur.")}</div>'
-      + (t.sansCout === 1 ? '<div class="aide">${T("Un produit n’a pas de coût d’achat : sa marge ne peut pas être calculée et n’entre pas dans le total.")}</div>'
-        : t.sansCout > 1 ? '<div class="aide">' + '${T("{0} produits n’ont pas de coût d’achat : leur marge ne peut pas être calculée et n’entre pas dans le total.")}'.replace('{0}', String(t.sansCout)) + '</div>' : '')
+      + '<div class="aide">${T("Hors taxes, livraison et frais de paiement.")}</div>'
+      + (t.sansCout === 1 ? '<div class="aide">${T("1 produit sans coût d’achat, exclu de la marge.")}</div>'
+        : t.sansCout > 1 ? '<div class="aide">' + '${T("{0} produits sans coût d’achat, exclus de la marge.")}'.replace('{0}', String(t.sansCout)) + '</div>' : '')
       + '</div></div>';
     return h;
   }
@@ -247,7 +247,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     });
     if (!groupes.length) { dire('${T("Aucune ligne à commander chez un fournisseur connu.")}', 'att'); return; }
     szConfirmer({ titre: '${T("Créer les bons de commande")}',
-      texte: '${T("{0} bons de commande fournisseurs seront créés en brouillon : {1} lignes, {2} unités, {3} au coût d’achat. Rien n’est envoyé aux fournisseurs.")}'
+      texte: '${T("{0} bons créés en brouillon : {1} lignes, {2} unités, {3} au coût d’achat.")}'
         .replace('{0}', String(groupes.length)).replace('{1}', String(nbL)).replace('{2}', String(nbU)).replace('{3}', szArgent(Math.round(total * 100) / 100)),
       oui: '${T("Créer les bons de commande")}' }).then(function(ok){
       if (!ok) return;

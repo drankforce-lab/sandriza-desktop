@@ -742,14 +742,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
   function dire(t, cl, ci){ szDire(t, cl, ci); }
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:           '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:           '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:             '${T("Votre rôle ne permet pas d’ajouter des produits.")}',
-    indisponible:      '${T("Le module d’import n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:      '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible: '${T("La fenêtre principale ne répond pas.")}',
     pont:              '${T("L’application n’a pas répondu.")}',
     delai:             '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération : mettez-la à jour.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     nuage:             '${T("La base n’a pas confirmé l’enregistrement : réessayez.")}',
     liste_pleine:      '${T("500 fiches d’import en attente : retirez celles qui ne servent plus.")}',
     introuvable:       '${T("Cette fiche n’existe plus.")}',
@@ -914,7 +914,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       var aucun = !(CTX.fournisseurs || []).length;
       return '<div class="accueil-vide"><span class="av-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></span>'
         + (aucun
-          ? '<h2>${T("Ajoutez votre premier fournisseur")}</h2><p>${T("Donnez le site d’un fournisseur : vous pourrez ensuite chercher ses produits par leur nom et en préparer les fiches en quelques secondes.")}</p>'
+          ? '<h2>${T("Ajoutez votre premier fournisseur")}</h2><p>${T("Ajoutez le site d’un fournisseur pour rechercher ses produits.")}</p>'
             + (CTX.peutAjouterFournisseur ? '<button type="button" class="prim" data-a="nouveauF">${T("+ Nouveau fournisseur")}</button>' : '')
           : '<h2>${T("Choisissez un fournisseur")}</h2><p>${T("Choisissez un fournisseur à gauche.")}</p>')
         + '</div>';
@@ -954,7 +954,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function vueChercher(f){
     if (!f.configure) {
       return '<div class="config"><h3>${T("Ce fournisseur n’a pas encore de site")}</h3>'
-        + '<div class="aide">${T("Indiquez l’adresse de son catalogue et ce qu’il vend (vêtements, accessoires…) : vous pourrez ensuite chercher ses produits par leur nom.")}</div>'
+        + '<div class="aide">${T("Ajoutez le site d’un fournisseur pour rechercher ses produits.")}</div>'
         + (CTX.peutConfigurer ? '<button type="button" class="prim" data-a="config">${T("Configurer son site")}</button>' : '') + '</div>';
     }
     // (2026-12-04, maquette C) la barre de recherche est en haut, pour tous les onglets ; ici, les réglages des fiches préparées
@@ -968,7 +968,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       h += '<div class="multi"><textarea id="o-noms" rows="5" placeholder="${T("Un nom par ligne (25 au plus)")}" aria-label="${T("Noms des produits, un par ligne")}"' + (OCCUPE ? ' disabled' : '') + '></textarea>'
         + (OCCUPE ? '<button type="button" data-a="arreter">${T("Arrêter après celui-ci")}</button>'
           : '<button type="button" class="prim" data-a="chercherTous">${T("Préparer les fiches")}</button>') + '</div>'
-        + '<div class="aide">${T("Chaque nom au résultat net devient une fiche « À compléter » ; quand plusieurs produits se ressemblent, vous choisirez dans l’onglet À compléter.")}</div>'
+        + '<div class="aide">${T("Résultats uniques convertis en fiches. Les autres sont à choisir dans « À compléter ».")}</div>'
         + '<div class="avance" id="avance"></div>';
       return h;
     }
@@ -977,8 +977,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!r) {
       return h + '<div class="etapes">'
         + '<div><span class="num">1</span><b>${T("Tapez le nom")}</b><span>${T("Le nom du produit ou sa référence chez le fournisseur, puis Entrée.")}</span></div>'
-        + '<div><span class="num">2</span><b>${T("Choisissez le bon")}</b><span>${T("Les produits trouvés sur son site s’affichent avec leur photo, leur prix et votre prix de vente proposé.")}</span></div>'
-        + '<div><span class="num">3</span><b>${T("Préparez la fiche")}</b><span>${T("Photos, tailles, couleurs et composition sont récupérées ; vous complétez le reste.")}</span></div></div>';
+        + '<div><span class="num">2</span><b>${T("Choisissez le bon")}</b><span>${T("Résultats avec photo, prix et prix de vente proposé.")}</span></div>'
+        + '<div><span class="num">3</span><b>${T("Préparez la fiche")}</b><span>${T("Données importées : photos, tailles, couleurs et composition.")}</span></div></div>';
     }
     if (r.motif) return h + '<div class="vide">' + esc(expliquer({ motif: r.motif })) + '</div>';
     if (!r.candidats.length) return h + '<div class="vide">' + '${T("Aucun produit trouvé pour « {0} ». Essayez un autre mot ou la référence du fournisseur.")}'.replace('{0}', esc(r.nom)) + '</div>';
@@ -1241,7 +1241,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function vueQte(x){
     var fi = x.fiche || {}, V = fi.variantes || [], c = x.commande || {};
-    if (!V.length) return '<div class="d-corps"><div class="vide">${T("Ce fournisseur ne publie pas ses variantes : les quantités se choisissent sur son site.")}</div></div>';
+    if (!V.length) return '<div class="d-corps"><div class="vide">${T("Variantes non publiées par ce fournisseur. Quantités à choisir sur son site.")}</div></div>';
     var h = '<div class="d-corps"><div class="aide">${T("Les quantités à commander chez le fournisseur. Les tailles et couleurs commandées seront celles du produit créé.")}</div>'
       + '<div class="q-outils">${T("Partout (disponibles) :")} <input type="number" min="0" max="9999" id="q-tout" placeholder="0" aria-label="${T("Quantité pour toutes les variantes disponibles")}"> <button type="button" data-a="qTout">${T("Appliquer")}</button>'
       + '<button type="button" class="lien" data-a="qVider">${T("Tout remettre à zéro")}</button></div>'
@@ -1361,7 +1361,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var f = fournisseur(); if (!f) return;
     var k = panierDe(f); if (!k.lignes.length) return;
     appeler('import:panierFournisseur', [{ site: f.site, nom: f.nom, plateforme: k.plate, lignes: k.lignes, code: k.best ? k.best.c.code : '' }]).then(function(r){
-      if (r && r.ok && r.robot) { dire('${T("Le robot remplit le panier chez {0}, dans une fenêtre à part : suivez-le là. S’il bute sur un article, cliquez une fois sur le bouton d’ajout du site, il le retiendra.")}'.replace('{0}', f.nom), 'bon'); return; }
+      if (r && r.ok && r.robot) { dire('${T("Remplissage du panier en cours chez {0}. Au besoin, cliquez le bouton d’ajout du site.")}'.replace('{0}', f.nom), 'bon'); return; }
       if (r && r.motif === 'robot_occupe') { dire('${T("Le robot remplit déjà un panier : sa fenêtre est ramenée devant.")}', 'att'); return; }
       if (r && r.ok) { dire('${T("Le panier s’ouvre dans votre navigateur, chez {0} : vérifiez-le, puis passez la commande.")}'.replace('{0}', f.nom), 'bon'); return; }
       if (r && r.motif === 'panier_impossible') {
@@ -1372,7 +1372,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
             .map(function(v){ return '  ' + [v.tailleF || v.taille, v.couleurF || v.couleur].filter(Boolean).join(' / ') + ' × ' + c[v.id]; }).join(String.fromCharCode(10));
         }).join(String.fromCharCode(10) + String.fromCharCode(10));
         try { navigator.clipboard.writeText(txt); } catch (e) {}
-        dire('${T("Son site ne se remplit pas par un lien : la liste des articles et quantités est copiée, à recopier dans son panier.")}', 'att');
+        dire('${T("Liste copiée. À reporter dans le panier du fournisseur.")}', 'att');
         return;
       }
       dire(expliquer(r), 'err');
@@ -1528,7 +1528,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
            sinon « Maison », sinon le seul qui existe. On l ajuste ensuite dans les fiches au besoin. */
         + (ents.length ? '<label class="ld-ch">${T("Emplacement")} <select id="lot-loc"><option value="">${T("Choisir…")}</option>'
           + ents.map(function(w){ return '<option value="' + esc(w.id) + '"' + (locD === w.id ? ' selected' : '') + '>' + esc(w.nom) + '</option>'; }).join('') + '</select></label>' : '')
-        + '<span class="qui">${T("Chaque produit est lu, préparé et créé tout seul ; un résumé suit.")}'
+        + '<span class="qui">${T("Création automatique, avec résumé.")}'
         + (Object.keys(MARQ).some(function(u){ return MARQ[u].q > 0; }) || Object.keys(MARQ_F).some(function(u){ return MARQ_F[u].q > 0; }) ? ' ${T("Les quantités lues dans le fichier sont gardées pour leurs produits.")}' : '') + '</span>'
         + '<button type="button" data-a="lotAnnuler">${T("Annuler")}</button>'
         + '<button type="button" class="prim" data-a="lotLancer">${T("Lancer l’import")}</button></div>';
@@ -1592,7 +1592,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function preparerMarques(reg){
     if (OCCUPE || PREP_LOT) return;
     if (!reg) { demanderLot(); return; }
-    if (!P.importFournisseur) { dire('${T("Cette version de l’application ne sait pas lire un site : mettez-la à jour.")}', 'err'); return; }
+    if (!P.importFournisseur) { dire('${T("Mise à jour de l’application requise.")}', 'err'); return; }
     var l = Object.keys(MARQ).concat(Object.keys(MARQ_F)); if (!l.length) return;
     OCCUPE = true; BILAN = null; PREP_LOT = { i: 0, n: l.length, faits: 0, rates: 0, arret: false, texte: '' }; dessiner();
     var bil = [];
@@ -1654,7 +1654,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       var manque = aRegler(x, k);
       if (!V.length) manque = manque.filter(function(t){ return t !== '${T("les quantités (le stock)")}'; }).concat(['${T("les quantités (ce fournisseur ne publie pas ses variantes)")}']);
       if (manque.length) return { etat: 'completer', nom: nom, id: x.id, texte: '${T("Il manque :")} ' + manque.join(', ') + '.' };
-      if (!CTX.peutCreer) return { etat: 'completer', nom: nom, id: x.id, texte: '${T("Fiche prête : la création de produits ne vous est pas permise.")}' };
+      if (!CTX.peutCreer) return { etat: 'completer', nom: nom, id: x.id, texte: '${T("Fiche prête. Droit de création requis.")}' };
       etape('${T("création du produit…")}');
       return creerProduit(x, etape).then(function(o){
         if (!o.ok) return { etat: o.complete ? 'completer' : 'echec', nom: nom, id: x.id, texte: o.m };
@@ -1885,7 +1885,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
             + (nF === 1 ? '${T("Chercher chez 1 fournisseur")}' : '${T("Chercher chez {0} fournisseurs")}'.replace('{0}', String(nF))) + '</button>'
             + (PH.image ? '<button type="button" data-a="phVider">${T("Autre photo")}</button>' : ''))
       + '<span class="avance" id="ph-avance">' + esc(PH.etat) + '</span></div></div></div>';
-    if (!fs.length) return h + '<div class="vide">${T("Aucun fournisseur n’a de site configuré : configurez-en un pour chercher par photo.")}</div>';
+    if (!fs.length) return h + '<div class="vide">${T("Aucun fournisseur avec site configuré.")}</div>';
     if (!PH.res.length) return h + (PH.fait ? '<div class="vide">${T("Aucun produit trouvé. Changez les mots cherchés ou la catégorie, puis relancez.")}</div>' : '');
     h += '<div class="res-t">' + '${T("{0} produits trouvés")}'.replace('{0}', '<b>' + PH.res.length + '</b>') + '<span>${T("— le plus ressemblant d’abord ; cochez ceux à importer")}</span></div>';
     return h + '<div class="res" data-pages="import-photo">' + PH.res.map(function(x, i){
@@ -1911,7 +1911,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function phChercher(){
     if (PH.enCours || !PH.image) return;
-    if (!P.importFournisseur) { dire('${T("Cette version de l’application ne sait pas lire un site : mettez-la à jour.")}', 'err'); return; }
+    if (!P.importFournisseur) { dire('${T("Mise à jour de l’application requise.")}', 'err'); return; }
     var fs = configures().filter(function(f){ return PH.fids && PH.fids[f.id]; });
     if (!fs.length) { dire('${T("Cochez au moins un fournisseur.")}', 'att'); return; }
     var gen = ++PH.gen;
@@ -1922,7 +1922,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (d) {
         if (!d.ok) {
           PH.enCours = false; PH.etat = ''; dessiner();
-          dire(expliquer(d) + ' ${T("Tapez quelques mots qui décrivent le produit, puis relancez : la ressemblance des photos fera le reste.")}', 'att');
+          dire(expliquer(d) + ' ${T("Précisez la recherche par quelques mots.")}', 'att');
           var m = document.getElementById('ph-mots'); if (m) m.focus();
           return;
         }
@@ -1966,7 +1966,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!on) { delete MARQ[c.url]; garderMarques(); dessiner(); return; }
     var cat = catPour(f, PH.cat || (PH.desc && PH.desc.categorie) || '');
     if (!cat) {
-      dessiner(); dire('${T("Choisissez la catégorie des fiches (elle doit correspondre à ce que vend ce fournisseur) avant de marquer.")}', 'att');
+      dessiner(); dire('${T("Choisissez d’abord la catégorie.")}', 'att');
       var s = document.getElementById('ph-cat'); if (s) s.focus(); return;
     }
     MARQ[c.url] = { fid: f.id, nom: PH.mots, cat: cat, c: { url: c.url, titre: c.titre, image: c.image, prix: c.prix, score: c.score } };
@@ -1989,14 +1989,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + cats.map(function(c){ return '<option value="' + esc(c.cle) + '"' + (c.cle === FI.cat ? ' selected' : '') + '>' + esc(c.libelle) + '</option>'; }).join('') + '</select></label>'
       + '<label class="ph-ch">${T("Fournisseur de ce fichier")}<select id="fi-src"' + (FI.enCours ? ' disabled' : '') + '><option value="">${T("Choisir…")}</option>'
       + ((CTX && CTX.fournisseurs) || []).map(function(f){ return '<option value="' + esc(f.id) + '"' + (f.id === FI.src ? ' selected' : '') + '>' + esc(f.nom) + '</option>'; }).join('') + '</select></label>'
-      + '<label class="fi-seul" title="${T("Une ligne introuvable chez vos fournisseurs en ligne devient une fiche faite avec le nom, la référence, le prix et la photo du fichier.")}"><input type="checkbox" id="fi-seul"' + (FI.seul ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + '> ${T("Créer aussi les introuvables avec les données du fichier")}</label></div>';
+      + '<label class="fi-seul" title="${T("Produits introuvables : fiche créée à partir du fichier.")}"><input type="checkbox" id="fi-seul"' + (FI.seul ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + '> ${T("Créer aussi les introuvables avec les données du fichier")}</label></div>';
     if (FI.lecture) return h + '<div class="avance" id="fi-avance">' + esc(FI.etat || '${T("Lecture du fichier…")}') + '</div>';
     if (!FI.lignes.length) {
-      if (FI.nom) return h + '<div class="vide">${T("Aucun produit reconnu dans ce fichier. Il faut une colonne de noms ou de références ; un PDF numérisé (une simple image de page) ne se lit pas.")}</div>';
+      if (FI.nom) return h + '<div class="vide">${T("Aucun produit reconnu. Colonne de noms ou de références requise ; PDF numérisés non pris en charge.")}</div>';
       return h + '<div class="etapes">'
         + '<div><span class="num">1</span><b>${T("Choisissez le fichier")}</b><span>${T("La liste de prix ou le catalogue reçu du fournisseur : Excel, CSV ou PDF, avec ou sans photos.")}</span></div>'
-        + '<div><span class="num">2</span><b>${T("Vérifiez le résumé")}</b><span>${T("Chaque produit lu est cherché chez vos fournisseurs par sa référence, son nom et sa photo ; corrigez un nom ou une catégorie au besoin.")}</span></div>'
-        + '<div><span class="num">3</span><b>${T("Générez les fiches")}</b><span>${T("Les produits trouvés sont préparés et créés automatiquement ; un résumé suit.")}</span></div></div>';
+        + '<div><span class="num">2</span><b>${T("Vérifiez le résumé")}</b><span>${T("Recherche par référence, nom et photo.")}</span></div>'
+        + '<div><span class="num">3</span><b>${T("Générez les fiches")}</b><span>${T("Création automatique, avec résumé.")}</span></div></div>';
     }
     var L = FI.lignes, n = function(e){ return L.filter(function(x){ return x.sel && x.etat === e; }).length; };
     var nSel = L.filter(function(x){ return x.sel; }).length;
@@ -2005,7 +2005,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     h += '<div class="fi-t"><b>' + '${T("Résumé : {0} produits lus")}'.replace('{0}', String(L.length)) + '</b>'
       + '<span>' + '${T("{0} cochés · {1} trouvés · {2} à choisir · {3} introuvables")}'.replace('{0}', String(nSel)).replace('{1}', String(n('trouve')))
         .replace('{2}', String(n('choisir'))).replace('{3}', String(n('introuvable'))) + '</span>'
-      + (nBas ? '<span class="fi-non" title="${T("Les photos du fichier sont petites : celles trouvées chez le fournisseur les remplaceront.")}">' + '${T("{0} photos en basse résolution")}'.replace('{0}', String(nBas)) + '</span>' : '')
+      + (nBas ? '<span class="fi-non" title="${T("Photo du fichier de faible résolution.")}">' + '${T("{0} photos en basse résolution")}'.replace('{0}', String(nBas)) + '</span>' : '')
       + '<span class="avance" id="fi-avance">' + esc(FI.etat) + '</span><span class="esp"></span>'
       + (!FI.enCours && FI.pause ? '<span class="fi-non">' + (FI.pause.motif === 'photos' ? '${T("En pause : Alibaba refuse les photos (reprise automatique dans 3 minutes).")}'
           : FI.pause.enCours ? '${T("Vérification ouverte : faites glisser le curseur dans la fenêtre d’Alibaba.")}' : '${T("En pause : Alibaba demande une vérification.")}') + '</span>'
@@ -2225,7 +2225,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
        l index). Trouvée : c est elle, sans comparer de photo. */
     var pRef = Promise.resolve(null);
     if (src && src.site && x.ref && String(x.ref).replace(/[^A-Za-z0-9]/g, '').length >= 4 && /(^|[.])alibaba[.]com$/.test(domaine(src.site))) {
-      fiEtat('${T("Réf. {0} — recherche dans les fiches de {1} (la première fois prend une ou deux minutes)…")}'.replace('{0}', x.ref).replace('{1}', src.nom));
+      fiEtat('${T("Réf. {0} : recherche chez {1} en cours.")}'.replace('{0}', x.ref).replace('{1}', src.nom));
       pRef = appeler('import:chercherRef', [{ site: src.site, ref: String(x.ref), mots: motsType(x) }]).then(function(r){
         if (r && r.ok && r.trouve) return r;
         // (2026-12-20, « même si Alibaba bloque, tu n arrêtes pas ») Une vérification demandée : PAUSE, jamais de repli.
@@ -2301,7 +2301,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (FI.enCours || FI.lecture) return;
     if (PAUSE_T) { clearTimeout(PAUSE_T); PAUSE_T = null; }
     FI.pause = null;
-    if (!P.importFournisseur) { dire('${T("Cette version de l’application ne sait pas lire un site : mettez-la à jour.")}', 'err'); return; }
+    if (!P.importFournisseur) { dire('${T("Mise à jour de l’application requise.")}', 'err'); return; }
     if (!configures().length) { dire('${T("Aucun fournisseur n’a de site configuré.")}', 'att'); return; }
     // La reprise après une pause : seulement les lignes pas encore cherchées (les autres gardent leur résultat).
     var a = []; FI.lignes.forEach(function(x, i){ if (x.sel && (reprise ? (!x.etat || x.etat === 'cherche') : x.etat !== 'trouve')) a.push(i); });
@@ -2330,9 +2330,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     FI.enCours = false; FI.arret = false; FI.etat = ''; dessiner();
     var nR = FI.lignes.filter(function(x){ return x.sel && !x.etat; }).length;
     if (FI.pause && FI.pause.motif === 'photos') {
-      dire('${T("Alibaba refuse les photos pour le moment : la recherche s’est arrêtée ({0} lignes restantes) et reprendra d’elle-même dans 3 minutes.")}'.replace('{0}', String(nR)), 'att');
+      dire('${T("Recherche suspendue par Alibaba ({0} lignes). Reprise dans 3 minutes.")}'.replace('{0}', String(nR)), 'att');
       PAUSE_T = setTimeout(function(){ PAUSE_T = null; if (FI.pause && !FI.enCours) fiChercher(true); }, 3 * 60000);
-    } else dire('${T("Alibaba demande une vérification : la recherche s’est arrêtée ({0} lignes restantes). Faites la vérification, elle reprendra d’elle-même.")}'.replace('{0}', String(nR)), 'att');
+    } else dire('${T("Vérification Alibaba requise ({0} lignes restantes).")}'.replace('{0}', String(nR)), 'att');
   }
   function fiVerifier(){
     if (!FI.pause || FI.pause.enCours) return;
@@ -2385,7 +2385,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + (c.prix ? ' · ' + esc(szArgentNombre(c.prix, 2)) : '') + (c.manuel ? '' : ' · ' + p + ' %') + '</figcaption>' : '<span class="vide-img"></span>') + '</figure></div>'
       + (l.length > 1 ? '<div class="fc-autres">' + l.slice(0, 8).map(function(y){
           return '<button type="button" class="' + (y.k === ZOOM.k ? 'on' : '') + '" data-zk="' + y.k + '" title="' + esc(y.c.titre || '') + '"><img src="' + esc(y.c.image || '') + '" alt=""></button>'; }).join('') + '</div>' : '')
-      + '<div class="fc-act"><span class="esp">' + (x.photoPx && x.photoPx < 400 ? '${T("La photo du fichier est petite : elle ne peut pas être plus nette que l’originale.")}' : '') + '</span>'
+      + '<div class="fc-act"><span class="esp">' + (x.photoPx && x.photoPx < 400 ? '${T("Photo du fichier de faible résolution.")}' : '') + '</span>'
       + (c && !c.manuel ? '<button type="button" class="prim" data-zret>${T("Retenir celui-ci")}</button>' : '')
       + '<button type="button" data-zfer>${T("Fermer")}</button></div></div>';
   }
@@ -2398,12 +2398,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var x = FI.lignes[i]; if (!x || !x.image) return;
     FI.imgLigne = i; dessiner();
     appeler('import:rechercheImage', [{ photo: x.image, textes: {
-      attente: '${T("Photo de « {0} » : si elle n’est pas déjà déposée, cliquez sur l’appareil photo de la barre de recherche, puis Ctrl+V. Ouvrez le bon produit, puis « C’est celui-ci ».")}'.replace('{0}', x.nom || x.ref || ''),
+      attente: '${T("Photo de « {0} » à coller dans la recherche Alibaba. Ouvrez ensuite le produit, puis « Sélectionner ».")}'.replace('{0}', x.nom || x.ref || ''),
       pasProduit: '${T("Ouvrez d’abord la page du produit, puis « C’est celui-ci ».")}',
       retenu: '${T("Retenu : {0}. Revenez à l’import, ou cherchez le suivant.")}',
       bouton: '${T("C’est celui-ci")}' } }]).then(function(r){
       if (!r || !r.ok) { FI.imgLigne = null; dessiner(); dire(expliquer(r), 'err'); return; }
-      if (!r.depose) dire('${T("La photo est copiée : dans Alibaba, cliquez sur l’appareil photo de la barre de recherche, puis Ctrl+V.")}', 'att');
+      if (!r.depose) dire('${T("Photo copiée. Dans Alibaba : appareil photo, puis Ctrl+V.")}', 'att');
       surveillerImage();
     }, function(){ FI.imgLigne = null; dessiner(); });
   }
@@ -2474,7 +2474,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     });
     nAj += nF;
     garderMarques();
-    if (sansCat) dire('${T("{0} lignes sans catégorie qui convienne à leur fournisseur n’ont pas été retenues : choisissez leur catégorie.")}'.replace('{0}', String(sansCat)), 'att');
+    if (sansCat) dire('${T("{0} lignes sans catégorie valide.")}'.replace('{0}', String(sansCat)), 'att');
     if (nAj) demanderLot(); else dessiner();
   }
 
@@ -2619,7 +2619,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           + '<span class="hl-b"><span class="jet">' + (x.statut === 'creee' ? '${T("Produit créé")}' : '${T("À compléter")}') + '</span></span></div>';
       }).join('') + '</div></div>';
     }
-    if (!tous.length) return h + '<div class="vide">' + (Object.keys(HIST.p).length ? '${T("Rien à montrer pour ce choix.")}' : '${T("L’historique se remplit à chaque recherche : les prix lus sont gardés et comparés.")}') + '</div></div>';
+    if (!tous.length) return h + '<div class="vide">' + (Object.keys(HIST.p).length ? '${T("Rien à montrer pour ce choix.")}' : '${T("Historique des prix relevés.")}') + '</div></div>';
     return h + '<div class="h-liste" data-pages="import-historique">' + tous.map(function(x){
       var c = x.c, dv = x.p.dv || '', ev = '';
       if (c.delta != null && c.delta !== 0) ev = '<span class="' + (c.delta < 0 ? 'h-bas' : 'h-haut') + '">' + (c.delta < 0 ? '↓ ' : '↑ ') + esc(montant(c.ref.p, dv)) + ' → ' + esc(montant(c.der.p, dv)) + ' (' + (c.pct > 0 ? '+' : '') + String(c.pct).replace('.', '${SEP_DEC()}') + ' %)</span>';
@@ -2675,7 +2675,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* ══ RECHERCHER (un nom) : on REGARDE les résultats, rien n est écrit ══ */
   function chercher(){
     var f = fournisseur(); if (!f || !f.configure || OCCUPE) return;
-    if (!P.importFournisseur) { dire('${T("Cette version de l’application ne sait pas lire un site : mettez-la à jour.")}', 'err'); return; }
+    if (!P.importFournisseur) { dire('${T("Mise à jour de l’application requise.")}', 'err'); return; }
     garderSaisies();
     var nom = String(NOM || '').trim();
     if (nom.length < 2) { dire('${T("Tapez le nom du produit à chercher.")}', 'att'); var o = document.getElementById('o-nom'); if (o) o.focus(); return; }
@@ -2736,7 +2736,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function chercherTous(){
     var f = fournisseur(); if (!f || !f.configure || OCCUPE) return;
-    if (!P.importFournisseur) { dire('${T("Cette version de l’application ne sait pas lire un site : mettez-la à jour.")}', 'err'); return; }
+    if (!P.importFournisseur) { dire('${T("Mise à jour de l’application requise.")}', 'err'); return; }
     var cat = catChoisie(f); if (!cat) return;
     garderSaisies();
     var noms = String(NOMS || '').split(String.fromCharCode(10)).map(function(s){ return s.trim(); }).filter(function(s){ return s.length >= 2; });
@@ -2816,7 +2816,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function retirer(){
     var x = fiche(SEL); if (!x) return;
     szConfirmer({ titre: '${T("Retirer la fiche d’import")}',
-      texte: x.statut === 'creee' ? '${T("La fiche quitte la liste. Le produit créé et ses photos ne bougent pas.")}' : '${T("La fiche et ce qui a été lu chez le fournisseur sont retirés. Rien n’a été créé.")}',
+      texte: x.statut === 'creee' ? '${T("La fiche quitte la liste. Le produit créé et ses photos ne bougent pas.")}' : '${T("Supprimer cette fiche et ses données ?")}',
       oui: '${T("Retirer")}' }).then(function(ok){
       if (!ok) return;
       appeler('import:retirer', [x.id]).then(function(r){
@@ -3021,7 +3021,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     avant.then(function(){
       appeler('import:ouvrir', [x.id]).then(function(r){
         if (!r || !r.ok) { dire(expliquer(r), 'err'); return; }
-        dire('${T("Fiche produit ouverte : complétez-la puis enregistrez. Cette liste se met à jour au retour.")}', 'bon');
+        dire('${T("Mise à jour automatique au retour.")}', 'bon');
       });
     });
   }
@@ -3122,8 +3122,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (k === 'arreterLot') { if (PREP_LOT) { PREP_LOT.arret = true; dessiner(); } }
     else if (k === 'prec') allerFiche(-1);
     else if (k === 'suiv') allerFiche(1);
-    else if (k === 'config') appeler('import:ouvrirFournisseur', [FID]).then(function(r){ if (!r || !r.ok) dire(expliquer(r), 'err'); else dire('${T("Réglez le site à l’étape « Import de produits », enregistrez : cette fenêtre se met à jour au retour.")}'); });
-    else if (k === 'nouveauF') appeler('import:ouvrirFournisseur', ['']).then(function(r){ if (!r || !r.ok) dire(expliquer(r), 'err'); else dire('${T("Enregistrez le nouveau fournisseur avec son site : il apparaîtra dans la liste au retour.")}'); });
+    else if (k === 'config') appeler('import:ouvrirFournisseur', [FID]).then(function(r){ if (!r || !r.ok) dire(expliquer(r), 'err'); else dire('${T("Mise à jour automatique au retour.")}'); });
+    else if (k === 'nouveauF') appeler('import:ouvrirFournisseur', ['']).then(function(r){ if (!r || !r.ok) dire(expliquer(r), 'err'); else dire('${T("Enregistrez le fournisseur et son site.")}'); });
     else if (k === 'ouvrirProduit') { var x = fiche(SEL); if (x) appeler('produits:ouvrir', [x.produitId]).then(function(r){ if (!r || !r.ok) dire(expliquer(r), 'err'); }); }
   };
   corps.addEventListener('keydown', function(ev){

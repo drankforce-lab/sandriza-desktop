@@ -72,18 +72,14 @@ module.exports = {
   'Votre rôle ne donne pas accès à l’infolettre.':
     'Your role does not give access to the newsletter.',
   /* ⚠⚠ CELLE-LA EVITE D ENVOYER DEUX FOIS. Elle ne se resume pas. */
-  'La fenêtre principale n’a pas répondu à temps. L’envoi peut avoir continué : vérifiez le journal d’envoi avant de recommencer.':
-    'The main window did not answer in time. The send may have carried on: check the send log before starting over.',
+  "Délai dépassé. Vérifiez le journal d’envoi avant de recommencer.": "Timed out. Check the sending log before starting again.",
   'Cet élément n’existe plus.': 'This item no longer exists.',
   'Cette campagne est déjà partie. Une campagne ne s’envoie pas deux fois.':
     'This campaign has already gone out. A campaign is not sent twice.',
-  'Aucune clé Resend n’est configurée : rien ne peut partir. Écran Infolettre, onglet Configuration.':
-    'No Resend key is configured: nothing can go out. Newsletter screen, Configuration tab.',
-  'Les « Séquences automatisées » sont en pause dans les contrôles d’envoi. Traiter maintenant abandonnerait les inscriptions sans rien envoyer.':
-    '« Automated sequences » are paused in the sending controls. Processing now would drop the enrolments without sending anything.',
+  "Clé Resend manquante (Infolettre › Configuration).": "Resend key missing (Newsletter › Configuration).",
+  "Séquences automatisées en pause. Le traitement abandonnerait les inscriptions.": "Automated sequences paused. Processing would abandon the enrolments.",
   'Aucune inscription en attente.': 'No enrolment waiting.',
-  'Des inscriptions attendent, mais aucune étape n’est échue : leur délai n’est pas écoulé.':
-    'Enrolments are waiting, but no step is due: their delay has not elapsed.',
+  "Aucune étape échue.": "No steps due.",
   'L’envoi a été refusé.': 'The send was refused.',
   'Un envoi est en cours : attendez le compte rendu.':
     'A send is running: wait for the report.',
@@ -102,7 +98,7 @@ module.exports = {
     'The block types could not be read — HTML mode is still available.',
   'Mode visuel. Le HTML est rangé dans un bloc « HTML libre ».':
     'Visual mode. The HTML is tucked into a « Free HTML » block.',
-  'Mode HTML — c’est exactement ce qui partira.': 'HTML mode — this is exactly what will go out.',
+  "Mode HTML : contenu envoyé tel quel.": "HTML mode: content sent as is.",
   'Assemblage du courriel…': 'Assembling the email…',
   /* Les champs d un bloc. ⚠ `choix:left=Gauche` — la CLE reste, seul le libelle
      apres le « = » se traduit : c est elle qui part dans le gabarit. */
@@ -452,18 +448,15 @@ module.exports = {
   'Ajouter à la suite': 'Add after',
   'Rédiger': 'Write',
   'Rédaction…': 'Writing…',
-  'Rédaction en cours — cela prend une dizaine de secondes.':
-    'Writing under way — this takes about ten seconds.',
+  "Rédaction en cours.": "Writing in progress.",
   'Rédigé : ': 'Written: ',
   'bloc(s)': 'block(s)',
   'écarté(s), hors catalogue': 'set aside, outside the catalogue',
   ' ce mois-ci': ' this month',
   ' ce mois-ci (aucun plafond)': ' this month (no ceiling)',
-  'Aucune clé d’écriture IA n’est enregistrée. Elle se pose dans Configuration ▸ Clés API.':
-    'No AI writing key is saved. It is set in Configuration ▸ API keys.',
-  'Dites d’abord ce qu’il faut annoncer.': 'First say what it should announce.',
-  'Le plafond mensuel d’écriture IA est atteint. Il se règle dans Configuration ▸ Clés API.':
-    'The monthly AI writing ceiling has been reached. It is set in Configuration ▸ API keys.',
+  "Clé manquante : Configuration › Clés API.": "Key missing: Configuration › API keys.",
+  "Précisez le sujet.": "Specify the subject.",
+  "Plafond mensuel IA atteint (Configuration › Clés API).": "Monthly AI limit reached (Configuration › API keys).",
   'Le modèle n’a rien produit d’utilisable. Reformulez la demande.':
     'The model produced nothing usable. Reword the request.',
   'La réponse du modèle n’a pas pu être lue. Réessayez.':
@@ -491,7 +484,7 @@ module.exports = {
   /* Accords selon le nombre (2026-09-29) — remplacent les « (s) ». */
   'bloc': 'block',
   'blocs': 'blocks',
-  'Le courriel est vide. Partez d’un modèle, ajoutez un bloc à gauche ou demandez à l’IA de le rédiger.': 'The email is empty. Start from a template, add a block on the left or ask the AI to write it.',
+  "Courriel vide. Ajoutez un bloc ou choisissez un modèle.": "Empty email. Add a block or choose a template.",
   'écarté, hors catalogue': 'set aside, outside the catalogue',
   'écartés, hors catalogue': 'set aside, outside the catalogue',
   'client ayant consenti, avec un téléphone.': 'customer who consented, with a phone.',
@@ -514,7 +507,7 @@ module.exports = {
   // 2026-10-15 : l editeur de campagne refait (blocs | apercu | reglages, panneau IA).
   '+ Ajouter un bloc': '+ Add a block',
   'Aperçu du courriel': 'Email preview',
-  'Aucun bloc pour l’instant. Ajoutez-en un, partez d’un modèle ou demandez à l’IA.': 'No blocks yet. Add one, start from a template or ask the AI.',
+  "Aucun bloc.": "No blocks.",
   'Autre couleur': 'Other colour',
   'Autres': 'Others',
   'Blocs du courriel': 'Email blocks',
@@ -531,8 +524,7 @@ module.exports = {
   'Enregistrée en brouillon : rien ne part tant que vous n’appuyez pas sur « Envoyer ».': 'Saved as a draft: nothing goes out until you press “Send”.',
   'Fermer': 'Close',
   'Insérer une information': 'Insert a detail',
-  'Le courriel est vide. Ajoutez un bloc, partez d’un modèle ou demandez à l’IA de le rédiger.': 'The email is empty. Add a block, start from a template or ask the AI to write it.',
-  'Le rabais, en gros': 'The discount, big and bold',
+    'Le rabais, en gros': 'The discount, big and bold',
   'Lien boutique': 'Shop link',
   'Mise en page': 'Layout',
   'Mode HTML : le corps se modifie directement au centre.': 'HTML mode: the body is edited directly in the centre.',
@@ -542,7 +534,7 @@ module.exports = {
   'Photos, noms et prix du catalogue': 'Catalogue photos, names and prices',
   'Prénom': 'First name',
   'Rabais %': 'Discount %',
-  'Rien ne part tant que vous n’appuyez pas sur « Envoyer ».': 'Nothing goes out until you press “Send”.',
+  "Brouillon enregistré.": "Draft saved.",
   'Rédiger avec l’IA': 'Write with AI',
   'Un code promo à copier': 'A promo code to copy',
   'Un encadré qui attire l’œil': 'An eye-catching box',
@@ -561,7 +553,7 @@ module.exports = {
   '(sans sujet)': '(no subject)',
   'Articles du panier': 'Cart items',
   'Immédiatement': 'Immediately',
-  'Les étapes partent d’elles-mêmes selon leur délai — rien ne part à l’enregistrement.': 'Steps go out on their own after their delay — nothing is sent when you save.',
+  "Envoi automatique selon le délai de chaque étape.": "Sent automatically according to each step’s delay.",
   'Lien du panier': 'Cart link',
   'Nombre d’articles': 'Number of items',
   'Premier produit': 'First product',
@@ -575,7 +567,7 @@ module.exports = {
   'Portée de ce segment': 'Reach of this segment',
   'Recompter': 'Recount',
   'Si': 'If',
-  'Un segment ne fait que restreindre la liste des abonnées actives : il n’ajoute jamais personne.': 'A segment only narrows the list of active subscribers: it never adds anyone.',
+  "Le segment filtre les abonnées actives.": "The segment filters active subscribers.",
   'et': 'and',
   '← Segments': '← Segments',
   // 2026-10-15 : les listes refaites (lot A).
@@ -604,7 +596,7 @@ module.exports = {
   'compte': 'has',
   'inscription en cours': 'enrollment in progress',
   'inscriptions en cours': 'enrollments in progress',
-  'Une fois la chaîne suspendue, ces inscriptions seront abandonnées au prochain traitement : la suite de la séquence ne leur sera jamais envoyée.': 'Once the sequence is suspended, these enrollments will be dropped at the next run: the rest of the sequence will never be sent to them.',
+  "Les inscriptions en cours seront abandonnées.": "Current enrolments will be abandoned.",
   'Supprimer la chaîne': 'Delete sequence',
   'ses étapes et': 'its steps and',
   'seront supprimées définitivement. Cette action est irréversible.': 'will be permanently deleted. This cannot be undone.',
@@ -627,7 +619,7 @@ module.exports = {
   'Choisir un coupon…': 'Choose a coupon…',
   'Choisissez le coupon de la campagne, ou un autre réglage de code promo.': 'Choose the campaign coupon, or another promo code setting.',
   'Indiquez la valeur du rabais du code automatique.': 'Enter the discount value of the automatic code.',
-  'Ce courriel contient un code promo : choisissez « Créer automatiquement » ou un coupon existant, sinon l’envoi sera refusé.': 'This email contains a promo code: choose “Create automatically” or an existing coupon, otherwise sending will be refused.',
+  "Code promo sans coupon associé. Sélectionnez un coupon ou « Créer automatiquement ».": "Promo code without an associated coupon. Select a coupon or “Create automatically”.",
   // 2026-10-15 : les statistiques d une campagne.
   'Statistiques': 'Statistics',
   'Lecture des statistiques…': 'Loading statistics…',
@@ -658,7 +650,7 @@ module.exports = {
   'Revenir à la liste des campagnes': 'Back to the campaign list',
   'Liens': 'Links',
   'Chronologie': 'Timeline',
-  'Le suivi des ouvertures et des clics n’est pas branché sur le serveur : la variable RESEND_WEBHOOK_SECRET est absente.': 'Open and click tracking is not connected on the server: the RESEND_WEBHOOK_SECRET variable is missing.',
+  "Suivi non configuré : RESEND_WEBHOOK_SECRET absente.": "Tracking not configured: RESEND_WEBHOOK_SECRET missing.",
   'Cette campagne est partie avant le branchement du suivi (premier événement reçu le': 'This campaign went out before tracking was connected (first event received on',
   ') : ses livraisons, ouvertures et clics n’ont pas été enregistrés. Les campagnes suivantes le seront.': '): its deliveries, opens and clicks were not recorded. Later campaigns will be.',
   'aucun échec': 'no failures',
@@ -729,10 +721,10 @@ module.exports = {
   "\"] .btx span": "\"] .btx span",
   /* (2026-10-19, lot M) Envoi confié au serveur, idempotence, publicité honnête. */
   "Cette campagne est déjà en cours d’envoi (lancée ici ou depuis un autre poste). Le serveur la termine : rien n’est relancé.": "This campaign is already being sent (launched here or from another workstation). The server is finishing it: nothing is relaunched.",
-  "Un traitement des chaînes tourne déjà sur le serveur. Réessayez dans quelques minutes.": "Sequences are already being processed on the server. Try again in a few minutes.",
+  "Traitement déjà en cours sur le serveur.": "Already being processed on the server.",
   "En envoi…": "Sending…",
   "Renvoyer les échecs": "Resend failures",
-  "Envoi lancé au serveur… la progression s’affiche ici (fermer la fenêtre n’interrompt plus l’envoi).": "Sending started on the server… progress is shown here (closing the window no longer stops the send).",
+  "Envoi en cours. Vous pouvez fermer la fenêtre.": "Sending. You can close the window.",
   "— l’envoi continue sur le serveur.": "— sending continues on the server.",
   "Renvoi des échecs…": "Resending failures…",
   "renvoi réussi": "successful resend",
@@ -755,4 +747,7 @@ module.exports = {
   "Terminées": "Completed",
   "Toutes": "All",
   "Parties": "Sent",
+  "Envoi déjà lancé par un autre utilisateur.": "Sending already started by another user.",
+  "Campagne antérieure au suivi (premier événement reçu le": "Campaign sent before tracking (first event received on",
+  ") : statistiques non disponibles.": "): statistics not available.",
 };

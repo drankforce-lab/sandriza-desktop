@@ -219,15 +219,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('client')}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session: '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session: '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit: '${T("Votre rôle ne donne pas accès aux clients.")}',
-    indisponible: '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible: '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible: '${T("La fenêtre principale ne répond pas.")}',
     delai: '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable: '${T("Ce client n’existe plus.")}',
-    verrou: '${T("Fiche ouverte par quelqu’un d’autre.")}',
+    verrou: '${T("Fiche ouverte par un autre utilisateur.")}',
     nom_requis: '${T("Prénom et nom requis.")}',
     courriel_invalide: '${T("Adresse courriel invalide.")}',
     courriel_pris: '${T("Cette adresse courriel est déjà utilisée par un autre compte.")}',
@@ -240,11 +240,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('client')}
   };
   function expliquer(r){
     var m = r && r.motif;
-    if (m === 'verrou') return MOTIFS.verrou + (r.parQui ? ' (' + r.parQui + ')' : '');
+    if (m === 'verrou') return szQui(MOTIFS.verrou, r);
     if (m === 'commandes_presentes') return '${T("Suppression définitive impossible :")} ' + (r.nb || '?')
       + ' ' + szPl(r.nb || 2, '${T("commande — conservation fiscale de 6 ans. Le compte reste en corbeille.")}', '${T("commandes — conservation fiscale de 6 ans. Le compte reste en corbeille.")}');
     if (r && r.detail) return r.detail;
-    return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
+    return szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
   }
   function appeler(op, args){
     var p;
@@ -565,7 +565,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('client')}
     if (pg) pg.onclick = function(){
       szConfirmer({
         titre: '${T("Supprimer le client définitivement")}',
-        texte: '${T("Ce compte n’a aucune commande — rien de comptable n’est perdu.")}',
+        texte: '${T("Aucune commande associée.")}',
         details: [['${T("Client")}', R.client.prenom + ' ' + R.client.nom], ['${T("Courriel")}', R.client.courriel]],
         note: '${T("Cette action est IRRÉVERSIBLE : le dossier disparaît du nuage, il ne sera plus restaurable.")}',
         oui: '${T("Supprimer définitivement")}',
@@ -692,7 +692,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('client')}
       if (!v || !v.ok) return;
       VERROU_PRIS = !!v.obtenu;
       if (v.obtenu) { sous.textContent = v.horsLigne ? '${T("hors ligne")}' : '${T("Section verrouillée en modification par :")} ' + (v.par || '${T("vous")}'); return; }
-      sous.textContent = '${T("ouverte par ")}' + (v.parQui || '${T("quelqu’un d’autre")}');
+      sous.textContent = '${T("ouverte par ")}' + (v.parQui || '${T("un autre utilisateur")}');
       dire('${T("Cette fiche est ouverte ailleurs — modifications bloquées.")}', 'att');
       R.peutEcrire = false;
       dessiner();

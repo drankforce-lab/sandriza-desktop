@@ -100,7 +100,7 @@ ${JS_DIRE()}
   document.getElementById('corps').innerHTML =
     '<div class="anneau" id="anneau"><span id="n">' + TOTAL + '</span></div>'
     + '<div class="txt">'
-    + '<p>${T("Vous n’avez rien fait depuis un moment.")}</p>'
+    + '<p>${T("Session inactive.")}</p>'
     + '<p class="sec">${T("Votre session d’administration se fermera à la fin du décompte.")}</p>'
     + '</div>';
 

@@ -125,14 +125,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   var MOTIFS = {
-    maj_en_cours:       '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    maj_en_cours:       '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas de modifier la trésorerie.")}',
-    indisponible:       '${T("Le module de trésorerie n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
-    nuage:              '${T("Le nuage a refusé l’écriture : elle n’existe que sur ce poste. Vérifiez la connexion, puis refaites le geste.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
+    nuage:              '${T("Échec de l’enregistrement au serveur. Vérifiez la connexion et réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
@@ -269,7 +269,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     elSous.textContent = '${T("au {0}")}'.split('{0}').join(jour(p.aujourdhui, true));
     var h = '';
     if (REG) h += reglages();
-    if (!p.reglages.soldeLe) h += '<p class="avis">${T("Saisissez le solde actuel de votre compte dans Configuration › Modules › Trésorerie : la courbe part de là.")}</p>';
+    if (!p.reglages.soldeLe) h += '<p class="avis">${T("Solde actuel requis (Configuration › Modules › Trésorerie).")}</p>';
     else if (p.reglages.soldeLe < p.aujourdhui) h += '<p class="avis">' + '${T("Le solde de départ date du {0} : mettez-le à jour dans Configuration › Modules › Trésorerie.")}'.split('{0}').join(esc(jour(p.reglages.soldeLe, true))) + '</p>';
     h += resume(p);
     if (!REG) h += '<div class="deux"><section class="fc"><h2>${T("Le solde, jour par jour")}</h2><div class="leg"><span><i></i>${T("Solde prévu")}</span><span><i class="p"></i>${T("Seuil d’alerte")}</span></div><div class="graph">' + graphique(p) + '</div>'

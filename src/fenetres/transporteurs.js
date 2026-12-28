@@ -141,7 +141,7 @@ function pageTransporteurs() {
 <title>${T("Transporteurs — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.shipping}</span><h1>${T("Transporteurs")}</h1></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter, pas modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="avert" id="avert" hidden></div>
 <div class="tr-ong" id="onglets" role="tablist" aria-label="${T("Transporteurs")}"></div>
 <div class="corps" id="corps"><div class="carte"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
@@ -183,16 +183,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    secret_egal_id: '${T("Le Client Secret est identique au Client ID — il a sans doute été collé dans la mauvaise case.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    secret_egal_id: '${T("Client Secret identique au Client ID. Vérifiez la saisie.")}',
     session:            '${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:      '${T("Votre rôle est en lecture seule.")}',
     non_charge:         '${T("Les identifiants n’ont pas pu être rechargés. Cliquez « Réessayer » avant d’enregistrer.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     nuage:              '${T("L’enregistrement dans le nuage a échoué. Réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
@@ -351,7 +351,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '</div>';
   }
   function jeuActifHtml(id, mode){
-    return '<section class="szr-sec"><h3>${T("Jeu actif")}</h3><p class="szr-sous">${T("Le jeu qui sert à CRÉER les étiquettes. Les tarifs se lisent toujours en production quand elle est posée (gratuit).")}</p>'
+    return '<section class="szr-sec"><h3>${T("Jeu actif")}</h3><p class="szr-sous">${T("Environnement de création des étiquettes.")}</p>'
       + '<div class="ch"><label for="' + id + '">${T("Créer les étiquettes avec")}</label><select id="' + id + '"' + (RO ? ' disabled' : '') + '>'
       + '<option value="sandbox"' + ((mode || 'sandbox') === 'sandbox' ? ' selected' : '') + '>${T("Bac à sable — rien n’est facturé")}</option>'
       + '<option value="production"' + (mode === 'production' ? ' selected' : '') + '>${T("Production — étiquettes facturées")}</option></select></div></section>';
@@ -410,7 +410,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           + secretHtml('cp-sec-' + j.k, '${T("Code API secret")}', e.secret, '••••••••')
           + texteHtml('cp-cust-' + j.k, '${T("Numéro client")}', e.customerNumber, j.k === 'sandbox' ? '${T("Ex : 2004381")}' : '${T("Ex : 0001234567")}', false)
           + texteHtml('cp-contract-' + j.k, '${T("ID contrat")}', e.contractId, '${T("Vide sans entente commerciale")}', false)
-          + (e.plateforme ? '<div class="aide">' + (e.plateforme === 'oauth' ? '${T("Nouvelle plateforme (OAuth) — un seul hôte : c’est la clé qui est de test ou de production.")}' : '${T("Ancienne passerelle (soa-gw) — hôte de test ct.soa-gw.canadapost.ca.")}') + '</div>' : '')
+          + (e.plateforme ? '<div class="aide">' + (e.plateforme === 'oauth' ? '${T("Plateforme OAuth. L’environnement dépend de la clé.")}' : '${T("Ancienne passerelle (soa-gw) — hôte de test ct.soa-gw.canadapost.ca.")}') + '</div>' : '')
           + '</section>';
       });
       h2 += jeuActifHtml('cp-mode', pc.mode);
@@ -457,8 +457,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       avertEl.hidden = false;
       avertEl.innerHTML = '<b><span class="ic">⚠</span> ${T("Identifiants non chargés")}</b>${T(" — les identifiants API n’ont pas pu être ")}'
         + '${T("rechargés depuis le nuage cette session")}' + (D.raison ? ' (' + esc(D.raison) + ')' : '')
-        + '${T(". <strong>N’enregistrez pas</strong> sans avoir cliqué « Réessayer », sinon vous risqueriez ")}'
-        + '${T("d’effacer vos identifiants.")}<div class="g"><button id="b-retry">${T("↻ Réessayer le chargement")}</button></div>';
+        + '${T(". Rechargez avant d’enregistrer.")}<div class="g"><button id="b-retry">${T("↻ Réessayer le chargement")}</button></div>';
     } else { avertEl.hidden = true; }
 
     var pans = [{ k: 'general', n: '${T("Général")}', h: carteGeneraleHtml() },
@@ -525,7 +524,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var bt = document.getElementById('b-tester');
     if (bt) { bt.disabled = RO; bt.onclick = function(){
       if (D && JSON.stringify(saisie()) !== SAISIE0) {
-        dire('${T("Enregistrez d’abord : le test porte sur la configuration enregistrée, pas sur ce qui vient d’être saisi.")}', 'att');
+        dire('${T("Enregistrez avant de tester.")}', 'att');
         return;
       }
       bt.disabled = true; dire('${T("Cotation d’essai en cours… (jusqu’à 30 s)")}');

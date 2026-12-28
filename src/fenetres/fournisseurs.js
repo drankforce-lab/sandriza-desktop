@@ -125,13 +125,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux fournisseurs.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cette fiche n’existe plus.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
@@ -262,7 +262,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var h = '<div class="carte"><div class="rf-tb">'
       + '<label class="rf-rch">${ICO.loupe}<input aria-label="${T("Nom, contact ou courriel")}" type="search" id="f-q" placeholder="${T("Nom, contact ou courriel…")}" value="' + esc(Q) + '"></label>'
       + '<span class="rf-droite"><span class="dt">' + (D.total || 0) + '${T(" au total")}</span>'
-      + '<button class="rf-jet" id="f-repertoire" title="${T("Un carnet de grossistes connus, à ajouter en un clic")}"><span class="ic">🔎</span>${T(" Répertoire")}</button>'
+      + '<button class="rf-jet" id="f-repertoire" title="${T("Fournisseurs suggérés")}"><span class="ic">🔎</span>${T(" Répertoire")}</button>'
       + '<button class="prim" id="f-nouveau" style="height:2.4rem;padding:0 .9rem">${T("+ Nouveau fournisseur")}</button></span>'
       + '</div></div>';
         /* ⚠ PLEINE HAUTEUR (2026-09-19) : la carte prend tout l espace restant et

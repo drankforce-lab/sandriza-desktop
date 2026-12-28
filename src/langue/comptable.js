@@ -186,7 +186,7 @@ module.exports = {
   'Exercices disponibles': 'Available fiscal years',
   'Registre des liens injoignable': 'Link registry unreachable',
   '· détail': '· details',
-  'Un seul lien pour tout l’exercice : le révoquer le coupe pour tous ses destinataires.': 'One link for the whole fiscal year: revoking it cuts it off for all its recipients.',
+  "Lien unique pour l’exercice.": "Single link for the fiscal year.",
   'Réservé à l’administrateur général.': 'General administrator only.',
   'Adresse à transmettre': 'Address to send',
   'Envoyé à': 'Sent to',
@@ -195,4 +195,7 @@ module.exports = {
   'un lien par exercice, à durée limitée': 'one link per fiscal year, time-limited',
   // 2026-10-25, audit : adresse saisie validée avant la fabrication.
   "Courriel invalide : ": "Invalid email: ",
+  "Affiché une seule fois": "Shown only once",
+  ". Transmettez-le par un autre canal que le lien.": ". Send it by a different channel than the link.",
+  "Mot de passe généré automatiquement, affiché une seule fois. Le lien peut être créé sans destinataire.": "Password generated automatically, shown only once. The link can be created without a recipient.",
 };

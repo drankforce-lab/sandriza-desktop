@@ -628,20 +628,20 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   };
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session: '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session: '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit: '${T("Votre rôle ne permet pas ce geste dans l’atelier.")}',
-    indisponible: '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible: '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible: '${T("La fenêtre principale ne répond pas.")}',
     delai: '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     nom: '${T("Donnez un nom au modèle.")}',
     base: '${T("Choisissez un patron de base.")}',
     ref_prise: '${T("Cette référence est déjà prise par un autre modèle.")}',
     tailles: '${T("Gardez au moins une taille, dont la taille de base.")}',
     introuvable: '${T("Ce modèle n’existe plus.")}',
     nuage: '${T("Enregistré sur ce poste seulement : le serveur n’a pas confirmé. Réessayez.")}',
-    version: '${T("Cette version ne se restaure plus (seules les 5 dernières qui ont changé les pièces le peuvent).")}',
+    version: '${T("Restauration limitée aux 5 dernières versions.")}',
     assemblage: '${T("Un des deux bords de cet assemblage n’existe plus.")}',
     retouche_et_retrace: '${T("Impossible d’enregistrer une retouche et de retracer en même temps.")}',
     pieces: '${T("Le patron n’a plus de pièce valable.")}',
@@ -662,19 +662,19 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     image_lourde: '${T("Image trop lourde (20 Mo au plus).")}',
     televersement: '${T("Le dépôt de l’image a échoué. Réessayez.")}',
     // (2026-10-20, reste de l audit) Les refus de la construction 3D, dits proprement (et traduits).
-    en_cours: '${T("Une construction 3D est déjà en cours pour ce modèle, peut-être sur un autre poste. Elle apparaîtra ici dès qu’elle sera terminée ; rien n’a été facturé une seconde fois.")}',
+    en_cours: '${T("Construction 3D déjà lancée par un autre utilisateur. Aucun frais supplémentaire.")}',
     deja_construit: '${T("Un aperçu 3D existe déjà pour cette version du modèle : rien n’a été lancé.")}',
-    plafond: '${T("Plafond atteint : trois constructions 3D par modèle en 24 heures. Réessayez plus tard.")}',
+    plafond: '${T("Limite atteinte : 3 constructions par modèle en 24 heures.")}',
     plafond_mensuel: '${T("Le budget mensuel des images est atteint : rien n’a été lancé.")}',
     non_enregistre: '${T("Le modèle a changé depuis la vérification : enregistrez-le, puis recommencez.")}',
-    prix_change: '${T("Le prix annoncé a changé : rien n’a été lancé. Relisez le prix, puis recommencez.")}',
+    prix_change: '${T("Le prix a changé. Vérifiez-le avant de relancer.")}',
     serveur_indisponible: '${T("Le serveur ne répond pas : rien n’a été lancé.")}',
     // (2026-10-25, audit) des refus du site et du pont qui s affichaient en code brut (« Erreur inattendue (photo_illisible). »)
     photo_illisible: '${T("La photo n’a pas pu être lue. Essayez une autre image.")}',
-    silhouette_illisible: '${T("La silhouette du vêtement n’a pas pu être détectée sur la photo. Essayez une photo sur fond uni, le vêtement entier.")}',
+    silhouette_illisible: '${T("Silhouette non détectée. Utilisez une photo sur fond uni, vêtement entier.")}',
     photo_absente: '${T("Aucune image à envoyer : la vue du modèle n’a pas été capturée.")}',
     rendu_inconnu: '${T("Ce style de rendu n’est pas offert.")}',
-    version_coquille: '${T("Cette version de l’application ne permet pas ce geste : installez la mise à jour.")}',
+    version_coquille: '${T("Mise à jour de l’application requise.")}',
     rendu_absent: '${T("Le rendu photo reçu est incomplet : rien n’a été rangé.")}',
     modele_absent: '${T("Le modèle n’existe plus sur le serveur, ou le modèle 3D reçu est incomplet.")}',
     modele_modifie: '${T("Le modèle a été modifié ailleurs entre-temps : rechargez-le, puis recommencez.")}',
@@ -683,7 +683,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
     return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
   function dire(t, cl, ci){ szDire(t, cl, ci); }
-  function expliquer(r){ var m = r && r.motif; return MOTIFS[m] || ((r && r.detail) ? String(r.detail) : ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.')); }
+  function expliquer(r){ var m = r && r.motif; return szQui(MOTIFS[m], r) || ((r && r.detail) ? String(r.detail) : ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.')); }
   function appeler(op, args){
     var id = op === 'atelier:ecrire' ? (args && args[0] && args[0].id) : (op === 'atelier:supprimer' || op === 'atelier:dupliquer' || op === 'atelier:restaurer') ? (args && args[0]) : '';
     var m = id && D ? (D.modeles || []).filter(function(x){ return x.id === id; })[0] : null;
@@ -847,7 +847,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       : [{ id: 'actuel', lib: '${T("NIP actuel")}' }];
     demanderNip({ champs: champs,
       titre: geste === 'poser' ? '${T("Protéger « {0} » par un NIP")}'.split('{0}').join(m.nom) : geste === 'changer' ? '${T("Changer le NIP")}' : '${T("Retirer la protection")}',
-      texte: geste === 'retirer' ? '${T("Le modèle redeviendra modifiable sans NIP.")}' : '${T("Le NIP (4 à 8 chiffres) sera demandé pour modifier, copier ou supprimer ce modèle. Il n’est pas gardé en clair : notez-le, un NIP oublié ne se retrouve pas.")}',
+      texte: geste === 'retirer' ? '${T("Le modèle redeviendra modifiable sans NIP.")}' : '${T("NIP de 4 à 8 chiffres, exigé pour modifier, copier ou supprimer le modèle. Non récupérable.")}',
       oui: geste === 'retirer' ? '${T("Retirer")}' : '${T("Protéger")}',
       verifier: function(r){ if (geste !== 'poser' && !/^[0-9]{4,8}$/.test(r.actuel || '')) return '${T("Entrez le NIP actuel.")}'; return geste === 'retirer' ? '' : nipValide(r); }
     }).then(function(r){
@@ -864,7 +864,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* Un PDF du modèle (la planche, le dossier de protection) : le site le compose, la coquille l imprime. */
   function exporterPdfModele(id, format, btn){
     if (OCCUPE) return;
-    if (!P || typeof P.enregistrerExport !== 'function' || typeof P.documentPdf !== 'function') { dire('${T("Cette version de l’application ne sait pas fabriquer de PDF.")}', 'err'); return; }
+    if (!P || typeof P.enregistrerExport !== 'function' || typeof P.documentPdf !== 'function') { dire('${T("Mise à jour de l’application requise.")}', 'err'); return; }
     OCCUPE = true; if (btn) btn.disabled = true;
     var fin = function(msg, cl){ OCCUPE = false; if (btn) btn.disabled = false; dire(msg, cl); };
     dire('${T("Préparation du fichier…")}');
@@ -954,7 +954,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     // (2026-10-25, audit) en mode léger, D.modeles n est que la PAGE : une recherche sans résultat disait « Aucun modèle
     // pour l’instant » — c est le TOTAL (nbTous) qui dit s il n y a encore aucun modèle
     if (!nbTous) {
-      t += '<div class="vide">${T("Aucun modèle pour l’instant. Partez d’un patron de base : il se trace à vos mesures.")}</div>';
+      t += '<div class="vide">${T("Aucun modèle.")}</div>';
     }
     if (VUEB === 'liste') t += listeCompacte(liste);
     else t += '<div class="at-grille" data-pages="atelier"' + (LEGER ? szPagesCoeurAttr(PGA) : '') + '>' + liste.map(function(m){
@@ -1001,7 +1001,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + outil('data-imprimer', ICA.imprimer, '${T("Imprimer")}', '${T("Imprimer / exporter")}')
         + outil('data-protection', ICA.dossier, '${T("Dossier")}', '${T("Dossier de protection (PDF)")}')
         + '</div>'
-        + (m.edite ? '<div class="ed-note">${T("Patron retouché dans l’éditeur : « retracer » depuis le modèle effacerait ces retouches.")}</div>' : '')
+        + (m.edite ? '<div class="ed-note">${T("Patron modifié dans l’éditeur : retracer effacera ces retouches.")}</div>' : '')
         + '<div class="at-onglets" role="tablist" aria-label="${T("Fiche du modèle")}">'
         + ong('details', '${T("Détails")}') + ong('hist', '${T("Historique")}', vs.length) + ong('prot', '${T("Protection")}') + '</div>'
         + '<div class="at-onglet-corps" role="tabpanel">';
@@ -1013,7 +1013,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           }).join('')
           + '<li><div class="h1"><b>${T("Création")}</b></div><div class="h2">' + esc(jour(m.createdAt)) + '</div></li></ul>'
           + (m.verrouRetire ? '<div class="cx-sub">' + esc('${T("NIP retiré par {0} le {1}.")}'.split('{0}').join(m.verrouRetire.par || '?').split('{1}').join(jour(m.verrouRetire.le))) + '</div>' : '')
-          + '<div class="ed-note">${T("Pour revenir à une version, ouvrez « Éditer le patron » : son onglet Historique la restaure sans rien effacer.")}</div>';
+          + '<div class="ed-note">${T("Versions précédentes : Éditer le patron › Historique.")}</div>';
       } else if (ONGLETB === 'prot') {
         p += (m.verrouille ? '<div class="at-prot"><span class="ic">🔒</span><span>${T("Protégé par NIP")}<span class="cx-gris"> · ' + esc(jour(m.verrouDepuis)) + '</span></span></div>'
             : '<div class="at-prot"><span class="ic">🔓</span><span>${T("Non protégé : toute personne autorisée peut le modifier.")}</span></div>')
@@ -1023,7 +1023,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           + (m.verrouille && D.superadmin ? '<button type="button" class="danger" data-nip="forcer:' + esc(m.id) + '">${T("Retirer le NIP (administrateur général)")}</button>' : '')
           + '</div>'
           + '<h3>${T("Dossier de protection")}</h3>'
-          + '<div class="ed-note">${T("Le dossier prépare l’enregistrement d’un dessin industriel (l’apparence d’un vêtement ne se brevète pas) : vues, description, historique daté, empreinte numérique et questions pour votre juriste. Ce n’est pas un avis juridique.")}</div>'
+          + '<div class="ed-note">${T("Dossier préparatoire de dessin industriel. Ne constitue pas un avis juridique.")}</div>'
           + '<div class="at-gestes"><button type="button" data-protection="' + esc(m.id) + '">' + ICA.dossier + ' ${T("Dossier de protection (PDF)")}</button></div>';
       } else {
         p += '<dl class="at-fiche-dl">'
@@ -1646,7 +1646,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (n) n.focus(); return;
     }
     if (M.edite && TRACE && !enregistrer.confirme) {
-      szConfirmer({ titre: '${T("Retracer le patron ?")}', texte: '${T("Les pièces seront retracées depuis la base : les retouches faites dans l’éditeur de patron seront perdues.")}',
+      szConfirmer({ titre: '${T("Retracer le patron ?")}', texte: '${T("Les retouches faites dans l’éditeur seront perdues.")}',
         oui: '${T("Retracer et enregistrer")}', danger: true }).then(function(ok){ if (ok) { enregistrer.confirme = true; enregistrer(btn); enregistrer.confirme = false; } });
       return;
     }
@@ -1694,11 +1694,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     { cle: 'mesure', lib: '${T("Mesure")}', touche: 'M', ico: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg>' }
   ];
   var AIDE_OUTIL = {
-    sel: '${T("Glissez un point, une poignée, un cran ou une pince ; cliquez un bord pour le régler ; glissez une pièce pour la ranger, le fond pour vous déplacer.")}',
+    sel: '${T("Glissez un point, un cran ou une pince. Cliquez un bord pour le régler.")}',
     point: '${T("Cliquez un bord : un point s’y ajoute sans changer la forme.")}',
-    courbe: '${T("Cliquez un bord : une droite devient courbe (glissez ensuite ses poignées), une courbe redevient droite.")}',
+    courbe: '${T("Cliquez un bord pour alterner droite et courbe.")}',
     cran: '${T("Cliquez le contour pour poser un cran ; cliquez un cran pour le retirer.")}',
-    pince: '${T("Cliquez un bord : une pince de 2 cm sur 8 cm s’y pose, à régler en glissant ses pointes.")}',
+    pince: '${T("Cliquez un bord pour ajouter une pince (2 × 8 cm).")}',
     mesure: '${T("Cliquez deux points : la distance s’affiche dans les propriétés.")}'
   };
 
@@ -2033,7 +2033,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var avecRegle = p.contour.filter(function(n){ return n.g && Object.keys(n.g).length; }).length;
     var h = '<h2>${T("Gradation")} <span class="cx-sub">' + '${T("{0} points sur {1} ont une règle")}'.split('{0}').join(avecRegle).split('{1}').join(p.contour.length) + '</span></h2>';
     if (!CALQ.tailles) h += '<div class="ed-gestes"><button type="button" class="mini" data-ecalq="tailles">${T("Voir toutes les tailles sur la toile")}</button></div>';
-    if (E.noeud < 0 || !p.contour[E.noeud]) return h + '<div class="ed-note">${T("Cliquez un point de la pièce : sa règle de gradation (déplacement par taille) s’affiche ici.")}</div>';
+    if (E.noeud < 0 || !p.contour[E.noeud]) return h + '<div class="ed-note">${T("Sélectionnez un point pour afficher sa règle de gradation.")}</div>';
     var n = p.contour[E.noeud], tb = E.m.tailleBase || 'M';
     h += '<div class="cx-sub">' + esc(nomBord(p, E.noeud)) + '</div>'
       + '<table class="at-tab"><thead><tr><th>${T("Taille")}</th><th>Δx (' + UNITE + ')</th><th>Δy (' + UNITE + ')</th></tr></thead><tbody>'
@@ -2048,7 +2048,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<button type="button" class="mini" id="e-g-coller"' + (PRESSE ? '' : ' disabled') + '>${T("Coller")}</button>'
       + '<button type="button" class="mini" id="e-g-prop">${T("Proportionnel")}</button>'
       + '<button type="button" class="mini" id="e-g-zero">${T("Remettre à zéro")}</button></div>'
-      + '<div class="ed-note">${T("« Proportionnel » reprend l’écart de la taille juste au-dessus de la base et le répète d’une taille à l’autre.")}</div>';
+      + '<div class="ed-note">${T("« Proportionnel » : même écart d’une taille à l’autre.")}</div>';
     return h;
   }
 
@@ -2119,14 +2119,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       }).join('')
       + '<div class="ed-gestes"><button type="button" class="mini" id="e-p-rect">${T("+ Pièce rectangulaire")}</button>'
       + (E.sel >= 0 ? '<button type="button" class="mini" id="e-p-dupl">${T("Dupliquer la pièce")}</button><button type="button" class="mini danger" id="e-p-suppr">${T("Supprimer la pièce")}</button>' : '')
-      + '</div><div class="ed-note">${T("Une pièce rectangulaire se pose à 20 × 30 cm : parementure, poche, ceinture… à reformer ensuite.")}</div>'
+      + '</div><div class="ed-note">${T("Pièce rectangulaire de 20 × 30 cm.")}</div>'
       + '<div class="cx-sep"></div><h2>${T("Coutures assemblées")}</h2>'
       + ((E.ass || []).length ? (E.ass || []).map(function(x, j){
           var inf = infoAss(x), e = inf ? inf.ecart : null, bon = e != null && Math.abs(e) < 0.15;
           return '<button type="button" class="ed-ligne" data-eass="' + j + '"><span>' + esc(libRef(x.a)) + ' ↔ ' + esc(libRef(x.b)) + '</span><span>'
             + (e == null ? '…' : (bon ? '${T("égales")}' : (e > 0 ? '+' : '') + esc(lUnite(e)))) + '</span></button>';
         }).join('') : '<div class="cx-sub">${T("Aucune. Choisissez un bord, puis « Assembler avec un autre bord… ».")}</div>')
-      + '<div class="ed-note">${T("L’écart est la longueur du second bord moins celle du premier ; « Égaliser » allonge ou raccourcit le second.")}</div>';
+      + '<div class="ed-note">${T("Écart = second bord − premier bord.")}</div>';
   }
   function panneauHist(){
     var h = !PILE.length ? '<h2>${T("Historique")}</h2><div class="cx-sub">${T("Aucune modification depuis l’ouverture.")}</div>'
@@ -2143,7 +2143,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
             + (actuelle ? '<span class="cx-gris">${T("actuelle")}</span>' : (v.restaurable && D.peutModifier ? '<button type="button" class="mini" data-erest="' + v.n + '">${T("Restaurer")}</button>' : ''))
             + '</span></div>';
         }).join('')
-      + '<div class="ed-note">${T("Restaurer crée une nouvelle version avec les pièces d’alors : rien n’est effacé. Les 5 dernières versions qui ont changé les pièces se restaurent.")}</div>';
+      + '<div class="ed-note">${T("Restaurer crée une nouvelle version. 5 dernières versions disponibles.")}</div>';
     return h;
   }
   function peindrePanneau(force){
@@ -2181,7 +2181,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     corps.innerHTML = '<div class="ed-cadre">' + o
       + '<div class="ed-toile o-' + OUTIL + '" id="e-toile"><svg id="e-svg" role="img" aria-label="${T("Toile de l’éditeur de patron")}"></svg><span class="ed-coin" id="e-coin"></span></div>'
       + '<div class="cx-carte ed-panneau" id="e-pan"></div></div>' + bas
-      + '<div class="ed-note">' + '${T("Retouches sur la taille de base ({0}) ; les autres tailles suivent la règle de gradation de chaque point (onglet Gradation, calque « Toutes les tailles »).")}'.split('{0}').join(esc(E.m.tailleBase || 'M')) + '</div>';
+      + '<div class="ed-note">' + '${T("Retouches sur la taille de base ({0}) ; les autres suivent la gradation.")}'.split('{0}').join(esc(E.m.tailleBase || 'M')) + '</div>';
     peindre(); peindrePanneau(true);
     /* La toile change de taille APRÈS le premier dessin (le panneau se remplit, la fenêtre se règle) :
        on redessine à chaque changement de sa taille, sinon la grille s arrête au milieu. */
@@ -2240,7 +2240,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!E) return;
     var id = E.m.id;
     if (!SALE) { E = null; ouvrirImpression(id, 'editeur'); return; }
-    szConfirmer({ titre: '${T("Enregistrer avant d’exporter ?")}', texte: '${T("L’export part de la version enregistrée. Vos retouches en cours seront enregistrées comme une nouvelle version.")}',
+    szConfirmer({ titre: '${T("Enregistrer avant d’exporter ?")}', texte: '${T("Les retouches en cours seront enregistrées avant l’export.")}',
       oui: '${T("Enregistrer et exporter")}' }).then(function(ok){
       if (ok) enregistrerEditeur(document.getElementById('e-enreg'), function(){ E = null; ouvrirImpression(id, 'editeur'); });
     });
@@ -2250,7 +2250,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!E) return;
     var id = E.m.id;
     if (!SALE) { E = null; ouvrir3d(id, 'editeur'); return; }
-    szConfirmer({ titre: '${T("Enregistrer avant l’aperçu 3D ?")}', texte: '${T("L’aperçu 3D montre la version enregistrée. Vos retouches en cours seront enregistrées comme une nouvelle version.")}',
+    szConfirmer({ titre: '${T("Enregistrer avant l’aperçu 3D ?")}', texte: '${T("Les retouches en cours seront enregistrées avant l’aperçu.")}',
       oui: '${T("Enregistrer et voir en 3D")}' }).then(function(ok){
       if (ok) enregistrerEditeur(document.getElementById('e-enreg'), function(){ E = null; ouvrir3d(id, 'editeur'); });
     });
@@ -2524,7 +2524,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function restaurerVersion(nv){
     if (SALE) { dire('${T("Enregistrez ou annulez vos retouches avant de restaurer une version.")}', 'att'); return; }
-    szConfirmer({ titre: '${T("Restaurer cette version ?")}', texte: '${T("Les pièces de la version {0} deviennent une nouvelle version. La version actuelle reste dans l’historique.")}'.split('{0}').join(nv),
+    szConfirmer({ titre: '${T("Restaurer cette version ?")}', texte: '${T("Créer une nouvelle version à partir de la version {0} ?")}'.split('{0}').join(nv),
       oui: '${T("Restaurer la version")}' }).then(function(ok){
       if (!ok) return;
       dire('${T("Restauration…")}');
@@ -2562,7 +2562,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function supprimerPiece(i){
     if (E.pieces.length <= 1) { dire('${T("Un patron garde au moins une pièce.")}', 'att'); return; }
     var p = E.pieces[i];
-    szConfirmer({ titre: '${T("Supprimer cette pièce ?")}', texte: '${T("La pièce disparaît du patron. « Annuler » la ramène tant que la fenêtre reste ouverte.")}',
+    szConfirmer({ titre: '${T("Supprimer cette pièce ?")}', texte: '${T("Supprimer cette pièce du patron ?")}',
       details: [['${T("Pièce")}', nomPiece(p)]], oui: '${T("Supprimer la pièce")}', danger: true }).then(function(ok){
       if (!ok) return;
       memo('${T("Pièce supprimée")}');
@@ -2712,11 +2712,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '<label><input type="checkbox" id="i-encre"' + (IMP.encre ? ' checked' : '') + '>${T("Économie d’encre (traits fins)")}</label></div>';
     }
     r += '<div class="cx-sep"></div><div class="ed-note">' + (f === 'tuiles' || f === 'grand'
-      ? '${T("Imprimez à 100 % (taille réelle), jamais « ajuster à la page ». Après l’impression, mesurez le carré de contrôle : s’il ne fait pas 10 cm, l’imprimante a mis la page à l’échelle.")}'
-      : f === 'plt' ? '${T("Le fichier PLT (HPGL, 40 unités par mm) convient à la plupart des traceurs. Pour l’imprimante « PBX », donnez-nous son modèle exact : son format propre pourra s’ajouter.")}'
+      ? '${T("Imprimez à 100 %. Contrôle : le carré doit mesurer 10 cm.")}'
+      : f === 'plt' ? '${T("PLT (HPGL, 40 unités/mm), compatible avec la plupart des traceurs.")}'
       : f === 'dxf' ? '${T("DXF-AAMA en millimètres : contour sur le calque 1, couture 14, crans 4, droit-fil 7, pli 6, pinces 8.")}'
-      : f === 'svg' ? '${T("Le SVG s’ouvre dans Illustrator, Inkscape ou un navigateur ; ses dimensions sont en millimètres réels.")}'
-      : '${T("La fiche reprend la version enregistrée du modèle : croquis, tableau de tailles, aisances, pièces et tissu estimé.")}') + '</div>'
+      : f === 'svg' ? '${T("SVG en millimètres réels.")}'
+      : '${T("Contenu : croquis, tailles, aisances, pièces et tissu estimé.")}') + '</div>'
       + '<div class="ed-note">${T("L’export part de la version ENREGISTRÉE du modèle.")}</div></div>';
     corps.innerHTML = '<div class="im-trois">' + g + a + r + '</div>';
   }
@@ -2742,7 +2742,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function exporterFichier(btn){
     if (OCCUPE || !IMP) return;
-    if (!P || typeof P.enregistrerExport !== 'function') { dire('${T("Cette version de l’application ne sait pas enregistrer un export.")}', 'err'); return; }
+    if (!P || typeof P.enregistrerExport !== 'function') { dire('${T("Mise à jour de l’application requise.")}', 'err'); return; }
     OCCUPE = true; if (btn) btn.disabled = true;
     var fin = function(msg, cl){ OCCUPE = false; if (btn) btn.disabled = false; dire(msg, cl); };
     dire('${T("Préparation du fichier…")}');
@@ -2756,7 +2756,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         });
       };
       if (r.type !== 'pdf') { ecrire(r.contenu); return; }
-      if (typeof P.documentPdf !== 'function') { fin('${T("Cette version de l’application ne sait pas fabriquer de PDF.")}', 'err'); return; }
+      if (typeof P.documentPdf !== 'function') { fin('${T("Mise à jour de l’application requise.")}', 'err'); return; }
       dire('${T("Fabrication du PDF ({0} pages)…")}'.split('{0}').join(r.pages));
       Promise.resolve(P.documentPdf(r.contenu, { pageCss: true })).then(function(pdf){
         if (!pdf || !pdf.ok || !pdf.base64) { fin('${T("Le PDF n’a pas pu être fabriqué : {0}")}'.split('{0}').join((pdf && pdf.error) || '?'), 'err'); return; }
@@ -2789,7 +2789,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var STATURE3 = { femme: 165, homme: 178 };
   function genre3d(id){ try { var g = JSON.parse(localStorage.getItem('sz-atelier-genre') || '{}'); return g && g[id] === 'homme' ? 'homme' : 'femme'; } catch (e) { return 'femme'; } }
   function garderGenre3d(id, g){ try { var o = JSON.parse(localStorage.getItem('sz-atelier-genre') || '{}') || {}; if (g === 'homme') o[id] = g; else delete o[id]; localStorage.setItem('sz-atelier-genre', JSON.stringify(o)); } catch (e) {} }
-  var VUES3 = [['fantome', '${T("Fantôme")}', 0, '${T("Comme un mannequin fantôme : de face, un peu d en haut, l intérieur visible par l encolure")}', 0.26], ['face', '${T("Face")}', 0], ['tq', '${T("3/4")}', 0.7, '${T("Trois-quarts")}'], ['profil', '${T("Profil")}', 1.5708], ['dos', '${T("Dos")}', 3.1416]];
+  var VUES3 = [['fantome', '${T("Fantôme")}', 0, '${T("Présentation « mannequin fantôme », vue de face")}', 0.26], ['face', '${T("Face")}', 0], ['tq', '${T("3/4")}', 0.7, '${T("Trois-quarts")}'], ['profil', '${T("Profil")}', 1.5708], ['dos', '${T("Dos")}', 3.1416]];
 
   function ouvrir3d(id, retour){
     var m = (D.modeles || []).filter(function(x){ return x.id === id; })[0];
@@ -2931,7 +2931,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + COUL_PL.map(function(c){ return '<button type="button" class="' + (PL.couleur === c ? 'on' : '') + '" data-plc="' + c + '" aria-label="' + c + '" title="' + c + '" style="background:' + c + '"></button>'; }).join('') + '</div>'
       + '<div class="cx-sep"></div><div class="at-champs"><label class="large">${T("Notes de la planche")}<textarea id="pl-note" maxlength="2000">' + esc(PL.note) + '</textarea></label></div>'
       + '<div class="ed-gestes"><button type="button" class="mini danger" id="pl-effacer"' + (PL.traits.length ? '' : ' disabled') + '>${T("Effacer le dessin")}</button></div>'
-      + '<div class="ed-note">${T("Le croquis vient du patron (taille de base) : retouchez le patron, le croquis suit. Le dessin se garde avec le modèle et sort dans la planche PDF et la fiche technique.")}</div></div>';
+      + '<div class="ed-note">${T("Croquis généré à partir du patron (taille de base).")}</div></div>';
     var c = '<div class="mo-toile pl-toile" id="pl-toile"><svg id="pl-svg" role="img" aria-label="${T("Le croquis technique et le dessin")}"></svg></div>';
     corps.innerHTML = '<div class="pl-deux">' + g + c + '</div>';
     peindrePL();
@@ -2981,7 +2981,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function pdfPL(btn){
     if (OCCUPE || !PL) return;
     if (PL.sale) { dire('${T("Enregistrez d’abord la planche : le PDF reprend la version enregistrée.")}', 'att'); return; }
-    if (!P || typeof P.enregistrerExport !== 'function' || typeof P.documentPdf !== 'function') { dire('${T("Cette version de l’application ne sait pas fabriquer de PDF.")}', 'err'); return; }
+    if (!P || typeof P.enregistrerExport !== 'function' || typeof P.documentPdf !== 'function') { dire('${T("Mise à jour de l’application requise.")}', 'err'); return; }
     OCCUPE = true; if (btn) btn.disabled = true;
     var fin = function(msg, cl){ OCCUPE = false; if (btn) btn.disabled = false; dire(msg, cl); };
     dire('${T("Préparation du fichier…")}');
@@ -3023,9 +3023,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      « Créer le modèle » l enregistre avec la photo détourée, que l aperçu 3D plaque sur le devant. */
   var PH = null, PHIMG = {};
   var LTYPE7 = { '': '${T("Auto (IA)")}', robe: '${T("Robe")}', chemisier: '${T("Haut")}', tshirt: '${T("T-shirt")}', chemise: '${T("Chemise")}', jupe: '${T("Jupe")}', pantalon: '${T("Pantalon")}', jean: '${T("Jean")}' };
-  var LNOTE7 = { echelle_poitrine: '${T("L’échelle est prise à la poitrine, en supposant son aisance habituelle : si le tracé déborde ou flotte partout, corrigez l’échelle.")}',
-    echelle_taille: '${T("L’échelle est prise à la taille, en supposant son aisance habituelle : si le tracé déborde ou flotte partout, corrigez l’échelle.")}',
-    taille_supposee: '${T("La taille ne se voit pas sur la photo (vêtement droit) : sa hauteur est supposée.")}',
+  var LNOTE7 = { echelle_poitrine: '${T("Échelle estimée. Corrigez-la au besoin.")}',
+    echelle_taille: '${T("Échelle estimée. Corrigez-la au besoin.")}',
+    taille_supposee: '${T("Hauteur de taille estimée.")}',
     hanches_non_vues: '${T("Le vêtement s’arrête avant les hanches : leur aisance reste standard.")}',
     fourche_non_vue: '${T("La fourche ne se voit pas : la longueur de jambe reste celle du tableau.")}',
     dos_illisible: '${T("La photo de dos n’a pas pu être détourée : seul le devant sera plaqué.")}',
@@ -3076,7 +3076,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<div class="cx-sep"></div><h2>${T("Type de vêtement")}</h2><div class="ed-seg" role="group" aria-label="${T("Type de vêtement")}">'
       + Object.keys(LTYPE7).map(function(k){ return seg('data-phtype', k, LTYPE7[k], PH.type === k); }).join('') + '</div>'
       + '<div class="ed-gestes" style="margin-top:.7rem"><button type="button" class="prim" id="ph-analyser"' + (PH.face && !PH.occupe ? '' : ' disabled') + '>${T("Analyser la photo")}</button></div>'
-      + '<div class="ed-note">${T("Le fond doit être uni (blanc ou gris) : il est retiré pour lire la silhouette. L’IA de vision reconnaît le type, l’encolure et les manches ; les mesures viennent de la silhouette, à l’échelle de la taille photographiée.")}</div></div>';
+      + '<div class="ed-note">${T("Photo sur fond uni (blanc ou gris) requise.")}</div></div>';
     var c = '<div class="mo-toile" id="ph-toile"><svg id="ph-svg" role="img" aria-label="${T("La photo et le patron proposé")}"></svg></div>';
     var d = '<div class="cx-carte" id="ph-pan"></div>';
     corps.innerHTML = '<div class="mo-trois ph-trois">' + g + c + d + '</div>';
@@ -3105,7 +3105,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<label>${T("Aisance hanches")}<input type="text" id="ph-ah" inputmode="decimal" maxlength="4" value="' + nb(a.hanches) + '"></label></div>'
       + '<div class="cx-sub" style="margin-top:.4rem">' + (r.ia && r.ia.type ? '${T("IA de vision : {0}.")}'.split('{0}').join(esc(LTYPE7[{ haut: 'chemisier' }[r.ia.type] || r.ia.type] || szTd(r.ia.type))) : '${T("IA de vision indisponible : le type vient de votre choix.")}') + '</div>';
     (r.notes || []).forEach(function(n){ if (LNOTE7[n]) h += '<div class="ed-note">' + LNOTE7[n] + '</div>'; });
-    h += '<div class="ed-note">${T("Le tracé bleu est le devant proposé, à l’échelle de la photo. Corrigez les aisances, la longueur ou l’échelle jusqu’à ce qu’il épouse la silhouette.")}</div>';
+    h += '<div class="ed-note">${T("Ajustez les aisances, la longueur ou l’échelle selon la silhouette.")}</div>';
     z.innerHTML = h;
   }
   /* La toile : la photo (détourée après analyse), et le devant proposé par-dessus — déplié au pli. */
@@ -3350,7 +3350,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var peindre = function(){
       st.images = rendreVues3d(st.vues, st.fantome);
       v.innerHTML = '<div class="szc-boite v3-fiche" role="dialog" aria-modal="true" aria-labelledby="v3f-t"><h3 id="v3f-t">${T("Envoyer les rendus vers la fiche produit")}</h3>'
-        + '<p>${T("Rendus du moteur 3D, à 1200 × 1600 sur fond blanc, sans frais. Les rendus envoyés avant à ce produit sont remplacés ; vos photos ne sont jamais écrasées.")}</p>'
+        + '<p>${T("Rendus 1200 × 1600, sans frais. Les rendus précédents seront remplacés.")}</p>'
         + '<div class="at-champs"><label class="large">${T("Chercher un produit")}<input type="search" id="v3f-q" data-prodq="v3f-produit" maxlength="60" placeholder="${T("Nom ou SKU…")}" value="' + esc(st.q) + '"></label>'
         + '<label class="large">${T("Produit de la boutique")}<select id="v3f-produit"><option value="">${T("— Choisir un produit —")}</option>' + (D.produits || prods).map(function(p){ return '<option value="' + esc(p.id) + '"' + (st.produit === p.id ? ' selected' : '') + '>' + esc(p.nom) + '</option>'; }).join('') + '</select></label></div>'
         + '<div class="im-cases">' + VUES_FICHE.map(function(x){ return '<label><input type="checkbox" data-v3fv="' + x[0] + '"' + (st.vues.indexOf(x[0]) >= 0 ? ' checked' : '') + '>' + x[1] + '</label>'; }).join('')
@@ -3377,7 +3377,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         OCCUPE = false;
         if (!r || !r.ok) {
           if (b) b.disabled = false;
-          dire(r && r.motif === 'trop_de_photos' ? '${T("La fiche n’a de place que pour {0} rendu(s) : envoyez moins de vues, ou retirez des photos de la fiche.")}'.split('{0}').join(r.places || 0) : expliquer(r), 'err');
+          dire(r && r.motif === 'trop_de_photos' ? '${T("Espace insuffisant : {0} rendu(s) au maximum.")}'.split('{0}').join(r.places || 0) : expliquer(r), 'err');
           return;
         }
         fermer();
@@ -6125,7 +6125,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function peindreDesign3d(){
     var z = document.getElementById('v3-design'); if (!z || !V3) return;
     if (!V3.r) { z.innerHTML = '<div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i></div>'; return; }
-    if (!plaque3d()) { z.innerHTML = '<div class="ed-note">${T("Le design en 3D (découpes, bijoux) demande l’aperçu plaqué : il n’est pas encore offert pour un pantalon, ni sans accélération graphique.")}</div>'; return; }
+    if (!plaque3d()) { z.innerHTML = '<div class="ed-note">${T("Design 3D non offert pour ce vêtement ou ce poste.")}</div>'; return; }
     var seg = function(attr, k, lib, on){ return '<button type="button" class="' + (on ? 'on' : '') + '" ' + attr + '="' + k + '">' + lib + '</button>'; };
     var nb = function(v){ return esc(String(v).replace('.', '${SEP_DEC()}')); };
     var h = '<div class="v3-sec">${T("Outil")}</div><div class="ed-seg" role="group" aria-label="${T("Outil")}">'
@@ -6134,11 +6134,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (V3.outil === 'decoupe') h += '<div class="v3-sec">${T("Forme")}</div><div class="ed-seg" role="group" aria-label="${T("Forme")}">' + Object.keys(LDEC3).map(function(k){ return seg('data-v3df', k, LDEC3[k], V3.dec.forme === k); }).join('') + '</div>'
       + '<div class="at-champs" style="margin-top:.5rem"><label>${T("Largeur (cm)")}<input type="text" id="v3-dl" inputmode="decimal" maxlength="4" value="' + nb(V3.dec.l) + '"></label>'
       + (V3.dec.forme === 'rond' ? '' : '<label>${T("Hauteur (cm)")}<input type="text" id="v3-dh" inputmode="decimal" maxlength="4" value="' + nb(V3.dec.h) + '"></label>') + '</div>'
-      + '<div class="ed-note">${T("Cliquez sur le vêtement pour le trouer. La découpe est tracée dans le patron imprimé ; sur le devant et le dos (des demi-pièces), elle se répète en miroir.")}</div>';
+      + '<div class="ed-note">${T("Cliquez sur le vêtement pour ajouter une découpe. Effet miroir sur le devant et le dos.")}</div>';
     if (V3.outil === 'element') h += '<div class="v3-sec">${T("Élément")}</div><div class="ed-seg" role="group" aria-label="${T("Élément")}">' + Object.keys(LEL3).map(function(k){ return seg('data-v3et', k, LEL3[k], V3.el.type === k); }).join('') + '</div>'
       + '<div class="v3-sec">${T("Matière")}</div><div class="ed-seg" role="group" aria-label="${T("Matière")}">' + Object.keys(LMAT3).map(function(k){ return seg('data-v3em', k, LMAT3[k], V3.el.matiere === k); }).join('') + '</div>'
       + '<div class="at-champs" style="margin-top:.5rem"><label>${T("Diamètre (cm)")}<input type="text" id="v3-et" inputmode="decimal" maxlength="4" value="' + nb(V3.el.taille) + '"></label></div>'
-      + '<div class="ed-note">${T("Cliquez sur le vêtement pour poser l’élément. Une manche reçoit l’élément sur les deux manches : elles sont coupées dans la même pièce.")}</div>';
+      + '<div class="ed-note">${T("Cliquez sur le vêtement pour poser l’élément. Les manches sont symétriques.")}</div>';
     if (V3.outil === 'gomme') h += '<div class="ed-note">${T("Cliquez sur une découpe ou un élément pour l’effacer.")}</div>';
     var D3 = V3.design || {};
     h += '<div class="cx-sub" style="margin-top:.5rem">' + '${T("{0} découpe(s) · {1} élément(s)")}'.split('{0}').join((D3.decoupes || []).length).split('{1}').join((D3.elements || []).length) + '</div>';
@@ -6447,7 +6447,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         for (var y = 0; y < H; y++) { if (!fond((y * W) * 4)) bord++; if (!fond((y * W + W - 1) * 4)) bord++; }
         for (var k = 0; k < W * H; k++) if (!fond(k * 4)) plein++;
         if (plein < W * H * 0.08) ok({ ok: false, image: img, raison: '${T("La vue de face est presque vide : le vêtement n’apparaît pas.")}' });
-        else if (bord > 3) ok({ ok: false, image: img, raison: '${T("Quelque chose touche le bord de l’image (le vêtement coupé, ou le support du mannequin) : The New Black le reproduirait.")}' });
+        else if (bord > 3) ok({ ok: false, image: img, raison: '${T("Le sujet touche le bord de l’image. Corrigez le cadrage.")}' });
         else ok({ ok: true, image: img });
       };
       im.onerror = function(){ ok({ ok: false, raison: '${T("La vue de face n’a pas pu être capturée.")}' }); };
@@ -6461,13 +6461,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var pour = V3.id + ':' + (m.version || 1);
     var fin = function(){ if (n !== C3.verif || !V3 || V3.id + ':' + (V3.m.version || 1) !== pour) return; C3.ctl = ctl; C3.ctlPour = pour; peindreTnb3d(); };
     ctl.push(V3.dsale
-      ? { ok: false, lib: '${T("Modèle enregistré")}', raison: '${T("Des modifications ne sont pas enregistrées : l’aperçu représenterait une version qui n’existe pas.")}', lien: '${T("Enregistrer")}', geste: 'enreg' }
+      ? { ok: false, lib: '${T("Modèle enregistré")}', raison: '${T("Enregistrez les modifications avant de générer l’aperçu.")}', lien: '${T("Enregistrer")}', geste: 'enreg' }
       : { ok: true, lib: '${T("Modèle enregistré")}', raison: '${T("Version {0}")}'.split('{0}').join(String(m.version || 1)) });
     var aMotif = !!(m.motif && (m.motif.calques || []).length);
     var couleurOk = !!(V3.photo || V3.couleurChoisie);
     ctl.push(couleurOk
       ? { ok: true, lib: '${T("Couleur du tissu choisie")}', raison: V3.photo ? '${T("Celle de la photo du modèle")}' : '' }
-      : { ok: false, lib: '${T("Couleur du tissu choisie")}', raison: '${T("La couleur par défaut n’a pas été confirmée : choisissez la couleur du tissu dans le panneau Tissu.")}', lien: '${T("Choisir")}', geste: 'couleur' });
+      : { ok: false, lib: '${T("Couleur du tissu choisie")}', raison: '${T("Couleur du tissu à confirmer (panneau Tissu).")}', lien: '${T("Choisir")}', geste: 'couleur' });
     var pieces = m.pieces || [];
     Promise.all([
       pieces.length ? appeler('atelier:analyser', [{ pieces: pieces, assemblages: m.assemblages || [], laize: 140 }]) : Promise.resolve(null),
@@ -6506,7 +6506,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var t = c3Construit(), et = c3Etat(), ch = c3Changements(), h = '';
     var depense = '${T("Déjà dépensé pour ce modèle : {0} ({1} construction(s))")}'.split('{0}').join(c3Usd(et.total)).split('{1}').join(String(et.constructions));
     if (C3.gen && C3.genModele === V3.id) {
-      h += '<div class="t1">${T("Construction de l’aperçu 3D…")}</div><div class="t2">${T("Sans mannequin, puis modèle 3D chez The New Black — environ 3 à 4 minutes. Suivie dans la petite fenêtre de suivi et la fenêtre Générations.")}</div>'
+      h += '<div class="t1">${T("Construction de l’aperçu 3D…")}</div><div class="t2">${T("Durée : environ 3 à 4 minutes. Suivi : Générations.")}</div>'
         + '<div class="barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + C3.pct + '"><i style="width:' + C3.pct + '%"></i></div>'
         + '<div class="coin"><button type="button" data-c3="photo">${T("Rendu photo…")}</button><button type="button" data-c3="tech">${T("Vue technique 3D")}</button></div>';
     } else if (t && !C3.panneau) {
@@ -6520,7 +6520,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       var P = C3.prix, total = P ? Number(P.prix) : null, cred = P ? Number(P.credits) : null;
       var meme = t && Number(t.version) === Number(V3.m.version || 1) && !(ch && ch.length);
       h += '<div class="c3-pan"><div class="t1">' + (t ? (meme ? '${T("Reconstruire l’aperçu 3D")}' : '${T("Régénérer l’aperçu 3D")}') : '${T("Construire l’aperçu 3D")}') + '</div>'
-        + '<div class="t2">${T("La vue de face part chez The New Black en deux étapes : un rendu sans mannequin (photoréaliste), puis un modèle 3D construit d’après ce rendu. Rien ne part sans votre confirmation.")}</div>'
+        + '<div class="t2">${T("Deux étapes chez The New Black : rendu sans mannequin, puis modèle 3D.")}</div>'
         + '<div class="c3-grille"><div class="c3-ctl" role="list" aria-label="${T("Prêt à construire ?")}"><div class="lib">${T("Prêt à construire ?")}</div>'
         + (C3.ctl ? C3.ctl.map(function(c, i){
             return '<div class="c3-l ' + (c.ok ? 'ok' : 'non') + '" role="listitem"><span class="s" aria-hidden="true">' + (c.ok ? '✓' : '✕') + '</span><span><b>' + esc(c.lib) + '</b>'
@@ -6530,7 +6530,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '<div class="t2 c3-cout">' + '${T("Coût : {0} ({1} crédits : sans mannequin {2} + modèle 3D {3})")}'.split('{0}').join(c3Usd(total)).split('{1}').join(cred == null ? '…' : String(cred))
             .split('{2}').join(P ? String(P.fantome.credits) : '…').split('{3}').join(P ? String(P.modele3d.credits) : '…')
         + '<br>' + depense + ' · ' + '${T("{0} sur {1} constructions en 24 h")}'.split('{0}').join(String(et.recentes)).split('{1}').join(String(et.plafond)) + '</div>'
-        + (et.plafondAtteint ? '<div class="t2 c3-non">${T("Plafond atteint : trois constructions pour ce modèle dans les dernières 24 heures. Réessayez plus tard.")}</div>' : '')
+        + (et.plafondAtteint ? '<div class="t2 c3-non">${T("Limite atteinte : 3 constructions par modèle en 24 heures.")}</div>' : '')
         + (D.peutModifier ? '<button type="button" class="gen" data-c3="construire"' + (c3Pret() && total != null && !et.plafondAtteint ? '' : ' disabled') + '>'
             + (meme ? '${T("Reconstruire… ({0})")}' : '${T("Construire l’aperçu 3D ({0})")}').split('{0}').join(c3Usd(total)) + '</button>' : '')
         + '</div><div class="coin">' + (t ? '<button type="button" data-c3="retour">${T("Annuler")}</button>' : '')
@@ -6562,7 +6562,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function construireC3(){
     if (!V3 || OCCUPE || !c3Pret() || !C3.prix || !C3.source) return;
-    if (C3.gen) { dire('${T("Une construction d’aperçu 3D est déjà en cours pour un autre modèle : attendez sa fin, puis recommencez.")}', 'att'); return; }
+    if (C3.gen) { dire('${T("Construction 3D en cours pour un autre modèle.")}', 'att'); return; }
     // (2026-10-25, audit) garde finale : le contrôle et la vue qui part doivent être ceux de CE modèle, à CETTE version
     if (C3.ctlPour !== V3.id + ':' + (V3.m.version || 1)) { C3.ctl = null; C3.verifPour = ''; peindreTnb3d(); return; }
     var P = C3.prix, total = Number(P.prix), cred = Number(P.credits), t = c3Construit(), et = c3Etat();
@@ -6575,11 +6575,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     d.push(['${T("Durée estimée")}', '${T("environ 3 à 4 minutes")}']);
     var q = meme
       ? { danger: true, titre: '${T("Reconstruire l’aperçu 3D")}',
-          texte: '${T("Un aperçu existe déjà pour cette version ({0}) : il a coûté {1}. Le reconstruire coûte de nouveau {2}, engagés dès l’envoi et non remboursés.")}'
+          texte: '${T("Un aperçu existe pour cette version ({0}, {1}). Nouveau coût : {2}, non remboursable.")}'
             .split('{0}').join('v' + (V3.m.version || 1)).split('{1}').join(c3Usd(t.cout)).split('{2}').join(c3Usd(total)),
           details: d, oui: '${T("Reconstruire ({0})")}'.split('{0}').join(c3Usd(total)) }
       : { prudent: true, titre: t ? '${T("Régénérer l’aperçu 3D")}' : '${T("Construire l’aperçu 3D")}',
-          texte: '${T("Le coût est engagé dès l’envoi : il n’est pas remboursé si vous arrêtez la construction ensuite.")}',
+          texte: '${T("Frais engagés dès l’envoi, non remboursables.")}',
           details: d, oui: '${T("Construire ({0})")}'.split('{0}').join(c3Usd(total)) };
     szConfirmer(q).then(function(ok){
       if (!ok || !V3 || C3.gen || C3.ctlPour !== V3.id + ':' + (V3.m.version || 1)) return;
@@ -6589,7 +6589,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         vetement: (V3.m.nom || '') + (V3.m.base ? ' (' + V3.m.base + ')' : ''), couleur: V3.couleur || '', reconstruire: !!meme }]).then(function(r){
         if (r && r.motif === 'prix_change') { C3.prix = null; dire('${T("Le prix a changé : {0}. Rien n’a été lancé — relancez pour confirmer ce prix.")}'.split('{0}').join(c3Usd(r.prixReel)), 'att'); peindreTnb3d(); return; }
         if (r && r.motif === 'non_enregistre') { dire('${T("Le modèle a changé depuis la vérification : enregistrez, puis recommencez.")}', 'att'); return; }
-        if (r && r.motif === 'plafond') { dire('${T("Plafond atteint : trois constructions pour ce modèle dans les dernières 24 heures.")}', 'att'); return; }
+        if (r && r.motif === 'plafond') { dire('${T("Limite atteinte : 3 constructions par modèle en 24 heures.")}', 'att'); return; }
         if (r && r.motif === 'deja_construit') { dire('${T("Un aperçu existe déjà pour cette version.")}', 'att'); return; }
         if (!r || !r.ok) { dire(r && (r.detail || r.error) ? '${T("The New Black : {0}")}'.split('{0}').join(r.detail || r.error) : expliquer(r), 'err'); return; }
         C3.gen = r.id; C3.genModele = id; C3.pct = 3; C3.panneau = false; suivreC3(id);
@@ -6655,7 +6655,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     } else {
       var n = rpChoisis().length, p = rpPrix();
       h += '<div class="t1">' + (dispo.length ? '${T("Régénérer le rendu photo")}' : '${T("Aucun rendu pour ce modèle")}') + '</div>'
-        + '<div class="t2">${T("Chaque angle choisi part chez The New Black (la vue du modèle, fond blanc) et revient en photo de studio, fond gris clair uni. Rien ne part sans votre confirmation.")}</div>'
+        + '<div class="t2">${T("Chaque angle est envoyé à The New Black après confirmation.")}</div>'
         + '<div class="rp-opts"><span class="lib">${T("Angles")}</span>' + RP_ANGLES.map(function(a){ return '<label><input type="checkbox" data-rpa="' + a[0] + '"' + (RP.angles[a[0]] ? ' checked' : '') + '>' + a[1] + ' · ' + rpUsd(p) + '</label>'; }).join('') + '</div>'
         + '<div class="rp-opts"><span class="lib">${T("Style")}</span>' + RP_STYLES.map(function(a){ return '<label><input type="radio" name="rp-style" data-rps="' + a[0] + '"' + (RP.style === a[0] ? ' checked' : '') + '>' + a[1] + '</label>'; }).join('')
         + (RP.style === 'porte' ? '<span class="lib">' + '${T("Mannequin : {0}")}'.split('{0}').join(V3.genre === 'homme' ? '${T("homme")}' : '${T("femme")}') + '</span>' : '') + '</div>'
@@ -6695,8 +6695,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function genererRp(){
     var angles = rpChoisis(), p = rpPrix();
     if (!V3 || OCCUPE || !angles.length || p == null) return;
-    if (rpEnCours()) { dire('${T("Un rendu photo est déjà en cours pour un autre modèle : attendez sa fin, puis recommencez.")}', 'att'); return; }
-    if (!plaque3d()) { dire('${T("Le vêtement n’est pas encore prêt : attendez la fin du calcul, puis recommencez.")}', 'att'); return; }
+    if (rpEnCours()) { dire('${T("Rendu photo en cours pour un autre modèle.")}', 'att'); return; }
+    if (!plaque3d()) { dire('${T("Calcul en cours. Réessayez une fois terminé.")}', 'att'); return; }
     var sources = {}, img = rendreVues3d(angles, true, [900, 1200], '#FFFFFF');
     angles.forEach(function(a, i){ sources[a] = img[i]; });
     if (angles.some(function(a){ return !sources[a]; })) { dire('${T("La vue du modèle n’a pas pu être capturée.")}', 'err'); return; }
@@ -6707,7 +6707,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (RP.solde != null) d.push(['${T("Solde après")}', '${T("{0} crédits")}'.split('{0}').join(String(Math.round((RP.solde - cred) * 10) / 10))]);
     d.push(['${T("Durée estimée")}', '${T("environ 30 secondes par angle")}']);
     szConfirmer({ prudent: true, titre: '${T("Générer le rendu photo")}',
-      texte: '${T("Le coût est engagé dès l’envoi : il n’est pas remboursé si vous arrêtez la génération ensuite.")}',
+      texte: '${T("Frais engagés dès l’envoi, non remboursables.")}',
       details: d, oui: '${T("Générer ({0})")}'.split('{0}').join(rpUsd(tot)) }).then(function(ok){
         if (!ok) return;
         if (!V3 || rpEnCours()) return;
@@ -6770,16 +6770,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '<span>' + esc(LETAT3[zn.etat] || '') + ' · ' + cm1(zn.ecart) + '</span></div>';
     });
     if (r.pire) h += '<div class="ed-note">' + (r.pire.ecart < 0
-      ? '${T("Le point le plus serré manque de {0} au corps, à {1} cm du sol : le vêtement ne fermera pas à cet endroit.")}'
+      ? '${T("Vêtement trop serré : il manque {0} à {1} cm du sol.")}'
       : '${T("Le point le plus serré garde {0} d’aisance, à {1} cm du sol.")}').split('{0}').join(cm1(Math.abs(r.pire.ecart)).replace('+', '')).split('{1}').join(Math.round(r.pire.hauteur)) + '</div>';
     if ((r.nonPosees || []).length) h += '<div class="ed-note">' + '${T("Pièces non posées sur le mannequin : {0}.")}'.split('{0}').join(esc(r.nonPosees.join(', '))) + '</div>';
-    if (r.motif3d === 'tete') h += '<div class="ed-note">' + '${T("Monté sur une tête de {0} cm de tour (le tableau de tailles) : la coupole vient de la largeur des pièces, rang par rang.")}'.split('{0}').join(String(r.tete).replace('.', '${SEP_DEC()}')) + '</div>';
-    if (r.motif3d === 'type_sans_3d') h += '<div class="ed-note">${T("L’aperçu 3D n’est pas encore offert pour ce type (lingerie, chapeaux) : sa planche de dessin et son patron le sont.")}</div>';
-    if (r.motif3d === 'pieces_inconnues') h += '<div class="ed-note">${T("Ce patron n’a pas de devant et de dos reconnaissables : seul le mannequin est montré.")}</div>';
+    if (r.motif3d === 'tete') h += '<div class="ed-note">' + '${T("Tour de tête : {0} cm.")}'.split('{0}').join(String(r.tete).replace('.', '${SEP_DEC()}')) + '</div>';
+    if (r.motif3d === 'type_sans_3d') h += '<div class="ed-note">${T("Aperçu 3D non offert pour ce type.")}</div>';
+    if (r.motif3d === 'pieces_inconnues') h += '<div class="ed-note">${T("Devant ou dos non reconnu : mannequin seul.")}</div>';
     // les explications de méthode, repliées : elles occupaient la moitié du panneau
     h += '<details class="v3-apropos"><summary>${T("À propos de cet aperçu")}</summary>'
-      + '<p>${T("Aperçu géométrique : le vêtement est montré seul, porté sur un corps invisible aux mesures du tableau ; sa largeur est mesurée sur les pièces, niveau par niveau (pinces déduites). Le tombé du tissu — plis, poids, glissement — n’est pas simulé.")}</p>'
-      + '<p>${T("Les écarts se lisent de 0 à 2 cm serré, de 2 à 8 cm ajusté, au-delà aisé ; sous 0, le vêtement est plus petit que le corps.")}</p></details>';
+      + '<p>${T("Aperçu géométrique. Le tombé du tissu n’est pas simulé.")}</p>'
+      + '<p>${T("Moins de 0 : trop petit · 0 à 2 cm : serré · 2 à 8 cm : ajusté · plus de 8 cm : aisé")}</p></details>';
     z.innerHTML = h;
   }
   function clic3d(ev){
@@ -6858,7 +6858,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }, true);
   function photo3d(){
     var cv = document.getElementById('v3-canevas'); if (!cv || !V3) return;
-    if (!P || typeof P.enregistrerExport !== 'function') { dire('${T("Cette version de l’application ne sait pas enregistrer un export.")}', 'err'); return; }
+    if (!P || typeof P.enregistrerExport !== 'function') { dire('${T("Mise à jour de l’application requise.")}', 'err'); return; }
     // le fond de la scène est peint sous l image, pour une photo qui ne soit pas transparente
     var c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height;
     var g = c2.getContext('2d'); g.fillStyle = V3.fond === 'blanc' ? '#FFFFFF' : '#EFE8DD'; g.fillRect(0, 0, c2.width, c2.height); g.drawImage(cv, 0, 0);
@@ -7118,7 +7118,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + (!(mo.calques || []).length ? '<div class="cx-sub">${T("Aucun calque : ajoutez une image, un texte ou une forme.")}</div>' : '')
       + '<div class="ed-gestes"><button type="button" class="mini" id="mo-add-image">${T("+ Image")}</button><button type="button" class="mini" id="mo-add-texte">${T("+ Texte")}</button><button type="button" class="mini" id="mo-add-forme">${T("+ Forme")}</button></div>'
       + '<input type="file" id="mo-fichier" accept=".png,.jpg,.jpeg" aria-label="${T("Choisir une image")}" style="display:none">'
-      + '<div class="ed-note">${T("Une image se dépose à pleine résolution (PNG ou JPEG, 20 Mo au plus). Pour le DTF, un PNG au fond transparent.")}</div></div>';
+      + '<div class="ed-note">${T("PNG ou JPEG, 20 Mo au plus. DTF : PNG transparent.")}</div></div>';
     var t = '<div class="mo-toile" id="mo-toile"><svg id="mo-svg" role="img" aria-label="${T("Le motif sur la pièce")}"></svg>'
       + '<div class="mo-vue"><button type="button" class="mini" data-mozoom="-" aria-label="${T("Zoom arrière")}">−</button><b id="mo-zoom">100 %</b><button type="button" class="mini" data-mozoom="+" aria-label="${T("Zoom avant")}">+</button><button type="button" class="mini" data-mozoom="0">${T("Tout voir")}</button></div>'
       + '<div class="mo-aide">${T("Molette : zoom · Espace + glisser : se déplacer · Maj : proportions libres, rotation par 15° · Alt : sans aimant · flèches : 1 mm (Maj : 1 cm)")}</div></div>';
@@ -7194,15 +7194,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         : mo.procede === 'broderie' ? [['pdf', '${T("PDF à l’échelle pour le brodeur")}']]
         : [['png', '${T("PNG à {0} ppp")}'.split('{0}').join(mo.ppp)], ['pdf', '${T("PDF à l’échelle")}']];
       h += '<div class="cx-sep"></div><h2>${T("Sorties")}</h2><div class="mo-sorties">' + so.map(function(x, i){ return '<button type="button" class="' + (i ? '' : 'prim') + '" data-mosortie="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>'
-        + '<div class="ed-note">${T("Les sorties partent du motif ENREGISTRÉ ; des changements en cours s’enregistrent d’abord.")}</div>';
+        + '<div class="ed-note">${T("Les changements en cours seront enregistrés avant l’export.")}</div>';
     }
     z.innerHTML = h;
   }
   /* Le site envoie une CLÉ et des VALEURS ; la phrase se compose ici, dans la langue de la fenêtre. */
   var PHRASES = {
     vide: '${T("Le motif est vide : ajoutez une image, un texte ou une forme.")}',
-    'resolution.err': '${T("« {nom} » : {ppp} ppp à cette taille — il en faut {cible} : l’impression sera floue. Réduisez-la ou fournissez un fichier plus grand.")}',
-    'resolution.att': '${T("« {nom} » : {ppp} ppp à cette taille ({cible} visés) — acceptable, un peu doux de près.")}',
+    'resolution.err': '${T("« {nom} » : {ppp} ppp, {cible} requis. Résolution insuffisante.")}',
+    'resolution.att': '${T("« {nom} » : {ppp} ppp ({cible} visés). Résolution acceptable.")}',
     'resolution.bon': '${T("Résolution suffisante partout (≥ {cible} ppp).")}',
     'zone.err': '${T("{noms} sort de la zone d’impression : ce qui dépasse ne sera pas imprimé.")}',
     'zone.att': '${T("{noms} dépasse le module : la partie qui déborde sera coupée au raccord.")}',
@@ -7210,12 +7210,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     trait: '${T("« {nom} » : trait de {mm} mm, trop fin pour ce procédé (min. {min} mm).")}',
     texte: '${T("« {texte} » : lettres de {mm} mm, trop petites pour ce procédé (min. {min} mm).")}',
     encres: '${T("Encres : {n} — un écran et une séparation par encre, avec repères de calage.")}',
-    image_serigraphie: '${T("Les images en couleurs continues ne se séparent pas en aplats : vectorisez-les, ou passez en DTF / DTG.")}',
-    image_vinyle: '${T("Le vinyle se DÉCOUPE : une image ne se découpe pas. Gardez des textes et des formes, ou passez en DTF.")}',
-    broderie: '${T("Fichier de broderie (DST, PES) non produit : la broderie demande un numérisage point par point, à faire chez le brodeur à partir du PDF.")}',
+    image_serigraphie: '${T("Image en couleurs continues : vectorisation, DTF ou DTG requis.")}',
+    image_vinyle: '${T("Vinyle : textes et formes seulement. Pour une image, utilisez le DTF.")}',
+    broderie: '${T("Broderie : fichier DST ou PES à produire par le brodeur à partir du PDF.")}',
     miroir: '${T("Sublimation : le fichier sort en MIROIR, pour un tissu clair à fort taux de polyester.")}',
     'souscouche.pleine': '${T("Sous-couche blanche pleine — à régler dans le logiciel de l’imprimante.")}',
-    'souscouche.auto': '${T("Sous-couche blanche automatique, sous ce qui est imprimé — à régler dans le logiciel de l’imprimante.")}'
+    'souscouche.auto': '${T("Sous-couche blanche à régler dans le logiciel de l’imprimante.")}'
   };
   function phraseCtl(x){
     var v = x.v || {}, k = x.cle;
@@ -7461,7 +7461,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     dire('${T("Retrait du fond à pleine résolution…")}');
     appeler('atelier:motifDetourer', [c.url, tol]).then(function(r){
       if (b) b.disabled = false;
-      if (!r || !r.ok) { dire(r && r.motif === 'fond_non_uni' ? '${T("Le fond n’est pas uni : presque rien n’a été retiré. Essayez une tolérance plus forte, ou une image au fond uni.")}' : expliquer(r), 'err'); return; }
+      if (!r || !r.ok) { dire(r && r.motif === 'fond_non_uni' ? '${T("Fond non uni. Augmentez la tolérance ou changez d’image.")}' : expliquer(r), 'err'); return; }
       moMemo(); c.url = r.url; c.px = r.px; MOIMG[r.url] = ''; chargerImagesMo(); apresMo(false);
       dire('${T("Fond retiré ({0} % de l’image).")}'.split('{0}').join(Math.round(r.part * 100)), 'bon');
     });
@@ -7584,7 +7584,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return 'data:image/png;base64,' + btoa(s);
   }
   function sortieMo(format, btn){
-    if (!P || typeof P.enregistrerExport !== 'function') { dire('${T("Cette version de l’application ne sait pas enregistrer un export.")}', 'err'); return; }
+    if (!P || typeof P.enregistrerExport !== 'function') { dire('${T("Mise à jour de l’application requise.")}', 'err'); return; }
     enregistrerMo(function(){
       if (btn) btn.disabled = true;
       var fin = function(msg, cl){ if (btn) btn.disabled = false; dire(msg, cl); };
@@ -7600,7 +7600,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         };
         if (r.type === 'texte') { avecDonnees(r.contenu).then(ecrire); return; }
         if (r.type === 'pdf') {
-          if (typeof P.documentPdf !== 'function') { fin('${T("Cette version de l’application ne sait pas fabriquer de PDF.")}', 'err'); return; }
+          if (typeof P.documentPdf !== 'function') { fin('${T("Mise à jour de l’application requise.")}', 'err'); return; }
           avecDonnees(r.contenu).then(function(html){
             Promise.resolve(P.documentPdf(html, { pageCss: true })).then(function(pdf){
               if (!pdf || !pdf.ok) { fin('${T("Le PDF n’a pas pu être fabriqué : {0}")}'.split('{0}').join((pdf && pdf.error) || '?'), 'err'); return; }
@@ -7778,7 +7778,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function supprimer(id){
     var m = (D.modeles || []).filter(function(x){ return x.id === id; })[0]; if (!m) return;
-    szConfirmer({ titre: '${T("Supprimer ce modèle ?")}', texte: '${T("Le modèle, ses pièces et ses versions disparaissent. Les produits liés ne sont pas touchés.")}',
+    szConfirmer({ titre: '${T("Supprimer ce modèle ?")}', texte: '${T("Le modèle, ses pièces et ses versions seront supprimés. Les produits liés sont conservés.")}',
       details: [['${T("Modèle")}', m.nom + (m.ref ? ' (' + m.ref + ')' : '')], ['${T("Versions")}', String((m.versions || []).length)]],
       oui: '${T("Supprimer le modèle")}', danger: true }).then(function(ok){
       if (!ok) return;

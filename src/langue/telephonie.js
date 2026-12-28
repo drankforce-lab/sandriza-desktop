@@ -42,8 +42,7 @@ module.exports = {
   'Solde :': 'Balance:',
   'Crédits': 'Credits',
   'Active': 'Active',
-  'Lecture seule : vous pouvez consulter, pas modifier.':
-    'Read only: you can view, not change.',
+  "Lecture seule.": "Read-only.",
   'Votre rôle est en lecture seule.': 'Your role is read only.',
   'Actualiser le solde, la file et les messages': 'Refresh the balance, the queue and the messages',
   'Accueil & routage': 'Greeting & routing',
@@ -52,8 +51,7 @@ module.exports = {
   '⏳ File d’attente d’appels': '⏳ Call queue',
 
   /* ── LES REFUS ──────────────────────────────────────────────────────────── */
-  'L’administration n’est pas encore chargée dans la fenêtre principale.':
-    'The administration is not loaded in the main window yet.',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   'La fenêtre principale n’a pas répondu à temps.': 'The main window did not answer in time.',
   'L’enregistrement dans le nuage a échoué. Réessayez.':
     'Saving to the cloud failed. Try again.',
@@ -111,8 +109,7 @@ module.exports = {
   'Attente au menu avant de raccrocher (secondes)':
     'Wait at the menu before hanging up (seconds)',
   'Aucun choix au menu': 'No choice at the menu',
-  'Si l’appelant ne fait aucun choix après le délai, on joue ce message (FR + EN) puis on raccroche.':
-    'If the caller makes no choice after the delay, this message is played (FR + EN) and the call ends.',
+  "Message joué en l’absence de choix, avant la fin de l’appel.": "Message played when no choice is made, before the call ends.",
   'Message « aucun choix » (FR)': '« No choice » message (FR)',
   'Message « aucun choix » (EN)': '« No choice » message (EN)',
   'Action par défaut (à l’ouverture)': 'Default action (on answer)',
@@ -299,7 +296,7 @@ module.exports = {
   'Numéro et voix': 'Number and voices',
   'Le numéro que vos clients composent, et les voix qui leur répondent.': 'The number your customers dial, and the voices that answer them.',
   'Dans la console Twilio, rubrique Account Info.': 'In the Twilio console, under Account Info.',
-  'À coller dans la fiche de votre numéro, chez Twilio — sans elles, aucun appel ni message n’arrive ici.': 'Paste them on your number’s page, at Twilio — without them, no call or message reaches this screen.',
+  "À saisir dans la configuration du numéro Twilio.": "To be entered in the Twilio number configuration.",
   'Messages vocaux': 'Voicemails',
   'Appels récents': 'Recent calls',
   'compte Twilio': 'Twilio account',
@@ -316,7 +313,7 @@ module.exports = {
   /* Numéros bloqués (2026-10-09). */
   'Numéros bloqués': 'Blocked numbers',
   'Bloquer un numéro': 'Block a number',
-  'Twilio refuse les appels de ces numéros sans faire sonner (l’appelant entend « occupé ») et ignore leurs textos : aucune messagerie, aucune réponse automatique.': 'Twilio rejects calls from these numbers without ringing (the caller hears “busy”) and ignores their texts: no voicemail, no auto-reply.',
+  "Appels et textos refusés pour ces numéros.": "Calls and texts refused for these numbers.",
   'Numéro de téléphone': 'Phone number',
   'Note (facultatif)': 'Note (optional)',
   'ex. démarcheur, harcèlement': 'e.g. telemarketer, harassment',
@@ -339,16 +336,16 @@ module.exports = {
   "Ces réglages ont été modifiés depuis un autre poste. La version actuelle est rechargée : refaites vos changements.": "These settings were changed from another workstation. The current version has been reloaded: redo your changes.",
   'Réceptionniste IA': 'AI receptionist',
   'Réceptionniste vocale IA': 'AI voice receptionist',
-  'Elle répond aux questions sur vos heures, la livraison et les retours, et donne l’état d’une commande. Pour une plainte, un remboursement ou une demande délicate, elle passe la main : un conseiller aux heures d’ouverture, sinon la messagerie.': 'She answers questions about your hours, shipping and returns, and gives the status of an order. For a complaint, a refund or a delicate request, she hands over: to a person during opening hours, otherwise to voicemail.',
+  "Répond aux questions courantes et au suivi des commandes, puis transfère au besoin.": "Answers common questions and order tracking, then transfers if needed.",
   'Pour l’activer : choisissez « Réceptionniste IA » sur une touche du menu (onglet Menu IVR), ou comme action par défaut (Accueil & routage).': 'To turn her on: choose “AI receptionist” on a menu key (IVR menu tab), or as the default action (Greeting & routing).',
   'Hors des heures d’ouverture, elle répond à la place du message « fermé »': 'Outside opening hours, she answers instead of the “closed” message',
   'Son prénom (facultatif)': 'Her first name (optional)',
   'ex. : Sofia': 'e.g. Sofia',
   'Ce qu’elle doit savoir en plus': 'What else she should know',
   'Adresse, stationnement, cabines d’essayage, rendez-vous…': 'Address, parking, fitting rooms, appointments…',
-  'Elle connaît déjà vos heures d’ouverture et vos politiques de retour et de livraison. Elle n’invente ni prix, ni stock, ni promotion.': 'She already knows your opening hours and your return and shipping policies. She never makes up prices, stock or promotions.',
-  'Confidentialité : les paroles de l’appelant partent au fournisseur d’IA pour être comprises, jamais son numéro. L’état d’une commande est lu par le serveur et donné seulement au numéro de téléphone inscrit sur la commande ; l’IA ne le voit pas.': 'Privacy: the caller’s words are sent to the AI provider to be understood, never their phone number. An order’s status is read by the server and given only to the phone number on the order; the AI never sees it.',
-  'Coût : quelques sous par appel (reconnaissance vocale chez Twilio, réponses de l’IA sous le plafond mensuel). Au plus 12 échanges par appel.': 'Cost: a few cents per call (speech recognition at Twilio, AI answers under the monthly cap). At most 12 exchanges per call.',
+  "Utilise vos heures et vos politiques.": "Uses your hours and policies.",
+  "Seules les paroles de l’appelant sont transmises au fournisseur d’IA.": "Only the caller’s words are sent to the AI provider.",
+  "Coût à l’usage, 12 échanges par appel au plus.": "Usage-based cost, 12 exchanges per call at most.",
   'Derniers appels': 'Recent calls',
   'Répondu': 'Answered',
   'Passé à un conseiller': 'Handed to a person',
@@ -367,4 +364,7 @@ module.exports = {
   'Note': 'Note',
   'Transcription de l’appel': 'Call transcript',
   'Aucune parole enregistrée.': 'No speech recorded.',
+  "Réglages modifiés par un autre utilisateur. Version actuelle rechargée.": "Settings changed by another user. Current version reloaded.",
+  "Messages vocaux transmis en MP3 par courriel.": "Voice messages sent as MP3 by email.",
+  "sera bloqué (appels et textos).": "will be blocked (calls and texts).",
 };

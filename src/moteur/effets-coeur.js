@@ -947,7 +947,7 @@ const _notifyLocked = (table, e) => {
     const quoi = { orders: 'Cette commande', refunds: 'Ce remboursement', users: 'Cette fiche client',
                    products: 'Ce produit', invoices: 'Cette facture', store_credits: 'Ce crédit' }[table] || 'Cet enregistrement';
     try {
-      Toast.show('🔒 ' + quoi + ' est pris par un collègue — votre modification n\'a PAS été appliquée. '
+      Toast.show('🔒 ' + quoi + ' : ouvert par un autre utilisateur. Modification non enregistrée. '
         + 'Réessayez dans un moment.', 'warning', 11000);
     } catch {}
   };
@@ -1067,7 +1067,7 @@ const _ecrireFiche = (table, id, data, ligne, label, defaire, attendu) => {
         if (r && r.conflit) {
           // Un collègue a changé la fiche entre-temps : rien n'est écrit, la copie locale est défaite, et on le DIT.
           if (defaire) defaire('conflit');
-          try { if (typeof Toast !== 'undefined') Toast.show('⚠ ' + label + ' : déjà modifiée ailleurs (' + (r.champs || []).join(', ') + ') — votre changement n’a PAS été appliqué.', 'warning', 11000); } catch (x) {}
+          try { if (typeof Toast !== 'undefined') Toast.show(label + ' : modifiée par un autre utilisateur (' + (r.champs || []).join(', ') + '). Changement non enregistré.', 'warning', 11000); } catch (x) {}
           return false;
         }
         if (r && !r.ok) {
@@ -3263,7 +3263,8 @@ const _invoiceCourriel = (inv) => {
     const lignes = (inv.items || []).map((it) => {
       const q = +it.quantity || 0;
       const tot = it.subtotal || (it.price * q);
-      const variante = [it.size, it.color].filter(Boolean).map(e).join(' · ');
+      const variante = [it.size, it.color].filter(Boolean).map(e).join(' · ')
+        + ((Array.isArray(it.ensemble) && it.ensemble.length >= 2) ? ' · ' + L('Ensemble', 'Set') + ' : ' + it.ensemble.map((x) => e((x && x.nom) || '')).join(' + ') : '');   // (2026-12-08)
       /* Le PRIX MODIFIÉ à la caisse (2026-10-14) se montre comme un rabais : le prix d'origine barré. Ni le
          motif ni qui l'a autorisé — c'est une note interne, elle vit au registre des rabais. */
       const rab = it.discountPct > 0

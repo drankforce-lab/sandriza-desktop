@@ -201,14 +201,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:            '${T("Aucune session ouverte dans l’application.")}',
     droit:              '${T("Seul un administrateur général peut voir et régler le gardien.")}',
     soi:                '${T("Votre propre compte se déverrouille par le lien reçu dans l’alerte.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
@@ -257,14 +257,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
               + '</button>') + '</td></tr>';
     }
     return h + '</tbody></table></div>'
-      + '<div class="sub" style="margin-top:.45rem">${T("Déverrouiller rouvre la connexion de ce compte et remet son compteur à zéro. Vérifiez d’abord, dans l’onglet Activité, que les gestes étaient bien les siens.")}</div></div>';
+      + '<div class="sub" style="margin-top:.45rem">${T("Le compte sera déverrouillé. Vérifiez son activité au préalable.")}</div></div>';
   }
 
   /* ── LES DERNIERS ÉVÉNEMENTS ─────────────────────────────────────────── */
   function zoneEvenements(){
     var e = ETAT.evenements || [];
     var h = '<div class="carte sz-pagee"><h3>${T("Derniers gestes comptés (")}' + e.length + ')</h3>'
-      + '<div class="intro">${T("Les 50 plus récents. Les lectures complètes n’y figurent pas : trop nombreuses, elles noieraient le reste.")}</div>';
+      + '<div class="intro">${T("50 entrées les plus récentes.")}</div>';
     if (!e.length) return h + '<div class="vide">${T("Aucun geste compté.")}</div></div>';
     h += '<div data-pages="gardien-activite"><table><thead><tr><th>${T("Quand")}</th><th>${T("Compte")}</th><th>${T("Catégorie")}</th><th>${T("Nombre")}</th><th>${T("Détail")}</th><th>${T("Adresse IP")}</th></tr></thead><tbody>';
     for (var i = 0; i < e.length; i++) {
@@ -336,8 +336,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     var c = ETAT.corbeille || [];
     var cp = ETAT.corbeillePage;
     var h = '<div class="carte sz-pagee"><h3>${T("Corbeille du serveur (")}' + nbCorbeille() + ')</h3>'
-      + '<div class="intro">${T("Ce qui a été supprimé dort ici pendant ")}' + esc(ETAT.corbeilleJours || 30)
-      + '${T(" jours avant d’être effacé pour de bon. Restaurer remet la fiche telle qu’elle était au moment de la suppression, ou le fichier à son adresse d’origine.")}</div>';
+      + '<div class="intro">${T("Éléments supprimés, conservés ")}' + esc(ETAT.corbeilleJours || 30)
+      + '${T(" jours. La restauration rétablit l’état d’origine.")}</div>';
     if (!c.length) return h + '<div class="vide">${T("La corbeille est vide.")}</div></div>';
     h += '<div data-pages="gardien-corbeille"' + (cp ? szPagesCoeurAttr({ pagine: true, page: cp.page, pages: cp.pages, total: cp.total, parPage: cp.parPage }) : '') + '><table><thead><tr><th>${T("Supprimé le")}</th><th>${T("Quoi")}</th><th>${T("Par")}</th><th></th></tr></thead><tbody>';
     for (var i = 0; i < c.length; i++) {
@@ -358,7 +358,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
      clic égaré mettrait toute l équipe dehors. */
   function zonePanique(){
     return '<div class="carte danger" id="z-pan"><h3><span class="ic" aria-hidden="true">⚠</span>${T("Bouton panique")}</h3>'
-      + '<div class="intro">${T("En cas d’intrusion : toutes les sessions du personnel sont fermées, sauf celle-ci, et tous les autres comptes sont verrouillés. Personne ne peut se reconnecter tant que vous ne rouvrez pas les comptes ici. Une alerte part par texto et par courriel.")}</div>'
+      + '<div class="intro">${T("Toutes les autres sessions seront fermées et les comptes verrouillés. Une alerte sera envoyée.")}</div>'
       + '<div class="barre" style="align-items:flex-end"><div class="champ" style="max-width:17rem">'
       + '<label for="g-pan">${T("Tapez PANIQUE pour armer le bouton")}</label><input id="g-pan" autocomplete="off" spellcheck="false"></div>'
       + '<button class="dgr" id="g-pan-go" disabled>${T("Activer le bouton panique")}</button></div></div>';
@@ -390,7 +390,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       + '<div class="barre" style="margin-top:.6rem"><button class="prim" id="g-save">'
       + '${T("Enregistrer les réglages")}' + '</button>'
       + (SALE ? '<button id="g-annuler">${T("Annuler les modifications")}</button>' : '') + '</div>'
-      + '<div class="note" style="margin-top:.6rem">${T("Chaque enregistrement envoie une alerte aux anciens ET aux nouveaux destinataires : personne ne peut changer les seuils ou les numéros en silence.")}</div>'
+      + '<div class="note" style="margin-top:.6rem">${T("Une alerte sera envoyée aux anciens et aux nouveaux destinataires.")}</div>'
       + '</div>';
     return h;
   }
@@ -417,7 +417,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     for (var k = 0; k < mel.length; k++) {
       if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(mel[k])) return { faute: '${T("Courriel invalide : ")}' + esc(mel[k]) };
     }
-    if (!tel.length && !mel.length) return { faute: '${T("Gardez au moins un destinataire : sans lui, une alerte ne partirait que vers le courriel de l’entreprise.")}' };
+    if (!tel.length && !mel.length) return { faute: '${T("Au moins un destinataire est requis.")}' };
     cfg.alerteTel = tel; cfg.alerteCourriel = mel;
     return { cfg: cfg };
   }
@@ -486,7 +486,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     if (ONG === 'corbeille') return zoneCorbeille();
     if (ONG === 'reglages') return zoneReglages();
     return tuilesBord()
-      + (c.actif === false ? '<div class="note">${T("Le gardien est éteint : aucun geste n’est compté, aucun compte ne sera verrouillé, aucune alerte ne partira.")}</div>' : '')
+      + (c.actif === false ? '<div class="note">${T("Gardien désactivé : aucune surveillance ni alerte.")}</div>' : '')
       + zoneVerrous() + zonePanique();
   }
   function dessinerEtat(){
@@ -531,7 +531,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
           var bR = this;
           var eR = ((ETAT && ETAT.corbeille) || []).filter(function(x){ return String(x.id) === String(id); })[0] || {};
           szConfirmer({ titre: '${T("Restaurer l’élément supprimé")}',
-            texte: '${T("L’élément")}' + ' « ' + (eR.libelle || eR.rec_id || id) + ' » ' + '${T("sera remis tel qu’il était au moment de sa suppression, ou le fichier à son adresse d’origine.")}',
+            texte: '${T("L’élément")}' + ' « ' + (eR.libelle || eR.rec_id || id) + ' » ' + '${T("sera restauré à son état d’origine.")}',
             details: [['${T("Source")}', String(SRC[eR.source] || eR.source || '')], ['${T("Supprimé le")}', eR.quand ? fdate(eR.quand) : '']],
             oui: '${T("Restaurer l’élément")}' }).then(function(ok){ if (ok) { CONF = 'r' + id; bR.onclick(); } });
         }
@@ -547,13 +547,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
           var cfD;
           if (id === '*') {
             cfD = { danger: true, titre: '${T("Rouvrir tous les comptes")}',
-              texte: '${T("Tous les comptes verrouillés pourront de nouveau se connecter, et leurs compteurs seront remis à zéro. Assurez-vous d’abord que les mots de passe compromis ont été changés.")}',
+              texte: '${T("Tous les comptes seront déverrouillés. Changez d’abord les mots de passe compromis.")}',
               details: [['${T("Comptes")}', String(((ETAT && ETAT.verrous) || []).length)]],
               oui: '${T("Rouvrir tous les comptes")}' };
           } else {
             var vD = ((ETAT && ETAT.verrous) || []).filter(function(x){ return String(x.user_id) === String(id); })[0] || {};
             cfD = { danger: true, titre: '${T("Rouvrir le compte")}',
-              texte: '${T("Le compte")}' + ' « ' + (vD.nom || vD.courriel || id) + ' » ' + '${T("pourra de nouveau se connecter, et son compteur sera remis à zéro. Vérifiez d’abord, dans l’onglet Activité, que les gestes étaient bien les siens.")}',
+              texte: '${T("Le compte")}' + ' « ' + (vD.nom || vD.courriel || id) + ' » ' + '${T("sera déverrouillé. Vérifiez son activité au préalable.")}',
               details: [['${T("Courriel")}', String(vD.courriel || '—')]],
               oui: '${T("Rouvrir le compte")}' };
           }
@@ -573,7 +573,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       gpb.onclick = function(){
         if (gp.value.trim() !== 'PANIQUE') return;
         szConfirmer({ prudent: true, titre: '${T("Activer le bouton panique ?")}',
-          texte: '${T("Toutes les sessions du personnel sont fermées immédiatement, sauf celle-ci (vos autres sessions aussi), et tous les autres comptes sont verrouillés. Personne ne peut se reconnecter tant que vous ne rouvrez pas les comptes ici. Une alerte part par texto et par courriel.")}',
+          texte: '${T("Toutes les autres sessions seront fermées et les comptes verrouillés. Une alerte sera envoyée.")}',
           oui: '${T("Oui, activer le bouton panique")}' }).then(function(ok){ if (ok) panique(); });
       };
     }
@@ -593,7 +593,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       if (CONF === 'regler') { CONF = ''; regler(f.cfg); return; }
       var bG = this;
       szConfirmer({ prudent: true, titre: '${T("Enregistrer les réglages du gardien")}',
-        texte: '${T("Les nouveaux réglages seront appliqués immédiatement. Une alerte sera envoyée aux anciens et aux nouveaux destinataires afin qu’aucun changement ne passe inaperçu.")}',
+        texte: '${T("Une alerte sera envoyée aux anciens et aux nouveaux destinataires.")}',
         oui: '${T("Enregistrer et alerter")}' }).then(function(ok){ if (ok) { CONF = 'regler'; bG.onclick(); } });
     };
   }
@@ -610,10 +610,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     });
   }
   var REFUS_REST = {
-    existe_deja: '${T("Une fiche porte de nouveau cet identifiant : la restaurer l’écraserait. Rien n’a été changé.")}',
+    existe_deja: '${T("Restauration impossible : identifiant déjà utilisé.")}',
     introuvable: '${T("Cette entrée n’est plus dans la corbeille.")}',
-    copie_disparue: '${T("La copie de ce fichier n’existe plus dans le stockage : il ne peut pas être remis.")}',
-    stockage_refuse: '${T("Le stockage a refusé de remettre le fichier. Réessayez dans un moment.")}',
+    copie_disparue: '${T("Fichier introuvable dans le stockage. Restauration impossible.")}',
+    stockage_refuse: '${T("Échec de la restauration. Réessayez.")}',
     stockage_non_configure: '${T("Le stockage des fichiers n’est pas configuré sur ce serveur.")}'
   };
   function restaurer(id){
@@ -639,7 +639,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       if (!r.ok) { dire(expliquer(r), 'err'); return; }
       ETAT = { cfg: SALE ? ETAT.cfg : r.cfg, verrous: r.verrous || [], evenements: r.evenements || [], journal: r.journal || [], corbeille: r.corbeille || [], corbeilleJours: r.corbeilleJours, corbeillePage: r.corbeillePage || null };
       PANIQ = false; CONF = ''; dessiner();
-      dire('${T("Fait : les autres sessions sont fermées et les comptes verrouillés. Changez les mots de passe avant de rouvrir.")}', 'bon');
+      dire('${T("Sessions fermées et comptes verrouillés. Changez les mots de passe avant la réouverture.")}', 'bon');
     });
   }
   function regler(cfg){

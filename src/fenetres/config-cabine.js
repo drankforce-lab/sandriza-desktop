@@ -138,7 +138,7 @@ function pageConfigCabine() {
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.config || ''}</span><div class="ti"><h1>${T("Cabine d’essayage")}</h1><p>${T("Ce que la boutique montre dans la cabine, et pour quels articles.")}</p></div></div>
 <div class="cb-onglets" id="onglets"><div class="seg" role="tablist"><button type="button" role="tab" data-o="general">${T("Général")}</button><button type="button" role="tab" data-o="fonds">${T("Fonds")}</button><button type="button" role="tab" data-o="textes">${T("Textes")}</button><button type="button" role="tab" data-o="articles">${T("Articles")}<span class="nb" id="nb-art"></span></button></div></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter les réglages, pas les modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps" id="corps"><div class="carte"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span>
   <button class="prim" id="b-save" disabled>${T("Enregistrer")}</button></div>
@@ -187,7 +187,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function esc(s){ return String(s == null ? '' : s).replace(RE_ESC, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); }
   function dire(t, cl, ci){ szDire(t, cl, ci); }
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session: '${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit: '${T("Votre rôle ne permet pas de modifier la cabine d’essayage.")}',
     serveur: '${T("Les réglages de la cabine n’ont pas pu être lus.")}',
@@ -197,7 +197,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     stockage: '${T("L’image n’a pas pu être déposée.")}',
     pont_indisponible: '${T("La fenêtre principale ne répond pas.")}',
     delai: '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     echec: '${T("L’opération a échoué.")}'
   };
   function expliquer(r){ var m = r && r.motif; return (MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.')) + (r && r.detail ? ' (' + r.detail + ')' : ''); }
@@ -218,19 +218,19 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     Array.prototype.forEach.call(document.querySelectorAll('#onglets button'), function(b){ var on = b.getAttribute('data-o') === O; b.classList.toggle('actif', on); b.setAttribute('aria-selected', on); });
     if (O === 'general') h.push('<div class="carte"><h2>${T("État")}</h2>'
       + '<label class="bascule"><input type="checkbox" id="f-ouverte"' + (D.ouverte ? ' checked' : '') + dis + '><span><strong>${T("Cabine ouverte")}</strong>'
-      + '<span class="d">${T("Ouverte : la boutique montre la cabine (menu Vêtements), et un vêtement ou un chapeau ne s’enregistre qu’avec sa cabine prête. Fermée : la cabine disparaît de la boutique, et rien n’est plus exigé.")}</span></span></label>'
+      + '<span class="d">${T("Ouverte : cabine visible et obligatoire à l’enregistrement. Fermée : masquée et facultative.")}</span></span></label>'
       + (D.ouverte ? '' : '<div class="alerte">${T("La cabine est fermée.")}</div>') + '</div>');
-    if (O === 'general') h.push('<div class="carte"><h2>${T("Types de hauts")}</h2><p class="sous">${T("Les sortes de hauts que la cabine distingue. Le type d’un article se choisit dans sa fiche ; sans choix, il est déduit de son nom.")}</p>'
+    if (O === 'general') h.push('<div class="carte"><h2>${T("Types de hauts")}</h2><p class="sous">${T("Type de haut, défini dans la fiche produit.")}</p>'
       + '<div class="puces">' + types.map(function(t, i){ return '<span class="puce">' + esc(t) + (RO ? '' : '<button type="button" data-rt="' + i + '" aria-label="${T("Retirer")} ' + esc(t) + '">×</button>') + '</span>'; }).join('') + '</div>'
       + (RO ? '' : '<div class="ajout"><input type="text" id="f-type" maxlength="30" placeholder="${T("Type (ex. polo)")}" aria-label="${T("Nouveau type (ex. polo)")}"><button type="button" id="b-type">${T("Ajouter")}</button></div>') + '</div>');
     var opts = types.map(function(t){ return '<option>' + esc(t) + '</option>'; }).join('');
-    if (O === 'general') h.push('<div class="carte"><h2>${T("Superpositions permises")}</h2><p class="sous">${T("Deux hauts portés l’un sur l’autre dans la cabine — seulement ces paires. Hors liste, le second haut remplace le premier.")}</p>'
+    if (O === 'general') h.push('<div class="carte"><h2>${T("Superpositions permises")}</h2><p class="sous">${T("Paires de hauts superposables.")}</p>'
       + ((R.superpositions || []).length ? '<div class="puces">' + R.superpositions.map(function(p, i){ return '<span class="puce">' + esc(p[0]) + ' + ' + esc(p[1]) + (RO ? '' : '<button type="button" data-rs="' + i + '" aria-label="${T("Retirer")}">×</button>') + '</span>'; }).join('') + '</div>'
         : '<div class="vide">${T("Aucune superposition : un seul haut à la fois.")}</div>')
       + (RO ? '' : '<div class="ajout"><select id="f-sa" aria-label="${T("Premier haut")}">' + opts + '</select> + <select id="f-sb" aria-label="${T("Second haut")}">' + opts + '</select><button type="button" id="b-sup">${T("Permettre")}</button></div>') + '</div>');
     var studio = (R.fond || 'studio') === 'studio';
     var prets = R.prets || [], estPret = prets.some(function(x){ return x.image === R.fond; });
-    if (O === 'fonds') h.push('<div class="carte large"><h2>${T("Fond par défaut")}</h2><p class="sous">${T("Derrière la mannequin, partout dans la boutique (ordinateur, tablette, téléphone), quand aucun fond programmé n’est en cours.")}</p>'
+    if (O === 'fonds') h.push('<div class="carte large"><h2>${T("Fond par défaut")}</h2><p class="sous">${T("Fond par défaut, hors période programmée.")}</p>'
       + '<div class="prets">'
       + '<button type="button" class="pret' + (studio ? ' choisi' : '') + '" data-fond="studio"' + dis + '><span class="vign" style="background:linear-gradient(180deg,#F4EEE6,#E6DCCE)"></span>${T("Studio")}</button>'
       + prets.map(function(x){ return '<button type="button" class="pret' + (R.fond === x.image ? ' choisi' : '') + '" data-fond="' + esc(x.image) + '"' + dis + '><span class="vign" style="background-image:url(' + esc(src(x.image)) + ')"></span>' + esc(x.nom) + '</button>'; }).join('')
@@ -239,7 +239,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + (RO ? '' : '<div class="ajout"><button type="button" id="b-fond">${T("Choisir une image…")}</button></div>') + '</div>');
     var fonds = R.fonds || [];
     var auj = fondDuJour(aujourdhui()), apercu = APERCU ? fondDuJour(APERCU) : null;
-    if (O === 'fonds') h.push('<div class="carte large"><h2>${T("Fonds programmés")}</h2><p class="sous">${T("Chaque fond a sa période : CHAQUE ANNÉE (l’été, l’hiver) ou des DATES PRÉCISES (un lancement de collection). Un ÉVÉNEMENT passe devant les périodes ; des dates précises passent devant une période annuelle. Un fond en pause ne s’affiche pas.")}</p>'
+    if (O === 'fonds') h.push('<div class="carte large"><h2>${T("Fonds programmés")}</h2><p class="sous">${T("Priorité : événement, dates précises, puis période annuelle.")}</p>'
       + '<div class="auj">${T("Aujourd’hui :")} <span class="vign" style="' + vignStyle(auj) + '"></span><b>' + esc(nomDe(auj)) + '</b>'
       + '<span style="margin-left:auto">${T("Voir le fond du")}</span> <input type="date" id="f-apercu" value="' + esc(APERCU || '') + '" aria-label="${T("Voir le fond du")}">'
       + (apercu ? '<span class="vign" style="' + vignStyle(apercu) + '"></span><b>' + esc(nomDe(apercu)) + '</b>' : '') + '</div>'
@@ -260,7 +260,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + prets.map(function(x){ return '<button type="button" data-ajout-pret="' + esc(x.image) + '">+ ' + esc(x.nom) + '</button>'; }).join('') + '</div>') + '</div>');
     // LES TEXTES DE LA PAGE (vides : ceux de la boutique)
     var tx = R.textes || {};
-    if (O === 'textes') h.push('<div class="carte large"><h2>${T("Textes de la page")}</h2><p class="sous">${T("Le titre et la phrase d’accueil de la cabine, en français et en anglais. Vides : ceux de la boutique.")}</p>'
+    if (O === 'textes') h.push('<div class="carte large"><h2>${T("Textes de la page")}</h2><p class="sous">${T("Titre et accueil, en français et en anglais. Vides : textes par défaut.")}</p>'
       + '<div class="gr2"><div><label for="t-titreFr">${T("Titre (français)")}</label><input type="text" id="t-titreFr" data-t="titreFr" maxlength="60" value="' + esc(tx.titreFr || '') + '" placeholder="${T("Vide : celui de la boutique")}"' + dis + '></div>'
       + '<div><label for="t-titreEn">${T("Titre (anglais)")}</label><input type="text" id="t-titreEn" data-t="titreEn" maxlength="60" value="' + esc(tx.titreEn || '') + '" placeholder="${T("Vide : celui de la boutique")}"' + dis + '></div>'
       + '<div><label for="t-sousFr">${T("Phrase d’accueil (français)")}</label><textarea id="t-sousFr" data-t="sousFr" maxlength="200"' + dis + '>' + esc(tx.sousFr || '') + '</textarea></div>'
@@ -270,7 +270,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     /* (2026-11-25, sa capture : il croyait ses articles déjà dans la cabine) La liste est celle des articles QUI POURRAIENT y
        être (vêtements et accessoires de tête en vente) ; l'état dit si le client peut les essayer, et quoi faire sinon. */
     var vis = A && A.ok ? A.lignes.filter(function(x){ return FA === 'tous' || (FA === 'prets' ? x.etat !== 'non' : x.etat === 'non'); }) : [];
-    if (O === 'articles') h.push('<div class="carte large"><h2>${T("Articles et cabine")}</h2><p class="sous">${T("Les vêtements et accessoires de tête en vente. « Essayable » : le client peut le passer dans la cabine. « À préparer » : l’essayage n’est pas fait — ouvrez la fiche (carte « Cabine d’essayage ») pour le lancer.")}</p>'
+    if (O === 'articles') h.push('<div class="carte large"><h2>${T("Articles et cabine")}</h2><p class="sous">${T("Préparation : fiche produit, carte « Cabine d’essayage ».")}</p>'
       + (!A ? '<div class="vide">${T("Lecture…")}</div>' : !A.ok ? '<div class="vide">' + esc(expliquer(A)) + '</div>'
         : '<div class="art-t"><span class="compte">' + '${T("{0} essayable(s) sur {1}")}'.split('{0}').join(A.prets).split('{1}').join(A.total) + '</span>'
           + '<span class="art-f"><button type="button" data-fa="tous" class="' + (FA === 'tous' ? 'on' : '') + '">${T("Tous")}</button><button type="button" data-fa="afaire" class="' + (FA === 'afaire' ? 'on' : '') + '">${T("À préparer")}</button><button type="button" data-fa="prets" class="' + (FA === 'prets' ? 'on' : '') + '">${T("Essayables")}</button></span></div>'
@@ -342,7 +342,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       });
     };
     if (D.ouverte && !ouverte && typeof szConfirmer === 'function') {
-      szConfirmer({ prudent: true, titre: '${T("Fermer la cabine d’essayage")}', texte: '${T("La cabine disparaît de la boutique, et la base n’exige plus de cabine pour enregistrer un vêtement.")}', oui: '${T("Fermer la cabine")}' })
+      szConfirmer({ prudent: true, titre: '${T("Fermer la cabine d’essayage")}', texte: '${T("La cabine sera masquée et ne sera plus exigée.")}', oui: '${T("Fermer la cabine")}' })
         .then(function(ok){ if (ok) envoyer(); });
     } else envoyer();
   };

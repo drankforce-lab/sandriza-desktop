@@ -169,13 +169,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('banque')}${JS_BROUILLON()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("La conciliation bancaire est réservée à l’administrateur général.")}',
     indisponible:       '${T("Le module de conciliation n’est pas chargé dans la fenêtre principale.")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cette conciliation n’existe plus.")}',
     verrouille:         '${T("Cette conciliation est verrouillée : elle ne peut plus être modifiée.")}',
     cache_vide:         '${T("Aucune transaction Square en mémoire pour cette année. Chargez-les d’abord depuis l’écran Paiements.")}',
@@ -561,7 +561,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('banque')}${JS_BROUILLON()}
       + '<div><label for="e-mnt">${T("Montant")}</label><input id="e-mnt" type="number" step="0.01" value="' + esc(e.amount != null ? e.amount : '') + '"></div>'
       + '</div>'
       + '<label for="e-notes">${T("Note")}</label><input id="e-notes" type="text" value="' + esc(e.notes || '') + '">'
-      + '<div class="barreoutils" style="margin-top:.5rem"><span class="aide" style="margin:0;flex:1 1 auto">${T("Une SORTIE se saisit en négatif — c’est ce qui fait que l’écart tombe à zéro quand elle est appariée.")}</span>'
+      + '<div class="barreoutils" style="margin-top:.5rem"><span class="aide" style="margin:0;flex:1 1 auto">${T("Saisissez les sorties en négatif.")}</span>'
       + '<span class="droite"><button id="e-annuler">${T("Annuler")}</button><button class="prim" id="e-enregistrer">${T("Enregistrer")}</button></span></div></div>';
   }
 
@@ -735,12 +735,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('banque')}${JS_BROUILLON()}
         + '<button class="prim' + (s.isBalanced ? '' : ' ') + '" id="r-verrouiller">'
         + '${T("Verrouiller")}' + '</button>'
         + '</div>'
-        + '<div class="cx-sub">« ${T("Complétée")} ${T("» n’est accordé que si l’écart est nul&nbsp;: sinon le statut ")}'
-        + '${T("reste « en cours ». Le bouton ne peut donc pas mentir.")}</div>'
+        + '<div class="cx-sub">${T("« Complétée » : écart nul requis.")}</div>'
         + '<div><span class="cx-averti"><span><b>${T("Le verrouillage est définitif.")}</b></span></span></div>'
         + '<div class="cx-sub">'
-        + '${T("La conciliation ne pourra plus jamais être modifiée — c’est ce qui en fait une pièce")} '
-        + '${T("comptable opposable. Elle restera consultable et imprimable.")}'
+        + '${T("La conciliation sera verrouillée définitivement.")} '
+        + '${T("Elle restera consultable et imprimable.")}'
         + (s.isBalanced ? '' : ' <strong>${T("L’écart n’est pas nul&nbsp;;")}</strong>${T(" verrouiller le fige tel quel.")}')
         + '</div></div>');
     }

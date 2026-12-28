@@ -210,14 +210,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('chat')}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès au chat.")}',
-    conversation_fermee: '${T("Cette conversation a été fermée depuis un autre poste : elle n’a pas été rouverte.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    conversation_fermee: '${T("Conversation fermée par un autre utilisateur.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cette conversation n’existe plus.")}',
     vide:               '${T("Écrivez une réponse avant de l’envoyer.")}',
     statut:             '${T("État inconnu.")}',
@@ -225,7 +225,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('chat')}
   };
   function expliquer(r){
     var m = r && r.motif;
-    var t = MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
+    var t = szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
     if (r && r.detail) t += ' (' + esc(String(r.detail).slice(0, 140)) + ')';
     return t;
   }
@@ -279,7 +279,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('chat')}
   function lotMotif(r){ return (r && r.detail) ? String(r.detail) : expliquer(r); }
   function lotEcartes(ids, tous){
     var n = tous.length - ids.length;
-    return n ? ' ' + szPl(n, '${T("{0} autre conversation sélectionnée est déjà fermée : elle ne change pas.")}', '${T("{0} autres conversations sélectionnées sont déjà fermées : elles ne changent pas.")}').split('{0}').join(n) : '';
+    return n ? ' ' + szPl(n, '${T("{0} autre conversation sélectionnée est déjà fermée : elle ne change pas.")}', '${T("{0} autres conversations déjà fermées.")}').split('{0}').join(n) : '';
   }
   function lotGeste(cle, ids, tous){
     if (!ids.length) return;

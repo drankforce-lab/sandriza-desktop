@@ -515,13 +515,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
   function dire(t, cl){ szDire(t, cl); }
   var MOTIFS = {
-    maj_en_cours:      '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:           '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    maj_en_cours:      '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:           '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:             '${T("Votre rôle ne permet pas d’ajouter des produits.")}',
     droit_photos:      '${T("Votre rôle ne permet pas d’ajouter des photos à la Photothèque.")}',
     pont_indisponible: '${T("La fenêtre principale ne répond pas.")}',
     delai:             '${T("L’application n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération : mettez-la à jour.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     lot_introuvable:   '${T("Ce lot n’existe plus.")}',
     lot_fige:          '${T("Le regroupement de ce lot est confirmé : rouvrez-le pour le changer.")}',
     lot_plein:         '${T("300 photos au plus par lot : commencez un nouveau lot pour les suivantes.")}',
@@ -551,7 +551,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     rien_a_accepter:   '${T("Aucun résultat à accepter.")}',
     lot_pas_fini:      '${T("Le Studio de ce lot n’est pas terminé.")}',
     plafond:           '${T("Le plafond de dépense des images est atteint : Configuration › Clés et plafond de dépense IA.")}',
-    prix_change:       '${T("Le prix du Studio a changé depuis l’estimation : vérifiez le nouveau montant, puis relancez.")}',
+    prix_change:       '${T("Le prix a changé. Vérifiez-le avant de relancer.")}',
     detourage:         '${T("Le détourage a échoué.")}',
     tnb_delai:         '${T("Le Studio n’a pas rendu l’image à temps.")}',
     tnb_echec:         '${T("Le Studio a refusé ou raté le traitement.")}',
@@ -570,7 +570,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     composition_vide:  '${T("Aucune composition à confirmer.")}',
     pas_verifie:       '${T("Lancez d’abord la vérification.")}',
     approbation_requise: '${T("La double vérification est demandée : une seconde personne doit approuver avant la publication.")}',
-    meme_personne:     '${T("La personne qui a vérifié ne peut pas approuver elle-même : une seconde personne doit se connecter.")}',
+    meme_personne:     '${T("Approbation par une seconde personne requise.")}',
     fiche_bloquee:     '${T("Cette fiche a un contrôle bloquant : corrigez-la avant de la publier.")}',
     deja_creee:        '${T("Cette pièce est déjà créée dans la boutique : modifiez-la depuis Produits.")}',
     pas_publiee:       '${T("Cette pièce n’est pas encore créée.")}',
@@ -594,11 +594,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     ia_injoignable:    '${T("Le service d’analyse IA est injoignable.")}',
     ia:                '${T("L’analyse IA a échoué.")}',
     import:            '${T("Le dépôt de la photo a échoué.")}',
-    lot_modifie:       '${T("Un collègue vient de modifier la même chose dans ce lot : votre dernier geste n’a pas été enregistré. Le lot a été relu.")}',
+    lot_modifie:       '${T("Lot modifié par un autre utilisateur. Reprenez votre dernière modification.")}',
     serveur_injoignable: '${T("Le serveur n’a pas confirmé l’enregistrement : vérifiez la connexion, puis réessayez.")}',
     echec:             '${T("L’opération a échoué.")}'
   };
-  function expliquer(r){ var m = r && r.motif; return (MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.')) + (r && r.detail && (m === 'ia' || m === 'tnb_erreur') ? ' (' + esc(r.detail) + ')' : ''); }
+  function expliquer(r){ var m = r && r.motif; return (szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.')) + (r && r.detail && (m === 'ia' || m === 'tnb_erreur') ? ' (' + esc(r.detail) + ')' : ''); }
   function appeler(op, args){
     var p;
     try { p = P.appeler.apply(P, [op].concat(args || [])); }
@@ -620,12 +620,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var ENS_T = [['haut', '${T("Haut")}'], ['bas', '${T("Bas")}'], ['robe', '${T("Robe")}'], ['jupe', '${T("Jupe")}'], ['pantalon', '${T("Pantalon")}'],
     ['veste', '${T("Veste")}'], ['manteau', '${T("Manteau")}'], ['accessoire', '${T("Accessoire")}']];
   var ETAPES = [
-    ['${T("Analyse et regroupement")}', '${T("Chaque photo reconnue (face, dos, détail, portée, bijou) et rangée avec sa pièce ; seules les photos choisies entrent dans la Photothèque.")}'],
+    ['${T("Analyse et regroupement")}', '${T("Classement des photos par article. Seules les photos choisies sont importées.")}'],
     ['${T("Studio, à votre demande")}', '${T("Isoler du mannequin, fond blanc, mise à plat : coût affiché avant.")}'],
     ['${T("Contrôle de qualité")}', '${T("Restes de mannequin, bords, netteté, fond, couleur : refait si raté.")}'],
-    ['${T("Fiche construite")}', '${T("Tout est proposé ; on vous demande seulement prix, coût, tailles, stock.")}'],
+    ['${T("Fiche construite")}', '${T("Champs à compléter : prix, coût, tailles, stock.")}'],
     ['${T("Contrôle de rendu")}', '${T("La fiche vue comme le client la verra : ordinateur, téléphone, liste, anglais.")}'],
-    ['${T("Vérification")}', '${T("Rien ne se crée sur un contrôle bloquant ; la page est revérifiée sur le site démo.")}'],
+    ['${T("Vérification")}', '${T("Contrôles avant création")}'],
     ['${T("Création et résumé")}', '${T("Une ligne par produit : ce qui a été fait et ce qui reste.")}']
   ];
   var ETQ_LOT = { confirme: '${T("confirmé")}', studio: '${T("Studio")}', studio_fini: '${T("Studio terminé")}', fiches: '${T("fiches en cours")}', fiches_pretes: '${T("fiches prêtes")}',
@@ -735,10 +735,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function vueAccueil(){
     var h = '<div class="acc"><div class="acc-g">'
       + '<h2>${T("Déposez vos photos : on s’occupe du reste")}</h2>'
-      + '<p>${T("Une séance photo entière, dans le désordre. L’application les regarde une par une, reconnaît les pièces et les regroupe ; vous faites le tri. Seules les photos choisies sont importées dans la Photothèque, une fois le regroupement confirmé.")}</p>'
+      + '<p>${T("Importez une séance photo complète. Les photos sont regroupées par article, à confirmer.")}</p>'
       + '<div class="depot" id="depot"><span class="ico-d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>'
       + '<div class="gros">${T("Glissez ici un dossier ou des photos")}</div>'
-      + '<div class="petit">${T("JPG, PNG, WebP, HEIC · jusqu’à 300 photos par lot · rien n’est importé avant le tri")}</div>'
+      + '<div class="petit">${T("JPG, PNG, WebP, HEIC · 300 photos par lot")}</div>'
       + '<div class="btns"><button type="button" class="prim" data-a="photos">${T("Choisir des photos")}</button>'
       + '<button type="button" data-a="dossier">${T("Choisir un dossier")}</button></div></div>'
       + '</div><div class="acc-d"><div class="titre-c">${T("Le parcours, en 7 étapes")}</div>';
@@ -764,7 +764,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       h = h.replace('</div><div class="acc-d">', function(m){ return hl + m; });
     }
     corps.innerHTML = h;
-    pied.innerHTML = '<span class="msg" id="msg">${T("Rien n’est créé dans la boutique, et rien n’entre dans la Photothèque avant votre tri.")}</span>';
+    pied.innerHTML = '<span class="msg" id="msg">${T("JPG, PNG, WebP, HEIC · 300 photos par lot")}</span>';
   }
 
   // ── le travail : dépôt, analyse, regroupement ──
@@ -809,7 +809,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var ecartees = LOT.photos.filter(function(p){ return p.role === 'ecarter'; }).length;
     if (fige && aImp) h += '<div class="fige">${T("Regroupement confirmé.")} <b>' + aImp + ' ${T("photo(s) choisie(s)")}</b> ${T("à importer dans la Photothèque")}' + (ecartees ? ' · ' + ecartees + ' ${T("écartée(s), qui n’y entreront pas")}' : '') + '.</div>';
     else if (fige) h += '<div class="fige">${T("Regroupement confirmé.")} <b>' + G.length + ' ${T("pièces")}</b> ${T("prêtes pour le Studio.")}</div>';
-    else h += '<div style="display:flex;align-items:center;gap:.6rem;font-size:.84rem;color:var(--tx2)"><span style="flex:1">${T("Glissez une photo d’une pièce à l’autre. Déposez-la sur « Nouvelle pièce » pour la séparer, sur « Écarter » pour l’écarter.")}</span>'
+    else h += '<div style="display:flex;align-items:center;gap:.6rem;font-size:.84rem;color:var(--tx2)"><span style="flex:1">${T("Glissez les photos d’un article à l’autre, vers « Nouvelle pièce » ou « Écarter ».")}</span>'
       + (doutes ? '<span class="conf att">' + doutes + ' ${T("à vérifier")}</span>' : '') + '</div>';
     /* (2026-12-08, sa demande, avec la maquette « piste C ») : des RANGÉES — le nom, la catégorie et la confiance à
        gauche, les photos au centre avec leur rôle POSÉ sur la vignette, « C’est bon » à droite ; on GLISSE une photo
@@ -920,7 +920,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var L = mqHumains();
     if (!L.length) { VUE_ST = 'plan'; vueStudio(); return; }
     var dis = OCCUPE ? ' disabled' : '';
-    var h = '<div class="st-opts"><span style="flex:1;min-width:16rem">${T("Mannequin virtuel : décrivez la personne qui portera chaque vêtement, puis lancez la génération. « Copier sur toutes » reprend les réglages d’une photo pour toutes les autres.")}</span></div>'
+    var h = '<div class="st-opts"><span style="flex:1;min-width:16rem">${T("Décrivez le mannequin, puis lancez la génération.")}</span></div>'
       + '<div class="mq-l" data-pages="ip-mannequin">';
     L.forEach(function(p){
       var m = mqDe(p), id = esc(p.id), u = VIGN[p.id] || p.apercu || '';
@@ -969,7 +969,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       case 'fond': return v.transparent ? '${T("Transparent")}' : nb(v.pct) + ' % ${T("uniforme")}';
       case 'cadrage': return v.vide ? '${T("Aucune pièce trouvée sur l’image")}' : (v.coupe ? '${T("La pièce touche le bord : elle est coupée")}' : '${T("La pièce occupe")} ' + v.h + ' % ${T("de la hauteur")}');
       case 'nettete': return c.r === 'ok' ? '${T("Aussi nette que l’original")}' : '${T("Moins nette que l’original")} (' + Math.round(v.ratio * 100) + ' %)';
-      case 'couleur': if (v.doute) return '${T("Écart mesuré")} ' + v.teinte + '° · ${T("mesure douteuse : l’IA voit la même couleur, le décor de l’original a dû être mesuré")}';
+      case 'couleur': if (v.doute) return '${T("Écart mesuré")} ' + v.teinte + '° · ${T("mesure à vérifier")}';
         return v.teinte == null ? '${T("Couleur reprise de l’original")}' : '${T("Écart de teinte")} ' + v.teinte + '°';
       case 'mannequin': return c.r === 'ok' ? '${T("Aucun reste détecté")}' : '${T("Reste visible")}' + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'forme': return v.manque ? '${T("Partie manquante")}' + (v.ou ? ' : ' + esc(v.ou) : '') : (v.invente ? '${T("Élément ajouté qui n’existe pas")}' + (v.ou ? ' : ' + esc(v.ou) : '') : '${T("Silhouette conservée à")} ' + v.pct + ' %');
@@ -1050,7 +1050,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         var sansSeule = ens.filter(function(x, k){ return !ph.some(function(p){ return p.piece === k + 1 && p.role !== 'etiquette'; }); });
         h += '<div class="p-ens st-ens"><span class="ens-t">${T("Ensemble")} · ' + ens.length + ' ${T("pièces")}</span>'
           + '<span class="ens-l">' + esc(ens.map(function(x){ return x.nom; }).join(' + ')) + '</span>'
-          + (sansSeule.length ? '<span class="ens-m">' + esc(sansSeule.map(function(x){ return x.nom; }).join(', ')) + ' : ${T("aucune photo seule, la fiche d’ensemble en demande une. Ajoutez-la au regroupement.")}</span>' : '')
+          + (sansSeule.length ? '<span class="ens-m">' + esc(sansSeule.map(function(x){ return x.nom; }).join(', ')) + ' : ${T("photo manquante pour la fiche d’ensemble.")}</span>' : '')
           + '</div>';
       }
       h += '<div class="p-photos">';
@@ -1172,7 +1172,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       var nT = L.filter(function(p){ return !p.studio.choix && p.studio.resultat; }).length;
       b += btnFinition() + '<button type="button" data-a="st-plan">${T("Retour au Studio")}</button>';
       if (aFaire().length) b += '<button type="button" data-a="st-plan">${T("Photos encore à traiter")} (' + aFaire().length + ')</button>';
-      if (nT) b += '<button type="button" class="prim" data-a="qc-tout" title="${T("Accepte toutes les photos encore à décider. Vos décisions déjà prises restent, et chaque photo peut être reprise ensuite.")}">${T("Tout accepter")} (' + nT + ')</button>';
+      if (nT) b += '<button type="button" class="prim" data-a="qc-tout" title="${T("Accepter toutes les photos en attente")}">${T("Tout accepter")} (' + nT + ')</button>';
       b += '<button type="button"' + (nT ? '' : ' class="prim"') + ' data-a="st-terminer"' + (n || aFaire().length ? ' disabled' : '') + '>${T("Terminer le Studio")}</button>';
     }
     pied.innerHTML = b;
@@ -1475,7 +1475,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       h += '<button type="button" class="' + (princ ? 'sel' : '') + (exclue ? ' ex' : '') + '" data-fph="' + esc(p.id) + '"' + dis + ' title="' + esc(libDe(ROLES, p.role)) + '">' + (u ? '<img src="' + esc(u) + '" alt="">' : '') + '</button>';
     });
     E.etiquettes.forEach(function(p){ h += '<button type="button" disabled title="${T("Étiquette")}">' + (p.url ? '<img src="' + esc(p.url) + '" alt="">' : '') + '</button>'; });
-    h += '</div><div class="fi-aide">${T("Un clic : photo principale. Un second clic sur une photo : la laisser hors de la fiche (ou l’y remettre). L’étiquette ne s’affiche jamais sur la fiche.")}</div>';
+    h += '</div><div class="fi-aide">${T("Clic : photo principale. Second clic : exclure ou rétablir.")}</div>';
     var nt = E.note, coul = nt.bloquants ? 'var(--tx-err)' : (nt.avertissements ? 'var(--tx-att)' : 'var(--tx-ok)');
     h += '<div class="note"><b>${T("Qualité de la fiche :")} <span style="color:' + coul + '">' + (f.creer === false ? '${T("pièce non créée")}' : (nt.bloquants ? nt.bloquants + ' ${T("à compléter")}' : (f.validee ? '${T("validée")}' : '${T("prête à valider")}'))) + '</span></b>'
       + '<div class="bar"><i style="width:' + nt.pct + '%;background:' + coul + '"></i></div></div></div>';
@@ -1577,7 +1577,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (FP_F && FP_F !== 'ok' && !n[FP_F] || FP_F === 'ok' && !nets) FP_F = '';
     var L = crees.filter(function(id){ return !FP_F || (FP_F === 'ok' ? !attDe(id).length : attDe(id).some(function(c){ return c.cle === FP_F; })); });
     var chiffre = function(v, l){ return '<span class="fin-c"><b>' + v + '</b>' + l + '</span>'; };
-    var h = '<div class="fige fin-t"><span class="fin-m"><b>${T("Fiches prêtes.")}</b> ${T("Rien n’est encore créé dans la boutique : regardez le rendu, puis la vérification finale.")}</span>'
+    var h = '<div class="fige fin-t"><span class="fin-m"><b>${T("Fiches prêtes.")}</b> ${T("Vérifiez le rendu, puis passez à la vérification finale.")}</span>'
       + chiffre(crees.length, '${T("pièce(s)")}') + chiffre(pieces, '${T("unité(s) en stock")}')
       + (ids.length > crees.length ? chiffre(ids.length - crees.length, '${T("laissée(s) de côté")}') : '')
       + (LOT.coutFiches ? chiffre(dollars(LOT.coutFiches), '${T("rédaction")}') : '') + '</div>';
@@ -1649,7 +1649,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       QB = null;
       var ids = aRediger();
       if (!rediger || !ids.length) { VUE_F = 'fiche'; dessiner(); dire('${T("Réponses enregistrées.")}', 'bon'); return; }
-      szConfirmer({ titre: '${T("Rédiger les fiches ?")}', texte: ids.length + ' ${T("fiche(s) rédigée(s) d’après leurs photos : nom, description, style, poids estimé, et — si une étiquette est photographiée — composition et entretien lus, à confirmer.")}',
+      szConfirmer({ titre: '${T("Rédiger les fiches ?")}', texte: ids.length + ' ${T("fiche(s) rédigée(s). Composition et entretien à confirmer.")}',
         note: '${T("Coût estimé :")} ~' + dollars(ids.length * (FI.estimeParFiche || 0.03)) + '.', oui: '${T("Rédiger")}' })
         .then(function(oui){ if (oui) redigerListe(ids); else { VUE_F = 'fiche'; dessiner(); } });
     });
@@ -1682,7 +1682,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         if ((v.illisibles || []).length) return '${T("Photo de face illisible :")} ' + esc(v.illisibles.join(', '));
         if ((v.recadrees || []).length) return '${T("Recadrée en 3:4 dans le volet :")} ' + esc(v.recadrees.join(', '));
         return v.n + ' ${T("pièces montrées, chacune avec sa photo de face")}';
-      case 'anglais': return '${T("Le nom et la description sont traduits par la boutique à la première visite en anglais : à relire une fois en ligne")}';
+      case 'anglais': return '${T("Traduction anglaise à vérifier après publication")}';
       default: return '';
     }
   }
@@ -1733,7 +1733,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     else h += '<div class="ms" style="font-size:.8rem;color:var(--tx2)">${T("Mesure en cours…")}</div>';
     h += '</div></div></div>';
     corps.innerHTML = h;
-    var b = '<span class="msg" id="msg">${T("La vraie page de la boutique, sans son menu. Cliquez sur les petites photos pour les voir.")}</span>';
+    var b = '<span class="msg" id="msg">${T("Aperçu de la page produit.")}</span>';
     b += '<button type="button" data-a="accueil">${T("Lots")}</button>';
     if (!gardeesP().some(function(id){ return fiches()[id].produitId; })) b += '<button type="button" data-a="f-rouvrir">${T("Retour aux fiches")}</button>';
     b += '<button type="button" class="prim" data-a="p-verifier">${T("Passer à la vérification")}</button>';
@@ -1844,9 +1844,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (V.double) {
       if (V.approuve) h += '<div class="ln" style="color:var(--tx-ok)">✓ ${T("Approuvé par")} ' + esc(V.approuve.nom) + ' · ' + quand(V.approuve.le) + '</div>';
       else if (PU && PU.moi && V.par && PU.moi.id !== V.par.id) h += '<button type="button" class="prim" data-a="p-approuver">${T("Approuver la publication")}</button>';
-      else h += '<div class="ln" style="color:var(--tx-att)">${T("En attente d’une seconde personne : elle se connecte à l’application sur ce poste, ouvre ce lot et approuve.")}</div>';
+      else h += '<div class="ln" style="color:var(--tx-att)">${T("Approbation par une seconde personne requise.")}</div>';
     }
-    h += '</div><div><span class="h">${T("Fiches créées : vérifiées sur le site démo")}</span><span class="ln" style="color:var(--tx2)">${T("Chaque fiche créée est relue sur test.sandriza.com : la page répond, porte le nom et le prix, l’aperçu de partage a sa photo, et chaque photo se charge. La vraie boutique ne change qu’au bouton Publier, à gauche.")} ${T("Pour un ensemble : la photo de chaque pièce aussi.")}</span><div data-pages="ip-vligne" style="display:flex;flex-direction:column;gap:.3rem;flex:1;min-height:0">';
+    h += '</div><div><span class="h">${T("Fiches créées : vérifiées sur le site démo")}</span><span class="ln" style="color:var(--tx2)">${T("Fiches créées dans la boutique préparée. Publication requise.")} ${T("Pour un ensemble : la photo de chaque pièce aussi.")}</span><div data-pages="ip-vligne" style="display:flex;flex-direction:column;gap:.3rem;flex:1;min-height:0">';
     ids.forEach(function(id){
       var f = fiches()[id];
       if (!f.produitId) return;
@@ -1950,12 +1950,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     relireEnLigne(creees, function(){
       var aCab = CAB_PRIX && !ARRET ? CAB_PRIX.pieces.filter(function(id){ return fiches()[id] && fiches()[id].produitId; }) : [];
       if (aCab.length) { var pr = CAB_PRIX.prix; CAB_PRIX = null; cabineSuite(aCab, pr); return; }
-      OCCUPE = false; PROG = null; VUE_P = 'resume'; dessiner(); dire('${T("Fiches créées et relues sur le site démo. Pour la vraie boutique : le bouton Publier, à gauche.")}', 'bon'); });
+      OCCUPE = false; PROG = null; VUE_P = 'resume'; dessiner(); dire('${T("Fiches créées dans la boutique préparée. Publication requise.")}', 'bon'); });
   }
   /* (2026-12-27, « ça doit être automatisé aussi ») LA CABINE, à la suite de la création : trois pièces à la fois, chacune
      suivie jusqu'au bout, puis son dos désigné. CAB_PRIX : le prix annoncé et accepté avant « Créer » ; null = pas demandé. */
   var CAB_PRIX = null, CAB_R = {}, CAB_DEVIS = false;
-  var CAB_MOTS = { cours: '${T("cabine encore en préparation : relancez dans quelques minutes, rien n’est repayé")}', ratee: '${T("un essayage est sorti raté : à reprendre depuis la fiche")}',
+  var CAB_MOTS = { cours: '${T("cabine en préparation. Réessayez plus tard.")}', ratee: '${T("un essayage est sorti raté : à reprendre depuis la fiche")}',
     echouee: '${T("un essayage a échoué, sans être facturé : à relancer")}', non_reconnue: '${T("face ou dos non reconnus comme photos du Studio : à confirmer depuis la fiche")}',
     identiques: '${T("la face et le dos viennent de la même photo")}', dos_inconnu: '${T("photos changées depuis l’importation : choisissez le dos dans la fiche")}',
     dos_refuse: '${T("la fiche n’a pas accepté le dos : réessayez")}' };
@@ -2005,7 +2005,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     appeler('importphotos:cabineDevis', [LOT.id, true]).then(function(d){
       CAB_DEVIS = false;
       if (!d.ok) { dire(expliquer(d), 'err'); return; }
-      if (!d.pieces.length) { dire('${T("Aucune pièce prête pour la cabine : la face et le dos doivent venir du Studio, « sans mannequin ».")}', 'att'); return; }
+      if (!d.pieces.length) { dire('${T("Aucun article prêt pour la cabine (face et dos requis).")}', 'att'); return; }
       if (d.ouverte !== false && d.prix == null) { dire(MOTIFS.cabine_injoignable, 'err'); return; }
       szConfirmer({ titre: '${T("Placer le dos et préparer la cabine ?")}', texte: d.ouverte === false ? '${T("La cabine est fermée : le dos est placé, sans aucun essayage.")}' : cabTexte(d) + '. ${T("Ce qui est déjà payé ne l’est pas deux fois.")}',
         note: d.sans.length ? '${T("Laissées de côté, sans photo du Studio :")} ' + d.sans.join(', ') : '', oui: '${T("Lancer")}' }).then(function(oui){
@@ -2084,10 +2084,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
      collait les franges : elle est refaite, photo par photo, sur le rendu déjà payé. */
   var FINITION = false;
   function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.geste === 'fantome' && s.etat === 'fait' && s.resultat && s.finition !== 4; }) : []; }
-  function btnFinition(){ var n = aFinir().length; return n ? '<button type="button" data-a="st-finition" title="${T("Luminosité, couleur et franges refaites sur les images déjà payées : aucun crédit The New Black.")}">${T("Corriger les photos")} (' + n + ')</button>' : ''; }
+  function btnFinition(){ var n = aFinir().length; return n ? '<button type="button" data-a="st-finition" title="${T("Luminosité, couleur et franges corrigées, sans frais.")}">${T("Corriger les photos")} (' + n + ')</button>' : ''; }
   function confirmerFinition(){
     var L = aFinir(); if (!L.length || OCCUPE) return;
-    szConfirmer({ titre: '${T("Corriger les photos ?")}', texte: L.length + ' ${T("photo(s) déjà traitée(s) : luminosité, couleur et franges sont refaites sur les images déjà payées. Vos décisions sont gardées.")}',
+    szConfirmer({ titre: '${T("Corriger les photos ?")}', texte: L.length + ' ${T("photo(s) : luminosité, couleur et franges corrigées, sans frais.")}',
       note: '${T("Aucun crédit The New Black. Détourage :")} ' + dollars(Math.round(L.length * 0.4) / 100) + ' ${T("environ.")}', oui: '${T("Corriger")}' })
       .then(function(oui){ if (oui) lancerFinition(L); });
   }
@@ -2100,7 +2100,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         OCCUPE = false; FINITION = false; PROG = null; clearInterval(T_PCT);
         charger(LOT.id).then(function(){
           if (arret) dire(expliquer(arret), 'err');
-          else if (perdues.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + perdues.length + ' ${T("en luminosité seulement : The New Black a effacé leur image (48 heures), couleur et franges demanderaient un nouveau crédit. Photos n°")} ' + perdues.join(', ') + (rates.length ? ' · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]) : ''), 'att');
+          else if (perdues.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + perdues.length + ' ${T("luminosité seulement (image source expirée). Photos n°")} ' + perdues.join(', ') + (rates.length ? ' · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]) : ''), 'att');
           else if (rates.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]), 'att');
           else dire(faites + ' ${T("photo(s) corrigée(s)")}', 'bon');
         });
@@ -2438,7 +2438,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (a === 'qc') { VUE_ST = 'qualite'; dessiner(); return; }
     if (a === 'st-reprendre') {
       var rid = b.getAttribute('data-strep');
-      szConfirmer({ titre: '${T("Reprendre depuis l’original ?")}', texte: '${T("Le résultat actuel est retiré de la Photothèque. La photo redevient « à traiter » : choisissez le traitement, l’angle et la qualité, puis relancez le Studio.")}', oui: '${T("Reprendre")}' })
+      szConfirmer({ titre: '${T("Reprendre depuis l’original ?")}', texte: '${T("Le résultat sera retiré et la photo remise à traiter.")}', oui: '${T("Reprendre")}' })
         .then(function(oui){ if (oui) studioChoisir({ reprendre: rid }).then(function(){ dire('${T("La photo repart de l’original.")}', 'bon'); }); });
       return;
     }
@@ -2481,7 +2481,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       appeler('importphotos:cabineDevis', [LOT.id]).then(function(d){
       CAB_DEVIS = false; dire('');
       var cab = d.ok && d.pieces.length && (d.prix != null || d.ouverte === false) ? d : null;
-      var q = { titre: '${T("Créer les fiches ?")}', texte: ids.length + ' ${T("fiche(s) seront créées et relues sur le site démo. Elles paraîtront sur la vraie boutique au bouton Publier, à gauche.")}',
+      var q = { titre: '${T("Créer les fiches ?")}', texte: ids.length + ' ${T("fiche(s) à créer dans la boutique préparée. Publication requise ensuite.")}',
         note: (avert ? avert + ' ${T("avertissement(s) lu(s) et accepté(s).")}' : '') + (d.ok ? '' : ' ' + MOTIFS.cabine_injoignable), oui: '${T("Créer")}' };
       if (!cab) { szConfirmer(q).then(function(oui){ if (oui) publierListe(ids); }); return; }
       if (cab.ouverte !== false) q.details = [['${T("Cabine d’essayage")}', cabTexte(cab)]];
@@ -2506,7 +2506,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (a === 'q-rediger') { enregistrerQuestions(true); return; }
     if (a === 'f-rediger') {
       var fr = fiches()[SEL_F];
-      if (fr && fr.redigee) szConfirmer({ titre: '${T("Rédiger de nouveau ?")}', texte: '${T("Le nom, la description, le style et le poids proposés seront remplacés — sauf ce que vous avez saisi vous-même.")}', oui: '${T("Rédiger")}' })
+      if (fr && fr.redigee) szConfirmer({ titre: '${T("Rédiger de nouveau ?")}', texte: '${T("Les champs proposés seront remplacés. Vos saisies sont conservées.")}', oui: '${T("Rédiger")}' })
         .then(function(oui){ if (oui) redigerListe([SEL_F]); });
       else redigerListe([SEL_F]);
       return;
@@ -2585,7 +2585,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var id;
     if ((id = b.getAttribute('data-ouvrir'))) { charger(id); return; }
     if ((id = b.getAttribute('data-oublier'))) {
-      szConfirmer({ titre: '${T("Oublier ce lot ?")}', texte: '${T("Le lot disparaît de cette liste. Ses photos déjà importées restent dans la Photothèque ; les autres sont effacées de ce poste.")}', oui: '${T("Oublier")}' })
+      szConfirmer({ titre: '${T("Oublier ce lot ?")}', texte: '${T("Retirer ce lot ? Les photos importées restent dans la Photothèque.")}', oui: '${T("Oublier")}' })
         .then(function(oui){ if (!oui) return; appeler('importphotos:retirerLot', [id]).then(function(r){ if (!r.ok) dire(expliquer(r), 'err'); charger(); }); });
       return;
     }

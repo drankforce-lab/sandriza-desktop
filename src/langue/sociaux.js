@@ -241,8 +241,7 @@ module.exports = {
   'Indiquez une adresse courriel.': 'Enter an email address.',
   'Cette adresse ne ressemble pas à une adresse courriel : ':
     'This does not look like an email address: ',
-  'Aucune clé Resend n’est enregistrée. Elle se pose dans Configuration ▸ Clés API.':
-    'No Resend key is saved. It is set in Configuration ▸ API keys.',
+  "Clé manquante : Configuration › Clés API.": "Key missing: Configuration › API keys.",
   'Aucune image à envoyer.': 'No image to send.',
   'Le message est trop lourd (': 'The message is too heavy (',
   '). Retirez des diapos, ou envoyez-les en deux fois.':
@@ -272,8 +271,7 @@ module.exports = {
     'e.g. aim for the search “wool coat Quebec”',
   'Rédiger l’épingle': 'Write the pin',
   'Rédaction…': 'Writing…',
-  'Rédaction en cours — cela prend une dizaine de secondes.':
-    'Writing under way — this takes about ten seconds.',
+  "Rédaction en cours.": "Writing in progress.",
   'Épingle rédigée : ': 'Pin written: ',
   'prête': 'ready',
   ' ce mois-ci': ' this month',
@@ -306,11 +304,8 @@ module.exports = {
   'L’image n’a pas pu être enregistrée.': 'The image could not be saved.',
   'Image enregistrée, mais pas son texte.': 'Image saved, but not its text.',
 
-  'Dites d’abord ce qu’il faut annoncer.': 'First say what it should announce.',
-  'Aucune clé d’écriture IA n’est enregistrée. Elle se pose dans Configuration ▸ Clés API.':
-    'No AI writing key is saved. It is set in Configuration ▸ API keys.',
-  'Le plafond mensuel d’écriture IA est atteint. Il se règle dans Configuration ▸ Clés API.':
-    'The monthly AI writing ceiling has been reached. It is set in Configuration ▸ API keys.',
+  "Précisez le sujet.": "Specify the subject.",
+    "Plafond mensuel IA atteint (Configuration › Clés API).": "Monthly AI limit reached (Configuration › API keys).",
   'Le modèle n’a produit ni titre ni accroche. Reformulez la demande.':
     'The model produced neither a title nor a headline. Reword the request.',
   'Cette photo ne peut pas être relue pour l’export.':
@@ -431,7 +426,7 @@ module.exports = {
   "Mots-clics qui rapportent :": "Hashtags that pay off:",
   "clics": "clicks",
   "ventes": "sales",
-  "Aucun lien suivi pour l’instant : planifiez une publication depuis la Publication IA, le lien se pose tout seul.": "No tracked links yet: schedule a post from AI post and the link is added automatically.",
+  "Aucun lien suivi.": "No tracked links.",
   "gagnante": "winner",
   "moins bonne": "weaker",
   "Moins de 10 clics en tout : trop tôt pour départager.": "Fewer than 10 clicks in total: too early to tell.",
@@ -492,7 +487,7 @@ module.exports = {
   "Fabrication en cours": "Being made",
   " · place en file : ": " · queue position: ",
   " — 1 à 3 minutes. Vous pouvez continuer ailleurs.": " — 1 to 3 minutes. You can keep working elsewhere.",
-  "La vidéo de 5 s est prête (sans son). Elle est aussi proposée dans la fiche du produit.": "The 5-second video is ready (no sound). It is also offered on the product page.",
+  "Vidéo de 5 s prête.": "5-second video ready.",
   "Enregistrer la vidéo (.mp4)": "Save the video (.mp4)",
   "La dernière vidéo a échoué : ": "The last video failed: ",
   "Créer la vidéo 5 s · 0,42 $": "Create 5-s video · $0.42",
@@ -516,4 +511,6 @@ module.exports = {
   "La vidéo n’a pas pu être enregistrée.": "The video could not be saved.",
   'photo mise en scène par l’IA': 'photo staged by AI',
   'place en file : ': 'queue position: ',
+  "— 1 à 3 minutes.": "— 1 to 3 minutes.",
+  "Produit remis de l’avant : ": "Product featured again: ",
 };

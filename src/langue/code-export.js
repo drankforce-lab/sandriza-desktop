@@ -15,8 +15,7 @@ module.exports = {
   'Fichier : ': 'File: ',
   'Fichier :': 'File:',
   'Code à 6 chiffres': '6-digit code',
-  'Le code vaut 5 minutes pour toutes les exportations. Chaque exportation est inscrite au journal de sécurité.':
-    'The code is valid for 5 minutes for all exports. Every export is recorded in the security log.',
+  "Code valide 5 minutes. Exportations consignées.": "Code valid for 5 minutes. Exports are recorded.",
   'Annuler': 'Cancel',
   'Autoriser': 'Authorize',
   'Vérification du code…': 'Checking the code…',
@@ -25,11 +24,9 @@ module.exports = {
   'Le code a 6 chiffres.': 'The code has 6 digits.',
   'Code refusé. Essais restants : ': 'Code refused. Attempts left: ',
   'Code refusé. Essais restants :': 'Code refused. Attempts left:',
-  'Ce compte n’a pas de second facteur : activez le code à 6 chiffres dans votre profil pour pouvoir exporter.':
-    'This account has no second factor: turn on the 6-digit code in your profile to be able to export.',
+  "Second facteur requis. Activez-le dans votre profil.": "Second factor required. Turn it on in your profile.",
   'Trop de codes faux : la session est fermée. Reconnectez-vous.': 'Too many wrong codes: the session is closed. Sign in again.',
   'Votre session n’est plus active : reconnectez-vous, puis réessayez.': 'Your session is no longer active: sign in again, then retry.',
   'Le serveur n’a pas répondu. Vérifiez la connexion et réessayez.': 'The server did not answer. Check the connection and try again.',
-  'Code accepté. Si le fichier ne s’est pas enregistré, relancez l’exportation : vous avez 5 minutes.':
-    'Code accepted. If the file was not saved, run the export again: you have 5 minutes.',
+  "Code accepté, valide 5 minutes.": "Code accepted, valid for 5 minutes.",
 };

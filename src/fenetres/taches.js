@@ -169,7 +169,7 @@ ${JS_MESURES()}
 
   /* La phrase d état, sous la jauge : ce qui se passe, ce qui reste, ce qui est engagé. */
   function phrase(g){
-    if (CONF[g.id]) return '${T("{m} sont déjà engagés chez The New Black : ce montant ne sera pas remboursé. Arrêter la génération ?")}'.replace('{m}', argent(g.cout));
+    if (CONF[g.id]) return '${T("{m} engagés, non remboursables. Arrêter la génération ?")}'.replace('{m}', argent(g.cout));
     if (ARRET[g.id] && g.etat === 'cours') return '${T("Arrêt demandé…")}';
     if (g.etat === 'fini') return '✓ ${T("Terminé.")}';
     if (g.etat === 'interrompu') return '${T("Génération arrêtée.")}';

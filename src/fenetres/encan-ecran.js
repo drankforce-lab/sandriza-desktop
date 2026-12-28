@@ -188,7 +188,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '<div class="b">${T("Envoie « GAGNÉ » en message privé")}</div>'
         + '<div class="d">' + '${T("Tu as {n} minutes pour nous écrire ; sinon, l’article est remis en vente. On te répond avec ton lien pour payer.")}'.replace('{n}', String(Math.round((E.reglages.delaiGagne || 900) / 60))) + '</div>';
     } else if (E.phase === 'expire') {
-      h += '<div class="a">${T("Délai passé")}</div><div class="d">${T("L’article est remis en vente dans un instant.")}</div>';
+      h += '<div class="a">${T("Délai passé")}</div><div class="d">${T("Article remis en vente.")}</div>';
     } else {
       h += '<div class="a">${T("Merci !")}</div><div class="d">${T("Ta commande est en préparation.")}</div>';
     }

@@ -137,8 +137,8 @@ module.exports = {
   "{0} comptes clients seront activés : ces clients pourront se connecter et commander.": "{0} customer accounts will be activated: these customers will be able to sign in and order.",
   "{0} compte client sera désactivé : le client ne pourra plus se connecter. Ses commandes et factures sont conservées.": "{0} customer account will be deactivated: the customer will no longer be able to sign in. Their orders and invoices are kept.",
   "{0} comptes clients seront désactivés : ces clients ne pourront plus se connecter. Leurs commandes et factures sont conservées.": "{0} customer accounts will be deactivated: these customers will no longer be able to sign in. Their orders and invoices are kept.",
-  "{0} autre client sélectionné ne s’y prête pas (déjà dans cet état, supprimé ou fiche tenue par un collègue) : il ne change pas.": "{0} other selected customer does not apply (already in that state, deleted or record held by a colleague): it stays unchanged.",
-  "{0} autres clients sélectionnés ne s’y prêtent pas (déjà dans cet état, supprimés ou fiches tenues par un collègue) : ils ne changent pas.": "{0} other selected customers do not apply (already in that state, deleted or records held by a colleague): they stay unchanged.",
+  "{0} client non admissible à cette action.": "{0} customer not eligible for this action.",
+  "{0} clients non admissibles à cette action.": "{0} customers not eligible for this action.",
   "Activer {0} compte": "Activate {0} account",
   "Activer {0} comptes": "Activate {0} accounts",
   "Désactiver {0} compte": "Deactivate {0} account",
@@ -152,4 +152,6 @@ module.exports = {
   "{0} comptes désactivés.": "{0} accounts deactivated.",
   // Gestes groupés (2026-10-29)
   "Dix clients au plus à la fois : chaque état de compte s’ouvre dans sa fenêtre.": "Ten customers at most at a time: each statement opens in its own window.",
+  "fiche ouverte par un autre utilisateur": "record opened by another user",
+  "un autre utilisateur": "another user",
 };

@@ -31,8 +31,7 @@ module.exports = {
   'Icônes personnalisées': 'Custom icons',
 
   /* ── LA LECTURE SEULE ───────────────────────────────────────────────────── */
-  'Lecture seule : vous pouvez consulter les icônes, pas les modifier.':
-    'Read only: you can look at the icons, not change them.',
+  "Lecture seule.": "Read-only.",
   'Votre rôle est en lecture seule : les icônes ne peuvent pas être modifiées.':
     'Your role is read only: the icons cannot be changed.',
 
@@ -55,8 +54,7 @@ module.exports = {
   /* ══ AJOUTER UNE ICONE ═════════════════════════════════════════════════════ */
   'Ajouter une icône': 'Add an icon',
   /* ⚠⚠ Ce qui donne son sens a tout l ecran : le code se TAPE dans les textes. */
-  'Insérez ensuite son code dans n’importe quel texte du site : il devient l’image.':
-    'Then insert its code in any text of the site: it turns into the image.',
+  "Insérez le code dans un texte pour afficher l’icône.": "Insert the code in a text to display the icon.",
   /* La vignette vide : le <br> coupe la phrase, la cle porte la balise. */
   'Choisir<br>une image': 'Choose<br>an image',
   'Choisir une image': 'Choose an image',

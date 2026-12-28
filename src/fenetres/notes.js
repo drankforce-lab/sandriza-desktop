@@ -132,12 +132,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
@@ -196,7 +196,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     if (!liste.length) {
       h += '<div class="vide">' + (ONGLET === 'archives'
-        ? '${T('Rien aux archives pour l’instant : les versions au-delà des {0} dernières viendront ici.')}'.split('{0}').join(n)
+        ? '${T('Aucune archive.')}'.split('{0}').join(n)
         : '${T('Aucune note.')}') + '</div>';
     } else {
       // Les notes en PAGES mesurees (JS_PAGES du socle) : la pile prend la hauteur qui reste.

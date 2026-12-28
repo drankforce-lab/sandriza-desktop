@@ -266,4 +266,7 @@ module.exports = {
   'Courriel': 'Email',
   'commande conservée intégralement': 'order kept in full',
   'commandes conservées intégralement': 'orders kept in full',
+  "Fiche ouverte par un autre utilisateur.": "Record opened by another user.",
+  "Aucune commande associée.": "No associated orders.",
+  "un autre utilisateur": "another user",
 };

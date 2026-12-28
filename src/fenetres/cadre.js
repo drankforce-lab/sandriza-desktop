@@ -197,10 +197,6 @@ function pageCadre() {
   </div>
   <div class="carte" id="corps" hidden>
     <h2>${T("Cette zone est la place d’un écran")}</h2>
-    <p>${T("Elle est dessinée par l’application, plus par la page web. C’est la pièce qui manquait pour que le panneau d’administration web puisse être retiré : <strong>trente-six écrans natifs s’y ancrent</strong> aujourd’hui, et c’est le site qui dit où elle se trouve.")}</p>
-    <p>${T("<strong>Le menu du haut est le vrai :</strong> les intitulés viennent de l’application, et cliquer ouvre <em>son menu</em> — pas une copie. Il n’y a donc qu’une navigation, et elle ne peut pas se désynchroniser. Pas de barre latérale : ce serait le doublon retiré en août.")}</p>
-    <p>${T("<strong>Cette zone est maintenant la vraie :</strong> c’est cette fenêtre qui envoie sa position, et les écrans s’y ancrent. Le site n’a plus ce rôle — tant qu’il l’avait, un écran allait se poser d’après une page cachée derrière celle-ci.")}</p>
-    <p>${T("<strong>Ce qui reste à faire :</strong> cette fenêtre n’a pas encore remplacé la fenêtre principale, et l’interrupteur garde sa position « éteint ». Il ne se retirera qu’une fois ce cadre éprouvé sur un vrai poste.")}</p>
     <div class="mes" id="mesures"></div>
   </div>
 </div></div>
@@ -355,7 +351,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!CLASSIQUE_ARME) {
       var bC = this;
       szConfirmer({ prudent: true, titre: '${T("Revenir au mode classique")}',
-        texte: '${T("L’application va redémarrer en mode classique. Enregistrez au préalable toute saisie en cours.")}',
+        texte: '${T("L’application redémarrera en mode classique. Enregistrez votre travail.")}',
         oui: '${T("Redémarrer en mode classique")}' }).then(function(ok){ if (ok) { CLASSIQUE_ARME = true; bC.click(); } });
       return;
     }

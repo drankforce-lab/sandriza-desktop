@@ -63,7 +63,7 @@ module.exports = {
   'Affichage de la liste': 'List display',
   'Affichage détaillé': 'Detailed view',
   'Affichage compact : une ligne par commande, plus de commandes par page': 'Compact view: one line per order, more orders per page',
-  'Ce remboursement dépasserait ce qui a été payé (ou les frais retenus). Rien n’a été remboursé.': 'This refund would exceed what was paid (or the retained fees). Nothing was refunded.',
+  "Le montant dépasse le solde remboursable.": "The amount exceeds the refundable balance.",
   'La commande vient de recevoir un autre remboursement. Rouvrez-la pour voir le solde à jour ; rien n’a été remboursé.': 'The order just received another refund. Reopen it to see the current balance; nothing was refunded.',
   'Le serveur refuse : votre rôle ne permet pas ce geste.': 'The server refused: your role does not allow this action.',
   'La base de données ne répond pas. Rien n’a été remboursé — réessayez.': 'The database is not responding. Nothing was refunded — try again.',
@@ -87,8 +87,7 @@ module.exports = {
   'Votre rôle ne donne pas accès aux commandes.': 'Your role does not give access to orders.',
 
   /* ── LES REFUS ──────────────────────────────────────────────────────────── */
-  'Cette version de l’application ne sait pas ouvrir cette fenêtre — quittez et relancez pour la mettre à jour.':
-    'This version of the application cannot open this window — quit and restart it to update.',
+  "Mise à jour de l’application requise.": "Application update required.",
   'Cette commande n’existe plus.': 'This order no longer exists.',
   'Aucune facture liée à cette commande.': 'No invoice linked to this order.',
   'Aucun paiement Square associé à cette commande.': 'No Square payment attached to this order.',
@@ -181,8 +180,7 @@ module.exports = {
   'Cette opération est irréversible.': 'This operation cannot be undone.',
   'de frais de service remboursés via Square.': 'of service fees refunded through Square.',
   'Remboursement Square de': 'Square refund of',
-  'Déjà entièrement remboursée — rien de plus envoyé à Square.':
-    'Already fully refunded — nothing more sent to Square.',
+  "Commande déjà entièrement remboursée.": "Order already fully refunded.",
   'Remboursement Square échoué :': 'Square refund failed:',
   'Erreur réseau Square :': 'Square network error:',
   'Remboursement ouvert dans sa fenêtre.': 'Refund opened in its own window.',
@@ -218,8 +216,7 @@ module.exports = {
   'à nouveau). Sinon, la protection anti-doublon reste active.':
     'again). Otherwise the duplicate protection stays on.',
   /* (2026-11-27, phase 2) La meme case, dans la vraie fenetre de confirmation (szConfirmerCase) : une phrase entiere. */
-  'Tests : réautoriser l’envoi des courriels de cette commande (le client pourra les recevoir à nouveau). Sinon, la protection anti-doublon reste active.':
-    'Tests: allow the emails for this order to be sent again (the customer may receive them again). Otherwise the duplicate protection stays on.',
+  "Tests : réautoriser l’envoi des courriels de cette commande.": "Tests: allow this order’s emails to be sent again.",
 
   /* ── LE RATTACHEMENT A UN COMPTE ────────────────────────────────────────── */
   'actuellement liée à': 'currently linked to',
@@ -458,8 +455,8 @@ module.exports = {
   "{0} étiquette envoyée à l’impression.": "{0} label sent to the printer.",
   "{0} étiquettes envoyées à l’impression.": "{0} labels sent to the printer.",
   "Mise à jour des statuts": "Updating statuses",
-  "{0} commande passera « Expédiée » : le client reçoit son courriel avec le numéro de suivi de l’étiquette.": "{0} order will become “Shipped”: the customer receives their email with the label’s tracking number.",
-  "{0} commandes passeront « Expédiée » : chaque client reçoit son courriel avec le numéro de suivi de son étiquette.": "{0} orders will become “Shipped”: each customer receives their email with their label’s tracking number.",
+  "{0} commande passera à « Expédiée ». Courriel de suivi envoyé au client.": "{0} order will change to “Shipped”. Tracking email sent to the customer.",
+  "{0} commandes passeront à « Expédiée ». Courriel de suivi envoyé à chaque client.": "{0} orders will change to “Shipped”. Tracking email sent to each customer.",
   "Expédier {0} commande": "Ship {0} order",
   "Expédier {0} commandes": "Ship {0} orders",
   "{0} commande expédiée.": "{0} order shipped.",
@@ -470,7 +467,7 @@ module.exports = {
   "{0} commandes exportées": "{0} orders exported",
   // Gestes groupés (2026-10-29)
   "Créer les étiquettes": "Create the labels",
-  "Cotation de chaque commande, puis un récapitulatif du prix total à confirmer avant de rien acheter.": "Each order is quoted, then a summary of the total price is shown for confirmation before anything is bought.",
+  "Cotation, puis confirmation du prix total.": "Quote, then confirmation of the total price.",
   "Cotation des étiquettes…": "Quoting the labels…",
   "a déjà une étiquette": "already has a label",
   "aucun transporteur qui crée des étiquettes n’a coté cet envoi": "no carrier that creates labels quoted this shipment",
@@ -480,8 +477,8 @@ module.exports = {
   "choix du client": "customer’s choice",
   "laissée de côté : ": "left aside: ",
   "laissée de côté :": "left aside:",
-  "{0} étiquette sera achetée maintenant — facturée dès sa création, annulable tant que le colis n’est pas parti.": "{0} label will be bought now — charged as soon as it is created, can be cancelled until the parcel has left.",
-  "{0} étiquettes seront achetées maintenant — facturées dès leur création, annulables tant que le colis n’est pas parti.": "{0} labels will be bought now — charged as soon as they are created, can be cancelled until the parcels have left.",
+  "{0} étiquette sera achetée et facturée.": "{0} label will be purchased and billed.",
+  "{0} étiquettes seront achetées et facturées.": "{0} labels will be purchased and billed.",
   "Total coté (avant taxes)": "Quoted total (before taxes)",
   "Acheter {0} étiquette — {1}": "Buy {0} label — {1}",
   "Acheter {0} étiquettes — {1}": "Buy {0} labels — {1}",
@@ -494,8 +491,8 @@ module.exports = {
   "Plus tard": "Later",
   "Imprimer maintenant": "Print now",
   // Gestes groupés (2026-10-29)
-  "Seulement les commandes vérifiées en entier, avec leur étiquette : le numéro de suivi part au client.": "Only fully verified orders with their label: the tracking number is sent to the customer.",
-  "Avant de continuer : chaque colis a son étiquette collée et son bordereau glissé.": "Before continuing: each parcel has its label stuck on and its packing slip inside.",
+  "Commandes vérifiées et étiquetées seulement.": "Checked and labelled orders only.",
+  "Vérifiez l’étiquette et le bordereau de chaque colis.": "Check the label and packing slip of each parcel.",
   'Lancer la préparation': 'Start preparing',
   'Ouvre la commande à préparer en premier — prioritaires d’abord, jamais une qu’un collègue tient ; « Commande suivante » enchaîne': 'Opens the order to prepare first — priority orders first, never one a colleague holds; “Next order” continues',
   'Plus rien à préparer — la file est vide.': 'Nothing left to prepare — the queue is empty.',
@@ -504,7 +501,7 @@ module.exports = {
   'Expédier': 'Ship',
   'Déposez une commande ici pour ouvrir l’expédition.': 'Drop an order here to open shipping.',
   '+ {0} autres — voir la liste': '+ {0} more — see the list',
-  'Vue Kanban : une colonne par statut, glisser une commande pour changer son statut': 'Kanban view: one column per status, drag an order to change its status',
+  "Vue Kanban par statut": "Kanban view by status",
   'À préparer': 'To prepare',
   'les plus anciennes d’abord': 'oldest first',
   'préparation et vérification en cours': 'being prepared and checked',
@@ -572,4 +569,7 @@ module.exports = {
   'Suppression en cours…': 'Deleting…',
   'Suppression déjà en cours pour cette commande.': 'This order is already being deleted.',
   'Ensemble · {0} pièces : {1}': 'Set · {0} pieces: {1}',
+  "Remboursement déjà émis par un autre utilisateur. Rouvrez la commande.": "Refund already issued by another user. Reopen the order.",
+  "Ouvrir la prochaine commande à préparer, par ordre de priorité": "Open the next order to prepare, by priority",
+  "un autre utilisateur": "another user",
 };

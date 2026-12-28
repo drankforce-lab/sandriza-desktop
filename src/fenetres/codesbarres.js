@@ -188,13 +188,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('codesbarres')}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à l’inventaire.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cette fiche n’existe plus.")}',
     sans_sku:           '${T("Ce produit n’a pas de SKU — assignez-lui un SKU d’abord.")}',
     agent_absent:       '${T("L’impression n’est pas disponible dans la fenêtre principale.")}',
@@ -284,7 +284,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('codesbarres')}
       + '<button id="cb-planche" style="width:100%"><span class="ic">📏</span> '
       + '${T("Imprimer une planche d’essai")}</button>'
       + '<div style="font-size:.7rem;color:var(--tx2);margin-top:.3rem;line-height:1.5">'
-      + '${T("Trois codes d’essai autour de la limite de lisibilité de cette imprimante. Le dernier ne doit PAS se scanner : c’est ce qui vous dit où est la limite. Aucun produit n’est touché.")}'
+      + '${T("Imprime trois codes de test autour de la limite de lisibilité.")}'
       + '</div></div>'
       + '</div>';
     return h;
@@ -414,7 +414,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('codesbarres')}
          d imprimer une planche qui se contredirait ligne apres ligne. */
       if (p && p.ok && p.tropEtroit) {
         if (b) b.disabled = false;
-        dire('${T("Étiquette trop étroite : à {0} po et {1} ppp, même le code le plus court ({2} modules) dépasse la limite de {3}. Aucun code-barres ne se scannera sur ce format.")}'
+        dire('${T("Étiquette trop étroite : {0} po à {1} ppp, code de {2} modules, limite {3}.")}'
             .split('{0}').join(p.largeurPo).split('{1}').join(p.dpi)
             .split('{2}').join(p.modulesMini).split('{3}').join(p.limiteModules), 'err');
         return;
@@ -588,13 +588,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('codesbarres')}
     // defaut de personne — Annuler doit rester le geste facile.
     szConfirmer({
       titre: '${T("Ces codes ne se scanneront pas")}',
-      texte: '${T("Sur une étiquette de {0} po à {1} ppp, {2} : la barre la plus fine tomberait à 1 point, sous le seuil de lecture des lecteurs.")}'
+      texte: '${T("Étiquette de {0} po à {1} ppp, {2} : barres trop fines pour la lecture.")}'
           .split('{0}').join(szNombre(v.largeurPo)).split('{1}').join(String(v.dpi))
           .split('{2}').join(p.length > 1 ? '${T("ces codes sont trop longs")}' : '${T("ce code est trop long")}')
         + ' ${T("L’étiquette s’imprimera correctement — mais elle ne se lira pas.")}',
       listeTitre: '${T("Codes concernés :")}',
       liste: lignes,
-      note: '${T("Deux leviers : raccourcir le code couleur (Inventaire → Attributs → Couleurs) ou passer à une étiquette plus large. Une imprimante 300 ppp règle aussi le cas.")}',
+      note: '${T("Raccourcissez le code couleur, élargissez l’étiquette ou utilisez une imprimante 300 ppp.")}',
       oui: '${T("Imprimer quand même")}',
       prudent: true
     }).then(function(oui){

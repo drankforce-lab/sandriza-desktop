@@ -151,13 +151,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptepaiement')}
   var arg = function(n){ return szArgent(n); };
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux paiements.")}',
     indisponible:       '${T("Le compte de paiement n’est pas prêt dans la fenêtre principale.")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
@@ -196,7 +196,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptepaiement')}
          ferait deviner ; ici on nomme la cause (aucun depot saisi) et le geste
          (les saisir a la conciliation bancaire). */
       h += avis('', '${T("Solde incomplet — aucun dépôt saisi")}',
-        '${T("Aucun dépôt n’est enregistré pour cette année. Les dépôts se saisissent à la Conciliation bancaire — tant qu’ils manquent, le solde ci-dessous compte comme détenu par le processeur de l’argent qui est peut-être déjà à la banque.")}');
+        '${T("Aucun dépôt enregistré pour cette année (Conciliation bancaire). Solde à confirmer.")}');
     }
     if (D.controle && !D.controle.equilibre) {
       h += avis('dur', '${T("Écart dans le solde :")} ' + esc(arg(D.controle.ecart)),
@@ -209,10 +209,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptepaiement')}
     /* (2026-11-22) Sans transactions chargées, le site reconstitue le fil d'après les commandes payées : on le DIT. */
     if (D.estime) {
       h += avis('', '${T("Estimé d’après les commandes")}',
-        '${T("Ventes et remboursements d’après les commandes de la boutique ; frais estimés (2,9 % + 0,30 $). Chargez les transactions dans « Paiements reçus » pour les montants exacts de Square.")}');
+        '${T("Frais estimés (2,9 % + 0,30 $). Montants exacts : « Paiements reçus ».")}');
     } else if (!D.charge) {
       h += avis('', '${T("Aucune transaction en cache")}',
-        '${T("Aucune transaction en cache pour cette année. Ouvrez « Paiements reçus » et chargez-les — cet écran ne va pas chercher les données lui-même.")}');
+        '${T("Aucune transaction chargée. Ouvrez « Paiements reçus ».")}');
     }
     return h ? '<div class="cp-avis">' + h + '</div>' : '';
   }
@@ -256,7 +256,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('comptepaiement')}
         + '<td class="dr sol">' + esc(arg(m.solde)) + '</td></tr>';
     }).join('');
     // La liste en PAGES mesurees, jamais de glissiere (2026-10-12).
-    return '<div class="cx-carte"><h2>${T("Mouvements")} <span class="cx-sub">${T("Du plus ancien au plus récent. Une vente donne deux lignes : le brut entre, les frais sortent.")}</span></h2>'
+    return '<div class="cx-carte"><h2>${T("Mouvements")} <span class="cx-sub">${T("Ordre chronologique. Brut et frais sur deux lignes.")}</span></h2>'
       + '<div class="cx-pages" data-pages="comptepaiement-mouvements"><table><thead><tr><th>${T("Date")}</th><th>${T("Nature")}</th><th>${T("Référence")}</th>'
       + '<th>${T("Détail")}</th><th class="dr">${T("Effet")}</th><th class="dr">${T("Solde")}</th>'
       + '</tr></thead><tbody>' + lignes + '</tbody></table></div></div>';

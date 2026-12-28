@@ -153,8 +153,7 @@ module.exports = {
   'Règle État Articles couverts': 'Rule Status Items covered',
   'Articles couverts': 'Items covered',
   'Articles les plus demandés': 'Most requested items',
-  'Pas encore assez de commandes pour en tirer un classement.':
-    'Not enough orders yet to draw a ranking from.',
+  "Historique de commandes insuffisant.": "Not enough order history.",
   'Article Score': 'Item Score',
   'Article': 'Item',
   'Score': 'Score',
@@ -269,4 +268,6 @@ module.exports = {
   "articles liés": "linked items",
   "article lié": "linked item",
   "Affichage": "Display",
+  "La première règle est prioritaire :": "The first rule takes priority:",
+  "recommandation principale de la fiche.": "main recommendation on the record.",
 };

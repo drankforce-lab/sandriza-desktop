@@ -178,7 +178,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   function dire(t, cl){ szDire(t, cl); }
   var MOTIFS = {
-    session: '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    session: '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit: '${T("Votre rôle ne permet pas de changer les images de la boutique.")}',
     indisponible: '${T("La fenêtre principale ne répond pas. Rechargez-la (Ctrl+R).")}',
     format: '${T("Choisissez une image WebP, JPEG ou PNG.")}',
@@ -339,7 +339,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<li><span>${T("Aperçu (6 images)")}</span><b>' + argentUS(ap) + '</b></li>'
       + (AS.depense ? '<li><span>${T("Déjà dépensé pour l’aperçu")}</span><b>' + argentUS(AS.depense) + '</b></li>' : '') + '</ul>'
       + '<li><span>${T("Chaque image refaite")}</span><b>0,06 $</b></li>'
-      + '<p class="as-fin">${T("Prix fal.ai du 27 novembre 2026. Chaque image passe par le plafond de dépense des images.")}</p></aside>';
+      + '<p class="as-fin">${T("Prix fal.ai au 27 novembre 2026.")}</p></aside>';
   }
   function etapes(){
     var l = [[1, '${T("Vos goûts")}'], [2, '${T("Aperçu")}'], [3, '${T("Génération")}'], [4, '${T("Test, puis production")}']];
@@ -369,7 +369,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function etape2(){
     var reste = APERCU.filter(function(a){ return !a.image; }).length;
-    return '<div class="as-bandeau">${T("Six images faites avec vos réponses. Ajustez ou régénérez chacune avant la génération complète. Chaque image coûte 0,06 $ US.")}</div>'
+    return '<div class="as-bandeau">${T("Six images d’essai. Coût : 0,06 $ US par image.")}</div>'
       + '<div class="as-apercus">' + APERCU.map(carteAp).join('') + '</div>'
       + '<div class="as-pied"><button type="button" data-etape="1">${T("← Revenir aux questions")}</button><span>'
       + (reste ? '<button type="button" class="prim" id="as-tout"' + (AS.gen ? ' disabled' : '') + '>' + '${T("Générer les images manquantes")}' + ' (' + reste + ' · ' + argentUS(reste * 0.06) + ')</button> ' : '')
@@ -482,9 +482,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       return '<div class="as-bandeau">${T("La collection")} ' + esc(BRIEF.annee) + ' : <b>' + pl.length + ' ${T("images")}</b> — ' + par('saisons') + ' ${T("plans de saison")}, '
         + par('categories') + ' ${T("photos de catégorie")}, ' + par('pages') + ' ${T("bannières de page")}, ' + par('apropos') + ' ${T("pour À propos")}, ' + par('vides') + ' ${T("écrans vides")}, ' + par('bannieres') + ' ${T("bannières par saison")}' + '.' + ' ' + nRep + ' ${T("bannières reprennent un plan d’accueil de leur saison : 0 $.")}'
         + (Object.keys(g).length ? ' ' + Object.keys(g).length + ' ${T("images gardées de l’aperçu sont reprises telles quelles.")}' : '') + '</div>'
-        + '<ol class="as-temps"><li><b>${T("Les images")}</b> · ' + n + ' × 0,06 $ = ' + argentUS(n * C.prixImage) + '<span>${T("Elles se font en arrière-plan : vous pouvez fermer cette fenêtre. Chacune se refait ensuite seule.")}</span></li>'
+        + '<ol class="as-temps"><li><b>${T("Les images")}</b> · ' + n + ' × 0,06 $ = ' + argentUS(n * C.prixImage) + '<span>${T("Génération en arrière-plan.")}</span></li>'
         + '<li><b>${T("Les vidéos des saisons")}</b> · 16 × 0,42 $ = ' + argentUS(16 * C.prixVideo) + '<span>${T("Lancées après votre revue des images, à partir des plans retenus.")}</span></li>'
-        + '<li><b>${T("L’écriture dans la boutique préparée")}</b><span>${T("Rien ne change en ligne avant Publication. La collection d’aujourd’hui est gardée pour y revenir.")}</span></li></ol>'
+        + '<li><b>${T("L’écriture dans la boutique préparée")}</b><span>${T("Publication requise. La collection actuelle est conservée.")}</span></li></ol>'
         + '<div class="as-pied"><button type="button" data-etape="2">${T("← Aperçu")}</button><button type="button" class="prim" id="as-lancer" data-prix="' + (Math.round(n * C.prixImage * 100) / 100) + '">${T("Lancer les images")} (' + argentUSD(n * C.prixImage) + ')</button></div>';
     }
     var l = C.taches, faites = compte(l, function(t){ return t.etat === 'faite'; }), echec = compte(l, function(t){ return t.etat === 'echec'; });
@@ -496,11 +496,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (C.etat === 'pause') h += '<button type="button" class="prim" id="as-pause">${T("Reprendre")}</button>';
     h += '</div>' + barre(C.etat === 'videos' || C.phase === 'prete' ? vids : faites, C.etat === 'videos' || C.phase === 'prete' ? sais.length : l.length);
     if (C.etat === 'pause' && C.erreur) h += '<div class="as-bandeau">${T("En pause :")} ' + esc(C.erreur) + '</div>';
-    if (C.etat === 'images') h += '<p class="as-fin">${T("Les images se font une à une, en arrière-plan. Vous pouvez fermer cette fenêtre : le travail continue dans l’application.")}</p>';
-    if (C.etat === 'videos') h += '<p class="as-fin">${T("Les vidéos prennent 1 à 3 minutes chacune chez fal.ai. Vous pouvez fermer cette fenêtre.")}</p>';
+    if (C.etat === 'images') h += '<p class="as-fin">${T("Génération en arrière-plan.")}</p>';
+    if (C.etat === 'videos') h += '<p class="as-fin">${T("Durée : 1 à 3 minutes par vidéo.")}</p>';
     if (C.etat === 'revue') {
       var nv = compte(sais, function(t){ return !(t.video && t.video.etat === 'prete'); });
-      h += '<div class="as-bandeau">${T("Les images sont prêtes. Regardez-les et refaites celles qui ne vous plaisent pas, puis animez les saisons.")}</div>'
+      h += '<div class="as-bandeau">${T("Images prêtes. Validez-les, puis animez les saisons.")}</div>'
         + '<div class="as-pied"><button type="button" id="as-ecrire-sans">${T("Écrire sans les vidéos")}</button>'
         + (nv ? '<button type="button" class="prim" id="as-animer" data-prix="' + (Math.round(nv * C.prixVideo * 100) / 100) + '">${T("Animer les plans de saison")} (' + nv + ' · ' + argentUSD(nv * C.prixVideo) + ')</button>' : '') + '</div>';
     }
@@ -511,9 +511,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var pre = D && D.precedente;
     var h = '<div class="as-bandeau">${T("La collection en place dans la boutique préparée :")} <b>' + esc((D && D.collection) || '2026') + '</b>.'
       + (C && C.ecrite ? ' ${T("Écrite le")} ' + esc(new Date(C.ecrite).toLocaleString()) + '.' : '') + '</div>'
-      + '<ol class="as-temps"><li><b>${T("Vérifier sur le site de test")}</b><span>${T("test.sandriza.com montre la boutique préparée : les bannières, les catégories et les pages de la nouvelle collection.")}</span></li>'
+      + '<ol class="as-temps"><li><b>${T("Vérifier sur le site de test")}</b><span>${T("Aperçu : test.sandriza.com.")}</span></li>'
       + '<li><b>${T("Publier")}</b><span>${T("Dans Publication, la fiche « Images de la boutique » envoie la collection en ligne.")}</span></li>'
-      + '<li><b>${T("Revenir en arrière")}</b><span>${T("La collection précédente est gardée entière : un clic la remet dans la boutique préparée.")}</span></li></ol>'
+      + '<li><b>${T("Revenir en arrière")}</b><span>${T("Collection précédente conservée.")}</span></li></ol>'
       + '<div class="as-pied"><button type="button" data-etape="3">${T("← Génération")}</button><span>'
       + (pre ? '<button type="button" id="as-revenir">${T("Revenir à la collection")} ' + esc(pre) + '</button> ' : '')
       + (C && C.etat !== 'aucune' && C.etat !== 'images' && C.etat !== 'videos' ? '<button type="button" id="as-oublier">${T("Préparer une autre collection")}</button>' : '') + '</span></div>';
@@ -584,7 +584,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       return;
     }
     if (t.id === 'as-ecrire' || t.id === 'as-ecrire-sans') {
-      szConfirmer({ titre: '${T("Écrire dans la boutique préparée")}', texte: '${T("La nouvelle collection remplace celle de la boutique préparée (test.sandriza.com). Rien ne change en ligne avant Publication, et la collection d’aujourd’hui reste disponible pour y revenir.")}', oui: '${T("Écrire")}' })
+      szConfirmer({ titre: '${T("Écrire dans la boutique préparée")}', texte: '${T("Publication requise. La collection actuelle est conservée.")}', oui: '${T("Écrire")}' })
         .then(function(oui){ if (!oui) return; appeler('imagesboutique:ecrire').then(function(r){
           if (!r || !r.ok) { dire(expliquer(r), 'err'); return; }
           dire(r.images + ' ${T("images et")} ' + r.saisons + ' ${T("saisons écrites dans la boutique préparée.")}', 'bon');
@@ -593,7 +593,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       return;
     }
     if (t.id === 'as-revenir') {
-      szConfirmer({ titre: '${T("Revenir à la collection précédente")}', texte: '${T("La collection précédente revient dans la boutique préparée. À publier ensuite depuis Publication.")}', oui: '${T("Revenir")}' })
+      szConfirmer({ titre: '${T("Revenir à la collection précédente")}', texte: '${T("L’image précédente sera rétablie. Publication requise.")}', oui: '${T("Revenir")}' })
         .then(function(oui){ if (!oui) return; appeler('imagesboutique:revenir').then(function(r){
           if (!r || !r.ok) { dire(expliquer(r), 'err'); return; }
           dire('${T("Collection")} ' + r.collection + ' ${T("remise dans la boutique préparée.")}', 'bon'); charger();
@@ -629,7 +629,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dessinerBan(){
     if (!BAN) { corps.innerHTML = '<div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div>'; return; }
     var manq = (BAN.cases || []).filter(function(c){ return c.etat === 'manquante'; }).length, prix = BAN.prix || 0.06;
-    var h = '<div class="ban-v"><div class="ban-tete"><p>${T("Chaque bannière de page change avec la saison, une semaine avant son début. Une bannière générée va dans la boutique préparée ; elle paraît en ligne après Publication.")}</p>'
+    var h = '<div class="ban-v"><div class="ban-tete"><p>${T("Changement automatique une semaine avant la saison.")}</p>'
       + (BAN.peutModifier && manq ? '<button type="button" class="prim" id="ban-manq" data-prix="' + (Math.round(manq * prix * 100) / 100) + '">${T("Générer les manquantes")} (' + manq + ' · ' + argentUSD(manq * prix) + ')</button>' : '') + '</div>'
       + '<div class="ban-cases"><span></span>' + ['printemps', 'ete', 'automne', 'hiver'].map(function(s){ return '<span>' + SAI[s] + (BAN.saison === s ? ' · ${T("en ligne")}' : '') + '</span>'; }).join('') + '</div>'
       + '<div class="ban-l" data-pages="bannieres">' + (BAN.cles || []).map(function(k){
@@ -723,7 +723,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if ((b = t.closest('[data-rempl]'))) { CIBLE = b.getAttribute('data-rempl'); fichier.click(); return; }
     if ((b = t.closest('[data-retab]'))) {
       var chemin = b.getAttribute('data-retab');
-      szConfirmer({ titre: '${T("Rétablir l’image d’origine")}', texte: '${T("L’image remplacée est retirée de la boutique préparée ; l’image d’origine revient. À publier ensuite depuis Publication.")}', oui: '${T("Rétablir")}' })
+      szConfirmer({ titre: '${T("Rétablir l’image d’origine")}', texte: '${T("L’image précédente sera rétablie. Publication requise.")}', oui: '${T("Rétablir")}' })
         .then(function(oui){
           if (!oui) return;
           occupe(chemin, true);

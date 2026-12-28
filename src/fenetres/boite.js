@@ -179,17 +179,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   function dire(t, cl, ci){ szDire(t, cl, ci); }
   var MOTIFS = {
-    session: '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    session: '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit: '${T("Votre rôle ne permet pas de gérer la boîte de style.")}',
     indisponible: '${T("La boîte de style n’est pas disponible dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
-    grace: '${T("Cette abonnée est dans sa période de grâce après son renouvellement : sa boîte se valide après la fin de la grâce.")}',
+    grace: '${T("Période de grâce en cours. Validation possible à son échéance.")}',
     vide: '${T("La boîte est vide : ajoutez au moins un morceau.")}',
     verrouillee: '${T("Cette boîte est déjà validée ou prélevée : dévalidez-la d’abord.")}',
     conflit: '${T("La boîte a changé entre-temps. La liste a été relue.")}',
     hors_saison: '${T("Cette abonnée ne reçoit pas cette saison.")}',
     paiement_refuse: '${T("Carte refusée.")}',
     epuise: '${T("Un article est épuisé : recomposez la boîte.")}',
-    annuel_trop_cher: '${T("Le prix annuel dépasse 3 boîtes par saison : la première boîte ne serait plus offerte.")}',
+    annuel_trop_cher: '${T("Le prix annuel dépasse 3 boîtes par saison.")}',
     prix: '${T("Chaque palier doit avoir un prix par saison et un prix annuel.")}',
     echec: '${T("L’opération a échoué.")}'
   };
@@ -227,7 +227,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<div class="bx-titre"><h2>' + esc(saison(ENVOI)) + '</h2>'
       + '<div class="bx-nav"><button type="button" data-env="-1" aria-label="${T("Saison précédente")}">‹</button><button type="button" data-env="1" aria-label="${T("Saison suivante")}">›</button></div></div></div>'
       + '<button type="button" class="bx-fant" id="bx-auto"' + (c.aValider ? '' : ' disabled') + '>${T("Composer automatiquement")}</button>'
-      + '<button type="button" class="prim" id="bx-prel" title="${T("Le stock n’est retiré qu’au prélèvement. « Prélever et expédier » débite les boîtes par saison et crée une commande par boîte, qui suit la préparation habituelle.")}"' + (c.validees ? '' : ' disabled') + '>' + esc('${T("Prélever et expédier les validées")} (' + c.validees + ')') + '</button></div>'
+      + '<button type="button" class="prim" id="bx-prel" title="${T("Le stock est retiré au prélèvement. Une commande est créée par boîte.")}"' + (c.validees ? '' : ' disabled') + '>' + esc('${T("Prélever et expédier les validées")} (' + c.validees + ')') + '</button></div>'
       + '<div class="bx-comptes"><span class="bx-c"><b>' + c.abonnees + '</b> ${T("abonnées")}</span>'
       + '<span class="bx-c' + (c.aValider ? ' a' : '') + '"><b>' + c.aValider + '</b> ${T("à composer ou valider")}</span>'
       + '<span class="bx-c"><b>' + c.validees + '</b> ${T("validées")}</span>'
@@ -314,7 +314,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
             + ch('${T("Contenu")}', 'morceaux', p.morceaux) + ch('${T("Valeur visée ($)")}', 'valeurVisee', p.valeurVisee, 1)
             + '<label class="vd"><input type="radio" name="rg-ved" data-c="vedette"' + (p.vedette ? ' checked' : '') + '> ${T("Vedette")}</label></div>';
         }).join('') + '</div>'
-      + '<p class="bx-note">${T("Le prix annuel ne peut pas dépasser 3 boîtes par saison : la première boîte doit rester offerte. Les abonnements déjà en cours gardent leur prix jusqu’à leur renouvellement, annoncé 30 jours avant.")}</p></div>';
+      + '<p class="bx-note">${T("Prix annuel maximal : 3 boîtes par saison. Les abonnements en cours conservent leur prix jusqu’au renouvellement.")}</p></div>';
   }
 
   corps.addEventListener('click', function(ev){
@@ -347,7 +347,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       appeler('boite:proposer', [{ aboId: bx.aboId, envoi: ENVOI }]).then(function(r){
         if (!r.ok) { dire(expliquer(r), 'err'); return; }
         remplacerBoite(r.boite); dessinerDetail(); dessinerListe();
-        dire(r.boite.articles.length ? '${T("Proposition prête : vérifiez-la, changez au besoin, puis validez.")}' : '${T("Aucun produit en stock ne convient (taille, déjà reçus). Ajoutez des morceaux à la main.")}', r.boite.articles.length ? 'bon' : 'att');
+        dire(r.boite.articles.length ? '${T("Proposition prête, à valider.")}' : '${T("Aucun produit admissible en stock. Ajoutez des articles manuellement.")}', r.boite.articles.length ? 'bon' : 'att');
       });
       return;
     }

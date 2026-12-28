@@ -249,13 +249,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'ag-nom':60})}${JS_BROUILLON()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux recommandations.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cet élément n’existe plus.")}',
     nom:                '${T("Le nom interne est requis.")}',
     titre:              '${T("Le titre affiché est requis.")}',
@@ -452,8 +452,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'ag-nom':60})}${JS_BROUILLON()}
        RANG aere par regle — son numero d ordre en tete (c est lui qui decide ce que le client voit en
        premier). « + Nouvelle regle » est monte dans la tete. Crochets gardes : data-monter,
        data-descendre, data-basculer, data-editer, data-suppr, data-defaut, data-restaurer. */
-    h += '<div class="ls-note">${T("Une règle plus haute passe avant :")} '
-      + '${T("c’est elle que le client voit en premier sur une fiche.")}</div>';
+    h += '<div class="ls-note">${T("La première règle est prioritaire :")} '
+      + '${T("recommandation principale de la fiche.")}</div>';
     h += '<div class="ls-liste sz-pagee">';
     if (lotOn() && ((D.regles || []).length || (D.supprimees || []).length))
       h += '<div class="lot-rang">' + lotCase(CK.th()).replace('class="c szk-c"', 'class="szk-c lot-tout"') + '<span class="lot-lib">${T("Tout sélectionner")}</span>' + CK.barre() + '</div>';
@@ -565,7 +565,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'ag-nom':60})}${JS_BROUILLON()}
 
     h += '<div class="carte sz-pagee"><h2>${T("Articles les plus demandés")}</h2>';
     if (!(STATS.populaires || []).length) {
-      h += '<div class="vide">${T("Pas encore assez de commandes pour en tirer un classement.")}</div>';
+      h += '<div class="vide">${T("Historique de commandes insuffisant.")}</div>';
     } else {
       h += '<div data-pages="reco-stats-populaires"><table><thead><tr><th></th><th>${T("Article")}</th><th class="num">${T("Score")}</th></tr></thead><tbody>'
         + STATS.populaires.map(function(p, i){

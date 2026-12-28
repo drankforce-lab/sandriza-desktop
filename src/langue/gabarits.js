@@ -25,16 +25,14 @@ module.exports = {
   /* ── LA FENETRE ─────────────────────────────────────────────────────────── */
   'Gabarits courriel — Administration Sandriza': 'Email templates — Sandriza Administration',
   'Gabarits courriel': 'Email templates',
-  'Lecture seule : vous pouvez consulter, pas modifier.':
-    'Read only: you can view, not change.',
+  "Lecture seule.": "Read-only.",
   '+ Nouveau gabarit': '+ New template',
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
   'Votre rôle est en lecture seule.': 'Your role is read only.',
   /* ⚠ L apostrophe DROITE : la source ecrit ces trois-la entre guillemets
      doubles. */
-  "L'administration n'est pas encore chargée dans la fenêtre principale.":
-    'The administration is not loaded yet in the main window.',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   "La fenêtre principale n'a pas répondu à temps.": 'The main window did not answer in time.',
   "L'opération a échoué.": 'The operation failed.',
   'Le nom du gabarit est requis.': 'The template name is required.',
@@ -131,18 +129,18 @@ module.exports = {
   'Couleur invalide : utilisez un code hexadécimal comme #1a1a2e.': 'Invalid colour: use a hexadecimal code such as #1a1a2e.',
   /* (2026-11-24) Le gabarit « Logo Sz ». « Logo Sz » est le NOM du gabarit (une donnée) : il reste tel quel. */
   ' Logo Sz animé (bandeau noir et monogramme)': ' Animated Sz logo (black banner and monogram)',
-  'L’en-tête devient le bandeau noir du logo Sandriza, souligné d’un filet caramel ; le pied crème porte le monogramme Sz. Le logo est animé (un reflet doré) ; Outlook de bureau montre le logo net. Les couleurs, l’effet animé et la bannière GIF ne s’appliquent pas.':
-    'The header becomes the black Sandriza logo banner, underlined in caramel; the cream footer carries the Sz monogram. The logo is animated (a golden sheen); desktop Outlook shows the sharp logo. Colours, the animated effect and the GIF banner do not apply.',
+  "En-tête noir au logo Sandriza, pied crème. Couleurs et effets non applicables.": "Black header with the Sandriza logo, cream footer. Colours and effects do not apply.",
   'Le gabarit « Logo Sz » est fourni avec l’application : il ne peut pas être supprimé.':
     'The « Logo Sz » template comes with the application: it cannot be deleted.',
   'en-tête : logo Sz': 'header: Sz logo',
   // Un exemple de chaque courriel (2026-11-26)
-  'Chaque courriel envoyé aux clients, rédigé par le vrai code, part à votre adresse avec le mot « [Exemple] » : rien n’est marqué, les vrais courriels partiront toujours.': 'Every email sent to customers, written by the real code, goes to your address marked “[Example]”: nothing is recorded, the real emails will still go out.',
+  "Des exemples de chaque courriel seront envoyés à votre adresse, marqués « [Exemple] ».": "Samples of each email will be sent to your address, marked “[Sample]”.",
   'Recevoir un exemple de chaque courriel': 'Receive an example of every email',
-  'Une dizaine de courriels vont partir à votre adresse, chacun marqué « [Exemple] ». Ils utilisent votre dernière commande, votre dernier retour et des cartes-cadeaux fictives : aucun client ne reçoit rien, et rien n’est marqué comme envoyé.': 'About ten emails will be sent to your address, each marked “[Example]”. They use your latest order, your latest return and fictitious gift cards: no customer receives anything, and nothing is recorded as sent.',
-  'Envoyer les exemples': 'Send the examples',
+    'Envoyer les exemples': 'Send the examples',
   'Envoi des exemples… (environ une minute)': 'Sending the examples… (about a minute)',
   'Les exemples n’ont pas pu partir.': 'The examples could not be sent.',
   'Exemples envoyés': 'Examples sent',
   'Ouvrez votre boîte de réception : chaque courriel commence par « [Exemple] ».': 'Open your inbox: each email starts with “[Example]”.',
+  "Dégradé animé (Apple Mail). Fixe dans Gmail et Outlook.": "Animated gradient (Apple Mail). Static in Gmail and Outlook.",
+  "Bannière GIF animée (Gmail, Outlook), avec nom et sous-titre.": "Animated GIF banner (Gmail, Outlook), with name and subtitle.",
 };

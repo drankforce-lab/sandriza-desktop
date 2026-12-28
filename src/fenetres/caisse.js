@@ -309,7 +309,7 @@ function pageCaisse(mode) {
 <div class="tete"><span class="ico">${ICO.payments}</span><h1>${T("Vente au comptoir")}</h1>
   <span class="pastille-par" id="sous"></span>
   <button id="btn-comptoir" class="mini" style="margin-left:auto;display:none"
-    title="${T("Plein écran, texte et boutons agrandis — pour la tablette ou l’écran de caisse. Échap pour sortir.")}">${T("Mode comptoir")}</button>
+    title="${T("Plein écran agrandi. Échap pour quitter.")}">${T("Mode comptoir")}</button>
   <button id="btn-afficheur" class="mini"
     title="${T("Ouvrir l’écran tourné vers le client, à poser sur un second moniteur")}">${T("Affichage client")}</button>
   <!-- (2026-11-22, module Employés) Le pointage de la personne connectée : entrée, puis sortie. Caché si le module manque. -->
@@ -351,7 +351,7 @@ function pageCaisse(mode) {
       <!-- (2026-11-22, sa demande) L ENTREPRISE ET L ADRESSE DE FACTURATION, saisies à la main : elles vont sur la facture
            et METTENT À JOUR le profil du client au moment de la vente. Les taxes restent celles du comptoir (Québec). -->
       <details class="fact" id="c-fact-zone">
-        <summary title="${T("Facultatif. Remplie, elle va sur la facture et dans le profil du client ; les taxes restent celles du comptoir.")}">${T("Entreprise et adresse de facturation")}</summary>
+        <summary title="${T("Facultatif. Inscrite sur la facture et au profil du client.")}">${T("Entreprise et adresse de facturation")}</summary>
         <div class="champs">
           <input aria-label="${T("Nom d’entreprise")}" id="c-entr" autocomplete="off" maxlength="120" placeholder="${T("Nom d’entreprise (facultatif)")}">
           <input aria-label="${T("Adresse de facturation — rue")}" id="c-fact-rue" autocomplete="off" maxlength="160" placeholder="${T("Adresse de facturation — rue")}">
@@ -448,24 +448,24 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function pctTxt(n){ return szNombre(n, 2).replace(/[.,]00$/, '') + ' %'; }
 
   var MOTIFS = {
-    tap_hors_ligne:     '${T("Hors ligne : Tap to Pay exige le réseau (Square doit confirmer le paiement). Encaissez autrement, ou attendez le retour du réseau.")}',
+    tap_hors_ligne:     '${T("Hors ligne : Tap to Pay indisponible.")}',
     tap_minimum:        '${T("Tap to Pay : le total doit être d’au moins 1,00 $.")}',
-    tap_montant:        '${T("Le total a changé depuis le paiement par Tap to Pay. Remettez la vente comme elle était, ou remboursez le paiement dans Square.")}',
+    tap_montant:        '${T("Total modifié depuis le paiement. Rétablissez la vente ou remboursez dans Square.")}',
     tap_jeton:          '${T("Tap to Pay : aucun paiement confirmé pour cette vente.")}',
     tap_non_paye:       '${T("Tap to Pay : Square n’a pas confirmé le paiement.")}',
     tap_deja_consomme:  '${T("Ce paiement Tap to Pay a déjà servi à une autre vente.")}',
-    tap_reseau:         '${T("Tap to Pay : le serveur ne répond pas. Réessayez dans un instant — le paiement confirmé reste gardé.")}',
-    tap_base:           '${T("Tap to Pay : le serveur ne répond pas. Réessayez dans un instant — le paiement confirmé reste gardé.")}',
+    tap_reseau:         '${T("Tap to Pay : serveur indisponible. Le paiement confirmé est conservé.")}',
+    tap_base:           '${T("Tap to Pay : serveur indisponible. Le paiement confirmé est conservé.")}',
     tap_droit:          '${T("Votre rôle ne permet pas d’encaisser une vente.")}',
-    lien_hors_ligne:    '${T("Hors ligne : le lien de paiement ne peut pas être créé (Square doit le fabriquer). Encaissez sur place — comptant, Interac ou terminal — ou attendez le retour du réseau.")}',
-    nip_hors_ligne:     '${T("Hors ligne : un prix modifié ou un rabais autorisé par NIP ne peut pas être vérifié. Retirez-le, ou attendez le retour du réseau.")}',
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+    lien_hors_ligne:    '${T("Hors ligne : lien de paiement indisponible. Encaissez sur place.")}',
+    nip_hors_ligne:     '${T("Hors ligne : prix modifiés et rabais indisponibles.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas d’encaisser une vente.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
-    delai:              '${T("La fenêtre principale n’a pas répondu à temps. Réessayez ; si cela persiste, rechargez-la (Ctrl+R).")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    delai:              '${T("Fenêtre principale indisponible. Actualisez-la (Ctrl+R).")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cet article n’existe plus.")}',
     aucun_article:      '${T("Aucun article dans la vente.")}',
     total_invalide:     '${T("Total invalide — la vente n’a pas été enregistrée.")}',
@@ -477,14 +477,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     nip_faux:           '${T("NIP incorrect.")}',
     bloque:             '${T("Trop d’essais : les prix modifiés et les rabais sont bloqués pour quelques minutes.")}',
     prix_invalide:      '${T("Le nouveau prix doit être un montant supérieur à zéro.")}',
-    prix_nip_echu:      '${T("Une autorisation par NIP n’est plus valable (30 minutes, une seule vente) — retapez le NIP.")}',
+    prix_nip_echu:      '${T("Autorisation expirée. Saisissez de nouveau le NIP.")}',
     rabais_nip_requis:  '${T("Un rabais exige le NIP de la boutique.")}',
     pct_invalide:       '${T("Le pourcentage doit être entre 0 et 100.")}',
     rabais_invalide:    '${T("Le rabais doit être supérieur à zéro.")}',
     nip_invalide:       '${T("Le NIP compte de 4 à 8 chiffres.")}',
     superadmin_requis:  '${T("Réservé aux administrateurs généraux.")}',
     role_perime:        '${T("Votre rôle a changé depuis la connexion — reconnectez-vous.")}',
-    reseau:             '${T("Le serveur n’a pas répondu — rien n’a été modifié.")}',
+    reseau:             '${T("Serveur indisponible. Réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(m){ return MOTIFS[m] || '${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.'; }
@@ -837,7 +837,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      l attente etaient effaces sans un mot, et ce qui etait enregistre n etait plus ce qu on voyait. */
   function venteEnCours(){
     if (!enVente) return false;
-    dire('${T("Vente en cours d’enregistrement — attendez la fin avant de modifier les articles.")}', 'att');
+    dire('${T("Enregistrement en cours.")}', 'att');
     return true;
   }
 
@@ -1165,7 +1165,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       jeton = r.jeton;
       corps('<div style="font-size:1.6rem;font-weight:700;margin:.2rem 0 .6rem">' + argent(r.total) + '</div>'
         + '<div style="background:#fff;padding:10px;border-radius:12px;width:230px;height:230px;margin:0 auto">' + (r.qr || '') + '</div>'
-        + '<p>${T("Scannez avec le téléphone de la boutique : l’app Square s’ouvre avec ce montant. La vente s’enregistre dès que Square confirme le paiement.")}</p>'
+        + '<p>${T("Scannez avec le téléphone de la boutique pour ouvrir Square.")}</p>'
         + '<p id="tap-etat" style="color:var(--tx-att)">${T("En attente du paiement…")}</p>');
       function suivre(){
         if (fini) return;
@@ -1229,9 +1229,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
              PAYEE chez Square et une facture restee impayee chez nous. */
           + '<button class="mini" id="btn-verif" data-hc="' + esc((r.lien && r.lien.hcId) || '')
           + '" data-cmd="' + esc(r.commandeId || '') + '">${T("↻ Vérifier le paiement")}</button></div>'
-          + '<div class="aide">${T("Le stock sera décompté et la facture marquée payée quand Square")} '
-          + '${T("confirmera — automatiquement au retour du client. Rien n’est encaissé par cet écran.")} '
-          + '${T("S’il a payé mais que rien ne bouge, pressez ")}<strong>${T("Vérifier le paiement")}</strong>.</div>'
+          + '<div class="aide">${T("Stock et facture mis à jour à la confirmation de Square.")} '
+          + '${T("Paiement effectué mais non confirmé : ")}<strong>${T("Vérifier le paiement")}</strong>.</div>'
         : '<div class="aide" style="color:var(--tx-err)">${T("La commande est enregistrée, mais Square a refusé")} '
           + '${T("de créer le lien :")} ' + esc(r.lienMotif || '${T("raison inconnue")}') + '${T(". Réessayez depuis la")} '
           + '${T("commande, ou encaissez autrement.")}</div>';
@@ -1288,7 +1287,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         }
         if (res.etat === 'annule') { dire('${T("Paiement annulé par le client.")}', 'att'); return; }
         if (res.etat === 'insuffisant') { dire('${T("Montant reçu INFÉRIEUR au total — à vérifier dans Square.")}', 'err'); return; }
-        dire('${T("Pas encore payé. Le lien reste valide — réessayez plus tard.")}', 'att');
+        dire('${T("Paiement en attente. Le lien reste valide.")}', 'att');
       });
     };
 
@@ -1336,7 +1335,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var e = HL;
     if (!e || !e.ok || (e.enLigne && !e.attente && !e.refusees)) { b.style.display = 'none'; return; }
     var txt = '';
-    if (!e.enLigne) txt = '<strong>${T("Hors ligne.")}</strong> ${T("La caisse continue : les ventes payées sur place sont gardées sur ce poste et partiront au retour du réseau.")}';
+    if (!e.enLigne) txt = '<strong>${T("Hors ligne.")}</strong> ${T("Mode hors ligne. Les ventes seront synchronisées au retour du réseau.")}';
     else if (e.attente) txt = '<strong>${T("Réseau revenu.")}</strong> ${T("Envoi des ventes gardées sur ce poste…")}';
     if (e.attente) txt += ' ' + '${T("En attente d’envoi : {0}.")}'.split('{0}').join(String(e.attente));
     if (e.refusees) {
@@ -1483,7 +1482,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     LIGNES.forEach(function(l){ nArt += (parseInt(l.quantity, 10) || 0); });
     var nomCli = val('c-nom');
     szConfirmer({ danger: true, titre: '${T("Réinitialiser la vente")}',
-      texte: '${T("La vente en cours sera effacée : les articles, le client, la note et le rabais saisis seront perdus. Aucune vente n’a encore été enregistrée ni encaissée.")}',
+      texte: '${T("La vente en cours sera effacée.")}',
       details: [['${T("Articles")}', String(nArt)], ['${T("Total")}', argent(TOT ? TOT.total : 0)]]
         .concat(nomCli ? [['${T("Client")}', nomCli]] : []),
       oui: '${T("Réinitialiser la vente")}' }).then(function(ok){
@@ -1538,7 +1537,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         dire(r.enPoste ? ('${T("Entrée pointée à ")}' + hmPt(r.depuis) + '${T(". Bon quart !")}')
           : ('${T("Sortie pointée : ")}' + szNombre(r.heures || 0, 2) + '${T(" h aujourd’hui.")}'), 'bon');
       } else if (r && r.motif === 'oubli') {
-        dire('${T("Votre dernière entrée date de plus de 16 heures : demandez à la gestion de corriger le pointage dans Employés et paie.")}', 'err');
+        dire('${T("Dernière entrée de plus de 16 heures. Correction requise dans Employés et paie.")}', 'err');
       } else dire('${T("Le pointage n’a pas pu être enregistré.")}', 'err');
       pointageEtat();
     });

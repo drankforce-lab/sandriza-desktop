@@ -198,24 +198,24 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('rappels')}
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas de modifier les rappels.")}',
-    indisponible:       '${T("Le module des rappels n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     titre:              '${T("Donnez un titre au rappel.")}',
     date:               '${T("Choisissez la date de la prochaine échéance.")}',
-    introuvable:        '${T("Ce rappel n’existe plus — il a peut-être été retiré depuis un autre poste. La liste a été relue.")}',
+    introuvable:        '${T("Rappel supprimé par un autre utilisateur. Liste actualisée.")}',
     deja:               '${T("Ce rappel proposé est déjà dans votre liste.")}',
-    nuage:              '${T("Le nuage a refusé l’écriture : elle n’existe que sur ce poste et sera perdue ailleurs. Vérifiez la connexion, puis refaites le geste.")}',
+    nuage:              '${T("Échec de l’enregistrement au serveur. Vérifiez la connexion et réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r, geste){
     var m = r && r.motif;
     if (m === 'date' && geste === 'reporter') return '${T("La nouvelle date doit tomber après aujourd’hui.")}';
-    var t = MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
+    var t = szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
     if (r && r.detail && m === 'echec') t += ' (' + String(r.detail).slice(0, 150) + ')';
     return t;
   }
@@ -485,7 +485,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('rappels')}
     if (!L.length) {
       var libres = (D.modeles || []).filter(function(m){ return !m.deja; }).length;
       return '<div class="cx-carte appel"><strong>${T("Aucun rappel pour l’instant")}</strong>'
-        + '<div class="aide">${T("Un rappel revient à la date voulue, dit ce qu’il faut faire et ouvre le bon module : saisir les dépenses de la semaine, remettre la TPS/TVQ, payer un acompte… Commencez par les rappels proposés, ajustables ensuite.")}</div>'
+        + '<div class="aide">${T("Aucun rappel. Commencez par les rappels proposés.")}</div>'
         + '<div class="boutons">'
         + (PA && libres ? '<button type="button" class="prim" data-act="tout">${T("Ajouter les")} ' + libres + ' ${T("rappels proposés")}</button>' : '')
         + (PA ? '<button type="button" data-act="nouveau">${T("+ Créer mon propre rappel")}</button>' : '')
@@ -553,13 +553,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('rappels')}
       + '<div class="champ"><label for="r-date">${T("Prochaine échéance")}</label><input type="date" id="r-date" value="' + esc(f.prochaine) + '"></div>'
       + (avecJour(f.frequence)
           ? '<div class="champ"><label for="r-jour">${T("Jour du mois")}</label><input type="number" min="1" max="31" step="1" id="r-jour" value="' + esc(f.jour) + '" placeholder="' + esc(String(f.prochaine || '').slice(8, 10)) + '"'
-            + ' title="${T("Gardé d’une échéance à l’autre : un rappel du 31 tombe le 30 en avril, puis revient au 31.")}"></div>'
+            + ' title="${T("Les rappels du 31 suivent la fin du mois.")}"></div>'
           : '')
       + '<div class="champ' + (avecJour(f.frequence) ? '' : ' large') + '"><label for="r-module">${T("Module à ouvrir")}</label><select id="r-module">'
       + (D.modules || []).map(function(x){ return '<option value="' + esc(x.cle) + '"' + (f.module === x.cle ? ' selected' : '') + '>' + esc(szTd(x.nom)) + '</option>'; }).join('')
       + '</select></div>'
       + '<label class="case large" for="r-courriel"><input type="checkbox" id="r-courriel"' + (f.courriel ? ' checked' : '') + '> ${T("M’envoyer aussi un courriel")}</label>'
-      + '<div class="aide large">${T("Le courriel part avec la tâche quotidienne du serveur (cron-rappels.php) : elle doit être activée chez l’hébergeur. La notification de bureau, elle, ne demande rien.")}</div>'
+      + '<div class="aide large">${T("Courriels : tâche cron-rappels.php requise au serveur.")}</div>'
       + (modif ? '<label class="case large" for="r-actif"><input type="checkbox" id="r-actif"' + (f.actif ? ' checked' : '') + '> ${T("Actif (décoché : le rappel est terminé)")}</label>' : '')
       + '</div>';
     var hist = (f.historique || []).slice(0, 3);
@@ -590,7 +590,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('rappels')}
     outils();
     if (!D) return;
     var dus = compte('retard') + compte('aujourdhui');
-    elSous.textContent = '${T("Aujourd’hui :")} ' + szJour(D.aujourdhui) + ' · ' + (dus ? dus + ' ' + szPl(dus, '${T("rappel à faire")}', '${T("rappels à faire")}') : '${T("Rien à faire aujourd’hui")}');
+    elSous.textContent = '${T("Aujourd’hui :")} ' + szJour(D.aujourdhui) + ' · ' + (dus ? dus + ' ' + szPl(dus, '${T("rappel à faire")}', '${T("rappels à faire")}') : '${T("Aucun rappel aujourd’hui")}');
     corps.innerHTML = rendu();
     /* LE BUDGET SE MESURE : une ligne de moins tant que la page deborde. */
     var tours = 0;
@@ -642,7 +642,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('rappels')}
   function fait(id){
     var r = rappel(id);
     appeler('rappels:fait', [id]).then(function(x){
-      var ok = apres(x, 'fait', r && r.frequence === 'unique' ? '${T("C’est fait : le rappel est terminé.")}' : '${T("C’est fait : le rappel revient à sa prochaine échéance.")}');
+      var ok = apres(x, 'fait', r && r.frequence === 'unique' ? '${T("Rappel terminé.")}' : '${T("Rappel terminé.")}');
       /* (2026-10-25, audit) Sur un echec (nuage, delai), le bouton se rallume : on
          pouvait sinon ne plus reessayer sans recharger. */
       if (!ok) {

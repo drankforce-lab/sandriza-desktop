@@ -101,7 +101,7 @@ function pageListeNoire(ouverture) {
 <title>${T("Liste noire — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.blacklist}</span><h1>${T("Liste noire")}</h1></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter la liste, pas la modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
 <script>
@@ -130,7 +130,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   function txv(id){ var e=document.getElementById(id); return e?String(e.value||''):''; }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès à la liste noire.")}',
     invalide:'${T("Saisie invalide.")}',
@@ -138,7 +138,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     introuvable:'${T("Entrée introuvable.")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:'${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     echec:'${T("L’opération a échoué.")}'
   };
   // (2026-10-25, audit) Texte BRUT : szDire l ecrit en textContent ; ce qui va dans du HTML est echappe sur place.
@@ -228,7 +228,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     VUE = l;
     var compte = function(t){ return toutes.filter(function(e){ return e.type === t; }).length; };
     var h = '<div class="entete">'
-      + (document.documentElement.getAttribute('data-sz-theme') === 'epure' ? '' : '<p class="quoi">${T("Une commande dont le <b>courriel</b>, le <b>code postal</b> ou l’<b>adresse de livraison</b> figure ici est refusée à la caisse. Retirer une entrée redonne le droit de commander.")}</p>')
+      + (document.documentElement.getAttribute('data-sz-theme') === 'epure' ? '' : '<p class="quoi">${T("Courriels, codes postaux et adresses refusés à la caisse.")}</p>')
       + (D.peutAjouter && !AJOUT ? '<button class="prim" id="l-nouveau">${T("＋ Ajouter une entrée")}</button>' : '')
       + '</div>';
     /* ══ LA REFONTE DE L INVENTAIRE, APPLIQUEE A LA LISTE NOIRE (2026-09-25) ══
@@ -285,7 +285,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     if (!l.length && toutes.length) {
       h += '<div class="carte"><div class="vide">${T("Aucune entrée ne correspond.")}</div></div>';
     } else if (!l.length) {
-      h += '<div class="carte"><div class="vide">${T("Aucune entrée.<br>C’est la bonne nouvelle — la liste ne sert qu’à écarter ce qui pose problème.")}</div></div>';
+      h += '<div class="carte"><div class="vide">${T("Aucune entrée.")}</div></div>';
     } else {
       // La liste en PAGES mesurees, jamais de glissiere (JS_PAGES du socle, 2026-10-12).
       h += '<div class="carte plein sz-pagee">' + CK.barre() + '<div class="liste" data-pages="listenoire"><table><thead><tr>'

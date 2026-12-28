@@ -325,18 +325,18 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux dépenses.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
-    module_depenses:    '${T("Le module des dépenses n’a pas pu être chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
+    module_depenses:    '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     introuvable:        '${T("Cette dépense n’existe plus.")}',
     montant:            '${T("Le montant doit être supérieur à 0.")}',
-    recu:               '${T("Le reçu n’a pas pu être déposé dans le stockage — RIEN n’a été enregistré. Une dépense sans sa pièce justificative n’est pas défendable.")}',
-    nuage:              '${T("Le nuage a refusé l’écriture — rien n’est conservé. Reconnectez-vous et refaites la saisie.")}',
+    recu:               '${T("Échec du dépôt du reçu. Dépense non enregistrée.")}',
+    nuage:              '${T("Échec de l’enregistrement au serveur. Vérifiez la connexion et réessayez.")}',
     total_absent:       '${T("Saisissez d’abord le total payé (taxes incluses) dans « Montant ».")}',
     format:             '${T("Format non pris en charge — image ou PDF seulement.")}',
     trop_lourd:         '${T("Fichier trop volumineux (8 Mo maximum).")}',
@@ -346,7 +346,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
     echec:              '${T("L’opération a échoué.")}'
   };
   var LECTURE = {
-    cle_absente: '${T("Reçu joint. Lecture automatique indisponible : aucune clé du service d’IA n’est enregistrée (écran Configuration → Clés API).")}',
+    cle_absente: '${T("Reçu joint. Lecture automatique indisponible (Configuration › Clés API).")}',
     pdf:         '${T("Reçu joint. Le PDF n’a pas pu être converti pour la lecture — saisie manuelle.")}',
     illisible:   '${T("Reçu joint. La réponse du service n’était pas exploitable — saisie manuelle.")}',
     service:     '${T("Reçu joint. Le service de lecture n’a pas répondu — saisie manuelle.")}',
@@ -356,7 +356,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
      vide() qui echappe de lui-meme — un « & » s affichait « &amp; ». */
   function expliquer(r){
     var m = r && r.motif;
-    var t = MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
+    var t = szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
     if (r && r.detail && m !== 'recu') t += ' (' + String(r.detail).slice(0, 150) + ')';
     return t;
   }
@@ -409,7 +409,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
     compte: ['${T("{0} fournisseur sélectionné")}', '${T("{0} fournisseurs sélectionnés")}'],
     actions: [
       { cle: 'retirer', libelle: '${T("Retirer")}', danger: true, cache: function(){ return !lotAnnEcrit(); },
-        aide: '${T("Seulement ce que vous avez ajouté ou corrigé : un fournisseur livré avec l’application ne se retire pas.")}',
+        aide: '${T("Fournisseurs ajoutés ou modifiés seulement.")}',
         pour: function(f){ return f.origine !== 'integre'; } }
     ],
     geste: function(cle, ids, tous){ return lotGesteAnn(cle, ids, tous); }
@@ -451,17 +451,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
   }
   function lotGesteAnn(cle, ids, tous){
     if (cle !== 'retirer' || !ids.length) return;
-    if (!lotAnnEcrit()) { dire('${T("Annuaire ouvert par")} ' + ((VERROU && VERROU.parQui) || '${T("un collègue")}') + ' ${T("— consultation seulement.")}', 'att'); return; }
+    if (!lotAnnEcrit()) { dire('${T("Annuaire ouvert par")} ' + ((VERROU && VERROU.parQui) || '${T("un autre utilisateur")}') + ' ${T("— consultation seulement.")}', 'att'); return; }
     var n = ids.length;
     var corr = ids.filter(function(id){ return lotAnn(id).origine === 'corrige'; }).length, ret = n - corr, ecart = tous.length - n;
     var texte = [
-      ret ? szPl(ret, '${T("{0} fournisseur sera retiré de l’annuaire : les prochaines dépenses à son nom ne seront plus classées automatiquement.")}',
-        '${T("{0} fournisseurs seront retirés de l’annuaire : les prochaines dépenses à leur nom ne seront plus classées automatiquement.")}').split('{0}').join(ret) : '',
-      corr ? szPl(corr, '${T("{0} fournisseur livré perdra votre correction et retrouvera son classement d’origine.")}',
-        '${T("{0} fournisseurs livrés perdront votre correction et retrouveront leur classement d’origine.")}').split('{0}').join(corr) : '',
+      ret ? szPl(ret, '${T("{0} fournisseur sera retiré de l’annuaire.")}',
+        '${T("{0} fournisseurs seront retirés de l’annuaire.")}').split('{0}').join(ret) : '',
+      corr ? szPl(corr, '${T("{0} fournisseur retrouvera son classement d’origine.")}',
+        '${T("{0} fournisseurs retrouveront leur classement d’origine.")}').split('{0}').join(corr) : '',
       '${T("Les dépenses déjà saisies ne sont pas modifiées.")}',
-      ecart ? szPl(ecart, '${T("{0} autre fournisseur sélectionné est livré avec l’application : il ne change pas.")}',
-        '${T("{0} autres fournisseurs sélectionnés sont livrés avec l’application : ils ne changent pas.")}').split('{0}').join(ecart) : ''
+      ecart ? szPl(ecart, '${T("{0} fournisseur d’origine non modifiable.")}',
+        '${T("{0} fournisseurs d’origine non modifiables.")}').split('{0}').join(ecart) : ''
     ].filter(Boolean).join(' ');
     // Rouge seulement s il y a un VRAI retrait ; une simple remise au classement d origine ne détruit rien (comme la ligne).
     return szConfirmer({ danger: ret > 0, prudent: !ret, titre: '${T("Retirer des fournisseurs de l’annuaire")}', texte: texte,
@@ -486,7 +486,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
 
     if (!D.peutModifier && !D.peutAjouter) {
       h += '<div class="dp-avis">' + avis('<span class="ic">👁</span> ${T("Lecture seule")}',
-        '${T("Lecture seule — votre rôle permet de consulter les dépenses, pas de les saisir.")}') + '</div>';
+        '${T("Consultation seulement.")}') + '</div>';
     }
 
     /* L annuaire est lui aussi en << corps plein >> depuis le 2026-10-12 : sa
@@ -595,11 +595,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
       h += '<h2>${T("Lire une facture")}</h2>'
         + '<div class="depot cx-depot" id="d-depot" title="'
         + esc(D.lectureAuto
-            ? '${T("Déposez une facture : elle est lue automatiquement, et vous vérifiez les champs avant d’enregistrer.")}'
-            : '${T("Déposez une facture : elle sera jointe comme reçu. La lecture automatique demande une clé (Configuration → Clés API).")}')
+            ? '${T("Déposez une facture (photo, image ou PDF). Vérifiez les champs avant d’enregistrer.")}'
+            : '${T("Déposez une facture. Lecture automatique : clé requise (Configuration › Clés API).")}')
         + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3h16v-3"/></svg>'
         + '<b>${T("Glissez une facture ici")}</b><span>' + (D.lectureAuto
-            ? '${T("Photo, image ou PDF — les champs sont pré-remplis, vous vérifiez avant d’enregistrer.")}'
+            ? '${T("Déposez une facture (photo, image ou PDF). Vérifiez les champs avant d’enregistrer.")}'
             : '${T("Elle sera jointe comme reçu (lecture automatique indisponible sans clé).")}') + '</span></div>'
         + '<div class="cx-sep"></div>';
     }
@@ -676,11 +676,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
 
     if (VERROU && !VERROU.obtenu) {
       h += '<div class="dp-avis">' + avis('<span class="ic">🔒</span> ${T("Annuaire ouvert en modification par")} <b>'
-          + esc(VERROU.parQui || '${T("un collègue")}') + '</b>',
+          + esc(VERROU.parQui || '${T("un autre utilisateur")}') + '</b>',
         '${T("Annuaire ouvert en modification par")} <strong>'
-        + esc(VERROU.parQui || '${T("un collègue")}') + '</strong> ${T("— vous pouvez le consulter,")} '
-        + '${T("pas le corriger. Deux corrections en même temps, c’est la dernière qui gagne")} '
-        + '${T("sans que la première le sache.")}') + '</div>';
+        + esc(VERROU.parQui || '${T("un autre utilisateur")}') + '</strong>. ${T("Consultation seulement.")}') + '</div>';
     }
 
     /* Trois chiffres : l annuaire n en a pas un quatrieme a dire. */
@@ -709,8 +707,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
             return '<option value="' + esc(c.cle) + '"' + (ANN_FORM.categorie === c.cle ? ' selected' : '') + '>'
               + esc(nomCat(c)) + ' · L.' + esc(c.ligne) + '</option>'; }).join('')
         + '</select></div></div>'
-        + '<div class="aide" style="margin:.3rem 0 .5rem">${T("Un domaine complet est accepté et réduit")} '
-        + '${T("automatiquement : « render.com », « support@render.com » et « Render » désignent le même fournisseur.")}</div>'
+        + '<div class="aide" style="margin:.3rem 0 .5rem">${T("Regroupement automatique par nom, domaine ou courriel.")}</div>'
         + '<div class="pied-boite"><button id="a-annuler">${T("Annuler")}</button>'
         + '<button class="prim" id="a-ok">${T("✓ Enregistrer")}</button></div></div>';
     }
@@ -805,11 +802,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
       h += '<div class="cx-tuile att" style="margin-top:.6rem">'
         + '<div class="cx-etat fort"><span>${T("Part déductible :")} ' + esc(pctPart(e.part)) + '</span><strong>→ ' + esc(e.deductible) + '</strong></div>'
         + '<div class="aide" style="margin-top:.3rem">' + (e.categorie === CAT_VEHICULE
-            ? '${T("La part d’affaires du véhicule (km d’affaires ÷ km totaux de l’année), établie par le registre « Véhicules et déplacements ». Elle s’applique aussi à la TPS et à la TVQ récupérables.")}'
+            ? '${T("Part d’affaires du registre des véhicules, appliquée aussi à la TPS et à la TVQ.")}'
             : ((e.partAffaires !== '' && e.partAffaires != null)
                 ? '${T("Usage mixte : part d’affaires de")} ' + esc(pctPart(Number(e.partAffaires) / 100)) + '. '
                 : '')
-              + '${T("Seule cette part se déclare ; elle s’applique aussi à la TPS et à la TVQ récupérables.")}') + '</div>'
+              + '${T("Part d’affaires du registre des véhicules, appliquée aussi à la TPS et à la TVQ.")}') + '</div>'
         + '</div>';
     }
     if (e.usd) {
@@ -864,7 +861,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
       h += '<div class="depot" id="d-depot-form" style="margin-bottom:.6rem">'
         + '<div class="gros"><span class="ic">📄</span> ${T("Importer une facture")}</div>'
         + '<div class="pt">' + (D.lectureAuto
-            ? '${T("Photo, image ou PDF — les champs sont pré-remplis, vous vérifiez avant d’enregistrer.")}'
+            ? '${T("Déposez une facture (photo, image ou PDF). Vérifiez les champs avant d’enregistrer.")}'
             : '${T("Elle sera jointe comme reçu (lecture automatique indisponible sans clé).")}') + '</div>'
         + '</div>';
     }
@@ -910,7 +907,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
       + (f.categorie === CAT_VEHICULE ? ''
           : '<div class="champ"><label for="f-part">${T("Part d’affaires (%)")}</label>'
             + '<input type="number" step="1" min="0" max="100" id="f-part" value="' + esc(f.partAffaires) + '" placeholder="100"'
-            + ' title="${T("Usage mixte (ex. cellulaire) : seule la part d’affaires se déduit, taxes comprises. Vide : 100 %.")}"></div>')
+            + ' title="${T("Usage mixte : part d’affaires déductible, taxes comprises.")}"></div>')
       + '<button id="f-taxes" title="${T("Déduire TPS et TVQ d’un total payé saisi dans ")}${T("Montant")}">${T("↧ Calc. taxes")}</button>'
       + '</div>'
       /* ⚠ LE MONTANT D ORIGINE RESTE SOUS LES YEUX pendant la saisie : c est la
@@ -935,7 +932,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
       + '<div class="aide" style="flex:1;margin:0">${T("Saisissez le <strong>total payé</strong> dans ")}'
       + '${T("« Montant » puis « Calc. taxes » pour en déduire la TPS et la TVQ.")} '
       + '${T("Une facture en dollars US se convertit avec « ⇄ Convertir ».")}'
-      + (f.categorie === CAT_VEHICULE ? '' : ' ${T("Usage mixte (ex. cellulaire) : seule la part d’affaires se déduit, taxes comprises.")}')
+      + (f.categorie === CAT_VEHICULE ? '' : ' ${T("Usage mixte : part d’affaires déductible, taxes comprises.")}')
       + '</div>'
       + '<button id="f-convertir" style="flex:0 0 auto" title="${T("Convertir les montants saisis depuis le dollar US, au taux de la date")}">'
       + '${T("⇄ Convertir depuis USD")}</button></div></div>'
@@ -1152,9 +1149,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
           var dd = (r.depuisDocument || []);
           FORM.lecture = (r.verifie
               ? ('${T("✓ Lu directement dans le document :")} ' + (dd.join(', ') || '${T("les montants")}') + '.')
-              : '${T("Aucun texte à lire dans ce document (photo ou numérisation) : tout vient de la lecture automatique. Vérifiez CHAQUE champ.")}')
+              : '${T("Document numérisé : vérifiez chaque champ.")}')
             + (r.modeleEcarte
-                ? ' ${T("La lecture automatique a été écartée (elle ne correspondait pas au document) — complétez la description et la catégorie.")}'
+                ? ' ${T("Lecture automatique non concluante. Complétez la description et la catégorie.")}'
                 : '')
             // (2026-10-25, audit) Sans esc() ici : FORM.lecture est echappe UNE fois, a l affichage.
             + (r.preuve && !r.verifie ? ' ${T("Lu : «")} ' + r.preuve + ' »' : '')
@@ -1175,7 +1172,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
             ? ('${T("Lecture REFUSÉE : ce qui a été proposé ne correspond pas au document (")}'
                + ((r.ecarts || []).join(' ; ') || '${T("écart détecté")}')
                + '${T("), et le document lui-même n’a pas pu être lu (photo ou numérisation).")} '
-               + '${T("Rien n’a été rempli — saisissez à la main. Le reçu, lui, est joint.")}')
+               + '${T("Lecture impossible. Saisissez les champs ; le reçu est joint.")}')
             : (LECTURE[r.motifLecture] || '${T("Reçu joint — saisie manuelle.")}');
           dire(r.motifLecture === 'non_fiable'
             ? '${T("Lecture refusée — elle ne correspondait pas au document.")}'
@@ -1483,7 +1480,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
       FORM.recu = !!(b.recu || r.recu);
       BR_REPRIS = r.ilYaMin || 1;
       dessiner();
-      dire('${T("Brouillon repris — rien n’avait été perdu.")}', 'bon');
+      dire('${T("Brouillon restauré.")}', 'bon');
     });
   }
 
@@ -1631,7 +1628,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('depenses')}
       VERROU = r && r.ok ? { obtenu: !!r.obtenu, parQui: r.parQui || '' } : { obtenu: true, parQui: '' };
       if (VUE === 'annuaire') dessiner();
       if (VERROU && !VERROU.obtenu) {
-        dire('${T("Annuaire ouvert par")} ' + (VERROU.parQui || '${T("un collègue")}') + ' ${T("— consultation seulement.")}', 'att');
+        dire('${T("Annuaire ouvert par")} ' + (VERROU.parQui || '${T("un autre utilisateur")}') + ' ${T("— consultation seulement.")}', 'att');
       }
     });
   }

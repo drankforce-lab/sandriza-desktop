@@ -79,7 +79,7 @@ function pageSociauxConfig() {
 <title>${T("Configuration des réseaux sociaux — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.social}</span><h1>${T("Configuration des réseaux sociaux")}</h1></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter ces réglages, pas les modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps"><div id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
 <script>
@@ -103,16 +103,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function txv(id){ var e=document.getElementById(id); return e?String(e.value||''):''; }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès aux réseaux sociaux.")}',
-    indisponible:'${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:'${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     invalide:'${T("Renseignement manquant ou invalide.")}',
     refus:'${T("Le réseau a refusé la connexion.")}',
     reseau:'${T("Le réseau social est injoignable.")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:'${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     echec:'${T("L’opération a échoué.")}'
   };
   // (2026-10-25, audit) Texte BRUT : szDire / ferr l ecrivent en textContent (echappe, « & » s y lisait « &amp; »).
@@ -142,7 +142,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var h = '';
 
     h += '<label class="auto"><input type="checkbox" id="s-auto" '+(D.autoPublication?'checked':'')+(RO?' disabled':'')+'>'
-      + '<span>${T("<b>Publier automatiquement la file, une fois par jour</b> — décoché, la file attend une publication manuelle.")}</span></label>';
+      + '<span>${T("Publier la file automatiquement chaque jour.")}</span></label>';
 
     h += '<div class="grille">';
     for (var i=0;i<l.length;i++){ var r=l[i];

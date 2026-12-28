@@ -28,8 +28,7 @@ module.exports = {
   /* ── LA FENETRE ─────────────────────────────────────────────────────────── */
   'Mode lancement — Administration Sandriza': 'Launch mode — Sandriza Administration',
   'Mode lancement': 'Launch mode',
-  'Lecture seule : vous pouvez consulter, pas modifier.':
-    'Read only: you can view, not change.',
+  "Lecture seule.": "Read-only.",
   'Lecture de l’état du serveur…': 'Reading the server state…',
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
@@ -88,8 +87,7 @@ module.exports = {
    * ⚠⚠ « robots.txt est servi par Cloudflare, PAS par ce site » : sans cette
    * ligne, on croit que le bouton s en occupe. */
   'Mesures de protection': 'Protection measures',
-  'servi par Cloudflare, pas par ce site : ce bouton ne le change pas':
-    'served by Cloudflare, not by this site: this button does not change it',
+  "géré par Cloudflare": "managed by Cloudflare",
   'X-Robots-Tag HTTP': 'X-Robots-Tag HTTP',
   'en-tête retiré': 'header removed',
   'noindex, nofollow sur toutes les pages': 'noindex, nofollow on every page',
@@ -146,14 +144,12 @@ module.exports = {
   'Codes envoyés :': 'Codes sent:',
   'À envoyer :': 'To send:',
   'Comptes indisponibles :': 'Counts unavailable:',
-  'Le site n’est pas encore lancé : les codes partent le jour de l’ouverture, une fois le site en ligne.':
-    'The site is not launched yet: the codes go out on opening day, once the site is live.',
+  "Les codes seront envoyés à l’ouverture du site.": "The codes will be sent when the site opens.",
   'Aucun code à envoyer : chaque inscrite a déjà reçu le sien.':
     'No codes to send: every sign-up has already received hers.',
   'Envoyer les codes VIP': 'Send the VIP codes',
   'Confirmer l’envoi des codes ?': 'Confirm sending the codes?',
-  'Chaque code est unique, à usage unique et valable sur une commande. Il ne part qu’une fois par adresse, même si vous recliquez.':
-    'Each code is unique, single-use and valid on one order. It is sent only once per address, even if you click again.',
+  "Code unique, valable une fois. Un envoi par adresse.": "Unique code, valid once. One send per address.",
   'Enregistrement de la liste VIP…': 'Saving the VIP list…',
   'Enregistrée sur ce poste, mais pas dans le nuage : réessayez.':
     'Saved on this computer, but not in the cloud: try again.',
@@ -188,4 +184,7 @@ module.exports = {
   'inscrites': 'subscribers',
   'Le site deviendra public : les protections contre l’indexation seront retirées et les moteurs de recherche pourront le répertorier. Une page déjà indexée ne se retire pas aussitôt, même si vous revenez ensuite en pré-lancement.': 'The site will become public: the indexing protections will be removed and search engines will be able to list it. A page that has been indexed is not removed right away, even if you return to pre-launch afterwards.',
   'Lancer le site': 'Launch the site',
+  "diffère de l’état actuel. S’appliquera au prochain déploiement.": "differs from the current state. Will apply at the next deployment.",
+  " Variable <code>ELG_LAUNCHED</code> absente de Render : état temporaire.": " <code>ELG_LAUNCHED</code> variable missing from Render: temporary state.",
+  "Effet immédiat. Lancement permanent : <code>ELG_LAUNCHED=1</code> dans Render.": "Takes effect immediately. Permanent launch: <code>ELG_LAUNCHED=1</code> in Render.",
 };

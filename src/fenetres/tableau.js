@@ -501,18 +501,18 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function pl(n, un, plus){ return n + ' ' + szPl(n, un, plus); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès au tableau de bord.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
     var m = r && r.motif;
-    return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
+    return szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
   }
   function appeler(op, args){
     var p;
@@ -670,11 +670,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + puce('Twilio', tw, !t.erreur && t.solde < 5, t.erreur ? '${T("Solde Twilio indisponible :")} ' + t.erreur : '${T("Solde du compte Twilio (appels et textos)")}', 'journaux-appels')
       + puce('Fal.ai', fa, !f.erreur && f.restant < 3, f.erreur ? '${T("Solde Fal.ai indisponible :")} ' + f.erreur
           : !f.estime ? '${T("Solde du compte Fal.ai, lu chez Fal.ai")}'
-          : (f.motifReel === 'cle_admin_requise' ? '${T("Pour le vrai solde : une clé de lecture du solde dans Configuration › Clés (Fal.ai). En attendant : ")}' : '')
+          : (f.motifReel === 'cle_admin_requise' ? '${T("Solde exact : clé de lecture Fal.ai requise. Estimation :")}' : '')
             + '${T("Estimation : solde saisi le {0} ({1}) moins la consommation mesurée depuis ({2}).")}'
               .split('{0}').join(String(f.date || '').slice(0, 10)).split('{1}').join(szArgentSymbole(szArgentNombre(f.saisi, 2))).split('{2}').join(szArgentSymbole(szArgentNombre(f.conso, 2))), 'fal-suivi')
       + puce('The New Black', tn, !nb.erreur && nb.credits < 20, nb.erreur
-          ? (nb.motif === 'cle_absente' ? '${T("Aucune clé The New Black : Configuration › Sécurité › Clé et plafond de dépense IA.")}' : '${T("Solde The New Black indisponible :")} ' + nb.erreur)
+          ? (nb.motif === 'cle_absente' ? '${T("Clé The New Black manquante (Configuration › Sécurité).")}' : '${T("Solde The New Black indisponible :")} ' + nb.erreur)
           : '${T("Crédits du compte The New Black, lus chez The New Black — forfait {0} : {1} crédits par mois, cumul de {2} au plus")}'
               .split('{0}').join(String(fo.nom || '')).split('{1}').join(szArgentNombre(fo.creditsMois || 0, 0)).split('{2}').join(szArgentNombre(fo.cumulMax || 0, 0)), 'tnb-suivi')
       + '</span>';
@@ -682,7 +682,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function barre(){
     var fs = files(), actifs = fs.filter(function(x){ return x.n > 0; }), zeros = fs.filter(function(x){ return !(x.n > 0); });
     var sv = sauvegardeTexte();
-    var h = '<div class="barre"><span class="direct" title="${T("Les chiffres se mettent à jour d’eux-mêmes")}"><i></i>${T("En direct")}</span>'
+    var h = '<div class="barre"><span class="direct" title="${T("Actualisation automatique")}"><i></i>${T("En direct")}</span>'
       + '<span class="periode" role="group" aria-label="${T("Période")}">'
       + [['jour', '${T("Aujourd’hui")}'], ['7j', '${T("7 jours")}'], ['mois', '${T("Ce mois")}']].map(function(p){
           return '<button type="button" data-periode="' + p[0] + '" class="' + (PERIODE === p[0] ? 'on' : '') + '" aria-pressed="' + (PERIODE === p[0]) + '">' + p[1] + '</button>';
@@ -734,7 +734,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function tauxPuce(){
     if (!D || !D.taux) return '';
     var titre = D.taux.genre === 'secours'
-      ? '${T("Taux de change indisponible.")} ${T("Les prix affichés en USD utilisent un taux ")}${T("de secours (1 USD =")} ' + szNombre(D.taux.rate, 4)
+      ? '${T("Taux de change indisponible.")} ${T("Taux de secours (1 USD =")} ' + szNombre(D.taux.rate, 4)
         + ' ${T("CAD), donc approximatif.")} ${T("Les commandes, elles, sont toujours facturées en dollars canadiens.")}'
       : '${T("Taux de change vieux de")} ' + D.taux.ageHeures + ' h ${T("(relevé du ")}' + (szQuand(D.taux.quand) || '') + ', 1 USD = ' + szNombre(D.taux.rate, 4) + ' CAD). '
         + '${T("Les prix en USD peuvent s’écarter du marché.")}';
@@ -880,8 +880,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* (2026-11-20, idées 2 et 9 qu'il a cochées) Le salut suit l'heure ; l'anneau montre la journée de préparation
      (parties aujourd'hui sur parties + à préparer) ; la mini-courbe dessine les 7 derniers jours de commandes reçues. */
   function salut(){
-    var hr = new Date().getHours();
-    return hr < 12 ? '${T("Bonjour, voici le bilan du jour")}' : (hr < 18 ? '${T("Bon après-midi, voici le bilan du jour")}' : '${T("Bonsoir, voici le bilan du jour")}');
+    return '${T("Bilan du jour")}';
   }
   function anneau(fait, total){
     if (!total) return '';
@@ -1049,7 +1048,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dessiner(){
     if (!D) { corps.innerHTML = '<div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div>'; return; }
     var V = D.vivant;
-    if (!V) { vide('${T("Tableau de bord indisponible")}', '${T("Le site n’a pas encore cette version du tableau de bord.")}'); return; }
+    if (!V) { vide('${T("Tableau de bord indisponible")}', '${T("Mise à jour du site requise.")}'); return; }
     if (MAQ()) { barre(); poser(corps, vueMaquette()); animer(); setTimeout(tmAjuste, 0); appliquerVerrous(); return; }
     var e = V.etapes || {}, pc = V.parcours || {}, iv = V.inventaire || {}, pr = V.produits || {}, k = V.kpi || {};
     var h = barre() + alertesEtiquettes() + '<div class="grille">';
@@ -1472,7 +1471,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function cadInner(oid){
     if (!oid || !VERROUS[oid]) return '';
     var v = VERROUS[oid];
-    var t = v.mine ? '${T("Vous tenez cette fiche en modification")}' : ('${T("En traitement par")} ' + (v.par || '${T("un collègue")}'));
+    var t = v.mine ? '${T("Vous tenez cette fiche en modification")}' : ('${T("En traitement par")} ' + (v.par || '${T("un autre utilisateur")}'));
     return '<span class="cad' + (v.mine ? ' mine' : '') + '" title="' + esc(t) + '"><span class="ic">🔒</span></span>';
   }
   function appliquerVerrous(){
@@ -1488,7 +1487,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
          tant que la préparation est ouverte chez nous — comme « En traitement » dans Commandes. */
       var mien = !!(v && v.mine);
       ecs[j].disabled = pris || mien || PREP_OUVERTURE;
-      ecs[j].title = pris ? ('${T("En traitement par")} ' + (v.par || '${T("un collègue")}'))
+      ecs[j].title = pris ? ('${T("En traitement par")} ' + (v.par || '${T("un autre utilisateur")}'))
         : mien ? '${T("Préparation déjà ouverte")}'
         : PREP_OUVERTURE ? '${T("Ouverture en cours…")}' : '${T("Lancer la préparation")}';
     }
@@ -1513,7 +1512,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       var v = VERROUS[oid];
       if (v && !v.mine) {
         finOuverture();
-        dire('${T("En traitement par")} ' + (v.par || '${T("un collègue")}') + '${T(" — la préparation reste fermée tant qu’elle n’est pas libérée.")}', 'att');
+        dire('${T("En traitement par")} ' + (v.par || '${T("un autre utilisateur")}') + '${T(" — la préparation reste fermée tant qu’elle n’est pas libérée.")}', 'att');
         return;
       }
       dire('${T("Ouverture…")}');

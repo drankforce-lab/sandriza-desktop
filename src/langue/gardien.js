@@ -30,12 +30,10 @@ module.exports = {
     'Only a general administrator can see and configure the guard.',
   'Votre propre compte se déverrouille par le lien reçu dans l’alerte.':
     'Your own account is unlocked with the link received in the alert.',
-  'L’administration n’est pas encore chargée dans la fenêtre principale.':
-    'The administration is not loaded in the main window yet.',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   'La fenêtre principale ne répond pas.': 'The main window is not responding.',
   'La fenêtre principale n’a pas répondu à temps.': 'The main window did not respond in time.',
-  'Cette version de l’application ne connaît pas cette opération.':
-    'This version of the application does not know this operation.',
+  "Mise à jour de l’application requise.": "Application update required.",
   'L’opération a échoué.': 'The operation failed.',
   'Erreur inattendue (': 'Unexpected error (',
   'Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ': 'Unexpected error — try again; if it persists, pass on this code: ',
@@ -53,8 +51,7 @@ module.exports = {
   'connexion refusée': 'sign-in refused',
   'Fenêtre': 'Window',
   'durée de comptage': 'counting period',
-  'Le gardien est éteint : aucun geste n’est compté, aucun compte ne sera verrouillé, aucune alerte ne partira.':
-    'The guard is off: no action is counted, no account will be locked, no alert will be sent.',
+  "Gardien désactivé : aucune surveillance ni alerte.": "Guardian off: no monitoring or alerts.",
 
   /* ── LES COMPTES VERROUILLÉS ────────────────────────────────────────────── */
   'Comptes verrouillés (': 'Locked accounts (',
@@ -71,13 +68,11 @@ module.exports = {
   'Cliquez encore pour rouvrir ce compte.': 'Click again to reopen this account.',
   'Déverrouillage…': 'Unlocking…',
   'Compte rouvert : il peut se connecter de nouveau.': 'Account reopened: it can sign in again.',
-  'Déverrouiller rouvre la connexion de ce compte et remet son compteur à zéro. Vérifiez d’abord, dans l’onglet Activité, que les gestes étaient bien les siens.':
-    'Unlocking reopens sign-in for this account and resets its counter. First check, in the Activity tab, that the actions were really its own.',
+  "Le compte sera déverrouillé. Vérifiez son activité au préalable.": "The account will be unlocked. Check its activity first.",
 
   /* ── LES ÉVÉNEMENTS ─────────────────────────────────────────────────────── */
   'Derniers gestes comptés (': 'Latest counted actions (',
-  'Les 50 plus récents. Les lectures complètes n’y figurent pas : trop nombreuses, elles noieraient le reste.':
-    'The 50 most recent. Full reads are not listed: there are too many, they would drown the rest.',
+  "50 entrées les plus récentes.": "50 most recent entries.",
   'Aucun geste compté.': 'No action counted.',
   'Quand': 'When',
   'Catégorie': 'Category',
@@ -110,10 +105,8 @@ module.exports = {
   ' jours avant d’être effacé pour de bon. Restaurer remet la fiche telle qu’elle était au moment de la suppression, ou le fichier à son adresse d’origine.':
     ' days before being erased for good. Restoring puts the record back as it was when it was deleted, or the file back at its original address.',
   'Fichier (photo, reçu…)': 'File (photo, receipt…)',
-  'La copie de ce fichier n’existe plus dans le stockage : il ne peut pas être remis.':
-    'The copy of this file no longer exists in storage: it cannot be put back.',
-  'Le stockage a refusé de remettre le fichier. Réessayez dans un moment.':
-    'Storage refused to put the file back. Try again in a moment.',
+  "Fichier introuvable dans le stockage. Restauration impossible.": "File not found in storage. Cannot restore.",
+  "Échec de la restauration. Réessayez.": "Restore failed. Try again.",
   'Le stockage des fichiers n’est pas configuré sur ce serveur.':
     'File storage is not configured on this server.',
   'La corbeille est vide.': 'The trash is empty.',
@@ -121,8 +114,7 @@ module.exports = {
   'sans libellé': 'no label',
   ' Restaurer': ' Restore',
   'Cliquez encore pour restaurer cette fiche.': 'Click again to restore this record.',
-  'Une fiche porte de nouveau cet identifiant : la restaurer l’écraserait. Rien n’a été changé.':
-    'A record carries this identifier again: restoring would overwrite it. Nothing was changed.',
+  "Restauration impossible : identifiant déjà utilisé.": "Cannot restore: identifier already in use.",
   'Cette entrée n’est plus dans la corbeille.': 'This entry is no longer in the trash.',
   'Restauration…': 'Restoring…',
   'Restauré. Rechargez l’écran concerné pour le revoir.': 'Restored. Reload the related screen to see it again.',
@@ -131,13 +123,11 @@ module.exports = {
   /* ⚠ « PANIQUE » reste en français dans la phrase anglaise : c est le mot que
      le serveur exige, et l écran doit dire exactement ce qu il faut taper. */
   'Bouton panique': 'Panic button',
-  'En cas d’intrusion : toutes les sessions du personnel sont fermées, sauf celle-ci, et tous les autres comptes sont verrouillés. Personne ne peut se reconnecter tant que vous ne rouvrez pas les comptes ici. Une alerte part par texto et par courriel.':
-    'In case of intrusion: closes every staff session except this one and locks every other account. Nobody can sign in again until you reopen the accounts here. An alert is sent by text and email.',
+  "Toutes les autres sessions seront fermées et les comptes verrouillés. Une alerte sera envoyée.": "All other sessions will be closed and the accounts locked. An alert will be sent.",
   'Tapez PANIQUE pour armer le bouton': 'Type PANIQUE to arm the button',
   'Activer le bouton panique': 'Press the panic button',
   'Bouton panique : fermeture des sessions…': 'Panic button: closing sessions…',
-  'Fait : les autres sessions sont fermées et les comptes verrouillés. Changez les mots de passe avant de rouvrir.':
-    'Done: the other sessions are closed and the accounts locked. Change the passwords before reopening.',
+  "Sessions fermées et comptes verrouillés. Changez les mots de passe avant la réouverture.": "Sessions closed and accounts locked. Change the passwords before reopening.",
   '✓ Confirmer — tout rouvrir': '✓ Confirm — reopen all',
   ' Tout déverrouiller (': ' Unlock all (',
   'Cliquez encore pour rouvrir tous les comptes.': 'Click again to reopen every account.',
@@ -167,16 +157,14 @@ module.exports = {
   'Enregistrer les réglages': 'Save settings',
   'Annuler les modifications': 'Discard changes',
   '✓ Confirmer — une alerte partira': '✓ Confirm — an alert will be sent',
-  'Chaque enregistrement envoie une alerte aux anciens ET aux nouveaux destinataires : personne ne peut changer les seuils ou les numéros en silence.':
-    'Every save sends an alert to the previous AND the new recipients: nobody can change the thresholds or the numbers silently.',
+  "Une alerte sera envoyée aux anciens et aux nouveaux destinataires.": "An alert will be sent to the former and new recipients.",
   'Cliquez encore : une alerte partira aux anciens et aux nouveaux destinataires.':
     'Click again: an alert will be sent to the previous and the new recipients.',
   'La fenêtre doit être entre 1 et 1440 minutes.': 'The window must be between 1 and 1440 minutes.',
   'Chaque seuil doit être un nombre entre 1 et 100000 : ': 'Each threshold must be a number between 1 and 100000: ',
   'Numéro invalide (forme +14185551234) : ': 'Invalid number (format +14185551234): ',
   'Courriel invalide : ': 'Invalid email: ',
-  'Gardez au moins un destinataire : sans lui, une alerte ne partirait que vers le courriel de l’entreprise.':
-    'Keep at least one recipient: without one, an alert would only go to the business email.',
+  "Au moins un destinataire est requis.": "At least one recipient is required.",
   'Enregistrement…': 'Saving…',
   'Réglages enregistrés — l’alerte de changement est partie.': 'Settings saved — the change alert was sent.',
 
@@ -202,8 +190,7 @@ module.exports = {
   'Source': 'Source',
   'Restaurer l’élément': 'Restore item',
   'Rouvrir tous les comptes': 'Reopen all accounts',
-  'Tous les comptes verrouillés pourront de nouveau se connecter, et leurs compteurs seront remis à zéro. Assurez-vous d’abord que les mots de passe compromis ont été changés.':
-    'All locked accounts will be able to sign in again, and their counters will be reset. First make sure that any compromised passwords have been changed.',
+  "Tous les comptes seront déverrouillés. Changez d’abord les mots de passe compromis.": "All accounts will be unlocked. Change compromised passwords first.",
   'Comptes': 'Accounts',
   'Rouvrir le compte': 'Reopen account',
   'Le compte': 'The account',
@@ -211,14 +198,15 @@ module.exports = {
     'will be able to sign in again, and its counter will be reset. First check, in the Activity tab, that the actions were really its own.',
   'Courriel': 'Email',
   'Enregistrer les réglages du gardien': 'Save guardian settings',
-  'Les nouveaux réglages seront appliqués immédiatement. Une alerte sera envoyée aux anciens et aux nouveaux destinataires afin qu’aucun changement ne passe inaperçu.':
-    'The new settings will take effect immediately. An alert will be sent to both the previous and the new recipients so that no change goes unnoticed.',
-  'Enregistrer et alerter': 'Save and send alert',
+    'Enregistrer et alerter': 'Save and send alert',
   "Activer le bouton panique ?": "Activate the panic button?",
-  "Toutes les sessions du personnel sont fermées immédiatement, sauf celle-ci (vos autres sessions aussi), et tous les autres comptes sont verrouillés. Personne ne peut se reconnecter tant que vous ne rouvrez pas les comptes ici. Une alerte part par texto et par courriel.": "All staff sessions are closed immediately, except this one (your other sessions too), and every other account is locked. No one can sign in again until you reopen the accounts here. An alert is sent by text message and email.",
-  "Oui, activer le bouton panique": "Yes, activate the panic button",
+    "Oui, activer le bouton panique": "Yes, activate the panic button",
   // 2026-10-25, audit : Échap ne jette plus les réglages.
   "Fermer sans enregistrer ?": "Close without saving?",
   "Des réglages modifiés n’ont pas été enregistrés. Ils seront perdus.": "Some changed settings have not been saved. They will be lost.",
   "Fermer sans enregistrer": "Close without saving",
+  "Éléments supprimés, conservés ": "Deleted items, kept for ",
+  " jours. La restauration rétablit l’état d’origine.": " days. Restoring returns them to their original state.",
+  "sera restauré à son état d’origine.": "will be restored to its original state.",
+  "sera déverrouillé. Vérifiez son activité au préalable.": "will be unlocked. Check its activity first.",
 };

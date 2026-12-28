@@ -233,7 +233,7 @@ async function ecrireImagesProduit(ctx, pid, construire) {
   let vue = Object.assign({}, p0);
   for (let essai = 0; essai < 3; essai++) {
     const patch = construire(vue);
-    if (!patch || !Object.keys(patch).length) return essai ? { ok: false, motif: 'conflit', detail: 'la fiche a été modifiée ailleurs entre-temps' } : { ok: true, patch: null };
+    if (!patch || !Object.keys(patch).length) return essai ? { ok: false, motif: 'conflit', detail: 'fiche modifiée par un autre utilisateur' } : { ok: true, patch: null };
     const attendu = {};
     Object.keys(patch).forEach((k) => { attendu[k] = vue[k] === undefined ? null : vue[k]; });
     const r = await PEx.upsertPatch(ctx, 'products', p0.id, patch, attendu);
@@ -247,7 +247,7 @@ async function ecrireImagesProduit(ctx, pid, construire) {
     }
     return { ok: false, motif: 'nuage', detail: (r && r.erreur) || 'écriture refusée' };
   }
-  return { ok: false, motif: 'conflit', detail: 'la fiche a été modifiée ailleurs entre-temps' };
+  return { ok: false, motif: 'conflit', detail: 'fiche modifiée par un autre utilisateur' };
 }
 
 /* photos.js _instantane : les adresses que la photo cite (ses états, et l'état PRÉCÉDENT que « Annuler » rétablirait). */

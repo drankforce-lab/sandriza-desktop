@@ -39,15 +39,13 @@ module.exports = {
   'Page d’accueil — Administration Sandriza': 'Home page — Sandriza Administration',
   'Page d’accueil': 'Home page',
   'Réinitialiser': 'Reset',
-  'Lecture seule : vous pouvez consulter, pas modifier.':
-    'Read only: you can view, not change.',
+  "Lecture seule.": "Read-only.",
   'Chargement du tableau de bord': 'Loading the dashboard',
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
   'Votre rôle est en lecture seule.': 'Your role is read only.',
   /* (2026-10-25, audit) Apostrophe typographique, comme dans toutes les autres fenetres. */
-  'L’administration n’est pas encore chargée dans la fenêtre principale.':
-    'The administration is not loaded yet in the main window.',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   'La fenêtre principale n’a pas répondu à temps.': 'The main window did not answer in time.',
   'L’opération a échoué.': 'The operation failed.',
 
@@ -132,7 +130,7 @@ module.exports = {
   'Bouton 1 — texte': 'Button 1 — text',
   'Bouton 2 — mène à': 'Button 2 — goes to',
   'Bouton 2 — texte': 'Button 2 — text',
-  'Chaque bannière paraît toute seule une semaine avant sa saison, chaque année. Les textes sont posés par la page, jamais dans la vidéo : ils suivent la langue du visiteur.': 'Each banner appears on its own one week before its season, every year. The text is set by the page, never inside the video: it follows the visitor’s language.',
+  "Affichage automatique une semaine avant chaque saison.": "Displayed automatically one week before each season.",
   'Chaussures': 'Shoes',
   'Côté du texte': 'Text side',
   'Envoi de la vidéo…': 'Uploading the video…',

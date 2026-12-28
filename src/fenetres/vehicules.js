@@ -385,31 +385,31 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
 
   /* ── Les refus du site, mot pour mot ──────────────────────────────────── */
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas cette opération sur le registre des véhicules.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
-    module_depenses:    '${T("Le module des dépenses n’a pas pu être chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
+    module_depenses:    '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     nom:                '${T("Donnez un nom au véhicule (par exemple « Civic 2021 »).")}',
     dates:              '${T("La date de retrait précède la date d’acquisition.")}',
     odometre:           '${T("L’odomètre de fin doit dépasser celui du début : un compteur ne recule pas.")}',
-    introuvable:        '${T("Cette fiche n’existe plus — elle a peut-être été retirée depuis un autre poste. Le registre a été relu.")}',
+    introuvable:        '${T("Fiche supprimée par un autre utilisateur. Liste actualisée.")}',
     annee:              '${T("Année invalide.")}',
     date:               '${T("Date invalide.")}',
     vehicule:           '${T("Choisissez un véhicule.")}',
     'hors-service':     '${T("Ce véhicule n’était pas en service à cette date (avant son acquisition ou après son retrait).")}',
     destination:        '${T("Indiquez la destination du déplacement.")}',
     raison:             '${T("Choisissez la raison d’affaires du déplacement.")}',
-    detail:             '${T("« Autre raison d’affaires » exige une précision : dites ce qui a motivé le déplacement.")}',
+    detail:             '${T("Précision obligatoire pour « Autre raison d’affaires ».")}',
     km:                 '${T("Indiquez les kilomètres parcourus, ou l’odomètre au départ et à l’arrivée.")}',
-    'km-excessif':      '${T("Plus de 2 000 km pour un seul déplacement : vérifiez la saisie (un zéro de trop ?).")}',
+    'km-excessif':      '${T("Distance supérieure à 2 000 km. Vérifiez la saisie.")}',
     meme:               '${T("Le véhicule sortant et le véhicule entrant sont le même.")}',
     'odo-ancien':       '${T("Indiquez l’odomètre du véhicule sortant au jour du changement.")}',
     'odo-nouveau':      '${T("Indiquez l’odomètre du véhicule entrant au jour du changement.")}',
-    nuage:              '${T("Le nuage a refusé l’écriture : elle n’existe que sur ce poste et sera perdue ailleurs. Vérifiez la connexion, puis refaites la saisie.")}',
+    nuage:              '${T("Échec de l’enregistrement au serveur. Vérifiez la connexion et réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   /* ⚠ Un meme motif ne dit pas la meme chose selon le geste : << vehicule >>
@@ -417,10 +417,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
   var CAT_MOTIFS = {
     reseau:       '${T("Le service de la NHTSA est injoignable : vérifiez la connexion Internet, puis réessayez. La liste actuelle reste en place.")}',
     indisponible: '${T("La NHTSA n’a pas rendu de liste exploitable. La liste actuelle reste en place ; réessayez plus tard.")}',
-    nuage:        '${T("La liste est à jour sur ce poste, mais le nuage a refusé l’écriture : les autres postes ne la verront pas. Réessayez.")}',
+    nuage:        '${T("Enregistrement refusé par le serveur. Réessayez.")}',
     annee:        '${T("Année du modèle invalide : quatre chiffres.")}',
     droit:        '${T("Votre rôle ne permet pas de mettre la liste à jour.")}',
-    delai:        '${T("La mise à jour a dépassé 90 secondes. Elle s’est peut-être terminée : rouvrez la fiche pour voir la liste.")}'
+    delai:        '${T("Délai dépassé. Rouvrez la fiche pour vérifier.")}'
   };
   function expliquer(r, geste){
     var m = r && r.motif;
@@ -428,14 +428,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
       var nd = Number(r.deplacements) || 0, ne = Number(r.depenses) || 0;
       return '${T("Ce véhicule porte")} ' + nd + ' ' + szPl(nd, '${T("déplacement")}', '${T("déplacements")}')
         + ' ${T("et")} ' + ne + ' ' + szPl(ne, '${T("dépense")}', '${T("dépenses")}')
-        + ' ${T(": ils justifient des déductions, on ne le supprime pas. Donnez-lui plutôt une date de retrait (bouton Modifier).")}';
+        + ' ${T(": conservation obligatoire. Inscrivez une date de retrait.")}';
     }
     if (geste === 'catalogue' && CAT_MOTIFS[m]) return CAT_MOTIFS[m];
     if (m === 'dpa-depasse') return '${T("La DPA demandée dépasse le maximum permis pour l’année :")} ' + argent(r.max) + '.';
     if (m === 'montant') return '${T("Montant de DPA illisible : des chiffres seulement.")}';
     if (m === 'vehicule' && geste === 'changement') return '${T("Choisissez au moins un véhicule : le sortant, l’entrant, ou les deux.")}';
     if (m === 'odometre' && geste === 'vehicule') return '${T("L’odomètre au retrait doit dépasser celui de l’acquisition.")}';
-    var t = MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
+    var t = szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
     if (r && r.detail && m === 'echec') t += ' (' + String(r.detail).slice(0, 150) + ')';
     return t;
   }
@@ -780,9 +780,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
   }
   function appelPremierVehicule(){
     return '<div class="carte appel"><strong>${T("Aucun véhicule inscrit")}</strong>'
-      + '<div class="aide">${T("Le registre compte les kilomètres d’un véhicule précis : inscrivez d’abord votre véhicule et son odomètre de départ. La part d’affaires de ses dépenses (essence, entretien, assurance…) en découlera, et le bilan fiscal se remplira tout seul.")}</div>'
+      + '<div class="aide">${T("Inscrivez un véhicule et son odomètre de départ.")}</div>'
       + (PA ? '<button type="button" class="prim" data-act="veh-nouveau">${T("+ Inscrire un véhicule")}</button>'
-            : '<div class="aide">${T("Votre rôle ne permet pas d’inscrire un véhicule : demandez-le à un administrateur.")}</div>')
+            : '<div class="aide">${T("Droit requis pour inscrire un véhicule.")}</div>')
       + '</div>';
   }
   function listeDeplacements(){
@@ -797,7 +797,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
     if (!L.length) {
       return h + '<div class="vide"><strong>${T("Aucun déplacement inscrit")}</strong>'
         + (FVEH ? '${T("pour ce véhicule en")} ' : '${T("en")} ') + ANNEE + '.<br>'
-        + (PA ? '${T("Chaque sortie pour affaires s’inscrit à gauche : la date, la destination, la raison et les kilomètres.")}' : '')
+        + (PA ? '${T("Aucun déplacement.")}' : '')
         + '</div></div>';
     }
     /* (2026-11-19, banc --long : « Supprimer » sortait de la carte avec de vrais noms de véhicules et de trajets) Largeurs
@@ -874,7 +874,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
                : '<button type="button" class="gauche mini" id="d-vider">${T("Vider")}</button>')
       + '<button type="button" class="prim" id="d-ok">' + (modif ? '${T("Enregistrer")}' : '${T("+ Ajouter le déplacement")}') + '</button>'
       + '</div>'
-      + '<div class="aide" style="margin-top:.45rem">${T("Seuls les déplacements d’affaires s’inscrivent ici. L’aller simple de la maison au lieu d’affaires habituel est personnel aux yeux du fisc.")}</div>'
+      + '<div class="aide" style="margin-top:.45rem">${T("Déplacements d’affaires seulement, hors trajet domicile-travail.")}</div>'
       + '</div>';
   }
 
@@ -945,7 +945,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
       h += '<div class="dpa-l"><label for="dpa-' + esc(v.id) + '">${T("DPA demandée")}</label>'
         + '<input type="text" inputmode="decimal" class="n" id="dpa-' + esc(v.id) + '" data-dpa="' + esc(v.id) + '"'
         + ' value="' + esc(val) + '" placeholder="' + esc(champNombre(l.dpaMax)) + '"'
-        + ' title="${T("Laissez vide pour demander le maximum. On peut demander moins et garder la FNACC pour plus tard.")}">'
+        + ' title="${T("Vide : maximum admissible.")}">'
         + '<button type="button" class="mini" data-dpa-enr="' + esc(v.id) + '">${T("Appliquer")}</button>'
         + (l.reduite ? '<button type="button" class="mini" data-dpa-max="' + esc(v.id) + '">${T("Maximum")}</button>' : '')
         + '</div>';
@@ -1025,7 +1025,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
        etiquette ; la taper la remplace (le site efface alors la marque). */
     var auto = (src === 'auto') || !!(o.auto && o.auto[champ]) || !!(o.saisi && o.saisi[champ + 'Auto']);
     if (auto && val === '' && deduit != null) val = champNombre(deduit);
-    var aideAuto = '${T("Relevé automatique au 31 décembre, 23 h 59 (dernier odomètre connu) — corrigez s’il diffère du compteur.")}';
+    var aideAuto = '${T("Relevé automatique au 31 décembre. À vérifier.")}';
     var note = auto ? '' : ((saisi == null && deduit != null) ? source(src)
       : (saisi != null ? '' : (champ === 'debut' ? '${T("à saisir : le compteur au 1er janvier")}' : '${T("à saisir : le compteur au 31 décembre")}')));
     return '<div class="of"><label for="' + esc(id) + '">' + lbl + '</label>'
@@ -1080,7 +1080,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
     if (!L.length) return appelPremierVehicule() + boiteVehicule();
     var t = tranche(L, 'veh');
     return '<div class="aide" style="display:flex;gap:.8rem;align-items:center">'
-      + '<span>${T("L’année se ferme d’elle-même le 31 décembre à 23 h 59 quand des déplacements avec odomètre ont été inscrits : le dernier relevé devient la fin de l’année et le début de la suivante (étiquette « auto »). Sinon, relevez le compteur au 31 décembre et saisissez-le en « Fin ». Une valeur en gris est déduite ; tapez par-dessus pour la remplacer.")}</span>'
+      + '<span>${T("Relevé automatique au 31 décembre, modifiable. Gris : valeur déduite.")}</span>'
       + nav('veh', t.nbp) + '</div>'
       + '<div class="vgrille">' + t.vue.map(carteVehicule).join('') + '</div>'
       + boiteVehicule();
@@ -1168,7 +1168,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
     h += '<div class="catligne large"><span class="gris">' + esc(src)
       + (cat.maj && cat.source !== 'base' ? ' · ${T("mise à jour le")} ' + esc(szJour(cat.maj)) : '') + '</span>'
       + '<button type="button" class="mini" id="v-cat"' + ((PA || PM) && !CATMAJ ? '' : ' disabled')
-      + ' title="${T("Demande à la NHTSA les marques et modèles de cette année de modèle. Les nouveaux modèles de l’année apparaissent dans la liste.")}">'
+      + ' title="${T("Met à jour les marques et modèles (NHTSA).")}">'
       + (CATMAJ ? '${T("Mise à jour en cours… (jusqu’à 30 s)")}' : '${T("↻ Mettre à jour la liste")} (' + anMaj + ')') + '</button>'
       + (CATMSG ? '<span class="' + (CATMSG.genre === 'err' ? 'mauvais' : (CATMSG.genre === 'att' ? 'attn' : 'bon')) + '" aria-live="polite">' + esc(CATMSG.texte) + '</span>' : '')
       + '</div>';
@@ -1251,7 +1251,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
       + ch('v-oret', '${T("Odomètre au retrait")}', '<input type="text" inputmode="decimal" class="n" id="v-oret" aria-label="${T("Odomètre au retrait")}" value="' + esc(f.odometreRetrait) + '">')
       + ch('v-notes', '${T("Notes")}', '<textarea id="v-notes" aria-label="${T("Notes")}" rows="2" maxlength="400">' + esc(f.notes) + '</textarea>', true)
       + '</div>'
-      + '<div class="aide" style="margin-top:.5rem">${T("L’odomètre à l’acquisition sert de début d’année l’année où le véhicule entre au registre. Le retrait ne supprime rien : le véhicule reste au registre avec ses kilomètres et ses dépenses, qui justifient les déductions passées.")}</div>'
+      + '<div class="aide" style="margin-top:.5rem">${T("Un véhicule retiré reste au registre.")}</div>'
       + '</div><div>' + dpa + '</div></div>'
       + '<div class="boutons"><button type="button" id="v-annuler">${T("Annuler")}</button>'
       + '<button type="button" class="prim" id="v-ok">' + (modif ? '${T("Enregistrer")}' : '${T("+ Inscrire le véhicule")}') + '</button></div>'
@@ -1269,7 +1269,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
     var h = '<div class="duo inv"><div>' + formChangement() + '</div><div><div class="carte"><h2>${T("Historique des changements")}' + nav('chg', t.nbp) + '</h2>';
     if (!L.length) {
       h += '<div class="vide"><strong>${T("Aucun changement inscrit")}</strong>'
-        + '${T("Un changement de véhicule (vente, fin de location, remplacement) se note ici, avec l’odomètre des deux véhicules ce jour-là.")}</div>';
+        + '${T("Changement de véhicule : date et odomètres des deux véhicules.")}</div>';
     } else {
       h += '<table><thead><tr><th>${T("Date")}</th><th>${T("Véhicule sortant")}</th><th></th><th>${T("Véhicule entrant")}</th><th>${T("Motif")}</th></tr></thead><tbody>'
         + t.vue.map(function(c){
@@ -1290,7 +1290,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
     var L = (D.vehicules || []);
     if (!L.length) {
       return '<div class="carte"><h2>${T("Enregistrer un changement")}</h2><div class="aide">'
-        + '${T("Un changement relie deux véhicules du registre : inscrivez d’abord le véhicule entrant (et le sortant, s’il roulait déjà pour l’entreprise).")}</div>'
+        + '${T("Inscrivez d’abord les deux véhicules.")}</div>'
         + '<div class="boutons"><button type="button" class="prim" data-act="veh-nouveau">${T("+ Inscrire un véhicule")}</button></div></div>';
     }
     var sortants = L.filter(function(v){ return !v.retireLe || v.id === c.ancienId; });
@@ -1310,7 +1310,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
       + '</div><div class="boutons">'
       + '<button type="button" class="gauche mini" data-act="veh-nouveau">${T("+ Inscrire le nouveau véhicule")}</button>'
       + '<button type="button" class="prim" id="c-ok">${T("Enregistrer le changement")}</button></div>'
-      + '<div class="aide" style="margin-top:.5rem">${T("Le véhicule entrant doit être inscrit d’abord. À l’enregistrement, le sortant reçoit cette date comme date de retrait, avec son odomètre ; l’entrant la reçoit comme date d’acquisition, avec le sien. C’est ce qui borne les kilomètres de chacun pour l’année du changement.")}</div>'
+      + '<div class="aide" style="margin-top:.5rem">${T("Changement de véhicule : date et odomètres des deux véhicules.")}</div>'
       + '</div>';
   }
 
@@ -1325,10 +1325,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
   }
   function vueDepenses(){
     var L = (D.depenses || []);
-    var h = '<div class="aide">${T("Les dépenses de véhicule se saisissent dans la fenêtre Dépenses, catégorie « Frais de véhicule à moteur » (ligne 9281) : on y choisit le véhicule et le type de frais. Ce registre en établit la part d’affaires ; la comptabilité, elle, garde la dépense entière.")}</div>';
+    var h = '<div class="aide">${T("Saisie : Dépenses, catégorie « Frais de véhicule à moteur » (ligne 9281).")}</div>';
     if (!L.length) {
       return h + '<div class="carte appel"><strong>${T("Aucune dépense de véhicule en")} ' + ANNEE + '</strong>'
-        + '<div class="aide">${T("Essence, entretien, assurance, immatriculation, intérêts du prêt, stationnement d’affaires… Chaque reçu saisi dans les Dépenses avec la catégorie « Frais de véhicule à moteur » paraîtra ici.")}</div>'
+        + '<div class="aide">${T("Aucune dépense de véhicule.")}</div>'
         + '<button type="button" class="prim" data-act="ouvrir-depenses">${T("Ouvrir les Dépenses")}</button></div>';
     }
     var nonEtablies = L.filter(function(e){ return !e.partEtablie; }).length;
@@ -1337,11 +1337,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
     var pas = '';
     if (nonEtablies) {
       pas += avis('<b>' + nonEtablies + '</b> ' + szPl(nonEtablies, '${T("dépense sans part établie")}', '${T("dépenses sans part établie")}'),
-        '${T("Faute d’odomètre complet pour l’année, elles se déclarent en entier. Complétez l’odomètre (onglet Véhicules) : la part s’appliquera d’elle-même.")}');
+        '${T("Odomètre incomplet : dépenses déclarées en entier.")}');
     }
     if (nonRatt) {
       pas += avis('<b>' + nonRatt + '</b> ' + szPl(nonRatt, '${T("dépense non rattachée")}', '${T("dépenses non rattachées")}'),
-        '${T("Sans véhicule, elles prennent la part globale de l’année. Rattachez-les dans les Dépenses (fiche, Modifier) pour une part exacte.")}');
+        '${T("Sans véhicule : part globale appliquée.")}');
     }
     if (pas) h += '<div class="vh-avis">' + pas + '</div>';
     var tot = { m: 0, d: 0, tps: 0, tvq: 0 };
@@ -1372,12 +1372,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
 
   /* ══ ONGLET BILAN FISCAL ═══════════════════════════════════════════════ */
   var MANQUE = {
-    'odometre-debut':        '${T("Odomètre du début d’année manquant. Saisissez-le dans l’onglet Véhicules — ou la fin de l’année précédente, qui le reprend tout seul.")}',
-    'odometre-fin':          '${T("Odomètre de fin d’année manquant. Relevez le compteur au 31 décembre (ou le jour de la vente) et saisissez-le dans l’onglet Véhicules.")}',
-    'odometre-incoherent':   '${T("L’odomètre de fin est inférieur à celui du début : l’un des deux est faux. Corrigez-le dans l’onglet Véhicules.")}',
-    'km-affaires-depassent': '${T("Les km d’affaires du registre dépassent les km totaux à l’odomètre : un déplacement est sans doute mal saisi (un zéro de trop ?), ou l’odomètre est faux. La part est plafonnée à 100 % en attendant.")}',
-    'aucun-deplacement':     '${T("Des dépenses sont rattachées à ce véhicule, mais aucun déplacement n’est inscrit : sans registre, la part d’affaires ne se défend pas. Inscrivez les déplacements de l’année.")}',
-    'depenses-non-rattachees': '${T("Des dépenses de véhicule ne sont rattachées à aucun véhicule : elles prennent la part globale de l’année (ou 100 % si elle n’est pas établie). Rattachez-les dans la fenêtre Dépenses.")}',
+    'odometre-debut':        '${T("Odomètre de début d’année manquant (onglet Véhicules).")}',
+    'odometre-fin':          '${T("Odomètre de fin d’année manquant (onglet Véhicules).")}',
+    'odometre-incoherent':   '${T("Odomètre de fin inférieur à celui du début.")}',
+    'km-affaires-depassent': '${T("Kilométrage d’affaires supérieur au total. Part plafonnée à 100 %.")}',
+    'aucun-deplacement':     '${T("Dépenses sans déplacement inscrit : part d’affaires non justifiée.")}',
+    'depenses-non-rattachees': '${T("Dépenses sans véhicule associé.")}',
     'dpa-cout':              '${T("Coût d’achat manquant : la DPA ne peut pas se calculer. Saisissez le prix avant taxes et la date de mise en service sur la fiche du véhicule (onglet Véhicules, Modifier).")}',
     'location-pds':          '${T("Voiture de tourisme louée sans prix de détail suggéré : le troisième plafond du tableau C ne peut pas se calculer. Saisissez-le sur la fiche du véhicule (Mode : Location).")}',
     'dpa-plafond':           '${T("Le plafond de coût (catégorie 10.1 ou 54) de l’année de mise en service n’est pas connu avec certitude : le dernier plafond connu sert en attendant. Vérifiez-le auprès de l’ARC et saisissez-le sur la fiche du véhicule (champ « Plafond »).")}'
@@ -1389,7 +1389,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
     var T0 = B.total || {};
     if (!L.length) {
       return '<div class="carte appel"><strong>${T("Rien à déclarer pour")} ' + ANNEE + '</strong>'
-        + '<div class="aide">${T("Aucun véhicule en service cette année-là et aucune dépense de véhicule. Inscrivez un véhicule pour tenir le registre : le bilan se remplira de lui-même.")}</div>'
+        + '<div class="aide">${T("Aucun véhicule en service pour cette année.")}</div>'
         + (PA ? '<button type="button" class="prim" data-act="veh-nouveau">${T("+ Inscrire un véhicule")}</button>' : '') + '</div>';
     }
     var t = tranche(L, 'bil');
@@ -1527,7 +1527,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
         + items.length + ' ' + szPl(items.length, '${T("point")}', '${T("points")}') + '</span>'
         + '<ul class="manque">' + items.join('') + '</ul>'
         + (L.some(function(l){ return l.part == null && l.depenses && l.depenses.n; })
-            ? '<div class="aide">${T("Tant qu’une part n’est pas établie, les dépenses de ce véhicule se déclarent en entier : on ne fabrique ni une part de 0 % qui ferait disparaître une déduction, ni une part inventée.")}</div>'
+            ? '<div class="aide">${T("Part non établie : dépenses déclarées en entier.")}</div>'
             : '')
         + '</div>';
     } else {
@@ -1553,7 +1553,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('vehicules')}
           + '${T("Part d’affaires = km d’affaires de l’année ÷ km totaux à l’odomètre (ARC, guide T4002 ; Revenu Québec). Elle s’applique aux dépenses ET aux taxes récupérables.")} '
           + '<strong>${T("Stationnement et péages d’affaires : 100 %")}</strong>${T(", hors de la répartition.")} '
           + ((aB || aC) ? '${T("Voiture de tourisme : les intérêts (tableau B) et la location (tableau C) sont plafonnés ; seule la part admissible, × la part d’affaires, va à la ligne 9281. Un camion ou une camionnette n’a pas ces plafonds.")} ' + (plafV ? '' : '${T("Le calcul : vue « Plafonds B / C ».")} ') : '')
-          + '${T("La comptabilité garde la dépense entière ; seule la déclaration applique la part.")}'
+          + '${T("La part d’affaires s’applique à la déclaration seulement.")}'
           + '</div></div>')
       + '</div></div>';
     return h;

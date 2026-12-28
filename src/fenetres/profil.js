@@ -280,15 +280,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function txv(id){ var e=document.getElementById(id); return e?String(e.value||''):''; }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     invalide:'${T("Saisie invalide.")}',
     refus:'${T("Le serveur a refusé la modification.")}',
     droit:'${T("Ce geste n’est pas permis.")}',
-    indisponible:'${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:'${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:'${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     echec:'${T("L’opération a échoué.")}'
   };
   // (2026-10-25, audit) Texte BRUT : szDire / ferr l ecrivent en textContent (echappe, « & » s y lisait « &amp; »).
@@ -428,7 +428,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var cles = D.cles || [];
     var h = '<div class="carte">'
       + '<h3>${T("Clés d’identification")}</h3>'
-      + '<p class="intro">${T("Une clé par poste ou par appareil — Windows Hello, téléphone ou clé de sécurité. Sur l’appareil où elle vit, elle remplace le mot de passe et le code.")}</p>';
+      + '<p class="intro">${T("Windows Hello, téléphone ou clé de sécurité. Remplace le mot de passe et le code.")}</p>';
     if (!cles.length) h += '<p class="cle-vide">${T("Aucune clé pour le moment.")}</p>';
     else {
       h += '<div class="cles">';
@@ -458,7 +458,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       h += '<div class="mince">'
         + '<label class="champ"><span class="lbl">${T("Nom de la clé")}</span>'
         + '<input class="t" id="k-nom" maxlength="60" style="padding-right:.8rem" value="' + esc(D.cleNom || '${T("Ce poste")}') + '">'
-        + '<span class="sub">' + (D.cleIci ? '${T("Ce poste a déjà une clé : vous pouvez en ajouter une autre, par exemple une clé de sécurité USB ou votre téléphone.")}'
+        + '<span class="sub">' + (D.cleIci ? '${T("Une clé est déjà enregistrée sur ce poste.")}'
                                            : '${T("Le nom de l’ordinateur est proposé ; vous pouvez le changer.")}') + '</span></label>'
         + '<div class="ferr" id="k-err" role="alert"></div>'
         + '<div class="actions"><button class="prim" id="k-go">${T("Ajouter une clé sur ce poste")}</button></div>'
@@ -486,7 +486,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var c = cles.filter(function(x){ return x.id === id; })[0] || {};
     szConfirmer({ danger: true, titre: '${T("Retirer la clé d’identification")}',
       texte: '${T("La clé")}' + ' « ' + (c.nom || '${T("Clé")}') + ' » ' + '${T("ne permettra plus d’entrer dans votre compte. Vos autres clés, votre mot de passe et votre code restent valides.")}'
-        + (cles.length > 1 ? '' : ' ${T("C’est votre dernière clé : vous entrerez avec le mot de passe et le code.")}'),
+        + (cles.length > 1 ? '' : ' ${T("Dernière clé enregistrée. Mot de passe et code requis ensuite.")}'),
       details: [['${T("Créée le")}', fmtTs(c.creeLe)], ['${T("Dernière utilisation")}', c.vuLe ? fmtTs(c.vuLe) : '${T("jamais utilisée")}']],
       oui: '${T("Retirer la clé")}' }).then(function(ok){
         if (!ok) return;
@@ -525,7 +525,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var mx = +D.nomMax || 60;
     return '<div class="carte">'
       + '<h3>${T("Prénom et nom")}</h3>'
-      + '<p class="intro">${T("Ils vous nomment dans l’administration, au journal et dans les avis. Le <b>prénom</b> sert aussi à vous accueillir à la connexion.")}</p>'
+      + '<p class="intro">${T("Affichés dans l’administration et au journal.")}</p>'
       + '<div class="mince"><div class="cols2">'
       + '<label class="champ"><span class="lbl">${T("Prénom")}</span>'
         + '<input class="t" id="n-prenom" maxlength="' + mx + '" autocomplete="given-name" required aria-required="true" style="padding-right:.8rem" value="' + esc(D.prenom || '') + '"></label>'
@@ -548,12 +548,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function panneauPoste(){
     var h = '<div class="carte"><h3>${T("Ce poste")}</h3>'
-      + '<p class="intro">${T("Ces options valent pour cet ordinateur seulement, quel que soit le compte connecté.")}</p>';
+      + '<p class="intro">${T("Préférences de ce poste.")}</p>';
     if (!POSTE) return h + '<p class="cle-vide">${T("Chargement…")}</p></div>';
     if (!POSTE.ok) return h + '<p class="cle-vide">${T("Les options de ce poste n’ont pas pu être lues.")}</p></div>';
     return h + '<div class="cles">'
       + ligneBascule('demarrage', POSTE.demarrage, '${T("Démarrer avec Windows")}', '${T("L’application s’ouvre à l’ouverture de la session Windows.")}')
-      + ligneBascule('veille', POSTE.veille, '${T("Veille des commandes")}', '${T("Une icône près de l’horloge annonce les nouvelles commandes ; le bouton X garde l’application en veille.")}')
+      + ligneBascule('veille', POSTE.veille, '${T("Veille des commandes")}', '${T("Icône de notification des commandes. X : réduire en veille.")}')
       + '<div class="cle"><span class="t"><b>${T("Dossier des exports")}</b><span class="q po-ch">' + esc(POSTE.dossier) + '</span></span>'
         + '<span class="g"><button type="button" class="mini" id="po-ouvrir">${T("Ouvrir")}</button>'
         + '<button type="button" class="mini" id="po-choisir">${T("Changer…")}</button>'
@@ -590,7 +590,6 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function panneauMotDePasse(){
     return '<div class="carte">'
       + '<h3>${T("Changer le mot de passe")}</h3>'
-      + '<p class="intro">${T("Le mot de passe <b>actuel</b> est vérifié par le serveur, pas par cette fenêtre.")}</p>'
       + '<div class="mince">'
       + champMdp('p-cur', '${T("Mot de passe actuel")}', 'current-password', '')
       + champMdp('p-new', '${T("Nouveau mot de passe")}', 'new-password',

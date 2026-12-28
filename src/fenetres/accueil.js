@@ -214,7 +214,7 @@ function pageAccueil(ouverture) {
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.homepage}</span><h1>${T("Page d’accueil")}</h1>
   <span class="droite"><button class="mini" id="b-saisons" hidden>${T("Bannières des saisons")}</button><button class="mini" id="b-reinit" hidden>${T("Réinitialiser")}</button></span></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter, pas modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps"><div id="corps"><div class="sz-squel tuiles" role="status" aria-label="${T("Chargement du tableau de bord")}"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="sz-squel"><i></i><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span></div>
 <script>
@@ -266,14 +266,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   function chk(id){ var e=document.getElementById(id); return !!(e && e.checked); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:'${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:'${T("Votre rôle est en lecture seule.")}',
-    indisponible:'${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:'${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:'${T("La fenêtre principale ne répond pas.")}',
     delai:'${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     echec:'${T("L’opération a échoué.")}',
   };
   // (2026-10-25, audit) Texte BRUT : szDire / ferr l ecrivent en textContent (echappe, « & » s y lisait « &amp; »).
@@ -491,7 +491,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     var k = SS.sel, e = ssEff(k), t = e[SS.lg] || {}, auj = ssDuJour();
     var l1 = t.l1 || ['', '#shop'], l2 = t.l2 || ['', '#shop'];
     var h = '<div class="carte edit"><div class="stitre">${T("Bannières des saisons")}</div>'
-      + '<div class="sdesc">${T("Chaque bannière paraît toute seule une semaine avant sa saison, chaque année. Les textes sont posés par la page, jamais dans la vidéo : ils suivent la langue du visiteur.")}</div>'
+      + '<div class="sdesc">${T("Affichage automatique une semaine avant chaque saison.")}</div>'
       + '<div class="ss"><div class="ss-col"><div class="ss-liste">';
     SS_ORDRE.forEach(function(s){
       var es = ssEff(s), p0 = es.plans[0] || {};

@@ -329,8 +329,7 @@ module.exports = {
   /* ⚠ LA MISE EN GARDE CONTRE UNE FAUSSE JOIE : la raccourcir ferait croire a
      un passe propre alors que le journal est simplement recent. */
   'Aucune erreur rapportée.': 'No error reported.',
-  'C’est la bonne nouvelle — mais elle ne vaut que depuis la mise en place de ce journal.':
-    'That is the good news — but it only holds since this log was put in place.',
+  "Aucune entrée.": "No entries.",
   'Marquage…': 'Marking…',
   'erreur(s) marquée(s) comme vue(s).': 'error(s) marked as seen.',
   'Vidage…': 'Emptying…',
@@ -419,10 +418,10 @@ module.exports = {
   'Page suivante': 'Next page',
   // 2026-10-15 : confirmations en boîte à part.
   'Effacer le journal des envois': 'Clear the sending log',
-  'Toutes les entrées du journal des envois seront effacées définitivement, et avec elles la preuve de ce qui a été expédié. Les courriels déjà envoyés ne sont pas annulés. Cette action est irréversible.': 'Every entry in the sending log will be permanently deleted, along with the record of what was sent. Emails already sent are not recalled. This action cannot be undone.',
+  "Le journal des envois sera effacé définitivement.": "The sending log will be permanently erased.",
   'Entrées': 'Entries',
   'Vider le journal des erreurs': 'Clear the error log',
-  'Toutes les erreurs rapportées seront effacées pour l’ensemble des utilisateurs, ainsi que leurs compteurs, qui ne pourront pas être reconstitués. Cette action est irréversible.': 'All reported errors will be deleted for every user, along with their counters, which cannot be rebuilt. This action cannot be undone.',
+  "Les erreurs et leurs compteurs seront effacés définitivement.": "The errors and their counters will be permanently erased.",
   'Défauts distincts': 'Distinct faults',
   'Vider le journal': 'Clear the log',
   /* (2026-10-25, audit) Textes visibles qui restaient hors T(), et les genres reels du journal des liens. */
@@ -454,4 +453,6 @@ module.exports = {
   'Qui a ouvert les liens partagés avec le comptable, et quand.': 'Who opened the links shared with the accountant, and when.',
   'Ce que les clients ont cherché dans la boutique sans rien trouver.': 'What customers searched for in the store without finding anything.',
   'Les erreurs survenues dans le navigateur des clients.': 'Errors that occurred in customers’ browsers.',
+  "SMS (Twilio). Gestion : ": "SMS (Twilio). Management: ",
+  "Appels des 90 derniers jours. Gestion : ": "Calls from the last 90 days. Management: ",
 };

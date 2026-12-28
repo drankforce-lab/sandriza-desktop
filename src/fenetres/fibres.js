@@ -315,15 +315,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas de modifier les analyses de fibres.")}',
-    indisponible:       '${T("Le module des analyses de fibres n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
-    introuvable:        '${T("Cette analyse n’existe plus — elle a peut-être été retirée depuis un autre poste. La liste a été relue.")}',
-    produit:            '${T("Ce produit n’existe plus dans l’inventaire. Choisissez-en un autre ou écrivez un nom provisoire.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
+    introuvable:        '${T("Analyse supprimée par un autre utilisateur. Liste actualisée.")}',
+    produit:            '${T("Produit introuvable. Choisissez-en un autre.")}',
     produit_ou_nom:     '${T("Choisissez un produit de l’inventaire, ou écrivez un nom provisoire.")}',
     composition_total:  '${T("La composition doit faire exactement 100 %.")}',
     composition_double: '${T("Une fibre est inscrite deux fois.")}',
@@ -335,13 +335,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     json_illisible:     '${T("L’IA a répondu dans un format illisible. Relancez la lecture.")}',
     injoignable:        '${T("Le relais IA est injoignable. Vérifiez la connexion.")}',
     ia:                 '${T("La lecture par l’IA a échoué.")}',
-    nuage:              '${T("Le nuage a refusé l’écriture : rien n’a été enregistré. Vérifiez la connexion, puis refaites le geste.")}',
+    nuage:              '${T("Échec de l’enregistrement. Vérifiez la connexion et réessayez.")}',
     vide:               '${T("Rien à noter.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
     var m = r && r.motif;
-    var t = MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
+    var t = szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.');
     if (m === 'composition_total' && r.total != null) t += ' ${T("Total actuel :")} ' + r.total + ' %.';
     if (r && r.detail && (m === 'echec' || m === 'ia' || m === 'injoignable')) t += ' (' + String(r.detail).slice(0, 150) + ')';
     return t;
@@ -650,18 +650,18 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '<div class="mo-outils">'
         + (PA ? '<button type="button" class="prim" data-act="nouvelle">${T("+ Nouvelle analyse")}</button><span class="mo-sep"></span>' : '')
         + '<label class="rf-rch mo-rch"><input type="search" id="f-q" maxlength="80" value="' + esc(Q) + '" aria-label="${T("Rechercher")}" placeholder="${T("Rechercher")}"></label>'
-        + '<label class="rf-rch mo-rch"><input type="text" id="f-scan" maxlength="40" autocomplete="off" aria-label="${T("Scanner")}" placeholder="${T("Scanner une étiquette")}" title="${T("Scannez le code de l’étiquette thermocollante, ou tapez le numéro d’analyse : l’analyse s’ouvre.")}"></label>'
+        + '<label class="rf-rch mo-rch"><input type="text" id="f-scan" maxlength="40" autocomplete="off" aria-label="${T("Scanner")}" placeholder="${T("Scanner une étiquette")}" title="${T("Scannez l’étiquette ou saisissez le numéro d’analyse.")}"></label>'
         + '<button type="button" class="mo-o' + (nC ? ' actif' : '') + '" data-act="planche"' + (nC ? '' : ' disabled') + ' title="${T("Cochez des analyses confirmées pour les mettre sur une planche")}">${T("Générer une planche")}' + (nC ? ' <span class="nb">' + nC + '</span>' : '') + '</button>'
         + ((PA || (gabarit('fonce') && gabarit('pale'))) ? '<button type="button" class="mo-o" data-act="mixtes" title="${T("Une feuille pleine pour vêtements foncés et une pour vêtements pâles, sans analyse")}">${T("Pages pleines")}</button>' : '')
         + '<button type="button" class="mo-o" data-act="historique">${T("Historique")}</button>'
         + '</div>';
     } else h += '<div class="filtres"><div class="puces" role="group" aria-label="${T("Filtrer les analyses")}">'
       + FILTRES.map(function(f){ return '<button type="button" class="puce" data-filtre="' + f[0] + '" aria-pressed="' + (FILTRE === f[0]) + '">' + f[1] + '</button>'; }).join('')
-      + '</div><div class="q"><label class="lbl" for="f-scan">${T("Scanner")}</label><input type="text" id="f-scan" maxlength="40" autocomplete="off" placeholder="${T("Étiquette d’analyse…")}" title="${T("Scannez le code de l’étiquette thermocollante, ou tapez le numéro d’analyse : l’analyse s’ouvre.")}">'
+      + '</div><div class="q"><label class="lbl" for="f-scan">${T("Scanner")}</label><input type="text" id="f-scan" maxlength="40" autocomplete="off" placeholder="${T("Étiquette d’analyse…")}" title="${T("Scannez l’étiquette ou saisissez le numéro d’analyse.")}">'
       + '<label class="lbl" for="f-q">${T("Rechercher")}</label><input type="search" id="f-q" maxlength="80" value="' + esc(Q) + '" placeholder="${T("N°, fibre, produit, remarque…")}"></div></div>';
     if (!L.length) {
       return h + '<div class="cx-carte appel"><strong>${T("Aucune analyse pour l’instant")}</strong>'
-        + '<div class="aide">${T("Prenez une photo de la surface du vêtement au microscope (1200×), déposez-la ici : l’IA décrit la fibre étape par étape, vous confirmez la composition avec la fiche du fournisseur, puis l’étiquette se prépare toute seule.")}</div>'
+        + '<div class="aide">${T("Déposez une photo au microscope (1200×), puis confirmez la composition.")}</div>'
         + (PA ? '<div class="boutons" style="justify-content:center"><button type="button" class="prim" data-act="nouvelle">${T("+ Nouvelle analyse")}</button></div>' : '') + '</div>';
     }
     var V = visibles();
@@ -694,12 +694,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + (a.impressions || []).slice(-3).reverse().map(function(i){
             var t = Object.keys(i.tailles || {}).map(function(k){ return (k || '${T("sans taille")}') + ' ×' + i.tailles[k]; }).join(', ');
             return '<br><span class="gris" data-opt="1">' + esc(szJour(i.le)) + ' · ' + i.n + (t ? ' (' + esc(t) + ')' : '') + (i.par ? ' · ' + esc(i.par) : '') + '</span>'; }).join('') + '</div>'
-      + (!a.produit && PM ? '<div class="avert">${T("Pas encore rattachée à un produit. Une fois le produit créé dans l’inventaire, rattachez-la : l’analyse, l’étiquette et son historique d’impression le suivront.")}'
+      + (!a.produit && PM ? '<div class="avert">${T("Aucun produit associé.")}'
           + '<div class="boutons" style="margin-top:.35rem"><button type="button" class="prim" data-rattacher="' + esc(a.id) + '">${T("Rattacher à un produit")}</button></div></div>' : '')
       + '<div class="boutons fb-gestes">'
       // (2026-11-18) Le geste principal d'abord, à gauche ; Supprimer en dernier, sans cadre.
       + (PM ? '<button type="button" class="prim" data-ouvrir="' + esc(a.id) + '">${T("Ouvrir")}</button>' : '')
-      + '<button type="button" data-temp="' + esc(a.id) + '" title="${T("Une petite étiquette, au format de vos codes-barres, à coller sur le vêtement le temps de poser l’étiquette thermocollante.")}">${T("Étiquette temporaire")}</button>'
+      + '<button type="button" data-temp="' + esc(a.id) + '" title="${T("Étiquette temporaire, au format code-barres.")}">${T("Étiquette temporaire")}</button>'
       + (PS ? '<button type="button" class="danger fb-sup" data-sup="' + esc(a.id) + '">${T("Supprimer")}</button>' : '')
       + '</div></div>';
   }
@@ -793,7 +793,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (LECTURE_EN_COURS) { szDire('${T("Lecture des photos en cours : attendez son résultat avant de quitter l’analyse.")}', 'att'); return; }
     if (!analyseModifiee()) { partir(); return; }
     szConfirmer({ prudent: true, titre: '${T("Quitter l’analyse")}',
-      texte: '${T("Cette analyse a des changements non enregistrés (lecture de l’IA, composition, entretien ou photos). Les quitter les perdra.")}',
+      texte: '${T("Changements non enregistrés. Quitter l’analyse ?")}',
       oui: '${T("Quitter sans enregistrer")}' }).then(function(oui){ if (oui) partir(); });
   }
   function dernierFond(){ try { return localStorage.getItem('sz-fibres-fond') === 'pale' ? 'pale' : 'fonce'; } catch (e) { return 'fonce'; } }
@@ -846,11 +846,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var nc = nonConcluante(l);
     var h = '<div class="et-deux"><div class="cx-carte"><h2>${T("Photo de surface · microscope 1200×")}</h2>'
       + '<div class="depot' + (nc ? ' compact' : '') + '" id="f-depot" role="button" tabindex="0" aria-label="${T("Déposer ou choisir des photos")}">'
-      + '<strong>${T("Glissez une photo ici")}</strong><span class="aide">${T("ou cliquez pour choisir (JPEG, PNG, WEBP — 4 au plus). Plusieurs vues du même tissu donnent une lecture plus sûre.")}</span></div>';
+      + '<strong>${T("Glissez une photo ici")}</strong><span class="aide">${T("ou cliquez pour choisir (JPEG, PNG, WEBP, 4 au plus).")}</span></div>';
     if (PHOTOS.length) h += '<div class="vignettes" style="margin-top:.7rem">' + PHOTOS.map(function(p, i){
       return '<div class="vig"><img src="' + p + '" alt="${T("Photo")} ' + (i + 1) + '"><button type="button" data-otph="' + i + '" aria-label="${T("Retirer la photo")} ' + (i + 1) + '">✕</button></div>'; }).join('') + '</div>';
     // Non concluante : l encadré donne déjà le conseil propre à CETTE photo.
-    h += (nc ? '' : '<div class="aide" style="margin-top:.8rem">${T("Conseil : une photo de la surface, une du ruban adhésif collé sur une lame, et une fibre dans une goutte de glycérine.")}</div>')
+    h += (nc ? '' : '<div class="aide" style="margin-top:.8rem">${T("Vues suggérées : surface, ruban adhésif sur lame, fibre dans la glycérine.")}</div>')
       + '<div class="boutons" style="margin-top:.9rem"><span class="aide gauche">${T("≈ 0,01 à 0,02 $ par lecture (clé API). Les photos ne sont pas conservées.")}</span>'
       + '<button type="button" class="prim" id="f-lire"' + (PHOTOS.length && !LECTURE_EN_COURS ? '' : ' disabled') + '>' + (LECTURE_EN_COURS ? '${T("Lecture en cours…")}' : (l ? '${T("Relire les photos")}' : '${T("Lire les photos")}')) + '</button></div>'
       + (nc ? '<div class="nonconcl" role="status"><h3>${T("Analyse non concluante")} · ' + esc(String(l.certitude || 0)) + ' % (${T("seuil")} ' + SEUIL + ' %)</h3>'
@@ -864,7 +864,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           + ((f.tentatives || []).length ? '<span class="aide">' + f.tentatives.length + ' ${T("lecture(s) précédente(s) gardée(s)")}</span>' : '') + '</div></div>' : '')
       + '</div>';
     h += '<div class="cx-carte"><h2>${T("Lecture de l’IA")} <span class="cx-sub">${T("expert en microscopie textile")}</span></h2>';
-    if (!l) h += '<div class="aide">${T("La lecture paraît ici, en quatre étapes : morphologie, parois et diamètre, comparaison aux fibres connues, estimation finale.")}</div>';
+    if (!l) h += '<div class="aide">${T("Résultat : morphologie, diamètre, comparaison, estimation.")}</div>';
     else {
       [['${T("1) Morphologie")}', l.morphologie], ['${T("2) Parois et diamètre")}', l.parois], ['${T("3) Comparaison aux standards")}', l.comparaison], ['${T("4) Estimation finale")}', l.estimation]].forEach(function(x){
         if (x[1]) h += '<div class="etape"><h3>' + x[0] + '</h3><p class="coupe3" title="' + esc(x[1]) + '">' + esc(x[1]) + '</p></div>';
@@ -884,8 +884,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function etapeComposition(){
     var f = FORM;
     var h = '<div class="et-compo"><div class="cx-carte"><h2>${T("Composition confirmée")} <span class="cx-sub">${T("ce qui s’imprime")}</span></h2>'
-      + '<div class="avert" style="margin-bottom:.8rem">${T("Une photo de surface dit QUELLE fibre on voit (fiable à 60-70 %) ; elle ne pèse pas un mélange. Les pourcentages viennent de la fiche du fournisseur — la loi tolère 5 % d’écart.")}</div>';
-    if (!f.composition.length) h += '<div class="aide" style="margin-bottom:.6rem">${T("Aucune fibre pour l’instant : ajoutez-en une, ou reprenez l’estimation de l’IA (étape 1).")}</div>';
+      + '<div class="avert" style="margin-bottom:.8rem">${T("Identification fiable à 60-70 %. Pourcentages selon la fiche du fournisseur (tolérance légale : 5 %).")}</div>';
+    if (!f.composition.length) h += '<div class="aide" style="margin-bottom:.6rem">${T("Aucune fibre.")}</div>';
     f.composition.forEach(function(x, i){
       h += '<div class="fib"><select id="f-fib-' + i + '" aria-label="${T("Fibre")} ' + (i + 1) + '">'
         + '<option value="">${T("— fibre —")}</option>'
@@ -926,7 +926,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       h += '<label class="case" for="f-copier" style="margin-top:.8rem"><input type="checkbox" id="f-copier"' + (f.copierFiche ? ' checked' : '') + '> ${T("Copier aussi la composition et l’entretien sur la fiche produit")}</label>';
     } else {
       h += '<div class="champ"><label for="f-provisoire">${T("Nom provisoire (le produit sera créé plus tard)")}</label><input type="text" id="f-provisoire" maxlength="80" value="' + esc(f.nomProvisoire) + '" placeholder="${T("Ex. : Cardigan torsadé crème")}"></div>'
-        + '<div class="aide" style="margin-top:.6rem">${T("Une fois le produit créé, « Rattacher à un produit » relie l’analyse, son étiquette et son historique d’impression.")}</div>';
+        + '<div class="aide" style="margin-top:.6rem">${T("Rattachement possible une fois le produit créé.")}</div>';
     }
     h += '<div class="champ" style="margin-top:.9rem"><label for="f-remarque">${T("Remarque")}</label><textarea id="f-remarque" rows="3" maxlength="400" placeholder="${T("Lot, fournisseur, fiche reçue, essai de lavage…")}">' + esc(f.remarque) + '</textarea></div></div>';
     h += '<div class="cx-carte"><h2>${T("Étiquette")}</h2>'
@@ -937,7 +937,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<button type="button" class="puce" data-fond="fonce" aria-pressed="' + (f.fond === 'fonce') + '">${T("Foncé")}</button>'
       + '<button type="button" class="puce" data-fond="pale" aria-pressed="' + (f.fond === 'pale') + '">${T("Pâle")}</button></div></div>'
       + '<div class="aide" style="margin-top:.5rem">' + (f.fond === 'pale' ? '${T("Vinyle thermocollant NOIR, découpé à la Cricut.")}' : '${T("Vinyle thermocollant BLANC, découpé à la Cricut.")}') + '</div>'
-      + (D.ca && D.ca.manquant ? '<div class="aide attn" style="margin-top:.8rem">${T("« CA xxxxxxx » : le numéro CA n’est pas encore saisi (Fiscalité › Mon entreprise). Il remplacera le gabarit tout seul.")}</div>' : '')
+      + (D.ca && D.ca.manquant ? '<div class="aide attn" style="margin-top:.8rem">${T("« CA xxxxxxx » : numéro CA à saisir (Fiscalité › Mon entreprise).")}</div>' : '')
       + '</div></div>';
     return h;
   }
@@ -972,7 +972,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
        FIBRES » et le numéro), à coller sur le vêtement. Une fois l analyse complète, l étiquette avec la
        composition et la température de presse la remplace (proposée à l enregistrement). */
     var numero = !f.id
-      ? '<div class="boutons"><button type="button" id="f-reserver" title="${T("Donne tout de suite son numéro à l’analyse et imprime une petite étiquette à coller sur le vêtement. Le reste se remplit ensuite, comme d’habitude.")}">${T("Réserver le numéro et imprimer l’étiquette")}</button></div>'
+      ? '<div class="boutons"><button type="button" id="f-reserver" title="${T("Attribue un numéro et imprime une étiquette temporaire.")}">${T("Réserver le numéro et imprimer l’étiquette")}</button></div>'
       : (f.reserve ? '<div class="boutons"><span class="aide gauche">${T("Analyse")} <strong>' + esc(f.no) + '</strong> · ${T("numéro réservé")}</span><button type="button" class="mini" data-temp="' + esc(f.id) + '">${T("Réimprimer l’étiquette")}</button></div>' : '');
     return '<div class="cx-carte cote">' + numero + '<h2>${T("Aperçu de l’étiquette")} <span class="cx-sub">' + etq().l + ' × ' + etq().h + ' mm</span></h2>'
       + '<div class="apercu"><canvas id="cv-form" width="360" height="240" style="width:360px;height:240px" role="img" aria-label="${T("Aperçu de l’étiquette")}"></canvas></div>'
@@ -1191,14 +1191,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + (nf ? ' (' + [nO ? nO + ' ${T("vinyle blanc")}' : '', nT ? nT + ' ${T("vinyle noir")}' : ''].filter(Boolean).join(', ') + ')' : '')
       + '. ${T("Les vêtements pâles et foncés ne sont jamais sur la même feuille.")}</div></div>';
     h += '<div class="cx-carte"><h2>${T("Découpe")}</h2>'
-      + '<div class="aide" data-optpl="2">${T("Vinyle thermocollant, découpé à la Cricut : un PNG par feuille et par couleur de vinyle (300 ppp, fond transparent), recadré sur les étiquettes à couper. Les réglages de Design Space sont rappelés à l’export.")}</div>'
-      + '<div class="aide" data-optpl="1" style="margin-top:.4rem">${T("Feuille déjà entamée ? Cliquez dans l’aperçu les cases déjà utilisées : elles restent vides. Chaque couleur de vinyle a les siennes.")}</div></div>';
+      + '<div class="aide" data-optpl="2">${T("PNG 300 ppp transparent, un par feuille et par couleur.")}</div>'
+      + '<div class="aide" data-optpl="1" style="margin-top:.4rem">${T("Cliquez les cases déjà utilisées pour les laisser vides.")}</div></div>';
     return h;
   }
   /* L export, AU-DESSUS de l aperçu : toujours à l écran, jamais au bas d une colonne qui défile. */
   function barreExport(){
     var R = PL.R, nf = R ? R.feuilles.length : 0, bloque = D.ca && D.ca.manquant;
-    return (bloque ? '<div class="avert">${T("Le numéro CA n’est pas encore saisi : l’aperçu montre « CA xxxxxxx », et l’export attend le vrai numéro (Fiscalité › Mon entreprise).")} <button type="button" class="mini" id="pl-fisc">${T("Ouvrir Fiscalité")}</button></div>' : '')
+    return (bloque ? '<div class="avert">${T("Numéro CA requis pour l’export (Fiscalité › Mon entreprise).")} <button type="button" class="mini" id="pl-fisc">${T("Ouvrir Fiscalité")}</button></div>' : '')
       + (R && R.invalides && R.invalides.length ? '<div class="avert">${T("Une analyse choisie n’a plus de composition confirmée : elle est retirée de l’export.")}</div>' : '')
       + '<div class="boutons" style="margin-top:0"><button type="button" class="gauche" id="pl-dossier">${T("Ouvrir le dossier des exports")}</button>'
       + '<button type="button" class="prim" id="pl-export"' + (!bloque && nf ? '' : ' disabled') + '>' + '${T("Exporter pour Cricut (PNG)")}' + '</button></div>';
@@ -1221,7 +1221,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<div class="scene"><canvas class="plan" id="cv-plan" role="img" aria-label="${T("Aperçu de la feuille")}"></canvas>'
       + '<div class="note"><strong>' + esc(f.papier) + '</strong>'
       + '<span class="badge">${T("Aperçu à l’endroit — activez « Miroir » dans Design Space")}</span>'
-      + '<span>${T("Le pointillé est la feuille de vinyle de 8,5 × 12 po. Le fichier ne contient que les étiquettes remplies, recadrées : posez-le où il reste de la matière.")}</span>'
+      + '<span>${T("Le pointillé indique la feuille de 8,5 × 12 po.")}</span>'
       + (f.utilisees && f.utilisees.length ? '<span>' + f.utilisees.length + ' ${T("case(s) marquée(s) comme déjà utilisée(s).")}</span>' : '')
       + '</div></div></div>';
   }
@@ -1327,7 +1327,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function exporter(b){
     if (!PL || !PL.R || !PL.R.feuilles.length) return;
     if (D.ca && D.ca.manquant) { szDire('${T("Saisissez d’abord le numéro CA (Fiscalité › Mon entreprise).")}', 'err'); return; }
-    if (!P || typeof P.enregistrerExport !== 'function') { szDire('${T("Cette version de l’application ne sait pas enregistrer de fichier.")}', 'err'); return; }
+    if (!P || typeof P.enregistrerExport !== 'function') { szDire('${T("Mise à jour de l’application requise.")}', 'err'); return; }
     b.disabled = true; szDire('${T("Fabrication des fichiers…")}');
     var R = PL.R, quand = horodate();
     var fin = function(n, faute){
@@ -1344,16 +1344,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var fichiers = R.feuilles.map(function(f){ return canevasFeuille(f); });
     b.disabled = false; szDire('');
     szConfirmer({ titre: '${T("Pour une bonne découpe du vinyle dans Design Space")}',
-      texte: '${T("Un fichier par feuille : les étiquettes en noir sur fond transparent. Design Space en fait une image à découper ; la couleur réelle est celle du vinyle posé sur le tapis.")}',
+      texte: '${T("Un fichier par feuille, étiquettes en noir sur fond transparent.")}',
       details: [
-        ['${T("Téléverser")}', '${T("Téléverser › image › choisir le PNG. Écran de l’arrière-plan : ne rien toucher, Continuer. Écran Convertir : « Monocalque » (une image à découper, pas « Design plat », qui imprime).")}'],
-        ['${T("Taille")}', '${T("Régler la largeur exactement à celle écrite dans le nom du fichier (en po), cadenas fermé. Ne pas accepter de redimensionnement automatique.")}'],
-        ['${T("Miroir")}', '${T("ACTIVER « Miroir » sur l’écran du tapis, pour chaque tapis. Sans lui, l’étiquette sera à l’envers sur le vêtement.")}'],
+        ['${T("Téléverser")}', '${T("Téléverser › PNG › Continuer › « Monocalque ».")}'],
+        ['${T("Taille")}', '${T("Largeur : celle du nom de fichier (po), cadenas fermé.")}'],
+        ['${T("Miroir")}', '${T("Activez « Miroir » pour chaque tapis.")}'],
         ['${T("Matériau")}', '${T("Vinyle thermocollant (« Iron-On »), côté BRILLANT (la pellicule transparente) CONTRE le tapis, côté mat vers la lame.")}'],
         // (2026-11-28) La feuille de vinyle fait 8,5 × 12 po, sur le tapis de 12 × 12 po.
         ['${T("Tapis")}', '${T("Tapis de 12 × 12 po : la feuille de vinyle de 8,5 × 12 po, posée bien d’équerre dans le coin en haut à gauche.")}'],
         ['${T("Écheniller")}', '${T("Retirer le vinyle autour et dans les lettres (crochet), puis couper la pellicule aux ciseaux entre les étiquettes.")}'],
-        ['${T("Presser")}', '${T("Pellicule en haut, papier de protection par-dessus. La température du vinyle, sans dépasser celle de la fibre (étiquette temporaire de l’analyse) ; essai d’abord sur une couture cachée.")}']
+        ['${T("Presser")}', '${T("Température du vinyle, sans dépasser celle de la fibre. Essai préalable recommandé.")}']
       ],
       oui: '${T("Exporter les feuilles")}' }).then(function(ok){
       if (!ok) return;
@@ -1531,7 +1531,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if ((x = t.closest('[data-rattacher]'))) {
       var ar = analyse(x.getAttribute('data-rattacher'));
       if (ar) { ouvrirForm(ar, 3); FORM.mode = 'inventaire'; FORM.produit = null; FORM.copierFiche = true; FORM_SIG = sigForm(); dessiner(); var ch0 = document.getElementById('f-chercher'); if (ch0) ch0.focus();
-        szDire('${T("Cherchez le produit créé, choisissez-le, puis enregistrez : l’analyse et son historique lui seront rattachés.")}', 'att'); }
+        szDire('${T("Choisissez un produit, puis enregistrez.")}', 'att'); }
       return;
     }
     if ((x = t.closest('[data-coche]'))) {
@@ -1563,7 +1563,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       /* La seconde analyse : une nouvelle photo ; la lecture actuelle sera gardée au moment de relire. */
       if (t.id === 'f-seconde') {
         PHOTOS = []; ETAPE = 1; dessiner();
-        szDire('${T("Seconde analyse : déposez une nouvelle photo (une fibre isolée donne le meilleur résultat), puis « Relire les photos ».")}');
+        szDire('${T("Déposez une nouvelle photo, puis « Relire les photos ».")}');
         var fs = document.getElementById('f-fichier'); if (fs) { fs.value = ''; fs.click(); }
         return;
       }

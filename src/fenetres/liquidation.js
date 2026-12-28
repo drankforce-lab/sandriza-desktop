@@ -230,10 +230,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('liquidation')}
   function argent(n){ return szArgent(n); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:        '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:        '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:          '${T("Votre rôle ne donne pas accès à cette opération.")}',
-    indisponible:   '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:   '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     introuvable:    '${T("Ce produit n’existe plus.")}',
     aucun_produit:  '${T("Aucun produit choisi.")}',
     aucune_categorie:'${T("Aucune catégorie choisie.")}',

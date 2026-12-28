@@ -506,7 +506,7 @@ const _notifyLocked = (table, e) => {
     const quoi = { orders: 'Cette commande', refunds: 'Ce remboursement', users: 'Cette fiche client',
                    products: 'Ce produit', invoices: 'Cette facture', store_credits: 'Ce crédit' }[table] || 'Cet enregistrement';
     try {
-      Toast.show('🔒 ' + quoi + ' est pris par un collègue — votre modification n\'a PAS été appliquée. '
+      Toast.show('🔒 ' + quoi + ' : ouvert par un autre utilisateur. Modification non enregistrée. '
         + 'Réessayez dans un moment.', 'warning', 11000);
     } catch {}
   };
@@ -560,7 +560,7 @@ const _ecrireFiche = (table, id, data, ligne, label, defaire, attendu) => {
         if (r && r.conflit) {
           // Un collègue a changé la fiche entre-temps : rien n'est écrit, la copie locale est défaite, et on le DIT.
           if (defaire) defaire('conflit');
-          try { if (typeof Toast !== 'undefined') Toast.show('⚠ ' + label + ' : déjà modifiée ailleurs (' + (r.champs || []).join(', ') + ') — votre changement n’a PAS été appliqué.', 'warning', 11000); } catch (x) {}
+          try { if (typeof Toast !== 'undefined') Toast.show(label + ' : modifiée par un autre utilisateur (' + (r.champs || []).join(', ') + '). Changement non enregistré.', 'warning', 11000); } catch (x) {}
           return false;
         }
         if (r && !r.ok) {
@@ -1920,12 +1920,12 @@ const _codesbarresDonnees = (f) => {
   };
 const _lockMyId   = () => { try { return Staff.getSession()?.id || ''; } catch { return ''; } };
 const _lockWho = (h) => {
-    if (!h) return 'un collègue';
+    if (!h) return 'un autre utilisateur';
     try {
       const s = Staff.getStaffById && Staff.getStaffById(h.staffId);
-      if (s) return ((s.firstName || '') + ' ' + (s.lastName || '')).trim() || s.email || 'un collègue';
+      if (s) return ((s.firstName || '') + ' ' + (s.lastName || '')).trim() || s.email || 'un autre utilisateur';
     } catch {}
-    return h.staffName || 'un collègue';
+    return h.staffName || 'un autre utilisateur';
   };
 const _lockSince = (h) => {
     if (!h || !h.since) return '';

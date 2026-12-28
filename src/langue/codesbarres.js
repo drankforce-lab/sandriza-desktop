@@ -101,15 +101,13 @@ module.exports = {
      ⚠ « planche » se dit « test sheet » : c est la feuille qu on imprime pour
      eprouver un reglage, pas une « board ». */
   'Imprimer une planche d’essai': 'Print a test sheet',
-  'Trois codes d’essai autour de la limite de lisibilité de cette imprimante. Le dernier ne doit PAS se scanner : c’est ce qui vous dit où est la limite. Aucun produit n’est touché.':
-    'Three test codes around this printer’s readability limit. The last one must NOT scan: that is what tells you where the limit is. No product is touched.',
+  "Imprime trois codes de test autour de la limite de lisibilité.": "Prints three test codes around the readability limit.",
   'Préparation de la planche d’essai…': 'Preparing the test sheet…',
   '{0} étiquettes d’essai envoyées — {1} po, {2} ppp, limite {3} modules.':
     '{0} test labels sent — {1} in, {2} dpi, limit {3} modules.',
   'Aucun code trop long n’a pu être fabriqué : cette étiquette est large.':
     'No over-long code could be built: this label is a wide one.',
-  'Étiquette trop étroite : à {0} po et {1} ppp, même le code le plus court ({2} modules) dépasse la limite de {3}. Aucun code-barres ne se scannera sur ce format.':
-    'Label too narrow: at {0} in and {1} dpi, even the shortest code ({2} modules) is over the limit of {3}. No barcode will scan on this format.',
+  "Étiquette trop étroite : {0} po à {1} ppp, code de {2} modules, limite {3}.": "Label too narrow: {0} in at {1} dpi, {2}-module code, limit {3}.",
   '🖨 Imprimer ': '🖨 Print ',
   '🖨 Imprimer': '🖨 Print',
   'Imprimer ': 'Print ',
@@ -194,8 +192,8 @@ module.exports = {
   "La file d’impression n’existe que dans cette fenêtre : elle sera perdue.": "The print queue only exists in this window: it will be lost.",
   "Fermer et perdre la file": "Close and lose the queue",
   // Les boîtes devenues de vraies fenêtres (szConfirmer, 2026-11-27)
-  "Sur une étiquette de {0} po à {1} ppp, {2} : la barre la plus fine tomberait à 1 point, sous le seuil de lecture des lecteurs.": "On a {0} in label at {1} dpi, {2}: the thinnest bar would fall to 1 dot, below what scanners can read.",
+  "Étiquette de {0} po à {1} ppp, {2} : barres trop fines pour la lecture.": "{0} in label at {1} dpi, {2}: bars too thin to scan.",
   "Codes concernés :": "Affected codes:",
-  "Deux leviers : raccourcir le code couleur (Inventaire → Attributs → Couleurs) ou passer à une étiquette plus large. Une imprimante 300 ppp règle aussi le cas.": "Two options: shorten the color code (Inventory → Attributes → Colors) or switch to a wider label. A 300 dpi printer also solves it.",
+  "Raccourcissez le code couleur, élargissez l’étiquette ou utilisez une imprimante 300 ppp.": "Shorten the colour code, widen the label or use a 300 dpi printer.",
   "et {0} autres": "and {0} more",
 };

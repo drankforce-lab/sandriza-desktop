@@ -89,8 +89,7 @@ module.exports = {
   'mois': 'months',
   'Durée de conservation en mois': 'Retention in months',
   /* ⚠⚠ CE QU ELLE N EFFACE JAMAIS. */
-  'Les demandes répondues sont supprimées passé ce délai. Les demandes en attente ne le sont jamais.':
-    'Answered requests are deleted past this delay. Pending requests never are.',
+  "Demandes répondues supprimées après ce délai.": "Answered requests deleted after this period.",
   'Conservation enregistrée.': 'Retention saved.',
   'Valeur entre 1 et 120 mois.': 'Value between 1 and 120 months.',
 

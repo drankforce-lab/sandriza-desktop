@@ -28,8 +28,7 @@ module.exports = {
   'Configuration de la navigation — Administration Sandriza':
     'Navigation configuration — Sandriza Administration',
   'Configuration de la navigation': 'Navigation configuration',
-  'Lecture seule : vous pouvez consulter le menu, pas le modifier.':
-    'Read only: you can look at the menu, not change it.',
+  "Lecture seule.": "Read-only.",
   'Votre rôle est en lecture seule : le menu ne peut pas être modifié.':
     'Your role is read only: the menu cannot be changed.',
   'L’enregistrement dans le nuage a échoué. Réessayez.':
@@ -37,8 +36,7 @@ module.exports = {
 
   /* ══ CE QU ON PEUT FAIRE, ET CE QU ON NE PEUT PAS ══════════════════════════
    * ⚠⚠ Un element fixe se MASQUE, il ne se supprime pas. */
-  'Les éléments fixes ne se suppriment pas — masquez-les ou ajoutez-leur des sous-menus. « + Ajouter » crée un élément personnalisé.':
-    'Fixed items cannot be deleted — hide them, or give them sub-menus. « + Add » creates a custom item.',
+  "Les éléments fixes se masquent, mais ne se suppriment pas.": "Fixed items can be hidden but not deleted.",
   '+ Ajouter un élément': '+ Add an item',
   'Aucun élément de menu.': 'No menu item.',
 
@@ -89,4 +87,5 @@ module.exports = {
   "Masquer": "Hide",
   "#shop ou https://…": "#shop or https://…",
   "Enregistrement en cours… le geste suivra.": "Saving… your action will follow.",
+  "Réglages modifiés par un autre utilisateur. Rechargez la fenêtre.": "Settings changed by another user. Reload the window.",
 };

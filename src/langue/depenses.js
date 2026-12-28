@@ -31,8 +31,7 @@ module.exports = {
   'Dépenses d’entreprise': 'Business expenses',
   'Dépenses indisponibles': 'Expenses unavailable',
   'Votre rôle ne donne pas accès aux dépenses.': 'Your role does not give access to expenses.',
-  'Le module des dépenses n’a pas pu être chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).':
-    'The expenses module could not be loaded in the main window. Reload it (Ctrl+R).',
+  "Module indisponible. Actualisez la fenêtre principale (Ctrl+R).": "Module unavailable. Refresh the main window (Ctrl+R).",
   'Cette dépense n’existe plus.': 'This expense no longer exists.',
   '👁 Lecture seule — votre rôle permet de consulter les dépenses, pas de les saisir.':
     '👁 Read only — your role allows viewing expenses, not entering them.',
@@ -61,13 +60,9 @@ module.exports = {
   /* ── LE DEPOT D UNE FACTURE, ET SA LECTURE AUTOMATIQUE ──────────────────── */
   'Glissez une facture ici': 'Drop an invoice here',
   '📄 Importer une facture': '📄 Import an invoice',
-  'Déposez une facture : elle est lue automatiquement, et vous vérifiez les champs avant d’enregistrer.':
-    'Drop an invoice: it is read automatically, and you check the fields before saving.',
-  'Déposez une facture : elle sera jointe comme reçu. La lecture automatique demande une clé (Configuration → Clés API).':
-    'Drop an invoice: it will be attached as a receipt. Automatic reading needs a key (Configuration → API keys).',
-  'Photo, image ou PDF — les champs sont pré-remplis, vous vérifiez avant d’enregistrer.':
-    'Photo, image or PDF — the fields are pre-filled, you check before saving.',
-  'Elle sera jointe comme reçu (lecture automatique indisponible sans clé).':
+  "Déposez une facture (photo, image ou PDF). Vérifiez les champs avant d’enregistrer.": "Add an invoice (photo, image or PDF). Check the fields before saving.",
+  "Déposez une facture. Lecture automatique : clé requise (Configuration › Clés API).": "Add an invoice. Automatic reading: key required (Configuration › API keys).",
+    'Elle sera jointe comme reçu (lecture automatique indisponible sans clé).':
     'It will be attached as a receipt (automatic reading unavailable without a key).',
   'Format non pris en charge — image ou PDF seulement.': 'Unsupported format — image or PDF only.',
   'Fichier trop volumineux (8 Mo maximum).': 'File too large (8 MB maximum).',
@@ -82,22 +77,18 @@ module.exports = {
     'Invoice read — check the information, then save.',
   'Facture lue — complétez ce qui manque, puis enregistrez.':
     'Invoice read — fill in what is missing, then save.',
-  'Aucun texte à lire dans ce document (photo ou numérisation) : tout vient de la lecture automatique. Vérifiez CHAQUE champ.':
-    'No text to read in this document (photo or scan): everything comes from automatic reading. Check EVERY field.',
-  'La lecture automatique a été écartée (elle ne correspondait pas au document) — complétez la description et la catégorie.':
-    'Automatic reading was discarded (it did not match the document) — fill in the description and category.',
+  "Document numérisé : vérifiez chaque champ.": "Scanned document: check each field.",
+  "Lecture automatique non concluante. Complétez la description et la catégorie.": "Automatic reading inconclusive. Complete the description and category.",
   'Lecture REFUSÉE : ce qui a été proposé ne correspond pas au document (':
     'Reading REFUSED: what was proposed does not match the document (',
   'écart détecté': 'discrepancy detected',
   '), et le document lui-même n’a pas pu être lu (photo ou numérisation).':
     '), and the document itself could not be read (photo or scan).',
-  'Rien n’a été rempli — saisissez à la main. Le reçu, lui, est joint.':
-    'Nothing was filled in — enter it by hand. The receipt itself is attached.',
+  "Lecture impossible. Saisissez les champs ; le reçu est joint.": "Unable to read. Fill in the fields; the receipt is attached.",
   'Reçu joint — saisie manuelle.': 'Receipt attached — manual entry.',
   'Lecture refusée — elle ne correspondait pas au document.':
     'Reading refused — it did not match the document.',
-  'Reçu joint. Lecture automatique indisponible : aucune clé du service d’IA n’est enregistrée (écran Configuration → Clés API).':
-    'Receipt attached. Automatic reading unavailable: no AI service key is saved (Configuration → API keys screen).',
+  "Reçu joint. Lecture automatique indisponible (Configuration › Clés API).": "Receipt attached. Automatic reading unavailable (Configuration › API keys).",
   'Reçu joint. Le PDF n’a pas pu être converti pour la lecture — saisie manuelle.':
     'Receipt attached. The PDF could not be converted for reading — manual entry.',
   'Reçu joint. La réponse du service n’était pas exploitable — saisie manuelle.':
@@ -146,10 +137,8 @@ module.exports = {
   '📎 Joindre un reçu': '📎 Attach a receipt',
   '+ Ajouter la dépense': '+ Add the expense',
   'Dépense enregistrée —': 'Expense recorded —',
-  'Le reçu n’a pas pu être déposé dans le stockage — RIEN n’a été enregistré. Une dépense sans sa pièce justificative n’est pas défendable.':
-    'The receipt could not be placed in storage — NOTHING was recorded. An expense without its supporting document cannot be defended.',
-  'Le nuage a refusé l’écriture — rien n’est conservé. Reconnectez-vous et refaites la saisie.':
-    'The cloud refused the write — nothing is kept. Sign in again and re-enter it.',
+  "Échec du dépôt du reçu. Dépense non enregistrée.": "Receipt upload failed. Expense not saved.",
+  "Échec de l’enregistrement au serveur. Vérifiez la connexion et réessayez.": "Saving to the server failed. Check the connection and try again.",
 
   /* ── LE BROUILLON ───────────────────────────────────────────────────────── */
   '↩ Brouillon repris — saisie commencée il y a': '↩ Draft resumed — entry started',
@@ -165,7 +154,7 @@ module.exports = {
     'Draft kept — « New expense » will pick it up.',
   'Brouillon conservé, mais SANS le reçu (stockage plein).':
     'Draft kept, but WITHOUT the receipt (storage full).',
-  'Brouillon repris — rien n’avait été perdu.': 'Draft resumed — nothing had been lost.',
+  "Brouillon restauré.": "Draft restored.",
   'Brouillon jeté — formulaire vierge.': 'Draft discarded — blank form.',
   'Saisie jetée.': 'Entry discarded.',
 
@@ -306,11 +295,8 @@ module.exports = {
   'Type de frais': 'Expense type',
   'Non précisé': 'Not specified',
   'Part déductible :': 'Deductible share:',
-  'La part d’affaires du véhicule (km d’affaires ÷ km totaux de l’année), établie par le registre « Véhicules et déplacements ». Elle s’applique aussi à la TPS et à la TVQ récupérables.':
-    'The vehicle’s business-use percentage (business km ÷ total km for the year), set by the “Vehicles and mileage” logbook. It also applies to the recoverable GST and QST.',
-  'Seule cette part se déclare ; elle s’applique aussi à la TPS et à la TVQ récupérables.':
-    'Only this share is claimed; it also applies to the recoverable GST and QST.',
-  '— non rattachée (part globale) —': '— not linked (overall share) —',
+  "Part d’affaires du registre des véhicules, appliquée aussi à la TPS et à la TVQ.": "Business share from the vehicle register, also applied to GST and QST.",
+    '— non rattachée (part globale) —': '— not linked (overall share) —',
   '— aucun véhicule inscrit —': '— no vehicle registered —',
   '(retiré)': '(retired)',
   '— choisir —': '— choose —',
@@ -319,11 +305,8 @@ module.exports = {
   /* ── La part d’affaires d’une dépense à usage mixte (2026-10-02) ───────── */
   'Usage mixte : part d’affaires de': 'Mixed use: business share of',
   'Part d’affaires (%)': 'Business use (%)',
-  'Usage mixte (ex. cellulaire) : seule la part d’affaires se déduit, taxes comprises. Vide : 100 %.':
-    'Mixed use (e.g. cell phone): only the business share is deductible, taxes included. Empty: 100%.',
-  'Usage mixte (ex. cellulaire) : seule la part d’affaires se déduit, taxes comprises.':
-    'Mixed use (e.g. cell phone): only the business share is deductible, taxes included.',
-  // 2026-10-15 : confirmations en boîte à part.
+  "Usage mixte : part d’affaires déductible, taxes comprises.": "Mixed use: business share deductible, taxes included.",
+    // 2026-10-15 : confirmations en boîte à part.
   'Supprimer la dépense': 'Delete expense',
   'La dépense': 'The expense',
   'sera supprimée définitivement. Elle disparaîtra de la comptabilité et des rapports d’impôt, et les taxes payées ne seront plus réclamées. Cette action est irréversible.': 'will be permanently deleted. It will disappear from the accounting and tax reports, and the taxes paid will no longer be claimed. This action cannot be undone.',
@@ -367,7 +350,7 @@ module.exports = {
   "{0} fournisseur sélectionné": "{0} supplier selected",
   "{0} fournisseurs sélectionnés": "{0} suppliers selected",
   "Retirer": "Remove",
-  "Seulement ce que vous avez ajouté ou corrigé : un fournisseur livré avec l’application ne se retire pas.": "Only what you added or corrected: a supplier shipped with the application cannot be removed.",
+  "Fournisseurs ajoutés ou modifiés seulement.": "Added or edited suppliers only.",
   "et {0} autres": "and {0} more",
   "Ligne fiscale": "Tax line",
   "{0} dépense exportée": "{0} expense exported",
@@ -380,12 +363,12 @@ module.exports = {
   "Suppression des dépenses": "Deleting expenses",
   "{0} dépense supprimée.": "{0} expense deleted.",
   "{0} dépenses supprimées.": "{0} expenses deleted.",
-  "{0} fournisseur sera retiré de l’annuaire : les prochaines dépenses à son nom ne seront plus classées automatiquement.": "{0} supplier will be removed from the directory: future expenses in its name will no longer be classified automatically.",
-  "{0} fournisseurs seront retirés de l’annuaire : les prochaines dépenses à leur nom ne seront plus classées automatiquement.": "{0} suppliers will be removed from the directory: future expenses in their name will no longer be classified automatically.",
-  "{0} fournisseur livré perdra votre correction et retrouvera son classement d’origine.": "{0} shipped supplier will lose your correction and return to its original classification.",
-  "{0} fournisseurs livrés perdront votre correction et retrouveront leur classement d’origine.": "{0} shipped suppliers will lose your correction and return to their original classification.",
-  "{0} autre fournisseur sélectionné est livré avec l’application : il ne change pas.": "{0} other selected supplier is shipped with the application: it stays as is.",
-  "{0} autres fournisseurs sélectionnés sont livrés avec l’application : ils ne changent pas.": "{0} other selected suppliers are shipped with the application: they stay as is.",
+  "{0} fournisseur sera retiré de l’annuaire.": "{0} supplier will be removed from the directory.",
+  "{0} fournisseurs seront retirés de l’annuaire.": "{0} suppliers will be removed from the directory.",
+  "{0} fournisseur retrouvera son classement d’origine.": "{0} supplier will return to its original classification.",
+  "{0} fournisseurs retrouveront leur classement d’origine.": "{0} suppliers will return to their original classification.",
+  "{0} fournisseur d’origine non modifiable.": "{0} original supplier cannot be edited.",
+  "{0} fournisseurs d’origine non modifiables.": "{0} original suppliers cannot be edited.",
   "Retirer des fournisseurs de l’annuaire": "Remove suppliers from the directory",
   "Retirer {0} fournisseur": "Remove {0} supplier",
   "Retirer {0} fournisseurs": "Remove {0} suppliers",
@@ -402,4 +385,7 @@ module.exports = {
   "TVQ à recouvrer": "QST recoverable",
   "Totaux": "Totals",
   "Sous-total": "Subtotal",
+  "un autre utilisateur": "another user",
+  "Consultation seulement.": "View only.",
+  "Regroupement automatique par nom, domaine ou courriel.": "Grouped automatically by name, domain or email.",
 };

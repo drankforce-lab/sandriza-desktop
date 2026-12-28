@@ -107,7 +107,7 @@ function pagePaiementsConfig() {
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.payments}</span><h1>${T("Configuration des paiements")}</h1>
   <span class="env" id="env" hidden></span></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter les réglages, pas les modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps" id="corps"><div class="carte"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span>
   <button id="b-tester">${T("Tester la connexion")}</button>
@@ -159,18 +159,18 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux paiements.")}',
     lecture_seule:      '${T("Votre rôle est en lecture seule : les paiements ne peuvent pas être modifiés.")}',
     sans_jeton:         '${T("Entrez d’abord un jeton d’accès, puis enregistrez.")}',
-    jeton_masque:       '${T("Rien n’a été enregistré : la clé contient un caractère qui n’existe pas dans une clé Square, souvent le masque ●●●● du tableau de bord Square. Cliquez « Show » à côté du jeton, copiez-le, puis recollez-le ici.")}',
+    jeton_masque:       '${T("Clé invalide. Dans Square, cliquez « Show », puis copiez le jeton.")}',
     api:                '${T("Square a refusé la connexion.")}',
     rien_a_ecrire:      '${T("Aucun changement à enregistrer.")}',
     indisponible:       '${T("Le module de paiement n’est pas prêt dans la fenêtre principale.")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     nuage:              '${T("L’enregistrement dans le nuage a échoué. Réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
@@ -289,7 +289,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       /* 2026-10-07 : « ne fait rien sur le site » — c est un bouton APPLE PAY, et il ne
          parait que sur iPhone ou iPad (ecran de 1024 px ou moins, Safari, carte dans
          Wallet) et si Apple Pay ci-dessus est active. La phrase le dit desormais. */
-      + '<span class="d">${T("Des boutons Apple Pay et Google Pay sur la fiche produit et le panier, pour ceux activés ci-dessus. Apple Pay ne paraît que sur iPhone ou iPad (Safari, carte dans Wallet) ; Google Pay dans Chrome et sur Android.")}</span></span></label>');
+      + '<span class="d">${T("Apple Pay : iPhone et iPad. Google Pay : Chrome et Android.")}</span></span></label>');
     h.push('<div class="gestes"><button class="prim" id="b-options"' + (RO ? ' disabled' : '')
       + '>${T("Enregistrer les modes de paiement")}</button></div>');
     h.push('</div>');
@@ -406,7 +406,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
        environnement que celui affiche tromperait : on demande d enregistrer d abord. */
     var en0 = envDe(MODE), vu = lireChamps(IDS_IDENT);
     if (D && (MODE !== (D.mode === 'production' ? 'production' : 'sandbox') || (vu['f-app'] || '') !== (en0.appId || '') || (vu['f-loc'] || '') !== (en0.locId || '') || (vu['f-jeton'] || ''))) {
-      dire('${T("Enregistrez d’abord : le test éprouve les identifiants enregistrés, pas ceux affichés.")}', 'att');
+      dire('${T("Enregistrez avant de tester.")}', 'att');
       return;
     }
     occuper(true); dire('${T("Connexion à Square…")}');
@@ -443,7 +443,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       : (m.debut ? '${T("Activation automatique :")} ' + esc(quandLisible(m.debut)) + (m.fin ? ' → ' + esc(quandLisible(m.fin)) : '') : '');
     var dis = RO ? ' disabled' : '';
     el.innerHTML = '<h2>${T("Maintenance de la boutique")}</h2>'
-      + '<p class="sous">${T("Aucun paiement en ligne pendant la maintenance ; le comptoir et les remboursements restent permis.")}</p>'
+      + '<p class="sous">${T("Paiements en ligne suspendus. Comptoir et remboursements permis.")}</p>'
       + '<div class="ch">' + etat + (quand ? ' <span class="aide">' + quand + '</span>' : '') + '</div>'
       + '<div class="gestes" style="justify-content:flex-start;flex-wrap:wrap">'
       + '<label class="bascule" style="margin:0 auto 0 0"><input type="checkbox" id="m-man"' + (m.manuel ? ' checked' : '') + dis + '><span><strong>${T("Activer maintenant")}</strong></span></label>'
@@ -500,7 +500,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       });
     };
     if (!lever && r.manuel && !(MT && MT.manuel)) {
-      szConfirmer({ danger: true, titre: '${T("Activer la maintenance maintenant")}', texte: '${T("Aucun client ne pourra payer en ligne tant que vous ne la lèverez pas. Le bandeau s’affiche sur le site.")}', oui: '${T("Activer")}' })
+      szConfirmer({ danger: true, titre: '${T("Activer la maintenance maintenant")}', texte: '${T("Les paiements en ligne seront suspendus jusqu’à la levée de la maintenance.")}', oui: '${T("Activer")}' })
         .then(function(oui){ if (oui) go(); else if (caseMan) caseMan.checked = false; });
       return;
     }

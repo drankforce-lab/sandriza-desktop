@@ -70,7 +70,7 @@ module.exports = {
   'Le transporteur a refusé la demande.': 'The carrier refused the request.',
   'Aucune étiquette enregistrée pour cette commande.': 'No label recorded for this order.',
   'L’impression a échoué.': 'Printing failed.',
-  'Le réseau a échoué — rien n’a été commandé.': 'The network failed — nothing was ordered.',
+  "Serveur indisponible. Réessayez.": "Server unavailable. Try again.",
 
   /* ── LE PAS-A-PAS ────────────────────────────────────────────────────────── */
   '1 · Étiquette': '1 · Label',
@@ -121,8 +121,7 @@ module.exports = {
     'Some items have no configured weight — estimated at ',
   '300 g par article. Vérifiez avant de commander : c’est le poids qui fixe le prix.':
     '300 g each. Check before ordering: the weight sets the price.',
-  'Certains articles n’ont pas de poids configuré — estimés au poids par défaut de leur catégorie (300 g à défaut).':
-    'Some items have no configured weight — estimated at their category’s default weight (300 g otherwise).',
+  "Poids manquant pour certains articles : estimation à vérifier.": "Weight missing for some items: estimate to be checked.",
   'Vérifiez avant de commander : c’est le poids qui fixe le prix. Les poids par catégorie se règlent dans Configuration › Livraison.':
     'Check before ordering: the weight sets the price. Category weights are set in Configuration › Shipping.',
   '⚠ Certains articles n’ont pas de poids configuré — estimation à':
@@ -140,7 +139,7 @@ module.exports = {
   /* ── MARQUER EXPEDIEE — LE SECOND GESTE ─────────────────────────────────── */
   'Marquer expédiée': 'Mark shipped',
   'Numéro de suivi': 'Tracking number',
-  'Rempli tout seul par l’étiquette': 'Filled in by the label',
+  "Rempli par l’étiquette": "Filled in from the label",
   '✓ Déjà expédiée': '✓ Already shipped',
   '✓ Marquer expédiée': '✓ Mark shipped',
   '✓ Expédier SANS numéro': '✓ Ship WITHOUT a number',
@@ -263,9 +262,9 @@ module.exports = {
   'Étiquette annulée chez le transporteur — rien ne sera facturé.': 'Label cancelled with the carrier — nothing will be billed.',
   ' et l’étiquette imprimée ne sera plus valide. Si elle est déjà payée (compte payé par carte), son remboursement est demandé à la place : il prend quelques jours. Le numéro de suivi est retiré de la commande ; une nouvelle étiquette pourra ensuite être créée. Cette action est irréversible.': ' and the printed label will no longer be valid. If it is already paid (credit-card account), a refund is requested instead: it takes a few days. The tracking number is removed from the order; a new label can then be created. This cannot be undone.',
   // (2026-10-25, audit)
-  'La comparaison des transporteurs est en cours — attendez son prix avant de commander.': 'The carrier comparison is still running — wait for its price before ordering.',
-  'Le poids a changé depuis la comparaison — cliquez « Recomparer » avant de commander.': 'The weight changed since the comparison — click “Compare again” before ordering.',
-  'Aucun prix coté pour ce transporteur et ce service — choisissez une ligne de la comparaison ou recomparez. Rien n’a été commandé.': 'No quoted price for this carrier and service — choose a line in the comparison or compare again. Nothing was ordered.',
+  "Comparaison des transporteurs en cours.": "Comparing carriers.",
+  "Poids modifié. Cliquez « Recomparer ».": "Weight changed. Click “Compare again”.",
+  "Aucun prix pour ce service. Choisissez une autre ligne.": "No price for this service. Choose another line.",
   'Prix coté : ': 'Quoted price: ',
   'Opération en cours — attendez sa réponse avant de fermer.': 'Operation in progress — wait for its answer before closing.',
   'Fermer sans enregistrer ?': 'Close without saving?',
@@ -283,4 +282,10 @@ module.exports = {
   'L’étiquette est prête à imprimer.': 'The label is ready to print.',
   '{0} vêtements dans le colis, dont {1} en ensemble': '{0} garments in the parcel, {1} of them in a set',
   'Un ensemble sans poids compte le poids par défaut de chacune de ses pièces.': 'A set with no weight counts the default weight of each of its pieces.',
+  "Commande ouverte par un autre utilisateur.": "Order opened by another user.",
+  "Vérifiez le poids avant de commander. Poids par catégorie : Configuration › Livraison.": "Check the weight before ordering. Weights by category: Configuration › Shipping.",
+  "Ce bouton marque la commande expédiée et envoie le courriel de suivi au client.": "This button marks the order as shipped and sends the tracking email to the customer.",
+  "Frais facturés à la création. Annulation possible avant l’expédition.": "Charges billed on creation. Can be cancelled before shipping.",
+  " et l’étiquette annulée. Si elle est payée par carte, son remboursement sera demandé. Cette action est irréversible.": " and the label cancelled. If it was paid by card, its refund will be requested. This action cannot be undone.",
+  "un autre utilisateur": "another user",
 };

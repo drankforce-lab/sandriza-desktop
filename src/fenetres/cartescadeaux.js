@@ -202,13 +202,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('cartescadeaux')}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux cartes-cadeaux.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cette carte n’existe plus.")}',
     montant:            '${T("Le montant doit être d’au moins 1 $.")}',
     destinataire:       '${T("Le nom et un courriel valide du destinataire sont requis.")}',
@@ -263,7 +263,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('cartescadeaux')}
       /* (2026-10-29, sa décision) EN LOT, seulement une carte SANS solde : une carte qui porte encore de l argent dû
          au client se supprime une par une, dans sa fiche. */
       { cle: 'supprimer', libelle: '${T("Supprimer")}', danger: true, cache: function(){ return !(D && D.peutSupprimer); },
-        aide: '${T("Seulement les cartes sans solde : une carte qui a encore un solde se supprime depuis sa fiche.")}',
+        aide: '${T("Cartes sans solde seulement.")}',
         pour: function(f){ return !((Number(f.solde) || 0) > 0); } }
     ],
     geste: function(cle, ids, tous){ return lotGeste(cle, ids, tous); }
@@ -296,7 +296,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('cartescadeaux')}
       var n = tous.length - ids.length;
       return szConfirmer({ prudent: true, titre: '${T("Activer les cartes-cadeaux")}',
         texte: szPl(ids.length, '${T("{0} carte en attente d’activation deviendra utilisable en boutique.")}', '${T("{0} cartes en attente d’activation deviendront utilisables en boutique.")}').split('{0}').join(ids.length)
-          + (n ? ' ' + szPl(n, '${T("{0} autre carte sélectionnée n’attend pas d’activation : elle ne change pas.")}', '${T("{0} autres cartes sélectionnées n’attendent pas d’activation : elles ne changent pas.")}').split('{0}').join(n) : ''),
+          + (n ? ' ' + szPl(n, '${T("{0} autre carte sélectionnée n’attend pas d’activation : elle ne change pas.")}', '${T("{0} autres cartes non admissibles.")}').split('{0}').join(n) : ''),
         details: details,
         oui: szPl(ids.length, '${T("Activer {0} carte")}', '${T("Activer {0} cartes")}').split('{0}').join(ids.length) }).then(function(oui){
         if (!oui) return;
@@ -479,7 +479,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('cartescadeaux')}
     if (g.statut === 'pending') {
       h += '<div class="avis">${T("En attente d’activation — un courriel est parti")}'
         + (g.courrielExpediteur ? '${T(" à ")}' + esc(g.courrielExpediteur) : '')
-        + '${T(". Si l’acheteur ne l’a jamais reçu, activez la carte à la main ci-dessous.")}</div>';
+        + '${T(". Au besoin, activez la carte manuellement ci-dessous.")}</div>';
     }
     h += '<h3 style="margin-top:.9rem;font-size:.9rem">${T("Historique d’utilisation")}</h3>';
     if (!g.transactions.length) {

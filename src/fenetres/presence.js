@@ -184,7 +184,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:            '${T("Aucune session ouverte dans l’application.")}',
     /* ⚠⚠ DEUX CAUSES NE PEUVENT PAS PORTER LA MEME PHRASE — corrige le
        2026-09-09, apres son signalement << pourquoi je ne vois pas ma session
@@ -198,8 +198,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
        ⚠ Le motif << droit >> N EXISTE PLUS COTE PAGE : le pre-controle qui le produisait est
        retire (voir admin.js). Le motif reste ici au cas ou une version plus
        ancienne du site le renvoie encore — et il DIT qu il vient de la page. */
-    droit:              '${T("La page a refusé : elle ne vous voit pas comme administrateur général.")} '
-                        + '${T("(Si vous l’êtes, l’administration de cette fenêtre est plus ancienne que le site.)")}',
+    droit:              '${T("La page a refusé : elle ne vous voit pas comme administrateur général.")}',
     superadmin_required:'${T("Le serveur refuse : cette action est réservée à l’administrateur général.")}',
     /* ⚠ L AUTRE CAUSE DU MEME 403, et elle ne se corrige pas pareil : le role
        a change DEPUIS la connexion. Le serveur relit maintenant staff_users au
@@ -209,14 +208,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     role_perime:        '${T("Votre rôle a changé depuis votre connexion : vous n’êtes plus administrateur général.")} '
                         + '${T("Reconnectez-vous pour voir vos droits actuels.")}',
     session_serveur:    '${T("Le serveur ne reconnaît plus cette session — reconnectez-vous.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     base_injoignable:   '${T("La base de données n’a pas répondu.")}',
     parametre:          '${T("Demande incomplète.")}',
     trop_long:          '${T("Le message dépasse ")}' + MAX + '${T(" caractères.")}',
-    soi_meme:           '${T("Pour vous déconnecter vous-même, utilisez Fichier → Déconnexion : elle prévient de ce qu’elle emporte.")}',
+    soi_meme:           '${T("Pour fermer votre session : Fichier › Déconnexion.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   /* ⚠⚠ UN REFUS DIT CE QUE LA PAGE VOIT (2026-09-09). Il a signale un refus, et
@@ -349,7 +348,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       + '</div>');
     /* (2026-12-03, relooking) un titre et sa phrase, « Actualiser » a droite — comme Acces utilisateurs */
     h += '<div class="pr-ent"><div class="pr-titre"><h2>${T("Qui est connecté")}</h2>'
-      + '<p>${T("Les sessions ouvertes du personnel, leur dernier passage, et de quoi écrire ou couper une session.")}</p></div>'
+      + '<p>${T("Sessions ouvertes du personnel")}</p></div>'
       + '<button class="mini" id="p-reload">${T("Actualiser")}</button></div>';
 
     /* ⚠ CETTE NOTE RESTE, contrairement a celles qu on a retirees ailleurs. Les
@@ -364,8 +363,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
        fenetre du depot ou le francais lui-meme etait a relire d abord. */
     if (!(document.documentElement.getAttribute('data-sz-theme') === 'epure'))   // (2026-11-19) en Épuré, pas de paragraphe d'explication
     h += '<div class="note">'
-      + '${T("<strong>Déconnecter quelqu’un coupe sa session sans lui demander</strong> : ")}'
-      + '${T("son travail non enregistré est perdu, et ses fiches ouvertes se libèrent. ")}'
+      + '${T("Une déconnexion ferme la session immédiatement. Le travail non enregistré est perdu. ")}'
       + '${T("Une confirmation vous est demandée.")}<br>'
       + '${T("<strong>« À l’écran »</strong> veut dire que le poste s’est manifesté il y a ")}'
       + '${T("moins de ")}' + FRAIS + ' ${T("s. Une fenêtre réduite dans la zone de notification ")}'
@@ -413,7 +411,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
           retenirBrouillon();
           szConfirmer({ danger: true, titre: '${T("Déconnecter la personne")}',
             texte: (sD && sD.nom ? sD.nom : '${T("Cette personne")}') + ' '
-              + '${T("sera déconnectée immédiatement, sans être consultée. Son travail non enregistré sera perdu et ses fiches ouvertes seront libérées.")}',
+              + '${T(": session fermée immédiatement. Le travail non enregistré sera perdu.")}',
             details: sD ? [['${T("Courriel")}', sD.courriel || '—'], ['${T("Rôle")}', szTd(sD.roleLabel || sD.role || '—')]] : [],
             oui: '${T("Déconnecter")}' }).then(function(ok){ if (ok) { CONF = id; bD.onclick(); } });
         }

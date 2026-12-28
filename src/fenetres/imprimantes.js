@@ -163,17 +163,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   // Un ecran d imprimantes qui affiche « pret » faute de reponse est pire
   // qu un ecran vide — on lance une impression en croyant que c est verifie.
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:        '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:        '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:          '${T("Votre rôle ne donne pas accès à la configuration des imprimantes.")}',
     agent_absent:   '${T("L’agent d’impression n’est pas joignable sur ce poste.")}',
-    indisponible:   '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:   '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible: '${T("La fenêtre principale ne répond pas.")}',
     // ⚠ Cette fenêtre a sa PROPRE table de motifs (elle n'utilise pas le socle) :
     // un motif ajouté au socle doit aussi l'être ici, sinon il s'affiche comme
     // « Erreur inattendue » — c'est-à-dire comme rien.
     delai:          '${T("La fenêtre principale n’a pas répondu à temps. « Actualiser » pour réessayer ; si cela persiste, rechargez la fenêtre principale (Ctrl+R).")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     echec:          '${T("L’opération a échoué.")}'
   };
   function expliquer(m){ return MOTIFS[m] || '${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.'; }
@@ -367,7 +367,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   // message d attente. Trois secondes, parce que l usager a demande cinq au pire.
   setTimeout(function(){
     if (rendu) return;
-    noter('${T("rien n’est arrivé après 3 s — le pont ne répond pas")}');
+    noter('${T("Délai dépassé. Aucune réponse.")}');
     montrerJournal('${T("La fenêtre n’a pas reçu de réponse")}');
   }, 3000);
 

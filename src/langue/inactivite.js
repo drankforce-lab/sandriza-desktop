@@ -22,7 +22,7 @@ module.exports = {
   'Déconnexion imminente': 'Signing out soon',
 
   /* ══ POURQUOI, ET CE QUI VA ARRIVER ════════════════════════════════════════ */
-  'Vous n’avez rien fait depuis un moment.': 'You have not done anything for a while.',
+  "Session inactive.": "Inactive session.",
   'Votre session d’administration se fermera à la fin du décompte.':
     'Your administration session will close when the countdown ends.',
 

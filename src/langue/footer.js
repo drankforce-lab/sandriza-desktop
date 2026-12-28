@@ -29,8 +29,7 @@ module.exports = {
   /* ── LA FENETRE ─────────────────────────────────────────────────────────── */
   'Pied de page — Administration Sandriza': 'Footer — Sandriza Administration',
   'Pied de page': 'Footer',
-  'Lecture seule : vous pouvez consulter le pied de page, pas le modifier.':
-    'Read only: you can look at the footer, not change it.',
+  "Lecture seule.": "Read-only.",
   'Votre rôle est en lecture seule : le pied de page ne peut pas être modifié.':
     'Your role is read only: the footer cannot be changed.',
   'La configuration n’est pas prête dans la fenêtre principale.':

@@ -2078,7 +2078,7 @@ const _nlCfgEcrireCoeur = async (d) => {
       testTel: String(d.testTel || '').replace(/[^0-9+]/g, '').slice(0, 16),
     });
     // (2026-10-19, lot M) Le verdict du serveur, attendu : version périmée → refus nommé, jamais « enregistré ».
-    if (_v && _v.stale) return { ok: false, motif: 'perime', detail: 'La configuration a été modifiée ailleurs : la version actuelle est rechargée.' };
+    if (_v && _v.stale) return { ok: false, motif: 'perime', detail: 'Réglages modifiés par un autre utilisateur. Version actuelle rechargée.' };
     if (!_v || !_v.ok) return { ok: false, motif: 'nuage' };
     return { ok: true };
   };

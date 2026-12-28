@@ -719,16 +719,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
   // ⚠ CHAQUE REFUS A SA PHRASE. Un ecran muet sur un refus de droit ressemble a
   // une panne, et l on cherche partout sauf dans les permissions.
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne permet pas de modifier l’inventaire.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
-    delai:              '${T("La fenêtre principale n’a pas répondu à temps. Réessayez ; si cela persiste, rechargez-la (Ctrl+R).")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    delai:              '${T("Fenêtre principale indisponible. Actualisez-la (Ctrl+R).")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Ce produit n’existe plus.")}',
-    verrou:             '${T("Produit ouvert par quelqu’un d’autre.")}',
-    session_expiree:    '${T("Inventaire NON enregistré — session expirée (inactivité, ou même compte utilisé ailleurs). Reconnectez-vous, puis refaites la saisie.")}',
+    verrou:             '${T("Produit ouvert par un autre utilisateur.")}',
+    session_expiree:    '${T("Session expirée. Inventaire non enregistré. Reconnectez-vous.")}',
     reseau:             '${T("Inventaire NON enregistré (réseau). Réessayez.")}',
     agent_absent:       '${T("Impression indisponible dans cette fenêtre.")}',
     aucune_etiquette:   '${T("Aucune étiquette à imprimer (quantité 0).")}',
@@ -741,12 +741,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     // « Erreur inattendue » : le pont les nomme, la fenêtre doit les traduire.
     nom_requis:         '${T("Donnez un nom au lieu.")}',
     lieu_introuvable:   '${T("Ce lieu n’existe plus — rechargez l’écran.")}',
-    version_coquille:   '${T("Cette version de l’application ne sait pas ouvrir cette fenêtre — quittez et relancez pour la mettre à jour.")}',
+    version_coquille:   '${T("Mise à jour de l’application requise.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
     var m = r && r.motif;
-    if (m === 'verrou') return MOTIFS.verrou + (r.parQui ? ' (' + r.parQui + ')' : '');
+    if (m === 'verrou') return szQui(MOTIFS.verrou, r);
     if ((m === 'imprimante' || m === 'impression') && r.detail) return MOTIFS[m] + ' ' + esc(r.detail);
     // Les refus RACONTES du nouvel onglet Produits / Entrepot.
     if (m === 'collision') return '${T("Impossible :")} ' + esc(r.avant) + ' deviendrait ' + esc(r.apres) + '${T(", déjà utilisé.")}';
@@ -757,7 +757,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     // ⚠ Deux lieux du même nom rendraient les libellés d'emplacement
     // indiscernables — et c'est le libellé que l'import CSV retrouve.
     if (m === 'nom_double') return '${T("Un lieu s’appelle déjà «")} ' + esc(r.nom || '') + ' ».';
-    return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
+    return szQui(MOTIFS[m], r) || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.');
   }
 
   /* ⚠ UN SEUL POINT D APPEL, AVEC LE RATTRAPAGE CHAINE. Le second argument de
@@ -2286,7 +2286,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
       if (!v || !v.ok) { sous.textContent = ''; return; }
       VERROU_PRIS = !!v.obtenu;
       if (v.obtenu) { sous.textContent = v.horsLigne ? '${T("hors ligne")}' : '${T("Section verrouillée en modification par :")} ' + (v.par || '${T("vous")}'); return; }
-      sous.textContent = '${T("ouverte par ")}' + (v.parQui || '${T("quelqu’un d’autre")}');
+      sous.textContent = '${T("ouverte par ")}' + (v.parQui || '${T("un autre utilisateur")}');
       var b = document.getElementById('btn-enr');
       if (b) { b.disabled = true; b.textContent = '${T("Ouverte ailleurs")}'; }
       dire('${T("Enregistrement bloqué : ce produit est ouvert ailleurs.")}', 'err');
@@ -2466,9 +2466,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
        (bouton, Echap, fermeture), la grille est rechargee — comme le seul bouton de l ancienne boite. */
     szConfirmer({
       titre: '${T("Inventaire non enregistré")}',
-      texte: '${T("Un collègue vient de modifier")} ' + ((r.conflits || []).length > 1 ? '${T("ces variantes")}' : '${T("cette variante")}')
-        + '. ${T("Rien n’a été écrit.")} ' + '${T("La grille est rechargée avec les quantités à jour :")} '
-        + '${T("refaites votre saisie par-dessus.")}',
+      texte: szQui('${T("Quantités modifiées par un autre utilisateur. Rechargez la grille, puis refaites la saisie.")}', r),
       details: (r.conflits || []).map(function(c){ return [nommer(c.cle), String(c.actuel)]; }),
       oui: '${T("Recharger la grille")}',
       seul: true

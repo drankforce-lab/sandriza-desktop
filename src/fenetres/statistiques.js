@@ -215,13 +215,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('statistiques')}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès aux statistiques.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
-    delai:              '${T("Le service n’a pas répondu à temps. Réessayez : les chiffres affichés sont ceux de la dernière lecture réussie.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    delai:              '${T("Service indisponible. Dernières données connues affichées.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     ga_desactive:       '${T("Le suivi Google Analytics est désactivé. Configuration → Statistiques, dans la fenêtre principale.")}',
     ga_sans_propriete:  '${T("Aucun identifiant de propriété GA4 n’est renseigné. Configuration → Statistiques.")}',
     ga_sans_cle:        '${T("Aucune clé de compte de service Google n’est enregistrée. Configuration → Statistiques.")}',

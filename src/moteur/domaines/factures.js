@@ -119,7 +119,7 @@ module.exports = {
     // (2026-12-22) ouverte par un collègue : refusé AVANT de retirer les points de la cliente (le serveur ne refusait que la suppression)
     const avait = ctx.verrous.tenus().includes('invoices|' + String(invId || ''));
     const v = await ctx.verrous.prendre(ctx, 'invoices', String(invId || ''));
-    if (v && v.ok && !v.obtenu) return { ok: false, motif: 'verrou', parQui: v.parQui || '', detail: 'cette facture est ouverte par ' + (v.parQui || 'un collègue') };
+    if (v && v.ok && !v.obtenu) return { ok: false, motif: 'verrou', parQui: v.parQui || '', detail: 'Facture ouverte par ' + (v.parQui || 'un autre utilisateur') + '.' };
     let r = null;
     try { r = (await facturation(ctx))._factureSupprimerCoeur(String(invId || '')); } catch (e) { r = null; }
     finally { if (!avait) ctx.verrous.rendre(ctx, 'invoices', String(invId || '')); }

@@ -32,8 +32,7 @@ module.exports = {
   'Configuration des retours — Administration Sandriza':
     'Returns configuration — Sandriza Administration',
   'Configuration des retours': 'Returns configuration',
-  'Lecture seule : vous pouvez consulter les réglages, pas les modifier.':
-    'Read only: you can look at the settings, not change them.',
+  "Lecture seule.": "Read-only.",
   'Votre rôle est en lecture seule : les retours ne peuvent pas être modifiés.':
     'Your role is read only: the returns cannot be changed.',
   'L’enregistrement dans le nuage a échoué. Réessayez.':
@@ -58,8 +57,7 @@ module.exports = {
     'days) allows a refund to the original method; beyond that, store credit.',
   /* ⚠⚠ Les quatre endroits ou la regle se lit. */
   'Remboursement partiel en crédit boutique': 'Partial refund in store credit',
-  'Durant la première moitié : remboursement au moyen d’origine OU crédit boutique, au choix du client. Ensuite : crédit boutique uniquement. S’affiche dans la politique, les factures, le courriel et le portail client.':
-    'During the first half: refund to the original method OR store credit, the customer chooses. After that: store credit only. Shown in the policy, the invoices, the email and the customer portal.',
+  "Première moitié : remboursement ou crédit boutique. Ensuite : crédit boutique seulement.": "First half: refund or store credit. After that: store credit only.",
 
   /* ══ L ADRESSE DE RENVOI ═══════════════════════════════════════════════════
    * ⚠⚠ L adresse est une DONNEE : elle est IMPRIMEE. Seules les etiquettes se
@@ -84,11 +82,12 @@ module.exports = {
   'Conseil de taille': 'Size advice',
   'Proposé dans la fenêtre Produit d’après les retours « taille incorrecte ».': 'Suggested in the Product window from “wrong size” returns.',
   'Nombre minimal de retours': 'Minimum number of returns',
-  'Au moins 60 % de ces retours doivent aller dans le même sens (taille au-dessus ou au-dessous).': 'At least 60% of these returns must point the same way (one size up or down).',
+  "Seuil : 60 % des retours dans le même sens.": "Threshold: 60% of returns in the same direction.",
   // La prime sur le crédit boutique (8.28.0)
   "Crédit boutique": "Store credit",
-  "Une prime pour inviter le client à choisir le crédit plutôt que le remboursement.": "A bonus that invites the customer to choose store credit over a refund.",
+  "Prime pour le choix du crédit boutique.": "Bonus for choosing store credit.",
   "Prime sur le crédit boutique (%)": "Store credit bonus (%)",
   "Exemple : un retour de {0} remboursé en crédit donne un crédit de {1}.": "Example: a {0} return refunded as credit gives a credit of {1}.",
   "Aucune prime : le crédit vaut exactement le montant remboursé.": "No bonus: the credit equals the refunded amount.",
+  " Adresse de retour non configurée.": " Return address not configured.",
 };

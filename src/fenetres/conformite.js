@@ -140,7 +140,7 @@ function pageConformite(ouverture) {
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.shipping}</span><h1>${T("Conformité internationale")}</h1>
   <span class="rev" id="rev"></span></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter le registre, pas le modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps" id="corps"><div class="carte"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span>
   <button class="prim" id="b-save" disabled>${T("Enregistrer le registre")}</button></div>
@@ -183,24 +183,24 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:      '${T("Votre rôle est en lecture seule : le registre ne peut pas être modifié.")}',
     indisponible:       '${T("La configuration n’est pas prête dans la fenêtre principale.")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     nuage:              '${T("Registre NON enregistré. Rien n’a été modifié — réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
   function expliquer(r){
     var m = r && r.motif;
     if (m === 'concurrence') {
-      return '${T("Registre NON enregistré : il a changé")}'
+      return '${T("Registre non enregistré : modifié")}'
         + (r.par ? '${T(" par ")}' + esc(r.par) : '')
         + (r.le ? ' (' + esc(r.le) + ')' : '')
-        + '${T(" pendant votre saisie. Le registre affiché vient d’être rechargé — refaites vos changements.")}';
+        + '${T(". Version actuelle rechargée. Refaites vos changements.")}';
     }
     return (MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + esc(m || '?') + '.'))
       + (r && r.detail ? ' (' + esc(r.detail) + ')' : '');
@@ -256,7 +256,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var ru = r.responsableUE || {}, io = r.ioss || {};
     var manque = '<span class="t-bloque">${T("à renseigner")}</span>';
     return '<div class="carte"><div class="tete"><h2>${T("Identité européenne")}</h2>'
-      + '<p class="sous">${T("Ces deux blocs valent pour les 27 États membres : sans eux, aucun pays de l’Union ne s’ouvre.")}</p></div>'
+      + '<p class="sous">${T("Obligatoire pour les 27 États membres de l’Union européenne.")}</p></div>'
       + '<div class="ident">'
       + '<span><b>${T("Personne responsable")}</b> ' + (ru.nom ? esc(ru.nom) : manque) + '</span>'
       + '<span><b>${T("IOSS")}</b> ' + (io.numero ? esc(io.numero) : manque) + '</span>'
@@ -271,7 +271,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var ru = r.responsableUE || {}, io = r.ioss || {};
     return '<div class="voile" id="id-voile"><div class="boite" style="max-width:52rem" role="dialog" aria-modal="true" aria-label="${T("Identité européenne")}">'
       + '<div class="bt-tete"><h3>${T("Identité européenne")}</h3>'
-      + '<span class="bt-sous">${T("Ces deux blocs valent pour les 27 États membres : sans eux, aucun pays de l’Union ne s’ouvre.")}</span></div>'
+      + '<span class="bt-sous">${T("Obligatoire pour les 27 États membres de l’Union européenne.")}</span></div>'
       + '<div class="bt-corps" style="display:block">'
       + '<div class="grille">'
       + champ('r-nom', '${T("Personne responsable dans l’Union — nom")}', ru.nom)
@@ -286,7 +286,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
          150 € d articles et moins ; au-delà, DAP par Postes Canada. Sans numéro, la case ne fait rien. */
       + '<div class="grille" style="margin-top:.7rem">'
       + '<label class="ch" style="display:flex;gap:.5rem;align-items:flex-start"><input type="checkbox" id="i-actif"' + (io.actif ? ' checked' : '') + (RO ? ' disabled' : '') + '>'
-      + '<span><b>${T("Percevoir la TVA de l’Union à la caisse (IOSS)")}</b><br><span class="sous">${T("Commandes de 150 € d’articles et moins : la TVA du pays est ajoutée au total. Au-delà, la commande part en DAP par Postes Canada et le client paie à l’arrivée. Sans numéro IOSS, rien ne s’applique.")}</span></span></label>'
+      + '<span><b>${T("Percevoir la TVA de l’Union à la caisse (IOSS)")}</b><br><span class="sous">${T("150 € et moins : TVA ajoutée. Au-delà : DAP, taxes à l’arrivée. Numéro IOSS requis.")}</span></span></label>'
       + '<div class="ch"><label for="i-taux">${T("Taux de change : 1 $ CA = … €")}</label><input id="i-taux" type="number" min="0.1" max="2" step="0.001" value="' + esc(io.tauxEUR != null ? io.tauxEUR : 0.66) + '"' + (RO ? ' disabled' : '') + '></div>'
       + '</div></div>'
       + '<div class="pied-boite"><button class="pt" id="id-fermer">${T("Fermer")}</button>'
@@ -305,7 +305,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + ' — ' + esc(szJour(x.valideJusqu)) + (x.expire ? ' ${T("(échue)")}' : '') + '</li>';
     }).join('') + (e.length > 4 ? '<li>' + '${T("et {0} autres")}'.replace('{0}', e.length - 4) + '</li>' : '');
     return '<div class="avis ' + (passees ? 'dur' : '') + '">'
-      + (passees ? '${T("Des adhésions sont ÉCHUES. Une adhésion expirée vaut une adhésion absente : le pays se referme.")}'
+      + (passees ? '${T("Adhésions échues : pays fermés.")}'
                  : '${T("Des adhésions arrivent à échéance dans les quatre prochains mois.")}')
       + '<ul class="ech">' + l + '</ul></div>';
   }
@@ -351,7 +351,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
 
   function htmlManques(cc){
     var d = (D && D.detail && D.detail[cc]) || [];
-    if (!d.length) return '<div class="avis calme">${T("D’après ce que le registre détient, rien ne s’oppose à l’expédition dans ce pays.")}</div>';
+    if (!d.length) return '<div class="avis calme">${T("Expédition autorisée selon le registre.")}</div>';
     return d.map(function(m){
       return '<div class="manque ' + esc(m.gravite) + '">'
         + '<div class="q">' + esc(m.quoi)
@@ -419,7 +419,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + champ('p-verifie', '${T("Vérifié le")}', p.verifieLe, 'date')
       + '</div>'
       + '</section><section class="sect"><h4>${T("Dérogation")}</h4>'
-      + '<p class="sous">${T("Laisse passer un pays fermé — pour un dossier déposé et en attente. Le motif est obligatoire : sans lui, la dérogation ne vaut rien, et une case verte deviendrait indiscernable d’une adhésion réelle.")}</p>'
+      + '<p class="sous">${T("Dérogation pour dossier en attente. Motif obligatoire.")}</p>'
       + '<label class="coche"><input type="checkbox" id="d-active"' + (der.active ? ' checked' : '')
       + (RO ? ' disabled' : '') + ' aria-label="${T("Activer la dérogation pour ce pays")}">'
       + '<span>${T("Activer la dérogation")}</span></label>'

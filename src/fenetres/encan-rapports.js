@@ -121,13 +121,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){
     return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:           '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:           '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:             '${T("Votre rôle ne permet pas de consulter les rapports d’encan.")}',
-    indisponible:      '${T("Le module des rapports n’est pas chargé dans la fenêtre principale. Rechargez-la (Ctrl+R).")}',
+    indisponible:      '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible: '${T("La fenêtre principale ne répond pas.")}',
     delai:             '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue:'${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue:'${T("Mise à jour de l’application requise.")}',
     echec:             '${T("La lecture des rapports a échoué.")}'
   };
   function expliquer(r){ var m = r && r.motif; return MOTIFS[m] || ('${T("Erreur imprévue — réessayez ; si elle revient, transmettez ce code : ")}' + (m || '?') + '.'); }
@@ -221,7 +221,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<div class="se-t"><span>${T("Début")}</span><span class="n">${T("Durée")}</span><span class="n">${T("Encans")}</span><span class="n">${T("Adjugés")}</span>'
       + '<span class="n">${T("Payées")}</span><span class="n">${T("Encaissé")}</span><span class="n">${T("Taux")}</span><span class="n">${T("Gagnantes")}</span></div>'
       + (V.length ? V.slice(PG * BU, (PG + 1) * BU).map(rangee).join('') : '<div class="aide" style="padding:.8rem">${T("Aucune séance dans cette période.")}</div>')
-      + (D.horsSeance ? '<div class="aide" style="margin-top:.5rem">' + D.horsSeance + ' ${T("vente(s) d’encan antérieure(s) aux rapports n’appartiennent à aucune séance : elles restent dans les Commandes.")}</div>' : '')
+      + (D.horsSeance ? '<div class="aide" style="margin-top:.5rem">' + D.horsSeance + ' ${T("vente(s) antérieure(s) aux rapports, visibles dans Commandes.")}</div>' : '')
       + '</div>';
   }
 
@@ -309,7 +309,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function rendu(){
     var L = (D.seances || []);
     if (!L.length) return '<div class="cx-carte appel"><strong>${T("Aucune séance pour l’instant")}</strong>'
-      + '<div class="aide">${T("Une séance commence au premier encan lancé dans la console de l’encan, et s’enregistre au fil du direct. Le rapport paraît ici : déroulement, argent, acheteuses, et la comparaison entre directs.")}</div></div>';
+      + '<div class="aide">${T("Aucune séance.")}</div></div>';
     return '<div class="duo"><div>' + liste() + '</div><div>' + detail() + '</div></div>';
   }
   function dessiner(){
@@ -329,7 +329,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* ── LE CSV ── */
   function exporter(b){
     if (!D || !D.csv) return;
-    if (!P || typeof P.enregistrerExport !== 'function') { szDire('${T("Cette version de l’application ne sait pas enregistrer de fichier.")}', 'err'); return; }
+    if (!P || typeof P.enregistrerExport !== 'function') { szDire('${T("Mise à jour de l’application requise.")}', 'err'); return; }
     b.disabled = true;
     var t = new Date(), z = function(n){ return ('0' + n).slice(-2); };
     var nom = 'rapports-encan-' + t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()) + '.csv';

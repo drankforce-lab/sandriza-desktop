@@ -70,7 +70,7 @@ module.exports = {
   'Aucune sauvegarde : la base n’est pas protégée': 'No backup: the database is not protected',
   'il y a {0} jours': '{0} days ago',
   'Dernière sauvegarde :': 'Last backup:',
-  'Les chiffres se mettent à jour d’eux-mêmes': 'The figures update on their own',
+  "Actualisation automatique": "Automatic refresh",
   'En direct': 'Live',
   'Période': 'Period',
   'Aujourd’hui': 'Today',
@@ -83,7 +83,7 @@ module.exports = {
   'USD : taux approximatif': 'USD: approximate rate',
   'USD : taux ancien': 'USD: outdated rate',
   'vs période d’avant': 'vs previous period',
-  'Le site n’a pas encore cette version du tableau de bord.': 'The website does not have this version of the dashboard yet.',
+  "Mise à jour du site requise.": "Site update required.",
   'Ouvrir les commandes': 'Open orders',
   'Activité des commandes': 'Order activity',
   'ce qui attend un geste': 'what needs action',
@@ -305,7 +305,7 @@ module.exports = {
   'Solde Fal.ai indisponible :': 'Fal.ai balance unavailable:',
   'Estimation : solde saisi le {0} ({1}) moins la consommation mesurée depuis ({2}).': 'Estimate: balance entered on {0} ({1}) minus the usage measured since ({2}).',
   'Solde du compte Fal.ai, lu chez Fal.ai': 'Fal.ai account balance, read from Fal.ai',
-  'Pour le vrai solde : une clé de lecture du solde dans Configuration › Clés (Fal.ai). En attendant : ': 'For the real balance: a balance read key in Configuration › Keys (Fal.ai). Meanwhile: ',
+  "Solde exact : clé de lecture Fal.ai requise. Estimation :": "Exact balance: Fal.ai read key required. Estimate:",
   'Solde Photoroom indisponible :': 'Photoroom balance unavailable:',
   'Crédits restants du compte Photoroom': 'Remaining Photoroom account credits',
   'Soldes…': 'Balances…',
@@ -314,7 +314,7 @@ module.exports = {
   'lu à {0}': 'read at {0}',
   'voir le détail': 'see the details',
   // (2026-10-18) la pastille The New Black
-  'Aucune clé The New Black : Configuration › Sécurité › Clé et plafond de dépense IA.': 'No The New Black key: Configuration › Security › AI key and spending ceiling.',
+  "Clé The New Black manquante (Configuration › Sécurité).": "The New Black key missing (Configuration › Security).",
   'Solde The New Black indisponible :': 'The New Black balance unavailable:',
   'Crédits du compte The New Black, lus chez The New Black — forfait {0} : {1} crédits par mois, cumul de {2} au plus': 'The New Black account credits, read from The New Black — {0} plan: {1} credits a month, up to {2} accumulated',
   // Refonte de la préparation, deux jeux de clés des transporteurs (2026-10-19).
@@ -398,5 +398,7 @@ module.exports = {
   'relu il y a {0} s': 'refreshed {0} s ago',
   'relu il y a {0} min': 'refreshed {0} min ago',
   // (2026-12-27) l ouverture sur les derniers chiffres, pendant que le serveur repond
-  'Derniers chiffres connus — mise à jour en cours…': 'Last known figures — updating…'
+  'Derniers chiffres connus — mise à jour en cours…': 'Last known figures — updating…',
+  "Taux de secours (1 USD =": "Fallback rate (1 USD =",
+  "un autre utilisateur": "another user",
 };

@@ -355,7 +355,7 @@ const _chatRepondreCoeur = async (id, texte) => {
     const sessions = getSessions();
     const s = sessions.find((x) => x.id === String(id || ''));
     if (!s) return { ok: false, motif: 'introuvable' };
-    if (s.status === 'closed' && vu !== 'closed') return { ok: false, motif: 'conversation_fermee', detail: 'Cette conversation a été fermée depuis un autre poste.' };
+    if (s.status === 'closed' && vu !== 'closed') return { ok: false, motif: 'conversation_fermee', detail: 'Conversation fermée par un autre utilisateur.' };
     // « Prise par » : la première personne qui répond la prend (sans empêcher une collègue de répondre).
     try { const moi = (typeof Staff !== 'undefined' && Staff.getCurrentStaff) ? Staff.getCurrentStaff() : null;
       if (!s.assignedTo) TursoDB.marketing('chat_prendre', { id: s.id, nom: moi ? ((moi.firstName || '') + ' ' + (moi.lastName || '')).trim() : '' }); } catch (e) {}
@@ -379,7 +379,7 @@ const _chatStatutCoeur = async (id, statut) => {
     if (!s) return { ok: false, motif: 'introuvable' };
     const v = await TursoDB.marketing('chat_statut', { id: s.id, statut, attendu: s.status || '' });
     if (!v.ok) {
-      if (v.error === 'conversation_fermee') { s.status = 'closed'; TursoDB.setLocalOnly(KEY_SESS, sessions); return { ok: false, motif: 'conversation_fermee', detail: 'Cette conversation a été fermée depuis un autre poste.' }; }
+      if (v.error === 'conversation_fermee') { s.status = 'closed'; TursoDB.setLocalOnly(KEY_SESS, sessions); return { ok: false, motif: 'conversation_fermee', detail: 'Conversation fermée par un autre utilisateur.' }; }
       return { ok: false, motif: 'echec', detail: String(v.error || '') };
     }
     s.status = statut;
@@ -436,7 +436,7 @@ const _cfgEcrireV = async (cfg) => {
     let v = null;
     try { v = await TursoDB.cfgVersion('chat_cfg', KEY_CFG, cfg); } catch (e) { v = { ok: false }; }
     if (v && v.ok) return null;
-    return v && v.stale ? { ok: false, motif: 'perime', detail: 'La configuration du clavardage a été modifiée depuis un autre poste : rien n’a été écrit.' }
+    return v && v.stale ? { ok: false, motif: 'perime', detail: 'Réglages modifiés par un autre utilisateur. Rechargez la fenêtre.' }
       : { ok: false, motif: 'nuage', detail: String((v && v.error) || '') };
   };
 const _chatCfgEcrireCoeur = async (patch) => {

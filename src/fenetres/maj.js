@@ -191,7 +191,7 @@ ${JS_DIRE()}
       + '<div class="txt"><b>${T("Cette version est téléchargée et prête.")}</b>'
       + '<span>${T("L’installation redémarre l’application.")}</span></div></div>'
       + '<p>'
-      + '${T("Installez-la maintenant, ou laissez-la s’installer au prochain redémarrage de l’application. Avant d’installer maintenant, l’application vérifie qu’aucune fenêtre n’est ouverte et que rien n’attend d’être enregistré.")}'
+      + '${T("Installez-la maintenant ou au prochain redémarrage.")}'
       + '</p>';
     el('pied').innerHTML =
       '<button id="b-tard">${T("Au redémarrage")}</button>'
@@ -220,7 +220,7 @@ ${JS_DIRE()}
     el('corps').innerHTML =
       '<div class="ver"><span class="pill">' + esc(VERSION || '?') + '</span>'
       + '<div class="txt"><b>${T("Des éléments sont encore ouverts.")}</b>'
-      + '<span>${T("Pour ne rien perdre, la mise à jour ne s’installe que lorsque tout est fermé et enregistré.")}</span></div></div>'
+      + '<span>${T("Fermez et enregistrez tous les éléments avant l’installation.")}</span></div></div>'
       + '<div class="bloc"><div class="t">${T("Encore actif")}</div><ul class="bl">'
       + l.slice(0, 8).map(function(b){ return '<li>' + lib(b) + '</li>'; }).join('')
       + (l.length > 8 ? '<li>' + (l.length - 8) + ' ${T("autre(s)")}</li>' : '') + '</ul></div>'
@@ -229,7 +229,7 @@ ${JS_DIRE()}
       + '<p class="fine">${T("Enregistrez et fermez les éléments ci-dessus, puis cliquez « Réessayer ».")}</p>'
       + '<button class="prim" id="b-reessayer">${T("Réessayer")}</button></div>'
       + '<div class="bloc"><div class="t">${T("2. Fermer sans enregistrer")}</div>'
-      + '<p class="fine">${T("Tout se ferme et la mise à jour s’installe. Les modifications non enregistrées seront perdues.")}</p>'
+      + '<p class="fine">${T("L’application redémarrera. Les modifications non enregistrées seront perdues.")}</p>'
       + '<button class="danger" id="b-forcer">${T("Fermer sans enregistrer et installer")}</button></div>'
       + '</div>';
     el('pied').innerHTML =
@@ -246,7 +246,7 @@ ${JS_DIRE()}
       try {
         if (P && typeof P.dialogue === 'function') q = P.dialogue({ genre: 'confirmer', danger: true,
           titre: '${T("Fermer sans enregistrer ?")}',
-          texte: '${T("Tout se ferme et la mise à jour s’installe. Les modifications non enregistrées seront perdues.")}',
+          texte: '${T("L’application redémarrera. Les modifications non enregistrées seront perdues.")}',
           listeTitre: '${T("Encore actif")}', liste: l.slice(0, 8).map(function(b){ return String(b.nom || ''); }),
           oui: '${T("Fermer sans enregistrer et installer")}', non: '${T("Annuler")}' });
       } catch (e) { q = null; }
@@ -301,7 +301,7 @@ ${JS_DIRE()}
       + '<p style="margin:0 0 .3rem"><strong>${T("La version ")}' + esc(VERSION || '?')
       + '${T(" s’installe.")}</strong></p>'
       + '<p class="fine" style="margin:0">'
-      + '${T("Enregistrez ce qui est ouvert. L’application va redémarrer d’elle-même.")}'
+      + '${T("Redémarrage automatique à la fin.")}'
       + '</p>'
       + '</div></div>';
     el('pied').innerHTML =

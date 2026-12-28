@@ -32,8 +32,7 @@ module.exports = {
   /* ── LA FENETRE ─────────────────────────────────────────────────────────── */
   'Pages du site — Administration Sandriza': 'Site pages — Sandriza Administration',
   'Pages du site': 'Site pages',
-  'Lecture seule : vous pouvez consulter, pas modifier.':
-    'Read only: you can view, not change.',
+  "Lecture seule.": "Read-only.",
 
   /* ── LES MOTIFS DE REFUS ────────────────────────────────────────────────── */
   'Votre rôle ne donne pas accès aux pages du site.':
@@ -233,8 +232,7 @@ module.exports = {
   /* ── LES VARIABLES DE CONTENU ───────────────────────────────────────────── */
   'Variables disponibles': 'Available variables',
   'Variables disponibles Fermer': 'Available variables Close',
-  'Elles sont remplacées par la vraie valeur au moment de l’affichage sur la boutique. Cliquez pour insérer à la position du curseur.':
-    'They are replaced by the real value when the storefront displays them. Click to insert at the cursor.',
+  "Variables remplacées à l’affichage. Cliquez pour insérer.": "Variables replaced on display. Click to insert.",
   'Aucune variable.': 'No variable.',
   'Aperçu du contenu': 'Content preview',
   'Résolution des variables…': 'Resolving the variables…',
@@ -308,4 +306,6 @@ module.exports = {
   "tableau": "table",
   "Nom du guide": "Guide name",
   "Nom (EN)": "Name (EN)",
+  "Réglages modifiés par un autre utilisateur. Rechargez la fenêtre.": "Settings changed by another user. Reload the window.",
+  "Connexion interrompue. Rouvrez pour réessayer.": "Connection lost. Reopen to try again.",
 };

@@ -250,10 +250,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
   function val(id){ var e = document.getElementById(id); return e ? e.value : ''; }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:'${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:'${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:'${T("Votre rôle ne permet pas cette modification.")}',
-    indisponible:'${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:'${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     incomplet:'${T("Remplissez les champs requis.")}', existe:'${T("Cet élément existe déjà.")}',
     integree:'${T("C’est déjà une couleur intégrée.")}', hex:'${T("Format hex invalide (ex : #FF6B6B).")}',
     nom:'${T("Nom requis.")}', vide:'${T("Champ vide.")}', slug:'${T("Identifiant (slug) requis.")}',
@@ -314,7 +314,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
   function vueGroupes(){
     var G = D.G, ed = D.peut.edit, nomS = {};
     G.sections.forEach(function(s){ nomS[s.cle] = s.nom; });
-    var h = '<p class="aide">${T("Chaque groupe a ses tailles et ses sections de la boutique. Une fiche produit propose les tailles des groupes de sa section. Une section peut être dans plusieurs groupes ; sans groupe, elle propose toutes les tailles.")}</p>';
+    var h = '<p class="aide">${T("Les tailles offertes dépendent du groupe de la section.")}</p>';
     if (ed) h += '<div class="gt-neuf"><input id="gt-nom" maxlength="40" aria-label="${T("Nom du nouveau groupe")}" placeholder="${T("Nom du nouveau groupe, ex. Bagues")}" autocomplete="off">'
       + '<select id="gt-serie" aria-label="${T("Tailles de départ")}">' + optSeries('${T("Sans taille au départ")}') + '</select>'
       + '<button class="prim" data-gt="creer">${T("Créer le groupe")}</button></div>';
@@ -336,10 +336,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
         + (ed ? '<select class="gt-serie" data-gserie="' + id + '" aria-label="${T("Ajouter une série de tailles")}">' + optSeries('${T("Ajouter une série de tailles…")}') + '</select>' : '')
         + '</section>';
     }).join('') + '</div>';
-    if (G.sans.length) h += '<section class="im-carte"><div class="im-tete"><h2>${T("Tailles sans groupe")}</h2></div><p class="aide">${T("Elles ne sont proposées dans aucune section qui a un groupe. Choisissez où les placer.")}</p><div class="chips">'
+    if (G.sans.length) h += '<section class="im-carte"><div class="im-tete"><h2>${T("Tailles sans groupe")}</h2></div><p class="aide">${T("Tailles sans groupe, à attribuer.")}</p><div class="chips">'
       + G.sans.map(function(s){ return '<span class="chip">' + esc(s.nom) + (s.used > 0 ? '<span class="u">' + s.used + '</span>' : '')
         + (ed ? '<select data-gplacer="' + esc(s.nom) + '" aria-label="${T("Placer dans…")} ' + esc(s.nom) + '"><option value="">${T("Placer dans…")}</option>' + G.groupes.map(function(g){ return '<option value="' + esc(g.id) + '">' + esc(g.nom) + '</option>'; }).join('') + '</select>' : '') + '</span>'; }).join('') + '</div></section>';
-    if (ed) h += '<p class="aide">${T("Tapez une taille puis <strong>Entrée</strong> ou <strong>,</strong> — ou collez-en plusieurs séparées par des virgules. Le cadenas et le chiffre disent combien de produits de ces sections l’utilisent : elle ne peut alors pas être retirée.")}</p>';
+    if (ed) h += '<p class="aide">${T("Saisissez une taille, puis Entrée. Séparez-en plusieurs par des virgules. Une taille utilisée ne peut pas être retirée.")}</p>';
     return h;
   }
   function gesteTaille(quoi, id, v){
@@ -380,9 +380,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
     }).join('');
     var inp = D.peut.edit ? '<input id="sz-input" aria-label="${T("Ajouter une taille")}" placeholder="' + (D.sizes.length ? '${T("Ajouter une taille…")}' : '${T("Ex : 46, OS, 2XL…")}') + '" autocomplete="off">' : '';
     return '<section class="im-carte"><div class="im-tete"><h2>${T("Tailles")}</h2></div>'
-      + '<p class="aide">${T("Ces tailles s’affichent dans le formulaire d’édition des produits. Le cadenas et le chiffre disent combien de produits l’utilisent : elle ne peut alors pas être retirée.")}</p>'
+      + '<p class="aide">${T("Tailles offertes dans les fiches. Une taille utilisée ne peut pas être retirée.")}</p>'
       + '<div class="chips">' + chips + inp + '</div>'
-      + (D.peut.edit ? '<div class="aide">${T("Tapez une taille puis <strong>Entrée</strong> ou <strong>,</strong> — ou collez-en plusieurs séparées par des virgules. <strong>Retour arrière</strong> (champ vide) retire la dernière.")}</div>' : '')
+      + (D.peut.edit ? '<div class="aide">${T("Saisissez une taille, puis Entrée. Séparez-en plusieurs par des virgules.")}</div>' : '')
       + '</section>';
   }
 
@@ -569,7 +569,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
        sur une ligne. Les boutons pleine largeur faisaient « formulaire » plus que « réglage ». */
     return '<div class="im-reglages">'
       + '<section class="im-reg"><h2><label for="rc-low">${T("Seuil général")}</label></h2>'
-      + '<p>${T("Le seuil se règle à trois niveaux, <strong>le plus précis l’emporte</strong> : exception sur la variante, sinon seuil du produit, sinon celui-ci.")}<br>'
+      + '<p>${T("Priorité : variante, produit, puis seuil général.")}<br>'
       + '${T("Actuellement :")} <strong>' + r.regles + '</strong> ' + szPl(r.regles, '${T("produit a son propre seuil,")}', '${T("produits ont leur propre seuil,")}')
       + ' <strong>' + r.exceptions + '</strong> ' + szPl(r.exceptions, '${T("variante fait exception.")}', '${T("variantes font exception.")}') + '</p>'
       + '<div class="ligne"><input type="number" min="0" step="1" id="rc-low" value="' + r.lowStockDefault + '"' + ro + '><span class="u">${T("unités")}</span>'
@@ -781,7 +781,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'inv-color-name':30,'inv-color-hex':7,'
     var nm = val('inv-color-name');
     if (!nm.trim()) { dire('${T("Entrez un nom de couleur d’abord.")}', 'att'); return; }
     appeler('invmeta:colorSearch', { name: nm }).then(function(r){
-      if (!r || !r.ok) { CVARIANTS = null; dire('${T("Couleur non trouvée. Entrez la valeur hex à la main.")}', 'err'); dessiner(); return; }
+      if (!r || !r.ok) { CVARIANTS = null; dire('${T("Couleur introuvable. Saisissez la valeur hexadécimale.")}', 'err'); dessiner(); return; }
       if (r.variants) { CVARIANTS = r.variants; dessiner(); dire(phrase(r.variants.length, '${T("{0} variante — cliquez pour choisir.")}', '${T("{0} variantes — cliquez pour choisir.")}'), 'bon'); return; }
       CVARIANTS = null;
       var hx = document.getElementById('inv-color-hex'); if (hx) hx.value = r.hex;

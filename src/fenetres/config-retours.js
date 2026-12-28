@@ -79,7 +79,7 @@ function pageConfigRetours() {
 <title>${T("Configuration des retours — Administration Sandriza")}</title>
 <style>${CSS}${CSS_JOUR}</style></head><body>
 <div class="tete"><span class="ico">${ICO.returns}</span><h1>${T("Configuration des retours")}</h1></div>
-<div class="ro" id="ro" hidden>${T("Lecture seule : vous pouvez consulter les réglages, pas les modifier.")}</div>
+<div class="ro" id="ro" hidden>${T("Lecture seule.")}</div>
 <div class="corps" id="corps"><div class="carte"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div></div>
 <div class="pied"><span class="msg" id="msg"></span>
   <button class="prim" id="b-save" disabled>${T("Enregistrer")}</button></div>
@@ -122,14 +122,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'f-name':80,'f-street':120,'f-city':60,
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
     session:            '${T("Aucune session ouverte. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à la configuration.")}',
     lecture_seule:      '${T("Votre rôle est en lecture seule : les retours ne peuvent pas être modifiés.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     nuage:              '${T("L’enregistrement dans le nuage a échoué. Réessayez.")}',
     echec:              '${T("L’opération a échoué.")}'
   };
@@ -168,7 +168,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'f-name':80,'f-street':120,'f-city':60,
 
     if (!d.configuree) {
       h.push('<div class="carte" style="grid-column:1/-1;border-color:rgba(240,180,80,.35);background:rgba(200,140,40,.08)">'
-        + '<div style="font-size:.82rem;color:var(--tx-or2)"><span class="ic">⚠</span>${T(" Adresse de retour non configurée — renseignez-la pour pouvoir guider les clients qui renvoient un colis.")}</div></div>');
+        + '<div style="font-size:.82rem;color:var(--tx-or2)"><span class="ic">⚠</span>${T(" Adresse de retour non configurée.")}</div></div>');
     }
 
     h.push('<div class="carte"><h2>${T("Fenêtre de retour")}</h2>'
@@ -178,7 +178,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'f-name':80,'f-street':120,'f-city':60,
       + '<div class="aide">${T("La <strong>moitié</strong> (")}<span id="half">' + esc(half) + '</span>${T(" jours) permet le remboursement au moyen d’origine ; au-delà, crédit boutique.")}</div></div>'
       + '<div class="ch" style="margin-top:.85rem"><label class="bascule"><input type="checkbox" id="f-split"' + (d.splitRefundEnabled ? ' checked' : '') + dis + '>'
       + '<span><strong>${T("Remboursement partiel en crédit boutique")}</strong>'
-      + '<span class="d">${T("Durant la première moitié : remboursement au moyen d’origine OU crédit boutique, au choix du client. Ensuite : crédit boutique uniquement. S’affiche dans la politique, les factures, le courriel et le portail client.")}</span></span></label></div></div>');
+      + '<span class="d">${T("Première moitié : remboursement ou crédit boutique. Ensuite : crédit boutique seulement.")}</span></span></label></div></div>');
 
     h.push('<div class="carte"><h2>${T("Adresse de renvoi")}</h2>'
       + '<p class="sous">${T("L’adresse imprimée sur l’étiquette de retour et citée aux clients.")}</p>'
@@ -199,14 +199,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BORNER({'f-name':80,'f-street':120,'f-city':60,
       + '<p class="sous">${T("Proposé dans la fenêtre Produit d’après les retours « taille incorrecte ».")}</p>'
       + '<div class="ch"><label for="f-ajseuil">${T("Nombre minimal de retours")}</label>'
       + '<input id="f-ajseuil" type="number" min="1" max="50" step="1" value="' + esc(d.ajustementSeuil == null ? 3 : d.ajustementSeuil) + '"' + dis + '>'
-      + '<div class="aide">${T("Au moins 60 % de ces retours doivent aller dans le même sens (taille au-dessus ou au-dessous).")}</div></div></div>');
+      + '<div class="aide">${T("Seuil : 60 % des retours dans le même sens.")}</div></div></div>');
 
     /* LA PRIME SUR LE CRÉDIT BOUTIQUE (8.28.0, sa demande du 2026-11-05) : un remboursement versé en crédit vaut
        X % de plus — de quoi préférer le crédit (et un autre article) au remboursement. 0 = aucune prime (le défaut).
        C est le SERVEUR qui la calcule à la création du crédit ; la boutique l annonce dans la demande de retour. */
     var pc = d.bonusCreditPct == null ? 0 : d.bonusCreditPct;
     h.push('<div class="carte"><h2>${T("Crédit boutique")}</h2>'
-      + '<p class="sous">${T("Une prime pour inviter le client à choisir le crédit plutôt que le remboursement.")}</p>'
+      + '<p class="sous">${T("Prime pour le choix du crédit boutique.")}</p>'
       + '<div class="ch"><label for="f-bonus">${T("Prime sur le crédit boutique (%)")}</label>'
       + '<input id="f-bonus" type="number" min="0" max="50" step="1" value="' + esc(pc) + '"' + dis + '>'
       + '<div class="aide" id="f-bonus-ex"></div></div></div>');

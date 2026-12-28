@@ -64,15 +64,12 @@ module.exports = {
   'TP-80-V — État des résultats (Québec)': 'TP-80-V — Statement of business activities (Quebec)',
   'L’équivalent québécois, aux mêmes chiffres.': 'The Quebec equivalent, on the same figures.',
   'Grand livre des ventes': 'Sales ledger',
-  'Chaque vente de l’année, avec la TPS et la TVQ perçues — le registre que demande un comptable.':
-    'Every sale of the year, with the GST and QST collected — the register an accountant asks for.',
+  "Registre annuel des ventes, avec TPS et TVQ perçues.": "Annual sales register, with GST and QST collected.",
   'Inventaire de fin d’exercice': 'Year-end inventory',
-  'La valeur du stock à la date de clôture, au coût — nécessaire au calcul du coût des marchandises vendues.':
-    'The value of stock at the closing date, at cost — needed to work out the cost of goods sold.',
+  "Valeur du stock à la clôture, au coût.": "Closing stock value, at cost.",
   'Composition du document…': 'Building the document…',
   'Document enregistré en PDF dans les exports.': 'Document saved as a PDF in the exports folder.',
-  'Document ouvert dans la fenêtre principale — prêt à imprimer.':
-    'Document opened in the main window — ready to print.',
+  "Document prêt à imprimer.": "Document ready to print.",
 
   /* ── LE PROFIL D ENTREPRISE ─────────────────────────────────────────────── */
   /* ⚠⚠ « ILS NE SERONT PAS RECEVABLES » : sans cette phrase, on imprime une
@@ -104,8 +101,7 @@ module.exports = {
   'Code postal': 'Postal code',
   'Courriel professionnel': 'Business email',
   'Enregistrer le profil': 'Save the profile',
-  'Profil enregistré — vos documents seront complets.':
-    'Profile saved — your documents will be complete.',
+  "Profil enregistré.": "Profile saved.",
   'Profil enregistré, mais il manque encore le nom, le NEQ ou un numéro de taxe.':
     'Profile saved, but the name, the NEQ or a tax number is still missing.',
   'Profil illisible :': 'Profile unreadable:',
@@ -160,10 +156,8 @@ module.exports = {
   'TVQ Total': 'TVQ Total',
   'Taxes perçues sur les ventes': 'Taxes collected on sales',
   'Moins : taxes payées sur les dépenses −': 'Less: taxes paid on expenses −',
-  'Aucune taxe payée sur des dépenses n’est saisie — vos crédits sur intrants sont donc à zéro. Saisissez vos dépenses avec leur TPS et leur TVQ pour les récupérer.':
-    'No tax paid on expenses has been entered — your input tax credits are therefore nil. Enter your expenses with their GST and QST to claim them back.',
-  'Un montant négatif est un remboursement de taxe en votre faveur, pas une erreur.':
-    'A negative amount is a tax refund in your favour, not an error.',
+  "Aucune taxe payée saisie : crédits sur intrants à zéro.": "No taxes paid entered: input tax credits at zero.",
+  "Montant négatif : remboursement en votre faveur.": "Negative amount: refund in your favour.",
 
   /* ── LE SEUIL D INSCRIPTION ─────────────────────────────────────────────── */
   'Vos ventes (': 'Your sales (',
@@ -335,4 +329,6 @@ module.exports = {
   'Les modifications du profil d’entreprise n’ont pas été enregistrées. Elles seront perdues.':
     'The changes to the business profile have not been saved. They will be lost.',
   'Fermer sans enregistrer': 'Close without saving',
+  "Nom, NEQ ou numéros de taxes manquants : documents non recevables.": "Name, NEQ or tax numbers missing: documents not admissible.",
+  "À faire confirmer par un comptable agréé. Source : ventes de": "To be confirmed by a chartered accountant. Source: sales of",
 };

@@ -137,13 +137,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('abonnes')}
   function dire(t, cl, ci){ szDire(t, cl, ci); }
 
   var MOTIFS = {
-  maj_en_cours: '${T("Une mise à jour s’installe : cette opération est suspendue jusqu’au redémarrage de l’application.")}',
-    session:            '${T("Aucune session ouverte dans l’application. Connectez-vous dans la fenêtre principale.")}',
+  maj_en_cours: '${T("Mise à jour en cours. Opération suspendue.")}',
+    session:            '${T("Session requise. Connectez-vous dans la fenêtre principale.")}',
     droit:              '${T("Votre rôle ne donne pas accès à l’infolettre.")}',
-    indisponible:       '${T("L’administration n’est pas encore chargée dans la fenêtre principale.")}',
+    indisponible:       '${T("Module indisponible. Actualisez la fenêtre principale (Ctrl+R).")}',
     pont_indisponible:  '${T("La fenêtre principale ne répond pas.")}',
     delai:              '${T("La fenêtre principale n’a pas répondu à temps.")}',
-    operation_inconnue: '${T("Cette version de l’application ne connaît pas cette opération.")}',
+    operation_inconnue: '${T("Mise à jour de l’application requise.")}',
     introuvable:        '${T("Cet abonné n’existe plus.")}',
     refus:              '${T("Inscription refusée.")}',
     vide:               '${T("Collez au moins une adresse.")}',
@@ -238,7 +238,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}${JS_TUILES('abonnes')}
       var actif = cle === 'reac';
       o = actif
         ? { prudent: true, titre: '${T("Réactiver les abonnés")}',
-            texte: szPl(n, '${T("{0} abonné recevra de nouveau l’infolettre. Ne réactivez que des personnes qui l’ont demandé.")}', '${T("{0} abonnés recevront de nouveau l’infolettre. Ne réactivez que des personnes qui l’ont demandé.")}').split('{0}').join(n) + lotEcartes(ids, tous),
+            texte: szPl(n, '${T("{0} abonné recevra de nouveau l’infolettre. Consentement requis.")}', '${T("{0} abonnés recevront de nouveau l’infolettre. Consentement requis.")}').split('{0}').join(n) + lotEcartes(ids, tous),
             oui: szPl(n, '${T("Réactiver {0} abonné")}', '${T("Réactiver {0} abonnés")}').split('{0}').join(n) }
         : { prudent: true, titre: '${T("Désabonner les abonnés")}',
             texte: szPl(n, '${T("{0} abonné cessera de recevoir l’infolettre ; la trace du refus est gardée.")}', '${T("{0} abonnés cesseront de recevoir l’infolettre ; la trace du refus est gardée.")}').split('{0}').join(n) + lotEcartes(ids, tous),
