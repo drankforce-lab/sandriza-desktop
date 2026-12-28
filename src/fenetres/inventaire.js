@@ -458,7 +458,6 @@ html[data-sz-theme="epure"] .inv-dr{padding-right:0}
 .tb2 .rch svg{width:17px;height:17px;flex:0 0 auto}
 .tb2 .rch input{border:0;background:transparent;padding:0;height:100%;width:100%}
 .tb2 select,.tb2 input#fp-section{height:2.4rem;border-radius:10px}
-.tb2 input#fp-section{width:6.5rem!important}
 .tb2 .droite{flex:0 0 auto;display:flex;gap:.4rem;white-space:nowrap}
 .tb2 .droite button{height:2.4rem;padding:0 .8rem;border-radius:10px;font-size:.82rem;white-space:nowrap}
 .tb2 [data-menu-cats]{height:2.4rem;padding:0 .7rem;border-radius:10px;font-size:.82rem;white-space:nowrap}
@@ -475,10 +474,12 @@ html .tb3 .tb2 .etats button.actif{background:rgba(var(--or-rgb),.16)!important}
 .fpan .fbt b{min-width:1.2rem;padding:0 .3rem;border-radius:99px;background:var(--or);color:#17202c;font-size:.7rem;line-height:1.2rem;text-align:center}
 .menu .fliste{left:auto;right:0;width:34rem;max-width:calc(100vw - 3rem);padding:1rem;display:flex;flex-direction:column;gap:.9rem;max-height:none;overflow:visible}
 .fliste .fg{display:flex;flex-direction:column;gap:.35rem;min-width:0}
-.fliste .fg3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:.75rem}
+/* Deux colonnes égales : Lieu et Section, puis Cabine et Fibre ; les catégories sur trois colonnes égales (2026-12-28). */
+.fliste .fg3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem .75rem}
 .menu .fliste .fl{font-size:.74rem;font-weight:600;color:var(--tx2);padding:0}
 /* (2026-12-28, sa demande) chaque catégorie sur UNE ligne, en pastille à cocher ; la couleur n est plus qu un point adouci */
-.fliste .fcats{display:flex;flex-wrap:wrap;gap:.45rem}
+.fliste .fcats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+.menu .fliste .fchip>span:last-child{overflow:hidden;text-overflow:ellipsis}
 .menu .fliste .fchip{position:relative;gap:.45rem;height:2.1rem;padding:0 .8rem;border-radius:99px;border:1px solid var(--v10);background:var(--v04,rgba(127,127,127,.08));font-size:.8rem;white-space:nowrap;cursor:pointer}
 .menu .fliste .fchip:hover{border-color:var(--v16);background:var(--v08)}
 .menu .fliste .fchip.on{border-color:rgba(var(--or-rgb),.6);background:rgba(var(--or-rgb),.16);font-weight:600}
@@ -579,7 +580,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     });
   }
   function cabMarque(id){
-    return CAB.oui[id] ? '<span>·</span><span role="img" title="${T("Cabine d’essayage")}" aria-label="${T("Cabine d’essayage")}"><span class="ic">👗</span></span>' : '';
+    return CAB.oui[id] ? '<span role="img" title="${T("Cabine d’essayage")}" aria-label="${T("Cabine d’essayage")}"><span class="ic">👗</span></span>' : '';
   }
   // L affichage compact de la liste des produits, retenu sur le poste (sous garde).
   var COMPACT = false;
@@ -1364,7 +1365,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
           +   '<div class="l2">' + (l.sku ? '<span class="code">' + esc(l.sku) + '</span>'
                                        : '<span class="rien">${T("sans SKU")}</span>')
           +     (l.categorieNom ? '<span>·</span><span>' + esc(l.categorieNom) + '</span>' : '') + '<span class="cab-m" data-cab="' + esc(l.id) + '">' + cabMarque(l.id) + '</span>'
-          +     (l.fibre ? '<span class="cab-m"><span>·</span><span role="img" title="${T("Fibre agrandie")}" aria-label="${T("Fibre agrandie")}"><span class="ic">🧵</span></span></span>' : '') + '</div></div></div></td>'
+          +     (l.fibre ? '<span class="cab-m"><span role="img" title="${T("Fibre agrandie")}" aria-label="${T("Fibre agrandie")}"><span class="ic">🧵</span></span></span>' : '') + '</div></div></div></td>'
           + '<td><div class="vars"><b>' + l.tailles + '</b> ' + (l.tailles > 1 ? '${T("tailles")}' : '${T("taille")}')
           +   ' · <b>' + l.couleurs + '</b> ' + (l.couleurs > 1 ? '${T("couleurs")}' : '${T("couleur")}') + '</div>' + jauge + '</td>'
           + '<td><div class="stk"><span><span class="n' + (l.unites === 0 ? ' zero' : '') + '">' + l.unites + '</span>'

@@ -69,6 +69,8 @@ button.danger{border-color:rgba(248,113,113,.45);color:var(--tx-err2)}
 .appel .aide{max-width:36rem}
 .boutons{display:flex;gap:.5rem;justify-content:flex-end;align-items:center;margin-top:.55rem;flex-wrap:wrap}
 .boutons .gauche{margin-right:auto}
+/* Trois gestes sur une ligne, icône comprise (2026-12-28). */
+.duo>div:last-child .boutons{gap:.35rem}.duo>div:last-child .boutons button{padding-left:.6rem;padding-right:.6rem}
 .pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;
   padding:.5rem 1.05rem;border-top:1px solid var(--v08);background:transparent}
 .msg{font-size:.79rem;color:var(--tx2);flex:1 1 auto;min-width:0;overflow:hidden;
