@@ -1597,7 +1597,7 @@ function pageProduit(id, importId) {
     else {
       var enCours = CAB.enCours || (t.angles || []).some(function(a){ return a.etat === 'cours'; });
       h = t.pret ? tete(t.dejaPaye > 0 ? '${T("✓ prête · payé {0}")}'.split('{0}').join(prixUS(t.dejaPaye)) : '${T("✓ prête")}', 'ok')
-        : tete(enCours ? '${T("⏳ en préparation")}' : '${T("à préparer")}', enCours ? 'att' : 'a');
+        : tete(enCours ? '${T("⏳ en préparation")} <span id="p-cab-pc">(' + cabPourcent() + ' %)</span>' : '${T("à préparer")}', enCours ? 'att' : 'a');
       // Les photos : UNE ligne, seulement s'il y a un problème.
       var rec = function(x){ return !!(x && x.reconnue); };
       /* (2026-11-25, sa question : « pourquoi ce message, la photo de dos et de face sont déjà générées ? ») La cabine ne
@@ -1673,8 +1673,10 @@ function pageProduit(id, importId) {
           + (t.dejaPaye > 0 ? '<span class="aide">' + '${T("déjà payé : {0}")}'.split('{0}').join(esc(prixUS(t.dejaPaye))) + '</span>' : '') + '</div>';
       }
     }
-    if (z.getAttribute('data-h') === h) return;   // rien de changé, rien de réécrit (voir majFiche)
-    z.setAttribute('data-h', h); z.innerHTML = h;
+    // (le pourcentage avance seul, sans redessiner la carte : il ne compte pas comme un changement)
+    var hk = h.replace(/\\(\\d+ %\\)/, '');
+    if (z.getAttribute('data-h') === hk) return;   // rien de changé, rien de réécrit (voir majFiche)
+    z.setAttribute('data-h', hk); z.innerHTML = h;
     // La carte change de hauteur : les cases photo se recalculent (sinon elles sortent de la carte).
     try { requestAnimationFrame(ajusterPhotos); } catch (e) {}
     var b = document.getElementById('p-cab-go'); if (b) b.onclick = preparerCabine;
@@ -1797,6 +1799,45 @@ function pageProduit(id, importId) {
       });
   }
   // Les essayages « en cours » du tableau (lancés ici, ou sur un autre poste) sont suivis jusqu à leur fin.
+  /* (2026-12-27, sa demande : « on devrait voir en préparation (45 %) » et « Enregistrer devrait être grisé pendant la
+     préparation ou la génération ») LE POURCENTAGE : The New Black ne dit pas où il en est ; on compte les angles finis et,
+     pour ceux qui tournent, le temps écoulé sur la durée habituelle (75 s), sans jamais dépasser 95 % avant la vraie fin. */
+  var CAB_DEB = {};
+  function part(debut, duree){ return Math.max(0, Math.min(0.95, (Date.now() - debut) / duree)); }
+  function cabPourcent(){
+    var l = ((CAB.t && CAB.t.angles) || []).filter(function(a){ return a.exige || a.etat === 'cours'; }), s = 0;
+    l.forEach(function(a){
+      if (a.etat === 'reussi') { s += 1; return; }
+      if (a.etat !== 'cours') return;
+      var k = a.tnb || a.angle; if (!CAB_DEB[k]) CAB_DEB[k] = Date.now() - (a.ecoule || 0) * 1000;
+      s += part(CAB_DEB[k], 75000);
+    });
+    return l.length ? Math.round(100 * s / l.length) : 0;
+  }
+  /* ENREGISTRER GRISÉ tant qu une génération tourne pour cette fiche (cabine, fibre, 3D, vidéo). Au bout de 15 minutes sans
+     fin, il se rouvre : un service en panne ne bloque pas la fiche. */
+  var OCC_DEB = 0, OCC_GRIS = false, FIBRE_DEB = 0;
+  function occupee(){
+    if (CAB && (CAB.enCours || CAB.dosCours || CAB.calque.enCours || ((CAB.t && CAB.t.angles) || []).some(function(a){ return a.etat === 'cours'; }))) return '${T("La cabine d’essayage se prépare : l’enregistrement s’ouvre dès qu’elle est finie.")}';
+    if (FIBRE_OCC) return '${T("Le gros plan de la fibre se génère : l’enregistrement s’ouvre dès qu’il est fini.")}';
+    if (G3D && G3D.enCours) return '${T("L’aperçu 3D se génère : l’enregistrement s’ouvre dès qu’il est fini.")}';
+    if (VIDIA && VIDIA.etat === 'en_cours') return '${T("La vidéo se génère : l’enregistrement s’ouvre dès qu’elle est finie.")}';
+    return '';
+  }
+  function attenteEnr(){
+    var r = occupee();
+    if (!r) OCC_DEB = 0; else if (!OCC_DEB) OCC_DEB = Date.now();
+    return r && Date.now() - OCC_DEB < 900000 ? r : '';
+  }
+  function majOccupe(){
+    var r = attenteEnr();
+    if (r) { if (!bEnr.disabled) { bEnr.disabled = true; OCC_GRIS = true; } if (OCC_GRIS) bEnr.title = r; }
+    else if (OCC_GRIS) { OCC_GRIS = false; bEnr.disabled = false; bEnr.title = ''; }
+    var pc = document.getElementById('p-cab-pc'); if (pc) pc.textContent = '(' + cabPourcent() + ' %)';
+    if (!FIBRE_OCC) FIBRE_DEB = 0; else if (!FIBRE_DEB) FIBRE_DEB = Date.now();
+    var pf = document.getElementById('p-fibre-pc'); if (pf && FIBRE_DEB) pf.textContent = '(' + Math.round(100 * part(FIBRE_DEB, 25000)) + ' %)';
+  }
+  setInterval(majOccupe, 500);
   function cabReprendre(){
     var t = CAB.t; if (!t || !t.ok || !t.angles) return;
     t.angles.forEach(function(a){ if (a.etat === 'cours' && a.tnb) CAB.suivis[a.tnb] = a.angle; });
@@ -3400,7 +3441,7 @@ function pageProduit(id, importId) {
       + (FIBRE ? '<img src="' + esc(FIBRE) + '" alt="">' : '<span>${T("aucune")}</span>') + '</div>'
       + '<div class="pv-fibre-g">'
       + '<button type="button" id="p-fibre-gen"' + (!IMAGE || FIBRE_OCC ? ' disabled' : '') + '>'
-      + (FIBRE_OCC ? '${T("Génération en cours…")}' : (FIBRE ? '${T("Regénérer le gros plan")}' : '${T("Générer le gros plan de la fibre")}'))
+      + (FIBRE_OCC ? '${T("Génération en cours…")} <span id="p-fibre-pc"></span>' : (FIBRE ? '${T("Regénérer le gros plan")}' : '${T("Générer le gros plan de la fibre")}'))
       + ' · ' + szArgentSymbole(szArgentNombre(PRIX_FIBRE, 2)) + ' US</button>'
       + (FIBRE ? '<button type="button" id="p-fibre-x">${T("Retirer")}</button>' : '')
       + (!IMAGE ? '<span class="pv-etat">${T("Choisissez d’abord la photo principale.")}</span>' : '')
@@ -5502,6 +5543,7 @@ function pageProduit(id, importId) {
   var NIP_PHOTOS = '';
   function enregistrer(nipPhotos){
     NIP_PHOTOS = (typeof nipPhotos === 'string') ? nipPhotos : '';
+    var _occ = attenteEnr(); if (_occ) { dire(_occ, 'att'); return; }
     if (!Assist.toutValide()) return;
     /* (2026-11-04) La composition, quand le texte nomme une fibre : on ramène à sa carte (étape 5). */
     var _exC = exigenceCompo();

@@ -260,7 +260,7 @@ module.exports = {
           const photo = await PE.relireObjet(ctx, w.photo);
           const k = leve(await ctx.images.cabCalibrer(parAngle[w.angle].cle, photo));
           const r = await C.tnbAppel(ctx, 'cabineCalque', { face: t.empreintes.face, dos: t.empreintes.dos, angle: w.angle, photo: w.photo,
-            part: parAngle[w.angle].part, image: k.image, algo: 2 });   // 2 : la couleur ne compte plus le fond de la photo
+            part: parAngle[w.angle].part, image: k.image, algo: 3 });   // 2 : la couleur ne compte plus le fond de la photo ; 3 : les franges gardées
           if (r && r.ok) faits++; else refus.push({ angle: w.angle, motif: (r && r.motif) || 'echec' });
         } catch (e) { refus.push({ angle: w.angle, motif: 'echec', detail: msg(e) }); }
       }

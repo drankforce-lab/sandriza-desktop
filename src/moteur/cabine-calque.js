@@ -41,6 +41,61 @@ const CALQUE = `
   const rgb = (im) => { const n = im.width * im.height, o = new Float32Array(n * 3); for (let i = 0; i < n; i++) { o[i * 3] = im.data[i * 4]; o[i * 3 + 1] = im.data[i * 4 + 1]; o[i * 3 + 2] = im.data[i * 4 + 2]; } return o; };
   const estVert = (r, g, b) => (g + 1 > (r + 1) * 1.22) && (g + 1 > (b + 1) * 1.12) && (g - r > 10);
 
+  /* (2026-12-27, sa capture de la cape Serengeti : « les franges ne sont pas respectées en cabine ») LES FRANGES. Le vert
+     élargi de trois pixels et le nettoyage des bords effacent tout ce qui est plus mince que cinq pixels : les brins
+     disparaissaient devant le cycliste vert, l'ourlet sortait rongé en vagues. On les reprend sur l'essai NON FLOUTÉ : ce
+     qui n'est ni le vert, ni la peau, ni le fond de la référence, RELIÉ au vêtement, et qui en pend d'au moins 9 pixels.
+     Il en faut à sept endroits de la largeur pour parler de franges : un vêtement sans franges garde son calque au pixel près. (JS seulement :
+     calque.py ne sert plus qu'aux témoins.) */
+  function franges(essai, r, corps, f, W, H, k) {
+    const N = W * H, D = essai.data, al = new Float32Array(N), haut = Math.floor(H * COU) * W;
+    const exces = (R, G, B) => (G - Math.max(R, B)) / (G + 8);
+    for (let i = haut; i < N; i++) {
+      const R = D[i * 4], G = D[i * 4 + 1], B = D[i * 4 + 2], rr = r[i * 3], rg = r[i * 3 + 1], rb = r[i * 3 + 2];
+      if (estVert(rr, rg, rb)) { al[i] = Math.min(1, Math.max(0, (1 - Math.max(0, exces(R, G, B)) / exces(rr, rg, rb) - 0.2) / 0.5)); continue; }
+      const s = R + G + B + 1, sr = rr + rg + rb + 1, l = s / sr, d = Math.max(Math.abs(R - rr), Math.abs(G - rg), Math.abs(B - rb));
+      const dt = Math.max(Math.abs(R / s - rr / sr), Math.abs(G / s - rg / sr), Math.abs(B / s - rb / sr));
+      if (estVert(R, G, B)) continue;
+      // ni une ombre (même teinte, un peu plus foncée), ni la peau ou le fond tels quels
+      if (d > (corps[i] ? SEUIL_PEAU : 24) && (dt > 0.035 || l < 0.6 || l > 1.12)) al[i] = Math.min(1, (d - 12) / 30);
+    }
+    const cand = (i) => al[i] > 0.45, vu = new Uint8Array(N), file = new Int32Array(N), pas = new Uint16Array(N);
+    const voisins = (i, faire) => { const x = i % W; for (let dy = -W; dy <= W; dy += W) for (let dx = -1; dx <= 1; dx++) { const j = i + dy + dx; if ((dx || dy) && j >= haut && j < N && x + dx >= 0 && x + dx < W) faire(j); } };
+    let q = 0, n = 0; const loin = Math.round(130 * k);
+    for (let i = haut; i < N; i++) if (f[i]) { vu[i] = 1; file[n++] = i; }
+    while (q < n) { const i = file[q++]; if (pas[i] < loin) voisins(i, (j) => { if (!vu[j] && cand(j)) { vu[j] = 1; pas[j] = pas[i] + 1; file[n++] = j; } }); }
+    // les brins : ce qui dépasse du vêtement, par morceaux
+    const pres = extreme(f, W, H, impair(7 * k), true), garde = new Uint8Array(N), places = new Set(); let m = 0;
+    for (let i = haut; i < N; i++) {
+      if (vu[i] !== 1 || pres[i]) continue;
+      let a = m, b = m, y0 = H, y1 = 0; vu[i] = 2; file[b++] = i;
+      while (a < b) { const c = file[a++], y = (c / W) | 0; if (y < y0) y0 = y; if (y > y1) y1 = y; voisins(c, (j) => { if (vu[j] === 1 && !pres[j]) { vu[j] = 2; file[b++] = j; } }); }
+      // un BRIN est haut et mince : ses rangées font en moyenne moins de 14 pixels de large et ses
+      // colonnes plus de 6 de haut (pas la bande d'ombre, large et plate, d'un ourlet)
+      const dedans = new Set(), cols = new Set(); let rangs = 0; for (let c = m; c < b; c++) { dedans.add(file[c]); cols.add(file[c] % W); } for (let c = m; c < b; c++) if (!dedans.has(file[c] - 1)) rangs++;
+      if (y1 - y0 + 1 >= 12 * k && b - m >= 14 * k * k && (b - m) / rangs <= 14 * k && (b - m) / cols.size >= 6 * k) {
+        for (let c = m; c < b; c++) { garde[file[c]] = 1; places.add(Math.floor((file[c] % W) / (14 * k))); } m = b;
+      }
+    }
+    if (places.size < 7) return null;
+    // leur racine, jusque dans le vêtement
+    for (let a = 0, b = m, t = Math.round(10 * k), fin = m; t > 0; t--) { for (; a < fin; a++) voisins(file[a], (j) => { if (!garde[j] && vu[j] && (f[j] || cand(j))) { garde[j] = 1; file[b++] = j; } }); fin = b; }
+    // entre deux brins, le vert que la fermeture des trous avait pris pour du tissu
+    const autour = extreme(garde, W, H, impair(25 * k), true);
+    const alpha = new Uint8Array(N), pris = new Uint8Array(N), data = new Uint8ClampedArray(N * 3);
+    for (let i = haut; i < N; i++) {
+      let g = garde[i]; if (!g) voisins(i, (j) => { if (garde[j]) g = 1; });   // le bord adouci du brin
+      if (!g && !(f[i] && autour[i] && al[i] < 0.3 && estVert(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]))) continue;
+      const ver = estVert(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]), v = f[i] && !ver ? 1 : al[i], c = Math.max(0.35, v);
+      pris[i] = 1;
+      const p = [0, 1, 2].map((j) => (ver ? (D[i * 4 + j] - (1 - c) * r[i * 3 + j]) / c : D[i * 4 + j]));   // le vert qui passait au travers est retiré
+      // au bord d'un brin, le reflet vert : le vert ne dépasse pas ce qu'une matière ordinaire en porterait
+      const plus = Math.max(p[0], p[2]); p[1] = Math.min(p[1], ver && v < 0.95 ? plus / 2 + (p[0] + p[2]) / 4 : plus);
+      alpha[i] = Math.round(255 * v); for (let j = 0; j < 3; j++) data[i * 3 + j] = p[j];
+    }
+    return { alpha, data, pris };
+  }
+
   /** Le calque du vêtement porté : une image RGBA de la taille de l'essai (le reste transparent), et sa part de
       l'image (en %). \`reference\` et \`silhouette\` sont déjà à la taille de l'essai (la page les y dessine). La
       silhouette dit le CORPS par son alpha (> 128). */
@@ -108,6 +163,7 @@ const CALQUE = `
       }
       for (let i = 0; i < N; i++) if (!f[i] && !dehors[i] && !vert[i]) f[i] = 1;
     }
+    const fr = franges(essai, r, corps, f, W, H, k);
     for (let i = 0; i < N; i++) f[i] *= 255;
     f = extreme(extreme(f, W, H, impair(5 * k), false), W, H, impair(5 * k), true);
     f = extreme(f, W, H, impair(3 * k), false);   // bord extérieur resserré d'un pixel
@@ -115,7 +171,9 @@ const CALQUE = `
     const out = new Uint8ClampedArray(N * 4); let somme = 0;
     for (let i = 0; i < N; i++) {
       out[i * 4] = essai.data[i * 4]; out[i * 4 + 1] = essai.data[i * 4 + 1]; out[i * 4 + 2] = essai.data[i * 4 + 2];
-      out[i * 4 + 3] = masque[i]; somme += masque[i];
+      out[i * 4 + 3] = masque[i];
+      if (fr && fr.pris[i]) { out[i * 4] = fr.data[i * 3]; out[i * 4 + 1] = fr.data[i * 3 + 1]; out[i * 4 + 2] = fr.data[i * 3 + 2]; out[i * 4 + 3] = fr.alpha[i]; }
+      somme += out[i * 4 + 3];
     }
     return { image: { data: out, width: W, height: H }, part: Math.round(1000 * somme / (N * 255)) / 10 };
   }

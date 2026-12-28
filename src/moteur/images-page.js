@@ -263,7 +263,7 @@ const GP_RECADRER = `(d, zone, jeton, pro) => new Promise((ok) => {
     const out = { x, y, c };
     if (pro) {
       const big = document.createElement('canvas'); big.width = 1024; big.height = 1024;
-      const bg = big.getContext('2d'); bg.imageSmoothingQuality = 'high'; bg.drawImage(rec, 0, 0, 1024, 1024);
+      const bg = big.getContext('2d'); bg.imageSmoothingQuality = 'high'; { const s = Math.max(Math.min(cc, 48), Math.round(cc * 0.4)), o = Math.round((cc - s) / 2); bg.drawImage(rec, o, o, s, s, 0, 0, 1024, 1024); }   // le cœur de la zone : l'IA garde l'échelle qu'on lui montre
       out.grand = big.toDataURL('image/jpeg', 0.92);
     }
     out.png = rec.toDataURL('image/png');
@@ -296,6 +296,26 @@ const GP_FINIR = `(jeton, image, pro) => new Promise((ok) => {
     }
     return n < 50 ? null : [L / n, A / n, B / n];
   };
+  /* (2026-12-27, « on ne voit pas bien la fibre, ça doit être plus zoomé ») À PLAT, AU CALCUL : la lumière des plis
+     (moyenne par carreaux de 60 px, interpolée) est retirée ; il ne reste que le dessin des fils autour de la couleur moyenne. */
+  const _gpAplanir = (cv) => {
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height, img = g.getImageData(0, 0, W, H), d = img.data, P = 60;
+    const nx = Math.ceil(W / P), ny = Math.ceil(H / P), m = new Float64Array(nx * ny * 3), n = new Float64Array(nx * ny), tout = [0, 0, 0];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, b = Math.floor(y / P) * nx + Math.floor(x / P); n[b]++; for (let q = 0; q < 3; q++) { m[b * 3 + q] += d[i + q]; tout[q] += d[i + q]; } }
+    for (let b = 0; b < n.length; b++) for (let q = 0; q < 3; q++) m[b * 3 + q] /= n[b];
+    for (let q = 0; q < 3; q++) tout[q] /= W * H;
+    for (let y = 0; y < H; y++) {
+      const v = Math.max(0, Math.min(ny - 1, (y + 0.5) / P - 0.5)), y0 = Math.floor(v), y1 = Math.min(ny - 1, y0 + 1), fy = v - y0;
+      for (let x = 0; x < W; x++) {
+        const u = Math.max(0, Math.min(nx - 1, (x + 0.5) / P - 0.5)), x0 = Math.floor(u), x1 = Math.min(nx - 1, x0 + 1), fx = u - x0, i = (y * W + x) * 4;
+        for (let q = 0; q < 3; q++) {
+          const bas = (m[(y0 * nx + x0) * 3 + q] * (1 - fx) + m[(y0 * nx + x1) * 3 + q] * fx) * (1 - fy) + (m[(y1 * nx + x0) * 3 + q] * (1 - fx) + m[(y1 * nx + x1) * 3 + q] * fx) * fy;
+          d[i + q] = Math.round(d[i + q] - bas + tout[q]);
+        }
+      }
+    }
+    g.putImageData(img, 0, 0);
+  };
   const _gpAccorderCouleur = (srcCanvas, finCanvas) => {
     try {
       const ms = _gpMoyenneLab(srcCanvas.getContext('2d').getImageData(0, 0, srcCanvas.width, srcCanvas.height).data);
@@ -323,7 +343,7 @@ const GP_FINIR = `(jeton, image, pro) => new Promise((ok) => {
     if (pro) {
       { const sw = source.naturalWidth || source.width, sh = source.naturalHeight || source.height, cw = Math.min(sw, sh * 3 / 4);
         f.drawImage(source, (sw - cw) / 2, 0, cw, sh, 0, 0, 900, 1200); }
-      const accord = _gpAccorderCouleur(rec, fin);
+      _gpAplanir(fin); const accord = _gpAccorderCouleur(rec, fin);
       ok({ image: fin.toDataURL('image/jpeg', 0.93), accord });
       return;
     }
