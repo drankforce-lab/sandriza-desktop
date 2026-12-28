@@ -276,7 +276,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           + '<span class="art-f"><button type="button" data-fa="tous" class="' + (FA === 'tous' ? 'on' : '') + '">${T("Tous")}</button><button type="button" data-fa="afaire" class="' + (FA === 'afaire' ? 'on' : '') + '">${T("À préparer")}</button><button type="button" data-fa="prets" class="' + (FA === 'prets' ? 'on' : '') + '">${T("Essayables")}</button></span></div>'
           + '<div data-pages="cab-articles">'
           + (vis.map(function(x){ return '<div class="art"><img src="' + esc(x.image) + '" alt="" onerror="this.style.visibility=&quot;hidden&quot;"><span class="nm"><b>' + esc(x.nom) + '</b>' + (x.type ? '<small>' + esc(x.type) + '</small>' : '') + '</span>'
-            + (x.etat === '6' ? '<span class="etat e6">${T("Essayable · 6 angles")}</span>' : x.etat === 'fd' ? '<span class="etat efd">${T("Essayable · face et dos")}</span>' : '<span class="etat enon">${T("À préparer")}</span>')
+            + (x.etat === '6' ? '<span class="etat e6">${T("Essayable · 6 angles")}</span>' : x.etat === 'fd' ? '<span class="etat efd">${T("Essayable · face et dos")}</span>' : x.etat === 'f' ? '<span class="etat efd">${T("Essayable · face")}</span>' : '<span class="etat enon">${T("À préparer")}</span>')
             + '<button type="button" class="ouvrir" data-ouvrir="' + esc(x.id) + '">${T("Ouvrir la fiche")}</button></div>'; }).join('') || '<div class="vide">${T("Aucun article ici.")}</div>')
           + '</div>') + '</div>');
     var nb = document.getElementById('nb-art'); if (nb) nb.textContent = A && A.ok ? String(A.total - A.prets || '') : '';

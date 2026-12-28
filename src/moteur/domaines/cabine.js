@@ -189,11 +189,11 @@ module.exports = {
     if (!(await ctx.session())) return non('session');
     if (!(await cfgApparence(ctx)) && !(await ctx.droit('products'))) return non('droit');
     /* (2026-12-27) 'photos' : l'état de TOUTES les fiches (en préparation ou inactives comprises), demandé par leurs photos — l'indicateur
-       et le filtre de l'inventaire. Une fiche sans dos n'a pas de cabine. */
+       et le filtre de l'inventaire. Une fiche sans dos a la cabine de face (2026-12-28). */
     if (mode === 'photos') {
       const dosDe = (p) => String(p.photoDos || ((p.additionalImages && !Array.isArray(p.additionalImages)) ? (p.additionalImages.derriere || '') : '') || '');
       const l = (D.produits(ctx.magasin) || []).filter((p) => p && C.cabineRequise(p.category, p.name)).map((p) => ({ id: String(p.id), f: String(p.image || ''), d: dosDe(p), n: 0 }));
-      const avec = l.filter((x) => /^https:/.test(x.f) && /^https:/.test(x.d));
+      const avec = l.filter((x) => /^https:/.test(x.f) && (!x.d || /^https:/.test(x.d)));
       try {
         for (let i = 0; i < avec.length; i += 20) {
           const lot = avec.slice(i, i + 20), q = lot.map((x) => 'f[]=' + encodeURIComponent(x.f) + '&d[]=' + encodeURIComponent(x.d) + '&i[]=' + encodeURIComponent(x.id)).join('&');
@@ -215,7 +215,7 @@ module.exports = {
         lot.forEach((p) => {
           const c = (j && j.produits && j.produits[p.id]) || null;
           lignes.push({ id: String(p.id), nom: String(p.name || ''), categorie: String(p.category || ''), image: String(p.image || ''),
-            etat: c ? (c.rotation ? '6' : 'fd') : 'non', angles: c ? Object.keys(c.calques || {}).length : 0, type: c ? String(c.type || '') : '' });
+            etat: c ? (c.rotation ? '6' : (c.calques || {}).a180 ? 'fd' : 'f') : 'non', angles: c ? Object.keys(c.calques || {}).length : 0, type: c ? String(c.type || '') : '' });
         });
       }
     } catch (e) { return { ok: false, motif: 'serveur', detail: msg(e) }; }

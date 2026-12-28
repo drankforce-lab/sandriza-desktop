@@ -29,7 +29,7 @@ async function cabineTableau(ctx, face, dos, vues) {
   const t = await tnbAppel(ctx, 'cabineEtat', { face: String(face || ''), dos: String(dos || ''), vues: cabineVues(vues) });
   if (t && t.ok) return Object.assign({ ouverte: true }, t);
   if (t && t.motif === 'mannequin_absente') return { ok: true, ouverte: false };
-  if (t && t.motif === 'empreinte') return { ok: true, ouverte: true, pret: false, photosManquantes: true, aFaire: cabineVues(vues) === '6' ? 6 : 2 };
+  if (t && t.motif === 'empreinte') return { ok: true, ouverte: true, pret: false, photosManquantes: true, aFaire: !String(dos || '').trim() ? 1 : cabineVues(vues) === '6' ? 6 : 2 };
   return { ok: false, motif: (t && t.motif) || 'cabine_injoignable', detail: (t && (t.error || t.detail)) || '' };
 }
 

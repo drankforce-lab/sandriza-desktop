@@ -104,7 +104,7 @@ module.exports = {
   'À préparer': 'To prepare',
   'Essayables': 'Can be tried on',
   'Essayable · 6 angles': 'Can be tried on · 6 angles',
-  'Essayable · face et dos': 'Can be tried on · front and back',
+  'Essayable · face et dos': 'Can be tried on · front and back', 'Essayable · face': 'Can be tried on · front',
   'Ouvrir la fiche': 'Open the listing',
   'Aucun article ici.': 'No items here.',
 };
