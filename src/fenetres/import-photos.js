@@ -445,6 +445,19 @@ textarea:focus{outline:none;border-color:var(--or)}
 .rd-scene iframe{border:none;background:#fff;border-radius:8px;height:100%;width:100%;flex:none}
 .rd-scene.ordi iframe,.rd-scene.carte iframe{position:absolute;left:.8rem;top:.8rem;width:1280px;transform-origin:0 0}
 .rd-scene.tel iframe{width:406px;box-sizing:border-box;border:8px solid #2a3240;border-radius:28px}
+/* (2026-12-28) DE JOUR : ces textes sont sur LEUR fond teinté, pas sur la page. L or, le vert et le rouge s y assombrissent. */
+html.jour .etp .n{color:var(--tx-or2)}
+html.jour .p-num{color:var(--tx-or2)}
+html.jour .rg-zone.cible{color:var(--tx-or2)}
+html.jour .fi-top .seg button.sel{color:var(--tx-or2)}
+html.jour .chip.on{color:var(--tx-or2)}
+html.jour .lot .lx:hover:not(:disabled){color:#923e3e}
+html.jour .rg-zone.ec.cible{color:#923e3e}
+html.jour .verdict.non{color:#923e3e}
+html.jour .etapes span.fait{color:var(--tx-ok2)}
+html.jour .verdict.ok{color:var(--tx-ok2)}
+/* la scène de l aperçu devient claire avec la fenêtre ; le contour du téléphone reste celui d un appareil */
+html.jour .rd-scene{background:#dcdfe4}
 .rd-d{flex:0 0 21rem;padding:.8rem;display:flex;flex-direction:column;gap:.45rem;border-left:1px solid var(--v08);background:rgba(0,0,0,.12);min-height:0}
 .vf{display:flex;flex-direction:column;gap:.15rem;flex:0 1 auto;min-height:0}
 .vf-l{display:grid;grid-template-columns:minmax(10rem,1.6fr) repeat(8,minmax(3.2rem,.7fr)) minmax(7rem,1fr);gap:.3rem;align-items:center;font-size:.8rem;padding:.35rem .4rem;border-bottom:1px solid var(--v05)}

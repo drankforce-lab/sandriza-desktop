@@ -165,12 +165,12 @@ html.jour .pf-cab .cab-a span.ok{color:#1f6b3d}
 .pf-cab .cab-v{display:grid;grid-template-columns:repeat(auto-fill,5.6rem);gap:.6rem;margin:.5rem 0}
 .pf-cab .cab-v figure{margin:0;display:flex;flex-direction:column;align-items:stretch;overflow:hidden;border:1px solid var(--v10);border-radius:10px;background:var(--v04)}
 .pf-cab .cab-v img{width:100%;height:7.4rem;object-fit:cover;object-position:50% 22%;display:block;background:#ece6df}
-.pf-cab .cab-v figure.rate{border-color:var(--tx-err,#e5484d)}
+.pf-cab .cab-v figure.rate{border-color:var(--tx-err)}
 .pf-cab .cab-v figure.rate img{opacity:.75}
 .pf-cab .cab-v figcaption{display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:.35rem .3rem .4rem;font-size:.74rem;color:var(--tx)}
 .pf-cab .cab-v figcaption b{font-weight:600;white-space:nowrap}
 .pf-cab .cab-v figcaption i{font-style:normal;color:var(--tx-ok)}
-.pf-cab .cab-v figure.rate figcaption i{color:var(--tx-err,#e5484d)}
+.pf-cab .cab-v figure.rate figcaption i{color:var(--tx-err)}
 .pf-cab .cab-v button{font-size:.68rem;padding:.1rem .55rem}
 .pf-id{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.95rem 1.1rem}
 .pf-id .l2{grid-column:span 2}

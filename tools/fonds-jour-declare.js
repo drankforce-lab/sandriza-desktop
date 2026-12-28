@@ -70,6 +70,8 @@ module.exports = {
      dangereux ou definitif, dans les deux modes. Les contours de SURFACE, eux,
      sont passes aux jetons translucides le 2026-09-04 (79 declarations). */
   bordures: {
+    // (2026-12-28) le CONTOUR D'UN TÉLÉPHONE autour de l'aperçu de la boutique : un appareil dessiné, sombre dans les deux modes.
+    'import-photos.js': { '.rd-scene.tel iframe': '#2a3240' },
     // L'écran filmé de l'encan : toujours sombre (voir « fonds »).
     'encan-ecran.js': { '.pastille.vide': '#3A3A3A', '.regles': '#3A3A3A', '.cadre': '#3A3A3A' },
     'config-navigation.js': { 'button.danger.arme': '#b91c1c' },

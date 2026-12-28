@@ -1870,7 +1870,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var nF = fs.filter(function(f){ return PH.fids[f.id]; }).length;
     var h = '<div class="ph-haut"><label class="ph-zone' + (PH.image ? ' plein' : '') + '" id="ph-zone" title="${T("Choisir une photo")}">'
       + (PH.image ? '<img src="' + esc(PH.image) + '" alt="${T("La photo cherchée")}">'
-        : '<span class="ph-ic" aria-hidden="true">📷</span><b>${T("Glissez une photo ici")}</b><small>${T("ou collez-la (Ctrl+V), ou cliquez pour la choisir")}</small>')
+        : '<span class="ph-ic" aria-hidden="true"><span class="ic">📷</span></span><b>${T("Glissez une photo ici")}</b><small>${T("ou collez-la (Ctrl+V), ou cliquez pour la choisir")}</small>')
       + '<input type="file" id="ph-fic" accept="image/*" hidden' + (PH.enCours ? ' disabled' : '') + '></label><div class="ph-reg">'
       + (PH.desc && PH.desc.produit ? '<div class="ph-desc">${T("Vu sur la photo :")} <b>' + esc(PH.desc.produit) + '</b>'
           + (PH.desc.couleurs && PH.desc.couleurs.length ? ' · ' + esc(PH.desc.couleurs.join(', ')) : '') + '</div>' : '')
