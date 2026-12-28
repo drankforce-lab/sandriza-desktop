@@ -84,7 +84,7 @@ button:disabled{opacity:.55;cursor:default}
 button.prim{background:var(--or);border-color:var(--or);color:#1a1208;font-weight:700}
 button.prim:hover:not(:disabled){background:var(--or-clair)}
 .ecart{flex:1 1 auto}
-.msg{font-size:.75rem;color:var(--tx2);flex:1 1 100%;min-width:0;
+.msg{font-size:.75rem;color:var(--tx2);flex:1 1 100%;min-width:0;line-height:1.5;min-height:1.5em;   /* sa place est gardee : un message ne pousse rien */
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg.err{color:var(--tx-err)}.msg.bon{color:var(--tx-ok)}.msg.att{color:var(--tx-jaune)}
 /* La version, en gros : c est l information qu on cherche du regard. */

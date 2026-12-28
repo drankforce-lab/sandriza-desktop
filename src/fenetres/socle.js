@@ -473,12 +473,13 @@ function szDire(texte, genre, cible){
   if (!m) return;
   m.textContent = t;
   m.className = 'msg' + (genre ? ' ' + genre : '');
+  if (t) m.setAttribute('data-passe', '1'); else m.removeAttribute('data-passe');   // un message qui PASSE : il flotte (CSS_JOUR, .pied)
   clearTimeout(_szDireT);
   if (!t) return;
   if (t.charAt(t.length - 1) === '…' || t.slice(-3) === '...') return;
   _szDireT = setTimeout(function(){
     var m2 = document.getElementById('msg');
-    if (m2 && m2.textContent === t) { m2.textContent = ''; m2.className = 'msg'; }
+    if (m2 && m2.textContent === t) { m2.textContent = ''; m2.className = 'msg'; m2.removeAttribute('data-passe'); }
     szDireSurcouche('', '');
   }, 5000);
 }
@@ -517,11 +518,11 @@ function szDireSurcouche(t, genre){
   var v = _szVoileVisible(); if (!v) return;
   var b = _szBoite(v); if (!b) return;
   if (b.querySelector('.msgsur')) return;
-  var z = b.querySelector('.sz-msgauto');
+  var z = v.querySelector('.sz-msgauto');
   if (!z){
     if (!t) return;
     z = document.createElement('div');
-    b.appendChild(z);
+    v.appendChild(z);   // dans le voile, pas dans la boite : il flotte, la boite ne bouge pas
   }
   z.textContent = t || '';
   z.className = 'sz-msgauto' + (genre ? ' ' + genre : '');
@@ -1211,6 +1212,7 @@ function szPagesAjuster(c){
   var st = _szPg.pages[cle] || (_szPg.pages[cle] = { page: 0, n: -1 });
   var els = _szPgElements(c);
   var pied = _szPgPied(c);
+  var pageVoulue = -1;
   /* ══ LA DENSITÉ SUIT LE NOMBRE (2026-11-22, sa règle : « une cinquantaine de produits doit entrer facilement dans une
      page ; s il y en a moins, espace ; plus il y en a, resserre — partout, sans rien déformer ») Le compte (celui du coeur
      quand la liste est paginée au serveur) choisit l allure AVANT la mesure : aérée (8 et moins), normale, serrée (21 à 40),
@@ -1230,7 +1232,11 @@ function szPagesAjuster(c){
   else if (els.length !== st.n) { st.page = (c.hasAttribute('data-pages-fin') && els.length > st.n && st.n >= 0) ? 1e6 : 0; st.n = els.length; }
   for (var i = 0; i < els.length; i++) els[i].style.display = '';
   if (!els.length) { pied.innerHTML = ''; pied.style.display = 'none'; return; }
-  pied.style.display = '';
+  /* (2026-12-28) LA PREMIERE MESURE SE FAIT SANS LE PIED DE PAGES : mesuree avec lui, une liste qui tiendrait entiere le
+     gardait pour toujours (il prenait la ligne qui manquait) : deux paginations l une sur l autre dans l Inventaire. S il
+     faut vraiment des pages, il reprend sa place et la mesure se refait avec lui (plus bas). */
+  pageVoulue = st.page;
+  pied.style.display = c.__szPgRe ? '' : 'none';
   // (2026-12-22) une fenetre peut ajuster la taille de ses cartes a la place REELLE, juste avant la mesure
   if (window.szPagesAvant && window.szPagesAvant[cle]) { try { window.szPagesAvant[cle](c, els); } catch (x) {} }
   // Hauteur offerte : du haut du premier element au bas visible du conteneur.
@@ -1288,12 +1294,13 @@ function szPagesAjuster(c){
   var hAvant = c.clientHeight;
   var base = co ? co.page * co.parPage : 0;
   var debut = st.page === 0 && (!co || co.page === 0), fin = st.page >= pages.length - 1 && (!co || co.page >= co.pages - 1);
+  pied.style.display = '';
   pied.innerHTML = '<button type="button" class="pgf" data-szpg="-1" title="${T("Page précédente")}" aria-label="${T("Page précédente")}"' + (debut ? ' disabled' : '') + '>‹</button>'
     + '<button type="button" class="pgf" data-szpg="1" title="${T("Page suivante")}" aria-label="${T("Page suivante")}"' + (fin ? ' disabled' : '') + '>›</button>'
     + '<span class="pos">' + (base + premier + 1) + '–' + (base + dernier) + ' ${T("sur")} ' + (co ? co.total : els.length)
     + (co ? '' : '  ·  ${T("page")} ' + (st.page + 1) + ' / ' + pages.length) + '</span>';
   // Le pied vient de prendre sa place : si le conteneur a retreci, on remesure une fois.
-  if (c.clientHeight + 1 < hAvant && !c.__szPgRe) { c.__szPgRe = true; try { szPagesAjuster(c); } finally { c.__szPgRe = false; } }
+  if (c.clientHeight + 1 < hAvant && !c.__szPgRe) { st.page = pageVoulue; c.__szPgRe = true; try { szPagesAjuster(c); } finally { c.__szPgRe = false; } }
 }
 /* Les listes pleine hauteur du socle (CSS_HAUTEUR) sont mises en pages SANS marque : elles
    defilaient dans une vingtaine de fenetres. On leur donne une cle d office. */
@@ -3892,6 +3899,18 @@ html.jour input,html.jour select{background:#ffffff}
    rendu sur les 104 fenetres le 2026-09-25). */
 .pied:not(:has(> :not(:empty))):not(:has(input,select,textarea,img,svg,canvas,progress,meter,iframe)){
   display:none}
+/* == UN MESSAGE QUI PASSE NE POUSSE PLUS RIEN (2026-12-28) ==================
+   Ses captures : << des que l on clique sur une fiche, le tableau se deforme, on perd un article ; quelques secondes plus
+   tard ca revient >>, puis << corrige ce genre de bug partout >>. Un pied SANS bouton etait replie, puis reparaissait
+   cinq secondes a chaque message : la liste perdait une ligne, puis la reprenait. Il se pose maintenant PAR-DESSUS, en
+   pastille au bas de la fenetre, sans toucher a la mise en page. Un pied qui porte des boutons a deja sa place : il ne
+   change pas. Seuls les messages de szDire flottent (data-passe) : un texte permanent reste dans son pied. */
+.pied:has(> .msg[data-passe]:not(:empty)):not(:has(> :not(:empty):not(.msg))):not(:has(input,select,textarea,img,svg,canvas,progress,meter,iframe)){
+  position:fixed!important;left:50%!important;right:auto!important;bottom:.9rem!important;top:auto!important;transform:translateX(-50%);z-index:2147482000;
+  width:max-content!important;max-width:min(44rem,calc(100vw - 2rem))!important;min-height:0!important;margin:0!important;padding:.5rem 1rem!important;
+  border:1px solid rgba(255,255,255,.16)!important;border-radius:999px!important;background:#1c2432!important;box-shadow:0 10px 28px rgba(0,0,0,.35);pointer-events:none}
+html.jour .pied:has(> .msg[data-passe]:not(:empty)):not(:has(> :not(:empty):not(.msg))):not(:has(input,select,textarea,img,svg,canvas,progress,meter,iframe)){
+  background:#ffffff!important;border-color:rgba(15,23,42,.16)!important;box-shadow:0 10px 28px rgba(15,23,42,.18)}
 `;
 
 /* ── PLEIN ÉCRAN DES ASSISTANTS ET DES PANNEAUX (demandé le 2026-08-13) ──────
@@ -3987,6 +4006,12 @@ html.jour #sz-bulle .sz-bx{color:#5b6273}
 .sz-msgauto.err{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.35);color:var(--tx-err2)}
 .sz-msgauto.bon{background:rgba(22,163,74,.14);border-color:rgba(22,163,74,.32);color:var(--tx-ok2)}
 .sz-msgauto.att{background:rgba(234,179,8,.12);border-color:rgba(234,179,8,.35);color:var(--tx-or2)}
+/* (2026-12-28) Dans une boite AUSSI, un message qui passe se pose par-dessus : insere dans la boite, il la faisait grandir
+   de cinquante pixels et la recentrait, puis tout revenait cinq secondes plus tard. Meme pastille que .pied (plus haut). */
+.sz-msgauto{position:fixed!important;left:50%;bottom:.9rem;transform:translateX(-50%);z-index:2147482001;margin:0!important;padding:.5rem 1rem!important;
+  width:max-content;max-width:min(44rem,calc(100vw - 2rem));border-radius:999px!important;pointer-events:none;box-shadow:0 10px 28px rgba(0,0,0,.35);
+  background:#1c2432!important}
+html.jour .sz-msgauto{background:#ffffff!important;box-shadow:0 10px 28px rgba(15,23,42,.18)}
 html.jour .sz-msgauto{background:rgba(15,23,42,.05);border-color:rgba(15,23,42,.14);color:#1d2433}
 /* Les VARIANTES doivent survivre a la reprise generique ci-dessus : celle-ci a
    la specificite (0,2,1) et bat .sz-msgauto.err (0,2,0), donc sans ces trois

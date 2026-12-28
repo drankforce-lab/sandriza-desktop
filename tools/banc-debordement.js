@@ -93,7 +93,59 @@ mesurer = function(racine, contexte){
       + [].indexOf.call(document.querySelectorAll('.etape'), on) + ', bas du contenu ' + Math.round([].reduce.call(on ? on.children : [], function(m, c){ return Math.max(m, c.getBoundingClientRect().bottom); }, 0)) + ' / ' + Math.round(on ? on.parentElement.getBoundingClientRect().bottom : 0));
   }
 };`;
-const COEUR = fs.readFileSync(path.join(__dirname, 'debordement-coeur.js'), 'utf8') + (FORMULAIRE ? PLUS : '');
+/* --message (2026-12-28, ses captures : << au clic, le tableau se deforme, on perd un article >>, puis << corrige ce genre de bug
+   partout >>) : un message qui passe ne doit RIEN faire bouger. On releve la place de chaque bloc et le nombre de rangees
+   montrees, on dit un message par la fonction COMMUNE (szDire), on releve encore, on l efface, on releve une derniere fois.
+   Un seul Chrome pour toutes les fenetres (PAR_LOT). */
+const MESSAGE = process.argv.includes('--message');
+const PLUS_MSG = `
+var _mesurer1 = mesurer;
+mesurer = function(racine, contexte){
+  _mesurer1(racine, contexte);
+  var m = document.getElementById('msg');
+  // une zone a elle, qui ne pousse rien : l afficheur client (.avis flottant), la pile des taches (sa fenetre suit sa hauteur),
+  // la recherche partout (dans un pied deja occupe) ; et une zone hidden n est jamais montree (raccourcis, encan-ecran)
+  if (!m || m.hidden || /^(affichage|taches|recherche-partout)@/.test(contexte)) { dit('FORM|' + contexte + '|sans-message|'); return; }
+  var szDire = window.__bancDire, szPagesTout = window.__bancPages;
+  if (typeof szDire !== 'function') { dit('FORM|' + contexte + '|SANS-SZDIRE|le message ne passe pas par le socle'); return; }
+  function releve(){
+    if (typeof szPagesTout === 'function') szPagesTout();
+    var o = [];
+    [].slice.call(document.querySelectorAll('body>*,.corps,.corps>*,.boite,.carte,.liste,.grille,.sz-pages,tbody tr,.pagi')).forEach(function(e){
+      if (e.id === 'sz-bulle' || e.classList.contains('sz-msgauto') || /^(SCRIPT|STYLE)$/.test(e.tagName) || e.contains(m)) return;
+      var q = e.getBoundingClientRect();
+      o.push([e, (e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]), Math.round(q.top), Math.round(q.height)]);
+    });
+    return o;
+  }
+  function ecart(a, b){ for (var i = 0; i < a.length; i++) { var x = b.filter(function(y){ return y[0] === a[i][0]; })[0];
+    if (x && (Math.abs(x[2] - a[i][2]) > 1 || Math.abs(x[3] - a[i][3]) > 1)) return a[i][1].replace(/\\|/g, ' ') + ' haut ' + a[i][2] + '>' + x[2] + ' hauteur ' + a[i][3] + '>' + x[3]; } return ''; }
+  szDire('', ''); var a = releve();
+  szDire('Fiche ouverte dans sa fenetre.', 'bon');
+  var b = releve(), vu = _visible(m), e1 = ecart(a, b);
+  szDire('', ''); var e2 = ecart(a, releve());
+  if (e1) dit('FORM|' + contexte + '|BOUGE|' + e1);
+  if (e2) dit('FORM|' + contexte + '|RESTE-DEFORME|' + e2);
+  if (!vu) dit('FORM|' + contexte + '|MESSAGE-INVISIBLE|');
+  // la place manque un instant puis revient : le pied de pages pose entre-temps doit REPARTIR (deux paginations dans l Inventaire)
+  var pg = [].slice.call(document.querySelectorAll('[data-pages]')).filter(function(c){ var p = c.nextElementSibling;
+    return _visible(c) && c.clientHeight > 60 && !(p && p.classList.contains('sz-pages') && _visible(p)); });
+  pg.forEach(function(c){
+    // la liste TIENT TOUT JUSTE : son cadre est resserre sur son contenu, perd 30 px, puis les retrouve
+    var cle = c.getAttribute('data-pages'), q = c.parentElement, h = q.getAttribute('style') || '';
+    var l = [].slice.call(c.querySelectorAll('tbody tr')).concat([].slice.call(c.children)).filter(_visible); if (!l.length) return;
+    var bas = Math.max.apply(null, l.map(function(e){ return e.tagName === 'TABLE' ? 0 : e.getBoundingClientRect().bottom; }));
+    var juste = Math.ceil(q.getBoundingClientRect().height - (c.getBoundingClientRect().bottom - bas)) + 4;
+    function cadre(n){ q.style.cssText = h + ';flex:0 0 auto!important;height:' + n + 'px!important;min-height:0!important'; szPagesTout(); }
+    function pied(){ var p = c.nextElementSibling; return !!(p && p.classList.contains('sz-pages') && _visible(p)); }
+    cadre(juste); if (pied()) { q.setAttribute('style', h); szPagesTout(); return; }
+    cadre(juste - 30); var pose = pied(); cadre(juste); var p = pied() ? c.nextElementSibling : null; q.setAttribute('style', h); 
+    if (pose) dit('FORM|' + contexte + '|' + (p ? 'RESTE-PAGINE' : 'pagine-ok') + '|' + cle);
+    szPagesTout();
+  });
+  if (!e1 && !e2 && vu) dit('FORM|' + contexte + '|message-ok|');
+};`;
+const COEUR = fs.readFileSync(path.join(__dirname, 'debordement-coeur.js'), 'utf8') + (FORMULAIRE ? PLUS : '') + (MESSAGE ? PLUS_MSG : '');
 const DETTE_F = path.join(__dirname, 'debordement-dette.json');
 
 const ARGS = process.argv.slice(2);
@@ -111,7 +163,7 @@ if (OPT('--en')) require('../src/langue').poserLangue('en');
    (travail << contrastes >>) les polices sont plus larges, et ce qui tient ici a 1080 peut y deborder de 47 px. */
 const HAUT = Number(process.env.SZ_DEB_H) || (DETACHE ? 780 : 833);
 const ECRIRE_DETTE = OPT('--dette');
-const PAR_LOT = 18;
+const PAR_LOT = process.argv.includes('--message') ? 400 : 18;
 /* --jeu=N : rend le N-ieme jeu de reponses de la fenetre (0 par defaut) — pour voir un
    onglet ou un editeur que le premier jeu n'ouvre pas. Ne sert qu'a la main, avec --garder. */
 const JEU_N = Number((ARGS.find((a) => a.startsWith('--jeu=')) || '--jeu=0').slice(6)) || 0;
@@ -385,6 +437,8 @@ function main() {
            << contrastes >> tourne sous Linux, ou la police par defaut (DejaVu Sans) a presque les metriques de
            Verdana — plus large que Segoe UI : ce qui tient ici debordait la-bas de 11 a 47 px. Avant de pousser
            une retouche de mise en page : SZ_DEB_POLICE=Verdana node tools/banc-debordement.js --detache */
+        // --message : les fonctions du socle vivent DANS la fermeture de la page ; exposees dans la seule copie mesuree
+        if (MESSAGE) page = page.replace('function szDire(texte, genre, cible){', (m) => 'window.__bancDire = szDire;' + m).replace('function szPagesTout(){', (m) => 'window.__bancPages = szPagesTout;' + m);
         if (THEME) page = page.replace(/<\/head>/i, (m) => '<script>document.documentElement.setAttribute("data-sz-theme",' + JSON.stringify(THEME) + ')</script>' + m);
         if (process.env.SZ_DEB_POLICE) page = page.replace(/<\/head>/i, (m) => '<style>*{font-family:' + JSON.stringify(process.env.SZ_DEB_POLICE) + ',sans-serif!important}</style>' + m);
         /* ⚠ LE DERNIER </body>, JAMAIS LE PREMIER : un jeu de reponses peut
@@ -474,6 +528,13 @@ function main() {
 
 function rapport(lignes, nbFenetres, rates, lotsMorts, noms) {
   lignes.filter((l) => l.startsWith('MESURE ')).forEach((l) => console.log('   ⚠ ' + l));
+  if (MESSAGE) {
+    const f = lignes.filter((l) => l.startsWith('FORM|')), ko = f.filter((l) => /\|(BOUGE|RESTE-DEFORME|RESTE-PAGINE|MESSAGE-INVISIBLE|SANS-SZDIRE)\|/.test(l));
+    ko.forEach((l) => console.log('   ✗ ' + l.slice(5)));
+    const ok = f.filter((l) => /\|message-ok\|/.test(l)).length;
+    console.log('   MESSAGE QUI PASSE : ' + ok + ' fenetre(s) immobile(s), ' + ko.length + ' faute(s), ' + f.filter((l) => /\|sans-message\|/.test(l)).length + ' sans zone de message ; ' + f.filter((l) => /\|pagine-ok\|/.test(l)).length + ' liste(s) dont la pagination repart');
+    if (ko.length || !ok) process.exitCode = 1;
+  }
   if (FORMULAIRE) { const f = lignes.filter((l) => l.startsWith('FORM|')); f.forEach((l) => console.log('   ' + l));
     const k = f.filter((l) => /\|(ROGNE|HAUTEUR|COLLE|LIGNES|ETAPES)\|/.test(l)).length; console.log(k ? '   ✗ formulaire : ' + k + ' faute(s)' : f.length ? '   ✓ formulaire : tout est juste' : '   ✗ formulaire : RIEN mesuré'); if (k || !f.length) process.exitCode = 1; }
   const mes = [];

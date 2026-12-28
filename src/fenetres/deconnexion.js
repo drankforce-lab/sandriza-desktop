@@ -69,7 +69,7 @@ html.jour .note svg,html.jour .avatar svg{color:#6f5535}
 .btns{display:flex;gap:.75rem;justify-content:center}
 .btns button{flex:0 0 auto;min-width:10.5rem}
 /* ⚠ LA LIGNE DE MESSAGE N'EST PAS UNE ANCRE DÉCORATIVE : elle dit pourquoi la réponse n'a pas pu partir. */
-.msg{font-size:.88rem;color:var(--tx2);min-height:1em;text-align:center}
+.msg{font-size:.88rem;color:var(--tx2);line-height:1.5;min-height:1.5em;text-align:center}
 button{font:inherit;color:var(--tx);background:var(--v05);display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
   border:1px solid var(--v16);border-radius:999px;height:2.6rem;padding:0 1.4rem;cursor:pointer;font-size:.98rem;font-weight:600;
   transition:background-color .13s ease,border-color .13s ease,transform .13s ease}
