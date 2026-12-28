@@ -363,7 +363,7 @@ label.case .quoi{color:var(--tx2);font-size:.75rem;display:block}
 .rcarte:hover{background:var(--v06);border-color:var(--v16)}
 .rcarte.on{border-color:var(--or);background:rgba(var(--or-rgb),.09)}
 .rcarte .rh{display:flex;align-items:center;gap:.5rem}
-.rcarte .rico{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex:0 0 auto;color:var(--tx)}
+.rcarte .rico{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex:0 0 auto}
 .rcarte .rnom{font-weight:700;font-size:.88rem;line-height:1.25}
 .rcarte .rdesc{font-size:.76rem;color:var(--tx2);line-height:1.55}
 .rcarte .rdesc b{color:var(--tx)}
@@ -941,7 +941,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     for (var i=0;i<roles.length;i++){ var r=roles[i];
       var n = (r.permissions||[]).length;
       h += '<button type="button" class="rcarte'+(choisi===r.key?' on':'')+'" data-role="'+esc(r.key)+'">'
-        + '<span class="rh"><span class="rico" style="background:'+esc(r.color||'#334155')+'22;color:'+esc(r.color||'var(--tx2)')+'">'+esc(r.icon||'•')+'</span>'
+        + '<span class="rh"><span class="rico" style="background:'+esc(r.color||'#334155')+'22;color:'+esc(r.color||'var(--tx)')+'">'+esc(r.icon||'•')+'</span>'
         + '<span class="rnom">'+esc(r.label)+'</span><span class="coche">✓</span></span>'
         + '<span class="rdesc">'+riche(r.desc||'')+'</span>'
         + '<span class="rn">'+n+'${T(" droits accordés par défaut")}</span>'
