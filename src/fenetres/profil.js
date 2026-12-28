@@ -134,6 +134,10 @@ body{background:var(--f-page);color:var(--tx);font:14px/1.55 system-ui,-apple-sy
 .fait .k{font-size:.75rem;color:var(--tx2)}
 .fait .v{font-size:.92rem;overflow-wrap:anywhere}
 
+/* Ce poste : la case a cocher, et le chemin du dossier qui passe a la ligne. */
+.po-c{width:1.15rem;height:1.15rem;accent-color:var(--or);cursor:pointer}
+.po-ch{overflow-wrap:anywhere}
+
 /* La liste de protection : un etat par ligne, avec sa pastille. */
 .prot{display:flex;flex-direction:column;gap:.65rem}
 .prot .l{display:flex;align-items:flex-start;gap:.6rem}
@@ -408,6 +412,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '${T("Questions de sécurité")}' + etat + '</button>'
       + '<button type="button" class="onglet' + (ONGLET === 'cle' ? ' on' : '') + '"'
         + ' data-ong="cle" role="tab" aria-selected="' + (ONGLET === 'cle') + '">${T("Clés d’identification")}</button>'
+      + '<button type="button" class="onglet' + (ONGLET === 'poste' ? ' on' : '') + '"'
+        + ' data-ong="poste" role="tab" aria-selected="' + (ONGLET === 'poste') + '">${T("Ce poste")}</button>'
       + '</div>';
   }
 
@@ -531,6 +537,56 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '</div></div>';
   }
 
+  /* ══ CE POSTE (2026-12-27) ════════════════════════════════════════════════
+     Sa demande : ces trois options vivent dans la page du profil, pas dans les
+     reglages. Elles valent pour CET ORDINATEUR, pas pour le compte : la carte le
+     dit. L etat vient de la coquille (coquille:poste) et se relit apres chaque geste. */
+  var POSTE = null;
+  function ligneBascule(quoi, on, titre, detail){
+    return '<div class="cle"><span class="t"><label for="po-' + quoi + '"><b>' + titre + '</b></label><span class="q">' + detail + '</span></span>'
+      + '<span class="g"><input type="checkbox" class="po-c" id="po-' + quoi + '" data-poste="' + quoi + '"' + (on ? ' checked' : '') + '></span></div>';
+  }
+  function panneauPoste(){
+    var h = '<div class="carte"><h3>${T("Ce poste")}</h3>'
+      + '<p class="intro">${T("Ces options valent pour cet ordinateur seulement, quel que soit le compte connecté.")}</p>';
+    if (!POSTE) return h + '<p class="cle-vide">${T("Chargement…")}</p></div>';
+    if (!POSTE.ok) return h + '<p class="cle-vide">${T("Les options de ce poste n’ont pas pu être lues.")}</p></div>';
+    return h + '<div class="cles">'
+      + ligneBascule('demarrage', POSTE.demarrage, '${T("Démarrer avec Windows")}', '${T("L’application s’ouvre à l’ouverture de la session Windows.")}')
+      + ligneBascule('veille', POSTE.veille, '${T("Veille des commandes")}', '${T("Une icône près de l’horloge annonce les nouvelles commandes ; le bouton X garde l’application en veille.")}')
+      + '<div class="cle"><span class="t"><b>${T("Dossier des exports")}</b><span class="q po-ch">' + esc(POSTE.dossier) + '</span></span>'
+        + '<span class="g"><button type="button" class="mini" id="po-ouvrir">${T("Ouvrir")}</button>'
+        + '<button type="button" class="mini" id="po-choisir">${T("Changer…")}</button>'
+        + '<button type="button" class="mini" id="po-defaut">${T("Dossier standard")}</button></span></div>'
+      + '</div></div>';
+  }
+  function posteLire(){
+    return appeler('coquille:poste', []).then(function(r){ POSTE = r || { ok: false }; }, function(){ POSTE = { ok: false }; });
+  }
+  function posteRedessiner(){ if (ONGLET === 'poste') dessiner(); }
+  function brancherPoste(){
+    if (!POSTE) { posteLire().then(posteRedessiner); return; }
+    var l = corps.querySelectorAll('[data-poste]');
+    for (var i = 0; i < l.length; i++) l[i].onchange = function(){
+      var quoi = this.getAttribute('data-poste'), on = this.checked; this.disabled = true;
+      appeler('coquille:posteRegler', [quoi, on]).then(function(r){
+        if (r && r.ok) POSTE = r;
+        posteRedessiner();
+        if (r && r.ok && r.fait) dire('${T("Enregistré sur ce poste.")}', 'bon');
+        else dire('${T("Windows n’a pas accepté ce changement.")}', 'err');
+      });
+    };
+    var o = document.getElementById('po-ouvrir'), c = document.getElementById('po-choisir'), d = document.getElementById('po-defaut');
+    if (o) o.onclick = function(){ P.ouvrirDossierExports(); };
+    function apres(r){
+      if (r && r.motif === 'annule') return;
+      if (r && r.ok) { posteLire().then(function(){ posteRedessiner(); dire('${T("Dossier des exports changé.")}', 'bon'); }); return; }
+      dire(r && r.motif === 'lecture_seule' ? '${T("Impossible d’écrire dans ce dossier : il n’a pas été changé.")}' : '${T("Le dossier n’a pas pu être changé.")}', 'err');
+    }
+    if (c) c.onclick = function(){ Promise.resolve(P.dossierExportsChoisir()).then(apres); };
+    if (d) d.onclick = function(){ Promise.resolve(P.dossierExportsDefaut()).then(apres); };
+  }
+
   function panneauMotDePasse(){
     return '<div class="carte">'
       + '<h3>${T("Changer le mot de passe")}</h3>'
@@ -589,7 +645,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
        le geste a gauche, l etat du compte a droite. */
     corps.innerHTML = carteIdentite()
       + '<div class="grille"><div>' + barreOnglets()
-      + (ONGLET === 'nom' ? panneauNom() : (ONGLET === 'q' ? panneauQuestions() : (ONGLET === 'cle' ? panneauCles() : panneauMotDePasse())))
+      + (ONGLET === 'nom' ? panneauNom() : (ONGLET === 'q' ? panneauQuestions() : (ONGLET === 'cle' ? panneauCles() : (ONGLET === 'poste' ? panneauPoste() : panneauMotDePasse()))))
       + '</div>' + coteDroit() + '</div>';
 
     var ongs = corps.querySelectorAll('.onglet');
@@ -601,6 +657,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       document.getElementById('n-go').onclick = enregistrerNom;
       var nf = function(ev){ if (ev.key === 'Enter') enregistrerNom(); };
       document.getElementById('n-prenom').onkeydown = nf; document.getElementById('n-nom').onkeydown = nf;
+    } else if (ONGLET === 'poste') {
+      brancherPoste();
     } else if (ONGLET === 'cle') {
       var kg = document.getElementById('k-go'); if (kg) kg.onclick = cleAjouter;
       var l = corps.querySelectorAll('[data-k-ren]');
@@ -697,7 +755,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     });
   }
 
-  window.szRevenir = function(){ if (!OCCUPE) charger(); };
+  window.szRevenir = function(){ if (!OCCUPE) { POSTE = null; charger(); } };
   charger();
 })();
 </script></body></html>`;

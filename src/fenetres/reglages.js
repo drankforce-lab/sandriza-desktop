@@ -3,8 +3,7 @@
 /*
  * LA PAGE RÉGLAGES (2026-11-18, relooking — maquette « Réglages », fidèle à elle)
  * =============================================================================
- * Le menu Configuration, mis en page sur UN écran : six cartes (Apparence, Paiement et taxes, Livraison,
- * Communications, Sécurité, Système), leurs entrées sur deux colonnes, une recherche « Chercher un réglage ».
+ * Le menu Configuration, mis en page sur UN écran : neuf cartes (reglages-groupes.js), leurs entrées sur deux colonnes, une recherche « Chercher un réglage ».
  * ⚠ AUCUNE DONNÉE PROPRE : la coquille lit son modèle de menu (reglagesPage, main.js) — aucune entrée perdue,
  * les nouvelles paraissent seules. Une entrée se déclenche par son CHEMIN (szPont.menuEntree), comme Ctrl K.
  * ⚠ AUCUNE GLISSIÈRE (sa règle) : tout tient sur l'écran ; la recherche filtre, elle ne fait pas défiler.
@@ -15,14 +14,17 @@ const { JS_ACTIVITE, JS_DIRE, CSS_JOUR, TETE } = require('./socle.js');
 const T = require('../langue').tr('reglages');
 
 /* Les pictogrammes de la maquette, au trait, blancs sur un carré ardoise. */
-/* ⚠ Indexé par une clé NEUTRE (premier mot du libellé d'origine, sans accent) : des noms français écrits ici
+/* ⚠ Indexé par la clé NEUTRE du groupe (reglages-groupes.js) : des noms français écrits ici
    finiraient dans le source de la page anglaise (banc-langue-residuel). */
 const PICTO = {
-  'apparence': 'M12 3a9 9 0 1 0 9 9c0-1-1-1.5-2-1.5h-2a2 2 0 0 1-2-2V7c0-2-1-4-3-4Z',
-  'paiement': 'M3 7h18v10H3zM3 11h18',
+  'vitrine': 'M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9M10 20v-5h4v5',
+  'finances': 'M3 7h18v10H3zM3 11h18',
   'livraison': 'M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-.1M17 19a2 2 0 1 0 0-.1',
-  'communications': 'M4 5h16v11H8l-4 4z',
-  'securite': 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z',
+  'articles': 'M4 4h8l8 8-8 8-8-8zM8.5 8.5v.1',
+  'marketing': 'M4 10v4h3l8 4V6l-8 4zM18.500 9.500a4 4 0 0 1 0 5',
+  'clientele': 'M4 5h16v11H8l-4 4z',
+  'equipe': 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM3 20c0-4 3-6 6-6s6 2 6 6M16 4.500a3.500 3.500 0 0 1 0 6M18 14.500c2 .8 3 2.700 3 5.500',
+  'surveillance': 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z',
   'preferences': 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
   'systeme': 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v3M12 19v3M2 12h3M19 12h3',
 };
@@ -68,8 +70,8 @@ html.jour .rg-ic{background:#3d4456}
 .rg-grille:not(.rg-mesure) .rg-e span{white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .rg-ent{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6px}
 .rg-ent.une{grid-template-columns:minmax(0,1fr)}
-.rg-e{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:7px;font:inherit;font-size:13px;font-weight:500;
-  color:var(--tx);background:transparent;border:0;text-align:left;cursor:pointer;min-width:0}
+.rg-e{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:9px;font:inherit;font-size:13px;font-weight:500;
+  color:var(--tx);background:transparent;border:0;text-align:left;cursor:pointer;min-width:0;transition:background .16s ease,color .16s ease}
 .rg-e span{line-height:1.3;min-width:0}
 .rg-e:hover{background:var(--v05);color:var(--tx-or)}
 .rg-e[hidden],.rg-ch[hidden]{display:none}
@@ -147,7 +149,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         + '<div class="rg-ent">' + g.entrees.map(function(e, ei){
             if (e.choix) return '<label class="rg-ch" data-k="' + esc(sansAccent(e.t + ' ' + e.choix.map(function(x){ return x.t; }).join(' '))) + '"><span>' + esc(e.t) + '</span>'
               + '<select data-choix="' + gi + '.' + ei + '">' + e.choix.map(function(x, xi){ return '<option value="' + xi + '"' + (x.on ? ' selected' : '') + '>' + esc(x.t) + '</option>'; }).join('') + '</select></label>';
-            return '<button type="button" class="rg-e" data-e="' + gi + '.' + ei + '" data-k="' + esc(sansAccent(e.t)) + '" title="' + esc(e.t) + '">'
+            return '<button type="button" class="rg-e" data-e="' + gi + '.' + ei + '" data-k="' + esc(sansAccent(e.t + ' ' + (e.m || '') + ' ' + g.nom)) + '" title="' + esc(e.t) + '">'
               + (e.coche === null || e.coche === undefined ? '' : '<b class="ok">' + (e.coche ? '✓' : '') + '</b>') + '<span>' + esc(e.t) + '</span></button>';
           }).join('') + '</div></section>';
     }).join('');

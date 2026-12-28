@@ -11,13 +11,15 @@
    ⚠ SÉCURITÉ : le FILTRE PAR LES DROITS est celui du site (modeleFiltre), inchangé — rien n'est ajouté au modèle.
    ⚠ ÉPURÉ (sa règle du 2026-12-01) : une entrée sans équivalent natif est RETIRÉE, jamais laissée muette. */
 
+const { estRetiree } = require('../reglages-groupes');
 const REGLABLES = new Set(['mode', 'taille', 'teinte', 'densite']);
 
-/** Traduit une liste d'entrées ; null = retirée. */
-function traduire(items) {
+/** Traduit une liste d'entrées ; null = retirée. `sous` : le sous-menu qui la porte. */
+function traduire(items, sous) {
   return (items || []).map((it) => {
     if (!it || it.sep) return it;
-    if (it.sub) { const sub = traduire(it.sub); return sub.some((x) => x && !x.sep) ? Object.assign({}, it, { sub }) : null; }
+    if (estRetiree(it, sous || '')) return null;   // (2026-12-27) sans objet en natif, ou seconde porte — reglages-groupes.js
+    if (it.sub) { const sub = traduire(it.sub, String(it.label || '')); return sub.some((x) => x && !x.sep) ? Object.assign({}, it, { sub }) : null; }
     // une entrée NATIVE : son repli vers la page (run / tab, pour les coquilles anciennes) n'a pas d'objet sans page — retiré
     if (it.app) { const c = Object.assign({}, it); delete c.run; delete c.tab; delete c.section; return c; }
     const base = Object.assign({}, it); delete base.run; delete base.section; delete base.tab;

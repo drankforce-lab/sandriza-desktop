@@ -180,12 +180,12 @@ function pagePanneau(desc) {
     const pj = t.prim || '#8a5a2b', pn = t.primN || '#c9a27a';
     PAN = '.sz-panneau.ep-pan{background:' + mix(pj, '#ffffff', 0.06) + '!important;border-color:rgba(' + rgb(pj) + ',.24)!important}'
       + '.ep-pan .ep-col .sz-item{border-bottom-color:' + mix(pj, '#e9ebf1', 0.10) + '!important}'
-      + '.ep-pan .ep-col .sz-item:hover{background:' + mix(pj, '#ffffff', 0.13) + '!important}'
+      + '.sz-panneau.ep-pan{--ep-sv:' + mix(pj, '#ffffff', 0.13) + '}'
       + '.ep-pan .ep-col+.ep-col{border-left-color:' + mix(pj, '#e4e7ee', 0.10) + '}'
       + '.ep-pan .ep-tete .x{background:transparent;border-color:rgba(' + rgb(pj) + ',.24)}'
       + '.sz-panneau.ep-pan.sz-sombre{background:' + mix(pn, '#252d3d', 0.08) + '!important;border-color:rgba(' + rgb(pn) + ',.30)!important}'
       + '.sz-sombre.ep-pan .ep-col .sz-item{border-bottom-color:' + mix(pn, '#323b4d', 0.08) + '!important}'
-      + '.sz-sombre.ep-pan .ep-col .sz-item:hover{background:' + mix(pn, '#252d3d', 0.16) + '!important}'
+      + '.sz-panneau.ep-pan.sz-sombre{--ep-sv:' + mix(pn, '#252d3d', 0.16) + '}'
       + '.sz-sombre.ep-pan .ep-col+.ep-col{border-left-color:' + mix(pn, '#36404f', 0.08) + '}'
       + '.sz-sombre.ep-pan .ep-tete .x{background:transparent;border-color:rgba(' + rgb(pn) + ',.30)}'
       + '.sz-sombre .ep-tete .nb,.sz-sombre .ep-col .t{color:#a9b2c1}';
@@ -265,8 +265,23 @@ ${css}
 /* Autonome : les lignes ne dépendent pas de la feuille du site (cssRail) pour leur apparence. */
 .ep-pan .ep-col .sz-item{display:flex!important;align-items:center;justify-content:flex-start;background:transparent!important;border-top:0!important;
   border-left:0!important;border-right:0!important;color:inherit!important;font-family:inherit!important;text-align:left;cursor:pointer;box-shadow:none!important}
-.ep-pan .ep-col .sz-item:hover{background:#f4f5f9!important;color:var(--ep-doux-t,#6b431e)!important}
-.sz-sombre.ep-pan .ep-col .sz-item:hover{background:#222a38!important;color:var(--ep-douxN-t,#e3c29e)!important}
+/* (2026-12-27, sa capture : « le survol est trop carré … que ce soit plus fluide ») LE SURVOL : une pastille arrondie qui
+   s'ouvre en douceur sous la ligne, le libellé qui avance de 3 px, et les filets du dessus et du dessous qui s'effacent
+   (sans quoi la pastille reste posée dans une grille). Le clavier (focus) a le même effet. */
+.sz-panneau.ep-pan{--ep-sv:#f4f5f9}
+.sz-panneau.ep-pan.sz-sombre{--ep-sv:#222a38}
+.ep-pan .ep-col .sz-item{position:relative;isolation:isolate;outline:none;transition:color .16s ease,border-color .16s ease}
+.ep-pan .ep-col .sz-item::before{content:"";position:absolute;inset:2px 0;z-index:-1;border-radius:10px;background:var(--ep-sv);
+  opacity:0;transform:scale(.97,.82);transition:opacity .16s ease,transform .22s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.ep-pan .ep-col .sz-item .sz-lbl{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.ep-pan .ep-col .sz-item:hover::before,.ep-pan .ep-col .sz-item:focus-visible::before{opacity:1;transform:none}
+.ep-pan .ep-col .sz-item:active::before{transform:scale(.985,.94)}
+.ep-pan .ep-col .sz-item:hover .sz-lbl,.ep-pan .ep-col .sz-item:focus-visible .sz-lbl{transform:translateX(3px)}
+.ep-pan .ep-col .sz-item:hover,.ep-pan .ep-col .sz-item:focus-visible{color:var(--ep-doux-t,#6b431e)!important}
+.sz-sombre.ep-pan .ep-col .sz-item:hover,.sz-sombre.ep-pan .ep-col .sz-item:focus-visible{color:var(--ep-douxN-t,#e3c29e)!important}
+.ep-pan .ep-col .sz-item.sz-item:hover,.ep-pan .ep-col .sz-item.sz-item:has(+ .sz-item:hover){border-bottom-color:transparent!important}
+@media (prefers-reduced-motion:reduce){.ep-pan .ep-col .sz-item,.ep-pan .ep-col .sz-item::before,.ep-pan .ep-col .sz-item .sz-lbl{transition:none}
+  .ep-pan .ep-col .sz-item:hover .sz-lbl{transform:none}}
 .ep-pan .sz-coche{display:inline-block;width:1em;flex:none;color:var(--ep-a,#8a5a2b);font-weight:800}
 /* (2026-11-28, sa capture d'Affichage : « c'est beaucoup trop grand ») Le panneau COMPACT : lignes de 30 px, colonnes
    étroites, petits groupes empilés dans une même colonne (voir panneauMaquette). */

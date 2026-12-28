@@ -2701,6 +2701,9 @@ const JEU = {
     };
     return [
       { nom: 'questions configurées', reponses: { identite: IDENTITE,
+        // (2026-12-27) l'onglet « Ce poste »
+        'coquille:poste': { ok: true, demarrage: true, veille: true, icone: true, dossier: 'C:\\Users\\Poste\\Documents\\SANDRIZA\\Exports' },
+        'coquille:posteRegler': { ok: true, demarrage: true, veille: true, icone: true, dossier: 'C:\\Users\\Poste\\Documents\\SANDRIZA\\Exports', fait: true },
         'profil:donnees': Object.assign({ questionsPosees: true, q1: 'Dans quelle ville êtes-vous né(e) ?', q2: 'Quel était le nom de votre premier animal de compagnie ?' }, base),
         'profil:motdepasse': { ok: true },
         'profil:nom': Object.assign({ questionsPosees: true, q1: 'Dans quelle ville êtes-vous né(e) ?', q2: 'Quel était le nom de votre premier animal de compagnie ?' }, base, { nom: 'Robert Brousseau', prenom: 'Robert' }),
@@ -3485,22 +3488,8 @@ const JEU = {
   // les trois tons, les quatre sortes. Les titres sont des données.
   // La page Réglages (2026-11-18) : le menu Configuration tel que la coquille le met en page (reglagesPage) —
   // les libellés RÉELS (les plus longs : « Statistiques (Google Analytics) », « Clé et plafond de dépense IA »).
-  'reglages.js': { __reglagesPage: { ok: true, groupes: [
-    // (2026-12-03, V7) Les entrées à coche ou à choix forment la carte « Préférences », en tête.
-    { cle: 'Préférences', nom: 'Préférences', entrees: [
-      { t: 'Démarrer avec Windows', c: '5.7|Démarrer avec Windows', coche: false }, { t: 'Veille des commandes (icône)', c: '5.8|Veille des commandes (icône)', coche: true },
-      { t: 'Thème sombre', c: '5.9|Thème sombre', coche: true }, { t: 'Barre d’état (bas de l’écran)', c: '5.10|Barre d’état (bas de l’écran)', coche: true },
-      { t: 'Position du menu', choix: [{ t: 'Ancrer en haut', c: '5.11.0|Ancrer en haut', on: false }, { t: 'Ancrer à gauche', c: '5.11.1|Ancrer à gauche', on: true }, { t: 'Ancrer à droite', c: '5.11.2|Ancrer à droite', on: false }] },
-      { t: 'Jeu de couleurs', choix: [{ t: 'Lin', c: '5.12.0|Lin', on: false }, { t: 'Doré (ancien défaut)', c: '5.12.2|Doré (ancien défaut)', on: false }, { t: 'Épuré (nouveau look)', c: '5.12.8|Épuré (nouveau look)', on: true }] },
-      { t: 'Densité', choix: [{ t: 'Confortable', c: '5.13.0|Confortable', on: true }, { t: 'Compacte', c: '5.13.1|Compacte', on: false }] } ] },
-    { cle: 'Apparence', nom: 'Apparence', entrees: ['Thème et apparence', 'Page d’accueil', 'Logos et marque', 'Icônes personnalisées', 'Navigation (menu boutique)', 'Cabine d’essayage', 'Pied de page', 'Heures d’ouverture', 'Modèles par vue', 'Logothèque'].map(function(t, i){ return { t: t, c: '5.0.' + i + '|' + t }; }) },
-    { cle: 'Paiement & taxes', nom: 'Paiement & taxes', entrees: ['Clés API', 'Configuration des paiements', 'Gestion des taxes', 'Conformité internationale'].map(function(t, i){ return { t: t, c: '5.1.' + i + '|' + t }; }) },
-    { cle: 'Livraison', nom: 'Livraison', entrees: ['Configuration de la livraison', 'Configuration des retours', 'Transporteurs', 'Imprimantes'].map(function(t, i){ return { t: t, c: '5.2.' + i + '|' + t }; }) },
-    { cle: 'Communications', nom: 'Communications', entrees: ['Réseaux sociaux', 'Chat en ligne', 'Téléphonie', 'Automatisations', 'Gabarits courriel', 'Statistiques (Google Analytics)'].map(function(t, i){ return { t: t, c: '5.3.' + i + '|' + t }; }) },
-    { cle: 'Sécurité', nom: 'Sécurité', entrees: ['Incidents de sécurité', 'Accès utilisateurs', 'Réglages de sécurité', 'Clé et plafond de dépense IA', 'Liens d’installation', 'Journaux', 'Verrous (fiches en cours)', 'Personnel connecté', 'Gardien', 'NIP'].map(function(t, i){ return { t: t, c: '5.4.' + i + '|' + t }; }) },
-    { cle: 'Système', nom: 'Système', entrees: [
-      { t: 'Sauvegarde', c: '5.5|Sauvegarde', coche: null }, { t: 'Base de données', c: '5.6|Base de données', coche: null },
-      { t: 'Outils de développement', c: '5.14|Outils de développement', coche: null } ] } ] } },
+  // (2026-12-27) Le VRAI menu du super-administrateur, passé par le vrai regroupement (jeu-reglages.js).
+  'reglages.js': { __reglagesPage: require('./jeu-reglages').page('superadmin', [], 'fr') },
   /* (2026-11-23) La boîte de style : une saison avec trois abonnées (à composer, proposée, validée en grâce). */
   // (2026-11-28) Grandes occasions : le Vendredi fou en cours (préparé, 2 pièces), Noël préparé par catégorie, les autres neuves.
   'grandes-occasions.js': (function(){

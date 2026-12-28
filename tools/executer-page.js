@@ -282,6 +282,8 @@ function executerPage(script, reponses, opts) {
        pilote sous la clé `__menuLabels`. */
     /* (2026-11-18) La page Réglages : son modèle sous `__reglagesPage` ; une entrée déclenchée répond vrai. */
     reglagesPage: () => surveille(Promise.resolve(rep['__reglagesPage'] || { ok: false, motif: 'sans_jeu' })),
+    dossierExportsChoisir: () => surveille(Promise.resolve({ ok: true, info: { dir: 'D:\\Exports' } })),
+    dossierExportsDefaut: () => surveille(Promise.resolve({ ok: true, info: { dir: 'D:\\Exports' } })),
     menuEntree: () => surveille(Promise.resolve(true)),
     menuLabels: () => surveille(Promise.resolve(
       Object.prototype.hasOwnProperty.call(rep, '__menuLabels')

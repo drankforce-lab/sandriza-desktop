@@ -152,5 +152,22 @@ module.exports = {
   'Le prénom est obligatoire.': 'First name is required.',
   'Le nom est obligatoire.': 'Last name is required.',
   'Enregistrer mon nom': 'Save my name',
-  'Prénom et nom enregistrés.': 'First and last name saved.'
+  'Prénom et nom enregistrés.': 'First and last name saved.',
+
+  /* ── CE POSTE (2026-12-27) ──────────────────────────────────────────────── */
+  'Ces options valent pour cet ordinateur seulement, quel que soit le compte connecté.': 'These options apply to this computer only, whichever account is signed in.',
+  'Les options de ce poste n’ont pas pu être lues.': 'This computer’s options could not be read.',
+  'Démarrer avec Windows': 'Start with Windows',
+  'L’application s’ouvre à l’ouverture de la session Windows.': 'The application opens when you sign in to Windows.',
+  'Veille des commandes': 'Order watch',
+  'Une icône près de l’horloge annonce les nouvelles commandes ; le bouton X garde l’application en veille.': 'An icon near the clock announces new orders; the X button keeps the application running in the background.',
+  'Dossier des exports': 'Export folder',
+  'Ouvrir': 'Open',
+  'Changer…': 'Change…',
+  'Dossier standard': 'Standard folder',
+  'Enregistré sur ce poste.': 'Saved on this computer.',
+  'Windows n’a pas accepté ce changement.': 'Windows did not accept this change.',
+  'Dossier des exports changé.': 'Export folder changed.',
+  'Impossible d’écrire dans ce dossier : il n’a pas été changé.': 'This folder cannot be written to: it was not changed.',
+  'Le dossier n’a pas pu être changé.': 'The folder could not be changed.'
 };

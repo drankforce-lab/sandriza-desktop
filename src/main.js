@@ -1362,56 +1362,11 @@ const menuEntreeParChemin = (brut) => {
   if (!it || it.sub || it.sep || String(it.label || '') !== origine) return null;
   return it;
 };
-/* ══ LA PAGE RÉGLAGES (2026-11-18, relooking — maquette « Réglages ») ══
-   Le menu Configuration, mis en page : les SOUS-MENUS de plus de trois entrées deviennent une carte chacun
-   (Apparence, Paiement et taxes, Livraison, Communications, Sécurité), le reste — entrées isolées et petits
-   choix (Position du menu, Jeu de couleurs, Densité) — forme la carte « Système ». Lu du MÊME modèle que la
-   barre (aucune entrée perdue, les nouvelles y paraissent seules) ; une entrée revient par son chemin, comme
-   Ctrl K (recherche:menu:agir). */
-const reglagesPage = () => {
-  const tr = (x) => { try { return _trMenu(x); } catch (e) { return x; } };
-  const menus = _sansPseudo(_modele.menus);
-  const iC = menus.findIndex((m) => String(m && m.label || '') === 'Configuration');
-  if (iC < 0) return { ok: false, motif: 'introuvable' };
-  const action = (it) => !!(it && (it.app || it.section || it.tab || it.run));
-  const groupes = [], systeme = [];
-  (menus[iC].items || []).forEach((it, i) => {
-    if (!it || it.sep) return;
-    const lab = String(it.label || ''); if (!lab || lab.startsWith('__')) return;
-    const c = iC + '.' + i;
-    if (it.sub) {
-      const feuilles = it.sub.map((x, j) => ({ x, j })).filter((o) => o.x && !o.x.sep && !o.x.sub && action(o.x));
-      if (feuilles.length > 3 && !feuilles.some((o) => o.x.coche !== undefined)) {
-        groupes.push({ cle: lab, nom: tr(lab), entrees: feuilles.map((o) => ({ t: tr(o.x.label), c: c + '.' + o.j + '|' + o.x.label })) });
-      } else {
-        // un petit CHOIX (une seule réponse cochée) : une ligne et sa liste déroulante
-        systeme.push({ t: tr(lab), choix: feuilles.map((o) => ({ t: tr(o.x.label), c: c + '.' + o.j + '|' + o.x.label, on: !!o.x.coche })) });
-      }
-    } else if (action(it)) {
-      systeme.push({ t: tr(lab), c: c + '|' + lab, coche: it.coche === undefined ? null : !!it.coche });
-    }
-  });
-  /* « Aide » et « ? » (2026-11-18, sa demande) : retirés de la colonne Épurée, leurs entrées vivent ici —
-     dans la carte « Système », comme dans la maquette (« Notes des mises à jour », « Aide »). */
-  const aide = systeme;
-  menus.forEach((m, iM) => {
-    const lm = String(m && m.label || '');
-    if (lm !== 'Aide' && lm !== '?') return;
-    (m.items || []).forEach((it, i) => {
-      if (!it || it.sep || it.sub || !action(it)) return;
-      const lab = String(it.label || ''); if (!lab || lab.startsWith('__')) return;
-      aide.push({ t: tr(lab), c: iM + '.' + i + '|' + lab, coche: null });
-    });
-  });
-  /* (2026-12-03, piste V7 de la revue) La carte Système mêlait des liens, des coches et des listes
-     déroulantes. Les PRÉFÉRENCES (thème, densité, position du menu : toute entrée qui porte une coche ou
-     un choix) forment leur propre carte, en tête ; Système ne garde que des liens. */
-  const pref = systeme.filter((e) => e.choix || (e.coche !== null && e.coche !== undefined));
-  const liens = systeme.filter((e) => pref.indexOf(e) < 0);
-  if (pref.length) groupes.unshift({ cle: 'Préférences', nom: _langueCourante() === 'en' ? 'Preferences' : 'Préférences', entrees: pref });
-  if (liens.length) groupes.push({ cle: 'Système', nom: tr('Système'), entrees: liens });
-  return { ok: true, groupes };
-};
+/* ══ LA PAGE RÉGLAGES (2026-11-18 ; regroupée le 2026-12-27) ══
+   Lue du MÊME modèle que la barre (aucune entrée perdue, droits déjà filtrés) ; les cartes et leur contenu se décident
+   dans reglages-groupes.js. Une entrée revient par son chemin, comme Ctrl K (recherche:menu:agir). */
+const reglagesPage = () => require('./reglages-groupes').grouper(_sansPseudo(_modele.menus),
+  (x) => { try { return _trMenu(x); } catch (e) { return x; } }, _langueCourante());
 ipcMain.handle('reglages:page', () => { try { return reglagesPage(); } catch (e) { return { ok: false, motif: 'echec' }; } });
 /* ══ « ← CONFIGURATION » (2026-11-18, sa demande : « tu dois permettre un retour aux configurations dans tous les modules
    de la configuration ») Un écran ouvert DEPUIS la page Configuration porte, en tête, un bouton qui y ramène. Ouvert
@@ -2019,6 +1974,26 @@ const autoLaunchPoser = (vouloir) =>
   demarrageAuto.poser(demarrageAuto.ADMIN.nom, demarrageAuto.ADMIN.args, vouloir);
 
 ipcMain.handle('autolaunch:get', () => autoLaunchEtat());
+/* ══ « CE POSTE » (2026-12-27, sa demande : démarrage avec Windows, veille des commandes et dossier des exports « directement
+   dans la page du profil du compte, et non dans les réglages ») ══ L'état se relit APRÈS chaque geste : la page montre ce
+   qui est, pas ce qu'on a demandé. */
+const _veillePoser = (on) => {
+  try { reglages.set('veilleurAvecApp', !!on); } catch {}
+  if (on && !trayVeille) _veilleAttacher();
+  if (!on && trayVeille) _veilleDetacher();
+  return !!trayVeille;
+};
+const _posteEtat = () => ({ ok: true, demarrage: !!autoLaunchEtat(), veille: reglages.get('veilleurAvecApp') !== false,
+  icone: !!trayVeille, dossier: String((EXPORT_INFO() || {}).dir || '') });
+/* Par `pont:appeler` (coquille:poste, coquille:posteRegler) : un correctif ne remplace pas le préchargement. */
+const _posteRegler = (quoi, on) => {
+  try {
+    let fait = false;
+    if (quoi === 'demarrage') { const r = autoLaunchPoser(!!on); fait = !!(r && r.ok); }
+    else if (quoi === 'veille') fait = _veillePoser(!!on) === !!on;
+    return Object.assign(_posteEtat(), { fait });
+  } catch (er) { return { ok: false, motif: 'echec' }; }
+};
 ipcMain.handle('autolaunch:set', (e, on) => {
   try { app.setLoginItemSettings({ openAtLogin: !!on }); return true; } catch { return false; }
 });
@@ -5655,6 +5630,9 @@ const _ecrireUneFois = (opN, args, lancer) => {
 };
 ipcMain.handle('pont:appeler', (e, op, args) => {
   // (2026-12-03) l'import fournisseur : promotions lues et panier rempli chez le fournisseur — ops de la coquille
+  // (2026-12-27) Mon profil › Ce poste : les options de l'ordinateur, réglées par la coquille elle-même
+  if (String(op || '') === 'coquille:poste') { if (_deVitrine(e)) return { ok: false, motif: 'droit' }; try { return _posteEtat(); } catch (er) { return { ok: false, motif: 'echec' }; } }
+  if (String(op || '') === 'coquille:posteRegler') return _deVitrine(e) ? { ok: false, motif: 'droit' } : _posteRegler(String((args || [])[0] || ''), !!(args || [])[1]);
   if (String(op || '') === 'import:lirePromotions') return _deVitrine(e) ? { ok: false, motif: 'droit' } : importPromotions((args || [])[0]);
   if (String(op || '') === 'import:panierFournisseur') return _deVitrine(e) ? { ok: false, motif: 'droit' } : importPanier((args || [])[0]);
   if (String(op || '') === 'import:logo') return _deVitrine(e) ? { ok: false, motif: 'droit' } : Collecteur.logo({ site: String(_imp((args || [])[0]).site || '').slice(0, 300) }).catch(() => ({ ok: false, motif: 'echec' }));
@@ -10328,10 +10306,7 @@ const actionApp = (nom, arg) => {
        l'écran, et il n'y a donc plus deux façons d'écrire ce réglage. */
     case 'veille-toggle': {
       const _vOn = !(reglages.get('veilleurAvecApp') !== false);
-      try { reglages.set('veilleurAvecApp', _vOn); } catch {}
-      if (_vOn && !trayVeille) _veilleAttacher();
-      if (!_vOn && trayVeille) _veilleDetacher();
-      const _vReel = !!trayVeille;
+      const _vReel = _veillePoser(_vOn);
       const _vMsg = _vOn
         ? (_vReel
             ? 'Veille des commandes activée — l’icône est dans la zone de notification.'
