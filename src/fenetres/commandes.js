@@ -1260,7 +1260,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     if (!g) return;
     var th = g.querySelector('thead');
     var tr = g.querySelector('tbody tr');
-    var hL = tr ? tr.offsetHeight : 0;
+    var hL = szHauteurLigne(g);
     if (!(hL > 0)) hL = 36;
     /* ⚠ LES LIGNES SONT DES CARTES ESPACEES (border-spacing, refonte du
        2026-09-25) : offsetHeight ne compte pas l espace entre elles. Sans
@@ -1276,7 +1276,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     var n = Math.max(5, Math.floor(dispo / hL));
     /* (2026-12-28) Tourner la page ne remesure pas : les lignes n ont pas toutes la même hauteur, et l on revenait à la page 1. */
     var place = g.clientHeight + 'x' + window.innerWidth;
-    if (F.page > 0 && place === AUTO_PLACE) return;
+    if (F.page > 0 && place === AUTO_PLACE && !(n < F.parPage)) return;
     AUTO_PLACE = place;
     if (isFinite(n) && n !== F.parPage) { F.page = Math.floor(F.page * F.parPage / n); F.parPage = n; charger(); }
   }

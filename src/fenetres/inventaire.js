@@ -1038,7 +1038,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     if (!g) return;
     var th = g.querySelector('thead');
     var tr = g.querySelector('tbody tr');
-    var hL = tr ? tr.offsetHeight : 0;
+    var hL = szHauteurLigne(g);
     if (!(hL > 0)) hL = 34;
     /* 2026-10-12 : les lignes sont des cartes ESPACEES (border-spacing) — sans l ecart, Auto demandait une
        ligne de trop et la derniere etait coupee (vu en fenetre detachee). Meme calcul que szAutoPagination. */
@@ -1064,7 +1064,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
        redemander un ajustement : on converge en un tour, ou l on garde ce qu on
        a. Une ligne de trop ou de moins vaut mieux qu une fenetre morte. */
     var place = g.clientHeight + 'x' + window.innerWidth;
-    if (PAGE > 0 && place === GRILLE_PLACE) return;   // tourner la page ne remesure pas (voir pageAutoAjuste)
+    if (PAGE > 0 && place === GRILLE_PLACE && !(n < TAILLE_PAGE)) return;   // tourner la page ne remesure pas (voir pageAutoAjuste)
     GRILLE_PLACE = place;
     if (isFinite(n) && n !== TAILLE_PAGE && !AUTO_EN_COURS) {
       PAGE = Math.floor(PAGE * TAILLE_PAGE / n); TAILLE_PAGE = n;
@@ -1416,7 +1416,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     if (!g) return;
     var th = g.querySelector('thead');
     var tr = g.querySelector('tbody tr');
-    var hL = tr ? tr.offsetHeight : 0;
+    var hL = szHauteurLigne(g);
     if (!(hL > 0)) hL = 34;
     /* ⚠ LES LIGNES SONT DES CARTES ESPACEES (border-spacing, 2026-09-25) :
        offsetHeight ne compte pas l espace entre elles. Sans l ajouter, Auto
@@ -1453,7 +1453,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     /* ⚠ (2026-12-28) TOURNER LA PAGE NE REMESURE PAS : les lignes de la page 2 n ont pas la hauteur de celles de la
        page 1, le compte changeait, et l on revenait à la page 1. Au redimensionnement, on garde le premier article. */
     var place = g.clientHeight + 'x' + window.innerWidth;
-    if (FP.page > 0 && place === AUTO_PLACE) return;
+    if (FP.page > 0 && place === AUTO_PLACE && !(n < FP.parPage)) return;   // moins de place : on resserre, la page reste
     AUTO_PLACE = place;
     if (isFinite(n) && n !== FP.parPage && n !== AUTO_DEMANDE) {
       AUTO_DEMANDE = n;

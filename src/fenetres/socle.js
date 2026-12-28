@@ -246,11 +246,6 @@ button.prim:hover:not(:disabled){background:var(--or-clair);border-color:var(--o
 .pagi button{padding:.2rem .55rem;font-size:.78rem}
 .pagi button.pgf{min-width:2rem;padding:.15rem .5rem;font-size:1rem;line-height:1.1}
 .pagi .pos{margin-left:auto}
-.pagi .pos.avec-nav{display:inline-flex;align-items:center;gap:1rem;white-space:nowrap}
-.sz-nav{display:inline-flex;align-items:center;gap:.3rem}
-.pagi .sz-nav button{min-width:1.9rem;height:1.9rem;padding:0 .4rem;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-size:.78rem;line-height:1;font-variant-numeric:tabular-nums}
-.pagi .sz-nav button.ici{background:rgba(var(--or-rgb),.18);border-color:rgba(var(--or-rgb),.6);color:var(--tx-blanc);font-weight:700}
-.sz-nav .tr{min-width:1rem;text-align:center}
 
 .rech{display:flex;gap:.5rem;align-items:center;margin-bottom:.5rem;flex:0 0 auto}
 .rech input{flex:1 1 auto}
@@ -1073,6 +1068,12 @@ const JS_AUTOPAGE = () => `
    il vaut ensuite le dernier compte annonce. */
 var _szAutoT = null, _szAutoReg = {}, _szAutoDernier = 0;
 
+/* (2026-12-28) La hauteur RÉELLE (au dixième de pixel) de la ligne la plus haute : arrondie, ou prise sur la première
+   ligne seulement, elle plaçait une ligne de trop — et le garde-fou des pages ajoutait une seconde barre. */
+function szHauteurLigne(g){
+  var m = 0; Array.prototype.forEach.call(g.querySelectorAll('tbody tr'), function(r){ var h = r.getBoundingClientRect().height; if (h > m) m = h; });
+  return m;
+}
 function szAutoPagination(selecteur, surChangement){
   var site = String(surChangement);
   var ent = _szAutoReg[selecteur];
@@ -1083,7 +1084,7 @@ function szAutoPagination(selecteur, surChangement){
     if (!g) return;
     var th = g.querySelector('thead');
     var tr = g.querySelector('tbody tr');
-    var hL = tr ? tr.offsetHeight : 0;
+    var hL = szHauteurLigne(g);
     if (!(hL > 0)) hL = 36;
     /* ⚠ LES LIGNES SONT DES CARTES ESPACEES (border-spacing, refonte du
        2026-09-25) : offsetHeight ne compte pas l espace entre elles. Sans
@@ -3790,6 +3791,15 @@ html.jour button.ic.prim,html.jour button.ic.plus,
    filtre tombait à 1,26:1 (🖨 de « Imprimer », fenêtre Commande). */
 .szc-oui .ic,html.jour .szc-oui .ic{
   filter:none;opacity:1}
+/* LA PAGINATION (2026-12-28, deux captures : « tout est collé ») — ici, dans le bloc que TOUTES les fenêtres portent. */
+.pagi .pos.avec-nav{display:inline-flex;align-items:center;gap:1.25rem;white-space:nowrap}
+.pagi .pos.avec-nav>span:first-child{font-variant-numeric:tabular-nums}
+.sz-nav{display:inline-flex;align-items:center;gap:.45rem}
+.pagi .sz-nav button{min-width:2rem;height:2rem;padding:0 .5rem;margin:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border-color:transparent;background:transparent;font-size:.8rem;font-weight:500;line-height:1;color:var(--tx2);font-variant-numeric:tabular-nums}
+.pagi .sz-nav button:hover:not(:disabled){background:var(--v08);color:var(--tx)}
+.pagi .sz-nav button.ici{background:rgba(var(--or-rgb),.18);border-color:rgba(var(--or-rgb),.6);color:var(--tx);font-weight:700}
+.pagi .sz-nav button:first-child,.pagi .sz-nav button:last-child{border-color:var(--v16);font-size:1.05rem}
+.sz-nav .tr{min-width:1rem;text-align:center}
 /* ══ L ICONE DES BOUTONS (2026-12-28, sa demande : « une petite disquette à gauche » d Enregistrer, un oeil pour Aperçu, partout) ══
    Une seule règle pour toutes les fenêtres : JS_ICONES pose data-szi selon le premier mot du bouton ; le dessin est ici, à la couleur du texte. */
 [data-szi]::before{content:"";display:inline-block;flex:0 0 auto;width:1.05em;height:1.05em;margin-right:.42em;vertical-align:-.17em;background:currentColor;}
