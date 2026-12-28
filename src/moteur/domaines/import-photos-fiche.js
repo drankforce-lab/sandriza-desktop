@@ -24,6 +24,7 @@ const { non } = require('../outils');
 const CLES = require('../cles.json');
 const D = require('../donnees');
 const FIB = require('../fibres');
+const NOMS = require('../noms-produits');
 const CAB = require('../cabine');
 const IP = () => require('./import-photos').interne;
 const FC = () => require('./fibres').interne;
@@ -334,8 +335,12 @@ function controler(ctx, lot, f) {
   // 7. la cabine d'essayage : un vêtement AVEC photo de dos l'exigera à la création
   if (CAB.cabineRequise(f.categorie, f.nom) && dos) c('cabine', 'att', { quoi: 'a_generer' });
   // 8. un doublon dans la boutique : même catégorie, même couleur, nom presque pareil
-  const doublon = doublonDe(ctx, f);
-  if (doublon) c('doublon', 'att', { nom: doublon.name, sku: doublon.sku || '', id: doublon.id });
+  // (2026-12-28) le MÊME nom qu'un article, ou qu'une autre fiche du lot : bloquant — l'enregistrement le refuserait
+  const pris = f.produitId ? null : NOMS.dejaPris(ctx.magasin, f.nom, '')
+    || Object.values(lot.fiches || {}).filter((x) => x && x !== f && !x.produitId && x.creer !== false && x.nom && NOMS.semblables(x.nom, f.nom)).map((x) => ({ name: x.nom }))[0] || null;
+  const doublon = pris || doublonDe(ctx, f);
+  if (pris) c('doublon', 'non', { nom: pris.name, sku: pris.sku || '', id: pris.id || '' });
+  else if (doublon) c('doublon', 'att', { nom: doublon.name, sku: doublon.sku || '', id: doublon.id });
   else c('doublon', 'ok');
   return C;
 }
@@ -440,7 +445,9 @@ async function rediger(ctx, lot, f) {
     styles: ref.styles.map((s) => s.cle + ' (' + s.libelle + ')').join(', ') || 'aucune',
     etiquette: nEt, codes: Array.from(ENTRETIEN).join(', '), fibres: Object.keys(FC().FIBRE).filter((k) => k !== 'mixte').join(', '),
     ensemble: ensR ? ensR.pieces.map((x) => x.nom) : null };
-  const consigne = CONSIGNE(o);
+  // (2026-12-28) jamais un nom déjà porté, en boutique ou par une autre fiche du lot
+  const noms = NOMS.pourIa(ctx.magasin, f.produitId || '', Object.values(lot.fiches || {}).filter((x) => x && x !== f).map((x) => x.nom));
+  const consigne = CONSIGNE(o) + noms.regle;
   let cout = 0;
   const une = async (txt) => {
     const r = await IPI.demander(ctx, { consigne: txt, images, plafondJetons: 1100, geste: 'import-photos:fiche' });
@@ -452,11 +459,15 @@ async function rediger(ctx, lot, f) {
   const net = (t, n) => String(t || '').trim().replace(/^["«\s]+|["»\s]+$/g, '').slice(0, n);
   let nom = net(r.s.nom, 70).replace(/[.!]+$/, ''), desc = net(r.s.description, 4000);
   let fib = FIB.fibresNommees(nom + ' ' + desc).map((x) => x.mot), angl = anglicismesDans(nom + ' ' + desc);
-  if (fib.length || angl.length) {
+  let pris = noms.pris(nom);
+  for (let tour = 0; tour < 2 && (pris || (!tour && (fib.length || angl.length))); tour++) {
     const r2 = await une(consigne
       + (fib.length ? ` ⚠ Ta proposition précédente nommait « ${fib.join(' », « ')} » : c'est interdit. Réécris sans aucun nom de fibre ni de matière textile.` : '')
-      + (angl.length ? ` ⚠ Ta proposition précédente employait des anglicismes (« ${angl.join(' », « ')} ») : remplace-les.` : ''));
-    if (r2.ok) { r = r2; nom = net(r.s.nom, 70).replace(/[.!]+$/, ''); desc = net(r.s.description, 4000); }
+      + (angl.length ? ` ⚠ Ta proposition précédente employait des anglicismes (« ${angl.join(' », « ')} ») : remplace-les.` : '')
+      + (pris ? ` ⚠ Le nom « ${nom} » est déjà pris : choisis un tout autre nom propre.` : ''));
+    if (!r2.ok) break;
+    r = r2; nom = net(r.s.nom, 70).replace(/[.!]+$/, ''); desc = net(r.s.description, 4000);
+    fib = FIB.fibresNommees(nom + ' ' + desc).map((x) => x.mot); angl = anglicismesDans(nom + ' ' + desc); pris = noms.pris(nom);
   }
   return { ok: true, nom, description: desc, style: ref.styles.some((s) => s.cle === r.s.style) ? String(r.s.style) : '',
     poidsG: nombre(r.s.poidsGrammes, 30000), etiquette: nEt ? r.s.etiquette : null, cout,

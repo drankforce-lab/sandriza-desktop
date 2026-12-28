@@ -9,6 +9,7 @@ const CAB = require('../cabine');
 const CLES = require('../cles.json');
 const ENTRETIEN_CONNUS = new Set(CLES.ENTRETIEN.map((c) => c.cle));
 const PE = require('../produits-ecriture');
+const NOMS = require('../noms-produits');
 const { histFmt } = require('../produits-format');
 
 // pont.js _coutsRattacher : les coûts engagés pendant la saisie (« brouillon:… ») et ceux des photos liées passent au produit.
@@ -97,6 +98,15 @@ async function produitEnregistrer(ctx, id, saisie) {
 
   const nom = String(d.name || '').trim().slice(0, 70);
   if (!nom) return non('nom_requis');
+  /* (2026-12-28, sa demande) un nom déjà porté par un autre article est refusé. Une fiche dont le nom ne CHANGE pas s'enregistre
+     toujours : un doublon d'avant ne bloque ni son prix ni son stock. */
+  {
+    const avant = modif ? D.produit(mg, String(id)) : null;
+    if (!avant || String(avant.name || '') !== nom) {
+      const pris = NOMS.dejaPris(mg, nom, modif ? id : '');
+      if (pris) return { ok: false, motif: 'nom_pris', nom: String(pris.name || ''), sku: String(pris.sku || '') };
+    }
+  }
   const prix = parseFloat(d.price);
   if (!(prix > 0)) return non('prix_invalide');
   const cout = parseFloat(d.acquisitionCost);

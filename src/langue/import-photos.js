@@ -847,4 +847,5 @@ module.exports = {
   "Luminosité, couleur et franges corrigées, sans frais.": "Brightness, colour and fringes corrected, at no charge.",
   "photo(s) : luminosité, couleur et franges corrigées, sans frais.": "photo(s): brightness, colour and fringes corrected, at no charge.",
   "fiche(s) à créer dans la boutique préparée. Publication requise ensuite.": "record(s) to create in the prepared store. Publication required afterwards.",
+  "Ce nom est déjà utilisé par un autre article, ou presque identique. Choisissez-en un autre.": "This name is already used by another item, or is almost identical. Choose another one.",
 };

@@ -790,6 +790,7 @@ function pageProduit(id, importId) {
   MOTIFS.composition_requise = '${T("La composition est obligatoire : le nom ou la description nomme une fibre.")}';
   MOTIFS.composition_contredite = '${T("La composition ne contient pas une fibre que le texte annonce :")}';
   MOTIFS.emplacement_requis = '${T("Un emplacement d’entrepôt manque pour des variantes en stock.")}';
+  MOTIFS.nom_pris = '${T("Ce nom est déjà utilisé par un autre article, ou presque identique. Choisissez-en un autre.")}';
   MOTIFS.stock_requis = '${T("Saisissez une quantité pour au moins une variante.")}';
   MOTIFS.couleur_non_mappee = '${T("Cette couleur n’a pas de teinte unie attribuée.")}';
   MOTIFS.fal = '${T("Fal.ai a refusé la demande.")}';
@@ -2312,7 +2313,7 @@ function pageProduit(id, importId) {
     var avecNom = !!(cNom && cNom.checked);
     var ancienNom = val('p-nom');
     P.appeler('produit:decrire', {
-      nom: ancienNom, categorie: cat, couleurs: couleurs(), imageDataUrl: IMAGE, avecNom: avecNom,
+      id: ID || '', nom: ancienNom, categorie: cat, couleurs: couleurs(), imageDataUrl: IMAGE, avecNom: avecNom,
       ton: ((document.querySelector('#p-ia-ton .on') || {}).getAttribute ? document.querySelector('#p-ia-ton .on').getAttribute('data-ton') : 'chaleureux')
     }).then(function(r){
       occupe(false);
@@ -2323,6 +2324,7 @@ function pageProduit(id, importId) {
          plus d elle-même dans la fiche : elle s ouvre dans la boîte de révision (reviserIa). */
       /* (2026-12-01, constat) Les anglicismes restés après la seconde demande : la fenêtre le dit aussi, avant d approuver. */
       if (r.anglicismes && r.anglicismes.length) resteF += ' ${T("Anglicismes à remplacer :")} ' + guillemets(r.anglicismes) + '.';
+      if (r.nomPris) resteF += ' ' + MOTIFS.nom_pris;
       reviserIa(r, avecNom, ancienNom, resteF, depuisPhotos);
     });
   }
@@ -5887,6 +5889,12 @@ function pageProduit(id, importId) {
         if (r && r.motif === 'photo_requise') Assist.aller(0);
         if (r && /^(mannequin_|video_|vue360_)/.test(String(r.motif || ''))) Assist.aller(0);
         if (r && r.motif === 'stock_requis') Assist.aller(7);
+        if (r && r.motif === 'nom_pris') {
+          Assist.aller(1);
+          var pnp = document.getElementById('p-nom'); if (pnp) { pnp.classList.add('manque'); try { pnp.focus(); pnp.select(); } catch (e) {} }
+          dire(MOTIFS.nom_pris + ' ' + guillemets([r.nom + (r.sku ? ' (' + r.sku + ')' : '')]), 'err');
+          return;
+        }
         if (r && (r.motif === 'composition_requise' || r.motif === 'composition_contredite')) {
           Assist.aller(5); majCompo();
           dire(expliquer(r) + (r.mots && r.mots.length ? ' ' + guillemets(r.mots) : ''), 'err');

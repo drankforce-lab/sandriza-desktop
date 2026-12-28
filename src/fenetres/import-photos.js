@@ -578,6 +578,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     cabine_requise:    '${T("La cabine d’essayage exige son calque pour un vêtement avec photo de dos.")}',
     cabine_injoignable:'${T("La cabine d’essayage ne répond pas.")}',
     nom_requis:        '${T("Le nom est requis.")}',
+    nom_pris:          '${T("Ce nom est déjà utilisé par un autre article, ou presque identique. Choisissez-en un autre.")}',
     prix_invalide:     '${T("Le prix est invalide.")}',
     cout_requis:       '${T("Le coût est requis.")}',
     poids_requis:      '${T("Le poids est requis.")}',

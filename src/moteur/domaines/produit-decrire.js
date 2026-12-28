@@ -6,6 +6,7 @@
 const { non } = require('../outils');
 const CLES = require('../cles.json');
 const FIB = require('../fibres');
+const NOMS = require('../noms-produits');
 
 const ANGLICISMES = CLES.ANGLICISMES, TONS_DESC = CLES.TONS_DESC;
 const anglicismesDans = (t) => {
@@ -28,7 +29,7 @@ async function enDataUrl(ctx, src) {
   return out;
 }
 
-async function redigerFiche(ctx, { nom, categorie, couleurs, imageDataUrl, ton, avecNom }) {
+async function redigerFiche(ctx, { id, nom, categorie, couleurs, imageDataUrl, ton, avecNom }) {
   if (!imageDataUrl) throw new Error('photo_absente');
   let image;
   try { image = await enDataUrl(ctx, imageDataUrl); } catch (e) { throw new Error('photo_illisible'); }
@@ -48,6 +49,7 @@ async function redigerFiche(ctx, { nom, categorie, couleurs, imageDataUrl, ton, 
       + `même si la photo semble le montrer, et ne parle ni de provenance ni d'importation. Décris plutôt l'aspect et le `
       + `toucher (fluide, soyeux, doux, léger, chaud, texturé, mat, satiné) ou le tissage s'il se voit (satin, jersey, `
       + `tricot, denim, velours, dentelle, côtelé).`;
+    const noms = avecNom ? NOMS.pourIa(ctx.magasin, id, []) : null;   // (2026-12-28) jamais un nom déjà porté
     const consigne = avecNom
       ? `Tu es rédacteur pour la boutique de mode québécoise ${marque}. En observant ce vêtement sur la photo, propose `
         + `en français québécois : (1) un NOM DE PRODUIT ORIGINAL, à la manière de la boutique (« Chemise Walla », « T-shirt Franklin ») : `
@@ -55,7 +57,7 @@ async function redigerFiche(ctx, { nom, categorie, couleurs, imageDataUrl, ton, 
         + `colle à l'allure du vêtement (ex. « Chandail Margaux », « Robe Alizé », « Veste Tadoussac », « Jupe Céleste ») ; `
         + `JAMAIS une simple description (« Chandail court ample » est refusé), 2 à 4 mots, 40 caractères au plus, sans le nom `
         + `de la marque, sans émoji, sans guillemets, sans point final ; (2) une DESCRIPTION de vente ${regleDesc}`
-        + regleFibres + REGLE_FRANCAIS + contexte
+        + regleFibres + REGLE_FRANCAIS + noms.regle + contexte
         + ` Réponds par un objet JSON : {"nom": "…", "description": "…"}.`
       : `Tu es rédacteur pour la boutique de mode québécoise ${marque}. `
         + `En observant ce vêtement sur la photo, rédige une description de vente en français québécois, ${regleDesc}`
@@ -89,13 +91,17 @@ async function redigerFiche(ctx, { nom, categorie, couleurs, imageDataUrl, ton, 
   const nommees = (r) => FIB.fibresNommees(r.nom + ' ' + r.texte).map((x) => x.mot);
   let res = await appeler(consigne);
   let mots = nommees(res), angl = anglicismesDans(res.nom + ' ' + res.texte);
-  if (mots.length || angl.length) {
+  let pris = !!(noms && noms.pris(res.nom));
+  // deux reprises au plus : la seconde seulement pour un nom encore déjà porté
+  for (let tour = 0; tour < 2 && (pris || (!tour && (mots.length || angl.length))); tour++) {
+    const nomRefuse = res.nom;
     res = await appeler(consigne
       + (mots.length ? ` ⚠ Ta proposition précédente nommait « ${mots.join(' », « ')} » : c'est interdit. Réécris sans aucun nom de fibre ni de matière textile.` : '')
-      + (angl.length ? ` ⚠ Ta proposition précédente employait des anglicismes (« ${angl.join(' », « ')} ») : remplace-les par leurs équivalents français.` : ''));
-    mots = nommees(res); angl = anglicismesDans(res.nom + ' ' + res.texte);
+      + (angl.length ? ` ⚠ Ta proposition précédente employait des anglicismes (« ${angl.join(' », « ')} ») : remplace-les par leurs équivalents français.` : '')
+      + (pris ? ` ⚠ Le nom « ${nomRefuse} » est déjà pris : choisis un tout autre nom propre.` : ''));
+    mots = nommees(res); angl = anglicismesDans(res.nom + ' ' + res.texte); pris = !!(noms && noms.pris(res.nom));
   }
-  return Object.assign(res, { fibres: mots, anglicismes: angl });
+  return Object.assign(res, { fibres: mots, anglicismes: angl, nomPris: pris });
 }
 
 module.exports = {
@@ -106,6 +112,7 @@ module.exports = {
     if (!d.imageDataUrl) return non('photo_absente');
     try {
       const r = await redigerFiche(ctx, {
+        id: String(d.id || ''),
         nom: String(d.nom || ''),
         categorie: String(d.categorie || ''),
         couleurs: Array.isArray(d.couleurs) ? d.couleurs.join(', ') : String(d.couleurs || ''),
@@ -115,7 +122,7 @@ module.exports = {
       });
       const fibres = Array.isArray(r.fibres) ? r.fibres : [];
       const anglicismes = Array.isArray(r.anglicismes) ? r.anglicismes : []; // (2026-12-01, constat) repérés, jamais transmis
-      return d.avecNom ? { ok: true, texte: r.texte, nom: r.nom, fibres, anglicismes } : { ok: true, texte: r.texte, fibres, anglicismes };
+      return d.avecNom ? Object.assign({ ok: true, texte: r.texte, nom: r.nom, fibres, anglicismes }, r.nomPris ? { nomPris: true } : {}) : { ok: true, texte: r.texte, fibres, anglicismes };
     } catch (e) {
       const m = String((e && e.message) || '');
       if (m === 'cle_absente') return { ok: false, motif: 'ia', detail: 'Clé d’écriture IA absente : Configuration › Clés et plafond de dépense IA.' };

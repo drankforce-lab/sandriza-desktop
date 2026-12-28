@@ -770,6 +770,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     adresse:           '${T("Adresse refusée (locale ou invalide).")}',
     hors_site:         '${T("Ce lien sort du site du fournisseur.")}',
     nom_requis:        '${T("Nom trop court.")}',
+    nom_pris:          '${T("Ce nom est déjà utilisé par un autre article, ou presque identique. Choisissez-en un autre.")}',
     panier_vide:       '${T("Aucune quantité à commander : remplissez l’onglet Quantités des fiches cochées.")}',
     panier_impossible: '${T("Le panier de ce site ne se remplit pas par un lien.")}',
     echec:             '${T("L’opération a échoué.")}',

@@ -1318,4 +1318,5 @@ module.exports = {
   "Aucune couleur nette sur cette photo.": "No clear colour in this photo.",
   "Couleur confirmée par la photo :": "Colour confirmed by the photo:",
   "Couleur détectée :": "Colour detected:",
+  "Ce nom est déjà utilisé par un autre article, ou presque identique. Choisissez-en un autre.": "This name is already used by another item, or is almost identical. Choose another one.",
 };
