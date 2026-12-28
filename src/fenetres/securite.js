@@ -363,7 +363,7 @@ label.case .quoi{color:var(--tx2);font-size:.75rem;display:block}
 .rcarte:hover{background:var(--v06);border-color:var(--v16)}
 .rcarte.on{border-color:var(--or);background:rgba(var(--or-rgb),.09)}
 .rcarte .rh{display:flex;align-items:center;gap:.5rem}
-.rcarte .rico{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex:0 0 auto}
+.rcarte .rico{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex:0 0 auto;color:var(--tx)}
 .rcarte .rnom{font-weight:700;font-size:.88rem;line-height:1.25}
 .rcarte .rdesc{font-size:.76rem;color:var(--tx2);line-height:1.55}
 .rcarte .rdesc b{color:var(--tx)}

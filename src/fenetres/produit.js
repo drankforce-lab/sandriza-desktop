@@ -760,7 +760,7 @@ function pageProduit(id, importId) {
   return `${TETE()}
 <title>${T("Produit — Administration Sandriza")}</title>
 <style>${CSS_SOCLE}${CSS_FICHE}${CSS_PROPRE}${CSS_JOUR}</style></head><body>
-<div class="tete"><span class="ico">${ICO.products}</span><h1 id="titre">${T("Produit")}</h1>
+<div class="tete"><span class="ico">${ICO.products}</span><h1 id="titre" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${T("Produit")}</h1>
   <span class="outils">
     <button type="button" id="btn-jrn" title="${T("Modifications de cette fiche")}" style="display:none"><span class="ic">🕘</span> <span class="n" id="jrn-n">0</span></button>
     <button type="button" id="btn-apercu" title="${T("Aperçu boutique — dessiné par le site, avec ses vraies fonctions")}"><span class="ic">👁</span> ${T("Aperçu")}</button>
@@ -1426,7 +1426,10 @@ function pageProduit(id, importId) {
     var s = String(l.length ? Math.min.apply(null, l) : CTX.seuilDefaut);
     if (s !== SEUIL_DIT) { SEUIL_DIT = s; poser('p-seuil', s); }
   }
+  /* (2026-12-28, sa demande) Le titre d une fiche existante est le NOM de l article ; il suit la saisie. */
+  function majTitre(nom){ var h = document.getElementById('titre'); if (h) { h.textContent = nom.trim() || '${T("Modifier le produit")}'; h.title = h.textContent; } }
   function majFiche(){
+    if (ID && document.getElementById('p-nom')) majTitre(String(val('p-nom') || ''));
     if (CTX) seuilSuivre();
     majPuces();
     majCabine();
@@ -5533,7 +5536,7 @@ function pageProduit(id, importId) {
       return P.appeler('produit:lire', ID).then(function(r){
         if (!r || !r.ok) { vide('${T("Fiche indisponible")}', expliquer(r)); return; }
         FICHE = r.fiche;
-        document.getElementById('titre').textContent = ID ? '${T("Modifier le produit")}' : '${T("Nouveau produit")}';
+        if (ID) majTitre(String(FICHE.name || '')); else document.getElementById('titre').textContent = '${T("Nouveau produit")}';
         dessiner();
         brancherApercu();
         chargerAjustement();
