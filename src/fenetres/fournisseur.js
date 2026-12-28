@@ -46,8 +46,6 @@ function pageFournisseur(id) {
 <div class="corps" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div>
 <div class="pied"><span class="msg" id="msg"></span>
   <span class="actions">
-    <button id="btn-prec">${T("Précédent")}</button>
-    <button id="btn-suiv">${T("Suivant")}</button>
     <button id="btn-annuler">${T("Annuler")}</button>
     <button id="btn-enr" class="prim" disabled>${T("Enregistrer")}</button>
   </span></div>
@@ -73,7 +71,7 @@ function pageFournisseur(id) {
     document.getElementById('corps').innerHTML =
       '<div class="vide"><div class="gros">' + esc(titre) + '</div><div>' + esc(detail || '') + '</div></div>';
     document.getElementById('pas').innerHTML = '';
-    ['btn-enr','btn-prec','btn-suiv'].forEach(function(b){ document.getElementById(b).disabled = true; });
+    document.getElementById('btn-enr').disabled = true;
   }
 
   function ch(id, lbl, o){

@@ -3270,8 +3270,6 @@ var Assist = {
       }
       self.aller(cible);
     });
-    document.getElementById('btn-prec').onclick = function(){ self.bouger(-1); };
-    document.getElementById('btn-suiv').onclick = function(){ self.bouger(1); };
     /* ⚠ UN SEUL ENDROIT QUI RAFRAICHIT LE FIL — delegue sur tout le corps.
        Sans lui, une etape ne verdissait qu au prochain deplacement : le fil
        affirmait « incomplet » alors que le dernier champ obligatoire venait
@@ -3356,24 +3354,10 @@ var Assist = {
     Array.prototype.forEach.call(document.querySelectorAll('.etape'), function(el, n){
       el.classList.toggle('on', n === self.i);
     });
-    document.getElementById('btn-prec').disabled = this.i === 0;
-    document.getElementById('btn-suiv').disabled = this.i === this.etapes.length - 1;
     this.fil();
     if (this.surEtape) this.surEtape(this.i);
     var p = document.querySelector('.etape.on input, .etape.on select, .etape.on textarea');
     if (p) p.focus();
-  },
-  bouger: function(d){
-    // ⚠ On BLOQUE l avance tant que l etape est incomplete, et l on dit lequel
-    // manque. Laisser passer puis refuser a l enregistrement oblige a revenir sur
-    // ses pas sans savoir ou.
-    if (d > 0) {
-      var m = this.manquant(this.i);
-      if (m) { this.pointer(m, '${T("Remplissez ce champ pour continuer.")}'); return; }
-      var f = this.freine(this.i);
-      if (f) { dire(f, 'att'); return; }
-    }
-    dire(''); this.aller(this.i + d);
   },
   manquant: function(k){
     var m = this.etapes[k].obl.filter(function(c){ return String(val(c) || '').trim() === ''; });
