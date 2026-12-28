@@ -1513,7 +1513,7 @@ function pageProduit(id, importId) {
   /* (2026-10-30, sa décision) FACE ET DOS PAR DÉFAUT (2 essayages) ; la case « Vue 6 angles » (champ cabineVues = '6')
      ajoute les 4 autres pour CET article — ce qui est déjà payé reste. Sans les 6 vues, la boutique ne fait pas tourner
      le vêtement : face et dos seulement. */
-  var CAB = { cle: '', t: null, charge: false, enCours: false, suivis: {}, minuterie: null, vues: 'fd', calque: { cle: '', enCours: false, r: null }, type: '', types: null };
+  var CAB = { cle: '', t: null, charge: false, enCours: false, suivis: {}, minuterie: null, vues: 'fd', calque: { cle: '', enCours: false, r: null }, type: '' };
   var CAB_T = null;
   var CAB_ANGLES = { a000: '${T("Face")}', a060: '60°', a120: '120°', a180: '${T("Dos")}', a240: '240°', a300: '300°' };
   function cabCategorie(){ return String(val('p-cat') || '') + ' ' + (libCat(val('p-cat')) || ''); }
@@ -1548,7 +1548,7 @@ function pageProduit(id, importId) {
     CAB_T = setTimeout(function(){
       var k0 = CAB.cle;
       CAB.charge = true; dessinerCabine();
-      P.appeler('cabine:etat', { id: ID || '', face: IMAGE || '', dos: photoDos() || '', categorie: cabCategorie(), nom: String(val('p-nom') || '').trim(), type: CAB.type || '', vues: CAB.vues }).then(function(t){
+      P.appeler('cabine:etat', { id: ID || '', face: IMAGE || '', dos: photoDos() || '', categorie: cabCategorie(), nom: String(val('p-nom') || '').trim(), type: cabType(), vues: CAB.vues }).then(function(t){
         if (k0 !== CAB.cle) return;   // les photos ont changé pendant la lecture : la lecture suivante fait foi
         CAB.charge = false; CAB.t = t || { ok: false, motif: 'cabine_injoignable' };
         dessinerCabine(); majFicheBientot(); cabReprendre(); cabCalquer();
@@ -1558,6 +1558,8 @@ function pageProduit(id, importId) {
   /* (2026-12-28, sa demande : « corrige le fait que je doive toujours reconnaître les photos, c'est tannant ») PLUS D'ÉTAPE À PART : des
      photos absentes du registre du Studio (faites avant la cabine, retouchées ailleurs) y entrent toutes seules quand on LANCE la
      cabine, la confirmation du prix valant attestation (le serveur la note au nom de la personne ; cabineAttester). */
+  // Un type choisi autrefois ne vaut que pour SA catégorie : elle change, il tombe, et la catégorie décide.
+  function cabType(){ return CAB.type && CAB.orig && String(val('p-cat') || '') === CAB.orig.c ? CAB.type : ''; }
   function cabReconnues(){ var t = CAB.t; return !!(t && t.face && t.face.reconnue && t.dos && t.dos.reconnue); }
   function cabReconnaitre(){
     if (cabReconnues()) return Promise.resolve({ ok: true });
@@ -1653,14 +1655,8 @@ function pageProduit(id, importId) {
       else if (t.identiques) h += '<div class="cab-l cab-pb">${T("Le dos est la même photo que la face.")}</div>';
       if (sansDos) h += '<div class="cab-l">${T("Sans photo du dos : en boutique, la cabine montre la face seulement.")}</div>';
       // Les réglages : une rangée (sans dos, il n y a qu un angle : pas de choix à faire).
-      h += '<div class="cab-r">' + (sansDos ? '' : '<label class="cab-6"><input type="checkbox" id="p-cab-6"' + (CAB.vues === '6' ? ' checked' : '') + (CAB.enCours ? ' disabled' : '') + '> ${T("6 angles (+4 essais)")}</label>');
-      if (/^(hauts|manteaux)$/.test(String(val('p-cat') || ''))) {
-        var tys = (CAB.types && CAB.types.length) ? CAB.types.slice() : ['t-shirt', 'camisole', 'chemise', 'blouse', 'chandail', 'cardigan', 'veston', 'manteau'];
-        if (CAB.type && tys.indexOf(CAB.type) < 0) tys = tys.concat([CAB.type]);
-        h += '<label class="cab-ty">${T("Type")} <select id="p-cab-type" aria-label="${T("Type de haut (cabine)")}"><option value="">${T("selon le nom")}</option>'
-          + tys.map(function(x){ return '<option' + (x === CAB.type ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>';
-      }
-      h += '</div>';
+      // (2026-12-28, sa remarque : « type ici n a pas de raison, ça devrait se fier à la catégorie ») plus de choix du type : la catégorie décide
+      if (!sansDos) h += '<div class="cab-r"><label class="cab-6"><input type="checkbox" id="p-cab-6"' + (CAB.vues === '6' ? ' checked' : '') + (CAB.enCours ? ' disabled' : '') + '> ${T("6 angles (+4 essais)")}</label></div>';
       // Les angles : seulement quand il y a un progrès à montrer.
       var ang = (t.angles || []).filter(function(a){ return a.exige || a.etat === 'reussi'; });
       ang = ang.filter(function(a){ return !a.image; });   // un angle qui a sa vignette porte déjà son nom et son état
@@ -1701,10 +1697,6 @@ function pageProduit(id, importId) {
     var b = document.getElementById('p-cab-go'); if (b) b.onclick = preparerCabine;
     var br = document.getElementById('p-cab-rep'); if (br) br.onclick = reprendreCabine;
     Array.prototype.forEach.call(z.querySelectorAll('.cab-rej'), function(x){ x.onclick = function(){ rejeterCabine(x.getAttribute('data-angle')); }; });
-    var cty = document.getElementById('p-cab-type');
-    if (cty) cty.onchange = function(){ CAB.type = cty.value; };   // l etat « modifié » : l ecouteur change du corps
-    // la liste des types vient des reglages (Configuration › Cabine d essayage) — lue UNE fois ; un echec garde la liste par defaut
-    if (cty && CAB.types === null) { CAB.types = false; P.appeler('cabine:reglages').then(function(r){ if (r && r.ok && r.reglages && (r.reglages.types || []).length) { CAB.types = r.reglages.types; z.removeAttribute('data-h'); dessinerCabine(); } }); }
     var c6 = document.getElementById('p-cab-6');
     if (c6) c6.onchange = function(){ CAB.vues = c6.checked ? '6' : 'fd'; majCabine(); };
   }
@@ -5756,7 +5748,7 @@ function pageProduit(id, importId) {
       ensemble: ensPourEnvoi(),   // (2026-12-04) null = fiche ordinaire ; le pont exige 2-3 pièces, nom, type et face
       photoFibre: FIBRE || null,   // (2026-10-26) le gros plan de la fibre, dernière photo de la galerie en boutique
       cabineVues: CAB.vues === '6' ? '6' : null,
-      cabineType: CAB.type || null,   // (lot 3) le type de haut pour la cabine ; vide = déduit du nom   // (2026-10-30) cabine : face + dos par défaut, '6' = rotation
+      cabineType: cabType() || null,   // vide = déduit de la catégorie et du nom
       // Les mesures du vêtement (7.13.0) : null = aucune. Le pont ne les écrit que si la clé est envoyée.
       mesuresVetement: mvPourEnvoi(),
       // Les photos des couleurs RETIREES ne partent pas : le site les

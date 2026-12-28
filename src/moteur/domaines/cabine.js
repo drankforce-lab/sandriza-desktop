@@ -47,7 +47,7 @@ const TYPES_MOTS = [['cardigan', /cardigan|gilet/i], ['veston', /veston|blazer/i
   ['chemise', /chemise|chemisier/i], ['blouse', /blouse|tunique/i], ['chandail', /chandail|pull|tricot|sweat|coton ouat/i], ['t-shirt', /t-?shirt|tee|maillot/i]];
 const deDessus = (s) => {
   const t = String(s.type || '').trim().toLowerCase() || (TYPES_MOTS.find((x) => x[1].test(String(s.nom || ''))) || [])[0]
-    || (String(s.categorie || '') === 'manteaux' ? 'manteau' : 'haut');
+    || (/^manteaux\b/.test(String(s.categorie || '')) ? 'manteau' : 'haut');
   return t === 'manteau' || t === 'veston' || t === 'cardigan';
 };
 /* ⚠ (2026-12-28, « ces deux articles sont déjà en cabine et ne sont pas indiqués ») livres.json est rangé par la RÉFÉRENCE PUBLIQUE de la fiche

@@ -1054,7 +1054,6 @@ module.exports = {
   "Calques : {0} faits, {1} non faits — ils seront refaits à la prochaine ouverture de la fiche.": "Layers: {0} done, {1} not done — they will be redone the next time the item is opened.",
   "✓ Calques prêts : {0} (couleur prise sur la photo de chaque couleur)": "✓ Layers ready: {0} (colour taken from each colour’s photo)",
   // Le type de haut pour la cabine (2026-10-30)
-  "Type de haut (cabine) :": "Top type (fitting room):",
   "Déduit du nom": "Guessed from the name",
   // La précommande (8.27.0)
   "Précommande": "Pre-order",
@@ -1142,8 +1141,6 @@ module.exports = {
   "à refaire « sans mannequin » au Studio": "redo as “no model” in the Studio",
   "Le dos est la même photo que la face.": "The back is the same photo as the front.",
   "6 angles (+4 essais)": "6 angles (+4 try-ons)",
-  "Type de haut (cabine)": "Top type (fitting room)",
-  "selon le nom": "from the name",
   "Préparer la cabine · {0}": "Prepare the fitting room · {0}",
   "déjà payé : {0}": "already paid: {0}",
   "Original expiré (30 jours) : regénérez pour refaire le rendu.": "Original expired (30 days): regenerate to redo the render.",
