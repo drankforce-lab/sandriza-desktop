@@ -223,9 +223,40 @@ const CALQUE = `
       out[i * 4] = essai.data[i * 4]; out[i * 4 + 1] = essai.data[i * 4 + 1]; out[i * 4 + 2] = essai.data[i * 4 + 2];
       out[i * 4 + 3] = masque[i];
       if (fr && i >= fr.Z && !(fr.net[i] && fr.pris[i] === 2)) { out[i * 4] = fr.data[i * 3]; out[i * 4 + 1] = fr.data[i * 3 + 1]; out[i * 4 + 2] = fr.data[i * 3 + 2]; out[i * 4 + 3] = fr.alpha[i]; }
-      somme += out[i * 4 + 3];
     }
+    if (fr) finir(out, W, H, k);
+    for (let i = 0; i < N; i++) somme += out[i * 4 + 3];
     return { image: { data: out, width: W, height: H }, part: Math.round(1000 * somme / (N * 255)) / 10 };
+  }
+
+  /* (2026-12-28, vu sur le vrai calque de la Kalahari) LE NETTOYAGE D'UN VÊTEMENT À FRANGES : les pixels clairs d'UN pixel de large
+     posés sur le contour (le halo de netteté de la photo), les miettes détachées, et les trous minuscules du tissu. */
+  function finir(o, W, H, k) {
+    const N = W * H, file = new Int32Array(N), vu = new Uint8Array(N);
+    const pale = (i) => { const m = Math.min(o[i * 4], o[i * 4 + 1], o[i * 4 + 2]); return o[i * 4 + 3] > 40 && m > 165 && Math.max(o[i * 4], o[i * 4 + 1], o[i * 4 + 2]) - m < 34; };
+    for (let tour = 0; tour < 2; tour++) {
+      const p = new Uint8Array(N), ote = []; for (let i = 0; i < N; i++) if (pale(i)) p[i] = 1;
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+        const i = y * W + x; if (!p[i]) continue;
+        if (o[(i - 1) * 4 + 3] > 40 && o[(i + 1) * 4 + 3] > 40 && o[(i - W) * 4 + 3] > 40 && o[(i + W) * 4 + 3] > 40) continue;
+        const h = p[i - W], b = p[i + W], g = p[i - 1], d = p[i + 1];
+        if ((h && g && p[i - W - 1]) || (h && d && p[i - W + 1]) || (b && g && p[i + W - 1]) || (b && d && p[i + W + 1])) continue;
+        ote.push(i);
+      }
+      ote.forEach((i) => { o[i * 4 + 3] = 0; });
+    }
+    const groupe = (de, test) => { let a = 0, b = 0; vu[de] = 1; file[b++] = de; while (a < b) { const c = file[a++], x = c % W;
+      for (const j of [x > 0 ? c - 1 : -1, x < W - 1 ? c + 1 : -1, c - W, c + W < N ? c + W : -1]) if (j >= 0 && !vu[j] && test(j)) { vu[j] = 1; file[b++] = j; } } return b; };
+    const plein = (j) => o[j * 4 + 3] > 40, vide = (j) => o[j * 4 + 3] < 170;
+    for (let i = 0; i < N; i++) if (!vu[i] && plein(i)) { const n = groupe(i, plein); if (n < 45 * k * k) for (let c = 0; c < n; c++) o[file[c] * 4 + 3] = 0; }
+    vu.fill(0);
+    for (let i = 0; i < N; i++) {
+      if (vu[i] || !vide(i)) continue;
+      const n = groupe(i, vide); if (n > 24 * k * k) continue;
+      let R = 0, G = 0, B = 0, m = 0;
+      for (let c = 0; c < n; c++) for (const j of [file[c] - 1, file[c] + 1, file[c] - W, file[c] + W]) if (j >= 0 && j < N && o[j * 4 + 3] > 200) { R += o[j * 4]; G += o[j * 4 + 1]; B += o[j * 4 + 2]; m++; }
+      if (m) for (let c = 0; c < n; c++) { const q = file[c] * 4; o[q] = R / m; o[q + 1] = G / m; o[q + 2] = B / m; o[q + 3] = 255; }
+    }
   }
 
   // ── la couleur (Lab D65, comme skimage) ──

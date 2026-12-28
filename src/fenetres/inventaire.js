@@ -459,6 +459,17 @@ html[data-sz-theme="epure"] .inv-dr{padding-right:0}
 .tb2 .droite{flex:0 0 auto;display:flex;gap:.4rem;white-space:nowrap}
 .tb2 .droite button{height:2.4rem;padding:0 .8rem;border-radius:10px;font-size:.82rem;white-space:nowrap}
 .tb2 [data-menu-cats]{height:2.4rem;padding:0 .7rem;border-radius:10px;font-size:.82rem;white-space:nowrap}
+/* (2026-12-27, << tout est pogne, ca doit respirer >>) deux rangees : chercher et choisir l etat, puis les filtres. */
+.tb3{display:flex;flex-direction:column;gap:.75rem;padding:.35rem .25rem .8rem}
+.tb3 .tb2{gap:.75rem;margin:0;padding:0}
+.tb3 .tb2 .rch{flex:1 1 16rem;max-width:28rem}
+html .tb3 .tb2 .etats{margin-left:auto;gap:.4rem}
+html .tb3 .tb2 .etats button{height:2.4rem;padding:0 .95rem}
+.tb3 .filtres2 select{min-width:11.5rem;padding-left:.9rem;padding-right:2rem}
+.tb3 .filtres2 [data-menu-cats].mini{padding:0 .95rem}
+.tb3 .filtres2 input#fp-section{width:11rem!important;padding:0 .9rem}
+.tb3 .filtres2 .fp-raz{height:2.4rem;padding:0 .95rem;border-radius:10px;margin-left:auto}
+@media (max-width:900px){html .tb3 .tb2 .etats{margin-left:0;flex-wrap:wrap}}
 .etats{display:flex;gap:.25rem}
 .etats button{height:2.4rem;padding:0 .65rem;border-radius:10px;font-size:.8rem;white-space:nowrap;
   background:var(--f-0f1826);border-color:var(--v10);color:var(--tx-gris2)}
@@ -1275,7 +1286,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
        les quatre choix se voient d un coup d oeil, et l actif porte l or. Le
        geste est le meme qu avant (FP.etat, page 0, rechargement) — voir
        data-etat dans brancherProduits. */
-    h += '<div class="toolbar tb2">'
+    h += '<div class="tb3"><div class="toolbar tb2">'
       + '<label class="rch">${ICO.loupe}<input aria-label="${T("SKU ou nom du produit")}" type="text" id="fp-q" autocomplete="off" placeholder="${T("SKU ou nom…")}" value="' + esc(FP.q) + '"></label>'
       + '<div class="etats" role="group" aria-label="${T("Filtrer par état du stock")}">'
       +   [['', '${T("Tout l’inventaire")}'], ['rupture', '${T("En rupture")}'],
@@ -1284,7 +1295,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
             return '<button data-etat="' + e[0] + '" aria-pressed="' + (on ? 'true' : 'false') + '"'
               + (on ? ' class="actif"' : '') + '>' + e[1] + '</button>';
           }).join('')
-      + '</div>'
+      + '</div></div><div class="toolbar tb2 filtres2">'
       + menuCats(d.cats || [])
       /* ⚠ FILTRER PAR LIEU MONTRE UN PRODUIT DES QU UNE SEULE de ses variantes
          s y trouve — pas seulement ceux qui y sont en entier. C est la regle
@@ -1298,8 +1309,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
       + '</select>'
       + '<select id="fp-cabine" aria-label="${T("Cabine d’essayage")}">' + [['', '${T("Cabine : toutes")}'], ['oui', '${T("Avec cabine")}'], ['non', '${T("Sans cabine")}']].map(function(e){
           return '<option value="' + e[0] + '"' + (FP.cabine === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select>'
-      + '<input aria-label="${T("Section")}" type="text" id="fp-section" autocomplete="off" placeholder="${T("Section")}…" value="' + esc(FP.section) + '" style="width:8rem">'
-      + '</div>';
+      + '<input aria-label="${T("Section")}" type="text" id="fp-section" autocomplete="off" placeholder="${T("Section")}…" value="' + esc(FP.section) + '">'
+      + (FP.q || FP.etat || FP.cats.length || FP.lieuId || FP.cabine || FP.section ? '<button class="mini fp-raz" id="fp-raz">${T("Réinitialiser")}</button>' : '')
+      + '</div></div>';
 
     h += CK.barre();
     if (!d.lignes.length) {
@@ -1539,6 +1551,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
         if (PRODS && PRODS.peutEcrire) modifier(lid); else ouvrirProduit(lid);
         return;
       }
+      if (b.id === 'fp-raz') { clearTimeout(fpT); FP.q = ''; FP.etat = ''; FP.cats = []; FP.lieuId = ''; FP.cabine = ''; FP.cabIds = null; FP.section = ''; FP.menu = false; FP.page = 0; chargerOnglet(); return; }
       if (b.id === 'fp-prec') { FP.page--; chargerOnglet(); return; }
       if (b.id === 'fp-suiv') { FP.page++; chargerOnglet(); return; }
       if (b.id === 'btn-nouveau-${T("produit")}') {

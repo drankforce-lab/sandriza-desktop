@@ -555,6 +555,9 @@ module.exports = {
   'Une quantité en stock': 'A quantity in stock',
   'Pour enregistrer': 'To save',
   'Prête à enregistrer': 'Ready to save',
+  'Traitement en cours…': 'Processing…', '⏳ calques en cours': '⏳ layers in progress',
+  "L’enregistrement s’ouvre dès que c’est fini.": "Saving opens as soon as this is done.",
+  "Cabine d’essayage : calques": "Fitting room: layers", "Cabine d’essayage : essayages": "Fitting room: try-ons",
   /* ── LES MÉDIAS (2026-10-07) : mannequin, vidéo du tombé, vue 360° ────────
      ⚠ AUCUNE APOSTROPHE DROITE dans les traductions : elles tombent dans des
      chaînes entre apostrophes du script de la fenêtre. Le modèle de phrase
@@ -1119,7 +1122,7 @@ module.exports = {
   // (2026-11-23) L’étape Photos, piste A.
   'Outils de la photo': 'Photo tools',
   'Aperçu 3D': '3D preview',
-  'Vidéo': 'Video',
+  'Vidéo': 'Video', 'Gros plan de la fibre': 'Fibre close-up',
   'Options': 'Options',
   'Démarquer (redevient une photo)': 'Unmark (becomes a photo again)',
   'Déplacer avant': 'Move earlier',

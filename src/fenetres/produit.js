@@ -132,6 +132,13 @@ const CSS_PROPRE = `
 .cab-etat.a{background:rgba(240,180,80,.14);color:var(--tx-jaune)}
 .cab-etat.att{color:var(--tx-att)}
 .cab-etat.err{color:var(--tx-err)}
+.trav-t{display:flex;align-items:center;gap:.5rem;color:var(--tx-att)!important}
+.trav-r{width:.85rem;height:.85rem;border-radius:50%;border:2px solid var(--v20);border-top-color:var(--tx-att);animation:travTourne 1s linear infinite}
+@keyframes travTourne{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.trav-r{animation:none}}
+.trav{display:flex;justify-content:space-between;gap:.6rem;font-size:.8rem;padding:.2rem 0}
+.trav b{color:var(--tx-att);white-space:nowrap}
+.trav-n{font-size:.75rem;color:var(--tx2);margin:.1rem 0 .6rem}
 .cab-r{display:flex;align-items:center;gap:.4rem 1.1rem;flex-wrap:wrap;margin:.3rem 0;font-size:.78rem}
 .cab-r label{display:flex;align-items:center;gap:.4rem;color:var(--tx)}
 .cab-r select{font-size:.78rem;padding:.2rem .4rem;border-radius:7px}
@@ -1460,7 +1467,10 @@ function pageProduit(id, importId) {
     if (!ID && t.length && c.length) exig.push([7, '${T("Une quantité en stock")}', tot > 0]);
     if (cabExigee()) exig.push([0, '${T("Cabine d’essayage prête")}', !!CAB.t.pret]);
     var nManque = exig.filter(function(m){ return !m[2]; }).length;
-    h += '<div class="reste">' + (nManque
+    var tr = attenteEnr() ? travaux() : [];
+    h += '<div class="reste">' + (tr.length ? '<div class="t trav-t"><i class="trav-r"></i> ${T("Traitement en cours…")}</div>' + tr.map(function(x){
+          return '<div class="trav"><span>' + x[0] + '</span>' + (x[1] ? '<b data-trav="' + x[1] + '"></b>' : '') + '</div>'; }).join('')
+        + '<div class="trav-n">${T("L’enregistrement s’ouvre dès que c’est fini.")}</div>' : '') + (tr.length && !nManque ? '' : nManque
       ? '<div class="t">${T("Pour enregistrer")}</div>'
       : '<div class="ok"><span class="ic">✓</span> ${T("Prête à enregistrer")}</div>')
       + exig.map(function(m){
@@ -1596,7 +1606,8 @@ function pageProduit(id, importId) {
     else if (!t.ouverte) h = tete('${T("pas encore ouverte")}', '') + '<div class="cab-l">${T("Rien n’est exigé pour l’instant.")}</div>';
     else {
       var enCours = CAB.enCours || (t.angles || []).some(function(a){ return a.etat === 'cours'; });
-      h = t.pret ? tete(t.dejaPaye > 0 ? '${T("✓ prête · payé {0}")}'.split('{0}').join(prixUS(t.dejaPaye)) : '${T("✓ prête")}', 'ok')
+      h = t.pret && CAB.calque.enCours ? tete('${T("⏳ calques en cours")} <span id="p-cal-pc">(' + calPourcent() + ' %)</span>', 'att')
+        : t.pret ? tete(t.dejaPaye > 0 ? '${T("✓ prête · payé {0}")}'.split('{0}').join(prixUS(t.dejaPaye)) : '${T("✓ prête")}', 'ok')
         : tete(enCours ? '${T("⏳ en préparation")} <span id="p-cab-pc">(' + cabPourcent() + ' %)</span>' : '${T("à préparer")}', enCours ? 'att' : 'a');
       // Les photos : UNE ligne, seulement s'il y a un problème.
       var rec = function(x){ return !!(x && x.reconnue); };
@@ -1735,7 +1746,12 @@ function pageProduit(id, importId) {
     var t = CAB.t; if (!t || !t.ok || !t.ouverte || !t.pret || cabSansDos() || CAB.calque.enCours) return;
     var k = CAB.cle + '|' + JSON.stringify(cabCouleurs());
     if (CAB.calque.cle === k) return;
-    CAB.calque = { cle: k, enCours: true, r: null }; dessinerCabine();
+    /* (2026-12-28, << que ca ne se refasse pas a chaque ouverture >>) tout est deja decoupe : aucun appel, aucun traitement. */
+    var DOS = { a120: 1, a180: 1, a240: 1 }, reste = 0;
+    (t.angles || []).forEach(function(a){ if (a.etat === 'reussi') cabCouleurs().forEach(function(c){
+      var ph = (DOS[a.angle] && c.dos) ? c.dos : c.face; if (/^https:/.test(ph) && !((t.calques || {})[a.angle] || {})[ph]) reste++; }); });
+    if (!reste) { CAB.calque = { cle: k, enCours: false, r: null }; return; }
+    CAB.calque = { cle: k, enCours: true, r: null, deb: Date.now(), n: reste }; dessinerCabine(); majOccupe();
     P.appeler('cabine:calquer', { face: IMAGE || '', dos: photoDos() || '', vues: CAB.vues, couleurs: cabCouleurs() }).then(function(r){
       CAB.calque.enCours = false; CAB.calque.r = r || { ok: false, motif: 'echec' };
       // tout est découpé : l'état se relit, et les vignettes deviennent celles de la boutique
@@ -1817,6 +1833,20 @@ function pageProduit(id, importId) {
   /* ENREGISTRER GRISÉ tant qu une génération tourne pour cette fiche (cabine, fibre, 3D, vidéo). Au bout de 15 minutes sans
      fin, il se rouvre : un service en panne ne bloque pas la fiche. */
   var OCC_DEB = 0, OCC_GRIS = false, FIBRE_DEB = 0;
+  function calPourcent(){ var c = CAB.calque || {}; return c.deb ? Math.round(100 * part(c.deb, 8000 * (c.n || 1))) : 0; }
+  /* (2026-12-28, sa demande : << quand quelque chose est en traitement, il doit etre clairement indique dans le suivi >>) CE QUI
+     TOURNE, nomme, avec son pourcentage quand on le connait : le volet << Suivi >> ne dit << Prete a enregistrer >> qu a la fin. */
+  function travaux(){
+    var l = [];
+    if (CAB && CAB.t && CAB.t.pret && CAB.calque.enCours) l.push(['${T("Cabine d’essayage : calques")}', 'cal']);
+    else if (CAB && (CAB.enCours || CAB.dosCours || ((CAB.t && CAB.t.angles) || []).some(function(a){ return a.etat === 'cours'; }))) l.push(['${T("Cabine d’essayage : essayages")}', 'cab']);
+    if (FIBRE_OCC) l.push(['${T("Gros plan de la fibre")}', 'fib']);
+    if (G3D && G3D.enCours) l.push(['${T("Aperçu 3D")}', '']);
+    if (VIDIA && VIDIA.etat === 'en_cours') l.push(['${T("Vidéo")}', '']);
+    return l;
+  }
+  function travPourcent(k){ return k === 'cal' ? calPourcent() : k === 'cab' ? cabPourcent() : (k === 'fib' && FIBRE_DEB) ? Math.round(100 * part(FIBRE_DEB, 25000)) : 0; }
+  var TRAV_VU = '';
   function occupee(){
     if (CAB && (CAB.enCours || CAB.dosCours || CAB.calque.enCours || ((CAB.t && CAB.t.angles) || []).some(function(a){ return a.etat === 'cours'; }))) return '${T("La cabine d’essayage se prépare : l’enregistrement s’ouvre dès qu’elle est finie.")}';
     if (FIBRE_OCC) return '${T("Le gros plan de la fibre se génère : l’enregistrement s’ouvre dès qu’il est fini.")}';
@@ -1833,6 +1863,10 @@ function pageProduit(id, importId) {
     var r = attenteEnr();
     if (r) { if (!bEnr.disabled) { bEnr.disabled = true; OCC_GRIS = true; } if (OCC_GRIS) bEnr.title = r; }
     else if (OCC_GRIS) { OCC_GRIS = false; bEnr.disabled = false; bEnr.title = ''; }
+    var tv = r ? travaux().map(function(x){ return x[1] + x[0]; }).join() : '';
+    if (tv !== TRAV_VU) { TRAV_VU = tv; majFiche(); }
+    document.querySelectorAll('[data-trav]').forEach(function(e){ e.textContent = travPourcent(e.getAttribute('data-trav')) + ' %'; });
+    var pl = document.getElementById('p-cal-pc'); if (pl) pl.textContent = '(' + calPourcent() + ' %)';
     var pc = document.getElementById('p-cab-pc'); if (pc) pc.textContent = '(' + cabPourcent() + ' %)';
     if (!FIBRE_OCC) FIBRE_DEB = 0; else if (!FIBRE_DEB) FIBRE_DEB = Date.now();
     var pf = document.getElementById('p-fibre-pc'); if (pf && FIBRE_DEB) pf.textContent = '(' + Math.round(100 * part(FIBRE_DEB, 25000)) + ' %)';
