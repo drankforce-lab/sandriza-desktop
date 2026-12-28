@@ -1442,7 +1442,7 @@ function pageProduit(id, importId) {
     var p = argentNombre(val('p-prix')) || 0, so = argentNombre(val('p-solde')) || 0, co = argentNombre(val('p-cout')) || 0;
     var eff = (so > 0 && so < p) ? so : p;
     var t = tailles(), c = couleurs();
-    var tot = 0; Object.keys(STOCK).forEach(function(k){ tot += Math.max(0, +STOCK[k] || 0); });   // (8.27.0) sous zéro = précommandes, pas du stock
+    var tot = 0; clesStock().forEach(function(k){ tot += Math.max(0, +STOCK[k] || 0); });   // (8.27.0) sous zéro = précommandes, pas du stock
     var actif = !!(document.getElementById('p-actif') || {}).checked;
     var h = '<div class="ph">' + (IMAGE ? '<img src="' + esc(IMAGE) + '" alt="">'
           : '<span><span class="ico">${ICO.image}</span><br>${T("Aucune photo principale")}</span>') + '</div>';
@@ -1457,7 +1457,7 @@ function pageProduit(id, importId) {
     var ligne = function(k, v, ti){ return '<div class="l"' + (ti ? ' title="' + esc(ti) + '"' : '') + '><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; };
     /* LES COÛTS NUMÉRIQUES DE L'ARTICLE (7.16.0) : ce que le journal a facturé pour lui (Fal.ai,
        Photoroom, 3D), et la marge une fois ce coût réparti sur ses unités en stock. */
-    var totU = 0; Object.keys(STOCK).forEach(function(k){ totU += Math.max(0, +STOCK[k] || 0); });
+    var totU = 0; clesStock().forEach(function(k){ totU += Math.max(0, +STOCK[k] || 0); });
     if (COUTS && COUTS.total > 0) {
       var NOMS_GESTE = { apercu3d_tnb: '${T("Aperçu 3D (The New Black)")}', vue360: '${T("Vue 360°")}', apercu3d: '${T("Aperçu 3D")}', fantome: '${T("Mannequin retiré")}' };
       var det = (COUTS.detail || []).map(function(x){ return x.n + ' × ' + (NOMS_GESTE[x.geste] || x.geste || x.modele) + ' : ' + szArgent(x.cout); }).join(' · ');
@@ -4373,6 +4373,13 @@ function pageProduit(id, importId) {
       + '${T("Il en manque {n} pour l’atteindre.")}'.replace('{n}', s - q) + '"><span class="ic">⚠</span></span>';
   }
 
+  // (2026-12-28) Les totaux ne comptent que les variantes affichées : une taille ou une couleur retirée n y est plus.
+  function clesStock(){
+    var v = {};
+    tailles().forEach(function(t){ couleurs().forEach(function(c){ v[t + '-' + c] = true; }); });
+    return Object.keys(STOCK).filter(function(k){ return v[k]; });
+  }
+
   function majStock(){
     var t = tailles(), c = couleurs();
     var lignes = [];
@@ -4409,7 +4416,7 @@ function pageProduit(id, importId) {
         },
         surMaj: function(){
           var n = 0;
-          Object.keys(STOCK).forEach(function(k){ n += Math.max(0, STOCK[k] || 0); });   // (8.27.0) sous zéro = précommandes
+          clesStock().forEach(function(k){ n += Math.max(0, STOCK[k] || 0); });   // (8.27.0) sous zéro = précommandes
           var s = document.getElementById('p-somme');
           if (s) s.textContent = n + (n > 1 ? ' ${T("unités au total")}' : ' ${T("unité au total")}');
         }

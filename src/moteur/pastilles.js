@@ -11,7 +11,7 @@ function composer(nom, chercher) {
   var brut = String(nom || '').trim().toLowerCase().replace(/\s+/g, ' ');
   if (!brut || brut.length > 60) return null;
   var sans = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
-  var FEM = { blanche: 'blanc', blanches: 'blanc', blancs: 'blanc', noire: 'noir', noires: 'noir', noirs: 'noir', grise: 'gris', grises: 'gris', verte: 'vert', vertes: 'vert',
+  var SZ_DONNEES = { blanche: 'blanc', blanches: 'blanc', blancs: 'blanc', noire: 'noir', noires: 'noir', noirs: 'noir', grise: 'gris', grises: 'gris', verte: 'vert', vertes: 'vert',
     bleue: 'bleu', bleues: 'bleu', violette: 'violet', violettes: 'violet', brune: 'brun', brunes: 'brun', doree: 'dor\u00e9', dorees: 'dor\u00e9', argentee: 'argent\u00e9', argentees: 'argent\u00e9',
     creme: 'cr\u00e8me', ecrue: '\u00e9cru', beiges: 'beige', rouges: 'rouge', roses: 'rose', jaunes: 'jaune', bleus: 'bleu', verts: 'vert', bruns: 'brun',
     black: 'noir', white: 'blanc', red: 'rouge', blue: 'bleu', green: 'vert', yellow: 'jaune', pink: 'rose', grey: 'gris', gray: 'gris', brown: 'brun', purple: 'violet',
@@ -19,9 +19,9 @@ function composer(nom, chercher) {
   var une = function (p) {
     p = p.replace(/^(?:ray[eé]e?s?|rayures|carreaux|[aà] (?:pois|rayures|carreaux)|pois|motifs?|imprim[eé]e?s?|bicolore|striped)\s+/, '').trim();
     if (!p) return null;
-    var f = FEM[sans(p)] || p, h = chercher(f);
+    var f = SZ_DONNEES[sans(p)] || p, h = chercher(f);
     if (!h && f !== p) { f = p; h = chercher(p); }
-    if (!h) { var mots = p.split(' '); if (FEM[sans(mots[0])]) { f = [FEM[sans(mots[0])]].concat(mots.slice(1)).join(' '); h = chercher(f); } }
+    if (!h) { var mots = p.split(' '); if (SZ_DONNEES[sans(mots[0])]) { f = [SZ_DONNEES[sans(mots[0])]].concat(mots.slice(1)).join(' '); h = chercher(f); } }
     // « vert olive », « bleu turquoise » : la nuance connue par son second mot, le nom reste entier
     if (!h) { var d = p.split(' '); if (d.length === 2 && /^(?:vert|bleu|rouge|rose|jaune|gris|brun|violet)$/.test(d[0])) h = chercher(d[1]); }
     return (h && /^#[0-9a-f]{6}$/i.test(h) && h.toUpperCase() !== '#CCCCCC') ? { nom: f, hex: h } : null;

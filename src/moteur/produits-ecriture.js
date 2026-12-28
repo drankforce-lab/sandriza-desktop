@@ -91,6 +91,18 @@ function produitMaj(ctx, id, donnees) {                                // update
   }).catch(() => {});
   return prods[i];
 }
+/* (2026-12-28) Ce qu'il faut ôter pour ramener à zéro les variantes qui n'existent plus. Une fiche sans taille ou sans couleur n'est
+   pas touchée (ses clés ne sont pas des variantes), ni un nombre négatif (des précommandes promises). */
+function stockRetire(stock, tailles, couleurs) {
+  const valides = new Set(), r = {};
+  (tailles || []).forEach((t) => (couleurs || []).forEach((c) => valides.add(t + '-' + c)));
+  if (!valides.size) return r;
+  Object.keys(stock || {}).forEach((k) => {
+    const v = stock[k], n = (v && typeof v === 'object') ? (parseInt(v.qty, 10) || 0) : (parseInt(v, 10) || 0);
+    if (n > 0 && !valides.has(k)) r[k] = -n;
+  });
+  return r;
+}
 /* `geste` (2026-12-22, audit multi-poste) : le nom unique d'une remise en stock (retour, suppression). Le serveur ne l'applique qu'une fois,
    quel que soit le poste ou le nombre d'essais. */
 async function stockAjuster(ctx, productId, deltas, motif, geste) {    // TursoDB.stockAjuster
@@ -328,6 +340,12 @@ async function sauvegarderFiche(ctx, id, data, opts, histFmt) {
       delete modifs.stock; delete attendu.stock;
       if (!Object.keys(deltas).length) deltas = null;
     }
+    /* (2026-12-28, constat : 1 unité saisie, 53 comptées) LES VARIANTES RETIRÉES. La ligne ci-dessus ignore toute clé absente
+       de l'envoi : le stock d'une taille ou d'une couleur retirée restait en base, compté partout et visible nulle part. */
+    if (Array.isArray(data.sizes) && Array.isArray(data.colors)) {
+      const retirees = stockRetire(avant && avant.stock, data.sizes, data.colors);
+      if (Object.keys(retirees).length) deltas = Object.assign({}, deltas || {}, retirees);
+    }
     if (deltas && !Object.keys(modifs).length) {
       const okS = await ajusterStock(ctx, id, deltas, 'fiche produit');
       delete bases[id];
@@ -440,4 +458,4 @@ async function produitsLot(ctx, changes) {
   if (echecs.length) { try { ECR.signalerEchec(ctx, echecs.length + ' produit(s) d’un lot', 'non confirmés par le serveur'); } catch (e) {} }
   return { ok: echecs.length === 0 && local, demandes: faits.length, confirmes, echecs, local };
 }
-module.exports = { produitsLot, prochainId, sauvegarderFiche, deposer, deposerSiDonnee, relireObjet, effacerObjet, upsertPatch, upsert, ajusterStock, produitLocal, produitMaj, creerProduit, jsonStable };
+module.exports = { produitsLot, prochainId, sauvegarderFiche, deposer, deposerSiDonnee, relireObjet, effacerObjet, upsertPatch, upsert, ajusterStock, produitLocal, produitMaj, creerProduit, jsonStable, stockRetire };

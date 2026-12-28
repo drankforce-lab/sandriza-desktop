@@ -10,6 +10,13 @@ const PE = require('../produits-ecriture');
 // pont.js _invLire : lire l'inventaire.
 const invLire = async (ctx) => (await ctx.droit('inventory')) || (await ctx.droit('inventory:edit')) || (await ctx.droit('products'));
 
+/* (2026-12-28) Le total ne compte que les variantes qui existent encore — comme les rapports du site (_validStockValues). */
+const clesComptees = (p) => {
+  const cles = Object.keys((p && p.stock) || {}), v = new Set();
+  ((p && p.sizes) || []).forEach((t) => ((p && p.colors) || []).forEach((c) => v.add(t + '-' + c)));
+  return v.size ? cles.filter((k) => v.has(k)) : cles;
+};
+
 /* pont.js _rondProduit : le « rond » d'un produit dans les listes (photo https, couleur et nom de sa catégorie). */
 function rondProduit(mg) {
   let cats = [], prods = {};
@@ -82,6 +89,8 @@ async function stockEcrire(ctx, id, saisie) {
   const _ecrire = async (base) => {
     const fusionStock = Object.assign({}, base.stock);
     _miennes.forEach(k => { fusionStock[k] = stock[k]; });
+    // (2026-12-28) le stock d'une variante retirée ne survit pas à l'enregistrement (même règle que la fiche)
+    Object.keys(PE.stockRetire(fusionStock, p.sizes, p.colors)).forEach(k => { fusionStock[k] = 0; });
     const fusionLocs = Object.assign({}, base.locs, warehouseLocations);
     _envoye = { stock: fusionStock, warehouseLocations: fusionLocs, lowStockVar };
     return PE.upsertPatch(ctx, 'products', id, _envoye, { stock: base.stock });
@@ -495,7 +504,7 @@ module.exports = {
     ).slice(0, 12).map((p) => {
       let alertes = 0;
       try { alertes = (A.lowStockVariants(p) || []).length; } catch (e) { alertes = 0; }
-      const unites = Object.keys(p.stock || {}).reduce((n, k) => n + (Number((p.stock || {})[k]) || 0), 0);
+      const unites = clesComptees(p).reduce((n, k) => n + (Number((p.stock || {})[k]) || 0), 0);
       return { id: p.id, nom: p.name || '', code: p.sku || '', unites, alertes,
         variantes: ((p.sizes || []).length * (p.colors || []).length) };
     });
@@ -560,7 +569,7 @@ module.exports = {
       rupture: 0, aCommander: 0, unites: 0,
     };
     const infos = prods.map(p2 => {
-      const unites = Object.keys(p2.stock || {}).reduce((s2, k) => s2 + (Number((p2.stock || {})[k]) || 0), 0);
+      const unites = clesComptees(p2).reduce((s2, k) => s2 + (Number((p2.stock || {})[k]) || 0), 0);
       let basses = 0;
       try { basses = (A.lowStockVariants(p2) || []).length; } catch (e) { basses = 0; }
       let variantes = 0;
