@@ -37,7 +37,7 @@ const GROUPES = [
   { cle: 'equipe', fr: 'Équipe et accès', en: 'Team and access', apps: ['securite', 'reglages-securite', 'nips', 'presence', 'verrous'] },
   { cle: 'surveillance', fr: 'Surveillance', en: 'Monitoring', apps: ['gardien', 'incidents', 'journaux', 'liens'] },
   { cle: 'systeme', fr: 'Données et système', en: 'Data and system', apps: ['sauvegarde', 'fiabilite', 'config-turso', 'config-cles', 'config-automations', 'config-launch',
-    'update-check', 'notes', 'about'] },
+    'notes', 'about'] },
 ];
 
 /* Les noms plus courts, une fois l'entrée rangée dans sa carte. L'ancien nom reste trouvé par la recherche. */

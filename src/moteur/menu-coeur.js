@@ -743,7 +743,9 @@ const MODELE = () => [
     ] },
 
     { label: 'Aide', emoji: '❓', items: [
-      A('Vérifier les mises à jour…', 'update-check'),
+      /* (2026-12-27, sa demande : « au lieu de cela, mets un petit symbole de vérification dans le bas ») Connecté, c'est le
+         symbole ⟳ de la barre d'état (dessinerStatut). L'entrée reste à l'écran de connexion, qui n'a pas cette barre. */
+      ...(connecte() ? [] : [A('Vérifier les mises à jour…', 'update-check')]),
       /* (2026-11-25, lot 6 — SA DÉCISION) PLUS DE BASCULE : l'application de production prépare la boutique dans le
          test (turso-proxy.php, bt_prepa_*) et la publie par « Publier en production… » (menu Boutique). Sur admtest.*
          (si quelqu'un y est encore), le retour à la production reste offert. */
