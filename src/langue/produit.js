@@ -556,7 +556,9 @@ module.exports = {
   'Pour enregistrer': 'To save',
   'Prête à enregistrer': 'Ready to save',
   'Traitement en cours…': 'Processing…', '⏳ calques en cours': '⏳ layers in progress',
-  "Enregistrement à la fin": "Save once done",
+  "Agrandir": "Enlarge",
+  "Précédente": "Previous",
+  "Suivante": "Next",
   "Cabine : calques": "Fitting: layers", "Cabine : essayages": "Fitting: try-ons",
   /* ── LES MÉDIAS (2026-10-07) : mannequin, vidéo du tombé, vue 360° ────────
      ⚠ AUCUNE APOSTROPHE DROITE dans les traductions : elles tombent dans des

@@ -137,10 +137,10 @@ const CSS_PROPRE = `
 @keyframes travTourne{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.trav-r{animation:none}}
 .trav{display:flex;justify-content:space-between;gap:.6rem;font-size:.8rem;padding:.2rem 0}
-.trav,.trav-n,.trav-t{white-space:nowrap}
+.trav,.trav-t{white-space:nowrap}
 .trav span{overflow:hidden;text-overflow:ellipsis}
 .trav b{color:var(--tx-att);white-space:nowrap}
-.trav-n{font-size:.75rem;color:var(--tx2);margin:.1rem 0 .6rem}
+.trav + :not(.trav){margin-top:.6rem}
 .cab-r{display:flex;align-items:center;gap:.4rem 1.1rem;flex-wrap:wrap;margin:.3rem 0;font-size:.78rem}
 .cab-r label{display:flex;align-items:center;gap:.4rem;color:var(--tx)}
 .cab-r select{font-size:.78rem;padding:.2rem .4rem;border-radius:7px}
@@ -165,6 +165,13 @@ html.jour .pf-cab .cab-a span.ok{color:#1f6b3d}
 .pf-cab .cab-v{display:grid;grid-template-columns:repeat(auto-fill,5.6rem);gap:.6rem;margin:.5rem 0}
 .pf-cab .cab-v figure{margin:0;display:flex;flex-direction:column;align-items:stretch;overflow:hidden;border:1px solid var(--v10);border-radius:10px;background:var(--v04)}
 .pf-cab .cab-v img{width:100%;height:7.4rem;object-fit:cover;object-position:50% 22%;display:block;background:#ece6df}
+/* (2026-12-28, sa demande) un clic sur la vignette la montre en grand, dans une boîte par-dessus la fiche. */
+#p-cab-carte img{cursor:zoom-in}
+#p-cab-carte img:focus-visible{outline:2px solid var(--or);outline-offset:-2px}
+.voile .boite.cz-b{width:auto;max-width:92vw;padding:.8rem}
+.cz-b img{display:block;margin:0 auto;max-width:100%;max-height:calc(100vh - 9rem);object-fit:contain;border-radius:8px;cursor:zoom-out}
+.cz-b .cz-p{display:flex;align-items:center;gap:.5rem;margin-top:.7rem}
+.cz-b .cz-p b{margin-right:auto;font-size:.9rem;color:var(--tx)}
 .pf-cab .cab-v figure.rate{border-color:var(--tx-err)}
 .pf-cab .cab-v figure.rate img{opacity:.75}
 .pf-cab .cab-v figcaption{display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:.35rem .3rem .4rem;font-size:.74rem;color:var(--tx)}
@@ -1483,7 +1490,7 @@ function pageProduit(id, importId) {
     var tr = attenteEnr() ? travaux() : [];
     h += '<div class="reste">' + (tr.length ? '<div class="t trav-t"><i class="trav-r"></i> ${T("Traitement en cours…")}</div>' + tr.map(function(x){
           return '<div class="trav"><span>' + x[0] + '</span>' + (x[1] ? '<b data-trav="' + x[1] + '"></b>' : '') + '</div>'; }).join('')
-        + '<div class="trav-n">${T("Enregistrement à la fin")}</div>' : '') + (tr.length && !nManque ? '' : nManque
+        : '') + (tr.length && !nManque ? '' : nManque
       ? '<div class="t">${T("Pour enregistrer")}</div>'
       : '<div class="ok"><span class="ic">✓</span> ${T("Prête à enregistrer")}</div>')
       + exig.map(function(m){
@@ -1627,7 +1634,7 @@ function pageProduit(id, importId) {
         livH = tete('${T("✓ en boutique")}', 'ok') + '<div class="cab-l">${T("Cet article est déjà dans la cabine de la boutique. Rien à faire, rien à payer.")}</div>'
           + '<div class="cab-v">' + liv.filter(function(a){ return a.image; }).map(function(a){
             var na = esc(CAB_ANGLES[a.angle] || a.angle);
-            return '<figure><img src="' + esc(a.image) + '" alt="' + na + '"><figcaption><b><i>✓</i> ' + na + '</b></figcaption></figure>';
+            return '<figure><img tabindex="0" title="${T("Agrandir")}" src="' + esc(a.image) + '" alt="' + na + '"><figcaption><b><i>✓</i> ' + na + '</b></figcaption></figure>';
           }).join('') + '</div>';
         h = livH;
         if (cabInchangee()) {
@@ -1639,7 +1646,7 @@ function pageProduit(id, importId) {
       if (!t.pret && sansDos && !enCours) {
         chercherDos();
         if (CAB.dos && Object.keys(VUES).some(function(k){ return VUES[k] === CAB.dos; })) {
-          h = tete('${T("facultative")}', '') + '<div class="cab-r"><img src="' + esc(CAB.dos) + '" alt="${T("Dos")}" style="height:3.4rem;border-radius:6px"><div class="cab-l">${T("Photo du dos retrouvée dans l’importation. Une fois désignée, la cabine se prépare ici, avant d’enregistrer.")}</div></div>'
+          h = tete('${T("facultative")}', '') + '<div class="cab-r"><img tabindex="0" title="${T("Agrandir")}" src="' + esc(CAB.dos) + '" alt="${T("Dos")}" style="height:3.4rem;border-radius:6px"><div class="cab-l">${T("Photo du dos retrouvée dans l’importation. Une fois désignée, la cabine se prépare ici, avant d’enregistrer.")}</div></div>'
             + '<div class="pf-med-l"><button type="button" id="p-cab-dos"' + (CAB.dosCours ? ' disabled' : '') + '><span class="ic">👗</span> ' + (CAB.dosCours ? '${T("Un instant…")}' : '${T("C’est bien le dos : l’utiliser")}') + '</button></div>';
           if (z.getAttribute('data-h') !== h) { z.setAttribute('data-h', h); z.innerHTML = h; }
           var bd = document.getElementById('p-cab-dos'); if (bd) bd.onclick = prendreDos;
@@ -1668,7 +1675,7 @@ function pageProduit(id, importId) {
       var vus = (t.angles || []).filter(function(a){ return a.image && (a.exige || a.etat === 'reussi'); });
       if (vus.length) h += '<div class="cab-v">' + vus.map(function(a){
         var na = esc(CAB_ANGLES[a.angle] || a.angle);
-        return '<figure' + (a.etat === 'rejete' ? ' class="rate"' : '') + '><img src="' + esc(a.image) + '" alt="' + na + '"><figcaption>'
+        return '<figure' + (a.etat === 'rejete' ? ' class="rate"' : '') + '><img tabindex="0" title="${T("Agrandir")}" src="' + esc(a.image) + '" alt="' + na + '"><figcaption>'
           + '<b>' + (a.etat === 'reussi' ? '<i>✓</i> ' : (a.etat === 'rejete' ? '<i>✗</i> ' : '')) + na + '</b>' + (a.etat === 'reussi' && !CAB.enCours ? ' <button type="button" class="cab-rej" data-angle="' + esc(a.angle) + '">${T("Rejeter")}</button>' : '')
           + '</figcaption></figure>';
       }).join('') + '</div>';
@@ -1700,6 +1707,24 @@ function pageProduit(id, importId) {
     var c6 = document.getElementById('p-cab-6');
     if (c6) c6.onchange = function(){ CAB.vues = c6.checked ? '6' : 'fd'; majCabine(); };
   }
+  // La vignette de la cabine, EN GRAND. Échap la ferme (le guet de la fenêtre retire le voile du dessus) ; les flèches passent d'un angle à l'autre.
+  function agrandirCabine(im){
+    var ims = [].slice.call(document.querySelectorAll('#p-cab-carte img')).map(function(x){ return { src: x.src, nom: x.alt }; });
+    var i = [].indexOf.call(document.querySelectorAll('#p-cab-carte img'), im); if (i < 0) return;
+    var v = document.createElement('div'); v.className = 'voile'; v.tabIndex = -1;
+    v.innerHTML = '<div class="boite cz-b" role="dialog" aria-modal="true" aria-label="${T("Cabine d’essayage")}"><img alt=""><div class="cz-p"><b></b>'
+      + (ims.length > 1 ? '<button type="button" data-cz="-1">${T("Précédente")}</button><button type="button" data-cz="1">${T("Suivante")}</button>' : '')
+      + '<button type="button" data-cz="0">${T("Fermer")}</button></div></div>';
+    function montrer(d){ i = (i + d + ims.length) % ims.length; var g = v.querySelector('img'); g.src = ims[i].src; g.alt = ims[i].nom; v.querySelector('.cz-p b').textContent = ims[i].nom; }
+    v.onclick = function(ev){
+      var b = ev.target.closest('[data-cz]'), d = b ? Number(b.getAttribute('data-cz')) : 0;
+      if (d) montrer(d); else if (b || ev.target === v || ev.target.tagName === 'IMG') v.remove();
+    };
+    v.onkeydown = function(ev){ if (ims.length > 1 && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) { ev.preventDefault(); montrer(ev.key === 'ArrowLeft' ? -1 : 1); } };
+    montrer(0); document.body.appendChild(v); v.querySelector('[data-cz="0"]').focus();
+  }
+  document.addEventListener('click', function(ev){ var im = ev.target.closest && ev.target.closest('#p-cab-carte img'); if (im) agrandirCabine(im); });
+  document.addEventListener('keydown', function(ev){ if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('#p-cab-carte img')) { ev.preventDefault(); agrandirCabine(ev.target); } });
   function preparerCabine(){
     var t = CAB.t;
     if (!cabPossible() || t.pret || CAB.enCours) return;
