@@ -198,7 +198,9 @@ img[data-zph]{cursor:zoom-in}
 .p-pied button{font-size:.82rem;padding:.15rem .6rem;border-color:rgba(251,191,36,.5);color:var(--tx-att)}
 /* (2026-12-08) LE REGROUPEMENT EN RANGÉES, À GLISSER-DÉPOSER (sa maquette, piste C) — limité à .rg : le Studio garde ses cartes */
 .pieces.rg{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:.6rem}
-.rg .piece{min-width:0;flex:0 0 auto;height:8.8rem;box-sizing:border-box;display:grid;grid-template-columns:minmax(16rem,30rem) minmax(0,1fr) auto;align-items:center;gap:0 1.2rem;padding:.7rem 1rem;box-shadow:none}
+/* (2026-12-28, sa demande : « retire la scroll bar ») AUCUNE GLISSIÈRE : les photos prennent d abord la place libre à gauche
+   (--n photos à pleine taille), puis se resserrent, et passent sur une deuxième ligne seulement s il y en a vraiment beaucoup. */
+.rg .piece{min-width:0;flex:0 0 auto;min-height:8.8rem;box-sizing:border-box;display:grid;grid-template-columns:minmax(16rem,30rem) minmax(min(calc(var(--n,1) * 6.15rem),calc(100% - 26rem)),1fr) auto;align-items:center;gap:0 1.2rem;padding:.7rem 1rem;box-shadow:none}
 .rg .piece.doute{border-color:rgba(251,191,36,.45);box-shadow:none}
 .rg .piece.cible{border-color:var(--or);background:rgba(201,169,126,.08)}
 .rg-g{display:flex;flex-direction:column;gap:.15rem;min-width:0}
@@ -210,12 +212,12 @@ img[data-zph]{cursor:zoom-in}
 .rg-etat span{color:var(--tx-att);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .rg-lien{margin-left:1.75rem;font-size:.78rem;color:var(--tx-att)}
 .rg-lien button.lien{font-size:.78rem;padding:0}
-.rg .p-photos{gap:.55rem;align-items:flex-start;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;height:7.4rem}
-.rg .ph{width:5.6rem;cursor:grab}
+.rg .p-photos{gap:.55rem;align-items:flex-start;flex-wrap:wrap;min-width:0}
+.rg .ph{cursor:grab}
 .rg .ph:active{cursor:grabbing}
 .rg .ph.tire{opacity:.35}
-.rg .ph-im{width:5.6rem;height:7.2rem}
-.rg .ph .im{width:5.6rem;height:7.2rem;border-radius:8px;border:1px solid var(--v10);box-sizing:border-box;-webkit-user-drag:element}
+.rg .ph-im{width:100%;height:7.2rem}
+.rg .ph .im{width:100%;height:7.2rem;border-radius:8px;border:1px solid var(--v10);box-sizing:border-box;-webkit-user-drag:element}
 .rg .ph.alerte .im{border-color:rgba(251,191,36,.6)}
 .rg .ph-n{top:.25rem;left:.25rem}
 .rg .ph-al{position:absolute;top:.25rem;right:.25rem;width:1.05rem;height:1.05rem;border-radius:50%;background:rgba(251,191,36,.92);color:#1a1208;font-size:.68rem;font-weight:800;display:flex;align-items:center;justify-content:center}
@@ -225,7 +227,7 @@ img[data-zph]{cursor:zoom-in}
   background:rgba(10,14,22,.8);color:#e8e6e1;font-size:.7rem;text-align:center;text-align-last:center;cursor:pointer;appearance:none;-webkit-appearance:none}
 .rg .ph select.ph-role:hover:not(:disabled),.rg .ph select.ph-role:focus{background:rgba(201,169,126,.95);color:#1a1208}
 .rg .ph select.ph-role:disabled{opacity:1;cursor:default}
-.rg .ph{flex:0 0 auto}
+.rg .ph{flex:1 1 4.2rem;width:auto;min-width:0;max-width:5.6rem}
 .rg .ph select.ph-role.haut{bottom:1.75rem}
 .rg .ph select.ph-pc{color:#f3d9ae}
 .rg-d{display:flex;align-items:center}
@@ -836,7 +838,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
           + (!fige ? '<button type="button" class="lien" data-enssep="' + esc(g.id) + '" title="${T("Chaque pièce devient un article vendu seul, avec les photos qui la montrent")}">${T("Vendre séparément")}</button>' : '')
           + '</div></details>';
       }
-      h += '<div class="piece' + (doute && !fige ? ' doute' : '') + '" data-g="' + esc(g.id) + '"' + (fige ? '' : ' data-drop="' + esc(g.id) + '"') + '>'
+      h += '<div class="piece' + (doute && !fige ? ' doute' : '') + '" data-g="' + esc(g.id) + '"' + (fige ? '' : ' data-drop="' + esc(g.id) + '"') + ' style="--n:' + (ph.length || 1) + '">'
         + '<div class="rg-g"><div class="p-tete"><span class="p-num">' + (i + 1) + '</span>'
         + '<input type="text"' + fant + ' data-gnom="' + esc(g.id) + '" value="' + esc(majNom(g.nom)) + '" maxlength="70" title="' + esc(majNom(g.nom)) + '" aria-label="${T("Nom de la pièce")}"></div>'
         + '<div class="p-meta"><select' + fant + ' data-gcat="' + esc(g.id) + '" aria-label="${T("Catégorie")}" title="${T("Catégorie")}"><option value="">${T("Catégorie ?")}</option>'

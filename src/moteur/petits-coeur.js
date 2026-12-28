@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.55': { d: '2026-12-28', t: 'Importation de photos', r: '📷 <strong>Importation de photos</strong> : au regroupement, toutes les photos d’un article se voient d’un coup, sans barre de défilement.' },
     '9.4.54': { d: '2026-12-28', t: 'Publication', r: '🚀 <strong>Publication</strong> : les changements s’affichent en vignettes, plusieurs par page, et celui que vous choisissez se lit en grand à droite.' },
     '9.4.53': { d: '2026-12-28', t: 'Aperçu 3D et vidéo', r: '🧊 <strong>Fiche produit</strong> : ce qui manque pour générer un aperçu 3D ou une vidéo s’affiche en entier sur le bouton.' },
     '9.4.52': { d: '2026-12-28', t: 'Photos liées aux fiches', r: '🔗 <strong>Photothèque</strong> : les photos importées sont liées à leur article dès la création de la fiche, l’original comme le résultat du studio ; celles déjà importées sont reliées à l’ouverture. Une photo liée à une fiche ne peut plus être supprimée.' },
