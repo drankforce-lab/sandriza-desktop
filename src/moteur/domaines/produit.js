@@ -301,11 +301,14 @@ const OPS = {
   },
 
   // pont.js produitSku : « null » n'est pas une erreur, il dit qu'aucun code n'est configuré pour la catégorie.
-  'produit:sku': async (ctx, categorie) => {
+  // (2026-12-28) `id` : une fiche existante garde le sien si la catégorie porte le même code, sinon en reçoit un nouveau (D.skuPour).
+  'produit:sku': async (ctx, categorie, id) => {
     if (!(await ctx.session())) return non('session');
     if (!(await droitProduits(ctx))) return non('droit');
     let code = null;
     try { code = D.prochainSku(ctx.magasin, String(categorie || '')); } catch (e) { code = null; }
+    const p = id ? D.produit(ctx.magasin, String(id)) : null;
+    if (p) return { ok: true, sku: D.skuPour(ctx.magasin, p, String(categorie || '')), configure: !!code };
     return { ok: true, sku: code || '', configure: !!code };
   },
 

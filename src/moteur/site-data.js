@@ -45,16 +45,22 @@ function aides(mg) {
   // La clé de comparaison d'un code scanné (celle des codes-barres).
   const skuCle = (s) => CB.cle(s);
   // La variante d'un code scanné : les lignes de stock d'abord, puis les variantes déclarées sans ligne.
+  // (2026-12-28) puis les ANCIENS numéros (catégorie changée) : une étiquette déjà imprimée mène toujours à son article.
   const varianteDuCode = (code, prods) => {
     const c = skuCle(code); if (!c) return null;
-    for (const p of prods) {
-      if (!p || !p.sku) continue;
+    const direct = varianteDe(c, prods, (p) => [p.sku]);
+    return direct || varianteDe(c, prods, D.skuAnciens);
+  };
+  const varianteDe = (c, prods, numeros) => {
+    for (const p0 of prods) for (const no of (p0 ? numeros(p0) : [])) {
+      if (!no) continue;
+      const p = no === p0.sku ? p0 : Object.assign({}, p0, { sku: no });
       for (const cle of Object.keys(p.stock || {})) {
         const parts = String(cle).split('-'), sz = parts[0], col = parts.slice(1).join('-');
-        try { if (skuCle(variantSku(p, sz, col)) === c) return { p, cle, taille: sz, couleur: col }; } catch (e) {}
+        try { if (skuCle(variantSku(p, sz, col)) === c) return { p: p0, cle, taille: sz, couleur: col }; } catch (e) {}
       }
       for (const sz of (p.sizes || [])) for (const col of (p.colors || [])) {
-        try { if (skuCle(variantSku(p, sz, col)) === c) return { p, cle: sz + '-' + col, taille: sz, couleur: col }; } catch (e) {}
+        try { if (skuCle(variantSku(p, sz, col)) === c) return { p: p0, cle: sz + '-' + col, taille: sz, couleur: col }; } catch (e) {}
       }
     }
     return null;

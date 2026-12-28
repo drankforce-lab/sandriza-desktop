@@ -139,7 +139,7 @@ function skuGenerateur(mg) {
   const prisDe = (prefix) => {
     if (pris[prefix]) return pris[prefix];
     const s = new Set();
-    prods.forEach((p) => { const k = p.sku; if (k && k.startsWith(prefix)) { const n = parseInt(k.slice(prefix.length), 10); if (!isNaN(n)) s.add(n); } });
+    D.skusDe(prods).forEach((k) => { if (k.startsWith(prefix)) { const n = parseInt(k.slice(prefix.length), 10); if (!isNaN(n)) s.add(n); } });
     return (pris[prefix] = { s, bas: 1 });
   };
   return (catKey) => {

@@ -54,7 +54,7 @@ async function patch0(ctx, table, id, champs, attendu, extra) {        // _upser
     if (e && e.status === 409 && corps.error === 'conflict') return { conflit: true, actuel: corps.current || {}, champs: corps.fields || [] };
     if (e && e.status === 404) return { absent: true };
     if (corps.error && /^photos_nip_/.test(corps.error)) return { ok: false, erreur: corps.error, nip: corps };
-    return { ok: false, erreur: (e && e.message) || String(e) };
+    return { ok: false, erreur: corps.error === 'sku_pris' ? 'sku_pris' : ((e && e.message) || String(e)), libre: corps.libre || '' };
   }
 }
 function upsertPatch(ctx, table, id, champs, attendu, extra) {        // upsertPatch (son verdict au journal)
@@ -199,7 +199,7 @@ function creerProduit(ctx, donnees) {                                  // DB.cre
     const toutes = D.produits(ctx.magasin);
     if (err && err.data && err.data.error === 'sku_pris') {
       const j = toutes.findIndex((x) => x.id === ancien);
-      const prisSku = new Set(toutes.map((x) => x.sku).filter(Boolean));
+      const prisSku = new Set(D.skusDe(toutes));
       if (j >= 0 && libre && !prisSku.has(libre)) { toutes[j] = Object.assign({}, toutes[j], { sku: libre }); ecrireProduits(ctx, toutes); p.sku = libre; }
       else if (j >= 0) { toutes[j] = Object.assign({}, toutes[j], { sku: '' }); ecrireProduits(ctx, toutes); p.sku = ''; }
       return ancien;
@@ -360,7 +360,10 @@ async function sauvegarderFiche(ctx, id, data, opts, histFmt) {
       delete bases[id];
       return { ok: true, motif: 'inchange' };
     }
-    const r = await upsertPatch(ctx, 'products', id, modifs, attendu, (opts && opts.photosNip) ? { photosNip: String(opts.photosNip) } : null);
+    const poster = () => upsertPatch(ctx, 'products', id, modifs, attendu, (opts && opts.photosNip) ? { photosNip: String(opts.photosNip) } : null);
+    let r = await poster();
+    // (2026-12-28) numéro donné par un changement de catégorie, pris entre-temps par un autre poste : le premier libre du serveur
+    if (r && r.erreur === 'sku_pris' && r.libre && modifs.skuAnciens) { modifs.sku = String(r.libre); r = await poster(); }
     if (r && r.conflit) {
       const noms = (r.champs || []).map(libelleChamp);
       ctx.avis('Fiche non enregistrée. Champs modifiés par un autre utilisateur : ' + noms.slice(0, 4).join(', ') + (noms.length > 4 ? ' (…)' : '') + '.', 'error', 20000);

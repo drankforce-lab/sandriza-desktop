@@ -39,15 +39,32 @@ const categoriesInventaire = (mg) => {
   return INV_DEFAUTS.map((c) => Object.assign({}, c));
 };
 
+/* (2026-12-28, sa capture : « j'ai changé l'article de catégorie, le numéro n'a pas changé ») LES ANCIENS NUMÉROS d'un article
+   (p.skuAnciens) restent À LUI : ses étiquettes déjà imprimées se lisent toujours, et aucun autre article ne les reçoit. */
+const skuAnciens = (p) => (p && Array.isArray(p.skuAnciens) ? p.skuAnciens.map((s) => String(s || '').trim()).filter(Boolean) : []);
+const skusDe = (prods) => { const l = []; (prods || []).forEach((p) => { if (p && p.sku) l.push(String(p.sku)); skuAnciens(p).forEach((s) => l.push(s)); }); return l; };
+
 // DB.nextSkuCode : le plus petit numéro libre de la catégorie, sur SIX chiffres.
 const prochainSku = (mg, catKey) => {
   const cat = categoriesInventaire(mg).find((c) => c.catKey === catKey);
   if (!cat) return null;
   const prefixe = cat.code + '-';
-  const pris = new Set(produits(mg).map((p) => p.sku).filter((s) => s && s.startsWith(prefixe))
+  const pris = new Set(skusDe(produits(mg)).filter((s) => s.startsWith(prefixe))
     .map((s) => parseInt(s.slice(prefixe.length), 10)).filter((n) => !isNaN(n)));
   let n = 1; while (pris.has(n)) n++;
   return cat.code + '-' + String(n).padStart(6, '0');
+};
+
+/* Le numéro d'une fiche EXISTANTE pour la catégorie donnée : le sien tant qu'il en porte le code ; sinon un ancien à elle de cette
+   catégorie, ou le premier libre. Un numéro maison (hors des codes de catégorie) et une catégorie sans code ne changent rien. */
+const skuPour = (mg, p, catKey) => {
+  const actuel = String((p && p.sku) || '').trim();
+  if (!actuel) return prochainSku(mg, catKey) || '';
+  const cats = categoriesInventaire(mg), cat = cats.find((c) => c.catKey === catKey);
+  if (!cat || !cat.code || actuel.startsWith(cat.code + '-')) return actuel;
+  const m = /^(.+)-\d+$/.exec(actuel);
+  if (!m || !cats.some((c) => c.code === m[1])) return actuel;
+  return skuAnciens(p).find((s) => s.startsWith(cat.code + '-')) || prochainSku(mg, catKey) || actuel;
 };
 
 // DB.getReturnPolicyConfig
@@ -162,5 +179,5 @@ const poidsDefaut = (mg, p) => {
   return un(p && p.category);
 };
 
-module.exports = { estTU, sectionsTailles, groupesTailles, taillesParSection, trierTailles, poidsDefaut, piecesEnsemble, liste, stockPropre, produits, produit, categoriesInventaire, prochainSku, politiqueRetours, INV_DEFAUTS, invMeta, guidesTailles,
+module.exports = { estTU, sectionsTailles, groupesTailles, taillesParSection, trierTailles, poidsDefaut, piecesEnsemble, liste, stockPropre, produits, produit, categoriesInventaire, prochainSku, skuPour, skuAnciens, skusDe, politiqueRetours, INV_DEFAUTS, invMeta, guidesTailles,
   entrepots, fournisseurs, seuilStockDefaut, nomsCouleurs, couleurHex };

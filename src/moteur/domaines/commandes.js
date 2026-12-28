@@ -712,9 +712,12 @@ module.exports = {
     let trouve = null;
     (o.items || []).forEach((it) => {
       if (trouve) return;
-      let sku = '';
-      try { const p = D.produit(ctx.magasin, it.productId); sku = p && p.sku ? (aides.variantSku(p, it.size, it.color) || '') : ''; } catch (e) { sku = ''; }
-      if (sku && norm(sku) === cible) trouve = { cle: [it.productId, it.size, it.color].join('|'), sku, nom: it.name || '', taille: it.size || '', couleur: it.color || '', quantite: it.quantity || 1 };
+      let sku = '', lie = false;
+      try {
+        const p = D.produit(ctx.magasin, it.productId); sku = p && p.sku ? (aides.variantSku(p, it.size, it.color) || '') : '';
+        lie = D.skuAnciens(p).some((s) => norm(aides.variantSku(Object.assign({}, p, { sku: s }), it.size, it.color)) === cible);   // l'étiquette d'avant un changement de catégorie
+      } catch (e) { sku = ''; }
+      if (sku && (norm(sku) === cible || lie)) trouve = { cle: [it.productId, it.size, it.color].join('|'), sku, nom: it.name || '', taille: it.size || '', couleur: it.color || '', quantite: it.quantity || 1 };
     });
     if (!trouve) {
       let ailleurs = null;
@@ -725,7 +728,7 @@ module.exports = {
           return tailles.some((t) => couleurs.some((c) => {
             const cn = (c && typeof c === 'object') ? (c.name || '') : c;
             let v = ''; try { v = aides.variantSku(p, t, cn) || ''; } catch (e) { v = ''; }
-            if (v && norm(v) === cible) { ailleurs = { sku: v, nom: p.name || '', taille: t || '', couleur: cn || '' }; return true; }
+            if (v && (norm(v) === cible || D.skuAnciens(p).some((s) => norm(aides.variantSku(Object.assign({}, p, { sku: s }), t, cn)) === cible))) { ailleurs = { sku: v, nom: p.name || '', taille: t || '', couleur: cn || '' }; return true; }
             return false;
           }));
         });

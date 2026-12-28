@@ -244,6 +244,14 @@ async function produitEnregistrer(ctx, id, saisie) {
     belowCost: !!d.belowCost,
     belowCostReason: String(d.belowCostReason || ''),
   };
+  /* (2026-12-28) LE NUMÉRO SUIT LA CATÉGORIE, jugé ICI d'après la fiche en base ; l'ancien reste lié à l'article (D.skuAnciens). */
+  if (modif) {
+    const av = D.produit(mg, String(id));
+    if (av && av.sku) {
+      fiche.sku = D.skuPour(mg, av, fiche.category);
+      if (fiche.sku !== av.sku) fiche.skuAnciens = Array.from(new Set(D.skuAnciens(av).concat(String(av.sku)))).filter((s) => s !== fiche.sku);
+    }
+  }
   Object.assign(fiche, medias);
   if (!modif && d.seuilAuto) Object.assign(fiche, seuilsDeCreation(d) || {});
   if ('refFournisseur' in d) fiche.refFournisseur = String(d.refFournisseur || '').trim().slice(0, 60) || null;

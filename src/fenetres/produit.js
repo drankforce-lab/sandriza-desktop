@@ -2071,7 +2071,7 @@ function pageProduit(id, importId) {
     if (ret) ret.onchange = majRegime;
     majRegime();
     var cat = document.getElementById('p-cat');
-    if (cat) cat.addEventListener('change', function(){ if (!ID) majSku(); suivreModePhotos(); dessinerVues(); majTaillesSection(); });
+    if (cat) cat.addEventListener('change', function(){ majSku(); suivreModePhotos(); dessinerVues(); majTaillesSection(); });
     var rab = document.getElementById('p-rabais');
     if (rab) rab.addEventListener('click', function(ev){
       var b = ev.target.closest('[data-pct]'); if (!b || b.disabled) return;
@@ -2231,7 +2231,7 @@ function pageProduit(id, importId) {
     if (!c) { poser('p-sku', ''); return; }
     var e = document.getElementById('p-sku');
     if (e) e.placeholder = '${T("calcul du code…")}';
-    P.appeler('produit:sku', c).then(function(r){
+    P.appeler('produit:sku', c, ID || '').then(function(r){
       if (!e) return;
       // ⚠ UN ECHEC NE DOIT PAS VIDER LE CHAMP EN SILENCE. C est ce que je faisais :
       // le code n apparaissait pas et rien ne disait pourquoi — coquille trop
