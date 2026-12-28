@@ -26,6 +26,7 @@ const D = require('../donnees');
 const FIB = require('../fibres');
 const NOMS = require('../noms-produits');
 const CAB = require('../cabine');
+const PAST = require('../pastilles');
 const IP = () => require('./import-photos').interne;
 const FC = () => require('./fibres').interne;
 
@@ -126,6 +127,46 @@ function photosFiche(lot, f) {
     qc: (p.studio && p.studio.choix === 'resultat' && p.studio.qc) ? p.studio.qc.verdict : '' }));
 }
 const etiquettesDe = (lot, gid) => photosDe(lot, gid).filter((p) => p.role === 'etiquette' || (p.analyse && p.analyse.genre === 'etiquette'));
+
+/* ══ LA COULEUR, LUE SUR LA PHOTO PRINCIPALE (2026-12-28, sa demande : « elle devrait utiliser aussi notre nouvelle détection de
+   pastille mixte ») ══ La même lecture que le bouton « Détecter » de la fiche produit, sur le poste, sans crédit : « noir et brun »
+   au lieu de la seule couleur devinée au regroupement. Une couleur choisie par elle ne change jamais ; chaque photo est lue une
+   fois (f.couleurPhoto), et relue si la photo principale change. */
+const aLire = (lot, f) => {
+  if (['studio_fini', 'fiches'].indexOf(lot.etape) < 0 || f.produitId || f.validee || f.creer === false || f.saisi.couleurs) return '';
+  const u = (photosFiche(lot, f)[0] || {}).url || '';
+  return u && u !== f.couleurPhoto ? u : '';
+};
+async function poserCouleurs(ctx, lotId, gid) {
+  const { lot } = relire(ctx, lotId);
+  if (!lot || !lot.fiches) return;
+  const file = Object.keys(lot.fiches).filter((k) => !gid || k === gid).map((k) => ({ k, u: aLire(lot, lot.fiches[k]) })).filter((x) => x.u);
+  if (!file.length) return;
+  const lues = [];
+  const suivre = async () => {
+    for (let x = file.shift(); x; x = file.shift()) {
+      try {
+        const j = await IP().jpegDe(ctx, { id: 'fiche:' + x.u, apercu: x.u });
+        const r = j ? await ctx.images.couleursLues(j) : null;
+        if (!r || r.err) continue;                       // photo pas lue : on réessaiera
+        const l = PAST.lireGroupes(r.groupes);
+        lues.push({ k: x.k, u: x.u, nom: l ? l.nom : '' });
+      } catch (e) {}
+    }
+  };
+  await Promise.all([suivre(), suivre(), suivre()]);
+  if (!lues.length) return;
+  // relu APRÈS les lectures : une autre écriture du lot ne se perd pas
+  const { o, lot: l2 } = relire(ctx, lotId);
+  if (!l2 || !l2.fiches) return;
+  lues.forEach((x) => {
+    const f = l2.fiches[x.k];
+    if (!f || aLire(l2, f) !== x.u) return;
+    f.couleurPhoto = x.u;
+    if (x.nom) { f.couleurs = [x.nom]; f.sources.couleurs = 'photos'; }
+  });
+  IP().ecrire(ctx, o);
+}
 
 // ── une fiche neuve, d'après le regroupement ──
 function ficheNeuve(lot, g) {
@@ -328,7 +369,7 @@ function controler(ctx, lot, f) {
     else c('entrepot', 'ok');
   }
   if (!(f.couleurs || []).length) c('couleur', 'non');
-  else if (ref.couleurs.indexOf(f.couleurs[0]) < 0) c('couleur', 'att', { quoi: 'nouvelle', couleur: f.couleurs[0] });
+  else if (ref.couleurs.indexOf(f.couleurs[0]) < 0 && !PAST.melange(ctx.magasin, f.couleurs[0])) c('couleur', 'att', { quoi: 'nouvelle', couleur: f.couleurs[0] });
   else c('couleur', 'ok', { couleur: f.couleurs[0] });
   if (!(f.poidsG > 0)) c('poids', 'non');
   else c('poids', f.poidsSource === 'saisi' || f.poidsSource === 'etiquette' ? 'ok' : 'att', { g: Math.round(f.poidsG), source: f.poidsSource });
@@ -427,7 +468,7 @@ async function rediger(ctx, lot, f) {
   const images = [], roles = [];
   for (const p of vues) {
     let j = '';
-    try { j = await IPI.jpegDe(ctx, { id: 'fiche:' + p.id + ':' + (p.studio ? 'r' : 'o'), apercu: p.url }); } catch (e) { j = ''; }
+    try { j = await IPI.jpegDe(ctx, { id: 'fiche:' + p.url, apercu: p.url }); } catch (e) { j = ''; }
     if (j) { images.push(j); roles.push(p.role); }
   }
   if (!images.length) return non('photo_illisible');
@@ -478,7 +519,8 @@ function relire(ctx, lotId) {
   const o = IP().lire(ctx), lot = IP().trouver(o, lotId);
   return { o, lot };
 }
-const reponse = (ctx, lot, plus) => Object.assign({ ok: true, lot, etat: etatFiches(ctx, lot), ref: referentiel(ctx), estimeParFiche: COUT_REDACTION }, plus || {});
+const reponse = (ctx, lot, plus) => Object.assign({ ok: true, lot, etat: etatFiches(ctx, lot), ref: referentiel(ctx), estimeParFiche: COUT_REDACTION,
+  teintes: Object.values(lot.fiches || {}).reduce((t, f) => { const c = (f.couleurs || [])[0]; if (c) t[c] = D.couleurHex(ctx.magasin, c); return t; }, {}) }, plus || {});
 
 const CHAMPS_TEXTE = { nom: 70, description: 4000, marque: 60 };
 
@@ -490,7 +532,8 @@ module.exports = {
     construire(ctx, lot);
     if (lot.etape === 'studio_fini') lot.etape = 'fiches';
     IP().ecrire(ctx, o);
-    return reponse(ctx, lot);
+    await poserCouleurs(ctx, lotId);
+    return reponse(ctx, relire(ctx, lotId).lot || lot);
   }),
 
   'importphotos:questions': (ctx, lotId, q) => IP().garde(ctx, async () => {
@@ -584,7 +627,8 @@ module.exports = {
     if (c.categorie !== undefined) { f.categorie = CATS.indexOf(String(c.categorie)) >= 0 ? String(c.categorie) : null; saisir('categorie'); }
     if (c.genre != null && ref.genres.some((g) => g.cle === String(c.genre))) { f.genre = String(c.genre); saisir('genre'); }
     if (c.style != null) { f.style = ref.styles.some((s) => s.cle === String(c.style)) ? String(c.style) : ''; saisir('style'); }
-    if (c.couleur != null) { const v = IP().txt(c.couleur, 40).toLowerCase(); f.couleurs = v ? [v] : []; saisir('couleurs'); }
+    if (c.couleur === '@photo') { delete f.saisi.couleurs; delete f.sources.couleurs; f.couleurPhoto = ''; }
+    else if (c.couleur != null) { const v = IP().txt(c.couleur, 40).toLowerCase(); f.couleurs = v ? [v] : []; saisir('couleurs'); }
     if (c.tailles != null) {
       f.tailles = (Array.isArray(c.tailles) ? c.tailles : []).map(String).filter((t, i, a) => ref.tailles.indexOf(t) >= 0 && a.indexOf(t) === i).slice(0, 20);
       saisir('tailles');
@@ -635,7 +679,10 @@ module.exports = {
     appliquerQuestions(ctx, lot, f);
     completerEntretien(lot, f);
     IP().ecrire(ctx, o);
-    return reponse(ctx, lot);
+    if (c.couleur !== '@photo' && c.principale == null && c.exclure == null) return reponse(ctx, lot);
+    await poserCouleurs(ctx, lotId, String(gid));
+    const l2 = relire(ctx, lotId).lot || lot, f2 = l2.fiches[String(gid)] || f;
+    return reponse(ctx, l2, c.couleur === '@photo' ? { couleurLue: f2.sources.couleurs === 'photos' } : {});
   }),
 
   'importphotos:ficheValider': (ctx, lotId, gid) => IP().garde(ctx, async () => {

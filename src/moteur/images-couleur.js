@@ -297,7 +297,10 @@ const COULEURS_LUES = '(source) => new Promise((resolve) => {\n' + ASSORTIR_COUL
         if ((pr(p, W) && pr(p, -W)) || (pr(p, 1) && pr(p, -1))) l.push(p); } }
     if (!m.fiable) l = l.filter((p) => { const x = p % W, y = (p - x) / W; return x > W * 0.3 && x < W * 0.7 && y > H * 0.25 && y < H * 0.75; });
     const peau = (p) => { const r = d[p * 4], g = d[p * 4 + 1], b = d[p * 4 + 2], cb = 128 - 0.169 * r - 0.331 * g + 0.5 * b, cr = 128 + 0.5 * r - 0.419 * g - 0.081 * b; return r > 110 && r > g + 18 && g > b && cb > 88 && cb < 122 && cr > 141 && cr < 172; };
-    const tissu = l.filter((p) => !peau(p)); if (tissu.length >= l.length * 0.45) l = tissu;
+    // (2026-12-28) un tissu orange, beige ou camel a la teinte de la peau : s il y en a au MILIEU du vêtement (là où une personne est couverte), c est du tissu
+    let x0 = W, x1 = 0, y0 = H, y1 = 0; l.forEach((p) => { const x = p % W, y = (p - x) / W; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; });
+    const lx = x1 - x0, ly = y1 - y0, coeur = l.filter((p) => { const x = p % W, y = (p - x) / W; return x > x0 + lx * 0.35 && x < x0 + lx * 0.65 && y > y0 + ly * 0.35 && y < y0 + ly * 0.6; });
+    const tissu = coeur.filter(peau).length > coeur.length * 0.2 ? l : l.filter((p) => !peau(p)); if (tissu.length >= l.length * 0.45) l = tissu;
     const pas = Math.max(1, Math.floor(l.length / 30000)), vote = l.filter((p, k) => k % pas === 0), B = {};
     vote.forEach((p) => { const r = d[p * 4], g = d[p * 4 + 1], b = d[p * 4 + 2], c = (r >> 4) + '.' + (g >> 4) + '.' + (b >> 4), x = B[c] || (B[c] = [0, 0, 0, 0]); x[0] += r; x[1] += g; x[2] += b; x[3]++; });
     return Object.keys(B).map((c) => { const x = B[c]; return { rgb: [Math.round(x[0] / x[3]), Math.round(x[1] / x[3]), Math.round(x[2] / x[3])], part: x[3] / vote.length }; });

@@ -20,7 +20,7 @@ const photo = (f) => { const W = 240, H = 300, d = new Uint8ClampedArray(W * H *
 const ROUGE = [200, 40, 45], BLANC = [238, 238, 236], NOIR = [28, 28, 30], MARINE = [30, 44, 78], VERT = [70, 160, 80], ANTH = [68, 68, 70];
 for (const [t, f, v] of [['rouge uni', () => ROUGE, /^rouge$/], ['noir uni', () => NOIR, /^noir$/], ['anthracite uni', () => ANTH, /^gris (anthracite|foncé)$/], ['rayé rouge et blanc', (x, y) => ((y / 14 | 0) % 2 ? ROUGE : BLANC), /^(rouge et blanc|blanc et rouge)$/],
   ['larges rayures rouge et blanc, sur fond blanc', (x, y) => ((y / 18 | 0) % 2 ? ROUGE : [250, 250, 249]), /^(rouge et blanc|blanc et rouge)$/], ['deux morceaux rouges, un vide entre les deux', (x) => (x > 112 && x < 128 ? [290, 290, 290] : ROUGE), /^rouge$/],
-  ['carreaux noir et blanc', (x, y) => (((x / 16 | 0) + (y / 16 | 0)) % 2 ? NOIR : BLANC), /^(noir et blanc|blanc et noir)$/], ['marine et vert', (x) => (x < 120 ? MARINE : VERT), /^(bleu marine et vert|vert et bleu marine)$/]]) {
+  ['carreaux noir et blanc', (x, y) => (((x / 16 | 0) + (y / 16 | 0)) % 2 ? NOIR : BLANC), /^(noir et blanc|blanc et noir)$/], ['orange à frise noire (teinte de peau)', (x, y) => ((y / 22 | 0) % 3 === 1 ? NOIR : [205, 105, 70]), /^(corail|rouille|orange) et noir$/], ['marine et vert', (x) => (x < 120 ? MARINE : VERT), /^(bleu marine et vert|vert et bleu marine)$/]]) {
   const r = P.lireGroupes(groupes(photo(f))); dit(r && v.test(r.nom), 'photo ' + t + ' → ' + (r && r.nom) + ' ' + JSON.stringify(r && r.parts.slice(0, 4)));
   if (r && / et /.test(r.nom)) dit(/^linear/.test(D.couleurHex(mg, r.nom)), 'le mélange lu a sa pastille : ' + r.nom); }
 

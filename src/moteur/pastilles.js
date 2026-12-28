@@ -116,7 +116,7 @@ function lireGroupes(groupes) {
   { const V = [...par.entries()].sort((a, b) => b[1].part - a[1].part), moy = (x) => x.m.map((v) => v / (x.part || 1));
     V.forEach(([k, x], i) => { const p = moy(x), cp = Math.hypot(p[1], p[2]); if (cp < 14) return;
       const y = V.slice(0, i).find(([kk, z]) => { if (!par.has(kk) || !z.part) return false; const q = moy(z), cq = Math.hypot(q[1], q[2]); if (cq < 14) return false;
-        let dh = Math.abs(Math.atan2(p[2], p[1]) - Math.atan2(q[2], q[1])) * 57.3; if (dh > 180) dh = 360 - dh; return dh < 20 && Math.abs(p[0] - q[0]) < 20 && Math.abs(cp - cq) < 28; });
+        let dh = Math.abs(Math.atan2(p[2], p[1]) - Math.atan2(q[2], q[1])) * 57.3; if (dh > 180) dh = 360 - dh; return dh < 20 && Math.abs(p[0] - q[0]) < 20 && Math.abs(cp - cq) < 26; });
       if (y) { y[1].part += x.part; for (let z = 0; z < 3; z++) y[1].m[z] += x.m[z]; par.delete(k); } }); }
   // entre le noir et le blanc d'un motif, le gris n'est que leur bord flou : il se partage entre les deux
   { const g = par.get('gris'), a = par.get('gris anthracite'), n = par.get('noir'), b = par.get('blanc');

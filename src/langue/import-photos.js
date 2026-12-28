@@ -384,6 +384,8 @@ module.exports = {
   "Cabine d’essayage": "Fitting room",
   "Doublon": "Duplicate",
   "d’après les photos": "from the photos",
+  "Détecter sur la photo": "Detect from the photo",
+  "Aucune couleur nette sur cette photo.": "No clear colour in this photo.",
   "lu sur l’étiquette": "read on the label",
   "demandé pour le lot": "asked for the batch",
   "taille unique": "one size",

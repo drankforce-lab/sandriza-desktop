@@ -371,8 +371,11 @@ html.sz-zoom-fen:root{font-size:100%}
 .fi-nom input{flex:1;min-width:0;font-size:1.2rem;font-weight:600;padding:.25rem .4rem}
 .fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem .7rem}
 .fc{display:flex;flex-direction:column;gap:.15rem;font-size:.7rem;color:var(--tx2);min-width:0}
+.fc-pt{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;border:1px solid var(--v16);box-sizing:border-box;margin-right:.35rem;vertical-align:-.1rem}
 .fc input,.fc select,.fc textarea{font-size:.84rem;width:100%;min-width:0;background:transparent;border-color:var(--v10)}
 .fc input:hover:not(:disabled),.fc select:hover:not(:disabled),.fc textarea:hover:not(:disabled){border-color:var(--v16)}
+/* un libellé sur deux lignes : les cases d une même rangée restent alignées */
+.fgrid>.fc{justify-content:flex-end}
 .fc.large{grid-column:span 2}
 .fc.tout{grid-column:1/-1}
 .fs{opacity:.85}.fs.att{color:var(--tx-att);opacity:1}
@@ -1518,7 +1521,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var couleurs = (ref.couleurs || []).slice(); if (f.couleurs[0] && couleurs.indexOf(f.couleurs[0]) < 0) couleurs.unshift(f.couleurs[0]);
     h += '<div class="fgrid">';
     h += champF('${T("Catégorie")}', f, 'categorie', !f.categorie, '<select data-ff="categorie" aria-label="${T("Catégorie")}"' + dis + '><option value="">—</option>' + opts(ref.categories.map(function(c){ return [c.cle, c.libelle]; }), f.categorie || '') + '</select>');
-    h += champF('${T("Couleur")}', f, 'couleurs', !f.couleurs.length, '<select data-ff="couleur" aria-label="${T("Couleur")}"' + dis + '><option value="">—</option>' + opts(couleurs.map(function(c){ return [c, c]; }), f.couleurs[0] || '') + '</select>');
+    var pastC = f.couleurs[0] && FI && FI.teintes && FI.teintes[f.couleurs[0]];
+    h += champF((pastC ? '<i class="fc-pt" style="background:' + esc(pastC) + '"></i>' : '') + '${T("Couleur")}', f, 'couleurs', !f.couleurs.length, '<select data-ff="couleur" aria-label="${T("Couleur")}"' + dis + '><option value="">—</option>' + '<option value="@photo">${T("Détecter sur la photo")}</option>' + opts(couleurs.map(function(c){ return [c, c]; }), f.couleurs[0] || '') + '</select>');
     h += champF('${T("Style")}', f, 'style', false, '<select data-ff="style" aria-label="${T("Style")}"' + dis + '><option value="">—</option>' + opts(ref.styles.map(function(x){ return [x.cle, x.libelle]; }), f.style || '') + '</select>');
     h += champF('${T("Genre")}', f, 'genre', false, '<select data-ff="genre" aria-label="${T("Genre")}"' + dis + '>' + opts(ref.genres.map(function(x){ return [x.cle, x.libelle]; }), f.genre || 'femme') + '</select>');
     h += champF('${T("Prix de vente")}', f, 'prix', !(f.prix > 0), '<input type="text" inputmode="decimal" data-ff="prix" aria-label="${T("Prix de vente")}" value="' + prixTxt(f.prix) + '" placeholder="${T("ex. 89,00")}"' + dis + '>');
@@ -1610,7 +1614,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
 
   function recevoirF(r, sansDessin){
     if (!r || !r.ok) { if (r) dire(r.motif === 'fiche_incomplete' ? MOTIFS.fiche_incomplete + ' (' + (r.controles || []).map(function(c){ return CTRL_F[c.cle] || c.cle; }).join(', ') + ')' : expliquer(r), 'err'); return false; }
-    LOT = r.lot; FI = { etat: r.etat, ref: r.ref, estimeParFiche: r.estimeParFiche };
+    LOT = r.lot; FI = { etat: r.etat, ref: r.ref, estimeParFiche: r.estimeParFiche, teintes: r.teintes || {} };
     if (!sansDessin) dessiner();
     return true;
   }
@@ -1621,7 +1625,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   }
   function ficheModifier(ch){
     if (!LOT || !SEL_F) return Promise.resolve();
-    return appeler('importphotos:ficheModifier', [LOT.id, SEL_F, ch]).then(function(r){ recevoirF(r); });
+    return appeler('importphotos:ficheModifier', [LOT.id, SEL_F, ch]).then(function(r){
+      if (recevoirF(r) && r.couleurLue === false) dire('${T("Aucune couleur nette sur cette photo.")}', 'att');
+    });
   }
   function redigerListe(ids){
     if (!ids.length) { VUE_F = 'fiche'; dessiner(); return; }
