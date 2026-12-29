@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.68': { d: '2026-12-28', t: 'Roulette de la souris dans toutes les listes', r: '🖱 <strong>Listes</strong> : la roulette de la souris fait rouler les listes dans toute l’application, comme dans l’inventaire. Photos et Commandes roulent d’un écran à la fois. 📐 <strong>Vêtement plié</strong> : « Changer le fond » est offert dans la fiche, sans frais, même après l’enregistrement.' },
     '9.4.67': { d: '2026-12-28', t: 'Vêtement plié : filtre, icône et fonds chaleureux', r: '📐 <strong>Vêtement plié</strong> : une icône dans l’inventaire et un filtre « Avec » ou « Sans vêtement plié ». Cinq nouveaux fonds : Lin naturel, Bois chaud, Terre cuite, Rose poudré et Caramel. Après l’enregistrement, la fiche reconnaît sa photo pliée.' },
     '9.4.66': { d: '2026-12-28', t: 'Vêtement plié : suivi dans la fiche', r: '📐 <strong>Vêtement plié</strong> : l’avancement s’affiche dans la fiche, comme pour la cabine et la fibre agrandie ; la bulle du bas n’apparaît plus. Une fiche fermée pendant la génération la retrouve à la réouverture, sans nouveau crédit.' },
     '9.4.65': { d: '2026-12-28', t: 'Ensembles : la photo complète suffit', r: '👗 <strong>Ensembles</strong> : une photo de l’ensemble complet sert à chacune de ses pièces, de face et de dos. L’avertissement « photo manquante » n’apparaît plus dans ce cas et la fiche est bien créée comme ensemble.' },

@@ -172,6 +172,7 @@ async function etiqueter(ctx, code, e) {
   if ('produit' in x) it.produitPrevu = String(x.produit || '');
   if ('produitNom' in x) it.produitPrevuNom = String(x.produitNom || '').slice(0, 160);
   if ('plie' in x) it.plie = x.plie;   // le vêtement plié et son cadre : la fiche le retrouve à la réouverture
+  if (x.decoupe) it.decoupe = String(x.decoupe);   // la pièce pliée détourée : changer de fond ne coûte rien (gardée par cron-maintenance.php)
   if ('role' in x) it.role = ['devant', 'dos', 'autre'].indexOf(String(x.role)) >= 0 ? String(x.role) : '';
   await PH.persister(ctx, it);
   return { ok: true, id: it.id, code: it.code, url: /^https?:/.test(String(it.src)) ? it.src : '' };

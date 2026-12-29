@@ -1547,6 +1547,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     for (var e = t; e && e !== corps; e = e.parentElement)
       if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return;
     if (barGrille() && BAR.ok) { ev.preventDefault(); if (BAR.max) barTourner(ev); return; }
+    if (t.closest('[data-pages]:not([data-barillet])')) return;   // le socle la fait rouler ligne par ligne
     var bas = ev.deltaY > 0, mnt = Date.now(), b = null;
     [].slice.call(document.querySelectorAll('.sz-pages,.sz-nav')).some(function(z){
       var l = z.querySelectorAll('button'), x = l.length > 1 ? l[bas ? l.length - 1 : 0] : null;

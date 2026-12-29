@@ -3638,13 +3638,13 @@ function pageProduit(id, importId) {
       + '<div class="pv-fibre-g"><button type="button" id="p-plie-gen"' + (!IMAGE || PLIE.occ || PLIE.prix == null ? ' disabled' : '') + '>'
       + (PLIE.occ ? '${T("Génération en cours…")} <span id="p-plie-pc">(' + pliePourcent() + ' %)</span>' : (la || PLIE.decoupe ? '${T("Regénérer")}' : '${T("Générer la photo pliée")}'))
       + (PLIE.prix != null && !PLIE.occ ? ' · ' + szArgentSymbole(szArgentNombre(PLIE.prix, 2)) + ' US' : '') + '</button>'
-      + (la || PLIE.decoupe || pret ? '<button type="button" id="p-plie-cadre"' + (PLIE.occ ? ' disabled' : '') + '>' + (pret ? '${T("Voir la photo générée")}' : '${T("Changer le cadre")}') + '</button>' : '') + '</div></div>';
+      + (la || PLIE.decoupe || pret ? '<button type="button" id="p-plie-cadre"' + (PLIE.occ ? ' disabled' : '') + '>' + (pret ? '${T("Voir la photo générée")}' : '${T("Changer le fond")}') + '</button>' : '') + '</div></div>';
     if (PLIE.prix == null && !PLIE.demande && P && P.appeler) { PLIE.demande = true; pliePrix(); }
     // la photo pliée de cette fiche, reconnue parmi ses photos (une seule question par jeu de photos)
     var u = Object.keys(VUES).map(function(k){ return VUES[k]; }).filter(function(x){ return /^https:/.test(x); }), cle = u.join();
     if (!la && u.length && cle !== PLIE.vus && P && P.appeler) {
       PLIE.vus = cle;
-      P.appeler('produit:plierDe', u).then(function(r){ if (cle === PLIE.vus && r && r.ok && r.url) { PLIE.url = r.url; PLIE.cadre = r.cadre || 'clair'; dessinerPlie(); } });
+      P.appeler('produit:plierDe', u).then(function(r){ if (cle === PLIE.vus && r && r.ok && r.url) { PLIE.url = r.url; PLIE.cadre = r.cadre || 'clair'; PLIE.past = r.pastilles !== false; PLIE.fibre = !!r.fibre; if (!PLIE.decoupe) PLIE.decoupe = r.decoupe || ''; dessinerPlie(); } });
     }
   }
   function pliePrix(){
@@ -3672,7 +3672,7 @@ function pageProduit(id, importId) {
   function ouvrirPlie(alerte){
     var v = document.createElement('div'), n = 0; v.className = 'voile';
     v.innerHTML = '<div class="boite plie-b" role="dialog" aria-modal="true" aria-label="${T("Vêtement plié")}"><h3>${T("Vêtement plié")}</h3><div class="plie-l"><div class="plie-im" id="plie-im"></div><div class="plie-r">'
-      + '<label for="plie-c">${T("Cadre")}</label><select id="plie-c">' + PLIE_CADRES.map(function(c){ return '<option value="' + c[0] + '"' + (c[0] === PLIE.cadre ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>'
+      + '<label for="plie-c">${T("Fond")}</label><select id="plie-c">' + PLIE_CADRES.map(function(c){ return '<option value="' + c[0] + '"' + (c[0] === PLIE.cadre ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>'
       + '<label class="plie-o"><input type="checkbox" id="plie-p"' + (PLIE.past ? ' checked' : '') + '> ${T("Pastilles de couleur")}</label>'
       + '<label class="plie-o"><input type="checkbox" id="plie-f"' + (PLIE.fibre && FIBRE ? ' checked' : '') + (FIBRE ? '' : ' disabled') + '> ${T("Fibre agrandie")}</label>'
       + (alerte ? '<p class="aide">⚠ ${T("Couleur à vérifier")}</p>' : '') + '</div></div>'
@@ -3694,7 +3694,7 @@ function pageProduit(id, importId) {
       var place = plieEnFiche() ? Object.keys(VUES).filter(function(k){ return VUES[k] === PLIE.url; })[0] : caseLibre();
       if (!place) { clore(); dire('${T("Aucune case libre. Retirez une photo, puis réessayez.")}', 'att'); return; }
       var cle = cleStudio(); $('plie-ok').disabled = $('plie-x').disabled = true;
-      P.appeler('produit:plierPoser', { image: PLIE.image, cadre: PLIE.cadre, produit: ID ? String(ID) : '', nom: val('p-nom').trim(), sku: val('p-sku') }).then(function(r){
+      P.appeler('produit:plierPoser', { image: PLIE.image, decoupe: PLIE.decoupe, cadre: PLIE.cadre, pastilles: PLIE.past, fibre: PLIE.fibre && !!FIBRE, produit: ID ? String(ID) : '', nom: val('p-nom').trim(), sku: val('p-sku') }).then(function(r){
         if (cle !== cleStudio()) { clore(); return; }
         if (!r || !r.ok) { $('plie-ok').disabled = $('plie-x').disabled = false; dire(expliquer(r), 'err'); return; }
         clore(); VUES[place] = r.url; PLIE.url = r.url; dessinerVues(); dessinerPlie(); majFicheBientot();

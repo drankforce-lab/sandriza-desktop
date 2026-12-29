@@ -1174,7 +1174,8 @@ function _szPgPied(c){
     var prec = p.previousElementSibling;
     /* (lot VOLUME 2) Au bord de la page du CŒUR : on demande la page voisine a la fenetre. */
     var co = prec ? _szPgCoeur(prec) : null;
-    if (co && ((d < 0 && st.page <= 0) || (d > 0 && st.page >= (st.nbVis || 1) - 1))) {
+    var S0 = prec && prec.__szL, de0 = prec && prec.__szPos || 0;
+    if (co && ((d < 0 && st.page <= 0 && !(de0 > 0)) || (d > 0 && st.page >= (st.nbVis || 1) - 1))) {
       var aller = co.page + d;
       if (aller < 0 || aller >= co.pages) return;
       var fn = window.szPagesCoeur && window.szPagesCoeur[cle];
@@ -1183,7 +1184,9 @@ function _szPgPied(c){
       fn(aller);
       return;
     }
-    st.page = Math.max(0, st.page + d);
+    var vise = st.page + d;
+    if (S0 && st.deb > 0) { vise = 0; S0.pages.forEach(function(x, i){ if (d > 0 ? !vise && x[0] > de0 : x[0] < de0) vise = i; }); if (d > 0 && !vise) vise = S0.pages.length - 1; }
+    st.deb = 0; st.page = Math.max(0, vise); st.entrer = d;
     if (prec && prec.getAttribute('data-pages') === cle) szPagesAjuster(prec);
   });
   return p;
@@ -1213,6 +1216,7 @@ function szPagesCoeurAttr(r){
 }
 function szPagesAjuster(c){
   if (!c || !c.isConnected || !c.parentNode) return;
+  if (c.__rl) _szRlFin(c);
   /* (2026-12-03, piste V3) Une liste COURTE se dessine a la hauteur de son contenu (sz-pg-court, plus bas) ;
      la mesure, elle, se fait toujours sur la pleine hauteur : on la lui rend AVANT de mesurer. */
   if (c.classList && c.classList.contains('sz-pg-court')) {
@@ -1240,9 +1244,9 @@ function szPagesAjuster(c){
   /* data-pages-fin : une liste qui s ALLONGE montre sa DERNIERE page (la caisse : l article qu on vient de
      scanner doit se voir). Sinon un changement de compte ramene a la page 1. */
   var co = _szPgCoeur(c);
-  if (co && st.cp !== co.page) { st.cp = co.page; st.page = (st.dir < 0) ? 1e6 : 0; st.dir = 0; st.n = els.length; }
+  if (co && st.cp !== co.page) { st.cp = co.page; st.page = (st.dir < 0) ? 1e6 : 0; st.dir = 0; st.n = els.length; st.deb = 0; }
   /* data-pages-garde : une pièce créée ou retirée PENDANT le travail ne ramène pas au début (importation de photos, 2026-12-28) */
-  else if (els.length !== st.n) { if (!(c.hasAttribute('data-pages-garde') && st.n > 0 && els.length)) st.page = (c.hasAttribute('data-pages-fin') && els.length > st.n && st.n >= 0) ? 1e6 : 0; st.n = els.length; }
+  else if (els.length !== st.n) { if (!(c.hasAttribute('data-pages-garde') && st.n > 0 && els.length)) st.page = (c.hasAttribute('data-pages-fin') && els.length > st.n && st.n >= 0) ? 1e6 : 0; if (!c.hasAttribute('data-pages-garde')) st.deb = 0; st.n = els.length; }
   for (var i = 0; i < els.length; i++) els[i].style.display = '';
   if (!els.length) { pied.innerHTML = ''; pied.style.display = 'none'; return; }
   /* (2026-12-28) LA PREMIERE MESURE SE FAIT SANS LE PIED DE PAGES : mesuree avec lui, une liste qui tiendrait entiere le
@@ -1279,7 +1283,12 @@ function szPagesAjuster(c){
     deb = fin + 1;
   }
   if (st.page >= pages.length) st.page = pages.length - 1;
-  var pg = pages[st.page];
+  var pg = pages[st.page], md = lignes.length - 1;
+  while (md > 0 && lignes[lignes.length - 1].bas - lignes[md - 1].top <= dispo + 1) md--;
+  c.__szL = { l: lignes, dispo: dispo, pages: pages, md: md, co: co, n: els.length };
+  /* (2026-12-28) la roulette pose la liste sur N IMPORTE QUELLE ligne : st.deb (0 : la page normale) */
+  if (st.deb > 0) { st.deb = Math.min(st.deb, md); pg = _szRlVue(c.__szL, st.deb); st.page = _szRlPage(c.__szL, st.deb); }
+  c.__szPos = pg[0];
   for (var k = 0; k < lignes.length; k++) {
     if (k >= pg[0] && k <= pg[1]) continue;
     for (var m = 0; m < lignes[k].el.length; m++) lignes[k].el[m].style.display = 'none';
@@ -1300,21 +1309,185 @@ function szPagesAjuster(c){
     } catch (x) {}
     return;
   }
-  var premier = 0;
-  for (var a = 0; a < pg[0]; a++) premier += lignes[a].el.length;
-  var dernier = premier;
-  for (var b2 = pg[0]; b2 <= pg[1]; b2++) dernier += lignes[b2].el.length;
   var hAvant = c.clientHeight;
-  var base = co ? co.page * co.parPage : 0;
-  var debut = st.page === 0 && (!co || co.page === 0), fin = st.page >= pages.length - 1 && (!co || co.page >= co.pages - 1);
   pied.style.display = '';
-  pied.innerHTML = '<button type="button" class="pgf" data-szpg="-1" title="${T("Page précédente")}" aria-label="${T("Page précédente")}"' + (debut ? ' disabled' : '') + '>‹</button>'
-    + '<button type="button" class="pgf" data-szpg="1" title="${T("Page suivante")}" aria-label="${T("Page suivante")}"' + (fin ? ' disabled' : '') + '>›</button>'
-    + '<span class="pos">' + (base + premier + 1) + '–' + (base + dernier) + ' ${T("sur")} ' + (co ? co.total : els.length)
-    + (co ? '' : '  ·  ${T("page")} ' + (st.page + 1) + ' / ' + pages.length) + '</span>';
+  _szPgEcrire(pied, c.__szL, st, pg);
   // Le pied vient de prendre sa place : si le conteneur a retreci, on remesure une fois.
-  if (c.clientHeight + 1 < hAvant && !c.__szPgRe) { st.page = pageVoulue; c.__szPgRe = true; try { szPagesAjuster(c); } finally { c.__szPgRe = false; } }
+  if (c.clientHeight + 1 < hAvant && !c.__szPgRe) { st.page = pageVoulue; c.__szPgRe = true; try { szPagesAjuster(c); } finally { c.__szPgRe = false; } return; }
+  if (st.entrer) { var _se = st.entrer; st.entrer = 0; _szRlEntrer(_szRlEls(c.__szL, c.__szPos), _se); }
 }
+function _szPgEcrire(pied, S, st, pg){
+  var co = S.co, premier = 0;
+  for (var a = 0; a < pg[0]; a++) premier += S.l[a].el.length;
+  var dernier = premier;
+  for (var b2 = pg[0]; b2 <= pg[1]; b2++) dernier += S.l[b2].el.length;
+  var base = co ? co.page * co.parPage : 0;
+  var debut = pg[0] === 0 && (!co || co.page === 0), fin = pg[1] >= S.l.length - 1 && (!co || co.page >= co.pages - 1);
+  var h = '<button type="button" class="pgf" data-szpg="-1" title="${T("Page précédente")}" aria-label="${T("Page précédente")}"' + (debut ? ' disabled' : '') + '>‹</button>'
+    + '<button type="button" class="pgf" data-szpg="1" title="${T("Page suivante")}" aria-label="${T("Page suivante")}"' + (fin ? ' disabled' : '') + '>›</button>'
+    + '<span class="pos">' + (base + premier + 1) + '–' + (base + dernier) + ' ${T("sur")} ' + (co ? co.total : S.n)
+    + (co ? '' : '  ·  ${T("page")} ' + (st.page + 1) + ' / ' + S.pages.length) + '</span>';
+  if (pied.__h !== h || !pied.firstChild) { pied.__h = h; pied.innerHTML = h; }
+}
+/* ══ LA ROULETTE, PARTOUT (2026-12-28, sa demande : << que la roulette et l effet roulette s appliquent partout ou on a une liste,
+   comme les photos aussi >>) ══ Toute liste mise en pages ici ROULE ligne par ligne sous la roulette, comme l Inventaire : la ligne
+   qui sort bascule autour de son bord, la liste s arrete toujours sur une ligne entiere. Au bout de ce que le coeur a envoye, la
+   page voisine est demandee et entre dans le meme mouvement. Les ecrans qui ont leurs propres boutons de page (Photos, Commandes...)
+   font rouler l ecran entier (szTourner). Une zone qui defile vraiment garde sa roulette. */
+function _szRlVue(S, d){ var f = d; while (f + 1 < S.l.length && S.l[f + 1].bas - S.l[d].top <= S.dispo + 1) f++; return [d, f]; }
+function _szRlPage(S, d){ if (d >= S.md) return S.pages.length - 1; var k = 0; while (k + 1 < S.pages.length && S.pages[k + 1][0] <= d) k++; return k; }
+function _szRlEls(S, d){ var v = _szRlVue(S, d), o = []; for (var i = v[0]; i <= v[1]; i++) o = o.concat(S.l[i].el); return o; }
+function _szRlNet(e){ e.style.transform = ''; e.style.transformOrigin = ''; e.style.opacity = ''; }
+// la fin du mouvement : styles rendus, lignes entieres seules visibles
+function _szRlFin(c){
+  var R = c.__rl; if (!R) return; c.__rl = null;
+  if (R.raf) cancelAnimationFrame(R.raf); clearTimeout(R.t);
+  R.S.l.forEach(function(L){ L.el.forEach(_szRlNet); });
+  (R.verrou || []).forEach(function(v){ v[0].style[v[1]] = v[2]; });
+}
+function _szRlCommencer(c, st){
+  var S = c.__szL; if (!S || S.pages.length < 2) return null;
+  var R = { S: S, st: st, tops: S.l.map(function(L){ return L.top - S.l[0].top; }), verrou: [], vus: '' };
+  R.max = R.tops[S.md]; R.pas = R.tops.length > 1 ? R.tops[R.tops.length - 1] / (R.tops.length - 1) : 1;
+  R.y = R.cible = R.tops[Math.min(c.__szPos || 0, S.md)];
+  // pendant le mouvement, ni les colonnes du tableau ni le cadre ne changent de taille
+  var fixe = function(e, k, v){ R.verrou.push([e, k, e.style[k]]); e.style[k] = v; };
+  var tb = c.querySelector('table'), th = tb && tb.tHead && tb.tHead.rows.length === 1 ? tb.tHead.rows[0].cells : null;
+  if (th) { var w = [].map.call(th, function(x){ return x.getBoundingClientRect().width; }), W = tb.getBoundingClientRect().width;
+    [].forEach.call(th, function(x, i){ fixe(x, 'width', w[i] + 'px'); }); fixe(tb, 'width', W + 'px'); fixe(tb, 'tableLayout', 'fixed'); }
+  var H = c.offsetHeight + 'px'; fixe(c, 'minHeight', H); fixe(c, 'maxHeight', H);
+  c.__rl = R; return R;
+}
+function _szRlLigne(R, y){ var i = 0; while (i < R.tops.length - 1 && R.tops[i + 1] <= y + 0.5) i++; return i; }
+function _szRlPeindre(c, R){
+  var S = R.S, a = _szRlLigne(R, R.y), z = a;
+  while (z + 1 < S.l.length && R.tops[z + 1] < R.y + S.dispo - 0.5) z++;
+  if (R.vus !== a + '-' + z) {
+    R.vus = a + '-' + z;
+    S.l.forEach(function(L, i){ var v = i >= a && i <= z ? '' : 'none'; L.el.forEach(function(e){ if (e.style.display !== v) { e.style.display = v; if (v) _szRlNet(e); } }); });
+  }
+  var parti = R.y - R.tops[a];
+  for (var i = a; i <= z; i++) {
+    var L = S.l[i], h = L.bas - L.top, haut = i === a ? parti : 0, bas = R.tops[i] + h - R.y - S.dispo;
+    var k = Math.min(1, Math.max(0, haut > 0.5 ? haut / h : (bas > 1 ? bas / h : 0))), enHaut = haut > 0.5;
+    // l angle dont le cosinus est la hauteur qui reste : la ligne s enroule au bord sans jamais le depasser
+    var tf = 'translateY(' + (-parti).toFixed(2) + 'px)' + (k > 0.01 ? 'perspective(900px)rotateX(' + ((enHaut ? 1 : -1) * Math.acos(1 - k) * 57.2958).toFixed(2) + 'deg)' : '');
+    for (var j = 0; j < L.el.length; j++) { var e = L.el[j]; e.style.transformOrigin = enHaut ? '50% 100%' : '50% 0'; e.style.transform = tf; e.style.opacity = k > 0.01 ? (1 - 0.75 * k).toFixed(3) : ''; }
+  }
+  R.st.deb = a; c.__szPos = a; R.st.page = _szRlPage(S, a);
+  _szPgEcrire(_szPgPied(c), S, R.st, _szRlVue(S, Math.min(a, S.md)));
+}
+function _szRlAller(c, R, y){
+  R.cible = Math.max(0, Math.min(R.max, y));
+  if (R.raf) return;
+  var avant = 0;
+  R.raf = requestAnimationFrame(function pas(t){
+    if (c.__rl !== R) return;
+    if (!c.isConnected) { _szRlFin(c); return; }
+    var dt = avant ? Math.min(50, t - avant) : 16; avant = t;
+    var reste = R.cible - R.y, saut = reste * (1 - Math.exp(-dt / 95)), fini = Math.abs(reste - saut) < 0.6;
+    R.y = fini ? R.cible : R.y + saut;
+    _szRlPeindre(c, R);
+    if (fini) {
+      R.raf = 0;
+      var a = _szRlLigne(R, R.y); if (Math.abs(R.tops[a] - R.y) > 1) return;   // la main tourne encore : la pose suit
+      R.st.deb = a; _szRlFin(c);
+      R.S.l.forEach(function(L, i){ var v = _szRlVue(R.S, a), d = i >= v[0] && i <= v[1] ? '' : 'none'; L.el.forEach(function(e){ if (e.style.display !== d) e.style.display = d; }); });
+      return;
+    }
+    R.raf = requestAnimationFrame(pas);
+  });
+}
+// les lignes d une page neuve entrent dans le mouvement
+function _szRlEntrer(l, sens){
+  l = l.filter(function(x){ return x.animate; }).slice(0, 80);
+  l.forEach(function(x, i){
+    x.animate([{ transform: 'perspective(900px)translateY(' + (sens > 0 ? 34 : -34) + 'px)rotateX(' + (sens > 0 ? -58 : 58) + 'deg)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: 300, delay: Math.min(180, (sens > 0 ? i : l.length - 1 - i) * 12), easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+  });
+}
+var _szRlFrein = 0;
+// un cran de souris = deux lignes (une rangee de grandes cartes) ; le pave tactile suit le doigt. Vrai : la liste a pris le geste.
+function _szRlTourner(c, delta){
+  var cle = c.getAttribute('data-pages') || '', st = _szPg.pages[cle], S = c.__szL; if (!st || !S) return false;
+  var co = S.co, sens = delta > 0 ? 1 : -1, R = c.__rl || _szRlCommencer(c, st);
+  var y = R ? R.y : 0, max = R ? R.max : 0;   // la ou la liste EST, pas la ou elle va : on voit la fin avant de changer de page
+  if (co && (sens > 0 ? y >= max - 1 && co.page + 1 < co.pages : y <= 1 && co.page > 0)) {
+    var fn = window.szPagesCoeur && window.szPagesCoeur[cle], mnt = Date.now();
+    if (typeof fn !== 'function') return !!R;
+    if (mnt - _szRlFrein < 350) return true;
+    _szRlFrein = mnt; if (R) { _szRlFin(c); szPagesAjuster(c); } st.dir = sens; st.entrer = sens; fn(co.page + sens); return true;
+  }
+  if (!R) return false;
+  var grand = R.pas > S.dispo / 5, d = Math.abs(delta) >= 60 ? delta / 100 * (grand ? 1 : 2) * R.pas : delta;
+  _szRlAller(c, R, R.cible + d);
+  clearTimeout(R.t);
+  R.t = setTimeout(function(){
+    if (c.__rl !== R) return;
+    var a = _szRlLigne(R, R.cible); if (a < S.md && R.cible - R.tops[a] > (R.tops[a + 1] - R.tops[a]) / 2) a++;
+    _szRlAller(c, R, R.tops[Math.min(a, S.md)]);
+  }, 130);
+  return true;
+}
+/* L ecran entier roule : l ancienne page sort pendant que la nouvelle entre. zone() rend l element de la liste ; faire() change la page. */
+function _szRlLignes(z){ return [].slice.call(z.tagName === 'TABLE' && z.tBodies[0] ? z.tBodies[0].rows : z.children).filter(function(x){ return x.getClientRects().length; }).slice(0, 120); }
+function szTourner(zone, sens, faire){
+  var z = zone(), h = z ? z.offsetHeight : 0, av = z && z.animate && h ? z.cloneNode(true) : null, sig = z ? z.innerHTML : '', t0 = Date.now();
+  faire();
+  if (!av) return;
+  (function voir(){
+    var n = zone();
+    if (!n || (n === z && n.innerHTML === sig)) { if (Date.now() - t0 < 1500) requestAnimationFrame(voir); return; }
+    [av].concat([].slice.call(av.querySelectorAll('*'))).forEach(function(e){ [].slice.call(e.attributes).forEach(function(a){ if (a.name === 'id' || a.name === 'name' || a.name.indexOf('data-') === 0) e.removeAttribute(a.name); }); });
+    var b = document.createElement('div'), tete = n.tagName === 'TABLE' && n.tHead ? n.tHead.offsetHeight : 0;
+    b.setAttribute('aria-hidden', 'true');
+    b.style.cssText = 'position:absolute;overflow:hidden;pointer-events:none;margin:0;left:' + n.offsetLeft + 'px;top:' + n.offsetTop + 'px;width:' + n.offsetWidth + 'px;height:' + Math.min(h, (n.parentNode.clientHeight || h)) + 'px;clip-path:inset(' + tete + 'px 0 0 0)';
+    av.style.margin = '0'; b.appendChild(av); n.parentNode.appendChild(b);
+    var o = { duration: 420, easing: 'cubic-bezier(.3,.6,.2,1)', fill: 'both' }, va = function(y, a){ return 'perspective(1400px)translateY(' + y + 'px)rotateX(' + a + 'deg)'; };
+    var sort = _szRlLignes(av).map(function(x){ return x.animate([{ transform: 'none', opacity: 1 }, { transform: va(-sens * h * 0.55, sens * 48), opacity: 0 }], o); });
+    _szRlLignes(n).forEach(function(x){ x.animate([{ transform: va(sens * h * 0.55, -sens * 48), opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: o.easing, fill: 'backwards' }); });
+    var fin = function(){ if (b.parentNode) b.parentNode.removeChild(b); };
+    if (sort[0]) sort[0].onfinish = fin; setTimeout(fin, 700);
+  })();
+}
+var _SZ_RL_BOUTONS = '[data-szpage],[data-page],[data-pg],[data-hpg],[data-dpg],[data-thpg],[data-vpg],[data-cm-pg],#p-prec,#p-suiv';
+function _szRlVisible(e){ return e.getClientRects().length > 0; }
+function _szRlMolette(ev){
+  var t = ev.target;
+  if (ev.defaultPrevented || !t || !t.closest || ev.ctrlKey || ev.shiftKey || ev.altKey || Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
+  var voile = [].slice.call(document.querySelectorAll('.voile')).filter(_szRlVisible).pop();
+  if (voile && !voile.contains(t)) return;
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) && t === document.activeElement && (t.type === 'number' || t.tagName !== 'INPUT')) return;
+  if (t.closest('canvas,svg.dessin,[data-sans-roulette]')) return;
+  for (var e = t; e && e !== document.documentElement; e = e.parentElement) {
+    if (e.hasAttribute('data-barillet')) return;
+    if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return;   // elle defile vraiment
+  }
+  var racine = voile || document.body, delta = ev.deltaMode === 1 ? ev.deltaY * 33 : (ev.deltaMode === 2 ? ev.deltaY * 300 : ev.deltaY);
+  // 1. la liste sous la souris, ou celle de son pied ; sinon la seule liste en pages de l ecran
+  var c = t.closest('[data-pages]'), p = t.closest('.sz-pages');
+  if (!c && p && p.previousElementSibling && p.previousElementSibling.hasAttribute('data-pages')) c = p.previousElementSibling;
+  if (c && _szRlTourner(c, delta)) { ev.preventDefault(); return; }
+  // 2. les boutons de page de l ecran, au plus pres de la souris
+  for (var a = t; a && racine.contains(a); a = a.parentElement) {
+    var b = [].slice.call(a.querySelectorAll(_SZ_RL_BOUTONS)).filter(function(x){ return x.tagName === 'BUTTON' && _szRlVisible(x) && !x.closest('.sz-pages'); });
+    if (b.length < 2) { if (a.querySelector('.sz-pages button')) break; continue; }
+    var g = b.filter(function(x){ return x.parentNode === b[0].parentNode; }), q = g[delta > 0 ? g.length - 1 : 0];
+    ev.preventDefault();
+    if (g.length < 2 || q.disabled || Date.now() - _szRlFrein < 420) return;
+    _szRlFrein = Date.now();
+    var zone = function(){
+      var x = [].slice.call(document.querySelectorAll('table,.vgrille,.lignes')).filter(function(y){ return racine.contains(y) || !racine.isConnected; }).filter(_szRlVisible);
+      return x.sort(function(u, v){ return v.offsetHeight * v.offsetWidth - u.offsetHeight * u.offsetWidth; })[0] || null;
+    };
+    szTourner(zone, delta > 0 ? 1 : -1, function(){ q.click(); });
+    return;
+  }
+  if (c) return;
+  var seules = [].slice.call(racine.querySelectorAll('[data-pages]')).filter(function(x){ return _szRlVisible(x) && x.__szL && (x.__szL.pages.length > 1 || (x.__szL.co && x.__szL.co.pages > 1)); });
+  if (seules.length === 1 && !t.closest('[data-pages]') && _szRlTourner(seules[0], delta)) ev.preventDefault();
+}
+if (typeof document !== 'undefined' && document.addEventListener && !window.__szRoulette) { window.__szRoulette = true; document.addEventListener('wheel', _szRlMolette, { passive: false }); }
 /* Les listes pleine hauteur du socle (CSS_HAUTEUR) sont mises en pages SANS marque : elles
    defilaient dans une vingtaine de fenetres. On leur donne une cle d office. */
 var _SZ_PG_AUTO = '.carte.plein>.liste,.corps.plein>.liste';

@@ -69,9 +69,10 @@ module.exports = {
   },
   'produit:plierCadre': async (ctx, x) => {
     const g = await gardePlie(ctx); if (g) return g;
-    const s = x || {}; let fibre = '';
+    const s = x || {}; let fibre = '', piece = '';
+    try { piece = await imageDonnee(ctx, s.decoupe); } catch (e) { return non('photo_illisible'); }
     if (s.fibre) { try { fibre = await imageDonnee(ctx, s.fibre); } catch (e) { fibre = ''; } }
-    const r = await ctx.images.executer(require('../images-plie').CADRE_VENDEUR.toString(), String(s.decoupe || ''), { cadre: String(s.cadre || 'clair'), pastilles: !!s.pastilles, fibre });
+    const r = await ctx.images.executer(require('../images-plie').CADRE_VENDEUR.toString(), String(piece || ''), { cadre: String(s.cadre || 'clair'), pastilles: !!s.pastilles, fibre });
     return r && r.image ? Object.assign({ ok: true }, r) : non((r && r.motif) || 'photo_illisible');
   },
   'produit:plierPoser': async (ctx, x) => {
@@ -79,7 +80,10 @@ module.exports = {
     const s = x || {};
     const r = await require('./studio')['studio:enregistrer'](ctx, { image: s.image, nom: String(s.sku || s.nom || 'article') + '-plie', cadrer: false, produit: String(s.produit || ''), produitNom: String(s.nom || ''), role: 'autre' });
     if (!r || !r.ok || !r.url) return r && r.ok === false ? r : non('depot');
-    try { await require('./studio').interne.etiqueter(ctx, r.code, { plie: { cadre: String(s.cadre || 'clair') } }); } catch (e) { /* l'étiquette seule manque */ }
+    // chaque photo garde SA copie de la pièce détourée : supprimer l'une ne prive jamais l'autre
+    let decoupe = '';
+    try { if (s.decoupe) decoupe = await require('../produits-ecriture').deposerSiDonnee(/^https:/.test(String(s.decoupe)) ? Object.create(ctx, { images: { value: { compresser: async (d) => d } } }) : ctx, await imageDonnee(ctx, s.decoupe), 'phototheque')   /* déjà compressée une fois : recopiée telle quelle */; } catch (e) { decoupe = ''; }
+    try { await require('./studio').interne.etiqueter(ctx, r.code, Object.assign({ plie: { cadre: String(s.cadre || 'clair'), pastilles: s.pastilles !== false, fibre: !!s.fibre } }, /^https:/.test(decoupe) ? { decoupe } : {})); } catch (e) { /* l'étiquette seule manque */ }
     return { ok: true, url: r.url, code: r.code };
   },
   /* (2026-12-28) la fiche rouverte retrouve SA génération : en cours (depuis quand), ou prête et pas encore placée. La file du
@@ -94,7 +98,7 @@ module.exports = {
   'produit:plierDe': async (ctx, urls) => {
     const g = await gardePlie(ctx); if (g) return g;
     const m = require('../photos-donnees').pliees(ctx.magasin), u = (Array.isArray(urls) ? urls : []).map(String).find((q) => m.has(q)) || '';
-    return { ok: true, url: u, cadre: u ? String(m.get(u).plie.cadre || '') : '' };
+    return { ok: true, url: u, cadre: u ? String(m.get(u).plie.cadre || '') : '', pastilles: u ? m.get(u).plie.pastilles !== false : true, fibre: !!(u && m.get(u).plie.fibre), decoupe: u ? String(m.get(u).decoupe || '') : '' };
   },
   /* pont.js produitPhotoIa (+ imagetools generateFashionPhoto) : essayage virtuel IDM-VTON — le vêtement porté par un
      modèle de la photothèque des modèles. ⚠ De l'argent sort : la fenêtre confirme par « Générer ». */

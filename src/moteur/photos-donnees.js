@@ -315,7 +315,7 @@ const cabineRetirer = (ctx, id) => enFile(ctx, async (cx) => {
 function effacerObjets(ctx, it, id) {
   if (!it) return;
   const PEx = require('./produits-ecriture');
-  ['src', 'transparent', 'result', 'fantome', 'humain', 'video', 'modele3d'].map((c) => it[c]).concat(it.vues360 || []).forEach((v) => {
+  ['src', 'transparent', 'result', 'fantome', 'humain', 'video', 'modele3d', 'decoupe'].map((c) => it[c]).concat(it.vues360 || []).forEach((v) => {
     if (v && /^https?:\/\//i.test(String(v))) PEx.effacerObjet(ctx, v, id).catch(() => {});
   });
 }

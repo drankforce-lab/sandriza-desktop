@@ -80,6 +80,21 @@ PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe 
     v('plié : le rendu payé est gardé chez nous', !!garde['/seau/studio-rendus/gen_plie_1'], Object.keys(garde));
     r = await PLI['produit:plier'](ctx, { image: IMG, produit: 'pr1', cle: 'pr1', nom: 'Blouse Luna' });
     v('plié : UNE génération, consigne « plié », sans personne', lances === 1 && recu && /neatly FOLDED/.test(recu.prompt) && /Blouse Luna/.test(recu.prompt) && recu.ratio === '1:1', { r, recu });
+    // (2026-12-28, sa demande) CHANGER LE FOND SANS FRAIS : la pièce détourée suit la photo, rien ne part chez The New Black ni au détourage
+    { const PEc = require('../src/moteur/produits-ecriture'), PHd = require('../src/moteur/photos-donnees'), dep = PEc.deposerSiDonnee, rel = PEc.relireObjet, per = PHd.persister, lir = PHd.lireAvecMemoire, det = PHd.detourerIA, exe = ctx.images.executer;
+      const objets = {}, lib = [], g0 = ctx.magasin.get; let nd = 0, no = 0, av = lances, avLus = lus.length, vuPiece = '';
+      PHd.detourerIA = async (c, d) => { nd++; return d; }; PHd.persister = async () => true; PHd.lireAvecMemoire = () => ({ items: lib });
+      const poste2 = ctx.post; ctx.post = async (f, c) => { if (f === 'r2-upload.php') { if (c.action === 'fetch') return { json: objets[c.url] ? { ok: true, dataUrl: objets[c.url] } : { ok: false, error: 'absent' } }; const d = 'data:' + c.contentType + ';base64,' + c.data, u = 'https://x/phototheque/o' + (++no) + '.png'; objets[u] = d; return { ok: true, status: 200, json: { ok: true, url: u, key: u } }; } return poste2(f, c); };
+      ST['studio:enregistrer'] = async () => { const u = 'https://x/phototheque/plie' + (lib.length + 1) + '.webp'; lib.push({ id: 'L' + lib.length, code: 'PH-' + lib.length, src: u }); return { ok: true, url: u, code: 'PH-' + (lib.length - 1) }; };
+      ctx.jeton = ctx.jeton || (async () => 'j'); ctx.jeton = ctx.jeton || (async () => 'j'); ctx.images.compresser = async (d) => d; ctx.images.executer = async (src, piece) => { vuPiece = piece; return { image: IMG }; }; ctx.magasin.get = (k) => (k === 'elg_photo_lib' ? JSON.stringify(lib) : g0(k));
+      const pose = await PLI['produit:plierPoser'](ctx, { image: IMG, decoupe: IMG, cadre: 'clair', pastilles: false, produit: 'pr1', nom: 'Blouse Luna' });
+      lib[0].produitUrl = 'https://x/products/copie.webp';   // la fiche enregistrée garde une copie
+      const de = await PLI['produit:plierDe'](ctx, ['https://x/products/copie.webp']);
+      v('fiche rouverte : la pièce détourée est retrouvée, avec ses choix', pose.ok && /^https:/.test(de.decoupe) && de.cadre === 'clair' && de.pastilles === false, { pose, de, lib });
+      const ca = await PLI['produit:plierCadre'](ctx, { decoupe: de.decoupe, cadre: 'bois' }), p2 = await PLI['produit:plierPoser'](ctx, { image: IMG, decoupe: de.decoupe, cadre: 'bois', produit: 'pr1', nom: 'Blouse Luna' });
+      v('changer le fond : 0 génération, 0 détourage, 0 relecture chez The New Black', ca.ok && vuPiece === IMG && p2.ok && lances === av && nd === 0 && lus.length === avLus, { ca, p2, lances, nd });
+      v('chaque photo a SA copie de la pièce', lib[1] && lib[1].decoupe && lib[1].decoupe !== lib[0].decoupe && lib[1].plie.cadre === 'bois', lib);
+      ctx.post = poste2; ctx.magasin.get = g0; ctx.images.executer = exe; Object.assign(PHd, { persister: per, lireAvecMemoire: lir, detourerIA: det }); }
     lances = 0; r = await ST['studio:traiter'](ctx, { geste: 'humain', image: IMG, imagesEnsemble: [IMG], pieces: [{ nom: 'Blouse Luna', type: 'haut' }, { nom: 'Pantalon Luna', type: 'pantalon' }], options: { pose: 'hasard', age: 42, silhouette: 'ronde' }, preset: 'pro' });
     v('ensemble : deux images, deux pièces nommées, valeurs admises', lances === 1 && recu.product_images.length === 2 && /image 1 = .*Blouse Luna.*image 2 = .*Pantalon Luna/.test(recu.fields.seg_features) && recu.fields.age === '40' && recu.fields.body_shape === 'Plus size' && !/^pro\b/.test(recu.fields.seg_scene), { r, recu });
   } catch (e) { v('déroulement', false, String((e && e.stack) || e)); }
