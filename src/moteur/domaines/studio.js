@@ -613,6 +613,15 @@ module.exports = {
       if (ie.length) corps.imagesEnsemble = ie;
     }
     if (corps.geste === 'humain' && Array.isArray(s.pieces) && s.pieces.length > 1) { corps.pieces = piecesEn(s.pieces); delete corps.vetement; }
+    // (2026-12-29) une photo de côté part avec le DEVANT du même vêtement : sans lui, fermeture, col et poches étaient inventés
+    if (corps.geste === 'humain' && !corps.tnbId && Array.isArray(s.autresVues) && s.autresVues.length) {
+      corps.autresVues = [];
+      for (const a of s.autresVues.slice(0, Math.max(0, 2 - (corps.imagesEnsemble || []).length))) {
+        let im = ''; try { im = await ctx.images.versJpeg(await chargeable(ctx, a && a.image)); } catch (e) { im = ''; }
+        if (!/^data:image\//.test(String(im || ''))) return { ok: false, motif: 'echec', detail: 'la photo de face de ce vêtement est illisible ; rien n’a été lancé' };
+        corps.autresVues.push({ image: im, vue: String(a.vue || 'face') });
+      }
+    }
     corps.palier = ['pro', 'ultra'].indexOf(String(s.palier || '')) >= 0 ? String(s.palier) : 'standard';
     if (s.prixAnnonce != null && isFinite(Number(s.prixAnnonce))) corps.prixAnnonce = Number(s.prixAnnonce);
     if (corps.geste === 'fantome') return fantomeSuivi(ctx, image, corps, s);

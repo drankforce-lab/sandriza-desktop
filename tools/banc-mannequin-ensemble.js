@@ -36,6 +36,23 @@ const lancer = async (photos, id) => { envois = []; ranges = []; regards = []; t
   v('même article : même décor, trois poses', new Set(T.map((t) => t.tirageDecor)).size === 1 && new Set(T.map((t) => t.tirage % 6)).size === 3, T);
   const q = IS.interne.mannequinDe ? IS.interne.mannequinDe({ genre: 'femme', age: 42, pose: '34turn', decor: 'studio_gris' }) : null;
   if (q) { v('âge admis ; anciens réglages d’office → au hasard, professionnel', q.age % 5 === 0 && q.pose === 'hasard' && q.decor === 'pro', q); const z = IS.interne.mannequinDe(Object.assign({}, q, { pose: '34turn', decor: 'studio_gris' })); v('un choix fait à la main ne bouge plus', z.pose === '34turn' && z.decor === 'studio_gris', z); }
+  { // (2026-12-29, ses captures) LE CÔTÉ PART AVEC LE DEVANT ; LA MÊME PERSONNE DANS L'ARTICLE, UNE AUTRE AU SUIVANT
+    const F3 = [ph('f', 0, 'face', 'face'), ph('c', 0, 'porte', 'cote'), ph('d', 0, 'dos', 'dos')];
+    r = await lancer(F3, 'c'); e = envois[0] || {}; v('photo de côté : la photo de face du même ensemble part avec', envois.length === 1 && e.autresVues && e.autresVues.length === 1 && e.autresVues[0].vue === 'face' && e.autresVues[0].image !== e.image && e.vue === 'cote', { r, e });
+    v('contrôle : le côté, le devant et le résultat, et le devant est nommé', regards[0] && regards[0].images.length === 3 && /DE FACE/.test(regards[0].consigne), regards[0] && regards[0].consigne);
+    r = await lancer([ph('f', 0, 'face', 'face'), ph('c', 0, 'porte', 'cote'), ph('d', 0, 'dos', 'dos')], 'f'); v('photo de face : seule, comme avant', !envois[0].autresVues, envois[0]);
+    r = await lancer([ph('h', 1, 'face', 'face'), ph('b', 2, 'face', 'face'), ph('c', 0, 'porte', 'cote')], 'c'); v('ensemble de côté, pièces de face séparées : les deux devants partent', envois[0].autresVues && envois[0].autresVues.length === 2, envois[0]);
+    posts.length = 0; r = await vrai(ctx, { geste: 'humain', image: U('h'), vue: 'cote', autresVues: [{ image: U('devant'), vue: 'face' }], options: {}, preset: 'pro' });
+    const cv = (posts.find((x) => x[1].image) || [])[1] || {}; v('le relais reçoit le devant', cv.autresVues && cv.autresVues[0].image === U('devant') && cv.vue === 'cote', cv);
+    posts.length = 0; r = await vrai(ctx, { geste: 'humain', image: U('h'), vue: 'cote', autresVues: [{ image: 'https://perdue/x.webp', vue: 'face' }], options: {} }); v('devant illisible : rien ne part', !r.ok && !posts.some((x) => x[1].image), r);
+    const I = IS.interne, sg = I.sigMq({ v: 2 }), fait = (id, vue, verdict, cs, x) => ({ id, groupe: 'g', role: vue, analyse: { vue }, studio: Object.assign({ geste: 'humain', vue, mannequin: { v: 2 }, etat: 'fait', resultat: { id: 'r' + id }, sigMq: sg, mqCouleur: 2, qc: { verdict, controles: cs || [] } }, x) });
+    const nou = { id: '5', groupe: 'g', role: 'porte', analyse: { vue: 'cote' }, studio: { geste: 'humain', vue: 'cote', mannequin: { v: 2 }, etat: 'a_faire' } }, M = (l) => (I.modeleDe({ id: 'L', groupes: [{ id: 'g' }], photos: l.concat(nou) }, nou) || {}).id;
+    v('« à refaire » pour le vêtement : sa personne sert quand même de modèle', M([fait('4', 'face', 'non', [{ cle: 'forme', r: 'non' }])]) === '4', '');
+    v('défaut de la personne : jamais modèle', !M([fait('4', 'face', 'non', [{ cle: 'anomalie', r: 'non' }])]), '');
+    v('une photo acceptée passe avant', M([fait('4', 'face', 'non', [{ cle: 'forme', r: 'non' }]), fait('6', 'face', 'att', [], { choix: 'resultat' })]) === '6', '');
+    const GL = { id: 'LOT', groupes: Array.from({ length: 12 }, (_, i) => ({ id: 'g' + i })), photos: Array.from({ length: 12 }, (_, i) => ({ id: 'p' + i, groupe: 'g' + i, studio: { geste: 'humain' } })) }, pers = () => GL.photos.map((q) => I.tirageDe(GL, q).tiragePersonne % 12);
+    const p1 = pers(); v('douze vêtements : douze personnes', new Set(p1).size === 12, p1); GL.groupes[3].personne = I.personneDe(GL, GL.photos[3]); GL.groupes.reverse(); v('notée : elle ne change plus si l’ordre change', I.personneDe(GL, GL.photos[3]) % 12 === p1[3], '');
+    const vr = await I.regardHumain(ctx, [U('a')], U('b'), null, false, 0, U('m')); v('contrôle : la personne est comparée à la photo modèle', vr.ok && regards[regards.length - 1].images.length === 3 && /memePersonne/.test(regards[regards.length - 1].consigne), ''); }
   // LA FICHE : le vrai studio:traiter
   posts.length = 0; r = await vrai(ctx, { geste: 'humain', image: U('h'), imagesEnsemble: [U('b')], pieces: [{ nom: 'Blouse Luna', type: 'haut' }, { nom: 'Pantalon Luna', type: 'pantalon' }], options: { pose: 'hasard' }, preset: 'pro' });
   const c = (posts.find((x) => /photoroom/.test(x[0]) && x[1].image) || [])[1] || {};

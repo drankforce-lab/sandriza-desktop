@@ -916,6 +916,7 @@ jobs:
           node tools/banc-deconnexion-ferme.js
           node tools/banc-avis-etat.js
           node tools/banc-ordre-studio.js
+          node tools/banc-progression-studio.js
           # Les cartes de transporteurs gardent leur nom (2026-10-11 : la case « Clé » de
           # Purolator, nommée `cle`, écrasait le nom du transporteur — rien ne s'enregistrait).
           node tools/banc-transporteurs-cles.js

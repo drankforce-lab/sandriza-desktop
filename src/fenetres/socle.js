@@ -1282,6 +1282,13 @@ function szPagesAjuster(c){
     pages.push([deb, fin]);
     deb = fin + 1;
   }
+  /* data-pages-suivre : la page de l élément EN COURS s ouvre quand il change ; ensuite, la personne feuillette librement (2026-12-29) */
+  var suit = c.getAttribute('data-pages-suivre') || '';
+  if (!c.__szPgRe) c.__szSuit = !!suit && st.suivi !== suit;
+  st.suivi = suit;
+  if (c.__szSuit) for (var s1 = 0; s1 < lignes.length; s1++) for (var s2 = 0; s2 < lignes[s1].el.length; s2++) {
+    if (lignes[s1].el[s2].querySelector('[data-stpct="' + suit + '"]')) for (var s3 = 0; s3 < pages.length; s3++) if (s1 >= pages[s3][0] && s1 <= pages[s3][1]) { st.page = pageVoulue = s3; st.deb = 0; }
+  }
   if (st.page >= pages.length) st.page = pages.length - 1;
   var pg = pages[st.page], md = lignes.length - 1;
   while (md > 0 && lignes[lignes.length - 1].bas - lignes[md - 1].top <= dispo + 1) md--;
