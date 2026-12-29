@@ -10221,4 +10221,27 @@ for (const c of CAS_REPRISE) {
   })();
 })();
 
+/* (2026-12-29, sa capture : le pied du Studio écrasé) L'IMPORTATION DE PHOTOS n'avait AUCUN jeu : les bancs de rendu la mesuraient
+   VIDE. Un lot au Studio comme le sien : 13 pièces, 25 photos, deux ensembles, et TOUS les boutons à la fois. */
+(function () {
+  const im = 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 30 40%22><rect width=%2230%22 height=%2240%22 fill=%22%238a6f5a%22/></svg>';
+  const noms = ['Ensemble jogging effet daim', 'Ensemble jogging gris chiné', 'Veste capuche mix denim tricot', 'Veste zippée denim tricot noir', 'Veste zippée denim tricot gris',
+    'Cardigan marine à poches de denim', 'Poncho frangé', 'Robe longue plissée', 'Manteau long à ceinture', 'Pantalon large', 'Chemisier satiné', 'Jupe portefeuille', 'Pull col montant'];
+  const combien = [3, 3, 3, 1, 1, 2, 2, 2, 2, 2, 1, 1, 2], groupes = [], photos = [];
+  noms.forEach((nom, i) => {
+    const id = 'g' + (i + 1), ens = i < 2;
+    groupes.push(Object.assign({ id, nom, categorie: '' }, ens ? { ensemble: { pieces: [{ n: 1, nom: 'veste zippée capuche' }, { n: 2, nom: 'pantalon large' }] },
+      decompo: { montage: { id: 'm' + i, url: im }, pieces: [] } } : {}));
+    for (let k = 0; k < combien[i]; k++) photos.push({ id: 'p' + (photos.length + 1), ordre: photos.length + 1, groupe: id, piece: 0, role: ['face', 'cote', 'dos'][k], nom: 'IMG_' + (photos.length + 1) + '.jpg', url: im, apercu: im,
+      studio: { etat: 'fait', geste: ens ? 'humain' : 'fantome', vue: 'face', palier: 'standard', choix: 'resultat', finition: 5, consigne: 1, resultat: { id: 'r' + photos.length, url: im, apercu: im }, qc: { verdict: 'ok', controles: [] } } });
+  });
+  const lot = { id: 'lot1', nom: 'Import photos — 2026-12-28', etape: 'studio', creeLe: '2026-12-28T15:00:00Z', groupes, photos, studio: { fond: 'blanc' }, coutStudio: 2.61 };
+  const g = (id, teinte) => ({ id, prete: true, aIsoler: [], teinte });
+  JEU['import-photos.js'] = [{ nom: 'lot au Studio, toutes les corrections offertes', id: '', reponses: {
+    'importphotos:etat': { ok: true, lots: [lot], lot, categories: [] },
+    'importphotos:decompoPlan': { ok: true, decompo: { groupes: [g('g1', 0.045), g('g2', 0.045)], unite: 0.13, total: 0, credits: 0, teinte: 0.09 } },
+    'importphotos:vignettes': { ok: true, vignettes: {} },
+  } }];
+})();
+
 module.exports = JEU;

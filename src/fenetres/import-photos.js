@@ -74,8 +74,13 @@ button.prim{background:var(--or);border-color:var(--or);color:#1a1208;font-weigh
 button.prim:hover:not(:disabled){background:var(--or-clair)}
 button.lien{background:transparent;border-color:transparent;color:var(--or);padding:.2rem .3rem;font-size:.8rem;font-weight:600}
 button.lien:hover:not(:disabled){background:transparent;text-decoration:underline}
-.pied{flex:0 0 auto;display:flex;align-items:center;gap:.6rem;padding:.55rem 1.1rem;border-top:1px solid var(--v08)}
-.pied .msg{flex:1;font-size:.8rem;color:var(--tx2);min-width:0}
+.pied{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.55rem 1.1rem;border-top:1px solid var(--v08)}
+.pied .msg{flex:1 1 9rem;font-size:.8rem;color:var(--tx2);min-width:0}
+.pied button{flex:0 0 auto;white-space:nowrap}
+/* (2026-12-29, sa capture : le pied écrasé, le texte en colonne, un bouton hors de l écran) LES CORRECTIONS ont leur place en haut */
+.corr{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;flex:1 1 auto;min-width:0}
+.corr button{font-size:.78rem;padding:.25rem .65rem;white-space:nowrap}
+.qc-c>.corr{flex:0 0 auto}
 /* l accueil */
 .acc{flex:1;display:flex;gap:1.4rem;min-height:0}
 .acc-g{flex:1 1 0;display:flex;flex-direction:column;gap:.8rem;min-width:0;min-height:0}
@@ -265,7 +270,7 @@ html.sz-zoom-fen:root{font-size:100%}
 /* (2026-12-21, sa demande : « réduire les vignettes un peu pour avoir 2 sections de hauteur dans chaque page ») */
 .st-ph{width:8.8rem;display:flex;flex-direction:column;gap:.15rem;font-size:.74rem}
 .st-ph .ph-im{position:relative;width:8.8rem;height:var(--st-h,10.4rem)}
-.st-ph .im{width:8.8rem;height:var(--st-h,10.4rem);border-radius:8px;background:var(--v05);object-fit:cover;display:block}
+.st-ph .im{width:8.8rem;height:var(--st-h,10.4rem);border-radius:8px;background:var(--v05);object-fit:cover;object-position:50% 0;display:block}
 .st-ph.sans .im{opacity:.5}
 /* (2026-12-20) L'étape « Mannequin virtuel » : une carte par photo, ses détails. */
 .st-ph .mq-r{color:var(--tx2);font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1060,7 +1065,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var parG = {}; LOT.photos.forEach(function(p){ if (p.role !== 'ecarter') (parG[p.groupe] = parG[p.groupe] || []).push(p); });
     var h = barreProg();
     var dis = OCCUPE ? ' disabled' : '';
-    h += '<div class="st-opts"><span style="flex:1;min-width:16rem">${T("Choisissez le traitement de chaque photo : le coût s’affiche avant.")}</span>'
+    var co = OCCUPE ? '' : corrections();
+    h += '<div class="st-opts">' + (co ? '<span class="corr">' + co + '</span>' : '<span style="flex:1;min-width:16rem">${T("Choisissez le traitement de chaque photo : le coût s’affiche avant.")}</span>')
       + '<label>${T("Fond :")} <select class="fant" id="st-fond"' + dis + '>' + opts([['blanc', '${T("Blanc")}'], ['clair', '${T("Clair, comme le Studio")}']], st.fond || 'blanc') + '</select></label>'
       + ((ESTIME && ESTIME.decompo && ESTIME.decompo.groupes.length) || st.sansDecompo ? '<label title="${T("Chaque pièce isolée, puis réunie avec la photo portée dans l’image principale")}"><input type="checkbox" id="st-decompo"' + (st.sansDecompo ? '' : ' checked') + dis + '> ${T("Décomposer les ensembles")}</label>' : '')
       + '<button type="button" class="lien" data-a="st-propose"' + dis + '>${T("Reprendre les propositions")}</button>'
@@ -1122,7 +1128,6 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
     else {
       b += '<button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="rouvrir">${T("Rouvrir le regroupement")}</button>';
-      b += btnFinition() + btnDroites() + btnDecompo();
       if (aRegarder().length) b += '<button type="button" data-a="qc">${T("Contrôle de qualité")}</button>';
       if (n) b += '<button type="button" class="prim" data-a="st-lancer"' + (ESTIME ? '' : ' disabled') + '>${T("Lancer le Studio")}' + (ESTIME ? ' · ' + dollars(ESTIME.total + dcPrix().total) : '') + '</button>';
       else b += '<button type="button" class="prim" data-a="st-terminer">' + (traitables().length ? '${T("Terminer le Studio")}' : '${T("Continuer sans Studio")}') + '</button>';
@@ -1136,18 +1141,19 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   window.szPagesAvant = window.szPagesAvant || {};
   window.szPagesAvant['ip-studio'] = function(c, els){
     c.style.removeProperty('--st-h');
-    var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, reste = 0, im = 0;
+    var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, reste = 0, resteE = 0, im = 0;
     for (var i = 0; i < els.length; i++) {
       var ph = els[i].querySelectorAll('.st-ph');
-      if (!ph.length || els[i].querySelector('.st-ens')) continue;               // la bande d'un ensemble : une carte à part
+      if (!ph.length) continue;
       var h0 = ph[0].getBoundingClientRect(), hz = ph[ph.length - 1].getBoundingClientRect();
       if (Math.abs(hz.top - h0.top) > 2) continue;                                // photos sur plusieurs lignes : carte haute
       im = ph[0].querySelector('.ph-im').getBoundingClientRect().height;
-      reste = Math.max(reste, els[i].getBoundingClientRect().height - im);
+      var re = els[i].getBoundingClientRect().height - im;                         // une carte d ensemble porte une bande de plus
+      if (els[i].querySelector('.st-ens')) resteE = Math.max(resteE, re); else reste = Math.max(reste, re);
     }
     if (!im) return;
     var ecart = parseFloat(getComputedStyle(c).rowGap) || 0;
-    var cible = Math.floor((c.clientHeight - ecart) / 2 - reste - 1);
+    var cible = Math.floor((c.clientHeight - ecart - (resteE || reste) - (reste || resteE)) / 2 - 1);
     if (cible < im && cible >= 6 * rem) c.style.setProperty('--st-h', cible + 'px');
   };
 
@@ -1171,10 +1177,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     });
     GE.forEach(function(g){ var d = g.decompo || {}, u = (d.montage && d.montage.url) || '';
       h += '<button type="button" class="qc-it' + (g === gSel ? ' sel' : '') + '" data-qcsel="ens:' + esc(g.id) + '">' + (u ? '<img src="' + esc(u) + '" alt="">' : '<span class="im0"></span>') + '<span class="n">${T("Image de l’ensemble")} · ' + esc(g.nom) + '</span></button>'; });
-    if (gSel) h += '</div></div><div class="qc-c">' + barreProg() + vueEnsQc(gSel) + '</div></div>';
+    var co = OCCUPE ? '' : corrections(); if (co) co = '<div class="corr">' + co + '</div>';
+    if (gSel) h += '</div></div><div class="qc-c">' + barreProg() + co + vueEnsQc(gSel) + '</div></div>';
     else {
     var iSel = L.indexOf(sel), prec = L[iSel - 1], suiv = L[iSel + 1];
-    h += '</div></div><div class="qc-c">' + barreProg() + '<div class="qc-t"><h2 title="' + esc(nomPhoto(sel)) + '">' + esc(nomPhoto(sel)) + '</h2>'
+    h += '</div></div><div class="qc-c">' + barreProg() + co + '<div class="qc-t"><h2 title="' + esc(nomPhoto(sel)) + '">' + esc(nomPhoto(sel)) + '</h2>'
       + '<span class="tr">' + esc(libDe(GESTES, s.geste)) + (s.geste === 'fantome' ? ' · ' + esc(libDe(PALIERS, s.palierFait || s.palier)) : '') + (s.repris ? ' · ${T("refaite automatiquement après un premier refus")}' : '') + '</span>'
       + '<span class="qc-nav"><button type="button"' + (prec ? ' data-qcsel="' + esc(prec.id) + '"' : ' disabled') + '>‹ ${T("Précédente")}</button>' + (iSel + 1) + ' / ' + L.length
       + '<button type="button"' + (suiv ? ' data-qcsel="' + esc(suiv.id) + '"' : ' disabled') + '>${T("Suivante")} ›</button></span></div>'
@@ -1210,7 +1217,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
     else {
       var nT = L.filter(function(p){ return !p.studio.choix && p.studio.resultat; }).length;
-      b += btnFinition() + btnDroites() + btnDecompo() + '<button type="button" data-a="st-plan">${T("Retour au Studio")}</button>';
+      b += '<button type="button" data-a="st-plan">${T("Retour au Studio")}</button>';
       if (aFaire().length) b += '<button type="button" data-a="st-plan">${T("Photos encore à traiter")} (' + aFaire().length + ')</button>';
       if (nT) b += '<button type="button" class="prim" data-a="qc-tout" title="${T("Accepter toutes les photos en attente")}">${T("Tout accepter")} (' + nT + ')</button>';
       b += '<button type="button"' + (nT ? '' : ' class="prim"') + ' data-a="st-terminer"' + (n || aFaire().length ? ' disabled' : '') + '>${T("Terminer le Studio")}</button>';
@@ -2260,10 +2267,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function dcPrix(){ return dcActif() ? { total: DECOMPO.total + (DECOMPO.teinte || 0), credits: DECOMPO.credits } : { total: 0, credits: 0 }; }
   function dcPrets(){ return DECOMPO && !DECOMPO.erreur ? DECOMPO.groupes.filter(function(g){ return g.prete; }) : []; }
   function dcTeinte(L){ return L.reduce(function(t, g){ return t + (g.teinte || 0); }, 0); }
+  function corrections(){ return btnFinition() + btnDroites() + btnDecompo(); }
   function btnDecompo(){
     var L = dcPrets(), t0 = dcTeinte(L), n = L.reduce(function(t, g){ return t + g.aIsoler.length; }, 0);
     if (!L.length || aFaire().length) return '';
-    return '<button type="button" class="prim" data-a="st-decompo">' + (n ? '${T("Décomposer l’ensemble")} · ' + dollars(DECOMPO.unite * n + t0) : '${T("Mettre à jour l’image de l’ensemble")}' + (t0 ? ' · ' + dollars(t0) : '')) + '</button>';
+    return '<button type="button" data-a="st-decompo">' + (n ? '${T("Décomposer l’ensemble")} · ' + dollars(DECOMPO.unite * n + t0) : '${T("Mettre à jour l’image de l’ensemble")}' + (t0 ? ' · ' + dollars(t0) : '')) + '</button>';
   }
   function confirmerDecompo(){
     var L = dcPrets(), n = L.reduce(function(t, g){ return t + g.aIsoler.length; }, 0), prix = DECOMPO && DECOMPO.unite;

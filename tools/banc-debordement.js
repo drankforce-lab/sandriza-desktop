@@ -259,7 +259,7 @@ const prologue = (jeu) =>
    dessiner, et remesure ; chaque onglet a son propre contexte (« fenetre/mode#2:Libellé »). */
 const ONGLETS = OPT('--onglets');
 const MARCHE_ONGLETS = "(function(){\n"
-  + "  var sel='.onglets button,.ls-onglets button,.ed-seg button,.rf-tb > .rf-jet[data-onglet],button[data-onglet],a[data-onglet],button[data-vue],button[data-per],#pas button[data-etape],.fpan .fbt';\n"
+  + "  var sel='.onglets button,.ls-onglets button,.ed-seg button,.rf-tb > .rf-jet[data-onglet],button[data-onglet],a[data-onglet],button[data-vue],button[data-per],#pas button[data-etape],.fpan .fbt,.pied button[data-a=\"qc\"]';\n"
   + "  var vus=[], tabs=[].slice.call(document.querySelectorAll(sel)).filter(function(b){ if(!b.offsetParent||b.disabled||vus.indexOf(b)>=0) return false; vus.push(b); return true; }).slice(0,10);\n"
   + "  var k=0;\n"
   + "  function suite(){\n"
