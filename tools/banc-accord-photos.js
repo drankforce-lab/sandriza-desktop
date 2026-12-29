@@ -43,6 +43,17 @@ v('un châle garde sa pose, une veste non', I.estDrape('shawl (Châle)') && I.es
   v('les plis restent', z && px(z, 60, 330)[1] - px(z, 82, 330)[1] > 9, z && [px(z, 60, 330), px(z, 82, 330)]); v('un bijou doré ne change pas de teinte', z && px(z, 100, 100)[0] - px(z, 100, 100)[2] > 100, z && px(z, 100, 100)); v('hors du vêtement : rien', z && z[3] === 0 && z[0] === 0, 0);
   v('une pièce à plusieurs couleurs : rien ne change', teindrePixels(porte, W, H, im((x, y) => (dans(x, y) ? (x < 100 ? [20, 20, 22] : [90, 120, 160]) : null)), W, H).motif === 'plusieurs_couleurs', 0);
   v('un masque trompé, trop loin : rien ne change', teindrePixels(porte, W, H, im((x, y) => (dans(x, y) ? [190, 30, 40] : null)), W, H).motif === 'trop_loin', 0); }
+{ // (2026-12-29, sa capture) LES VUES D'UN MÊME VÊTEMENT : denim bleu de face, gris de côté
+  const { accorderVuesPixels } = require('../src/moteur/images-controle'), W = 240, H = 320; let g = 7; const al = () => (g = (g * 16807) % 2147483647) / 2147483647;
+  const im = (bas, denim, autre) => { const d = new Uint8ClampedArray(W * H * 4).fill(255); for (let y = 20; y < 300; y++) for (let x = 40; x < 200; x++) { const n = (al() - 0.5) * 22, c = x < 110 && y > 60 && y < 220 ? (Math.hypot(x - 75, y - 140) < 4 ? [205, 165, 70] : denim) : autre && y > 230 ? autre : bas, o = c === bas && x % 24 < 5 ? -45 : 0; d.set(c.map((v) => v + n + o), (y * W + x) * 4); } return d; };
+  const zone = (d, x0, y0) => [0, 1, 2].map((k) => { let s = 0; for (let y = y0; y < y0 + 24; y++) for (let x = x0; x < x0 + 24; x++) s += d[(y * W + x) * 4 + k]; return Math.round(s / 576); }), pres = (a, b, t) => a.every((q, i) => Math.abs(q - b[i]) <= t);
+  const BLANC = [214, 213, 210], BLEU = [112, 126, 150], GRIS = [100, 102, 105], J = (a, b) => accorderVuesPixels(a, W, H, b, W, H), cote = im(BLANC, GRIS), r = J(cote, im(BLANC, BLEU)), z = r.data;
+  v('vue de côté grise : le denim prend le bleu de la face', r.change && pres(zone(z, 45, 180), BLEU, 9), [r.motif, r.tissus, r.face, z && zone(z, 45, 180)]);
+  v('la maille blanche et ses plis ne bleuissent pas', z && pres(zone(z, 150, 100), zone(cote, 150, 100), 2) && z[(100 * W + 170) * 4] === cote[(100 * W + 170) * 4], z && zone(z, 150, 100)); v('un bouton doré et le fond restent', z && z[(140 * W + 75) * 4] - z[(140 * W + 75) * 4 + 2] > 90 && z[0] === 255, z && [...z.slice((140 * W + 75) * 4, (140 * W + 75) * 4 + 3)]);
+  v('déjà pareilles : rien ne change', J(im(BLANC, BLEU), im(BLANC, BLEU)).motif === 'deja_pareilles', J(im(BLANC, BLEU), im(BLANC, BLEU)).motif);
+  v('un dos tout blanc, sans denim : rien ne change', !J(im(BLANC, BLANC), im(BLANC, BLEU)).change, 0);
+  v('un dos rouge et une face bleue : une autre couleur, laissée', !J(im(BLANC, [150, 40, 45]), im(BLANC, BLEU)).change, J(im(BLANC, [150, 40, 45]), im(BLANC, BLEU)).motif);
+  v('un tissu de plus, qui n’est pas de face : laissé', !J(im(BLANC, BLEU, [40, 40, 42]), im(BLANC, BLEU)).change, 0); }
 (async () => {   // LA PHOTOTHÈQUE : la vraie opération « accord », puis « appliquer », sur une photothèque de papier
   const PH = require('../src/moteur/photos-donnees'), PE = require('../src/moteur/produits-ecriture'), D = require('../src/moteur/donnees'), OP = require('../src/moteur/domaines/photos');
   const U = (x) => 'https://photos.exemple.test/' + x + '.webp', it = { id: 'a', code: 'A', name: 'a-studio', src: U('a'), result: U('a'), status: 'prête', faits: [], role: 'dos', rev: 0 }, fiche = { id: 'p1', name: 'Veste', colors: ['Blanc'], image: U('autre'), additionalImages: [U('a')] };

@@ -93,6 +93,13 @@ PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe 
       v('la reprise : UNE génération, la pose à corriger dite en premier et répétée', lances === 1 && x.indexOf('hanging perfectly STRAIGHT') > 0 && x.indexOf('hanging perfectly STRAIGHT') < 300 && /previous attempt was REJECTED.*bent/.test(x) && !/SAME SILHOUETTE|same camera angle, pose|strictly faithful/.test(x), [lances, x]);
       L.groupes[0].nom = 'Châle'; q = await DOM['importphotos:droitesPlan'](ctx, 'L'); v('un châle garde la pose de sa photo', q.ok && !q.ids.length, q);
       lances = 0; L.groupes = g; ST['studio:estimer'] = est0; delete ctx.images.accorder; }
+    // (2026-12-29, sa capture) LA VUE DE CÔTÉ À LA COULEUR DE LA FACE : sans crédit ni détourage, puis à regarder
+    { const L = o.lots[0], ph0 = L.photos, s0 = lus.length; L.photos = [photo('p1', { finition: 6, vue: 'face' }), photo('p2', { finition: 6, vue: 'cote' })]; let n = 0, rep = { image: IMG };
+      P('p2').qc = { verdict: 'ok', controles: [] }; ctx.images.accorderVues = async () => { n++; return rep; }; r = await op('p2'); const c = L.coutStudio;
+      v('côté accordé à la face : aucun rendu relu, aucun coût, à vérifier', r.ok && r.accordee === true && r.cout === 0 && lus.length === s0 && !P('p2').choix && P('p2').qc.verdict === 'att' && P('p2').vuesDe === 'vieux-p1' && P('p1').resultat.id === 'vieux-p1' && L.coutStudio === c, [r, P('p2')]);
+      P('p2').choix = 'resultat'; rep = { motif: 'deja_pareilles' }; P('p1').resultat = { id: 'face2', apercu: IMG }; const av2 = P('p2').resultat.id; r = await op('p2');
+      v('la face a changé, les couleurs concordent : rien ne bouge, sa décision reste', r.ok && !r.accordee && n === 2 && P('p2').choix === 'resultat' && P('p2').resultat.id === av2 && P('p2').vuesDe === 'face2', [r, n]);
+      rep = { err: 'photo_illisible' }; delete P('p2').vuesDe; r = await op('p2'); v('image illisible : dit, et reproposé', !r.ok && !P('p2').vuesDe, r); L.photos = ph0; delete ctx.images.accorderVues; }
     v('AUCUNE génération lancée : zéro crédit', lances === 0, lances);
     // (2026-12-28) LE VÊTEMENT PLIÉ, par le vrai relais : relu sans crédit, puis UNE génération, à la bonne consigne
     const PLI = require('../src/moteur/domaines/produit-photos'); await ev('plie:pr1', 'gen_plie_1', 1, 'plie'); await ev('plie:pr1', 'gen_fant_9', 1, 'fantome');

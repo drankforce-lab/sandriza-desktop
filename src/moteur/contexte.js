@@ -115,6 +115,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     eclaircir: (d) => appel(IS.ECLAIRCIR, d),
     accorder: (d, o) => appel(ICT.ACCORDER, d, o || null),
     teindre: (d, piece) => appel(ICT.TEINDRE, d, piece),
+    accorderVues: (d, face) => appel(ICT.ACCORDER_VUES, d, face),
     vignette: (d, cote) => appel(IP.VIGNETTE, d, cote),
     pivoter: (d, deg) => appel(IP.PIVOTER, d, deg),
     assortirCouleur: (src, rendu, o) => appel(IC.ASSORTIR_COULEUR, src, rendu, o || null),

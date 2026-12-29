@@ -191,9 +191,69 @@ const TEINDRE = `async (porte, piece) => { const teindrePixels = ${teindrePixels
     v.id.data.set(r.data); v.g.putImageData(v.id, 0, 0); return { image: v.c.toDataURL('image/png'), ecart: r.ecart, clarte: r.clarte };
   } catch (e) { return { motif: 'photo_illisible' }; }
 }`;
+/* ══ LES VUES D'UN MÊME VÊTEMENT, DE LA MÊME COULEUR (2026-12-29, sa capture : denim bleu de face, gris de côté) ══ Chaque photo suivait la
+   couleur de SA photo d'origine : deux éclairages, deux denims. d : la vue à accorder ; r : la vue de face. Les tissus des deux images sont
+   regroupés par couleur ; UN tissu différent, et un seul resté sans pareil de face, prend la teinte et la clarté de celui-ci. Dans le doute
+   (deux tissus différents, un dos vraiment d'une autre couleur, un écart trop grand), rien ne change. */
+function accorderVuesPixels(d, W, H, r, RW, RH) {
+  const LIN = new Float64Array(256); for (let i = 0; i < 256; i++) { const v = i / 255; LIN[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  const f = (u) => (u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116), fi = (t) => (t > 0.206893 ? t * t * t : (t - 16 / 116) / 7.787);
+  const enc = (u) => { u = u <= 0 ? 0 : (u >= 1 ? 1 : u); return 255 * (u <= 0.0031308 ? 12.92 * u : 1.055 * Math.pow(u, 1 / 2.4) - 0.055); };
+  const lab = (R, G, B) => { const x = f((R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047), y = f(R * 0.2126 + G * 0.7152 + B * 0.0722), z = f((R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+  // une image réduite, le fond blanc et le vide écartés ; teinte rapportée à la clarté
+  const petite = (px, W0, H0) => { const k = Math.min(1, 260 / Math.max(W0, H0)), w = Math.max(8, Math.round(W0 * k)), h = Math.max(8, Math.round(H0 * k)), T = new Float64Array(w * h * 4), l = [];
+    for (let y = 0; y < H0; y++) { const Y = Math.min(h - 1, Math.floor(y * h / H0)); for (let x = 0; x < W0; x++) { const p = (y * W0 + x) * 4; if (px[p + 3] < 200 || Math.min(px[p], px[p + 1], px[p + 2]) > 250) continue; const q = (Y * w + Math.min(w - 1, Math.floor(x * w / W0))) * 4; T[q] += LIN[px[p]]; T[q + 1] += LIN[px[p + 1]]; T[q + 2] += LIN[px[p + 2]]; T[q + 3]++; } }
+    const plein = (W0 / w) * (H0 / h), P = new Float32Array(w * h * 3);
+    for (let i = 0; i < w * h; i++) { const c = T[i * 4 + 3]; if (c < plein * 0.6) continue; const q = lab(T[i * 4] / c, T[i * 4 + 1] / c, T[i * 4 + 2] / c), z = 70 / (q[0] + 20); P[i * 3] = q[0]; P[i * 3 + 1] = q[1] * z; P[i * 3 + 2] = q[2] * z; l.push(i); }
+    return { w, h, l, P }; };
+  const D2 = (a, b) => Math.hypot((a[0] - b[0]) * 0.55, (a[1] - b[1]) * 1.6, (a[2] - b[2]) * 1.6), teinte = (a, b) => Math.hypot(a[1] - b[1], a[2] - b[2]);
+  // les tissus : moyennes mobiles, puis les groupes voisins réunis ; sous 7 % (cordon, zip, bouton), pas un tissu
+  const tissus = (X) => { const at = (i) => [X.P[i * 3], X.P[i * 3 + 1], X.P[i * 3 + 2]], pas = Math.max(1, Math.floor(X.l.length / 9000)), V = X.l.filter((_, k) => k % pas === 0).map(at); let C = [V[V.length >> 1]];
+    while (C.length < 6) { let m = -1, bi = null; const S = V.map((v) => [Math.min(...C.map((c) => D2(v, c))), v]).sort((a, b) => a[0] - b[0]); bi = S[Math.floor(S.length * 0.97)]; m = bi[0]; if (m < 9) break; C.push(bi[1]); }
+    let n = []; const tour = () => { const s = C.map(() => [0, 0, 0, 0]); for (const v of V) { let b = 0, e = 1e9; C.forEach((c, j) => { const q = D2(v, c); if (q < e) { e = q; b = j; } }); const t = s[b]; t[0] += v[0]; t[1] += v[1]; t[2] += v[2]; t[3]++; }
+      n = s.map((t) => t[3] / V.length); C = C.map((c, j) => (s[j][3] ? [s[j][0] / s[j][3], s[j][1] / s[j][3], s[j][2] / s[j][3]] : c)); };
+    for (let z = 0; z < 12; z++) tour();
+    for (;;) { let a = -1, b = -1, e = 11.5; for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) { const q = Math.hypot((C[i][0] - C[j][0]) * 0.4, teinte(C[i], C[j]) * 1.6); if (q < e) { e = q; a = i; b = j; } } if (a < 0) break;
+      const t = n[a] + n[b] || 1; C[a] = [0, 1, 2].map((k) => (C[a][k] * n[a] + C[b][k] * n[b]) / t); n[a] += n[b]; C.splice(b, 1); n.splice(b, 1); }
+    return C.map((c, j) => ({ c, part: n[j] })).sort((x, y) => y.part - x.part); };
+  const Vd = petite(d, W, H), Vr = petite(r, RW, RH); if (Vd.l.length < 300 || Vr.l.length < 300) return { change: false, motif: 'vetement_introuvable' };
+  const Td = tissus(Vd), Tr = tissus(Vr), G = Td.filter((x) => x.part >= 0.07), R = Tr.filter((x) => x.part >= 0.07), dit = { tissus: G.map((x) => x.c.map(Math.round).concat(Math.round(x.part * 100))), face: R.map((x) => x.c.map(Math.round).concat(Math.round(x.part * 100))) };
+  const non = (motif) => Object.assign({ change: false, motif }, dit), pareil = (a, b) => teinte(a, b) < 4.5 && Math.abs(a[0] - b[0]) < 16;
+  // chaque tissu avec son pareil le plus proche, une seule fois
+  const pris = new Set(), seuls = [];
+  for (const x of G) { let b = null, e = 1e9; for (const y of R) if (!pris.has(y) && pareil(x.c, y.c) && D2(x.c, y.c) < e) { e = D2(x.c, y.c); b = y; } if (b) pris.add(b); else seuls.push(x); }
+  if (!seuls.length) return non('deja_pareilles'); if (seuls.length > 1) return non('plusieurs_ecarts');
+  const libres = R.filter((y) => !pris.has(y)); if (libres.length !== 1) return non(libres.length ? 'ambigu' : 'autre_tissu');
+  const t = seuls[0], u = libres[0], ec = teinte(t.c, u.c), dl = u.c[0] - t.c[0], ct = Math.hypot(t.c[1], t.c[2]), cu = Math.hypot(u.c[1], u.c[2]);
+  if (ec > 22 || Math.abs(dl) > 24) return non('trop_loin');
+  // deux vraies couleurs différentes (vert et bordeaux) ne sont pas une affaire d'éclairage ; un gris et un bleu, oui
+  if (ct > 9 && cu > 9 && (t.c[1] * u.c[1] + t.c[2] * u.c[2]) / (ct * cu) < 0.72) return non('autre_couleur');
+  const { w, h } = Vd, N = w * h, autres = Td.filter((x) => x !== t && x.part >= 0.02).map((x) => x.c), pour = (v) => { const a = D2(v, t.c); let o = 1e9; for (const c of autres) o = Math.min(o, D2(v, c)); return o > 1e8 ? (a < 30 ? 1 : 0) : Math.max(0, Math.min(1, 0.5 + 2.2 * (o - a) / (o + a + 1e-6))); };
+  // un pli ombragé du tissu clair ressemble au tissu sombre : c'est le VOISINAGE qui dit dans quel tissu on est
+  let M = new Float64Array(N), K = new Float64Array(N); for (const i of Vd.l) { M[i] = pour([Vd.P[i * 3], Vd.P[i * 3 + 1], Vd.P[i * 3 + 2]]); K[i] = 1; }
+  const flou = (X, q) => { for (const hz of [true, false]) { const Z = new Float64Array(N), a = hz ? h : w, b = hz ? w : h; for (let v = 0; v < a; v++) { const at = (z) => (hz ? v * w + z : z * w + v); let s = 0; for (let z = 0; z < Math.min(b, q); z++) s += X[at(z)]; for (let z = 0; z < b; z++) { if (z + q < b) s += X[at(z + q)]; if (z - q - 1 >= 0) s -= X[at(z - q - 1)]; Z[at(z)] = s; } } X = Z; } return X; };
+  const q = Math.max(2, Math.round(h * 0.014)); M = flou(M, q); K = flou(K, q); const F = new Float32Array(N); for (let i = 0; i < N; i++) { const z = K[i] > 0.5 ? M[i] / K[i] : 0, s = Math.max(0, Math.min(1, (z - 0.3) / 0.3)); F[i] = s * s * (3 - 2 * s); }
+  const lire = (gx, gy) => { const x0 = Math.max(0, Math.min(w - 2, Math.floor(gx))), y0 = Math.max(0, Math.min(h - 2, Math.floor(gy))), tx = Math.max(0, Math.min(1, gx - x0)), ty = Math.max(0, Math.min(1, gy - y0)), o = y0 * w + x0; return (F[o] * (1 - tx) + F[o + 1] * tx) * (1 - ty) + (F[o + w] * (1 - tx) + F[o + w + 1] * tx) * ty; };
+  const out = new Uint8ClampedArray(d), da = u.c[1] - t.c[1], db = u.c[2] - t.c[2]; let touche = 0;
+  for (let y = 0; y < H; y++) { const gy = (y + 0.5) * h / H - 0.5; for (let x = 0; x < W; x++) { const p = (y * W + x) * 4; if (d[p + 3] < 4 || Math.min(d[p], d[p + 1], d[p + 2]) > 250) continue;
+    const n = lire((x + 0.5) * w / W - 0.5, gy); if (n < 0.02) continue; const c = lab(LIN[d[p]], LIN[d[p + 1]], LIN[d[p + 2]]), z = 70 / (c[0] + 20), a0 = c[1] * z, b0 = c[2] * z;
+    // une pièce de métal, un fil de couleur : trop loin des tissus, laissés ; une surpiqûre claire suit à moitié
+    const e = Math.hypot(a0 - t.c[1], b0 - t.c[2]), k = n * (e < 12 ? 1 : Math.max(0, 1 - (e - 12) / 8)); if (k < 0.02) continue; touche++;
+    const Ln = Math.max(0, Math.min(100, c[0] + k * dl * 0.9 * Math.min(1, c[0] / 14) * Math.min(1, (100 - c[0]) / 30))), s = (Ln + 20) / 70, a = (a0 + da * k * 0.97) * s, b = (b0 + db * k * 0.97) * s, fy = (Ln + 16) / 116, X = fi(fy + a / 500) * 0.95047, Y = fi(fy), Z = fi(fy - b / 200) * 1.08883;
+    out[p] = Math.round(enc(X * 3.2406 - Y * 1.5372 - Z * 0.4986)); out[p + 1] = Math.round(enc(-X * 0.9689 + Y * 1.8758 + Z * 0.0415)); out[p + 2] = Math.round(enc(X * 0.0557 - Y * 0.2040 + Z * 1.0570)); } }
+  return Object.assign({ change: true, data: out, ecart: Math.round(ec * 10) / 10, clarte: Math.round(dl) }, dit);
+}
+const ACCORDER_VUES = `async (vue, face) => { const accorderVuesPixels = ${accorderVuesPixels.toString()};
+  try {
+    const lire = async (s) => { const im = new Image(); im.src = s; await im.decode(); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); return { c, g, id: g.getImageData(0, 0, c.width, c.height) }; };
+    const v = await lire(vue), p = await lire(face), r = accorderVuesPixels(v.id.data, v.c.width, v.c.height, p.id.data, p.c.width, p.c.height);
+    if (!r.change) return r;
+    v.id.data.set(r.data); v.g.putImageData(v.id, 0, 0); return { image: v.c.toDataURL('image/png'), ecart: r.ecart, clarte: r.clarte };
+  } catch (e) { return { err: 'photo_illisible' }; }
+}`;
 // une pièce DRAPÉE garde la pose de sa photo (tnb-proxy.php tnb_est_drape, le même)
 function estDrape(v) {
   let s = String(v || ''); const m = /^([a-z]+) \(/.exec(s); if (m) s = m[1]; else if (s.indexOf('set of') === 0) return false;
   return /shawl|poncho|cape\b|stole|scarf|wrap\b|ch[âa]le|[ée]tole|foulard|[ée]char?p+es?(?![a-zé])|pashmina/i.test(s);
 }
-module.exports = { teindrePixels, TEINDRE, accorderPixels, aplombPixels, ACCORDER, estDrape };
+module.exports = { accorderVuesPixels, ACCORDER_VUES, teindrePixels, TEINDRE, accorderPixels, aplombPixels, ACCORDER, estDrape };

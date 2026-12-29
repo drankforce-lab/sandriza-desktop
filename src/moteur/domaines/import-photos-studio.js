@@ -724,6 +724,28 @@ function relire(ctx, lotId) {
   return { o, lot };
 }
 
+/* (2026-12-29, sa capture : denim bleu de face, gris de côté) LES AUTRES VUES À LA COULEUR DE LA FACE, au poste, sans frais, une fois par photo de
+   face. La photo changée redevient à regarder : si le côté était vraiment d'une autre couleur, c'est à la personne de le voir. */
+const faceDe = (lot, p) => (!p || !p.groupe || !p.studio || p.studio.geste !== 'fantome' || !estFaite(p) || vueDe(p) === 'face' || ['ecarter', 'etiquette', 'detail'].indexOf(p.role) >= 0 ? null
+  : lot.photos.find((q) => q.id !== p.id && q.groupe === p.groupe && (q.piece || 0) === (p.piece || 0) && ['ecarter', 'etiquette', 'detail'].indexOf(q.role) < 0 && q.studio && q.studio.geste === 'fantome' && estFaite(q) && vueDe(q) === 'face') || null);
+async function accorderVue(ctx, lotId, id) {
+  const { lot } = relire(ctx, lotId), p = lot && lot.photos.find((x) => x.id === id), face = lot && faceDe(lot, p);
+  if (!face || !ctx.images.accorderVues || p.studio.vuesDe === face.studio.resultat.id) return null;
+  const ancien = p.studio.resultat, signe = face.studio.resultat.id; let neuf = null;
+  try {
+    const r = await ctx.images.accorderVues(await chargeable(ctx, srcResultat(ctx, p)), await chargeable(ctx, srcResultat(ctx, face)));
+    if (!r || r.err) return null;
+    if (r.image) { const e = await ranger(ctx, lot, p, r.image); if (!e || !e.ok || !e.photo) return null; neuf = { id: e.photo.id, code: e.photo.code, apercu: e.photo.apercu || e.url || '' }; }
+  } catch (e) { return null; }
+  const { o, lot: l2 } = relire(ctx, lotId), q = l2 && l2.photos.find((x) => x.id === id);
+  if (!q || !q.studio || !q.studio.resultat || q.studio.resultat.id !== ancien.id) { if (neuf) await retirerResultat(ctx, neuf); return null; }
+  const s = q.studio; s.vuesDe = signe;
+  if (neuf) { s.resultat = neuf; s.qc = s.qc || { verdict: 'att', controles: [] }; s.qc.controles = (s.qc.controles || []).filter((c) => c.cle !== 'vues').concat([{ cle: 'vues', r: 'att', v: {} }]);
+    if (s.qc.verdict === 'ok') s.qc.verdict = 'att'; delete s.choix; if (l2.etape === 'studio_fini') l2.etape = 'studio'; }
+  IP().ecrire(ctx, o); if (neuf && neuf.id !== ancien.id) await retirerResultat(ctx, ancien);
+  return { photo: q, change: !!neuf };
+}
+
 module.exports = {
   'importphotos:studioPlan': (ctx, lotId) => IP().garde(ctx, async () => {
     const { o, lot } = relire(ctx, lotId);
@@ -752,7 +774,7 @@ module.exports = {
       // ce qui n'allait pas part avec la reprise ; si le contrôle n'avait rien vu, c'est la personne qui a jugé
       p.studio.correction = correctionDe(p.studio.qc, !!p.studio.resultat && redresse(lot, p)) || (p.studio.resultat ? 'the result did not match the source photo; stay strictly faithful to its shape, proportions, length and hem' : '');
       if (p.studio.resultat) await retirerResultat(ctx, p.studio.resultat);
-      ['resultat', 'choix', 'qc', 'motif', 'detail', 'prixAnnonce', 'tnbId', 'finition', 'consigne', 'mqCouleur', 'renduPerdu'].forEach((k) => { delete p.studio[k]; });
+      ['resultat', 'choix', 'qc', 'motif', 'detail', 'prixAnnonce', 'tnbId', 'finition', 'consigne', 'mqCouleur', 'renduPerdu', 'vuesDe'].forEach((k) => { delete p.studio[k]; });
       p.studio.essais = 0;
       if (p.studio.geste === 'aucun') p.studio.geste = p.studio.propose && p.studio.propose !== 'aucun' ? p.studio.propose : 'fantome';
       p.studio.etat = 'a_faire';
@@ -888,7 +910,7 @@ module.exports = {
     if (p.studio.geste === 'humain') { p.studio.sigMq = r.sigMq;
       const gd = (lot.groupes || []).find((x) => x.id === p.groupe); if (gd && gd.personne == null) gd.personne = personneDe(lot, p); if (gd && r.decor) { gd.decors = gd.decors || {}; const ch = mannequinDe(p.studio.mannequin).decor; if (!gd.decors[ch]) gd.decors[ch] = r.decor; } }
     if (r.tnbId) p.studio.tnbId = r.tnbId; else delete p.studio.tnbId;
-    delete p.studio.renduPerdu;
+    delete p.studio.renduPerdu; delete p.studio.vuesDe;
     p.studio.finition = FINITION; if (p.studio.geste === 'humain') p.studio.mqCouleur = MQ_COULEUR; else p.studio.consigne = CONSIGNE;
     p.studio.essais = (p.studio.essais || 0) + 1; delete p.studio.repris; delete p.studio.premierQc; delete p.studio.repriseRatee;
     if (r.qc.verdict === 'ok') p.studio.choix = 'resultat';   // réussie : acceptée d'office (elle peut revenir dessus)
@@ -896,7 +918,8 @@ module.exports = {
     lot.cout = Math.round(((lot.cout || 0) + r.coutIA) * 10000) / 10000;
     if (lot.etape === 'confirme') lot.etape = 'studio';
     IP().ecrire(ctx, o);
-    return { ok: true, photo: p, cout: r.cout };
+    const av = await accorderVue(ctx, lotId, p.id);
+    return { ok: true, photo: av ? av.photo : p, cout: r.cout };
   }),
 
   /* (2026-12-27, sa demande : « je ne veux pas repayer de crédit… corrige toutes les photos déjà traitées ») LA FINITION SEULE :
@@ -931,6 +954,9 @@ module.exports = {
     if (['studio', 'studio_fini'].indexOf(lot.etape) < 0) return non('studio_ferme');
     let p = lot.photos.find((x) => x.id === String(photoId || ''));
     if (!p) return non('photo_introuvable');
+    const suite = async (r) => { const a = await accorderVue(ctx, lotId, String(photoId)); return a ? Object.assign(r, { photo: a.photo, accordee: a.change }) : r; };
+    // déjà corrigée : il ne reste que sa couleur à mettre d'accord avec la photo de face
+    if (p.studio && p.studio.geste === 'fantome' && p.studio.finition === FINITION && faceDe(lot, p)) { const a = await accorderVue(ctx, lotId, p.id); return a ? { ok: true, photo: a.photo, cout: 0, accordee: a.change } : non('photo_illisible'); }
     const ancien = p.studio && p.studio.resultat;
     const hum = p.studio.geste === 'humain';
     if (!ancien || (!hum && p.studio.geste !== 'fantome') || p.studio.etat !== 'fait') return non('rien_a_faire');
@@ -951,9 +977,9 @@ module.exports = {
       if (!clair) return r;   // rien n'a pu être relu : la photo reste proposée
       const x = relire(ctx, lotId), q = x.lot && x.lot.photos.find((y) => y.id === p.id);
       if (!q || !q.studio || !q.studio.resultat || q.studio.resultat.id !== ancien.id) { if (neuf) await retirerResultat(ctx, neuf); return non('lot_modifie'); }
-      q.studio.renduPerdu = true; q.studio.finition = FINITION; if (neuf) q.studio.resultat = neuf; if (tordue) noterTordue(q.studio, x.lot);
+      q.studio.renduPerdu = true; q.studio.finition = FINITION; if (neuf) { q.studio.resultat = neuf; delete q.studio.vuesDe; } if (tordue) noterTordue(q.studio, x.lot);
       IP().ecrire(ctx, x.o); if (neuf && neuf.id !== ancien.id) await retirerResultat(ctx, ancien);
-      return Object.assign({}, r, { photo: q, eclaircie: !!neuf, aRedresser: tordue }); };
+      return suite(Object.assign({}, r, { photo: q, eclaircie: !!neuf, aRedresser: tordue })); };
     let id = p.studio.tnbId || '';
     if (!id) { const d = await require('./studio').interne.dernierRendu(ctx, p.id, false, hum); if (!d.ok) return d.motif === 'rendu_introuvable' ? perdu(d) : d; id = d.id; }
     const r = await traiterPhoto(ctx, lot, p, p.studio.palierFait || null, id);
@@ -962,13 +988,13 @@ module.exports = {
     p = lot && lot.photos.find((x) => x.id === String(photoId || ''));
     // entre-temps, la photo a été reprise ou refaite ailleurs : ce résultat-ci n'a plus sa place
     if (!p || !p.studio.resultat || p.studio.resultat.id !== ancien.id) { await retirerResultat(ctx, r.resultat); return non('lot_modifie'); }
-    p.studio.resultat = r.resultat; p.studio.tnbId = r.tnbId; p.studio.finition = FINITION; if (hum) p.studio.mqCouleur = MQ_COULEUR;
+    p.studio.resultat = r.resultat; p.studio.tnbId = r.tnbId; p.studio.finition = FINITION; delete p.studio.vuesDe; if (hum) p.studio.mqCouleur = MQ_COULEUR;
     // un bras plié ne se déplie pas sans nouvelle génération : dit, jamais lancé d'office
     const aRedresser = r.symetrie != null && r.symetrie < TORDU; if (aRedresser) noterTordue(p.studio, lot);
     lot.coutStudio = Math.round(((lot.coutStudio || 0) + r.cout) * 10000) / 10000;
     IP().ecrire(ctx, o);
     if (ancien.id !== r.resultat.id) await retirerResultat(ctx, ancien);
-    return { ok: true, photo: p, cout: r.cout, aRedresser };
+    return suite({ ok: true, photo: p, cout: r.cout, aRedresser });
   }),
 
   'importphotos:decompoPlan': (ctx, lotId, prix) => IP().garde(ctx, async () => {

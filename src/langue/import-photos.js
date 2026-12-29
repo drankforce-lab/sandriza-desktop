@@ -920,5 +920,8 @@ module.exports = {
   'Les vêtements du mannequin prennent la couleur exacte de leurs pièces, puis l’image principale est recomposée.': 'The model’s garments take the exact colour of their pieces, then the main image is composed again.',
   'Aucun crédit The New Black.': 'No The New Black credit.',
   'Mettre à jour': 'Update',
+  'Couleur, d’après la vue de face': 'Colour, from the front view',
+  'Accordée à la photo de face : vérifiez que c’est la bonne couleur': 'Matched to the front photo: check that the colour is right',
+  'couleur accordée à la vue de face, à vérifier. Photos n°': 'colour matched to the front view, please check. Photos no.',
   'Image de l’ensemble prête. La couleur d’un vêtement du mannequin n’a pas pu être accordée : regardez-le.': 'Set image ready. The colour of one of the model’s garments could not be matched: check it.',
 };
