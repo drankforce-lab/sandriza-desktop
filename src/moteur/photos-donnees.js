@@ -92,8 +92,18 @@ function fichesDe(it, ix) {
   urlsDe(it).forEach((u) => (ix.parUrl.get(u) || []).forEach((p) => vus.set(p.id, p)));
   return Array.from(vus.values()).map((p) => ({ id: p.id, nom: p.name || p.id, sku: p.sku || '' }));
 }
+/* (2026-12-28, sa capture : « elles sont d'origine, pourquoi sont-elles indiquées attachées ») LES ORIGINALES : la photo de départ d'un
+   rendu « …-studio » (même projet, même nom), qu'aucune fiche ne montre. Elle garde son lien — donc sa protection contre la
+   suppression —, mais l'écran ne la dit plus « Attachée ». Une photo dont l'image EST dans une fiche reste attachée. */
+function originales(items, ix) {
+  const cle = (x) => x.lotId + '|' + sansExt(x.name).replace(/-studio$/, ''), rendus = new Set(), s = new Set();
+  const rendu = (x) => /-studio$/.test(sansExt(x.name));
+  items.forEach((x) => { if (x && x.lotId && rendu(x)) rendus.add(cle(x)); });
+  items.forEach((x) => { if (x && x.lotId && !rendu(x) && rendus.has(cle(x)) && !urlsDe(x).some((u) => ix.parUrl.has(u))) s.add(x.id); });
+  return s;
+}
 /* photos.js _photoLigne : la ligne de l'écran Photos (l'image la plus récente d'abord). */
-function ligne(x, ix) {
+function ligne(x, ix, orig) {
   const img = x.humain || x.fantome || x.result || x.transparent || x.src || '';
   const adresse = estAdresse(img);
   const fiches = fichesDe(x, ix), f0 = fiches[0] || null;
@@ -102,6 +112,7 @@ function ligne(x, ix) {
     apercu: adresse ? img : '', enAttente: !adresse, isole: !!x.transparent, fond: x.bgKey || '',
     lieId: (f0 && f0.id) || null, lieNom: (f0 && f0.nom) || '', lieSku: (f0 && f0.sku) || '',
     fiches: fiches.map((f) => f.nom),
+    ...(orig && orig.has(x.id) && f0 ? { originale: true } : {}),
     genre: x.genre || '',
     prevuPour: x.produitPrevuNom || '', prevuId: x.produitPrevu || '', role: x.role || '',
     poids: x.sizeBytes || 0, poidsSrc: x.sizeSrc || 0, statut: x.status || '',
@@ -578,5 +589,5 @@ async function ajouterImage(ctx, nom, donnee, octetsOrigine, emp) {
   return it;
 }
 
-module.exports = { memoriser, oublierMemoire, lireAvecMemoire, empreinte, ajouterImage, urlsDe, TRAITEMENTS, composer, monterTout, detourerIA, detourerLocal, mannequinFantome, mannequinHumain, filigraner, suivreTnb, photoroom, metaPhoto, etatCourant, etatRangeable, urlsProduit, remplacerUrlProduit, instantane, menage, replier, appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
+module.exports = { memoriser, oublierMemoire, lireAvecMemoire, empreinte, ajouterImage, urlsDe, TRAITEMENTS, composer, monterTout, detourerIA, detourerLocal, mannequinFantome, mannequinHumain, filigraner, suivreTnb, photoroom, metaPhoto, etatCourant, etatRangeable, urlsProduit, remplacerUrlProduit, instantane, menage, replier, appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, originales, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
   lier, attacherOrigines, lierLot, liees, retirerApresProduit, grosPlanRanger, effacerObjets, oter, retirer, genVerrous };

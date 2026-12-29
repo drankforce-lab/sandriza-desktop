@@ -768,6 +768,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       + '<select id="p-att" aria-label="${T("Attachées ou libres")}">'
       + '<option value="tout"' + (ATT === 'tout' ? ' selected' : '') + '>${T("Toutes")}</option>'
       + '<option value="attachees"' + (ATT === 'attachees' ? ' selected' : '') + '>${T("Attachées")}</option>'
+      + '<option value="originales"' + (ATT === 'originales' ? ' selected' : '') + '>${T("Originales")}</option>'
       + '<option value="libres"' + (ATT === 'libres' ? ' selected' : '') + '>${T("Libres")}</option>'
       + '</select>'
       + '<span class="vues" role="group" aria-label="${T("Mode d’affichage")}">'
@@ -2083,7 +2084,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     // l'ÉTIQUETTE du Studio (2026-10-19) : la fiche à laquelle la photo est destinée, et son rôle — tant qu'elle n'y est pas attachée
     if (r.prevuPour && !r.lieId) h = '<span class="pill info" title="' + esc('${T("Associée à l’enregistrement de la fiche.")}') + '">'
       + esc('${T("Pour : {p}")}'.replace('{p}', r.prevuPour)) + (r.role ? ' · ' + (r.role === 'dos' ? '${T("Dos")}' : (r.role === 'devant' ? '${T("Devant")}' : '${T("Autre")}')) : '') + '</span>' + (h ? ' ' + h : '');
-    if (r.lieId) h = '<span class="pill bon" title="' + esc('${T("Utilisée dans :")} ' + (r.fiches || [r.lieNom]).join(', ')) + '">'
+    if (r.lieId && r.originale) h = '<span class="pill neutre" title="' + esc('${T("Photo d’origine de :")} ' + (r.fiches || [r.lieNom]).join(', ') + '. ${T("La fiche montre la version du Studio.")}') + '">${T("Originale")}</span>' + (h ? ' ' + h : '');
+    else if (r.lieId) h = '<span class="pill bon" title="' + esc('${T("Utilisée dans :")} ' + (r.fiches || [r.lieNom]).join(', ')) + '">'
       + cap('${T("attachée")}') + '</span>' + (h ? ' ' + h : '');
     return h || '<span class="pill neutre">' + esc(cap(r.statut || '${T("importée")}')) + '</span>';
   }
@@ -3177,7 +3179,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       return;
     }
     // (2026-12-28, sa règle) une photo liée à une fiche ne se supprime pas
-    dire('${T("Suppression impossible : photo liée à")} ' + esc((r && r.produits || []).join(', ')) + '.', 'err');
+    var lO = lignePar(id);
+    dire((lO && lO.originale ? '${T("Suppression impossible : photo d’origine de")} ' : '${T("Suppression impossible : photo liée à")} ') + esc((r && r.produits || []).join(', ')) + '.', 'err');
   }
   function gesteSupprimer(id){
     if (SUPPR_ARME !== id) {

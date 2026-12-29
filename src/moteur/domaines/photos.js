@@ -228,7 +228,9 @@ module.exports = {
     const { items, charge } = PH.lire(ctx.magasin);
     const ix = PH.indexFiches(D.produits(ctx.magasin));
     let arr = PH.filtrer(items, s.q || '', s.tri || 'recent');
-    if (s.attache === 'attachees') arr = arr.filter((x) => PH.fichesDe(x, ix).length > 0);
+    const orig = PH.originales(items, ix);   // les photos de départ des rendus du Studio : liées, mais absentes de la fiche
+    if (s.attache === 'attachees') arr = arr.filter((x) => !orig.has(x.id) && PH.fichesDe(x, ix).length > 0);
+    else if (s.attache === 'originales') arr = arr.filter((x) => orig.has(x.id) && PH.fichesDe(x, ix).length > 0);
     else if (s.attache === 'libres') arr = arr.filter((x) => !PH.fichesDe(x, ix).length);
     const taille = Math.max(1, Math.min(500, parseInt(s.taille, 10) || 24));
     const pages = Math.max(1, Math.ceil(arr.length / taille));
@@ -238,11 +240,11 @@ module.exports = {
       peutModifier: !!(await ctx.droit('photos:edit')),
       bureau: true,   // l'application de bureau, toujours (window.sandrizaDesktop.isDesktop)
       total: items.length, trouvees: arr.length,
-      liees: items.filter((x) => PH.fichesDe(x, ix).length > 0).length,
+      liees: items.filter((x) => !orig.has(x.id) && PH.fichesDe(x, ix).length > 0).length,
       isolees: items.filter((x) => x.transparent).length,
       poidsTotal: items.reduce((n, x) => n + (x.sizeBytes || 0), 0),
       page, pages, taille,
-      lignes: arr.slice(page * taille, page * taille + taille).map((x) => PH.ligne(x, ix)),
+      lignes: arr.slice(page * taille, page * taille + taille).map((x) => PH.ligne(x, ix, orig)),
       fonds: Object.keys(CLES.BG_SCENES).map((k) => ({ cle: k, libelle: CLES.BG_SCENES[k].label || k })),
     };
   },

@@ -37,6 +37,7 @@ module.exports = {
   'choix': 'choice',
   'traitement': 'processing',
   /* ⚠⚠ LES DEUX FORMES EN ENTIER — voir tools/banc-pluriel-colle.js. */
+  'Originale': 'Original', 'Originales': 'Originals', 'Photo d’origine de :': 'Original photo of:', 'La fiche montre la version du Studio.': 'The product page shows the Studio version.', 'Suppression impossible : photo d’origine de': 'Cannot delete: original photo of',
   'photo': 'photo',
   'photos': 'photos',
   'affichées': 'shown',
