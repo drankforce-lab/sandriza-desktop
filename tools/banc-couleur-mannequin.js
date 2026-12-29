@@ -14,17 +14,30 @@ const essai = async function (IM, isoler, assortir, poser) {
   const W = 600, H = 800, dessin = (f) => { const c = document.createElement('canvas'); c.width = W; c.height = H; f(c.getContext('2d')); return c.toDataURL('image/png'); };
   const forme = (g, c) => { g.fillStyle = c; g.fillRect(180, 200, 240, 260); g.fillRect(200, 460, 90, 260); g.fillRect(310, 460, 90, 260); };
   const vrai = [198, 134, 76], sombre = [150, 96, 60], rgb = (c) => 'rgb(' + c + ')';
-  if (!IM) IM = [dessin((g) => { g.fillStyle = '#dcdcec'; g.fillRect(0, 0, W, H); g.fillStyle = '#222'; g.fillRect(450, 0, 150, H); forme(g, rgb(vrai)); }), dessin((g) => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); forme(g, '#fff'); }),
-    dessin((g) => { g.fillStyle = rgb(sombre); g.fillRect(0, 0, W, H); g.fillStyle = 'rgb(224,172,140)'; g.fillRect(260, 90, 80, 100); forme(g, rgb(sombre)); }), dessin((g) => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); forme(g, '#fff'); })];
+  const T = !IM; if (!IM) IM = [dessin((g) => { g.fillStyle = '#dcdcec'; g.fillRect(0, 0, W, H); g.fillStyle = '#222'; g.fillRect(450, 0, 150, H); forme(g, rgb(vrai)); }), dessin((g) => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); forme(g, '#fff'); }),
+    dessin((g) => { g.fillStyle = 'rgb(112,84,72)'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgb(224,172,140)'; g.fillRect(260, 90, 80, 100); forme(g, rgb(sombre)); }), dessin((g) => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); forme(g, '#fff'); })];
+  // (2026-12-28, sa capture : un pantalon en plaques) un suède nuancé, un masque TROUÉ par blocs ; puis un masque resté partiel
+  let plaques = null;
+  if (T) { let s = 5; const h = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const nuance = (c) => dessin((g) => { g.fillStyle = '#e8ecf4'; g.fillRect(0, 0, W, H); forme(g, rgb(c)); for (let i = 0; i < 260; i++) { const x = 190 + h() * 210, y = 210 + h() * 500; g.globalAlpha = 0.10; g.fillStyle = i % 2 ? '#000' : '#fff'; g.beginPath(); g.arc(x, y, 14 + h() * 20, 0, 7); g.save(); g.clip(); g.globalCompositeOperation = 'source-atop'; g.restore(); g.fill(); } g.globalAlpha = 1; g.fillStyle = '#e8ecf4'; g.fillRect(0, 0, 180, H); g.fillRect(420, 0, 180, H); g.fillRect(290, 462, 20, 300); });
+    const troue = dessin((g) => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); forme(g, '#fff'); g.fillStyle = '#000'; g.fillRect(200, 520, 90, 110); g.fillRect(310, 500, 60, 90); g.fillRect(340, 640, 60, 50); g.fillRect(230, 250, 40, 40); });
+    const o = await isoler(nuance(vrai), IM[1]), R = nuance(sombre), m = await isoler(R, troue), q = await assortir(o.image, m.image, { clarte: 0.85, max: 18 }), z = q.image ? await poser(R, q.image) : q;
+    const lit = async (u, l) => { const i = new Image(); i.src = u; await i.decode(); const k = document.createElement('canvas'); k.width = W; k.height = H; const g = k.getContext('2d'); g.drawImage(i, 0, 0, W, H); return l.map(([x, y]) => { const d = g.getImageData(x, y, 24, 24).data; let t = 0; for (let j = 0; j < d.length; j += 4) t += d[j] + d[j + 1] + d[j + 2]; return t / (d.length / 4) / 3; }); };
+    const P = [[232, 560], [330, 530], [355, 652], [238, 258], [232, 480], [330, 700]];
+    // le même vêtement, retouché seulement en haut : un bord neuf en travers du tissu
+    const moitie = await (async () => { const i = new Image(); i.src = R; await i.decode(); return dessin((g) => { g.drawImage(i, 0, 0); g.globalAlpha = 0.45; g.fillStyle = '#ffb060'; g.fillRect(180, 200, 240, 180); }); })();
+    const p = await poser(R, moitie);
+    plaques = { complete: m.complete, motif: z.motif || z.err || '', gains: z.image ? (await lit(z.image, P)).map((v, i2, a2) => v) : [], avant: await lit(R, P), partiel: p.motif || '', part: [z.part, p.part] }; }
   const a = await isoler(IM[0], IM[1]), b = await isoler(IM[2], IM[3]), c = await assortir(a.image, b.image, { clarte: 0.85, max: 18 });
   if (!c.image) return { err: JSON.stringify([a.err, b.err, c]) };
-  const f = await poser(IM[2], c.image), i = new Image(); i.src = f.image; await i.decode();
+  const f = await poser(IM[2], c.image), i = new Image(); if (!f.image) return { err: JSON.stringify([f, b.complete, b.part, plaques]) }; i.src = f.image; await i.decode();
   const k = document.createElement('canvas'); k.width = i.width; k.height = i.height; const g = k.getContext('2d'); g.drawImage(i, 0, 0);
   const px = (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3);
-  return { image: f.image, parts: [a.part, b.part], avant: c.avant, apres: c.apres, tissu: px(300, 300), peau: px(300, 140), decor: px(60, 400), vrai, sombre };
+
+  return { plaques, image: f.image, complete: b.complete, part: f.part, parts: [a.part, b.part], avant: c.avant, apres: c.apres, tissu: px(300, 300), peau: px(300, 140), decor: px(60, 400), vrai, sombre };
 };
 fs.writeFileSync(path.join(tmp, 'p.html'), '<meta charset="utf-8"><body><script>(' + essai.toString() + ')(' + JSON.stringify(images) + ',' + IC.ISOLER_MASQUE + ',' + IC.ASSORTIR_COULEUR + ',' + IC.POSER_DESSUS
-  + ').catch(function(e){ return { err: String(e && e.stack) }; }).then(function(r){ var s=JSON.stringify(r); for (var i=0;i*20000<s.length;i++) console.log("SZC|"+i+"|"+s.substr(i*20000,20000).replace(/"/g,"~")+"|"); console.log("SZFIN|"); });</script>');
+  + ').catch(function(e){ return { err: String((e && (e.stack || e.message)) || e) }; }).then(function(r){ var s=JSON.stringify(r); for (var i=0;i*20000<s.length;i++) console.log("SZC|"+i+"|"+s.substr(i*20000,20000).replace(/"/g,"~")+"|"); console.log("SZFIN|"); });</script>');
 spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--enable-logging', '--v=0', '--log-file=' + path.join(tmp, 'j.log'), '--user-data-dir=' + path.join(tmp, 'profil'), 'file:///' + path.join(tmp, 'p.html').replace(/\\/g, '/')], { stdio: 'ignore' }).unref();
 const t0 = Date.now();
 (function lire() {
@@ -32,9 +45,10 @@ const t0 = Date.now();
   if (!/SZFIN\|"/.test(j) && Date.now() - t0 < 50000) return setTimeout(lire, 400);
   fermer(); const M = [...j.matchAll(/SZC\|(\d+)\|([^|]*)\|/g)].sort((a, b) => a[1] - b[1]).map((m) => m[2]).join('').replace(/~/g, '"');
   let r; try { r = JSON.parse(M); } catch (e) { console.log('✗ pas de réponse ' + j.slice(-600)); process.exit(1); }
-  if (r.err) { console.log('✗ ' + r.err); process.exit(1); }
-  if (images) { fs.writeFileSync(arg[4], Buffer.from(r.image.split(',')[1], 'base64')); console.log(JSON.stringify([r.parts, r.avant, r.apres])); process.exit(0); }
+  if (r.err || !r.image) { console.log('✗ ' + JSON.stringify(r).slice(0, 600)); process.exit(1); }
+  if (images) { fs.writeFileSync(arg[4], Buffer.from(r.image.split(',')[1], 'base64')); console.log(JSON.stringify([r.parts, r.avant, r.apres, r.complete, r.part])); process.exit(0); }
   const e = (a, b) => Math.max(...a.map((x, i) => Math.abs(x - b[i]))); let ko = 0; const v = (n, c, d) => { console.log((c ? '  ✓ ' : '  ✗ ') + n + (c ? '' : ' → ' + JSON.stringify(d))); if (!c) ko++; };
-  v('le vêtement retrouve sa couleur et sa clarté', e(r.tissu, r.vrai) < 14, r.tissu); v('la peau ne bouge pas', e(r.peau, [224, 172, 140]) < 5, r.peau); v('un décor de la MÊME couleur que le vêtement ne bouge pas', e(r.decor, r.sombre) < 5, r.decor);
+  v('le vêtement retrouve sa couleur et sa clarté', e(r.tissu, r.vrai) < 14, r.tissu); v('la peau ne bouge pas', e(r.peau, [224, 172, 140]) < 5, r.peau); v('un décor d’une couleur voisine ne bouge pas', e(r.decor, [112, 84, 72]) < 5, r.decor);
+  { const q = r.plaques, g = q.gains.map((x, i) => x - q.avant[i]); v('un masque troué par blocs est complété, tout le vêtement suit pareil', g.length === 6 && Math.max(...g) - Math.min(...g) < 9 && Math.min(...g) > 8, q); v('une retouche partielle est refusée', q.partiel === 'couleur_partielle', q); }
   console.log(ko ? '✗ COULEUR DU MANNEQUIN' : '✓ COULEUR DU MANNEQUIN : tout est juste'); process.exit(ko ? 1 : 0);
 })();

@@ -627,7 +627,11 @@ module.exports = {
         if (!/^data:image\//.test(String(corps.modeleRef || ''))) return { ok: false, motif: 'echec', detail: 'la photo qui sert de modèle pour ce vêtement est illisible ; rien n’a été lancé' }; }
       if (corps.prixAnnonce != null) corps.prixAnnonce = Math.max(0, Math.round((corps.prixAnnonce - DC.COUT_COULEUR) * 10000) / 10000);
     }
+    // (2026-12-28, sa capture : « préparation » du début à la fin) où en est le mannequin virtuel, pour le pourcentage sur la photo
+    const suit = humain && corps.photo ? (ctx.etat.avanceMq = ctx.etat.avanceMq || {}) : null, t0 = ctx.maintenant();
+    if (suit) suit[corps.photo] = { phase: 'generation', t0 };
     const r = await appel(ctx, corps);
+    if (suit && r && r.ok) { ctx.etat.dureeMq = Math.round(((ctx.etat.dureeMq || 45000) + (ctx.maintenant() - t0)) / 2); suit[corps.photo] = { phase: 'couleur', t0: ctx.maintenant() }; }
     if (humain && r && r.motif === 'prix_change' && r.prixReel != null) r.prixReel = Math.round((Number(r.prixReel) + DC.COUT_COULEUR) * 10000) / 10000;
     if (humain && r && r.ok && r.image) {
       if (decor) r.decor = decor;

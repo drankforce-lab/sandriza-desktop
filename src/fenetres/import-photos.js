@@ -316,6 +316,13 @@ html.sz-zoom-fen:root{font-size:100%}
 .qc-av .cadre{position:relative;min-height:0;border-radius:12px;background:#8a8f98;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .qc-av .cadre.blanc{background:#fff}
 .qc-av .lb{position:absolute;top:.5rem;left:.5rem;padding:.05rem .5rem;border-radius:6px;background:rgba(10,14,22,.75);color:#e8e6e1;font-size:.72rem;font-weight:600}
+.qc-ens{flex:1;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:.7rem;min-height:0}
+.qc-ens .cadre{position:relative;min-height:0;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.qc-ens .pcs{display:flex;flex-direction:column;gap:.7rem;min-height:0}
+.qc-ens .pcs .cadre{flex:1}
+.qc-ens .lb{position:absolute;top:.5rem;left:.5rem;padding:.05rem .5rem;border-radius:6px;background:rgba(10,14,22,.75);color:#e8e6e1;font-size:.72rem;font-weight:600}
+.qc-ens img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.qc-ens .ref{position:absolute;right:.5rem;bottom:.5rem;font-size:.76rem}
 .qc-av img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 .qc-r{flex:0 0 18rem;padding:.8rem;display:flex;flex-direction:column;gap:.55rem;border-left:1px solid var(--v08);background:rgba(0,0,0,.12);min-height:0}
 .verdict{display:flex;align-items:center;gap:.5rem;padding:.55rem .7rem;border-radius:10px;background:var(--v05);font-weight:700;font-size:.9rem}
@@ -565,6 +572,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     tnb_injoignable:   '${T("Le Studio est injoignable.")}',
     interrompu:        '${T("Traitement interrompu.")}',
     photo_absente:     '${T("La photo d’origine est introuvable dans la Photothèque.")}',
+    ensemble_a_isoler: '${T("Une pièce n’est pas encore isolée de son fond.")}',
+    ensemble_sans_portee: '${T("Aucune photo de l’ensemble porté. Lancez d’abord un mannequin virtuel.")}',
     ensemble_piece_photo: '${T("Une pièce de l’ensemble n’a pas de photo de face. Ajoutez-la avant de lancer.")}',
     ensemble_piece_dos: '${T("Une pièce de l’ensemble n’a pas de photo de dos. Ajoutez-la ou choisissez un autre traitement.")}',
     ensemble_piece_illisible: '${T("La photo d’une pièce de l’ensemble est illisible. Rien n’a été lancé.")}',
@@ -953,9 +962,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     h += '</div>';
     corps.innerHTML = h;
     var b = '<span class="msg" id="msg">' + L.length + ' ${T("photo(s) en mannequin virtuel")}'
-      + (ESTIME ? ' · ${T("Studio :")} <b>' + dollars(ESTIME.total) + '</b>' : ' · ${T("Estimation du coût…")}') + '</span>'
+      + (ESTIME ? ' · ${T("Studio :")} <b>' + dollars(ESTIME.total + dcPrix().total) + '</b>' : ' · ${T("Estimation du coût…")}') + '</span>'
       + '<button type="button" data-a="st-plan">${T("Retour aux traitements")}</button>'
-      + '<button type="button" class="prim" data-a="st-lancer"' + (ESTIME ? '' : ' disabled') + '>${T("Lancer le Studio")}' + (ESTIME ? ' · ' + dollars(ESTIME.total) : '') + '</button>';
+      + '<button type="button" class="prim" data-a="st-lancer"' + (ESTIME ? '' : ' disabled') + '>${T("Lancer le Studio")}' + (ESTIME ? ' · ' + dollars(ESTIME.total + dcPrix().total) : '') + '</button>';
     pied.innerHTML = b;
   }
   /* (2026-12-20) L'ANGLE de la photo : la vue de côté reste de côté (la voie Free Prompt de The New Black). */
@@ -1045,6 +1054,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var dis = OCCUPE ? ' disabled' : '';
     h += '<div class="st-opts"><span style="flex:1;min-width:16rem">${T("Choisissez le traitement de chaque photo : le coût s’affiche avant.")}</span>'
       + '<label>${T("Fond :")} <select class="fant" id="st-fond"' + dis + '>' + opts([['blanc', '${T("Blanc")}'], ['clair', '${T("Clair, comme le Studio")}']], st.fond || 'blanc') + '</select></label>'
+      + ((ESTIME && ESTIME.decompo && ESTIME.decompo.groupes.length) || st.sansDecompo ? '<label title="${T("Chaque pièce isolée, puis réunie avec la photo portée dans l’image principale")}"><input type="checkbox" id="st-decompo"' + (st.sansDecompo ? '' : ' checked') + dis + '> ${T("Décomposer les ensembles")}</label>' : '')
       + '<button type="button" class="lien" data-a="st-propose"' + dis + '>${T("Reprendre les propositions")}</button>'
       + '<button type="button" class="lien" data-a="st-aucun"' + dis + '>${T("Aucun traitement")}</button></div>';
     h += '<div class="pieces" data-pages="ip-studio">';
@@ -1095,7 +1105,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var n = aFaire().length, b = '<span class="msg" id="msg">';
     if (OCCUPE) b += esc((PROG && PROG.quoi) || '');
     else if (n && ESTIME) {
-      b += n + ' ${T("photo(s) à traiter")} · <b>' + dollars(ESTIME.total) + '</b>' + (ESTIME.credits ? ' (' + ESTIME.credits + ' ${T("crédit(s) The New Black")})' : '') + (ESTIME.max > ESTIME.total + 0.0001 ? ' (${T("jusqu’à")} ' + dollars(ESTIME.max) + ' ${T("avec les reprises")})' : '')
+      b += n + ' ${T("photo(s) à traiter")} · <b>' + dollars(ESTIME.total + dcPrix().total) + '</b>' + (ESTIME.credits + dcPrix().credits ? ' (' + (ESTIME.credits + dcPrix().credits) + ' ${T("crédit(s) The New Black")})' : '') + (ESTIME.max > ESTIME.total + 0.0001 ? ' (${T("jusqu’à")} ' + dollars(ESTIME.max) + ' ${T("avec les reprises")})' : '')
         + ' · ${T("contrôle IA")} ~' + dollars(ESTIME.ia)
         + (ESTIME.budget && ESTIME.budget.actif && ESTIME.budget.restant != null ? ' · ${T("budget images restant")} ' + dollars(ESTIME.budget.restant) : '');
     } else if (n) b += '${T("Estimation du coût…")}';
@@ -1104,9 +1114,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
     else {
       b += '<button type="button" data-a="accueil">${T("Lots")}</button><button type="button" data-a="rouvrir">${T("Rouvrir le regroupement")}</button>';
-      b += btnFinition();
+      b += btnFinition() + btnDecompo();
       if (aRegarder().length) b += '<button type="button" data-a="qc">${T("Contrôle de qualité")}</button>';
-      if (n) b += '<button type="button" class="prim" data-a="st-lancer"' + (ESTIME ? '' : ' disabled') + '>${T("Lancer le Studio")}' + (ESTIME ? ' · ' + dollars(ESTIME.total) : '') + '</button>';
+      if (n) b += '<button type="button" class="prim" data-a="st-lancer"' + (ESTIME ? '' : ' disabled') + '>${T("Lancer le Studio")}' + (ESTIME ? ' · ' + dollars(ESTIME.total + dcPrix().total) : '') + '</button>';
       else b += '<button type="button" class="prim" data-a="st-terminer">' + (traitables().length ? '${T("Terminer le Studio")}' : '${T("Continuer sans Studio")}') + '</button>';
     }
     pied.innerHTML = b;
@@ -1138,11 +1148,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function vueQualite(){
     var L = aRegarder();
     if (!L.length) { VUE_ST = 'plan'; vueStudio(); return; }
-    if (!L.some(function(p){ return p.id === SEL_QC; })) {
+    var GE = groupesEns(), gSel = GE.filter(function(g){ return SEL_QC === 'ens:' + g.id; })[0] || null;
+    if (!gSel && !L.some(function(p){ return p.id === SEL_QC; })) {
       var att = L.filter(function(p){ return !p.studio.choix; })[0];
       SEL_QC = (att || L[0]).id;
     }
-    var sel = L.filter(function(p){ return p.id === SEL_QC; })[0], s = sel.studio;
+    var sel = L.filter(function(p){ return p.id === SEL_QC; })[0] || L[0], s = sel.studio;
     var h = '<div class="qc"><div class="qc-l" data-pages="ip-qc">';
     L.forEach(function(p){
       var e = etatSt(p) || ['att', ''];
@@ -1150,6 +1161,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       h += '<button type="button" class="qc-it' + (p.id === SEL_QC ? ' sel' : '') + '" data-qcsel="' + esc(p.id) + '" title="' + esc(nomPhoto(p) + ' — ' + e[1]) + '">' + (u ? '<img src="' + esc(u) + '" alt="">' : '<span class="im0"></span>')
         + '<span class="n">' + p.ordre + ' · ' + esc(nomPhoto(p)) + '</span><span class="pt ' + e[0] + '" aria-label="' + esc(e[1]) + '"></span></button>';
     });
+    GE.forEach(function(g){ var d = g.decompo || {}, u = (d.montage && d.montage.url) || '';
+      h += '<button type="button" class="qc-it' + (g === gSel ? ' sel' : '') + '" data-qcsel="ens:' + esc(g.id) + '">' + (u ? '<img src="' + esc(u) + '" alt="">' : '<span class="im0"></span>') + '<span class="n">${T("Image de l’ensemble")} · ' + esc(g.nom) + '</span></button>'; });
+    if (gSel) h += '</div><div class="qc-c">' + barreProg() + vueEnsQc(gSel) + '</div></div>';
+    else {
     var iSel = L.indexOf(sel), prec = L[iSel - 1], suiv = L[iSel + 1];
     h += '</div><div class="qc-c">' + barreProg() + '<div class="qc-t"><h2 title="' + esc(nomPhoto(sel)) + '">' + esc(nomPhoto(sel)) + '</h2>'
       + '<span class="tr">' + esc(libDe(GESTES, s.geste)) + (s.geste === 'fantome' ? ' · ' + esc(libDe(PALIERS, s.palierFait || s.palier)) : '') + (s.repris ? ' · ${T("refaite automatiquement après un premier refus")}' : '') + '</span>'
@@ -1179,6 +1194,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       h += '</div>';
     }
     h += '</div></div></div>';
+    }
     corps.innerHTML = h;
     var n = L.filter(function(p){ return !p.studio.choix; }).length;
     var b = '<span class="msg" id="msg">' + L.length + ' ${T("photo(s) traitée(s)")} · ' + (n ? '<span style="color:var(--tx-att)">' + n + ' ${T("à décider")}</span>' : '${T("toutes décidées")}')
@@ -1186,7 +1202,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (OCCUPE) b += '<button type="button" data-a="arreter">${T("Arrêter")}</button>';
     else {
       var nT = L.filter(function(p){ return !p.studio.choix && p.studio.resultat; }).length;
-      b += btnFinition() + '<button type="button" data-a="st-plan">${T("Retour au Studio")}</button>';
+      b += btnFinition() + btnDecompo() + '<button type="button" data-a="st-plan">${T("Retour au Studio")}</button>';
       if (aFaire().length) b += '<button type="button" data-a="st-plan">${T("Photos encore à traiter")} (' + aFaire().length + ')</button>';
       if (nT) b += '<button type="button" class="prim" data-a="qc-tout" title="${T("Accepter toutes les photos en attente")}">${T("Tout accepter")} (' + nT + ')</button>';
       b += '<button type="button"' + (nT ? '' : ' class="prim"') + ' data-a="st-terminer"' + (n || aFaire().length ? ' disabled' : '') + '>${T("Terminer le Studio")}</button>';
@@ -1485,6 +1501,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var toutes = LOT.photos.filter(function(p){ return p.groupe === SEL_F && p.role !== 'ecarter' && p.role !== 'etiquette'; });
     var ex = f.exclues || [];
     h += '<div class="fi-mini">';
+    var gF = LOT.groupes.filter(function(g){ return g.id === SEL_F; })[0], mF = gF && gF.ensemble && !f.sansEnsemble && gF.decompo && gF.decompo.montage;
+    if (mF && mF.url) { var idM = mF.id || 'montage';
+      h += '<button type="button" class="' + (p0 && p0.id === idM ? 'sel' : '') + (ex.indexOf(idM) >= 0 ? ' ex' : '') + '" data-fph="' + esc(idM) + '"' + dis + ' title="${T("Image de l’ensemble")}"><img src="' + esc(mF.url) + '" alt=""></button>'; }
     toutes.forEach(function(p){
       var s = p.studio || {}, u = (s.choix === 'resultat' && s.resultat && s.resultat.apercu) || VIGN[p.id] || p.apercu || '';
       var princ = p0 && p0.id === p.id, exclue = ex.indexOf(p.id) >= 0;
@@ -2052,9 +2071,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function estimer(){
     clearTimeout(T_EST);
     T_EST = setTimeout(function(){
-      if (!LOT || !aFaire().length) { ESTIME = null; return; }
+      if (!LOT) return;
+      if (!aFaire().length) {
+        ESTIME = null; if (!(LOT.groupes || []).some(function(g){ return g.ensemble; })) { DECOMPO = null; return; }
+        var idL = LOT.id;
+        appeler('importphotos:decompoPlan', [idL]).then(function(r){ if (!LOT || LOT.id !== idL) return; DECOMPO = r.ok ? r.decompo : null; if (!OCCUPE && LOT.etape === 'studio') dessiner(); });
+        return;
+      }
       appeler('importphotos:studioEstimer', [LOT.id]).then(function(r){
-        if (r.ok) { ESTIME = r; LOT = r.lot; } else { ESTIME = null; dire(expliquer(r), 'err'); }
+        if (r.ok) { ESTIME = r; LOT = r.lot; DECOMPO = r.decompo || null; } else { ESTIME = null; dire(expliquer(r), 'err'); }
         if (!OCCUPE) dessiner();
       });
     }, 250);
@@ -2077,6 +2102,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var PCT = {}, T_PCT = 0;
   function pctTexte(a){
     if (!a || a.phase === 'attente') return ['…', '${T("préparation")}', 3];
+    if (a.phase === 'preparation') return [a.pct + ' %', '${T("préparation")}', a.pct];
+    if (a.phase === 'couleur') return [a.pct + ' %', '${T("couleur")}', a.pct];
+    if (a.phase === 'rangement') return [a.pct + ' %', '${T("enregistrement")}', a.pct];
     if (a.phase === 'controle') return FINITION ? ['✓', '${T("finition")}', 100] : ['✓', '${T("contrôle de qualité…")}', 100];
     if (FINITION) return [a.pct + ' %', '${T("finition")}', a.pct];
     return [a.pct + ' %', a.essai > 1 ? '${T("2ᵉ essai")}' : '${T("génération")}', a.pct];
@@ -2139,7 +2167,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       });
     })(0);
   }
-  function lancerStudio(liste, palier){
+  // confirme : le prix de la décomposition a été montré ; sinon, seule la recomposition (sans frais) suit
+  function lancerStudio(liste, palier, confirme){
     // mannequin virtuel : les dos après les devants — la première photo du vêtement donne le visage aux suivantes
     var estDos = function(p){ return p.studio.geste === 'humain' && (p.studio.vue || (p.analyse && p.analyse.vue) || p.role) === 'dos'; };
     liste = liste.filter(function(p){ return !estDos(p); }).concat(liste.filter(estDos));
@@ -2147,13 +2176,25 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     PROG = { quoi: '${T("Studio")}', i: 0, n: liste.length,
       cred: ESTIME && ESTIME.prixCredit > 0 ? { fait: 0, prevu: ESTIME.credits || 0, prix: ESTIME.prixCredit } : null };
     dessiner();
-    var arret = null;
+    var arret = null, decompose = false, dcRefus = null, decomposer = !(LOT.studio || {}).sansDecompo && (LOT.groupes || []).some(function(g){ return g.ensemble; }), prevues = {}, prixPiece = (DECOMPO && DECOMPO.unite) || 0;
+    if (confirme && dcActif()) DECOMPO.groupes.forEach(function(g){ prevues[g.id] = g.aIsoler; });
     (function une(k){
+      if (k >= liste.length && !ARRET && !arret && !decompose && decomposer) {
+        decompose = true; clearInterval(T_PCT);
+        appeler('importphotos:decompoPlan', [LOT.id]).then(function(r){
+          // au prix annoncé avant le lancement, jamais plus : une pièce de plus attend sa confirmation
+          var L2 = r.ok ? r.decompo.groupes.filter(function(g){ return g.prete && g.aIsoler.every(function(i){ return (prevues[g.id] || []).indexOf(i) >= 0; }); }) : [];
+          if (!L2.length) { une(k); return; }
+          decomposerGroupes(L2, prixPiece, function(refus){ if (refus) dcRefus = refus; une(k); });
+        });
+        return;
+      }
       if (k >= liste.length || ARRET || arret) {
         OCCUPE = false; PROG = null; VUE_ST = aRegarder().length ? 'qualite' : 'plan';
         charger(LOT.id).then(function(){ estimer(); });
         clearInterval(T_PCT);
         if (arret) dire(expliquer(arret), 'err'); else if (ARRET) dire('${T("Arrêté : les photos restantes attendent.")}', 'att');
+        else if (dcRefus) dire('${T("Ensemble non décomposé :")} ' + expliquer(dcRefus), 'err');
         else dire('${T("Studio terminé : regardez le contrôle de qualité.")}', 'bon');
         return;
       }
@@ -2172,16 +2213,81 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       });
     })(0);
   }
+  /* ══ L ENSEMBLE DÉCOMPOSÉ (2026-12-28, sa question : « où est mon vêtement décomposé ? ») ══ */
+  var DECOMPO = null;
+  function dcActif(){ return !!(DECOMPO && DECOMPO.actif && !DECOMPO.erreur && DECOMPO.groupes.length); }
+  function dcPrix(){ return dcActif() ? { total: DECOMPO.total, credits: DECOMPO.credits } : { total: 0, credits: 0 }; }
+  function dcPrets(){ return DECOMPO && !DECOMPO.erreur ? DECOMPO.groupes.filter(function(g){ return g.prete; }) : []; }
+  function btnDecompo(){
+    var L = dcPrets(), n = L.reduce(function(t, g){ return t + g.aIsoler.length; }, 0);
+    if (!L.length || aFaire().length) return '';
+    return '<button type="button" class="prim" data-a="st-decompo">' + (n ? '${T("Décomposer l’ensemble")} · ' + dollars(DECOMPO.unite * n) : '${T("Mettre à jour l’image de l’ensemble")}') + '</button>';
+  }
+  function confirmerDecompo(){
+    var L = dcPrets(), n = L.reduce(function(t, g){ return t + g.aIsoler.length; }, 0), prix = DECOMPO && DECOMPO.unite;
+    if (!L.length || OCCUPE) return;
+    var go = function(){ OCCUPE = true; ARRET = false; decomposerGroupes(L, prix, function(refus){ finDecompo(refus); }); };
+    if (!n) { go(); return; }
+    szConfirmer({ titre: '${T("Décomposer l’ensemble ?")}', texte: '${T("Chaque pièce est isolée, puis réunie avec la photo portée dans l’image principale.")}',
+      liste: L.map(function(g){ return g.nom + ' — ' + (g.noms.join(', ') || '${T("pièces déjà isolées")}'); }), listeTitre: '${T("Le détail")}',
+      note: '${T("Coût estimé :")} ' + dollars(prix * n) + ' (' + Math.round(DECOMPO.credits * n / Math.max(1, DECOMPO.n)) + ' ${T("crédit(s) The New Black")}).', oui: '${T("Décomposer")}' })
+      .then(function(oui){ if (oui) go(); });
+  }
+  function finDecompo(refus){
+    OCCUPE = false; PROG = null; clearInterval(T_PCT); VUE_ST = 'qualite';
+    charger(LOT.id).then(function(){ estimer(); if (refus) dire(expliquer(refus), 'err'); else if (ARRET) dire('${T("Arrêté.")}', 'att'); else dire('${T("Image de l’ensemble prête.")}', 'bon'); });
+  }
+  function decomposerGroupes(L, prix, fin){
+    var F = []; L.forEach(function(g){ g.aIsoler.forEach(function(i, k){ F.push({ g: g, i: i, nom: g.noms[k] }); }); F.push({ g: g, i: -1 }); });
+    PROG = { quoi: '', i: 0, n: F.length };
+    (function un(k){
+      if (k >= F.length || ARRET) { clearInterval(T_PCT); fin(null); return; }
+      var x = F[k];
+      PROG.i = k; PROG.quoi = x.i < 0 ? '${T("Image de l’ensemble")} · ' + x.g.nom : '${T("Pièce isolée")} · ' + x.nom;
+      VUE_ST = 'qualite'; SEL_QC = 'ens:' + x.g.id; clearInterval(T_PCT); DC_PCT = '';
+      if (x.i >= 0) T_PCT = setInterval(function(){
+        appeler('importphotos:avancement', [LOT.id, 'ens:' + LOT.id + ':' + x.g.id + ':' + x.i]).then(function(a){ if (!a || !a.ok || a.pct == null) return; DC_PCT = a.pct + ' %'; var el = document.getElementById('dc-pct'); if (el) el.textContent = DC_PCT; }); }, 1500);
+      dessiner();
+      appeler(x.i < 0 ? 'importphotos:decomposerMontage' : 'importphotos:decomposerPiece', x.i < 0 ? [LOT.id, x.g.id] : [LOT.id, x.g.id, x.i, prix]).then(function(r){
+        if (!r.ok) { clearInterval(T_PCT); fin(r); return; }
+        if (r.lot) LOT = r.lot;
+        un(k + 1);
+      });
+    })(0);
+  }
+  var DC_PCT = '';
+  function groupesEns(){ return (LOT.groupes || []).filter(function(g){ return g.ensemble && ((g.decompo && (g.decompo.montage || (g.decompo.pieces || []).length)) || SEL_QC === 'ens:' + g.id); }); }
+  function vueEnsQc(g){
+    var d = g.decompo || {}, P = g.ensemble.pieces || [];
+    var h = '<div class="qc-t"><h2 title="' + esc(g.nom) + '">' + esc(g.nom) + '</h2><span class="tr">' + (OCCUPE ? esc((PROG && PROG.quoi) || '') + ' <b id="dc-pct">' + esc(DC_PCT) + '</b>' : '${T("Image principale de l’ensemble")}') + '</span></div>';
+    h += '<div class="qc-ens"><div class="cadre">' + (d.montage && d.montage.url ? '<img src="' + esc(d.montage.url) + '" alt="${T("Image principale de l’ensemble")}">' : '<span style="color:#5a6574;font-size:.85rem">${T("À composer")}</span>') + '</div><div class="pcs">';
+    P.forEach(function(x, i){
+      var iso = d.pieces && d.pieces[i], u = (iso && iso.url) || (d.faces && d.faces[i]) || '';
+      h += '<div class="cadre"><span class="lb">' + esc(x.nom) + '</span>' + (u ? '<img src="' + esc(u) + '" alt="">' : '<span style="color:#5a6574;font-size:.85rem">${T("À isoler")}</span>')
+        + (iso && !OCCUPE && DECOMPO && LOT.etape === 'studio' ? '<button type="button" class="ref" data-dcref="' + esc(g.id) + ':' + i + '">${T("Refaire")}</button>' : '') + '</div>';
+    });
+    return h + '</div></div>';
+  }
+  function refairePiece(cle){
+    var c = cle.lastIndexOf(':'), gid = cle.slice(0, c), i = parseInt(cle.slice(c + 1), 10), g = LOT.groupes.filter(function(x){ return x.id === gid; })[0];
+    if (!g || OCCUPE) return;
+    appeler('importphotos:decompoPlan', [LOT.id, true]).then(function(r){
+      if (!r.ok || !(r.decompo.unite > 0)) { dire(expliquer(r.ok ? { motif: r.decompo.erreur || 'estimation' } : r), 'err'); return; }
+      szConfirmer({ titre: '${T("Refaire cette pièce ?")}', texte: g.ensemble.pieces[i].nom, note: '${T("Coût estimé :")} ' + dollars(r.decompo.unite) + '.', oui: '${T("Refaire")}' })
+        .then(function(oui){ if (!oui) return; OCCUPE = true; ARRET = false; decomposerGroupes([{ id: gid, nom: g.nom, aIsoler: [i], noms: [g.ensemble.pieces[i].nom], prete: true }], r.decompo.unite, finDecompo); });
+    });
+  }
   function confirmerLancement(){
     var L = aFaire();
     if (!L.length || !ESTIME) return;
     var det = [];
     (ESTIME.lignes || []).forEach(function(l){ det.push(l.n + ' × ' + libDe(GESTES, l.geste) + (l.palier && l.geste === 'fantome' ? ' (' + libDe(PALIERS, l.palier) + ')' : '') + ' — ' + dollars(l.unite) + ' ${T("chacune")}'); });
+    if (dcActif()) det.push(DECOMPO.n + ' × ${T("pièce d’ensemble isolée")} — ' + dollars(DECOMPO.unite) + ' ${T("chacune")}');
     szConfirmer({ titre: '${T("Lancer le Studio ?")}', texte: L.length + ' ${T("photo(s) seront traitées, puis contrôlées une à une.")}',
       liste: det, listeTitre: '${T("Le détail")}',
-      note: '${T("Coût estimé :")} ' + dollars(ESTIME.total) + (ESTIME.credits ? ' (' + ESTIME.credits + ' ${T("crédit(s) The New Black")})' : '') + (ESTIME.max > ESTIME.total + 0.0001 ? ' · ${T("jusqu’à")} ' + dollars(ESTIME.max) + ' ${T("si des reprises sont nécessaires")}' : '') + ' · ${T("contrôle IA")} ~' + dollars(ESTIME.ia) + '.',
+      note: '${T("Coût estimé :")} ' + dollars(ESTIME.total + dcPrix().total) + (ESTIME.credits + dcPrix().credits ? ' (' + (ESTIME.credits + dcPrix().credits) + ' ${T("crédit(s) The New Black")})' : '') + (ESTIME.max > ESTIME.total + 0.0001 ? ' · ${T("jusqu’à")} ' + dollars(ESTIME.max) + ' ${T("si des reprises sont nécessaires")}' : '') + ' · ${T("contrôle IA")} ~' + dollars(ESTIME.ia) + '.',
       oui: '${T("Lancer")}' })
-      .then(function(oui){ if (oui) lancerStudio(L, ''); });
+      .then(function(oui){ if (oui) lancerStudio(L, '', true); });
   }
 
   function dessiner(){
@@ -2466,6 +2572,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     }
     if (a === 'mq-tous') { var mp = LOT.photos.filter(function(x){ return x.id === b.getAttribute('data-mqtous'); })[0]; if (mp) studioChoisir({ mannequinTous: mqDe(mp) }).then(function(){ dire('${T("Réglages copiés sur toutes les photos en mannequin virtuel.")}', 'bon'); }); return; }
     if (a === 'st-propose') { studioChoisir({ tous: 'propose' }); return; }
+    if (a === 'st-decompo') { confirmerDecompo(); return; }
     if (a === 'st-finition') { confirmerFinition(); return; }
     if (a === 'st-aucun') { studioChoisir({ tous: 'aucun' }); return; }
     // (2026-12-20) au moins une photo en mannequin virtuel : l'étape de ses détails AVANT la génération
@@ -2584,6 +2691,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (fp) { var E0 = etatDe(SEL_F).photos[0]; ficheModifier(E0 && E0.id === fp ? { exclure: fp } : ((fiches()[SEL_F].exclues || []).indexOf(fp) >= 0 ? { exclure: fp } : { principale: fp })); return; }
     var fk = b.getAttribute('data-fcode');
     if (fk) { var fe = fiches()[SEL_F]; ficheModifier({ codes: ((fe && fe.entretien && fe.entretien.codes) || []).filter(function(k){ return k !== fk; }) }); return; }
+    var dr = b.getAttribute('data-dcref');
+    if (dr) { refairePiece(dr); return; }
     var qs = b.getAttribute('data-qcsel');
     if (qs) { SEL_QC = qs; dessiner(); return; }
     var qd = b.getAttribute('data-qc');
@@ -2679,6 +2788,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       ficheModifier({ codes: ((fe2 && fe2.entretien && fe2.entretien.codes) || []).concat([t.value]) }); return;
     }
     if (t.id === 'v-double') { appeler('importphotos:verifReglage', [LOT.id, { double: !!t.checked }]).then(function(r){ recevoirP(r); }); return; }
+    if (t.id === 'st-decompo') { studioChoisir({ decomposer: t.checked }); return; }
     if (t.id === 'st-fond') { studioChoisir({ fond: t.value }); return; }
     if ((id = t.getAttribute('data-stg'))) { studioChoisir({ photo: id, geste: t.value }); return; }
     if ((id = t.getAttribute('data-mq'))) { var mk = t.getAttribute('data-k'), mo = {}; mo[mk] = mk === 'age' ? Number(t.value) : t.value; studioChoisir({ photo: id, mannequin: mo }); return; }

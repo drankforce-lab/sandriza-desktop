@@ -65,7 +65,7 @@ async function couleurMannequin(ctx, sources, rendu, noms, meta) {
       const [a, b] = await Promise.all([isoler(ctx, sources[i], p, meta), isoler(ctx, image, p, meta)]);
       if (!a || !b) { motif = a ? 'rendu_sans_vetement' : 'source_sans_vetement'; continue; }
       const c = await ctx.images.assortirCouleur(a, b, { clarte: 0.85, max: 18 });
-      if (c && c.image) { const f = await ctx.images.poserDessus(image, c.image); if (f && f.image) { image = f.image; corrigee = { avant: c.avant, apres: c.apres }; } }
+      if (c && c.image) { const f = await ctx.images.poserDessus(image, c.image); if (f && f.image) { image = f.image; corrigee = { avant: c.avant, apres: c.apres }; } else motif = (f && f.motif) || 'echec'; }
       else if (c && (c.err || c.motif) && c.motif !== 'deja_fidele') motif = c.motif || 'echec';
     } catch (e) { motif = (e && e.motif) || 'echec'; }
   }

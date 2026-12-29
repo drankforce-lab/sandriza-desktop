@@ -251,7 +251,9 @@ const plieeDe = (m, p) => { if (!m.size || !p) return ''; const l = [p.image].co
 const attacherOrigines = (ctx, produitId, origines) => enFile(ctx, (c) => poserLiens(c, produitId, origines));
 /* Les photos d'un projet d'importation dont les fiches existent : chaque photo gardée du groupe, et son rendu. */
 const posesDuLot = (lot, gid) => [].concat(...(lot.photos || []).filter((p) => p && p.groupe === gid && p.role !== 'ecarter' && !p.local)
-  .map((p) => [{ id: p.id }].concat(p.studio && p.studio.resultat && p.studio.resultat.id ? [{ id: p.studio.resultat.id }] : [])));
+  .map((p) => [{ id: p.id }].concat(p.studio && p.studio.resultat && p.studio.resultat.id ? [{ id: p.studio.resultat.id }] : [])),
+  // (2026-12-28) l'ensemble décomposé : ses pièces isolées, la planche de la cabine et l'image principale
+  ...(lot.groupes || []).filter((g) => g && g.id === gid && g.decompo).map((g) => (g.decompo.pieces || []).concat([g.decompo.cabine, g.decompo.montage]).filter((x) => x && x.id).map((x) => ({ id: x.id }))));
 const lierLot = (ctx, lot) => enFile(ctx, async (c) => {
   let n = 0;
   for (const gid of Object.keys((lot && lot.fiches) || {})) {

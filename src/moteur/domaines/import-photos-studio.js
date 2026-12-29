@@ -539,12 +539,15 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   // la finition du Studio (îlots, contour, cadrage serré) et le fond choisi
   let fini = png;
   if (geste !== 'humain') { try { const f = await ctx.images.finirFantome(png, fond, contourFait); if (f && f.image) fini = f.image; } catch (e) {} }
+  const etape = (phase) => { const A = ctx.etat.avanceMq; if (A && A[p.id]) A[p.id] = { phase, t0: ctx.maintenant() }; };
+  etape('rangement');
   // rangé dans la Photothèque, sous le lot de l'import (cadré 3:4 par studio:enregistrer)
   const en = await ranger(ctx, lot, p, fini, geste === 'humain');   // une scène est déjà au format 3:4 : la recadrer laisserait une couture dans son décor
   if (!en || !en.ok || !en.photo) return en || non('echec');
   if (decor) try { await ST.interne.etiqueter(ctx, en.photo.code || en.photo.id, { decor }); } catch (e) { /* le décor se retrouve aussi sur le groupe */ }
   const resultat = { id: en.photo.id, code: en.photo.code, apercu: en.photo.apercu || en.url || '' };
   if (tnbId) return { ok: true, resultat, cout, tnbId: idRendu || tnbId };
+  etape('controle');
   // le contrôle : au pixel, la couleur, le regard
   let px = null, teinte = null, vu = null;
   const ens = tenue ? { seule: '', total: tenue.pieces.length, noms: tenue.pieces.map((x) => x.nom) } : vueEnsemble(lot, p);
@@ -566,6 +569,42 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
 // la version de la finition (2026-12-27) : 2 = contour qui respecte les brins ; 3 = franges découpées sur le rendu payé, contre son fond blanc ;
 // 4 = même luminosité partout (plus d'assombrissement au rangement), couleur suivie teinte par teinte
 const FINITION = 4;
+
+/* ══ L'ENSEMBLE DÉCOMPOSÉ, À L'IMPORTATION (2026-12-28, sa question : « où est mon vêtement décomposé ? ») ══ Une fois l'ensemble porté, chaque
+   pièce est isolée (1 crédit, sauf celle qui a déjà sa photo détourée), puis l'image principale est composée au poste, sans frais. Le tout
+   est rangé sur le groupe (g.decompo) : la fiche et la cabine s'en servent. */
+const estFaite = (p) => p.studio && p.studio.resultat && p.studio.etat === 'fait' && p.studio.choix !== 'original';
+const NETS = ['fantome', 'plat', 'detourage'];
+function decompoDe(lot, g) {
+  const P = g && g.ensemble && Array.isArray(g.ensemble.pieces) ? g.ensemble.pieces.slice(0, 3) : [];
+  if (P.length < 2) return null;
+  const ph = lot.photos.filter((p) => p.groupe === g.id && p.role !== 'ecarter' && p.role !== 'etiquette' && p.studio), d = g.decompo || {};
+  const portees = ph.filter((p) => p.studio.geste === 'humain' && vueDe(p) !== 'dos'), faites = portees.filter(estFaite);
+  const portee = faites.find((p) => !(p.studio.qc && p.studio.qc.verdict === 'non')) || faites[0] || null;
+  const devant = (l) => ['face', 'plat', 'porte'].map((r) => l.find((p) => p.role === r)).find(Boolean) || l.find((p) => p.role !== 'dos' && p.role !== 'detail') || null;
+  const entier = devant(ph.filter((p) => !(p.piece > 0)));
+  const pieces = P.map((x, i) => {
+    const l = ph.filter((p) => p.piece === i + 1 && vueDe(p) !== 'dos'), nette = l.find((p) => NETS.indexOf(p.studio.geste) >= 0 && p.studio.etat !== 'echec' && p.studio.choix !== 'original') || null;
+    const deja = d.pieces && d.pieces[i] && d.pieces[i].url && d.pieces[i].nom === x.nom ? d.pieces[i] : null;
+    return { i, nom: x.nom, type: x.type, deja, nette, source: devant(l) || entier, seule: !!devant(l) };
+  });
+  return { g, P, portee, prevue: portees.some((p) => p.studio.etat === 'a_faire' || p.studio.etat === 'cours'), pieces, d,
+    aIsoler: pieces.filter((x) => !x.deja && !x.nette).map((x) => x.i), possible: pieces.every((x) => x.deja || x.nette || x.source) };
+}
+const srcResultat = (ctx, p) => { const it = PH.lireAvecMemoire(ctx).items.find((x) => x.id === p.studio.resultat.id); return String((it && it.src) || p.studio.resultat.apercu || ''); };
+const aJour = (D) => !!(D.d.montage && D.portee && D.d.portee === D.portee.studio.resultat.id && !D.aIsoler.length && D.d.signe === signePieces(D));
+const signePieces = (D) => D.pieces.map((x) => (x.deja ? x.deja.id || x.deja.url : (x.nette && x.nette.studio.resultat ? x.nette.studio.resultat.id : ''))).join('|');
+async function planDecompo(ctx, lot, prix) {
+  const L = (lot.groupes || []).map((g) => decompoDe(lot, g)).filter((D) => D && D.possible && (D.portee || D.prevue) && !(lot.fiches && lot.fiches[D.g.id] && lot.fiches[D.g.id].produitId));
+  const groupes = L.filter((D) => !aJour(D)).map((D) => ({ id: D.g.id, nom: D.g.nom || '', aIsoler: D.aIsoler, noms: D.aIsoler.map((i) => D.P[i].nom), prete: !!D.portee }));
+  const n = groupes.reduce((t, x) => t + x.aIsoler.length, 0), r = { groupes, n, unite: 0, credits: 0, total: 0, actif: !(lot.studio && lot.studio.sansDecompo) };
+  if (groupes.length || prix) {
+    const e = await require('./studio')['studio:estimer'](ctx, { geste: 'fantome', palier: 'standard', nb: 1, defroisser: true });
+    if (!e || !e.ok) return Object.assign(r, { erreur: (e && e.motif) || 'estimation' });
+    r.unite = Number(e.coutMax) || 0; r.credits = n * (Number(e.credits) || 0); r.total = Math.round(r.unite * n * 10000) / 10000;
+  }
+  return r;
+}
 
 function relire(ctx, lotId) {
   const o = IP().lire(ctx), lot = IP().trouver(o, lotId);
@@ -630,6 +669,7 @@ module.exports = {
     // (2026-12-20) les mêmes détails de mannequin pour toutes les photos en mannequin virtuel qui attendent
     else if (c.mannequinTous) lot.photos.forEach((p) => { if (p.studio.geste === 'humain' && p.studio.etat === 'a_faire') p.studio.mannequin = mannequinDe(c.mannequinTous); });
     else if (c.tous === 'aucun') lot.photos.forEach((p) => { if (p.studio.etat !== 'fait' && p.studio.etat !== 'cours') { p.studio.geste = 'aucun'; p.studio.etat = 'sans'; } });
+    if (c.decomposer != null) lot.studio.sansDecompo = !c.decomposer;
     if (c.fond != null) lot.studio.fond = FONDS[c.fond] ? c.fond : lot.studio.fond;
     IP().ecrire(ctx, o);
     return { ok: true, lot, resume: resumeStudio(lot) };
@@ -664,8 +704,9 @@ module.exports = {
     const ia = Math.round(aFaire.length * 0.012 * 1000) / 1000;
     lot.studio.estime = { total: Math.round(total * 10000) / 10000, max: Math.round(max * 10000) / 10000, ia, n: aFaire.length, ts: ctx.maintenant() };
     IP().ecrire(ctx, o);
+    const decompo = await planDecompo(ctx, lot);
     const credits = lignes.reduce((t, l) => t + (l.credits || 0) * l.n, 0);
-    return { ok: true, lignes, total: lot.studio.estime.total, max: lot.studio.estime.max, ia, n: aFaire.length, budget, lot,
+    return { ok: true, lignes, total: lot.studio.estime.total, max: lot.studio.estime.max, ia, n: aFaire.length, budget, lot, decompo,
       credits, prixCredit: lot.studio.prixCredit || 0 };
   }),
 
@@ -674,6 +715,13 @@ module.exports = {
      génération suivie (fond uni, mannequin virtuel…) ou génération finie : « controle » (le regard de qualité). */
   'importphotos:avancement': (ctx, lotId, photoId) => IP().garde(ctx, async () => {
     const GN = require('../generations');
+    const mq = (ctx.etat.avanceMq || {})[String(photoId || '')];
+    if (mq) {
+      const s = Math.max(0, ctx.maintenant() - mq.t0), d = ctx.etat.dureeMq || 45000;
+      // une attente plus longue que d'habitude ralentit la barre, elle ne la fige pas
+      const pct = mq.phase === 'preparation' ? 3 : mq.phase === 'generation' ? 5 + Math.round(75 * (1 - Math.exp(-1.7 * s / d))) : mq.phase === 'couleur' ? Math.min(92, 82 + Math.round(s / 1500)) : 95;
+      return { ok: true, pct, phase: mq.phase, essai: 1 };
+    }
     const l = GN.charger(ctx).filter((g) => g && g.discret && g.photo === String(photoId || ''));
     const g = l[l.length - 1];
     if (!g) return { ok: true, pct: null, phase: 'attente' };
@@ -704,7 +752,9 @@ module.exports = {
     /* (2026-12-27, sa règle : « je veux être sûr que ça soit seulement 1 crédit par photo ») UNE demande = UNE génération.
        Un résultat refusé au contrôle n'est JAMAIS relancé tout seul (c'était un 2ᵉ crédit, ou 3 de plus en Pro) : il attend
        sa décision — accepter, refaire (confirmé) ou garder l'original. */
-    const r = await traiterPhoto(ctx, lot, p, palierVoulu);
+    const AV = ctx.etat.avanceMq = ctx.etat.avanceMq || {};
+    if (p.studio.geste === 'humain') AV[p.id] = { phase: 'preparation', t0: ctx.maintenant() };
+    let r; try { r = await traiterPhoto(ctx, lot, p, palierVoulu); } finally { delete AV[String(photoId)]; }
     ({ o, lot } = relire(ctx, lotId));
     if (!lot) return non('lot_introuvable');
     p = lot.photos.find((x) => x.id === String(photoId || ''));
@@ -776,6 +826,62 @@ module.exports = {
     return { ok: true, photo: p, cout: r.cout };
   }),
 
+  'importphotos:decompoPlan': (ctx, lotId, prix) => IP().garde(ctx, async () => {
+    const { lot } = relire(ctx, lotId);
+    if (!lot) return non('lot_introuvable');
+    return { ok: true, decompo: await planDecompo(ctx, lot, !!prix) };
+  }),
+  /* UNE pièce isolée : une demande = une génération, au prix annoncé (prix absent = refus). */
+  'importphotos:decomposerPiece': (ctx, lotId, gid, i, prix) => IP().garde(ctx, async () => {
+    if (!(await ctx.droit('photos:edit'))) return non('droit_photos');
+    const { lot } = relire(ctx, lotId);
+    if (!lot) return non('lot_introuvable');
+    if (lot.etape !== 'studio') return non('studio_ferme');
+    const D = decompoDe(lot, lot.groupes.find((x) => x.id === String(gid))), x = D && D.pieces[parseInt(i, 10)];
+    if (!x || !x.source) return non('ensemble_piece_photo');
+    if (!(Number(prix) > 0)) return non('prix_change');
+    const avant = ctx.etat.lotCourant || null; let r;
+    ctx.etat.lotCourant = { id: lot.lotPhototheque, nom: lot.nom, source: 'Import photos', ts: lot.cree };
+    try { r = await require('./produit-photos')['produit:ensPiece'](ctx, { image: await originalPlein(ctx, x.source), pieces: D.P, i: x.i, deLEnsemble: !x.seule, prixAnnonce: Number(prix), cle: lot.id + ':' + gid, nom: D.g.nom || 'ensemble' }); }
+    finally { ctx.etat.lotCourant = avant; }
+    if (!r || !r.ok) return r || non('echec');
+    if (!r.rangee) return non('depot');
+    const { o: o2, lot: l2 } = relire(ctx, lotId), g2 = l2 && l2.groupes.find((y) => y.id === String(gid));
+    if (!g2) return non('lot_modifie');
+    const d = g2.decompo = g2.decompo || {}, vieux = (d.pieces || [])[x.i];
+    d.pieces = Array.isArray(d.pieces) ? d.pieces : []; while (d.pieces.length < x.i) d.pieces.push(null);
+    d.pieces[x.i] = { url: r.url, id: r.id || '', nom: x.nom };
+    l2.coutStudio = Math.round(((l2.coutStudio || 0) + Number(prix)) * 10000) / 10000;
+    IP().ecrire(ctx, o2);
+    if (vieux && vieux.id && vieux.id !== r.id) await retirerResultat(ctx, vieux);
+    return { ok: true, lot: l2, cout: Number(prix) };
+  }),
+  /* LE MONTAGE : au poste, sans frais ; refait quand la photo portée ou une pièce change. */
+  'importphotos:decomposerMontage': (ctx, lotId, gid) => IP().garde(ctx, async () => {
+    if (!(await ctx.droit('photos:edit'))) return non('droit_photos');
+    const { lot } = relire(ctx, lotId);
+    if (!lot) return non('lot_introuvable');
+    if (lot.etape !== 'studio') return non('studio_ferme');
+    const D = decompoDe(lot, lot.groupes.find((x) => x.id === String(gid)));
+    if (!D || !D.portee) return non('ensemble_sans_portee');
+    if (D.pieces.some((x) => !x.deja && !(x.nette && estFaite(x.nette)))) return non('ensemble_a_isoler');
+    if (aJour(D)) return { ok: true, lot };
+    const PP = require('./produit-photos'), url = srcResultat(ctx, D.portee), faces = D.pieces.map((x) => (x.deja ? x.deja.url : srcResultat(ctx, x.nette)));
+    const m = await PP['produit:ensMontage'](ctx, { portee: url, pieces: D.pieces.map((x, k) => ({ face: faces[k], type: x.type })) });
+    if (!m.ok) return m;
+    const avant = ctx.etat.lotCourant || null; let r;
+    ctx.etat.lotCourant = { id: lot.lotPhototheque, nom: lot.nom, source: 'Import photos', ts: lot.cree };
+    try { r = await PP['produit:ensPoser'](ctx, { image: m.image, planche: m.planche, nom: D.g.nom || 'ensemble' }); } finally { ctx.etat.lotCourant = avant; }
+    if (!r.ok) return r;
+    const { o: o2, lot: l2 } = relire(ctx, lotId), g2 = l2 && l2.groupes.find((y) => y.id === String(gid));
+    if (!g2) return non('lot_modifie');
+    const d = g2.decompo = g2.decompo || {}, vieux = [d.montage, d.cabine];
+    Object.assign(d, { montage: { url: r.url, id: r.id || '' }, cabine: { url: r.cabine, id: r.cabineId || '' }, portee: D.portee.studio.resultat.id, porteeUrl: url, faces, signe: signePieces(D) });
+    IP().ecrire(ctx, o2);
+    for (const v of vieux) if (v && v.id && v.id !== r.id && v.id !== r.cabineId) await retirerResultat(ctx, v);
+    return { ok: true, lot: l2 };
+  }),
+
   /* (2026-12-27, sa demande : « un bouton pour accepter tout en un clic ») les photos ENCORE à décider qui ont un résultat ;
      une décision déjà prise (original gardé) reste, une photo sans résultat attend la sienne. */
   'importphotos:qualiteToutAccepter': (ctx, lotId) => IP().garde(ctx, async () => {
@@ -829,4 +935,4 @@ module.exports = {
     return { ok: true, lot };
   }),
 };
-Object.defineProperty(module.exports, 'interne', { value: { modeleDe, sigMq, regardHumain, tenueDe, tirageDe, traiterPhoto, proposer, juger, correctionDe, optionsMannequin, proportions, boiteNette, QUALITE_PIXELS, mannequinDe, vetementDe, libreDe, detecterVues, aDetecter }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { decompoDe, planDecompo, modeleDe, sigMq, regardHumain, tenueDe, tirageDe, traiterPhoto, proposer, juger, correctionDe, optionsMannequin, proportions, boiteNette, QUALITE_PIXELS, mannequinDe, vetementDe, libreDe, detecterVues, aDetecter }, enumerable: false });

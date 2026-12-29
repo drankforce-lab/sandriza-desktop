@@ -322,17 +322,57 @@ const COULEURS_LUES = '(source) => new Promise((resolve) => {\n' + ASSORTIR_COUL
 /* (2026-12-28) LE VÊTEMENT SEUL, d'après un masque (blanc = vêtement), et le même reposé sur l'image entière. */
 const DEUX = `const lire = (s) => new Promise((ok, non) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => non(new Error('image illisible')); i.src = s; });
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };`;
+/* (2026-12-28, sa capture : un pantalon rendu en plaques de deux bruns) LE MASQUE REVENAIT TROUÉ, par blocs : seuls les morceaux couverts étaient
+   corrigés. Il est d'abord COMPLÉTÉ — le tissu qui continue sans bord, dans une couleur du vêtement — puis la retouche est VÉRIFIÉE : si
+   elle trace un bord là où l'image n'en avait pas, elle est refusée et le rendu reste tel quel. */
 const ISOLER_MASQUE = `async (src, masque) => { try { ${DEUX}
   const [im, m] = await Promise.all([lire(src), lire(masque)]), W = im.naturalWidth, H = im.naturalHeight;
+  const k = Math.min(1, 700 / Math.max(W, H)), w = Math.max(8, Math.round(W * k)), h = Math.max(8, Math.round(H * k)), N = w * h;
+  const p1 = toile(w, h), g1 = p1.getContext('2d'), p2 = toile(w, h), g2 = p2.getContext('2d'); g1.filter = 'blur(1.5px)'; g1.drawImage(im, 0, 0, w, h);
+  g2.fillStyle = '#000'; g2.fillRect(0, 0, w, h); g2.drawImage(m, 0, 0, w, h);
+  const c = g1.getImageData(0, 0, w, h).data, q = g2.getImageData(0, 0, w, h).data, M = new Uint8Array(N); let n0 = 0;
+  for (let i = 0; i < N; i++) if (q[i * 4] > 128) { M[i] = 1; n0++; }
+  // les couleurs du vêtement : les cases de couleur qui portent au moins 1,5 % du masque
+  const B = new Map(), cle = (i) => (c[i * 4] >> 4) << 8 | (c[i * 4 + 1] >> 4) << 4 | (c[i * 4 + 2] >> 4);
+  for (let i = 0; i < N; i++) if (M[i]) B.set(cle(i), (B.get(cle(i)) || 0) + 1);
+  const pal = []; B.forEach((v, x) => { if (v > n0 * 0.015) pal.push([((x >> 8) & 15) * 16 + 8, ((x >> 4) & 15) * 16 + 8, (x & 15) * 16 + 8]); });
+  const vu = new Map(), connue = (i) => { const x = (c[i * 4] >> 2) << 12 | (c[i * 4 + 1] >> 2) << 6 | (c[i * 4 + 2] >> 2); let r = vu.get(x);
+    if (r === undefined) { r = pal.some((t) => { const a = c[i * 4] - t[0], b = c[i * 4 + 1] - t[1], d = c[i * 4 + 2] - t[2], l = (a + b + d) / 3; return Math.abs(l) < 34 && Math.hypot(a - l, b - l, d - l) < 15; }); vu.set(x, r); } return r; };
+  // un contour franc arrête la progression, même fondu sur quelques points
+  const net = (i) => { const x = i % w, y = (i - x) / w, e = (a, b) => Math.max(Math.abs(c[a * 4] - c[b * 4]), Math.abs(c[a * 4 + 1] - c[b * 4 + 1]), Math.abs(c[a * 4 + 2] - c[b * 4 + 2])); return e(y * w + Math.max(0, x - 2), y * w + Math.min(w - 1, x + 2)) > 26 || e(Math.max(0, y - 2) * w + x, Math.min(h - 1, y + 2) * w + x) > 26; };
+  const G = M.slice(), P = new Int32Array(N); let t = 0, n = n0, bord = 0; for (let i = 0; i < N; i++) if (M[i]) P[t++] = i;
+  for (let s = 0; s < t; s++) { const i = P[s], x = i % w; for (const r of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+    if (r < 0 || r >= N || G[r] || Math.max(Math.abs(c[r * 4] - c[i * 4]), Math.abs(c[r * 4 + 1] - c[i * 4 + 1]), Math.abs(c[r * 4 + 2] - c[i * 4 + 2])) > 13 || !connue(r) || net(r)) continue;
+    G[r] = 1; P[t++] = r; n++; const y = (r - r % w) / w; if (r % w < 2 || r % w > w - 3 || y < 2) bord++; } }
+  // parti dans le décor : on garde le masque reçu (la vérification tranchera)
+  const bon = n < n0 * 2.6 && bord < (w + h) * 0.02;
+  if (bon) for (let i = 0; i < N; i++) if (G[i]) { q[i * 4] = q[i * 4 + 1] = q[i * 4 + 2] = 255; }
+  // petits trous (coutures, plis, cordons) : fermés
+  if (bon) { const R = 4, A = new Uint8Array(N), F = new Uint8Array(N);
+    const passe = (S, D, v) => { const T = new Uint8Array(N); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let o = 1 - v; for (let d = -R; d <= R; d++) { const X = x + d; if (X >= 0 && X < w && S[y * w + X] === v) { o = v; break; } } T[y * w + x] = o; }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let o = 1 - v; for (let d = -R; d <= R; d++) { const Y = y + d; if (Y >= 0 && Y < h && T[Y * w + x] === v) { o = v; break; } } D[y * w + x] = o; } };
+    passe(G, A, 1); passe(A, F, 0); for (let i = 0; i < N; i++) if (F[i] && connue(i)) { q[i * 4] = 255; } }
+  const D = g2.createImageData(w, h); for (let i = 0; i < N; i++) { D.data[i * 4] = D.data[i * 4 + 1] = D.data[i * 4 + 2] = q[i * 4]; D.data[i * 4 + 3] = 255; } g2.putImageData(D, 0, 0);
   const a = toile(W, H), b = toile(W, H), ga = a.getContext('2d'), gb = b.getContext('2d');
   ga.drawImage(im, 0, 0, W, H); gb.fillStyle = '#000'; gb.fillRect(0, 0, W, H); gb.filter = 'blur(' + Math.max(1, W / 900) + 'px)'; gb.drawImage(m, 0, 0, W, H);
-  const d = ga.getImageData(0, 0, W, H), k = gb.getImageData(0, 0, W, H).data; let n = 0;
-  for (let i = 0; i < k.length; i += 4) { d.data[i + 3] = k[i]; if (k[i] > 200) n++; }
-  ga.putImageData(d, 0, 0); return { image: a.toDataURL('image/png'), part: n / (W * H) };
+  if (bon) { gb.globalCompositeOperation = 'lighten'; gb.imageSmoothingQuality = 'high'; gb.drawImage(p2, 0, 0, W, H); }
+  const d = ga.getImageData(0, 0, W, H), z = gb.getImageData(0, 0, W, H).data; let nb = 0;
+  for (let i = 0; i < z.length; i += 4) { d.data[i + 3] = z[i]; if (z[i] > 200) nb++; }
+  ga.putImageData(d, 0, 0); return { image: a.toDataURL('image/png'), part: nb / (W * H), complete: bon ? Math.round(100 * (n - n0) / Math.max(1, n0)) : 0 };
 } catch (e) { return { err: String((e && e.message) || e) }; } }`;
 const POSER_DESSUS = `async (fond, dessus) => { try { ${DEUX}
   const [f, d] = await Promise.all([lire(fond), lire(dessus)]), c = toile(f.naturalWidth, f.naturalHeight), g = c.getContext('2d');
-  g.drawImage(f, 0, 0); g.drawImage(d, 0, 0, c.width, c.height); return { image: c.toDataURL('image/jpeg', 0.95) };
+  g.drawImage(f, 0, 0); g.drawImage(d, 0, 0, c.width, c.height);
+  // un bord NEUF : lisse avant, net après, entre deux points voisins — la retouche n'a couvert qu'un morceau du tissu
+  const k = Math.min(1, 700 / Math.max(c.width, c.height)), w = Math.max(8, Math.round(c.width * k)), h = Math.max(8, Math.round(c.height * k)), px = (im) => { const t = toile(w, h), q = t.getContext('2d'); q.filter = 'blur(1px)'; q.drawImage(im, 0, 0, w, h); return q.getImageData(0, 0, w, h).data; };
+  const A = px(f), B = px(c), S = 5; let neufs = 0, touches = 0;
+  const saut = (T, i, j) => Math.max(Math.abs(T[i] - T[j]), Math.abs(T[i + 1] - T[j + 1]), Math.abs(T[i + 2] - T[j + 2])), mu = (i) => Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2]));
+  const calme = (x, y, hz) => { const a = hz ? y * w + Math.max(0, x - S) : Math.max(0, y - S) * w + x, b = hz ? y * w + Math.min(w - 1, x + 2 * S) : Math.min(h - 1, y + 2 * S) * w + x; return saut(A, a * 4, b * 4) < 22; };
+  for (let y = 0; y < h - S; y++) for (let x = 0; x < w - S; x++) { const i = (y * w + x) * 4; if (mu(i) > 5) touches++;
+    for (const j of [i + S * 4, i + S * w * 4]) if (Math.abs(mu(i) - mu(j)) > 9 && saut(A, i, j) < 12 && saut(B, i, j) > saut(A, i, j) + 8 && calme(x, y, j === i + S * 4)) { neufs++; break; } }
+  const part = neufs / Math.max(1, Math.sqrt(touches) * S * 4);
+  if (part > 0.12) return { motif: 'couleur_partielle', part: Math.round(part * 100) / 100 };
+  return { image: c.toDataURL('image/jpeg', 0.95), part: Math.round(part * 100) / 100 };
 } catch (e) { return { err: String((e && e.message) || e) }; } }`;
 
 module.exports = { ISOLER_MASQUE, POSER_DESSUS, COULEURS_LUES, ASSORTIR_COULEUR, FILIGRANER, DEJA_TRANSPARENCE, VIGNETTE_PNG, EMPREINTE_VISUELLE };

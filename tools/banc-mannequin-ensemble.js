@@ -144,5 +144,32 @@ const lancer = async (photos, id) => { envois = []; ranges = []; regards = []; t
   e = fiE([ph('F', 'face'), ph('D', 'dos')], { ensPieces: [{ dos: '' }] }); v('dos retiré à la main : respecté', e === 'F/ F/D', e);
   e = fiE([ph('X', 'detail'), ph('E', 'etiquette')]); v('ni face ni ensemble complet : la photo manque encore', e === '/ /', e);
   }
+  { // (2026-12-28) L'ENSEMBLE DÉCOMPOSÉ À L'IMPORTATION : prix annoncé, une génération par pièce, montage sans frais, repris par la fiche
+    const sauve = [ST.interne.fantomeSuivi, ST['studio:estimer'], ctx.images.executer, ST['studio:enregistrer']]; let gen = [], nR = 0; ctx.droit = async () => true;
+    ST.interne.fantomeSuivi = async (c, im, corps) => { gen.push(corps); return { ok: true, image: U('piece') }; };
+    ST['studio:estimer'] = async () => ({ ok: true, coutMax: 0.07, credits: 1 });
+    ST['studio:enregistrer'] = async (c, s) => { nR++; return { ok: true, url: 'data:image/png;base64,' + Buffer.from('r' + nR + s.nom).toString('base64'), photo: { id: 'E' + nR, code: 'E' + nR } }; };
+    ctx.images.executer = async (src) => (/planche/.test(src) ? { image: U('montage'), planche: U('planche') } : { image: U('nette') });
+    const FI = require('../src/moteur/domaines/import-photos-fiche').interne;
+    const p = ph('ens', 0, 'porte', 'face'); p.studio = Object.assign(p.studio, { etat: 'fait', choix: 'resultat', resultat: { id: 'R1', apercu: U('portee') }, qc: { verdict: 'ok' } });
+    const L = lot([p]); o.lots = [L];
+    let q = await IS['importphotos:decompoPlan'](ctx, 'L'); v('décomposer : deux pièces à isoler, 2 crédits annoncés', q.ok && q.decompo.n === 2 && q.decompo.credits === 2 && q.decompo.total === 0.14 && q.decompo.groupes[0].prete, q);
+    q = await IS['importphotos:decomposerPiece'](ctx, 'L', 'g', 0); v('sans prix annoncé : rien ne part', !q.ok && gen.length === 0, q);
+    q = await IS['importphotos:decomposerMontage'](ctx, 'L', 'g'); v('montage refusé tant qu’une pièce manque', q.motif === 'ensemble_a_isoler', q);
+    for (const i of [0, 1]) { q = await IS['importphotos:decomposerPiece'](ctx, 'L', 'g', i, 0.07); if (!q.ok) v('pièce ' + i, false, q); }
+    v('une génération par pièce, chacune la sienne, au prix annoncé', gen.length === 2 && /ONLY the top|ONLY the blouse/i.test(gen[0].correction) && /ONLY the pants/i.test(gen[1].correction) && gen.every((x) => x.prixAnnonce === 0.07), gen);
+    q = await IS['importphotos:decomposerMontage'](ctx, 'L', 'g'); const d = L.groupes[0].decompo; v('montage rangé, planche pour la cabine', q.ok && d.montage.url && d.cabine.url && d.portee === 'R1', q);
+    q = await IS['importphotos:decompoPlan'](ctx, 'L'); v('à jour : plus rien à payer ni à refaire', q.decompo.groupes.length === 0 && gen.length === 2, q);
+    const f = { groupe: 'g', stock: {}, tailles: [], couleurs: [] }, s1 = FI.versSaisie(L, f);
+    v('la fiche : montage en principale, pièces seules, cabine sur la planche', s1.image === d.montage.url && s1.ensemble && s1.ensemble.cabine === d.cabine.url && s1.ensemble.montage === d.montage.url && s1.ensemble.pieces[0].face === d.faces[0] && s1.ensemble.pieces[1].face === d.faces[1] && s1.additionalImages.length === 1, s1);
+    v('le montage écarté : la photo portée redevient principale', FI.versSaisie(L, Object.assign({}, f, { exclues: [d.montage.id] })).image === U('portee'));
+    v('vendu en pièce simple : aucun montage', FI.versSaisie(L, Object.assign({}, f, { sansEnsemble: true })).image === U('portee'));
+    p.studio.resultat = { id: 'R2', apercu: U('portee2') }; q = await IS['importphotos:decompoPlan'](ctx, 'L'); v('photo portée refaite : montage à refaire, sans crédit', q.decompo.groupes.length === 1 && q.decompo.n === 0, q);
+    // le pourcentage du mannequin virtuel
+    let vu = []; const vr = ST['studio:traiter']; ST['studio:traiter'] = async (c, s) => { vu.push(await IS['importphotos:avancement'](ctx, 'L', 'x1')); c.etat.avanceMq.x1 = { phase: 'generation', t0: Date.now() - 30000 }; vu.push(await IS['importphotos:avancement'](ctx, 'L', 'x1')); return { ok: true, image: U('rendu') }; };
+    await lancer([ph('x1', 0, 'porte', 'face')], 'x1'); ST['studio:traiter'] = vr;
+    v('mannequin virtuel : un pourcentage qui avance, effacé à la fin', vu[0].phase === 'preparation' && vu[1].phase === 'generation' && vu[1].pct > 40 && vu[1].pct < 81 && !ctx.etat.avanceMq.x1, vu);
+    [ST.interne.fantomeSuivi, ST['studio:estimer'], ctx.images.executer, ST['studio:enregistrer']] = sauve;
+  }
   console.log(ko ? '✗ ' + ko + ' faute(s)' : '✓ ENSEMBLES, MANNEQUIN ET PLIÉ : tout est juste'); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('✗ ' + (e && e.stack)); process.exit(1); });

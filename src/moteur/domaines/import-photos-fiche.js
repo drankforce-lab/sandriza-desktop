@@ -117,14 +117,19 @@ function urlRetenue(p) {
 function photosDe(lot, gid) {
   return lot.photos.filter((p) => p.groupe === gid && p.role !== 'ecarter');
 }
+// (2026-12-28) l'image de l'ensemble (la personne et ses pièces), composée au Studio : la principale, tant qu'une autre n'est pas choisie
+const decompoFiche = (lot, f) => { const g = (lot.groupes || []).find((x) => x.id === f.groupe), d = g && g.ensemble && !f.sansEnsemble && g.decompo; return d && d.montage && d.montage.url ? d : null; };
+const montageDe = (lot, f) => { const d = decompoFiche(lot, f), id = d ? d.montage.id || 'montage' : ''; return d && (f.exclues || []).indexOf(id) < 0 ? { id, role: 'face', url: d.montage.url, studio: true, montage: true, qc: '' } : null; };
 function photosFiche(lot, f) {
   const ex = new Set(f.exclues || []);
   const ph = photosDe(lot, f.groupe).filter((p) => p.role !== 'etiquette' && !ex.has(p.id));
   const rang = (p) => { const i = ORDRE_ROLES.indexOf(p.role); return i < 0 ? 9 : i; };
   ph.sort((a, b) => (rang(a) - rang(b)) || ((a.ordre || 0) - (b.ordre || 0)));
   if (f.principale) { const i = ph.findIndex((p) => p.id === f.principale); if (i > 0) ph.unshift(ph.splice(i, 1)[0]); }
-  return ph.slice(0, MAX_PHOTOS_FICHE).map((p) => ({ id: p.id, role: p.role, url: urlRetenue(p), studio: !!(p.studio && p.studio.choix === 'resultat'),
+  const mt = montageDe(lot, f), L = ph.slice(0, MAX_PHOTOS_FICHE - (mt ? 1 : 0)).map((p) => ({ id: p.id, role: p.role, url: urlRetenue(p), studio: !!(p.studio && p.studio.choix === 'resultat'),
     qc: (p.studio && p.studio.choix === 'resultat' && p.studio.qc) ? p.studio.qc.verdict : '' }));
+  if (mt) L.splice(f.principale && L[0] && L[0].id === f.principale ? 1 : 0, 0, mt);
+  return L;
 }
 const etiquettesDe = (lot, gid) => photosDe(lot, gid).filter((p) => p.role === 'etiquette' || (p.analyse && p.analyse.genre === 'etiquette'));
 
@@ -134,7 +139,7 @@ const etiquettesDe = (lot, gid) => photosDe(lot, gid).filter((p) => p.role === '
    fois (f.couleurPhoto), et relue si la photo principale change. */
 const aLire = (lot, f) => {
   if (['studio_fini', 'fiches'].indexOf(lot.etape) < 0 || f.produitId || f.validee || f.creer === false || f.saisi.couleurs) return '';
-  const u = (photosFiche(lot, f)[0] || {}).url || '';
+  const u = (photosFiche(lot, f).find((p) => !p.montage) || {}).url || '';   // la couleur se lit sur le vêtement, pas sur le montage
   return u && u !== f.couleurPhoto ? u : '';
 };
 async function poserCouleurs(ctx, lotId, gid) {
@@ -255,10 +260,11 @@ function construire(ctx, lot) {
 
 /* (2026-12-07) L'ENSEMBLE d'une pièce : chaque morceau prend sa photo de face (la vue qui le montre SEUL : face, plat ou
    portée) et son dos s'il y en a un — la forme de la fiche d'ensemble (produit-enregistrer, ensembleNormaliser). */
+const montageSaisie = (lot, f) => { const d = decompoFiche(lot, f); return d ? { cabine: (d.cabine && d.cabine.url) || '', portee: d.porteeUrl || '', montage: montageDe(lot, f) ? d.montage.url : '' } : {}; };
 function ensembleSaisie(lot, f) {
   const e = ensembleDe(lot, f);
   // une pièce sans sa photo seule : la fiche part en pièce simple (le contrôle « Ensemble » l'a dit avant)
-  return (e && e.pieces.every((x) => x.face)) ? { ensemble: { pieces: e.pieces.map((x) => ({ nom: x.nom, type: x.type, face: x.face, dos: x.dos })) } } : {};
+  return (e && e.pieces.every((x) => x.face)) ? { ensemble: { pieces: e.pieces.map((x) => ({ nom: x.nom, type: x.type, face: x.face, dos: x.dos })), ...montageSaisie(lot, f) } } : {};
 }
 /* (2026-12-07, l'étape Fiche) Ce que la fiche a retouché passe AVANT le regroupement : le nom et le type d'une pièce,
    la photo de face ou de dos choisie pour elle (f.ensPieces[i]) ; « vendre en pièce simple » (f.sansEnsemble). */
@@ -280,7 +286,9 @@ function ensembleDe(lot, f, avecIds) {
     const face = (r.face && parId(r.face)) || ['face', 'plat', 'porte', 'detail'].map((q) => siennes.find((p) => p.role === q)).find(Boolean) || faceE;
     const dos = r.dos === '' ? null : ((r.dos && parId(r.dos)) || siennes.find((p) => p.role === 'dos') || (face === faceE ? dosE : null));
     const o = { nom: r.nom || x.nom, type: r.type || x.type, face: face ? urlRetenue(face) : '', dos: dos ? urlRetenue(dos) : '' };
-    if (avecIds) { o.faceId = face ? face.id : ''; o.dosId = dos ? dos.id : ''; }
+    // la pièce isolée au Studio la montre SEULE : elle passe avant la photo de l'ensemble complet
+    const iso = !r.face && (!face || face === faceE) && g.decompo && g.decompo.faces && g.decompo.faces[i]; if (iso) o.face = iso;
+    if (avecIds) { o.faceId = face ? face.id : (iso ? 'decompo' : ''); o.dosId = dos ? dos.id : ''; }
     return o;
   });
   return { pieces };
@@ -656,10 +664,11 @@ module.exports = {
     }
     if (c.confirmerComposition) { if (!f.entretien.composition) return non('composition_vide'); f.entretien.confirmee = true; f.saisi.entretien = true; }
     if (c.codes != null) { f.entretien.codes = Array.from(new Set((Array.isArray(c.codes) ? c.codes : []).map(String).filter((k) => ENTRETIEN.has(k)))); f.entretien.codesSource = 'saisi'; f.saisi.codes = true; }
-    if (c.principale != null) { if (!photosDe(lot, f.groupe).some((p) => p.id === String(c.principale))) return non('photo_introuvable'); f.principale = String(c.principale); f.exclues = (f.exclues || []).filter((x) => x !== f.principale); }
+    if (c.principale != null && decompoFiche(lot, f) && String(c.principale) === (decompoFiche(lot, f).montage.id || 'montage')) { f.principale = ''; f.exclues = (f.exclues || []).filter((x) => x !== String(c.principale)); }
+    else if (c.principale != null) { if (!photosDe(lot, f.groupe).some((p) => p.id === String(c.principale))) return non('photo_introuvable'); f.principale = String(c.principale); f.exclues = (f.exclues || []).filter((x) => x !== f.principale); }
     if (c.exclure != null) {
-      const id = String(c.exclure);
-      if (!photosDe(lot, f.groupe).some((p) => p.id === id)) return non('photo_introuvable');
+      const id = String(c.exclure), mt = decompoFiche(lot, f);
+      if (!(mt && id === (mt.montage.id || 'montage')) && !photosDe(lot, f.groupe).some((p) => p.id === id)) return non('photo_introuvable');
       const ex = new Set(f.exclues || []); if (ex.has(id)) ex.delete(id); else ex.add(id);
       f.exclues = Array.from(ex);
       if (f.principale === id) f.principale = '';
