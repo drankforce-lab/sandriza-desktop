@@ -87,6 +87,54 @@ function cabPorte(ctx, calque, angle, dessus) {
   return p;
 }
 
+/* LES PHOTOS DE CABINE DANS LA PHOTOTHÈQUE (2026-12-28, sa demande), sous leur nom, liées à la fiche : chaque angle découpé, sur la
+   mannequin de la boutique, en pleine taille. Ce qui y est déjà (même découpe) n'est pas refait. En arrière-plan, gratuit. */
+const NOM_ANGLE = { a000: 'face', a060: 'angle 60°', a120: 'angle 120°', a180: 'dos', a240: 'angle 240°', a300: 'angle 300°' };
+const dosFiche = (p) => String(p.photoDos || ((p.additionalImages && !Array.isArray(p.additionalImages)) ? (p.additionalImages.derriere || '') : '') || '');
+async function rangerFiche(ctx, p, calques, v) {
+  const PH = require('../photos-donnees'), DOS = { a120: 1, a180: 1, a240: 1 }, d = dosFiche(p), deja = PH.cabinesDe(ctx, p.id);
+  let n = 0;
+  const lire = (u) => (/^https:\/\//i.test(String(u || '')) ? chargeable(ctx, u) : ctx.fichierSite(String(u || '')));
+  const dessus = deDessus({ type: p.cabineType, nom: p.name, categorie: p.category });
+  for (const angle of Object.keys(calques || {})) {
+    const cq = calques[angle] || {}, cu = String(cq[(DOS[angle] && d) ? d : String(p.image || '')] || cq[Object.keys(cq)[0]] || '');
+    if (!cu || deja.some((x) => x.cabine.angle === angle && x.cabine.calque === cu)) continue;
+    const base = (!dessus && (v.basesSport || {})[angle]) || (v.bases || {})[angle], sil = (v.silhouettes || {})[angle];
+    if (!base) continue;
+    try {
+      const r = await ctx.images.cabPorte(await lire(base), sil ? await lire(sil) : '', await lire(cu), 1264);
+      if (!r || r.err != null) throw new Error((r && r.err) || 'echec');
+      if ((await PH.cabineRanger(ctx, p, { angle, nom: NOM_ANGLE[angle] || angle, calque: cu, image: r.image })).ok) n++;
+    } catch (e) { console.warn('[cabine] photo non rangée :', p.id, angle, msg(e)); }
+  }
+  if (Object.keys(calques || {}).length) for (const x of deja) if (!calques[x.cabine.angle]) await PH.cabineRetirer(ctx, x.id);
+  return n;
+}
+/* Les fiches données (toutes, sans liste), 20 à la fois : leurs calques lus d'un appel. Un passage à la fois. */
+function rangerCabines(ctx, fiches) {
+  const tour = (ctx.etat.cabRangement || Promise.resolve()).then(async () => {
+    if (!require('../photos-donnees').lire(ctx.magasin).charge) return 0;   // liste pas encore lue : rien ne s'y ajoute à l'aveugle
+    if (!fiches) ctx.etat.cabRange = true;
+    const l = (fiches || D.produits(ctx.magasin) || []).filter((p) => p && C.cabineRequise(p.category, p.name) && /^https:/.test(String(p.image || '')) && /^(https:|$)/.test(dosFiche(p)));
+    let n = 0, v = null;
+    for (let i = 0; i < l.length; i += 20) {
+      const lot = l.slice(i, i + 20), r = await ctx.get('cabine-vitrine.php?' + lot.map((p) => 'f[]=' + encodeURIComponent(p.image) + '&d[]=' + encodeURIComponent(dosFiche(p))).join('&') + '&t=' + ctx.maintenant());
+      const j = r.illisible ? null : r.json;
+      if (!j || !j.ok || !Array.isArray(j.paires)) throw new Error('réponse illisible');
+      for (let k = 0; k < lot.length; k++) {
+        let cq = j.paires[k] || {};
+        if (!Object.keys(cq).length) { const lv = await C.livree(ctx, lot[k].id, String(j.version || '')); cq = (lv && lv.calques) || {}; }   // livrée avec le site
+        if (!Object.keys(cq).length) continue;
+        v = v || await regLire(ctx);
+        n += await rangerFiche(ctx, lot[k], cq, v);
+      }
+    }
+    return n;
+  }).catch((e) => { console.warn('[cabine] photos à ranger :', msg(e)); return 0; });
+  ctx.etat.cabRangement = tour;
+  return tour;
+}
+
 // pont.js _cabRegLire : les réglages tels que la boutique les reçoit (cabine-vitrine.php, sans cache).
 async function regLire(ctx) {
   const r = await ctx.get('cabine-vitrine.php?ids=&t=' + ctx.maintenant());
@@ -258,8 +306,8 @@ module.exports = {
   'cabine:rafraichir': async (ctx) => {
     if (!(await ctx.session())) return non('session');
     if (!(await ctx.droit('photos:edit'))) return non('droit');
-    if (ctx.etat.cabRafraichi) return { ok: true, n: 0 };
-    ctx.etat.cabRafraichi = true;
+    if (ctx.etat.cabRafraichi) { if (ctx.etat.cabRafraichi === true && !ctx.etat.cabRange) rangerCabines(ctx); return { ok: true, n: 0 }; }
+    ctx.etat.cabRafraichi = 'cours';
     const dosDe = (p) => String(p.photoDos || ((p.additionalImages && !Array.isArray(p.additionalImages)) ? (p.additionalImages.derriere || '') : '') || '');
     const l = (D.produits(ctx.magasin) || []).filter((p) => p && C.cabineRequise(p.category, p.name))
       .map((p) => ({ p, f: String(p.image || ''), d: dosDe(p) })).filter((x) => /^https:/.test(x.f) && (!x.d || /^https:/.test(x.d)));
@@ -278,6 +326,8 @@ module.exports = {
         try { await module.exports['cabine:calquer'](ctx, { face: x.f, dos: x.d, vues: '6', couleurs: [{ face: x.f, dos: x.d }].concat(autres) }); }
         catch (e) { console.warn('[cabine] calque à refaire :', msg(e)); }
       }
+      ctx.etat.cabRafraichi = true;
+      await rangerCabines(ctx);
     })();
     return { ok: true, n: aFaire.length };
   },
@@ -328,6 +378,7 @@ module.exports = {
         } catch (e) { refus.push({ angle: w.angle, motif: 'echec', detail: msg(e) }); }
       }
     } finally { if (cles.length) { try { await ctx.images.cabOublier(cles); } catch (e) {} } }
+    if (faits && ctx.etat.cabRafraichi !== 'cours') { const p = (D.produits(ctx.magasin) || []).find((x) => x && String(x.image || '') === String(s.face || '')); if (p) rangerCabines(ctx, [p]); }
     return { ok: true, faits, restants: travail.length - faits, refus };
   },
 };

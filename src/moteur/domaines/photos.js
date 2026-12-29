@@ -230,6 +230,7 @@ module.exports = {
     let arr = PH.filtrer(items, s.q || '', s.tri || 'recent');
     const orig = PH.originales(items, ix);   // les photos de départ des rendus du Studio : liées, mais absentes de la fiche
     if (s.attache === 'attachees') arr = arr.filter((x) => !orig.has(x.id) && PH.fichesDe(x, ix).length > 0);
+    else if (s.attache === 'cabine') arr = arr.filter((x) => x.genre === 'cabine');
     else if (s.attache === 'originales') arr = arr.filter((x) => orig.has(x.id) && PH.fichesDe(x, ix).length > 0);
     else if (s.attache === 'libres') arr = arr.filter((x) => !PH.fichesDe(x, ix).length);
     const taille = Math.max(1, Math.min(500, parseInt(s.taille, 10) || 24));
@@ -316,7 +317,8 @@ module.exports = {
     if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
     const it = PH.lire(ctx.magasin).items.find((x) => x.id === String(id || ''));
     if (!it) return { ok: false, motif: 'introuvable' };
-    const fiches = PH.fichesDe(it, PH.indexFiches(D.produits(ctx.magasin)));
+    const ix = PH.indexFiches(D.produits(ctx.magasin));
+    const fiches = PH.originales(PH.lire(ctx.magasin).items, ix).has(it.id) ? [] : PH.fichesDe(it, ix);   // une originale, son rendu gardé, se supprime
     if (fiches.length) {
       const v = await PH.genVerrous(ctx, fiches.map((f) => f.id));
       const en = (v && v.ok && v.verrous) ? fiches.filter((f) => v.verrous[f.id]) : [];
@@ -347,13 +349,14 @@ module.exports = {
     const items = PH.lire(ctx.magasin).items;
     const trouver = (id) => items.find((x) => x.id === id);
     const ix = PH.indexFiches(D.produits(ctx.magasin));
+    const orig = PH.originales(items, ix);
     const refusees = {}, codes = {}, retirees = [], aEnvoyer = [], fichesDe = {};
     const toutes = new Set();
     liste.forEach((id) => {
       const it = trouver(id);
       if (!it) { refusees[id] = { motif: 'introuvable' }; return; }
       codes[id] = it.code || '';
-      fichesDe[id] = PH.fichesDe(it, ix);
+      fichesDe[id] = orig.has(id) ? [] : PH.fichesDe(it, ix);
       fichesDe[id].forEach((f) => toutes.add(String(f.id)));
       if (it.produitPrevu) toutes.add(String(it.produitPrevu));
     });
@@ -480,12 +483,12 @@ module.exports = {
     if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
     PH.oublierMemoire(ctx);
     const items = PH.lire(ctx.magasin).items;
-    const ix = PH.indexFiches(D.produits(ctx.magasin));
+    const ix = PH.indexFiches(D.produits(ctx.magasin)), orig = PH.originales(items, ix);
     return { ok: true, photos: items.map((x) => ({
       id: x.id, code: x.code, nom: x.name || x.code,
       lotId: x.lotId || '', lotNom: x.lotNom || '', lotSource: x.lotSource || '', lotTs: x.lotTs || x.ts || 0,
       poids: x.sizeBytes || 0, lie: !!x.linkedId,
-      attachee: PH.fichesDe(x, ix).length > 0,
+      attachee: !orig.has(x.id) && PH.fichesDe(x, ix).length > 0,
       enCours: /…$/.test(String(x.status || '')),
       prevuId: x.produitPrevu || '',
       traite: !!((x.faits || []).length || x.transparent || x.fantome || x.humain),

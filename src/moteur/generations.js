@@ -361,7 +361,8 @@ async function supprimerPhoto(ctx, id, confirme, nip, opts) {
   if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
   const it = PH.lireAvecMemoire(ctx).items.find((x) => x.id === String(id || ''));
   if (!it) return { ok: false, motif: 'introuvable' };
-  const fiches = PH.fichesDe(it, PH.indexFiches(D.produits(ctx.magasin)));
+  const ix = PH.indexFiches(D.produits(ctx.magasin));
+  const fiches = PH.originales(PH.lireAvecMemoire(ctx).items, ix).has(it.id) ? [] : PH.fichesDe(it, ix);
   if (fiches.length) {
     const v = await PH.genVerrous(ctx, fiches.map((f) => f.id));
     const en = (v && v.ok && v.verrous) ? fiches.filter((f) => v.verrous[f.id]) : [];

@@ -467,6 +467,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   var TRI = 'recent';
   /* LE FILTRE ATTACHÉES / LIBRES (2026-10-18, sa demande) — « attachée » = une fiche l'emploie (voir Photos._fichesDe). */
   var ATT = 'tout';
+  var CAB_VU = false;
   var PAGE = 0;
   var DETAIL = null;        // la ligne ouverte
   var ATTACHE = false;      // le selecteur d article est deploye
@@ -769,6 +770,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       + '<option value="tout"' + (ATT === 'tout' ? ' selected' : '') + '>${T("Toutes")}</option>'
       + '<option value="attachees"' + (ATT === 'attachees' ? ' selected' : '') + '>${T("Attachées")}</option>'
       + '<option value="originales"' + (ATT === 'originales' ? ' selected' : '') + '>${T("Originales")}</option>'
+      + '<option value="cabine"' + (ATT === 'cabine' ? ' selected' : '') + '>${T("Cabine")}</option>'
       + '<option value="libres"' + (ATT === 'libres' ? ' selected' : '') + '>${T("Libres")}</option>'
       + '</select>'
       + '<span class="vues" role="group" aria-label="${T("Mode d’affichage")}">'
@@ -2080,6 +2082,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     var h = t.map(function(x){ return '<span class="pill info">' + esc(cap(x)) + '</span>'; }).join(' ');
     if (!h && r.isole) h = '<span class="pill info">' + cap('${T("détourée")}') + '</span>';
     if (r.genre === 'rendu3d') h = '<span class="pill info">${T("Rendu 3D")}</span>' + (h ? ' ' + h : '');
+    if (r.genre === 'cabine') h = '<span class="pill info">${T("Cabine")}</span>' + (h ? ' ' + h : '');
     if (r.genre === 'grosplan') h = '<span class="pill info">${T("Gros plan fibre")}</span>' + (h ? ' ' + h : '');
     // l'ÉTIQUETTE du Studio (2026-10-19) : la fiche à laquelle la photo est destinée, et son rôle — tant qu'elle n'y est pas attachée
     if (r.prevuPour && !r.lieId) h = '<span class="pill info" title="' + esc('${T("Associée à l’enregistrement de la fiche.")}') + '">'
@@ -3179,8 +3182,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
       return;
     }
     // (2026-12-28, sa règle) une photo liée à une fiche ne se supprime pas
-    var lO = lignePar(id);
-    dire((lO && lO.originale ? '${T("Suppression impossible : photo d’origine de")} ' : '${T("Suppression impossible : photo liée à")} ') + esc((r && r.produits || []).join(', ')) + '.', 'err');
+    dire('${T("Suppression impossible : photo liée à")} ' + esc((r && r.produits || []).join(', ')) + '.', 'err');
   }
   function gesteSupprimer(id){
     if (SUPPR_ARME !== id) {
@@ -3495,6 +3497,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
     appeler('photos:donnees', [{ q: Q, tri: TRI, taille: TAILLE, page: PAGE, attache: ATT }]).then(function(r){
       enCours = false;
       rattraperUneFois();
+      if (!CAB_VU) { CAB_VU = true; appeler('cabine:rafraichir'); }   // les photos de cabine a ranger ici, en arriere-plan
       if (RELANCE) { RELANCE = false; charger(garderSaisie); return; }
       if (!r || !r.ok) { vide('${T("Photothèque indisponible")}', expliquer(r)); return; }
       D = r;

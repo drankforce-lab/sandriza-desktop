@@ -93,13 +93,20 @@ function fichesDe(it, ix) {
   return Array.from(vus.values()).map((p) => ({ id: p.id, nom: p.name || p.id, sku: p.sku || '' }));
 }
 /* (2026-12-28, sa capture : « elles sont d'origine, pourquoi sont-elles indiquées attachées ») LES ORIGINALES : la photo de départ d'un
-   rendu « …-studio » (même projet, même nom), qu'aucune fiche ne montre. Elle garde son lien — donc sa protection contre la
-   suppression —, mais l'écran ne la dit plus « Attachée ». Une photo dont l'image EST dans une fiche reste attachée. */
+   rendu « …-studio » (même projet, même nom), qu'aucune fiche ne montre. L'écran ne la dit plus « Attachée », et elle se supprime (sa règle :
+   « je ne garde que les transformées ») — à condition que le rendu existe, seul de ce nom, et tienne les mêmes fiches. Une photo
+   dont l'image EST dans une fiche reste attachée. Le serveur a la même règle (turso-proxy.php, photos_delier_originales). */
 function originales(items, ix) {
-  const cle = (x) => x.lotId + '|' + sansExt(x.name).replace(/-studio$/, ''), rendus = new Set(), s = new Set();
-  const rendu = (x) => /-studio$/.test(sansExt(x.name));
-  items.forEach((x) => { if (x && x.lotId && rendu(x)) rendus.add(cle(x)); });
-  items.forEach((x) => { if (x && x.lotId && !rendu(x) && rendus.has(cle(x)) && !urlsDe(x).some((u) => ix.parUrl.has(u))) s.add(x.id); });
+  const cle = (x) => x.lotId + '|' + sansExt(x.name).replace(/-studio$/, ''), rendus = new Map(), nb = new Map(), s = new Set();
+  const rendu = (x) => /-studio$/.test(sansExt(x.name)), liens = (x) => [].concat(x.fiches || [], x.linkedId ? [x.linkedId] : []).map(String);
+  items.forEach((x) => {
+    if (!x || !x.lotId) return; const k = cle(x);
+    if (rendu(x)) { if (!rendus.has(k)) rendus.set(k, new Set()); liens(x).forEach((f) => rendus.get(k).add(f)); } else nb.set(k, (nb.get(k) || 0) + 1);
+  });
+  items.forEach((x) => {
+    if (!x || !x.lotId || rendu(x)) return; const k = cle(x), l = liens(x), r = rendus.get(k);
+    if (r && l.length && nb.get(k) === 1 && l.every((f) => r.has(f)) && !urlsDe(x).some((u) => ix.parUrl.has(u))) s.add(x.id);
+  });
   return s;
 }
 /* photos.js _photoLigne : la ligne de l'écran Photos (l'image la plus récente d'abord). */
@@ -270,6 +277,33 @@ async function grosPlanRanger(ctx, d) {
     return { ok: true, id: it.id, code: it.code, url: /^https?:/.test(String(it.src)) ? it.src : '' };
   } catch (e) { return { ok: false, motif: 'depot', detail: String((e && e.message) || e) }; }
 }
+/* (2026-12-28, sa demande : « que les photos de cabine soient dans les photos aussi, avec leur identification, et liées à la fiche »)
+   UNE PHOTO DE CABINE PAR ARTICLE ET PAR ANGLE. L'identifiant se déduit des deux : deux postes, ou deux passages, n'en font jamais
+   deux. Une découpe refaite remplace l'image, le code PH reste. c = { angle, nom, calque, image (donnée) }. */
+const idCabine = (produit, angle) => 'ph_cab_' + String(produit).replace(/[^A-Za-z0-9_-]/g, '') + '_' + angle;
+const cabinesDe = (ctx, produit) => lire(ctx.magasin).items.filter((x) => x && x.genre === 'cabine' && x.cabine && x.cabine.produit === String(produit));
+const cabineRanger = (ctx, p, c) => enFile(ctx, async (cx) => {
+  const PEx = require('./produits-ecriture');
+  const url = await PEx.deposerSiDonnee(cx, c.image, 'phototheque');
+  if (!estAdresse(url)) return { ok: false };
+  const items = lire(cx.magasin).items, id = idCabine(p.id, c.angle), t = cx.maintenant(), nom = (p.name || p.id) + ' — Cabine, ' + c.nom;
+  const vu = items.find((x) => x && x.id === id), avant = vu ? vu.src : '';
+  const it = vu || { id, code: 'PH-' + pad6(items.reduce((m, x) => Math.max(m, parseInt(String((x && x.code) || '').replace(/[^0-9]/g, ''), 10) || 0), 0) + 1),
+    transparent: null, result: null, bgKey: '', empreinte: '', lotId: '', lotNom: '', lotSource: '', lotTs: t, ts: t, genre: 'cabine' };
+  Object.assign(it, { name: nom, src: url, sizeBytes: octets(c.image), sizeSrc: octets(c.image), status: 'liée', cabine: { produit: String(p.id), angle: c.angle, calque: c.calque },
+    fiches: [String(p.id)], linkedId: p.id, linkedName: p.name || p.id, linkedSku: p.sku || '' });
+  if (!vu) { items.push(it); ecrireListe(cx, items); }
+  const ok = await persister(cx, it);
+  if (ok && avant && avant !== url) PEx.effacerObjet(cx, avant, id).catch(() => {});
+  return { ok };
+});
+/* Un angle rejeté depuis : sa photo n'est plus celle de la fiche — déliée, puis retirée. */
+const cabineRetirer = (ctx, id) => enFile(ctx, async (cx) => {
+  const it = lire(cx.magasin).items.find((x) => x && x.id === id);
+  if (!it || it.genre !== 'cabine') return { ok: false };
+  Object.assign(it, { fiches: [], linkedId: null, linkedName: '', linkedSku: '' });
+  return (await persister(cx, it)) ? retirer(cx, id) : { ok: false };
+});
 /* photos.js _effacerObjets : les fichiers de la photo retirés du stockage — sans attendre, un échec ne bloque rien. */
 function effacerObjets(ctx, it, id) {
   if (!it) return;
@@ -590,4 +624,4 @@ async function ajouterImage(ctx, nom, donnee, octetsOrigine, emp) {
 }
 
 module.exports = { memoriser, oublierMemoire, lireAvecMemoire, empreinte, ajouterImage, urlsDe, TRAITEMENTS, composer, monterTout, detourerIA, detourerLocal, mannequinFantome, mannequinHumain, filigraner, suivreTnb, photoroom, metaPhoto, etatCourant, etatRangeable, urlsProduit, remplacerUrlProduit, instantane, menage, replier, appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, originales, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
-  lier, attacherOrigines, lierLot, liees, retirerApresProduit, grosPlanRanger, effacerObjets, oter, retirer, genVerrous };
+  cabinesDe, cabineRanger, cabineRetirer, lier, attacherOrigines, lierLot, liees, retirerApresProduit, grosPlanRanger, effacerObjets, oter, retirer, genVerrous };

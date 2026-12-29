@@ -45,11 +45,11 @@ const CAB_APERCU = `async (baseD, essaiD) => {
 /* (2026-12-28, sa capture : « pourquoi on voit du vert ? ça doit être fidèle à notre mannequin ») LA VIGNETTE D'UN ANGLE
    DÉJÀ DÉCOUPÉ : composée comme la page de la boutique (cabine-boutique.js, composer) — la mannequin du site détourée par sa
    silhouette, l'ombre au sol, le calque au liseré rongé de deux pixels. Aucun pixel de l'essayage brut n'y entre. */
-const CAB_PORTE = `async (baseD, silD, calqueD) => {
+const CAB_PORTE = `async (baseD, silD, calqueD, haut) => {
   const charger = (d) => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ko(new Error('photo_illisible')); im.src = d; });
   try {
     const [base, sil, cal] = [await charger(baseD), silD ? await charger(silD) : null, await charger(calqueD)];
-    const H = 720, W = Math.round(H * 848 / 1264);
+    const H = haut || 720, W = Math.round(H * 848 / 1264);   // 1264 : la photo rangée dans la Photothèque
     const toile = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; return [c, x]; };
     const [c, x] = toile();
     const f = x.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#f3efea'); f.addColorStop(1, '#e2dbd3'); x.fillStyle = f; x.fillRect(0, 0, W, H);
