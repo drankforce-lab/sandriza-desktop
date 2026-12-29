@@ -11,7 +11,7 @@ const fermer = () => { try { const r = spawnSync('powershell', ['-NoProfile', '-
 process.on('exit', fermer);
 /* SZ_ESSAI=dossier (portee.png, haut.png, pantalon.png) : la même composition sur de vraies images, à regarder avec SZ_SORTIE. */
 const b64 = (f) => 'data:image/png;base64,' + fs.readFileSync(path.join(process.env.SZ_ESSAI, f)).toString('base64');
-const ESSAI = process.env.SZ_ESSAI ? JSON.stringify({ portee: b64('portee.png'), pieces: ['haut', 'pantalon'].map((t) => [t, b64(t + '.png')]) }) : 'null';
+const ESSAI = process.env.SZ_ESSAI ? JSON.stringify({ face: fs.existsSync(path.join(process.env.SZ_ESSAI, 'face.png')) ? b64('face.png') : '', cote: fs.existsSync(path.join(process.env.SZ_ESSAI, 'cote.png')) ? b64('cote.png') : '', dos: fs.existsSync(path.join(process.env.SZ_ESSAI, 'dos.png')) ? b64('dos.png') : '', portee: b64('portee.png'), pieces: ['haut', 'pantalon'].map((t) => [t, b64(t + '.png')]) }) : 'null';
 const essai = async function () {
   const R = [], v = (n, c, d) => R.push([n, !!c, d]), I = {};
   const im = (l, h, dessin) => { const c = document.createElement('canvas'); c.width = l; c.height = h; dessin(c.getContext('2d'), l, h); return c.toDataURL('image/png'); };
@@ -38,10 +38,15 @@ const essai = async function () {
     const trois = await MONTAGE(portee, P.concat([{ image: A.image, type: 'veste' }]), {}); I.trois = trois.image || ''; v('trois pièces', !!trois.image, trois);
   }
   if (ESSAI) { const Z = []; for (const x of ESSAI.pieces) { const q = await PIECE(x[1]); Z.push({ image: q.image, type: x[0] }); } const z = await MONTAGE(ESSAI.portee, Z, {}); I.essai = z.image || ''; v('essai sur de vraies images', !!z.image, z); }
+  { // (2026-12-29) LES VUES D'UN MÊME VÊTEMENT, dans une vraie page : denim bleu de face, gris de côté
+    const veste = (denim) => im(900, 1200, (g, l, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, l, h); g.fillStyle = '#d6d5d2'; g.fillRect(200, 100, 500, 1000); g.fillStyle = denim; g.fillRect(200, 300, 230, 500); });
+    const z = await VUES(veste('#64666a'), veste('#707e96')), m = z.image ? await lire(z.image) : null; v('vue de côté accordée à la face, dans la page', m && pres(m.px(300, 500), [112, 126, 150], 8) && pres(m.px(600, 500), [214, 213, 210], 3) && m.px(5, 5)[0] === 255, m ? [m.px(300, 500), m.px(600, 500)] : z);
+    if (ESSAI && ESSAI.face) { const q = await VUES(ESSAI.cote, ESSAI.face), w = await VUES(ESSAI.dos, ESSAI.face); I.cote = q.image || ''; v('essai : la vue de côté change', !!q.image, q); v('essai : le dos tout blanc reste', !w.image && w.motif === 'deja_pareilles', w.motif || 'changé'); }
+  }
   v('image illisible : dite', (await PIECE('data:image/png;base64,AAAA')).motif === 'photo_illisible', '');
   return { R, I };
 };
-fs.writeFileSync(path.join(tmp, 'p.html'), '<!doctype html><meta charset="utf-8"><body><script>const ESSAI=' + ESSAI + ',PIECE=' + PIECE_NETTE.toString() + ',MONTAGE=' + MONTAGE_ENSEMBLE.toString() + ';(' + essai.toString() + ')().catch(function(e){return {R:[["exception",false,String(e&&e.stack)]],I:{}};}).then(function(r){ var s=btoa(unescape(encodeURIComponent(JSON.stringify(r)))),n=Math.ceil(s.length/60000); for(var i=0;i<n;i++) console.log("SZP|"+i+"|"+n+"|"+s.slice(i*60000,(i+1)*60000)+"|F"); });</script>');
+fs.writeFileSync(path.join(tmp, 'p.html'), '<!doctype html><meta charset="utf-8"><body><script>const ESSAI=' + ESSAI + ',VUES=' + require('../src/moteur/images-controle').ACCORDER_VUES + ',PIECE=' + PIECE_NETTE.toString() + ',MONTAGE=' + MONTAGE_ENSEMBLE.toString() + ';(' + essai.toString() + ')().catch(function(e){return {R:[["exception",false,String(e&&e.stack)]],I:{}};}).then(function(r){ var s=btoa(unescape(encodeURIComponent(JSON.stringify(r)))),n=Math.ceil(s.length/60000); for(var i=0;i<n;i++) console.log("SZP|"+i+"|"+n+"|"+s.slice(i*60000,(i+1)*60000)+"|F"); });</script>');
 spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--enable-logging', '--v=0', '--log-file=' + path.join(tmp, 'j.log'), '--user-data-dir=' + path.join(tmp, 'profil'), 'file:///' + path.join(tmp, 'p.html').replace(/\\/g, '/')], { stdio: 'ignore' }).unref();
 const t0 = Date.now();
 (function lire() {
