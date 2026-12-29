@@ -32,6 +32,9 @@ function pieceDe(ctx, s) {
   return (en ? en + ' (' + (nom || en) + ')' : nom).slice(0, 240);
 }
 const accordDe = (s, vue, drape) => ({ uni: false, couleurs: (Array.isArray(s.couleurs) ? s.couleurs : []).map(String).filter(Boolean).slice(0, 12), droit: !drape && ['face', 'dos'].indexOf(vue) >= 0 });
+/* (2026-12-29, sa capture : une cape payée trois fois, revenue pareille — « à peine modifiées, pas droites ») UNE PIÈCE DRAPÉE partait avec la consigne de
+   l'importation, « ne redrape pas, garde la silhouette » : ici on demande le contraire (droit : tnb-proxy.php, TNB_DRAPE_DROIT). */
+const DRAPEE = 'the piece kept the pose, lean, folds and shoulder shape of the mannequin. Re-drape it straight and even, edges vertical, hem level';
 /* L'angle, lu AVANT de payer : sans lui, un côté reviendrait de face, inventé. Un gros plan ne se refait pas ainsi. */
 async function lireVue(ctx, image) {
   const r = await require('./import-photos').interne.demander(ctx, { consigne: 'Voici une photo d’un vêtement ou accessoire. Donne l’ANGLE sous lequel la pièce est photographiée : face (de devant), '
@@ -71,7 +74,8 @@ async function refairePhoto(ctx, x, pas) {
   if (!r) {
     if (s.role !== 'dos') { const v = await lireVue(ctx, depart); if (!v.ok) return v; vue = v.vue; }
     const corps = { geste: 'fantome', defroisser: true, palier: 'standard', fondTransparent: true, vetement: piece, photoNom: String(s.nom || ''), photo: 'fiche:' + String(s.produit || s.cle || '').slice(0, 80) + ':' + String(s.role || ''),
-      prixAnnonce: Number(s.prixAnnonce), accord: accordDe(s, vue, drape), correction: I.correctionDe(s.qc && Array.isArray(s.qc.controles) ? s.qc : null, !drape) };
+      prixAnnonce: Number(s.prixAnnonce), accord: accordDe(s, vue, false), correction: I.correctionDe(s.qc && Array.isArray(s.qc.controles) ? s.qc : null, drape ? DRAPEE : true) };
+    if (drape) corps.droit = true;
     if (vue !== 'face') corps.vue = vue;
     pas('generation'); const t0 = ctx.maintenant();
     r = await S.interne.fantomeSuivi(ctx, depart, corps, { produit: s.produit || '', produitNom: String(s.nom || ''), produitSku: s.sku || '', discret: true, photo: corps.photo });
@@ -88,8 +92,8 @@ async function refairePhoto(ctx, x, pas) {
   let px = null, teinte = null, vu = null;
   try { px = await ctx.images.executer(I.QUALITE_PIXELS.toString(), fini, depart); } catch (e) { px = { err: 'executer' }; }
   try { teinte = await S['studio:teinte'](ctx, { image: fini, reference: depart }); } catch (e) { teinte = null; }
-  try { vu = await I.regardIA(ctx, await ctx.images.versJpeg(depart), await ctx.images.versJpeg(fini), 'fantome', null, piece, false, '', !drape); } catch (e) { vu = { ok: false, motif: 'echec' }; }
-  const qc = I.juger(px, teinte, vu, null, 'fantome', !drape && ['face', 'dos'].indexOf(vue) >= 0 && r.accord ? r.accord.symetrie : null);
+  try { vu = await I.regardIA(ctx, await ctx.images.versJpeg(depart), await ctx.images.versJpeg(fini), 'fantome', null, piece, false, '', true); } catch (e) { vu = { ok: false, motif: 'echec' }; }
+  const qc = I.juger(px, teinte, vu, null, 'fantome', ['face', 'dos'].indexOf(vue) >= 0 && r.accord ? r.accord.symetrie : null);
   const voir = (c) => { qc.controles.push({ cle: c, r: 'att', v: {} }); if (qc.verdict === 'ok') qc.verdict = 'att'; };
   if (r.couleurMotif && !qc.controles.some((c) => /^couleur/.test(c.cle) && c.r !== 'ok')) voir('couleurVue');
   if (vues) voir('vues');
@@ -109,7 +113,7 @@ module.exports = {
       if (f && f.image) { im = f.image; const b = await ctx.images.accorder(im, o); if (b && !b.err) a = b; }
       if (a.image) im = a.image;
       if (s.face && s.role !== 'devant') { const v = await ctx.images.accorderVues(im || base, await donnee(ctx, s.face)).catch(() => null); if (v && v.image) { im = v.image; vues = true; } }
-      return { ok: true, genre: 'isolee', image: im, vues, aRedresser: droit && a.symetrie != null && a.symetrie < IS().TORDU };
+      return { ok: true, genre: 'isolee', drape, image: im, vues, aRedresser: droit && a.symetrie != null && a.symetrie < IS().TORDU };
     } catch (e) { return non((e && e.motif) || 'photo_illisible'); }
   },
   /* PAYANT : une génération au prix annoncé. */

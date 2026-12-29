@@ -1400,6 +1400,7 @@ module.exports = {
   "non vérifiée par l’IA": "not checked by AI",
   "mesure impossible": "could not be measured",
   "En attente": "Waiting",
+  "Pièce drapée : jugez l’aplomb à l’œil": "Draped piece: judge by eye if it is straight",
   "génération": "generating",
   "préparation": "preparing",
   "contrôle de qualité…": "quality check…",

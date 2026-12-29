@@ -190,7 +190,7 @@ function noterTordue(s, lot) {
 }
 /* CE QUI A ÉTÉ REFUSÉ, dit au générateur pour l'essai suivant : la même consigne redonnait la même faute, payée deux fois. */
 function correctionDe(qc, droite) {
-  const o = droite ? [DROITE] : [];
+  const o = droite ? [typeof droite === 'string' ? droite : DROITE] : [];
   ((qc && qc.controles) || []).filter((c) => c.r === 'non' || (c.r === 'att' && c.cle === 'details')).forEach((c) => {
     const v = c.v || {};
     if (droite && (c.cle === 'droit' || c.cle === 'silhouette')) return;   // « garde la forme de la photo » contredirait « droit »

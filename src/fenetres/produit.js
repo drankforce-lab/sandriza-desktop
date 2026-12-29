@@ -3512,7 +3512,7 @@ function pageProduit(id, importId) {
         if (RFX !== moi) return;
         p.etat = 'pret';
         if (!r || !r.ok) { p.genre = ''; p.erreur = expliquer(r); }
-        else { p.genre = r.genre; p.travers = !!r.aRedresser; p.on = p.travers;
+        else { p.genre = r.genre; p.drape = !!r.drape; p.travers = !!r.aRedresser; p.on = p.travers;
           if (r.image) { p.apres = { image: r.image, vues: r.vues }; p.choix = p.role === 'autre' ? 'apres' : 'avant'; } }
         un(i + 1);
       });
@@ -3549,6 +3549,7 @@ function pageProduit(id, importId) {
     if (p.genre === 'decor') return ['att', '${T("Photo sur décor : le vêtement sera isolé")}'];
     if (p.travers) return ['att', '${T("De travers ou pose du mannequin : à regénérer")}'];
     if (p.apres) return ['ok', '${T("Correction sans frais prête")}'];
+    if (p.drape) return ['', '${T("Pièce drapée : jugez l’aplomb à l’œil")}'];
     return ['ok', '${T("Aucun défaut mesuré")}'];
   }
   function rfxDessiner(){

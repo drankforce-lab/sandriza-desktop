@@ -302,7 +302,7 @@ async function fantomeParTnb(ctx, image, corps, suivi) {
   if (!relu) try { envoi = await GN.tnbPreparer(ctx, image); } catch (e) { return { ok: false, motif: 'photo_absente', detail: 'image illisible' }; }
   const lance = relu ? { ok: true, id: relu } : await tnbAppel(ctx, 'lancer', { image: envoi.image, ratio: envoi.ratio, palier,
     prixAnnonce: corps.prixAnnonce != null ? Number(corps.prixAnnonce) : undefined,
-    defroisser: corps.defroisser ? true : undefined, plie: corps.plie ? true : undefined, vue: corps.vue || undefined, vetement: corps.vetement || undefined, correction: corps.correction || undefined,
+    defroisser: corps.defroisser ? true : undefined, plie: corps.plie ? true : undefined, droit: corps.droit ? true : undefined, vue: corps.vue || undefined, vetement: corps.vetement || undefined, correction: corps.correction || undefined,
     photo: meta3.photo, photoCode: meta3.code, photoNom: meta3.nom, produit: String(corps.produit || '') });
   if (!lance.ok) return lance.motif === 'prix_change'
     ? { ok: false, motif: 'prix_change', prixReel: lance.prixReel, prixAnnonce: lance.prixAnnonce }
