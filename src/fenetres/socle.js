@@ -4208,15 +4208,15 @@ html.jour input,html.jour select{background:#ffffff}
 /* == UN MESSAGE QUI PASSE NE POUSSE PLUS RIEN (2026-12-28) ==================
    Ses captures : << des que l on clique sur une fiche, le tableau se deforme, on perd un article ; quelques secondes plus
    tard ca revient >>, puis << corrige ce genre de bug partout >>. Un pied SANS bouton etait replie, puis reparaissait
-   cinq secondes a chaque message : la liste perdait une ligne, puis la reprenait. Il se pose maintenant PAR-DESSUS, en
-   pastille au bas de la fenetre, sans toucher a la mise en page. Un pied qui porte des boutons a deja sa place : il ne
+   cinq secondes a chaque message : la liste perdait une ligne, puis la reprenait. Il se pose maintenant PAR-DESSUS, au bas de
+   la fenetre, sans toucher a la mise en page. (2026-12-29, sa capture : pas de bulle) En BANDEAU PLAT, bord a bord, sans ombre. Un pied qui porte des boutons a deja sa place : il ne
    change pas. Seuls les messages de szDire flottent (data-passe) : un texte permanent reste dans son pied. */
 .pied:has(> .msg[data-passe]:not(:empty)):not(:has(> :not(:empty):not(.msg))):not(:has(input,select,textarea,img,svg,canvas,progress,meter,iframe)){
-  position:fixed!important;left:50%!important;right:auto!important;bottom:.9rem!important;top:auto!important;transform:translateX(-50%);z-index:2147482000;
-  width:max-content!important;max-width:min(44rem,calc(100vw - 2rem))!important;min-height:0!important;margin:0!important;padding:.5rem 1rem!important;
-  border:1px solid #404753!important;border-radius:999px!important;background:#1c2432!important;box-shadow:0 10px 28px rgba(0,0,0,.35);pointer-events:none}
+  position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:2147482000;
+  width:auto!important;max-width:none!important;min-height:0!important;margin:0!important;padding:.4rem 1rem!important;box-sizing:border-box;
+  border:0!important;border-top:1px solid #404753!important;border-radius:0!important;background:#1c2432!important;box-shadow:none!important;pointer-events:none}
 html.jour .pied:has(> .msg[data-passe]:not(:empty)):not(:has(> :not(:empty):not(.msg))):not(:has(input,select,textarea,img,svg,canvas,progress,meter,iframe)){
-  background:#ffffff!important;border-color:rgba(15,23,42,.16)!important;box-shadow:0 10px 28px rgba(15,23,42,.18)}
+  background:#ffffff!important;border-color:rgba(15,23,42,.16)!important}
 `;
 
 /* ── PLEIN ÉCRAN DES ASSISTANTS ET DES PANNEAUX (demandé le 2026-08-13) ──────
@@ -4313,11 +4313,11 @@ html.jour #sz-bulle .sz-bx{color:#5b6273}
 .sz-msgauto.bon{background:rgba(22,163,74,.14);border-color:rgba(22,163,74,.32);color:var(--tx-ok2)}
 .sz-msgauto.att{background:rgba(234,179,8,.12);border-color:rgba(234,179,8,.35);color:var(--tx-or2)}
 /* (2026-12-28) Dans une boite AUSSI, un message qui passe se pose par-dessus : insere dans la boite, il la faisait grandir
-   de cinquante pixels et la recentrait, puis tout revenait cinq secondes plus tard. Meme pastille que .pied (plus haut). */
-.sz-msgauto{position:fixed!important;left:50%;bottom:.9rem;transform:translateX(-50%);z-index:2147482001;margin:0!important;padding:.5rem 1rem!important;
-  width:max-content;max-width:min(44rem,calc(100vw - 2rem));border-radius:999px!important;pointer-events:none;box-shadow:0 10px 28px rgba(0,0,0,.35);
+   de cinquante pixels et la recentrait, puis tout revenait cinq secondes plus tard. Meme bandeau plat que .pied (plus haut). */
+.sz-msgauto{position:fixed!important;left:0;right:0;bottom:0;z-index:2147482001;margin:0!important;padding:.4rem 1rem!important;box-sizing:border-box;
+  border-width:1px 0 0!important;border-radius:0!important;pointer-events:none;
   background:#1c2432!important}
-html.jour .sz-msgauto{background:#ffffff!important;box-shadow:0 10px 28px rgba(15,23,42,.18)}
+html.jour .sz-msgauto{background:#ffffff!important}
 html.jour .sz-msgauto{background:rgba(15,23,42,.05);border-color:rgba(15,23,42,.14);color:#1d2433}
 /* Les VARIANTES doivent survivre a la reprise generique ci-dessus : celle-ci a
    la specificite (0,2,1) et bat .sz-msgauto.err (0,2,0), donc sans ces trois

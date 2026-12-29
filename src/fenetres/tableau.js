@@ -468,7 +468,6 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var corps = document.getElementById('corps');
 
   var D = null;              // les donnees du site (tableau:lire)
-  var ANCIENS = false;       // les chiffres affiches viennent de la derniere ouverture (le serveur n a pas encore repondu)
   // La derniere lecture reussie, gardee sur le poste pour l ouverture suivante (voir plus bas, au demarrage).
   /* (2026-11-29) GARDEE PAR LA COQUILLE (tableau:cache), plus dans localStorage : cette page est en data:text/html, ou
      localStorage leve SecurityError — la copie n etait JAMAIS ecrite, et le tableau s ouvrait toujours sur un squelette.
@@ -1414,7 +1413,6 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (VUS) fil.forEach(function(c){ if (c.oid && !VUS[c.oid]) NEUVES[c.oid] = true; });
       VUS = {}; fil.forEach(function(c){ if (c.oid) VUS[c.oid] = true; });
       D = r;
-      if (ANCIENS) { ANCIENS = false; dire(''); }
       garderTableau(r);
       dessiner();
       szBoiteSiDemandee({ top100: top100 });
@@ -1585,8 +1583,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (!SOLDES && _dern.soldes && _dern.soldes.ok) { SOLDES = _dern.soldes; var b = document.getElementById('tb-soldes'); if (b) b.outerHTML = soldesHtml(); }
       if (D) return;   // la vraie lecture est deja arrivee : elle gagne
       if (_dern.r && _dern.r.ok && _dern.periode === PERIODE && Date.now() - (_dern.le || 0) < 7 * 86400000) {
-        D = _dern.r; dessiner(); ANCIENS = true;
-        dire('${T("Derniers chiffres connus — mise à jour en cours…")}');
+        D = _dern.r; dessiner();   // (2026-12-29, sa capture) sans message : la vraie lecture les remplace d elle-meme
       }
     }).catch(function(){});
   } catch (e) {}

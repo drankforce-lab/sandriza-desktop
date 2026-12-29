@@ -397,8 +397,6 @@ module.exports = {
   'à jour à l’instant': 'just updated',
   'relu il y a {0} s': 'refreshed {0} s ago',
   'relu il y a {0} min': 'refreshed {0} min ago',
-  // (2026-12-27) l ouverture sur les derniers chiffres, pendant que le serveur repond
-  'Derniers chiffres connus — mise à jour en cours…': 'Last known figures — updating…',
   "Taux de secours (1 USD =": "Fallback rate (1 USD =",
   "un autre utilisateur": "another user",
 };
