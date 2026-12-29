@@ -224,7 +224,8 @@ tbody tr[data-ligne]:hover td{background:var(--v045)}
 .badge.vente{background:var(--or);color:#17202c}
 /* (2026-12-28, sa demande : « plus discret ») l'attente est une mention, pas une pastille : ni fond, ni cadre, ni ambre. */
 .prod .l1 .badge.attente{background:transparent!important;border-color:transparent!important;color:var(--tx2)!important;font-weight:400;padding:0;white-space:nowrap}
-.suivi-ic{display:inline-grid;grid-template-columns:1.4rem 1.4rem;gap:.35rem;align-items:center;justify-items:center;font-size:1rem;line-height:1}
+.suivi-ic{display:inline-grid;grid-template-columns:1.4rem 1.4rem 1.4rem;gap:.35rem;align-items:center;justify-items:center;font-size:1rem;line-height:1}
+.plie-ic{display:inline-flex;color:var(--tx2)}.plie-ic svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 .gp .suiv{width:1%;white-space:nowrap;text-align:center}
 .cadran{display:inline-flex;align-items:center;gap:.25rem}.cadran svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .badge.finale{background:#dc2626;color:var(--tx-sur-accent)}
@@ -567,7 +568,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
   // lieuId et section : sa demande du 2026-08-22 — « qu est-ce que j ai a la
   // Maison ? », la question qu on se pose en preparant une commande.
   // ⚠ AUCUN ACCENT GRAVE ICI : ce commentaire vit dans un gabarit.
-  var FP = { q: '', etat: '', cats: [], lieuId: '', section: '', cabine: '', cabIds: null, fibre: '', page: 0, parPage: 25, menu: false };
+  var FP = { q: '', etat: '', cats: [], lieuId: '', section: '', cabine: '', cabIds: null, fibre: '', plie: '', page: 0, parPage: 25, menu: false };
   /* (2026-12-27, sa demande) LA CABINE DANS LA LISTE : quelles fiches l ont, lesquelles ne l ont pas (les vetements seulement ;
      un accessoire n en a jamais). Lu a cote, sans retarder la liste, et relu apres une minute. */
   var CAB = { oui: {}, non: {}, lu: 0, cours: false };
@@ -609,7 +610,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     lignes: function(){ return (PRODS && PRODS.lignes) || []; },
     vue: barVisible, pause: function(){ return !!BAR.raf; },
     // Un autre filtre ou une autre recherche vide la selection ; changer de page la garde.
-    contexte: function(){ return JSON.stringify([FP.q, FP.etat, FP.cats, FP.lieuId, FP.section, FP.cabine, FP.fibre]); },
+    contexte: function(){ return JSON.stringify([FP.q, FP.etat, FP.cats, FP.lieuId, FP.section, FP.cabine, FP.fibre, FP.plie]); },
     id: function(l){ return l.id; },
     nom: function(l){ return l.nom || l.sku || l.id; },
     fiche: function(l){ return Object.assign({}, l); },
@@ -1305,7 +1306,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
         +   ' · <b>' + l.couleurs + '</b> ' + (l.couleurs > 1 ? '${T("couleurs")}' : '${T("couleur")}') + '</div>' + jauge + '</td>'
         /* (2026-12-28, sa demande) cabine et fibre agrandie dans LEUR colonne ; chaque icône garde sa place, l autre absente. */
         + '<td class="suiv"><span class="suivi-ic"><span class="cab-m" data-cab="' + esc(l.id) + '">' + cabMarque(l.id) + '</span>'
-        +   '<span class="cab-m">' + (l.fibre ? '<span role="img" title="${T("Fibre agrandie")}" aria-label="${T("Fibre agrandie")}"><span class="ic">🧵</span></span>' : '') + '</span></span></td>'
+        +   '<span class="cab-m">' + (l.fibre ? '<span role="img" title="${T("Fibre agrandie")}" aria-label="${T("Fibre agrandie")}"><span class="ic">🧵</span></span>' : '') + '</span>'
+        +   '<span class="cab-m">' + (l.plie ? '<span class="plie-ic" role="img" title="${T("Vêtement plié")}" aria-label="${T("Vêtement plié")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 8.5 5.5c1 1.7 6 1.7 7 0L20 9.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z"/><path d="M4 14.5h16M12 7v3.5"/></svg></span>' : '') + '</span></span></td>'
         + '<td><div class="stk"><span><span class="n' + (l.unites === 0 ? ' zero' : '') + '">' + l.unites + '</span>'
         +   '<span class="u">' + (l.unites > 1 ? '${T("unités")}' : '${T("unité")}') + '</span></span>' + pilule(l) + '</div></td>'
         + '<td class="acts">'
@@ -1566,7 +1568,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
 
   /* (2026-12-28, sa demande : << il y a trop de boutons pele-mele >>) UN bouton << Filtres >> : categorie, lieu, cabine et section dans son
      panneau ; ce qui filtre se lit dessous, en pastilles qu on retire d un clic. */
-  function nbFiltres(){ return FP.cats.length + (FP.lieuId ? 1 : 0) + (FP.cabine ? 1 : 0) + (FP.fibre ? 1 : 0) + (FP.section ? 1 : 0); }
+  function nbFiltres(){ return FP.cats.length + (FP.lieuId ? 1 : 0) + (FP.cabine ? 1 : 0) + (FP.fibre ? 1 : 0) + (FP.plie ? 1 : 0) + (FP.section ? 1 : 0); }
   function panneauFiltres(d){
     var n = nbFiltres(), cats = d.cats || [];
     var h = '<div class="menu fpan">' + (FP.menu ? '<div class="voile2" data-menu-cats="1"></div>' : '')
@@ -1584,6 +1586,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
           return '<option value="' + e[0] + '"' + (FP.cabine === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select></div>'
         + '<div class="fg"><label class="fl" for="fp-fibre">${T("Fibre agrandie")}</label><select id="fp-fibre">' + [['', '${T("Toutes")}'], ['oui', '${T("Avec fibre agrandie")}'], ['non', '${T("Sans fibre agrandie")}']].map(function(e){
           return '<option value="' + e[0] + '"' + (FP.fibre === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select></div>'
+        + '<div class="fg"><label class="fl" for="fp-plie">${T("Vêtement plié")}</label><select id="fp-plie">' + [['', '${T("Toutes")}'], ['oui', '${T("Avec vêtement plié")}'], ['non', '${T("Sans vêtement plié")}']].map(function(e){
+          return '<option value="' + e[0] + '"' + (FP.plie === e[0] ? ' selected' : '') + '>' + e[1] + '</option>'; }).join('') + '</select></div>'
         + '</div><div class="fpied"><button type="button" class="mini" id="fp-raz"' + (n || FP.q || FP.etat ? '' : ' disabled') + '>${T("Réinitialiser")}</button>'
         + '<button type="button" class="mini prim" data-menu-cats="1">${T("Fermer")}</button></div></div>';
     }
@@ -1595,6 +1599,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     if (FP.lieuId) { var l = (d.lieux || []).find(function(x){ return x.id === FP.lieuId; }); p.push(['lieu', FP.lieuId === '_sans' ? '${T("— sans lieu —")}' : (l ? l.nom : FP.lieuId)]); }
     if (FP.cabine) p.push(['cabine', FP.cabine === 'oui' ? '${T("Avec cabine")}' : '${T("Sans cabine")}']);
     if (FP.fibre) p.push(['fibre', FP.fibre === 'oui' ? '${T("Avec fibre agrandie")}' : '${T("Sans fibre agrandie")}']);
+    if (FP.plie) p.push(['plie', FP.plie === 'oui' ? '${T("Avec vêtement plié")}' : '${T("Sans vêtement plié")}']);
     if (FP.section) p.push(['section', '${T("Section")} : ' + FP.section]);
     return '<div class="fpuces">' + p.map(function(x){ return '<button type="button" data-oter="' + esc(x[0]) + '" title="${T("Retirer ce filtre")}">' + esc(x[1]) + ' <span aria-hidden="true">×</span></button>'; }).join('') + '</div>';
   }
@@ -1622,6 +1627,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
       if (!t) return;
       if (t.id === 'fp-etat') { FP.etat = t.value; FP.page = 0; chargerOnglet(); return; }
       if (t.id === 'fp-cabine') { FP.cabine = t.value; FP.cabIds = t.value ? Object.keys(t.value === 'oui' ? CAB.oui : CAB.non) : null; FP.page = 0; chargerOnglet(); return; }
+      if (t.id === 'fp-plie') { FP.plie = t.value; FP.page = 0; chargerOnglet(); return; }
       if (t.id === 'fp-fibre') { FP.fibre = t.value; FP.page = 0; chargerOnglet(); return; }
       if (t.id === 'fp-lieu') { FP.lieuId = t.value; FP.page = 0; chargerOnglet(); return; }
     };
@@ -1633,7 +1639,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
       if (ot) {
         var q = ot.getAttribute('data-oter');
         if (q.indexOf('cat:') === 0) FP.cats = FP.cats.filter(function(k){ return k !== q.slice(4); });
-        else if (q === 'lieu') FP.lieuId = ''; else if (q === 'cabine') { FP.cabine = ''; FP.cabIds = null; } else if (q === 'fibre') FP.fibre = ''; else if (q === 'section') FP.section = '';
+        else if (q === 'lieu') FP.lieuId = ''; else if (q === 'cabine') { FP.cabine = ''; FP.cabIds = null; } else if (q === 'fibre') FP.fibre = ''; else if (q === 'plie') FP.plie = ''; else if (q === 'section') FP.section = '';
         FP.page = 0; chargerOnglet(); return;
       }
       if (t.closest('[data-menu-cats]')) { FP.menu = !FP.menu; dessiner(); return; }
@@ -1673,7 +1679,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
         if (PRODS && PRODS.peutEcrire) modifier(lid); else ouvrirProduit(lid);
         return;
       }
-      if (b.id === 'fp-raz') { clearTimeout(fpT); FP.q = ''; FP.etat = ''; FP.cats = []; FP.lieuId = ''; FP.cabine = ''; FP.cabIds = null; FP.fibre = ''; FP.section = ''; FP.menu = false; FP.page = 0; chargerOnglet(); return; }
+      if (b.id === 'fp-raz') { clearTimeout(fpT); FP.q = ''; FP.etat = ''; FP.cats = []; FP.lieuId = ''; FP.cabine = ''; FP.cabIds = null; FP.fibre = ''; FP.plie = ''; FP.section = ''; FP.menu = false; FP.page = 0; chargerOnglet(); return; }
       if (b.hasAttribute('data-szpage')) { if (VUE === '${T("produit")}') return; barPage(Number(b.getAttribute('data-szpage')) || 0); return; }
       if (b.id === 'btn-nouveau-${T("produit")}') {
         // L assistant Produit natif, en mode creation — le meme que celui de
@@ -2407,7 +2413,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     dessinerOnglets();
     if (ONGLET === 'produits') {
       // un autre filtre repart du haut ; sinon (une fiche enregistree, un retour), la liste reste ou elle etait
-      var cleB = JSON.stringify([FP.q, FP.etat, FP.cats, FP.lieuId, FP.section, FP.cabine, FP.fibre]);
+      var cleB = JSON.stringify([FP.q, FP.etat, FP.cats, FP.lieuId, FP.section, FP.cabine, FP.fibre, FP.plie]);
       if (cleB !== BAR.cle) { BAR.cle = cleB; BAR.haut = 0; BAR.y = BAR.cible = 0; BAR.tranches = 1; clearTimeout(BAR.fin); }
       var voulues = []; for (var tr0 = 0; tr0 < BAR.tranches; tr0++) voulues.push(appeler('stock:produits', [barDemande(tr0)]));
       Promise.all(voulues).then(function(rs){

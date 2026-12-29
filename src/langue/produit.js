@@ -1344,6 +1344,7 @@ module.exports = {
   "Teinté à la couleur du vêtement": "Tinted to the garment colour",
   "Sombre": "Dark",
   "Générer la photo pliée": "Generate the folded photo",
+  "Lin naturel": "Natural linen", "Bois chaud": "Warm wood", "Terre cuite": "Terracotta", "Rose poudré": "Powder pink", "Caramel": "Caramel",
   "Changer le cadre": "Change the frame",
   "Voir la photo générée": "View the generated photo",
   "Cadre": "Frame",

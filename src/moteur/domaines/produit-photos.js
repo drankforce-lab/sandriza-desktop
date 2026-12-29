@@ -93,8 +93,8 @@ module.exports = {
   // les adresses des photos « pliées » connues : la fiche reconnaît la sienne parmi ses photos
   'produit:plierDe': async (ctx, urls) => {
     const g = await gardePlie(ctx); if (g) return g;
-    const l = (Array.isArray(urls) ? urls : []).map(String), it = require('../photos-donnees').lireAvecMemoire(ctx).items.find((q) => q && q.plie && l.indexOf(String(q.src)) >= 0);
-    return { ok: true, url: it ? String(it.src) : '', cadre: it ? it.plie.cadre : '' };
+    const m = require('../photos-donnees').pliees(ctx.magasin), u = (Array.isArray(urls) ? urls : []).map(String).find((q) => m.has(q)) || '';
+    return { ok: true, url: u, cadre: u ? String(m.get(u).plie.cadre || '') : '' };
   },
   /* pont.js produitPhotoIa (+ imagetools generateFashionPhoto) : essayage virtuel IDM-VTON — le vêtement porté par un
      modèle de la photothèque des modèles. ⚠ De l'argent sort : la fenêtre confirme par « Générer ». */

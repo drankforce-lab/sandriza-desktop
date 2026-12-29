@@ -124,6 +124,7 @@ module.exports = {
   'Catégorie à afficher': 'Category to show',
   'Tous les lieux': 'All places',
   'Toutes': 'All', 'Filtres': 'Filters', 'Retirer ce filtre': 'Remove this filter', 'Avec cabine': 'With fitting room', 'Sans cabine': 'No fitting room',
+  'Vêtement plié': 'Folded garment', 'Avec vêtement plié': 'With folded photo', 'Sans vêtement plié': 'No folded photo',
   'Fibre agrandie': 'Fabric close-up', 'Avec fibre agrandie': 'With fabric close-up', 'Sans fibre agrandie': 'No fabric close-up',
   "Cabine d’essayage": "Fitting room",
   '— sans lieu —': '— no place —',

@@ -2,7 +2,7 @@
 /* ══ LE CADRE VENDEUR DU VÊTEMENT PLIÉ (2026-12-28, sa demande : « plié et dans un cadre vendeur en respectant les couleurs du
    vêtement, un genre de petit montage ») ══ Envoyé tel quel à la page d'images (images.executer) : aucun service, aucun coût — changer
    de cadre refait le montage sur la même pièce pliée. La pièce n'est JAMAIS retouchée : elle est seulement posée. Les pastilles et le
-   cadre teinté viennent de SES pixels. o : { cadre: clair | teinte | sombre, pastilles, fibre (image ou '') }. */
+   cadre teinté viennent de SES pixels. o : { cadre: clair | teinte | sombre | lin | bois | terre | rose | caramel, pastilles, fibre (image ou '') }. */
 const CADRE_VENDEUR = async (decoupe, o) => {
   try {
     const charger = (d) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('illisible')); i.src = d; });
@@ -36,15 +36,55 @@ const CADRE_VENDEUR = async (decoupe, o) => {
     const P = coul[0].rgb, blanc = [255, 255, 255], claire = coul.reduce((s, c) => s + c.l[0] * c.n, 0) / coul.reduce((s, c) => s + c.n, 0) > 86;
     const T = { clair: { fond: [244, 239, 231], pan: claire ? [226, 218, 206] : [255, 255, 255], filet: [196, 180, 152] },
       teinte: { fond: mel(P, blanc, claire ? 0.1 : 0.62), pan: claire ? mel(P, [120, 104, 84], 0.2) : mel(P, blanc, 0.92), filet: mel(P, blanc, claire ? 0.75 : 0.12) },
-      sombre: { fond: [34, 31, 28], pan: claire ? [205, 196, 182] : [246, 241, 233], filet: [190, 156, 104] } }[o && o.cadre] || null;
+      sombre: { fond: [34, 31, 28], pan: claire ? [205, 196, 182] : [246, 241, 233], filet: [190, 156, 104] },
+      /* (2026-12-28, sa demande : « des fonds plus chaleureux ») deux tons par fond : celui qui se détache le mieux du vêtement */
+      lin: { fond: [214, 196, 170], tons: [[238, 226, 206], [203, 182, 152]], filet: [168, 138, 98], tex: 'lin' },
+      bois: { fond: [92, 60, 38], tons: [[201, 158, 112], [128, 86, 54]], filet: [226, 190, 142], tex: 'bois' },
+      terre: { fond: [176, 98, 68], tons: [[241, 215, 194], [203, 134, 102]], filet: [214, 160, 124], tex: 'enduit' },
+      rose: { fond: [214, 170, 156], tons: [[249, 233, 225], [226, 190, 178]], filet: [188, 134, 118], tex: 'enduit' },
+      caramel: { fond: [120, 78, 46], tons: [[240, 220, 190], [196, 148, 98]], filet: [212, 170, 116], tex: 'lin' } }[o && o.cadre] || null;
     if (!T) return { motif: 'cadre_inconnu' };
+    // le ton clair par défaut ; l'autre seulement si le vêtement s'y confondrait (chaque couleur de la pièce compte)
+    if (T.tons) { const loin = (t) => coul.reduce((s, c) => s + c.n * Math.min(40, Math.hypot(lab(t)[0] - c.l[0], lab(t)[1] - c.l[1], lab(t)[2] - c.l[2])), 0) / coul.reduce((s, c) => s + c.n, 0);
+      T.pan = loin(T.tons[0]) >= 22 || loin(T.tons[0]) >= loin(T.tons[1]) ? T.tons[0] : T.tons[1]; }
     const c = document.createElement('canvas'); c.width = L; c.height = H;
     const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
     g.fillStyle = css(T.fond); g.fillRect(0, 0, L, H);
     g.strokeStyle = css(T.filet); g.lineWidth = 3; g.strokeRect(46, 46, L - 92, H - 92);
     const px = 96, py = 96, pl = L - 192, ph = H - 192;
     g.save(); g.shadowColor = 'rgba(0,0,0,.22)'; g.shadowBlur = 34; g.shadowOffsetY = 12; g.fillStyle = css(T.pan); g.fillRect(px, py, pl, ph); g.restore();
-    const r = g.createRadialGradient(L / 2, H * 0.44, 200, L / 2, H * 0.44, 1200); r.addColorStop(0, 'rgba(255,255,255,.34)'); r.addColorStop(0.55, 'rgba(255,255,255,0)'); r.addColorStop(1, 'rgba(0,0,0,.07)');
+    // la matière du fond, dessinée ici (tirage fixe : le même cadre redonne la même image)
+    if (T.tex) {
+      let gr = 7; const al = () => { gr = (gr * 16807) % 2147483647; return gr / 2147483647; };
+      const trait = (clair, a) => (clair ? 'rgba(255,248,236,' : 'rgba(64,36,16,') + a.toFixed(3) + ')';
+      g.save(); g.beginPath(); g.rect(px, py, pl, ph); g.clip();
+      if (T.tex === 'lin') {
+        for (let y = py; y < py + ph; y += 3) { g.fillStyle = trait(al() > 0.5, 0.03 + al() * 0.07); g.fillRect(px, y, pl, 1 + al() * 1.4); }
+        for (let x = px; x < px + pl; x += 3) { g.fillStyle = trait(al() > 0.5, 0.03 + al() * 0.07); g.fillRect(x, py, 1 + al() * 1.4, ph); }
+        for (let i = 0; i < 240; i++) { g.fillStyle = trait(al() > 0.4, 0.10); const l = 30 + al() * 130, x = px + al() * pl, y = py + al() * ph; if (al() > 0.5) g.fillRect(x, y, l, 2); else g.fillRect(x, y, 2, l); }
+      } else if (T.tex === 'bois') {
+        const nb = 6, lp = pl / nb;
+        for (let i = 0; i < nb; i++) {
+          const xp = px + i * lp; g.save(); g.beginPath(); g.rect(xp, py, lp, ph); g.clip();
+          g.fillStyle = trait(al() > 0.5, 0.03 + al() * 0.09); g.fillRect(xp, py, lp, ph);
+          const f1 = 0.0012 + al() * 0.0016, d1 = al() * 7, amp = 7 + al() * 12;
+          for (let q = 0; q < 58; q++) {
+            const xq = xp + (q + al() * 0.8) * lp / 58; g.strokeStyle = trait(al() > 0.72, 0.05 + al() * 0.13); g.lineWidth = 0.7 + al() * 2; g.beginPath();
+            for (let y = 0; y <= ph; y += 24) { const xx = xq + amp * Math.sin(y * f1 * 3 + d1) + 0.4 * amp * Math.sin(y * f1 * 8 + d1 * 2); if (y) g.lineTo(xx, py + y); else g.moveTo(xx, py); }
+            g.stroke();
+          }
+          g.restore();
+          if (i) { g.fillStyle = 'rgba(40,20,8,.42)'; g.fillRect(xp - 1.5, py, 3, ph); g.fillStyle = 'rgba(255,240,215,.16)'; g.fillRect(xp + 1.5, py, 2, ph); }
+        }
+      } else {
+        for (let i = 0; i < 90; i++) { const x = px + al() * pl, y = py + al() * ph, R = 260 + al() * 380, t = g.createRadialGradient(x, y, 0, x, y, R), k0 = al() > 0.35 ? 'rgba(255,246,232,' : 'rgba(214,140,96,'; t.addColorStop(0, k0 + '.05)'); t.addColorStop(1, k0 + '0)'); g.fillStyle = t; g.fillRect(x - R, y - R, 2 * R, 2 * R); }
+      }
+      // une lumière de fin de journée, venue d'en haut à gauche
+      const s = g.createLinearGradient(px, py, px + pl, py + ph); s.addColorStop(0, 'rgba(255,226,176,.30)'); s.addColorStop(0.5, 'rgba(255,226,176,0)'); s.addColorStop(1, 'rgba(120,62,24,.13)');
+      g.fillStyle = s; g.fillRect(px, py, pl, ph); g.restore();
+    }
+    const r = g.createRadialGradient(L / 2, H * 0.44, 200, L / 2, H * 0.44, 1200); const lu = T.tex ? ['rgba(255,238,210,.14)', 'rgba(255,238,210,0)', 'rgba(110,58,22,.08)'] : ['rgba(255,255,255,.34)', 'rgba(255,255,255,0)', 'rgba(0,0,0,.07)'];
+    r.addColorStop(0, lu[0]); r.addColorStop(0.55, lu[1]); r.addColorStop(1, lu[2]);
     g.fillStyle = r; g.fillRect(px, py, pl, ph);
     g.strokeStyle = css(T.filet); g.lineWidth = 1.5; g.strokeRect(px + 26, py + 26, pl - 52, ph - 52);
     // la pièce : au centre de ce qui reste au-dessus de la rangée du bas

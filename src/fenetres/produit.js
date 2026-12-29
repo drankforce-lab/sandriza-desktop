@@ -3611,7 +3611,8 @@ function pageProduit(id, importId) {
      decoupe : la pièce pliée détourée, gardée le temps de la fiche ; url : la photo placée. Le rendu payé reste au serveur :
      « Changer le cadre » ne coûte rien, même un autre jour. */
   var PLIE = { decoupe: '', url: '', cadre: 'clair', past: true, fibre: false, occ: false, prix: null, vus: '', de: '', image: '', deb: 0, pret: false, su: '' };
-  var PLIE_CADRES = [['clair', '${T("Clair")}'], ['teinte', '${T("Teinté à la couleur du vêtement")}'], ['sombre', '${T("Sombre")}']];
+  var PLIE_CADRES = [['clair', '${T("Clair")}'], ['teinte', '${T("Teinté à la couleur du vêtement")}'], ['sombre', '${T("Sombre")}'],
+    ['lin', '${T("Lin naturel")}'], ['bois', '${T("Bois chaud")}'], ['terre', '${T("Terre cuite")}'], ['rose', '${T("Rose poudré")}'], ['caramel', '${T("Caramel")}']];
   function plieRemettre(){ PLIE.decoupe = ''; PLIE.url = ''; PLIE.vus = ''; PLIE.image = ''; PLIE.occ = false; PLIE.deb = 0; PLIE.pret = false; PLIE.su = ''; PLIE.de = cleStudio(); }
   /* (2026-12-28) la fiche rouverte pendant (ou apres) la generation la retrouve : elle a ete payee, elle ne se relance pas */
   function plieRetrouver(){

@@ -604,6 +604,9 @@ module.exports = {
     // (2026-12-27) avec ou sans cabine : la fenêtre envoie les fiches (cabine:articles, 'photos')
     // (2026-12-28) avec ou sans fibre agrandie
     if (f.fibre === 'oui' || f.fibre === 'non') vue = vue.filter(x => !!x.p.photoFibre === (f.fibre === 'oui'));
+    // (2026-12-28) avec ou sans photo de vêtement plié
+    const PHD = require('../photos-donnees'), plies = PHD.pliees(mg);
+    if (f.plie === 'oui' || f.plie === 'non') vue = vue.filter(x => !!PHD.plieeDe(plies, x.p) === (f.plie === 'oui'));
     if (f.cabine === 'oui' || f.cabine === 'non') { const cab = new Set((Array.isArray(f.cabIds) ? f.cabIds : []).map(String)); vue = vue.filter(x => cab.has(String(x.p.id))); }
     vue = vue.slice().sort((x, y) => String(x.p.sku || 'zzz').localeCompare(String(y.p.sku || 'zzz')));
     const parPage = Math.max(5, Math.min(200, parseInt(f.parPage, 10) || 25));
@@ -638,7 +641,7 @@ module.exports = {
         tailles: (x.p.sizes || []).length, couleurs: (x.p.colors || []).length,
         unites: x.unites, basses: x.basses, variantes: x.variantes,
         enVente: x.p.active !== false, venteFinale: !!x.p.finalSale,
-        fibre: !!x.p.photoFibre,
+        fibre: !!x.p.photoFibre, plie: !!PHD.plieeDe(plies, x.p),
         ouvertLe: (() => { try { return (x.p.active !== false && PAL.enAccesAnticipe(x.p)) ? (PAL.finAnticipeMs(x.p) || 0) : 0; } catch (e) { return 0; } })(),
       })),
     };

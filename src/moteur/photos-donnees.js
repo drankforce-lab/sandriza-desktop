@@ -241,6 +241,13 @@ async function poserLiens(c, produitId, poses) {
   }
   return { ok: true, attachees: n };
 }
+/* Les photos de vêtement plié, par adresse : la leur ET celle de la copie que la fiche a gardée (enregistrer copie l'image). */
+function pliees(mg) {
+  const m = new Map();
+  lire(mg).items.forEach((x) => { if (x && x.plie) [x.src, x.produitUrl].forEach((u) => { if (/^https?:/.test(String(u || ''))) m.set(String(u), x); }); });
+  return m;
+}
+const plieeDe = (m, p) => { if (!m.size || !p) return ''; const l = [p.image].concat(Object.values(p.additionalImages || {})); return String(l.find((u) => m.has(String(u))) || ''); };
 const attacherOrigines = (ctx, produitId, origines) => enFile(ctx, (c) => poserLiens(c, produitId, origines));
 /* Les photos d'un projet d'importation dont les fiches existent : chaque photo gardée du groupe, et son rendu. */
 const posesDuLot = (lot, gid) => [].concat(...(lot.photos || []).filter((p) => p && p.groupe === gid && p.role !== 'ecarter' && !p.local)
@@ -624,4 +631,4 @@ async function ajouterImage(ctx, nom, donnee, octetsOrigine, emp) {
 }
 
 module.exports = { memoriser, oublierMemoire, lireAvecMemoire, empreinte, ajouterImage, urlsDe, TRAITEMENTS, composer, monterTout, detourerIA, detourerLocal, mannequinFantome, mannequinHumain, filigraner, suivreTnb, photoroom, metaPhoto, etatCourant, etatRangeable, urlsProduit, remplacerUrlProduit, instantane, menage, replier, appliquerFond, cabImg, octets, poserPoids, monter, ecrireImagesProduit, CLE, lire, originales, ligneListe, donneeLocale, vignettes, estAdresse, indexFiches, fichesDe, ligne, filtrer, persister,
-  cabinesDe, cabineRanger, cabineRetirer, lier, attacherOrigines, lierLot, liees, retirerApresProduit, grosPlanRanger, effacerObjets, oter, retirer, genVerrous };
+  cabinesDe, cabineRanger, cabineRetirer, lier, pliees, plieeDe, attacherOrigines, lierLot, liees, retirerApresProduit, grosPlanRanger, effacerObjets, oter, retirer, genVerrous };

@@ -55,6 +55,16 @@ const lancer = async (photos, id) => { envois = []; ranges = []; regards = []; t
   r = await PP['produit:plierCadre'](ctx, { decoupe: U('d'), cadre: 'sombre', pastilles: true }); v('le cadre se compose au poste', r.ok && r.cadre === 'sombre' && /^data:image\/jpeg/.test(r.image), r);
   ranges = []; r = await PP['produit:plierPoser'](ctx, { image: 'data:image/jpeg;base64,AA', produit: 'p1', nom: 'Blouse Luna', sku: 'BLO-1', cadre: 'clair' });
   v('la photo pliée est rangée, liée à la fiche, sans recadrage', r.ok && r.url === 'https://x/p.webp' && ranges[0].produit === 'p1' && ranges[0].cadrer === false, { r, ranges });
+  // (2026-12-28) le filtre et l'icône de l'inventaire : la copie gardée par la fiche est reconnue, comme l'original
+  {
+  const mem = { elg_photo_lib: JSON.stringify([{ id: 'a', plie: { cadre: 'bois' }, src: 'https://x/phototheque/a.webp', produitUrl: 'https://x/products/a.webp' }, { id: 'b', src: 'https://x/phototheque/b.webp' }]),
+    elg_products: JSON.stringify([{ id: 'p1', name: 'Un', sku: 'A1', sizes: [], colors: [], stock: {}, image: 'https://x/z.webp', additionalImages: { devant: 'https://x/products/a.webp' } }, { id: 'p2', name: 'Deux', sku: 'A2', sizes: [], colors: [], stock: {}, image: 'https://x/phototheque/b.webp' }]) };
+  const c2 = Object.assign(Object.create(ctx), { droit: async () => true, session: async () => ({ id: 's' }), magasin: { get: (k) => (k in mem ? mem[k] : null), set: (k, x) => { mem[k] = x; } } });
+  const e = await PP['produit:plierDe'](c2, ['https://x/z.webp', 'https://x/products/a.webp']); v('photo pliée reconnue après l’enregistrement', e.url === 'https://x/products/a.webp' && e.cadre === 'bois', e);
+  const SK = require('../src/moteur/domaines/stock'), op = Object.keys(SK).find((k) => /lignes: vue/.test(String(SK[k])));
+  const l = async (f) => (await SK[op](c2, f)).lignes; const t = await l({}), o = await l({ plie: 'oui' }), n = await l({ plie: 'non' });
+  v('inventaire : icône et filtre « vêtement plié »', t.length === 2 && t.find((x) => x.id === 'p1').plie && !t.find((x) => x.id === 'p2').plie && o.map((x) => x.id).join() === 'p1' && n.map((x) => x.id).join() === 'p2', { t, o, n });
+  }
   // (2026-12-28, sa capture) suivie DANS la fiche : jamais la bulle du bas, et la fiche rouverte la retrouve
   {
   const GN = require('../src/moteur/generations'), file = [], g0 = GN.charger; GN.charger = () => file; let e;

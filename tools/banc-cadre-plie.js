@@ -17,7 +17,7 @@ const essai = async function () {
   const lire = async (d) => { const i = new Image(); i.src = d; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return { L: i.width, H: i.height, px: (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3) }; };
   const pres = (a, b, t) => a.every((x, i) => Math.abs(x - b[i]) <= t);
   const rouge = piece('#a3262e', '#f3ead8'), blanc = piece('#fbfaf6', '#efece4');
-  for (const cadre of ['clair', 'teinte', 'sombre']) {
+  for (const cadre of ['clair', 'teinte', 'sombre', 'lin', 'bois', 'terre', 'rose', 'caramel']) {
     const r = await CADRE(rouge, { cadre, pastilles: true, fibre: cadre === 'teinte' ? rouge : '' }); I['rouge-' + cadre] = r.image || '';
     if (!r.image) { v(cadre + ' : une image', false, r); continue; }
     const m = await lire(r.image); v(cadre + ' : 1500 × 2000', m.L === 1500 && m.H === 2000, [m.L, m.H]);
@@ -27,6 +27,7 @@ const essai = async function () {
   }
   const b = await CADRE(blanc, { cadre: 'clair', pastilles: true }); I.blanc = b.image || '';
   if (b.image) { const m = await lire(b.image), pan = m.px(150, 150); v('vêtement blanc : le fond du cadre s’en détache', Math.abs(pan[2] - 246) > 12, pan); } else v('vêtement blanc', false, b);
+  const cam = piece('#c39a63', '#a87c48'); for (const cadre of ['bois', 'caramel', 'lin']) { const q = await CADRE(cam, { cadre, pastilles: true }); I['camel-' + cadre] = q.image || ''; v('vêtement camel sur ' + cadre, !!q.image, q.motif); }
   const nd = await CADRE(piece('#a3262e', '#fff', true), { cadre: 'clair' }); v('image non détourée : refusée', nd.motif === 'fond_present', nd.motif);
   const ko = await CADRE('data:image/png;base64,AAAA', { cadre: 'clair' }); v('image illisible : dite', ko.motif === 'photo_illisible', ko);
   return { R, I };
