@@ -4,7 +4,7 @@
    à côté du décodage (canevas). ⚠ Un seuil changé ici se change aussi dans calque.py et cabine.js : le banc compare. */
 const CALQUE = `
   const BASE = 848;
-  const COU = 0.195, SEUIL = 9, SEUIL_PEAU = 34, SEUIL_FOND = 18, DELTA_TEINTE = 0.05, PART_LUMIERE = 0.6, PART_UNI = 0.5, ECART_MOTIF = 5;
+  const COU = 0.195, SEUIL = 9, SEUIL_PEAU = 34, SEUIL_FOND = 18, DELTA_TEINTE = 0.05, PART_LUMIERE = 0.6, PART_UNI = 0.5, TON_CLARTE = 10, TON_TEINTE = 4;
 
   // ── filtres (séparables) ──
   // flou gaussien d'une image à n canaux (Float32Array, entrelacés), bords répétés — comme PIL, arrondi à l'entier
@@ -47,7 +47,7 @@ const CALQUE = `
      qui n'est ni le vert, ni la peau, ni le fond de la référence, RELIÉ au vêtement, et qui en pend d'au moins 9 pixels.
      Il en faut à sept endroits de la largeur pour parler de franges : un vêtement sans franges garde son calque au pixel près. (JS seulement :
      calque.py ne sert plus qu'aux témoins.) */
-  function franges(essai, r, corps, f, W, H, k) {
+  function franges(essai, r, corps, f, W, H, k, sur) {
     const N = W * H, D = essai.data, al = new Float32Array(N), haut = Math.floor(H * COU) * W;
     const exces = (R, G, B) => (G - Math.max(R, B)) / (G + 8), large = extreme(corps, W, H, impair(13 * k), true);
     for (let i = haut; i < N; i++) {
@@ -83,7 +83,7 @@ const CALQUE = `
        lui aussi, prolongeait la zone jusqu'à l'épaule — et le tissu clair y passait pour du fond. */
     const plafond = Math.max(haut, Math.floor(bas - 0.21 * H) * W);
     for (let i = haut; i < N; i++) if (garde[i]) { if (i < plafond) garde[i] = 0; else places.add(Math.floor((i % W) / (14 * k))); }
-    if (places.size < 7) return null;
+    if (places.size < (sur ? 1 : 7)) return null;
     /* (2026-12-27, la vraie Kalahari : brins hachés, amas sombres, filets le long des jambes) DANS LA ZONE DES FRANGES, UNE
        INCRUSTATION : le vert se mesure en PROPORTION de la clarté (une ombre sur le cycliste reste du vert, un brin noir
        n'en est pas), et ce qui ressemble à la référence à 8 pixels près (la peau, le fond) n'est pas du vêtement : les
@@ -186,7 +186,124 @@ const CALQUE = `
       if (p >= 17 && D[i * 4 + 1] - Math.max(D[i * 4], D[i * 4 + 2]) < eaRef * 0.3) alpha[i] = 255;
     }
     if (sombre) for (let i = Z; i < N; i++) if (net[i] && !mains[i]) net[i] = 0;   // hors des mains, la découpe à la clarté fait foi
-    return { alpha, data, Z, pris: genre, net, sombre: sombre ? tisS / 3 : 0 };
+    return { alpha, data, Z, bas, pris: genre, net, sombre: sombre ? tisS / 3 : 0 };
+  }
+
+  /* (2026-12-28, les 64 vrais essais revus un par un) DEVANT LE VERT DE LA MANNEQUIN, LE CALCUL EXACT. Chaque pixel de l'essai y est
+     « du vêtement + t × le vert de la référence » : l'excès de vert donne t, ce qui reste est le vêtement. Une ombre portée sur le
+     cycliste (un vert foncé) devient d'elle-même un noir transparent, posé ensuite sur n'importe quelle tenue. Rien à deviner :
+     ni brins hachés, ni reflets verts, ni touffes effacées. Rend { zone, alpha, data, brins } ; brins = des franges s'y trouvent. */
+  function devantVert(essai, r, f, W, H, k) {
+    const N = W * H, D = essai.data, haut = Math.floor(H * COU) * W, ref = new Uint8Array(N), proche = new Int32Array(N).fill(-1), file = new Int32Array(N);
+    const e2 = (R, G, B) => G - (R + B) / 2; let n = 0, q = 0;
+    for (let i = haut; i < N; i++) if (estVert(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]) && e2(r[i * 3], r[i * 3 + 1], r[i * 3 + 2]) > 45) ref[i] = 1;
+    const plein = extreme(ref, W, H, impair(5 * k), false);   // le vert franc, sans le bord flou de la référence
+    for (let i = haut; i < N; i++) if (plein[i]) { proche[i] = i; file[n++] = i; }
+    // le cycliste de l'essai déborde un peu celui de la référence : le vert le plus proche, jusqu'à 16 pixels
+    const pas = new Uint8Array(N), loin = Math.round(16 * k);
+    while (q < n) { const i = file[q++], x = i % W; if (pas[i] >= loin) continue;
+      for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= haut && j < N && proche[j] < 0) { proche[j] = proche[i]; pas[j] = pas[i] + 1; file[n++] = j; } }
+    const t = new Float32Array(N), purs = [];
+    for (let i = haut; i < N; i++) { const p = proche[i]; if (p < 0) continue;
+      t[i] = Math.max(0, e2(D[i * 4], D[i * 4 + 1], D[i * 4 + 2])) / e2(r[p * 3], r[p * 3 + 1], r[p * 3 + 2]); if (plein[i] && t[i] > 0.8 && i % 5 === 0) purs.push(t[i]); }
+    purs.sort((a, b) => a - b); const unite = purs.length > 200 ? Math.min(1.25, Math.max(0.8, purs[purs.length >> 1])) : 1;
+    // entre les cuisses : du vert de la référence des deux côtés, à 30 pixels au plus
+    const entre = (i) => { let g = 0, d = 0; for (let x = 1; x <= 30 * k; x++) { if (plein[i - x]) g = 1; if (plein[i + x]) d = 1; } return g && d; };
+    const zone = new Uint8Array(N), fonce = new Uint8Array(N), alpha = new Uint8Array(N), data = new Uint8ClampedArray(N * 3);
+    // loin de tout vert de l'essai, c'est du tissu plein : ses couleurs restent telles quelles (un beige olive a un peu de vert à lui)
+    let vert = new Uint8Array(N); for (let i = haut; i < N; i++) { const G = D[i * 4 + 1]; if (proche[i] >= 0 && G > 12 && e2(D[i * 4], G, D[i * 4 + 2]) > 0.3 * (G + 8)) vert[i] = 1; } vert = extreme(vert, W, H, impair(13 * k), true);
+    // la lumière de l'essai n'est pas partout celle de la référence : le vert le plus franc des 20 pixels autour sert d'unité
+    let franc = new Uint8Array(N); for (let i = haut; i < N; i++) franc[i] = Math.min(255, 180 * t[i] / unite); franc = flou(Float32Array.from(extreme(franc, W, H, impair(41 * k), true)), W, H, 1, 8 * k);
+    for (let i = haut; i < N; i++) {
+      const p = proche[i]; if (p < 0) continue;
+      const v = Math.min(1, t[i] / unite / Math.min(1.1, Math.max(0.72, franc[i] / 180)));
+      if (!ref[i] && v < 0.12) {   // l'entrejambe : le studio y paraît entre deux cuisses ; un brin plus foncé que lui est du vêtement
+        const l = (D[i * 4] + D[i * 4 + 1] + D[i * 4 + 2]) / (r[i * 3] + r[i * 3 + 1] + r[i * 3 + 2] + 1);
+        if (r[i * 3] - r[i * 3 + 2] < 28 && r[i * 3] > 150 && proche[i] % W !== i % W && entre(i)) { zone[i] = 1; alpha[i] = Math.round(255 * Math.min(1, Math.max(0, (0.9 - l) / 0.4))); for (let c = 0; c < 3; c++) data[i * 3 + c] = l > 0.5 ? D[i * 4 + c] * Math.max(0, (0.9 - l) / 0.4) : D[i * 4 + c]; }
+        continue;
+      }
+      if (!vert[i] && e2(D[i * 4], D[i * 4 + 1], D[i * 4 + 2]) <= 0.25 * (D[i * 4 + 1] + 8)) { if (plein[i]) { zone[i] = 1; alpha[i] = 255; for (let c = 0; c < 3; c++) data[i * 3 + c] = D[i * 4 + c]; } continue; }
+      zone[i] = 1; const s = Math.min(1, Math.max(0, (v - 0.07) / 0.8)), a = 1 - s;
+      alpha[i] = Math.round(255 * a); if (a < 0.004) continue;
+      const u = t[i], R = Math.max(0, D[i * 4] - u * r[p * 3]), B = Math.max(0, D[i * 4 + 2] - u * r[p * 3 + 2]), G = Math.max(0, Math.min(D[i * 4 + 1] - u * r[p * 3 + 1], v > 0.07 ? (R + B) / 2 : 255));
+      data[i * 3] = R / a; data[i * 3 + 1] = G / a; data[i * 3 + 2] = B / a;
+    }
+    // des FRANGES : des morceaux minces et couvrants, à sept endroits de la largeur
+    const c = new Uint8Array(N); for (let i = haut; i < N; i++) if (zone[i] ? alpha[i] > 165 : 1) c[i] = 1;
+    const gros = extreme(extreme(c, W, H, impair(15 * k), false), W, H, impair(15 * k), true), places = new Map();
+    for (let i = Math.floor(H * 0.35) * W; i < N; i++) if (zone[i] && plein[i] && c[i] && !gros[i]) { const x = Math.floor((i % W) / (14 * k)); places.set(x, (places.get(x) || 0) + 1); }
+    const brins = [...places.values()].filter((x) => x >= 40 * k * k).length >= 7;
+    // une ombre tombe PRÈS du vêtement : plus loin, un pli du cycliste vert n'a rien à faire sur une autre tenue
+    let couvre = new Uint8Array(N); for (let i = haut; i < N; i++) if (zone[i] && alpha[i] > 200) couvre[i] = 1;
+    couvre = extreme(extreme(couvre, W, H, 3, false), W, H, impair((brins ? 37 : 17) * k), true); const pres = flou(Float32Array.from(couvre, (x) => x * 255), W, H, 1, 9 * k);
+    for (let i = haut; i < N; i++) if (zone[i] && alpha[i] < 128) alpha[i] = Math.round(alpha[i] * pres[i] / 255);
+    // tout contre le vert, hors de lui : un brin nettement plus foncé que ce que la référence montre là
+    if (brins) { const tout = extreme(plein, W, H, impair(21 * k), true);
+      for (let i = haut; i < N; i++) if (tout[i] && !zone[i] && e2(D[i * 4], D[i * 4 + 1], D[i * 4 + 2]) < 0.15 * (D[i * 4 + 1] + 8)) { const l = (D[i * 4] + D[i * 4 + 1] + D[i * 4 + 2]) / (r[i * 3] + r[i * 3 + 1] + r[i * 3 + 2] + 1); if (l < 0.55 && r[i * 3] > 60) fonce[i] = Math.round(255 * Math.min(1, (0.55 - l) / 0.15)); } }
+    /* au BORD du cycliste, le mélange du vert et du studio (ou de la peau) laisse un liseré clair : n'y reste que ce qui tient
+       au vêtement (le tissu, ou un brin qui continue sur le vert franc) */
+    const coeur = extreme(plein, W, H, impair(7 * k), false); let tient = new Uint8Array(N);
+    for (let i = haut; i < N; i++) if (gros[i] && !zone[i] ? f[i] : (coeur[i] && alpha[i] > 120)) tient[i] = 1;
+    tient = extreme(tient, W, H, impair((brins ? 19 : 9) * k), true);
+    for (let i = haut; i < N; i++) if (zone[i] && !coeur[i] && !tient[i]) alpha[i] = 0;
+    // sans franges, le calcul exact ne sert qu'au vert franc : au bord, l'ancienne découpe suffit
+    if (!brins) for (let i = haut; i < N; i++) if (zone[i] && !coeur[i]) { let ourlet = false; for (let j = 1; j <= 9 * k && !ourlet; j++) if (f[i - j * W] && !zone[i - j * W]) ourlet = true; if (!ourlet) zone[i] = 0; }
+    // et la peau ou le studio de l'essai qui paraissent là où la référence a encore un bord de vert (un cycliste un peu plus court)
+    const pasB = []; for (const q of [3, 6, 9, 12]) for (const [x, y] of [[0, q], [q, 0], [-q, 0]]) pasB.push(Math.round(y * k) * W + Math.round(x * k));
+    if (brins) for (let i = Math.floor(H * 0.55) * W; i < N - 13 * W; i++) if (zone[i] && !coeur[i] && alpha[i] > 40) {
+      // sous l'ourlet du cycliste, seul un brin qui descend du vert franc continue ; la couture, elle, n'est pas du vêtement
+      const dix = Math.round(10 * k) * W; if (ref[i - dix] && !ref[i + dix]) { let vient = false; for (let j = 5; j <= 12 && !vient; j++) for (let x = -2; x <= 2; x++) { const q = i - Math.round(j * k) * W + x; if (coeur[q] && alpha[q] > 110) { vient = true; break; } } if (!vient) { alpha[i] = 0; continue; } }
+      const R = D[i * 4], G = D[i * 4 + 1], B = D[i * 4 + 2], s = R + G + B + 1;
+      for (const q of pasB) { const j = (i + q) * 3, sr = r[j] + r[j + 1] + r[j + 2] + 1; if (ref[i + q] || sr < 240) continue;
+        const l = s / sr, dt = Math.max(Math.abs(R / s - r[j] / sr), Math.abs(G / s - r[j + 1] / sr), Math.abs(B / s - r[j + 2] / sr)), chair = r[j] - r[j + 2] > 28;
+        if (chair ? dt < 0.034 && l > 0.6 && l < 1.2 : dt < 0.0085 && l > 0.85 && l < 1.045) { alpha[i] = 0; break; } }
+    }
+    return { zone, alpha, data, brins, fonce };
+  }
+
+  /* (2026-12-28, les manchettes de fourrure blanche effacées) UN TISSU BLANC DEVANT LE STUDIO CLAIR. Loin du corps, l'essai et la
+     référence ont le même fond à deux niveaux près : ce qui a du GRAIN, ou une autre teinte, et qui touche au vêtement par un
+     vrai morceau, est du tissu. Une ombre au mur est lisse et garde la teinte du mur : elle n'y entre pas. */
+  function blancs(essai, r, a, corps, f, W, H, k) {
+    const N = W * H, D = essai.data, haut = Math.floor(H * COU) * W, L = new Float32Array(N), L2 = new Float32Array(N), c = new Uint8Array(N);
+    const plein = extreme(extreme(f, W, H, impair(17 * k), false), W, H, impair(17 * k), true), loinF = extreme(plein, W, H, impair(9 * k), true), prch = extreme(corps, W, H, impair(5 * k), true);
+    for (let i = 0; i < N; i++) { const e = 128 + (loinF[i] || prch[i] ? 0 : Math.max(-100, Math.min(100, (D[i * 4] + D[i * 4 + 1] + D[i * 4 + 2] - a[i * 3] - a[i * 3 + 1] - a[i * 3 + 2]) / 3))); L[i] = 10 * Math.abs(e - 128); }
+    const grain = flou(L, W, H, 1, 3 * k);
+    for (let i = haut; i < N; i++) {
+      if (plein[i] || prch[i]) continue;
+      const s = a[i * 3] + a[i * 3 + 1] + a[i * 3 + 2] + 1, sr = r[i * 3] + r[i * 3 + 1] + r[i * 3 + 2] + 1;
+      const chaud = (a[i * 3] - a[i * 3 + 2]) / s - (r[i * 3] - r[i * 3 + 2]) / sr;
+      if (sr < 480 || s / sr < 0.8) continue;
+      if (grain[i] > 15 || Math.abs(chaud) > 0.011 || s / sr > 1.03) c[i] = 1;
+    }
+    let g = extreme(extreme(c, W, H, impair(11 * k), true), W, H, impair(11 * k), false);
+    g = extreme(extreme(g, W, H, impair(9 * k), false), W, H, impair(9 * k), true);
+    const colle = extreme(plein, W, H, impair(13 * k), true), vu = new Uint8Array(N), file = new Int32Array(N);
+    for (let i = haut; i < N; i++) {
+      if (!g[i] || vu[i] || plein[i]) continue;
+      let x = 0, b = 0, t = 0; vu[i] = 1; file[b++] = i;
+      while (x < b) { const j = file[x++]; if (colle[j]) t++; for (const v of [j - 1, j + 1, j - W, j + W]) if (v >= haut && v < N && g[v] && !vu[v] && !plein[v]) { vu[v] = 1; file[b++] = v; } }
+      if (b >= 250 * k * k && t >= 20 * k) for (let j = 0; j < b; j++) c[file[j]] = 2;
+    }
+    let n = 0; const o = f.slice(); for (let i = haut; i < N; i++) if (c[i] === 2) { o[i] = 1; n++; }
+    if (!n) return f;
+    const ferme = extreme(extreme(o, W, H, impair(21 * k), true), W, H, impair(21 * k), false);
+    const la = extreme(Uint8Array.from(c, (v) => (v === 2 ? 1 : 0)), W, H, impair(25 * k), true);
+    for (let i = haut; i < N; i++) if (la[i] && ferme[i] && !corps[i]) o[i] = 1;
+    return o;
+  }
+
+  // la peau de l'essai à la place de celle de la référence, par plaques (une ombre de frange sur une jambe) : pas du vêtement
+  function otePeau(o, essai, r, W, H, k) {
+    const N = W * H, D = essai.data, p = new Uint8Array(N);
+    for (let i = Math.floor(H * 0.615) * W; i < N; i++) {
+      if (r[i * 3] - r[i * 3 + 2] < 28) continue;
+      const R = D[i * 4], G = D[i * 4 + 1], B = D[i * 4 + 2], s = R + G + B + 1, sr = r[i * 3] + r[i * 3 + 1] + r[i * 3 + 2] + 1, l = s / sr;
+      const rouge = (R - G) / s, dt = Math.max(Math.abs(R / s - r[i * 3] / sr), Math.abs(G / s - r[i * 3 + 1] / sr), Math.abs(B / s - r[i * 3 + 2] / sr));
+      if (l > 0.45 && l < 1.25 && R > G + 12 && G >= B - 2 && dt < (rouge > 0.12 && rouge < 0.21 ? 0.075 : 0.05)) p[i] = 1;
+    }
+    const large = extreme(extreme(p, W, H, impair(7 * k), false), W, H, impair(13 * k), true);
+    for (let i = 0; i < N; i++) if (p[i] && large[i]) o[i * 4 + 3] = 0;
   }
 
   /** Le calque du vêtement porté : une image RGBA de la taille de l'essai (le reste transparent), et sa part de
@@ -214,7 +331,7 @@ const CALQUE = `
         const sa = ar + ag + ab + 1, sr = rr + rg + rb + 1;
         const dt = Math.max(Math.abs(ar / sa - rr / sr), Math.abs(ag / sa - rg / sr), Math.abs(ab / sa - rb / sr));
         const chaud = ar > ab + 24 && ag >= ab - 2 && cr > 138;
-        red = chaud && dt < DELTA_TEINTE && (ar + ag + ab) / 3 <= (rr + rg + rb) / 3 + 4;
+        red = chaud && dt < DELTA_TEINTE && ((ag - ab) / sa > (rg - rb) / sr - 0.03 || sa > 0.9 * sr) && (ar + ag + ab) / 3 <= (rr + rg + rb) / 3 + 4;
       }
       peauRed[i] = red ? 1 : 0; peauA[i] = peau ? 1 : 0; dA[i] = d;
     }
@@ -238,6 +355,16 @@ const CALQUE = `
         if (dt < 0.7 * dp && Math.abs((a[i * 3] + a[i * 3 + 1] + a[i * 3 + 2]) / 3 - tisL) < 45) peauRed[i] = 0;
       }
     }
+    /* (2026-12-28, le bras dans l'ombre d'un foulard) La peau très ombrée vire au brun : son vert dépasse son bleu d'autant plus.
+       Reprise seulement si elle TOUCHE la peau reconnue, et si la pièce n'est pas brune elle-même. */
+    {
+      const brun = (i) => (a[i * 3 + 1] - a[i * 3 + 2]) / (a[i * 3] + a[i * 3 + 1] + a[i * 3 + 2] + 1) > 0.066 && a[i * 3] > a[i * 3 + 1] * 1.25; let tous = 0, bruns = 0;
+      for (let i = debut; i < N; i++) if (corps[i] && !peauA[i] && !vert[i] && dA[i] > SEUIL) { tous++; if (brun(i)) bruns++; }
+      if (tous > 500 && bruns < 0.04 * tous) {
+        const pile = new Int32Array(N); let n = 0; for (let i = debut; i < N; i++) if (peauRed[i]) pile[n++] = i;
+        while (n) { const i = pile[--n]; for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= debut && j < N && !peauRed[j] && corps[j] && !vert[j] && peauA[j] && brun(j)) { peauRed[j] = 1; pile[n++] = j; } }
+      }
+    }
     for (let i = 0; i < N; i++) m[i] = (corps[i] ? dA[i] > SEUIL : dA[i] > SEUIL_FOND) && !vert[i] && !peauRed[i] ? 1 : 0;
     m.fill(0, 0, Math.floor(H * COU) * W);   // tête et cheveux : jamais dans un calque
     // fermer les petits trous du tissu, sans jamais reprendre le vert ni la peau
@@ -256,7 +383,8 @@ const CALQUE = `
       }
       for (let i = 0; i < N; i++) if (!f[i] && !dehors[i] && !vert[i]) f[i] = 1;
     }
-    const fr = franges(essai, r, corps, f, W, H, k);
+    const sans = f; f = blancs(essai, r, a, corps, f, W, H, k); let blanc = new Uint8Array(N); for (let i = 0; i < N; i++) if (f[i] && !sans[i]) blanc[i] = 1; blanc = extreme(blanc, W, H, impair(25 * k), true); for (let i = 0; i < N; i++) if (!f[i] || corps[i]) blanc[i] = 0;
+    const dv = devantVert(essai, r, f, W, H, k), fr = franges(essai, r, corps, f, W, H, k, dv.brins);
     for (let i = 0; i < N; i++) f[i] *= 255;
     f = extreme(extreme(f, W, H, impair(5 * k), false), W, H, impair(5 * k), true);
     f = extreme(f, W, H, impair(3 * k), false);   // bord extérieur resserré d'un pixel
@@ -265,10 +393,12 @@ const CALQUE = `
     for (let i = 0; i < N; i++) {
       out[i * 4] = essai.data[i * 4]; out[i * 4 + 1] = essai.data[i * 4 + 1]; out[i * 4 + 2] = essai.data[i * 4 + 2];
       out[i * 4 + 3] = masque[i];
-      if (fr && i >= fr.Z && !(fr.net[i] && fr.pris[i] === 2)) { out[i * 4] = fr.data[i * 3]; out[i * 4 + 1] = fr.data[i * 3 + 1]; out[i * 4 + 2] = fr.data[i * 3 + 2]; out[i * 4 + 3] = fr.alpha[i]; }
+      if (fr && i >= fr.Z && !(fr.net[i] && fr.pris[i] === 2) && !(blanc[i] && i < (fr.bas - Math.round(0.13 * H)) * W)) { out[i * 4] = fr.data[i * 3]; out[i * 4 + 1] = fr.data[i * 3 + 1]; out[i * 4 + 2] = fr.data[i * 3 + 2]; out[i * 4 + 3] = fr.alpha[i]; }
     }
     if (fr) finir(out, W, H, k);
     if (fr && fr.sombre) finirSombre(out, fr.sombre, W, H, k, fr.Z);
+    for (let i = 0; i < N; i++) if (dv.zone[i]) { out[i * 4] = dv.data[i * 3]; out[i * 4 + 1] = dv.data[i * 3 + 1]; out[i * 4 + 2] = dv.data[i * 3 + 2]; out[i * 4 + 3] = dv.alpha[i]; } else if (dv.fonce[i] > out[i * 4 + 3]) { for (let c = 0; c < 4; c++) out[i * 4 + c] = c < 3 ? essai.data[i * 4 + c] : dv.fonce[i]; }
+    if (fr) otePeau(out, essai, r, W, H, k);
     for (let i = 0; i < N; i++) somme += out[i * 4 + 3];
     return { image: { data: out, width: W, height: H }, part: Math.round(1000 * somme / (N * 255)) / 10 };
   }
@@ -400,21 +530,57 @@ const CALQUE = `
     const pL = [], pA = [], pB = [];
     for (let i = 0; i < L.length; i++) if (Math.hypot(A[i] - mA, B[i] - mB) < 8 && Math.abs(L[i] - mL) < 25) { pL.push(L[i]); pA.push(A[i]); pB.push(B[i]); }
     const part = L.length ? pL.length / L.length : 0;
-    return pL.length > 500 ? [mediane(pL), mediane(pA), mediane(pB), part] : [mL, mA, mB, part];
+    const tri = Float64Array.from(L).sort(), etale = tri.length ? tri[Math.floor(tri.length * 0.9)] - tri[Math.floor(tri.length * 0.1)] : 0;   // un imprimé s'étale en clarté
+    return pL.length > 500 ? [mediane(pL), mediane(pA), mediane(pB), part, etale] : [mL, mA, mB, part, etale];
+  }
+  /** Les tons d'un vêtement en 20 rangs, du plus foncé au plus clair : clarté, a et b moyens de chacun. */
+  function profil(im, seuilAlpha) {
+    const fond = fondUni(im), n = im.width * im.height, pas = Math.max(1, Math.floor(n / 400000)), v = [];
+    for (let i = 0; i < n; i += pas) if (im.data[i * 4 + 3] > seuilAlpha && !(fond && fond[i])) v.push(versLab(im.data[i * 4], im.data[i * 4 + 1], im.data[i * 4 + 2]));
+    if (v.length < 2000) return null;
+    v.sort((x, y) => x[0] - y[0]);
+    const R = 20, out = [];
+    for (let r = 0; r < R; r++) { const d = Math.floor(v.length * r / R), f = Math.floor(v.length * (r + 1) / R), m = [0, 0, 0]; for (let i = d; i < f; i++) { m[0] += v[i][0]; m[1] += v[i][1]; m[2] += v[i][2]; } out.push(m.map((x) => x / (f - d))); }
+    return out;
+  }
+  /** Le déplacement à faire à chaque clarté (0 à 100) pour que les rangs de « sous » rejoignent ceux de « ref ». Borné : la même
+      photo ne s'écarte jamais tant ; au-delà, c'est un autre coloris ou une autre pose. */
+  function accorder(ref, sous) {
+    if (!ref || !sous) return null;
+    const R = ref.length, brut = [];
+    for (let r = 0; r < R; r++) {
+      let da = ref[r][1] - sous[r][1], db = ref[r][2] - sous[r][2]; const t = Math.hypot(da, db), k = t > TON_TEINTE ? TON_TEINTE / t : 1;
+      brut.push([Math.max(-TON_CLARTE, Math.min(TON_CLARTE, ref[r][0] - sous[r][0])), da * k, db * k]);
+    }
+    // lissé sur cinq rangs : un pli ou une ombre ne fait pas une marche dans le tissu
+    const lisse = brut.map((_, r) => { const m = [0, 0, 0]; let n = 0; for (let q = Math.max(0, r - 2); q <= Math.min(R - 1, r + 2); q++) { n++; for (let c = 0; c < 3; c++) m[c] += brut[q][c]; } return m.map((x) => x / n); });
+    const pas = new Float64Array(101 * 3), moy = [0, 1, 2].map((c) => lisse.reduce((t, x) => t + x[c], 0) / R);
+    let avant = -1;
+    for (let l = 0; l <= 100; l++) {
+      let r = 0; while (r < R - 1 && sous[r + 1][0] <= l) r++;
+      const s = Math.min(R - 1, r + 1), e = sous[s][0] - sous[r][0], f = e > 0 ? Math.min(1, Math.max(0, (l - sous[r][0]) / e)) : 0;
+      for (let c = 0; c < 3; c++) pas[l * 3 + c] = lisse[r][c] * (1 - f) + lisse[s][c] * f;
+      if (l + pas[l * 3] < avant) pas[l * 3] = avant - l;   // un ton plus clair le reste
+      avant = l + pas[l * 3];
+    }
+    return { pas, moy };
   }
   /** Le calque recoloré sur la photo de cette couleur (une NOUVELLE image) et l'écart appliqué. Les plis, les ombres
       et l'imprimé gardent leur relief : on DÉPLACE les couleurs (teinte entière, PART_LUMIERE de la lumière). */
   function calibrer(photo, cal) {
     const ref = tissu(photo, 200), sous = tissu(cal, 200);
     let dL = (ref[0] - sous[0]) * PART_LUMIERE, da = ref[1] - sous[1], db = ref[2] - sous[2];
-    /* UN VÊTEMENT À MOTIFS n'a pas UN tissu dominant : la photo et l'essayage peuvent en retenir deux différents (le crème
-       ici, le brun là). L'écart n'y est qu'un indice — on le borne, l'essayage garde sa couleur. */
-    if (Math.min(ref[3], sous[3]) < PART_UNI) { const t = Math.hypot(da, db), k = t > ECART_MOTIF ? ECART_MOTIF / t : 1; da *= k; db *= k; dL = Math.max(-ECART_MOTIF, Math.min(ECART_MOTIF, dL)); }
+    /* UN IMPRIMÉ n'a pas UN tissu dominant (la photo peut en retenir le crème, l'essayage le brun). (2026-12-28, la Cape Glenfinnan,
+       plus sombre en cabine que sur sa photo) Tout le vêtement sert donc de repère : ses tons sont rangés du plus foncé au plus clair,
+       et chaque rang prend la clarté et la teinte du MÊME rang de la photo — les foncés sur les foncés, les clairs sur les clairs. */
+    const motif = Math.min(ref[3], sous[3]) < PART_UNI || sous[4] > 30, tons = motif ? accorder(profil(photo, 200), profil(cal, 200)) : null;
+    if (tons) { dL = tons.moy[0]; da = tons.moy[1]; db = tons.moy[2]; }
     const out = new Uint8ClampedArray(cal.data);
     for (let i = 0, n = cal.width * cal.height; i < n; i++) {
       if (!out[i * 4 + 3]) continue;
       const l = versLab(out[i * 4], out[i * 4 + 1], out[i * 4 + 2]);
-      const c = depuisLab(Math.min(100, Math.max(0, l[0] + dL)), l[1] + da, l[2] + db);
+      const t = tons ? Math.min(100, Math.max(0, Math.round(l[0]))) * 3 : 0;
+      const c = tons ? depuisLab(Math.min(100, Math.max(0, l[0] + tons.pas[t])), l[1] + tons.pas[t + 1], l[2] + tons.pas[t + 2]) : depuisLab(Math.min(100, Math.max(0, l[0] + dL)), l[1] + da, l[2] + db);
       out[i * 4] = Math.floor(c[0]); out[i * 4 + 1] = Math.floor(c[1]); out[i * 4 + 2] = Math.floor(c[2]);   // tronqué, comme astype(uint8)
     }
     return { image: { data: out, width: cal.width, height: cal.height }, ecart: { L: dL, a: da, b: db } };

@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.57': { d: '2026-12-28', t: 'Cabine d’essayage et couleurs', r: '👗 <strong>Cabine d’essayage</strong> : franges, manchettes de fourrure et ourlets entiers ; couleur et luminosité calées sur la photo de l’article, des tons foncés aux tons clairs. Les découpes déjà payées se refont sans frais. 🎨 <strong>Couleurs</strong> : les vêtements à plusieurs couleurs sont reconnus.' },
     '9.4.56': { d: '2026-12-28', t: 'Couleurs à l’importation', r: '🎨 <strong>Importation de photos</strong> : la couleur de chaque fiche est lue sur la photo, mélanges compris (« noir et brun »), avec sa pastille.' },
     '9.4.55': { d: '2026-12-28', t: 'Importation de photos', r: '📷 <strong>Importation de photos</strong> : au regroupement, toutes les photos d’un article se voient d’un coup, sans barre de défilement.' },
     '9.4.54': { d: '2026-12-28', t: 'Publication', r: '🚀 <strong>Publication</strong> : les changements s’affichent en vignettes, plusieurs par page, et celui que vous choisissez se lit en grand à droite.' },

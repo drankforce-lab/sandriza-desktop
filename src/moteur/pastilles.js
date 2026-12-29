@@ -100,36 +100,73 @@ function nommerLab(p) {
 }
 const FAMILLE = { crème: 'blanc', 'gris clair': 'gris', 'gris foncé': 'gris', chocolat: 'brun', camel: 'brun', 'bleu denim': 'bleu', 'bleu royal': 'bleu', 'bleu ciel': 'bleu clair', 'vert foncé': 'vert', menthe: 'turquoise',
   sauge: 'vert', 'rose vif': 'rose', corail: 'orange', rouille: 'orange', 'jaune moutarde': 'jaune', lavande: 'violet', mauve: 'violet', prune: 'violet', 'bleu pétrole': 'bleu marine' };
+/* (2026-12-28, « plusieurs vêtements, il ne détecte qu'une seule couleur alors qu'il y en a plus ») LES TEINTES D'ABORD, LES NOMS ENSUITE.
+   Avant, chaque pixel était nommé puis compté : un beige ou un brun DOUX, peu saturé, s'appelait « gris » et se perdait dans l'ombre du
+   noir. Ici les pixels se regroupent par ressemblance ; chaque groupe reçoit UN nom, sur sa teinte moyenne. Réglé sur les 37 vraies
+   photos de la boutique (tools/banc-pastilles.js en garde les groupes). */
+function regrouper(G) {
+  const d2 = (a, b) => { const l = 0.62 * (a[0] - b[0]), x = a[1] - b[1], y = a[2] - b[2]; return l * l + 1.7 * (x * x + y * y); };
+  // les centres : le plus présent d'abord, puis à chaque fois le plus loin des autres, pesé par sa part
+  const C = [G.slice().sort((a, b) => b.part - a.part)[0].l.slice()];
+  while (C.length < 9) { let m = 0, q = null; for (const g of G) { const v = Math.min(...C.map((c) => d2(g.l, c))) * Math.sqrt(g.part); if (v > m) { m = v; q = g; } } if (!q) break; C.push(q.l.slice()); }
+  let K = [];
+  for (let t = 0; t < 14; t++) {
+    K = C.map(() => ({ part: 0, m: [0, 0, 0] }));
+    for (const g of G) { let k = 0, m = 1e9; C.forEach((c, i) => { const v = d2(g.l, c); if (v < m) { m = v; k = i; } }); K[k].part += g.part; for (let z = 0; z < 3; z++) K[k].m[z] += g.l[z] * g.part; }
+    K.forEach((x, i) => { if (x.part) C[i] = x.m.map((v) => v / x.part); });
+  }
+  return K.map((x, i) => ({ part: x.part, l: C[i] })).filter((x) => x.part > 0);
+}
+function nommerTeinte(l, contraste) {
+  const c = Math.hypot(l[1], l[2]), h = Math.atan2(l[2], l[1]) * 180 / Math.PI, chaud = l[2] > 0 && h > 35 && h < 125;
+  if (l[0] < 21 && c < 12) return chaud && c >= 5 && l[1] >= 2.4 ? 'chocolat' : 'noir';
+  if (chaud && c >= 5.5 && c < 27) {   // les bruns et les beiges doux : ni « gris », ni « kaki »
+    if (l[0] < 47 && l[1] > 0.5) return l[0] < 30 ? 'chocolat' : 'brun';
+    if (c < 22 && l[0] >= (l[1] > 0.5 ? 47 : 40)) return l[0] > 86 && c < 9 ? 'cr\u00e8me' : 'beige';
+  }
+  if (c < 9) return l[0] > (contraste ? 72 : 88) ? 'blanc' : l[0] < (contraste ? 26 : 19) ? 'noir' : nommerLab(l);
+  if (l[0] < 42 && c < 48 && l[1] > 13 && Math.abs(l[2]) < l[1] * 0.75) return 'bordeaux';
+  return nommerLab(c > 12 ? [l[0] + 5, l[1], l[2]] : l);
+}
+const PARENT = { crème: 'blanc', 'gris clair': 'gris', 'gris foncé': 'gris', 'gris anthracite': 'gris', chocolat: 'brun', camel: 'brun', 'bleu denim': 'bleu', 'bleu royal': 'bleu', 'bleu pétrole': 'bleu marine', 'vert foncé': 'vert', sauge: 'vert', menthe: 'turquoise',
+  'rose vif': 'rose', rouille: 'orange', corail: 'orange', 'jaune moutarde': 'jaune', lavande: 'violet', mauve: 'violet' };
 function lireGroupes(groupes) {
-  const G = (groupes || []).map((g) => ({ part: g.part, rgb: g.rgb, l: lab(g.rgb[0], g.rgb[1], g.rgb[2]) })).filter((g) => g.part > 0); if (!G.length) return null;
-  // un IMPRIMÉ : l'écart de clarté entre le dixième le plus sombre et le dixième le plus clair
+  const G = (groupes || []).map((g) => ({ part: g.part, l: lab(g.rgb[0], g.rgb[1], g.rgb[2]) })).filter((g) => g.part > 0); if (!G.length) return null;
   const T = G.slice().sort((a, b) => a.l[0] - b.l[0]), tt = T.reduce((s, g) => s + g.part, 0), q = (v) => { let c = 0; for (const g of T) { c += g.part; if (c >= v * tt) return g.l[0]; } return T[T.length - 1].l[0]; };
   const contraste = q(0.9) - q(0.1) > 30 && q(0.9) > 70;
-  const par = new Map(); let total = 0;
-  G.forEach((g) => {
-    const neutre = Math.hypot(g.l[1], g.l[2]) < 9; let n = nommer(g.rgb);
-    // dans un imprimé contrasté, le blanc est terni par l'ombre et le noir éclairci par la lumière
-    if (neutre && g.l[0] > (contraste ? 70 : 88)) n = 'blanc'; else if (neutre && g.l[0] < (contraste ? 28 : 19)) n = 'noir';
-    const f = FAMILLE[n] || n, x = par.get(f) || { part: 0, noms: {}, m: [0, 0, 0] }; x.part += g.part; for (let z = 0; z < 3; z++) x.m[z] += g.l[z] * g.part; x.noms[n] = (x.noms[n] || 0) + g.part; par.set(f, x); total += g.part;
-  });
-  // deux teintes voisines d'un même tissu (le rouge et son ombre « rouille ») n'en font qu'une : la plus présente
-  { const V = [...par.entries()].sort((a, b) => b[1].part - a[1].part), moy = (x) => x.m.map((v) => v / (x.part || 1));
+  const par = new Map();
+  regrouper(G).forEach((g) => { const n = nommerTeinte(g.l, contraste), f = PARENT[n] || n, x = par.get(f) || { part: 0, m: [0, 0, 0], noms: {} };
+    x.part += g.part / tt; x.noms[n] = (x.noms[n] || 0) + g.part; for (let z = 0; z < 3; z++) x.m[z] += g.l[z] * g.part / tt; par.set(f, x); });
+  if (typeof global !== 'undefined' && global.DBG) console.log('  ', [...par.entries()].sort((a, b) => b[1].part - a[1].part).map(([k, x]) => k + ' ' + x.part.toFixed(2) + ' (' + x.m.map((v) => Math.round(v / x.part)) + ')').join(' ; '));
+  const moy = (x) => x.m.map((v) => v / x.part), P = (n) => (par.get(n) || { part: 0 }).part, verser = (de, vers, k) => { const a = par.get(de), b = par.get(vers); if (!a || !b) return; const avant = b.part; b.part += a.part * k; for (let z = 0; z < 3; z++) b.m[z] *= b.part / avant; };   // la couleur reçoit la PART ; sa teinte ne bouge pas
+  // entre deux couleurs d'un motif, la teinte du milieu n'est que leur bord : elle se partage
+  const partager = (n, a, b, max) => { if (P(n) && P(a) > 0.1 && P(b) > 0.1 && P(n) < 0.8 * (P(a) + P(b)) && P(n) < (max || 0.3)) { verser(n, a, 0.5); verser(n, b, 0.5); par.delete(n); } };
+  const angle = (p, r) => { let d = Math.abs(Math.atan2(p[2], p[1]) - Math.atan2(r[2], r[1])) * 57.3; return d > 180 ? 360 - d : d; };
+  const vif = ['bordeaux', 'rouge', 'rose', 'orange', 'bleu', 'bleu marine', 'vert', 'violet', 'prune'].filter((n) => P(n) > 0.15).sort((a, b) => P(b) - P(a))[0];
+  if (vif) {   // le noir et le gris TEINTÉS d'une couleur vive sont son ombre, ou son mélange avec le blanc
+    const v = moy(par.get(vif)), teinte = (n) => { if (!P(n) || n === vif) return false; const p = moy(par.get(n)); return Math.hypot(p[1], p[2]) > 6.5 && angle(p, v) < 30; };
+    if (teinte('noir')) { verser('noir', vif, 1); par.delete('noir'); }
+    if (teinte('gris')) { if (P('blanc') > 0.1) partager('gris', vif, 'blanc'); else { verser('gris', vif, 1); par.delete('gris'); } }
+    if (/^(rouge|bordeaux)$/.test(vif) && P('rose') < 0.6 * P(vif) && moy(par.get('rose') || { part: 1, m: [99, 0, 0] })[0] > 58) partager('rose', vif, 'blanc');
+  }
+  // le creux d'une fourrure ou d'un tissu brun foncé : presque noir, mais ce n'est pas une couleur de plus
+  if (P('noir') && P('noir') < 0.45 * P('brun') && moy(par.get('noir'))[0] < 6 && moy(par.get('brun'))[0] < 24) { verser('noir', 'brun', 1); par.delete('noir'); }
+  if (contraste) partager('gris', 'noir', 'blanc');
+  if (P('beige') > 0.15) partager('gris', 'noir', 'beige', 0.4);
+  // deux teintes vives voisines (le rouge et son ombre) n'en font qu'une : la plus présente
+  { const V = [...par.entries()].sort((a, b) => b[1].part - a[1].part);
     V.forEach(([k, x], i) => { const p = moy(x), cp = Math.hypot(p[1], p[2]); if (cp < 14) return;
-      const y = V.slice(0, i).find(([kk, z]) => { if (!par.has(kk) || !z.part) return false; const q = moy(z), cq = Math.hypot(q[1], q[2]); if (cq < 14) return false;
-        let dh = Math.abs(Math.atan2(p[2], p[1]) - Math.atan2(q[2], q[1])) * 57.3; if (dh > 180) dh = 360 - dh; return dh < 20 && Math.abs(p[0] - q[0]) < 20 && Math.abs(cp - cq) < 26; });
-      if (y) { y[1].part += x.part; for (let z = 0; z < 3; z++) y[1].m[z] += x.m[z]; par.delete(k); } }); }
-  // entre le noir et le blanc d'un motif, le gris n'est que leur bord flou : il se partage entre les deux
-  { const g = par.get('gris'), a = par.get('gris anthracite'), n = par.get('noir'), b = par.get('blanc');
-    if (contraste && n && b && n.part > 0.12 && b.part > 0.12) [g, a].forEach((x) => { if (x) { n.part += x.part / 2; b.part += x.part / 2; x.part = 0; } }); }
-  // le nom d'une teinte vive : celui de sa moyenne, un peu éclairée (un tissu se nomme par sa lumière, pas par ses plis)
-  const nomDe = (x) => { const m = x.m.map((v) => v / (x.part || 1)); return Math.hypot(m[1], m[2]) > 12 ? nommerLab([m[0] + 5, m[1], m[2]]) : Object.keys(x.noms).sort((a, b) => x.noms[b] - x.noms[a])[0]; };
-  const l = [...par.values()].filter((x) => x.part > 0).map((x) => ({ part: Math.round(x.part / total * 1000) / 1000, nom: nomDe(x) })).sort((a, b) => b.part - a.part);
-  // un gris moyen à côté d'un noir ou d'un blanc plus présents est leur ombre, sauf s'il compte vraiment
-  const gris = (n) => /^(gris|noir|blanc)/.test(n);   // sur un uni, une nuance de gris de plus n'est que l'ombre du pli
-  const forts = l.filter((x, i) => i === 0 || (contraste || !gris(x.nom) || !gris(l[0].nom)) && x.part >= (/^gris/.test(x.nom) ? 0.27 : 0.11));
-  if (forts.length >= 4) return { nom: 'multicolore', parts: l };
+      const y = V.slice(0, i).find(([kk, z]) => { if (!par.has(kk)) return false; const r = moy(z), cr = Math.hypot(r[1], r[2]); if (cr < 14) return false;
+        const dh = angle(p, r); return (dh < 20 && Math.abs(p[0] - r[0]) < 20 && Math.abs(cp - cr) < 26) || (dh < 14 && p[0] < 26 && r[0] > p[0] && r[0] - p[0] < 32); });   // … ou son ombre profonde
+      if (y) { verser(k, y[0], 1); par.delete(k); } }); }
+  const nomDe = (x) => { const m = moy(x); if (Math.hypot(m[1], m[2]) >= 22) return nommerTeinte(m, contraste); return Object.keys(x.noms).sort((a, b) => x.noms[b] - x.noms[a])[0]; };
+  const l = [...par.values()].map((x) => ({ part: Math.round(x.part * 1000) / 1000, nom: nomDe(x), c: Math.hypot(moy(x)[1], moy(x)[2]), L: moy(x)[0] })).filter((x) => x.part > 0).sort((a, b) => b.part - a.part);
+  // sur un uni, une nuance de gris de plus n'est que l'ombre du pli ; un carreau noir et gris, lui, s'écarte franchement en clarté
+  const gris = (n) => /^(gris|noir|blanc)/.test(n), ombre = (x) => !contraste && gris(x.nom) && gris(l[0].nom) && !(Math.abs(x.L - l[0].L) > 28 && x.part >= 0.16);
+  const forts = l.filter((x, i) => i === 0 || (!ombre(x) && x.part >= (/^gris/.test(x.nom) ? (contraste ? 0.2 : 0.16) : x.c > 25 ? 0.08 : 0.11)));
+  if (forts.length >= 4) return { nom: 'multicolore', parts: l.map(({ nom, part }) => ({ nom, part })) };
   const noms = forts.map((x) => x.nom);
-  return { nom: noms.length > 1 ? noms.slice(0, -1).join(', ') + ' et ' + noms[noms.length - 1] : noms[0], parts: l };
+  return { nom: noms.length > 1 ? noms.slice(0, -1).join(', ') + ' et ' + noms[noms.length - 1] : noms[0], parts: l.map(({ nom, part }) => ({ nom, part })) };
 }
 
 module.exports = { composer, melange, ecrireMelanges, nommer, lireGroupes };

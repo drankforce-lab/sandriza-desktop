@@ -24,6 +24,9 @@ for (const [t, f, v] of [['rouge uni', () => ROUGE, /^rouge$/], ['noir uni', () 
   const r = P.lireGroupes(groupes(photo(f))); dit(r && v.test(r.nom), 'photo ' + t + ' → ' + (r && r.nom) + ' ' + JSON.stringify(r && r.parts.slice(0, 4)));
   if (r && / et /.test(r.nom)) dit(/^linear/.test(D.couleurHex(mg, r.nom)), 'le mélange lu a sa pastille : ' + r.nom); }
 
+// de VRAIES photos de la boutique (2026-12-28), à plusieurs couleurs : une seule était nommée
+for (const t of JSON.parse(fs.readFileSync(path.join(__dirname, 'pastilles-temoins.json'), 'utf8'))) { const r = P.lireGroupes(t.groupes); dit(r && r.nom === t.nom, 'vraie photo : ' + t.nom + ' → ' + (r && r.nom)); }
+
 // l'importation : le cœur du moteur et le site disent la même chose
 const lire = (f) => { const t = fs.readFileSync(f, 'utf8').replace(/\r/g, ''), b = (d, e) => { const i = t.indexOf(d); return t.slice(i, t.indexOf(e, i) + e.length); }; return t.includes("Red and White") ? b('const EN_FR = {', '};') + b('const mapperCouleurs = ', 'inconnues.slice(0, 20) };\n') + '}; return mapperCouleurs;' : ''; };
 const noms = Object.keys(CLES.COLOR_MAP).map((nom) => ({ nom }));

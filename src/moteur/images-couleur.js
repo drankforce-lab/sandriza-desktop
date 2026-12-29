@@ -301,6 +301,9 @@ const COULEURS_LUES = '(source) => new Promise((resolve) => {\n' + ASSORTIR_COUL
     let x0 = W, x1 = 0, y0 = H, y1 = 0; l.forEach((p) => { const x = p % W, y = (p - x) / W; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; });
     const lx = x1 - x0, ly = y1 - y0, coeur = l.filter((p) => { const x = p % W, y = (p - x) / W; return x > x0 + lx * 0.35 && x < x0 + lx * 0.65 && y > y0 + ly * 0.35 && y < y0 + ly * 0.6; });
     const tissu = coeur.filter(peau).length > coeur.length * 0.2 ? l : l.filter((p) => !peau(p)); if (tissu.length >= l.length * 0.45) l = tissu;
+    // le bord flou entre deux couleurs d un motif n est pas une couleur : un pixel sur une PENTE (plus sombre d un côté, plus clair de l autre) ne vote pas
+    const clr = (p) => 0.3 * d[p * 4] + 0.59 * d[p * 4 + 1] + 0.11 * d[p * 4 + 2], nets = l.filter((p) => { const c = clr(p); for (const v of [2, 2 * W, 2 * W + 2, 2 * W - 2]) { if (p - v < 0 || p + v >= W * H) continue; const a = clr(p - v) - c, b = clr(p + v) - c; if (a * b < 0 && Math.min(Math.abs(a), Math.abs(b)) > 12) return false; } return true; });
+    if (nets.length > 200 && nets.length > l.length * 0.2) l = nets;
     const pas = Math.max(1, Math.floor(l.length / 30000)), vote = l.filter((p, k) => k % pas === 0), B = {};
     vote.forEach((p) => { const r = d[p * 4], g = d[p * 4 + 1], b = d[p * 4 + 2], c = (r >> 4) + '.' + (g >> 4) + '.' + (b >> 4), x = B[c] || (B[c] = [0, 0, 0, 0]); x[0] += r; x[1] += g; x[2] += b; x[3]++; });
     return Object.keys(B).map((c) => { const x = B[c]; return { rgb: [Math.round(x[0] / x[3]), Math.round(x[1] / x[3]), Math.round(x[2] / x[3])], part: x[3] / vote.length }; });
