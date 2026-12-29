@@ -163,6 +163,20 @@ function accordDe(lot, p) {
   const uni = !!(g.ensemble && (g.ensemble.pieces || []).length > 1) && !(p.piece > 0 && p.studio.geste !== 'humain') && C.length > 0 && !motif && C.every((c) => c.length === 1 && c[0] === C[0][0]);
   return { uni, couleurs: [].concat(...C, g.couleur ? [g.couleur] : []).slice(0, 12), droit: redresse(lot, p) && ['face', 'dos'].indexOf(vueDe(p)) >= 0 };
 }
+/* (2026-12-29, sa capture : manches et capuche ROSES, le dos et le côté blancs) une couleur chaude annoncée protège la teinte : à raison pour un
+   vêtement beige, à tort quand l'analyse a pris le reflet du mannequin pour du beige. Les AUTRES vues du même vêtement tranchent : si aucune n'a
+   de tissu chaud, le nom chaud est retiré, et le reflet se corrige. Mesure au poste, sans frais. */
+const CHAUDE = /beige|camel|brun|marron|caramel|cognac|taupe|sable|nude|rose|p[êe]che|saumon|corail|rouille|terracotta|ocre|orange|jaune|moutarde|dor[ée]|\bor\b|cuivr|bronze|rouge|chocolat|caf[ée]|mocha/i;
+async function accordVu(ctx, lot, p) {
+  const a = accordDe(lot, p); if (p.studio.geste !== 'fantome' || !ctx.images.couleursLues || !a.couleurs.some((c) => CHAUDE.test(c))) return a;
+  const L = lot.photos.filter((q) => q.id !== p.id && q.groupe && q.groupe === p.groupe && (q.piece || 0) === (p.piece || 0) && q.role !== 'ecarter' && q.studio && q.studio.geste === 'fantome' && q.studio.etat === 'fait' && q.studio.resultat).slice(0, 2);
+  if (!L.length) return a;
+  for (const q of L) try {
+    const r = await ctx.images.couleursLues(await chargeable(ctx, srcResultat(ctx, q))), g = r && r.groupes; if (!g || !g.length) return a;
+    if (g.reduce((t, x) => t + (x.rgb[0] > x.rgb[2] + 14 && x.rgb[0] >= x.rgb[1] ? x.part : 0), 0) > 0.08) return a;
+  } catch (e) { return a; }
+  return Object.assign({}, a, { couleurs: a.couleurs.filter((c) => !CHAUDE.test(c)).concat('neutre') });
+}
 /* (2026-12-29, ses captures : corrigées sans crédit, toujours de travers, et « acceptées ») LE BRAS PLIÉ NE SE CORRIGE QU'EN REGÉNÉRANT : la photo
    redevient à décider, et « Refaire droites » la propose avec son prix. CONSIGNE : la version de la consigne qui a fait le rendu (2 = droit). */
 const CONSIGNE = 2, TORDU = 0.84;
@@ -574,7 +588,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   const s = p.studio, geste = s.geste, palier = palierForce || s.palier || 'standard';
   const fond = FONDS[(lot.studio && lot.studio.fond) || 'blanc'] || FONDS.blanc;
   const ST = require('./studio');
-  let png = '', cout = 0, contourFait = false, idRendu = '', decor = '', couleurMotif = '', symetrie = null; const accord = accordDe(lot, p);
+  let png = '', cout = 0, contourFait = false, idRendu = '', decor = '', couleurMotif = '', symetrie = null; const accord = await accordVu(ctx, lot, p);
   const original = await originalPlein(ctx, p);
   // une pièce sans photo sous cet angle : dit AVANT de payer
   const tenue = geste === 'humain' ? tenueDe(lot, p) : null;
@@ -640,7 +654,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
 // la version de la finition (2026-12-27) : 2 = contour qui respecte les brins ; 3 = franges découpées sur le rendu payé, contre son fond blanc ;
 // 4 = même luminosité partout (plus d'assombrissement au rangement), couleur suivie teinte par teinte
 // 5 (2026-12-29) = reflets de peau et taches effacés, pièces d'un ensemble de la même teinte, vêtement d'aplomb
-const FINITION = 5;
+const FINITION = 6;
 // la couleur du mannequin virtuel (2026-12-29) : 2 = la peau, les cheveux et le métal ne changent plus
 // 3 = le haut et le bas d'une même couleur ont la même teinte
 const MQ_COULEUR = 3;
@@ -930,7 +944,7 @@ module.exports = {
         const it = PH.lireAvecMemoire(ctx).items.find((y) => y.id === ancien.id);
         const base = await chargeable(ctx, (it && it.src) || ancien.apercu || ''), f = await ctx.images.eclaircir(base);
         if (f && f.nul) clair = true;
-        const u = f && !f.err && ctx.images.accorder ? await ctx.images.accorder(f.image || base, accordDe(lot, p)).catch(() => null) : null;
+        const u = f && !f.err && ctx.images.accorder ? await ctx.images.accorder(f.image || base, await accordVu(ctx, lot, p)).catch(() => null) : null;
         if (u && u.image) f.image = u.image; tordue = !!u && accordDe(lot, p).droit && u.symetrie != null && u.symetrie < TORDU;
         if (f && f.image) { const en = await ranger(ctx, lot, p, f.image); if (en && en.ok && en.photo) { neuf = { id: en.photo.id, code: en.photo.code, apercu: en.photo.apercu || en.url || '' }; clair = true; } }
       } catch (e) { neuf = null; }
@@ -1071,4 +1085,4 @@ module.exports = {
     return { ok: true, lot };
   }),
 };
-Object.defineProperty(module.exports, 'interne', { value: { decompoDe, planDecompo, vuesDe, personneDe, modeleDe, sigMq, regardHumain, tenueDe, tirageDe, traiterPhoto, proposer, juger, correctionDe, aRefaireDroite, accordDe, optionsMannequin, proportions, boiteNette, QUALITE_PIXELS, mannequinDe, vetementDe, libreDe, detecterVues, aDetecter }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { decompoDe, planDecompo, vuesDe, personneDe, modeleDe, sigMq, regardHumain, tenueDe, tirageDe, traiterPhoto, proposer, juger, correctionDe, aRefaireDroite, accordDe, accordVu, optionsMannequin, proportions, boiteNette, QUALITE_PIXELS, mannequinDe, vetementDe, libreDe, detecterVues, aDetecter }, enumerable: false });

@@ -94,6 +94,18 @@ const ASSORTIR_COULEUR = `(srcSource, srcRendu, opt) => new Promise((resolve) =>
   /* (2026-12-27, sa capture : une toile rouge et crème rendue vert menthe) UNE PIÈCE À PLUSIEURS COULEURS ne se décale pas d'un
      bloc : chaque couleur du rendu est appariée à la SIENNE sur l'original (teinte et place dans la pièce), et ne suit que
      son propre écart. Si le résultat n'est pas plus près de l'original, le rendu reste tel quel. */
+  /* (2026-12-29, ses captures : poches de denim clair et manches blanches devenues couleur PEAU) l'original détouré contient encore le
+     mannequin, et l'appariement donne une place à chacune de ses couleurs. Si le rendu, lui, n'a pas de tissu de cette teinte, la peau sort
+     de la référence. */
+  const estPeau = (r, g, b) => { const cb = 128 - 0.169 * r - 0.331 * g + 0.5 * b, cr = 128 + 0.5 * r - 0.419 * g - 0.081 * b; return r > 60 && r > g + 12 && g > b && cb > 60 && cb < 124 && cr > 136 && cr < 178; };
+  const sansPeau = (source, ms, mesure, mm) => {
+    const part = (img, m) => { let n = 0, k = 0; const d = img.data; for (let p = 0; p < m.interieur.length; p++) if (m.interieur[p]) { n++; if (estPeau(d[p * 4], d[p * 4 + 1], d[p * 4 + 2])) k++; } return [n, k]; };
+    const [n, k] = part(source, ms), [n2, k2] = part(mesure, mm); if (k < n * 0.01 || k > n * 0.65 || k2 > n2 * 0.03) return ms;
+    const W = source.width, H = source.height, d = source.data, dedans = ms.interieur.slice();
+    // la peau, et son contour mêlé au tissu
+    for (let p = 0; p < W * H; p++) if (ms.interieur[p] && estPeau(d[p * 4], d[p * 4 + 1], d[p * 4 + 2])) { const x = p % W, y = (p - x) / W; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) if (x + u >= 0 && x + u < W && y + v >= 0 && y + v < H) dedans[p + v * W + u] = 0; }
+    let reste = 0; for (let p = 0; p < W * H; p++) reste += dedans[p]; return reste > n * 0.2 && reste >= N_MIN ? Object.assign({}, ms, { interieur: dedans }) : ms;
+  };
   const echantillon = (img, masque, n, sauf) => {
     const W = img.width, H = img.height, d = img.data; let l = [];
     let x0 = W, y0 = H, x1 = 0, y1 = 0;
@@ -125,7 +137,7 @@ const ASSORTIR_COULEUR = `(srcSource, srcRendu, opt) => new Promise((resolve) =>
     const ms = masqueVetement(source);
     if (!ms.fiable) return { change: false, motif: 'source_decor_non_uni' };
     const mesure = renduMesure || rendu, mr = masqueVetement(rendu), mm = mesure === rendu ? mr : masqueVetement(mesure);
-    const S = echantillon(source, ms, 420, mm.fond);
+    const S = echantillon(source, sansPeau(source, ms, mesure, mm), 420, mm.fond);
     if (!S) return { change: false, motif: 'source_sans_vetement' };
     const A = echantillon(mesure, mm, 420, mm.fond);
     if (!A) return { change: false, motif: 'rendu_sans_vetement' };

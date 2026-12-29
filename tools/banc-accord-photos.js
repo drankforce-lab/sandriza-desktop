@@ -52,6 +52,12 @@ v('un châle garde sa pose, une veste non', I.estDrape('shawl (Châle)') && I.es
   PH.ecrireImagesProduit = async (c, id, f) => { ecrit = f(fiche); return { ok: true, patch: ecrit }; }; D.produits = () => [fiche]; D.produit = (m, id) => (id === 'p1' ? fiche : null);
   PE.deposerSiDonnee = async (c, d) => { depots.push(d); return U('deposee'); }; PE.effacerObjet = async () => {};
   const ctx = { session: async () => ({}), droit: async () => true, maintenant: () => 5, magasin: {}, etat: {}, images: { normaliser: async (d) => d, accorder: async (d, o) => { vu = o; return rend; } } };
+  { // (2026-12-29, sa capture) le ROSE du mannequin noté « beige » : les autres vues tranchent
+    const im = (n) => 'data:image/png;base64,' + n, ph = (id, c) => ({ id, groupe: 'g', analyse: { couleurs: c }, studio: { geste: 'fantome', etat: 'fait', resultat: { id: 'r' + id, apercu: im(id) } } });
+    const lot = { groupes: [{ id: 'g', nom: 'Veste' }], photos: [ph('AAAA', ['beige', 'bleu']), ph('BBBB', ['blanc'])] }, li = PH.lireAvecMemoire; PH.lireAvecMemoire = () => ({ items: [] });
+    const c2 = (rgb) => ({ images: { couleursLues: async () => ({ groupes: [{ rgb, part: 0.9 }] }) } }), a = (c) => Q.accordVu(c, lot, lot.photos[0]).then((x) => x.couleurs.join());
+    const n = await a(c2([205, 207, 206])), b = await a(c2([205, 180, 150])); v('l’autre vue est blanche : le beige est un reflet', n === 'bleu,blanc,neutre', n); v('l’autre vue est beige aussi : c’est le tissu', b === 'beige,bleu,blanc', b);
+    lot.photos.pop(); const seul = await a(c2([205, 207, 206])); v('une seule vue : l’analyse fait foi', seul === 'beige,bleu', seul); PH.lireAvecMemoire = li; }
   const go = () => OP['photos:traiter'](ctx, 'a', 'accord', {});
   rend = { motif: 'deja_egale', symetrie: 0.95 }; let r = await go(); v('photo en ordre : intacte, rien à annuler', r.ok && r.rien && !it.precedent && it.status === 'prête' && it.result === U('a'), r);
   v('les couleurs de la fiche et le dos guident la mesure', vu.couleurs[0] === 'Blanc' && vu.droit === true, vu);

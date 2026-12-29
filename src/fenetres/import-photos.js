@@ -2143,7 +2143,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   /* (2026-12-27, sa demande : « corrige toutes les photos déjà traitées », sans repayer de crédit) la finition d'avant
      collait les franges : elle est refaite, photo par photo, sur le rendu déjà payé. */
   var FINITION = false;
-  function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.etat === 'fait' && s.resultat && (s.geste === 'fantome' ? s.finition !== 5 : s.geste === 'humain' && s.mqCouleur !== 3); }) : []; }
+  function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.etat === 'fait' && s.resultat && (s.geste === 'fantome' ? s.finition !== 6 : s.geste === 'humain' && s.mqCouleur !== 3); }) : []; }
   function btnFinition(){ var n = aFinir().length; return n ? '<button type="button" data-a="st-finition" title="${T("Couleur, luminosité et contours corrigés, sans crédit The New Black. Un bras plié demande « Refaire droites ».")}">${T("Corriger les photos")} (' + n + ')</button>' : ''; }
   /* (2026-12-29, ses captures : « les vêtements sont toujours croches ») un bras plié demande une NOUVELLE génération : proposée d un coup, avec
      son prix, jamais lancée sans son accord. */

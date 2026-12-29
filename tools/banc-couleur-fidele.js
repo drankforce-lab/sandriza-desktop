@@ -27,6 +27,13 @@ const DEV = { 'rendu juste': (c) => c, 'rendu verdi': (c) => [c[0] * 0.93, c[1] 
 const ab = (r, gg, b) => { const f = (u) => { u /= 255; return u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4); }, h = (u) => (u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116); const A = f(r), B = f(gg), C = f(b), x = h((A * 0.4124 + B * 0.3576 + C * 0.1805) / 0.95047), y = h(A * 0.2126 + B * 0.7152 + C * 0.0722), z = h((A * 0.0193 + B * 0.1192 + C * 0.9505) / 1.08883); return [500 * (x - y), 200 * (y - z)]; };
 const ecart = (a, b) => { const l = []; for (let y = 80; y < 520; y += 3) for (let x = 80; x < 520; x += 3) { const i = (y * W + x) * 4, p = ab(a.data[i], a.data[i + 1], a.data[i + 2]), q = ab(b.data[i], b.data[i + 1], b.data[i + 2]); l.push(Math.hypot(p[0] - q[0], p[1] - q[1])); } l.sort((p, q) => p - q); return [l.reduce((s, x) => s + x, 0) / l.length, l[Math.floor(l.length * 0.95)]]; };
 (async () => {
+  { // (2026-12-29, ses captures : poches de denim clair et manches blanches devenues couleur PEAU) le mannequin est encore dans l'original détouré
+    const peauM = [236, 186, 136], tissu = { 'tricot marine, poches de denim clair': [[52, 58, 78], [150, 168, 200]], 'veste blanche et denim': [[214, 213, 210], [104, 116, 140]], 'tricot beige, poches de denim': [[196, 178, 150], [70, 84, 112]] };
+    for (const n of Object.keys(tissu)) { const [a, b] = tissu[n], poche = (x, y) => y > 300 && y < 440 && ((x > 130 && x < 240) || (x > 360 && x < 470)), f = (x, y) => grain(poche(x, y) ? b : a, 12);
+      const src = peindre((x, y) => (y > 455 || (Math.abs(x - 300) < 60 && y < 190) ? grain(peauM, 8) : f(x, y)), [0, 0, 0, 0]), rendu = peindre((x, y) => f(x, y).map((c, i) => c * [1.03, 1, 0.97][i]), [255, 255, 255]);
+      const r = await routine(poser(src), poser(rendu)), im = r.image ? R[r.image] : rendu, med = (x0, y0) => [0, 1, 2].map((k) => { const l = []; for (let y = y0; y < y0 + 40; y++) for (let x = x0; x < x0 + 40; x++) l.push(im.data[(y * W + x) * 4 + k]); return l.sort((p, q) => p - q)[l.length >> 1]; });
+      const e = Math.max(...[[med(160, 350), b], [med(280, 350), a], [med(100, 100), a]].map(([m, c]) => { const p = ab(...m), q = ab(...c); return Math.hypot(p[0] - q[0], p[1] - q[1]); }));
+      v('la peau du mannequin ne teinte jamais « ' + n + ' »', e < 5, 'écart de teinte ' + e.toFixed(1) + ' · poches ' + med(160, 350) + ' · corps ' + med(100, 100)); } }
   let ms = 0;
   for (const [n, f] of Object.entries(T)) for (const [dn, dv] of Object.entries(DEV)) {
     g = 9; const vrai = peindre(f, [255, 255, 255]);
