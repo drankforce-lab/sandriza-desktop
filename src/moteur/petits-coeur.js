@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.7': { d: '2026-12-29', t: '« Refaire droites » pour les vêtements de travers', r: '👕 Dans le Studio de l’importation, « Refaire droites » trouve les vêtements de travers ou au bras plié, affiche le prix, puis les régénère droits. Une photo de travers n’est plus « acceptée », et la consigne met le vêtement droit en premier.' },
     '9.5.6': { d: '2026-12-29', t: 'Vêtements droits, repassés et d’une seule teinte', r: '👕 Sans mannequin, le vêtement est demandé droit, manches le long du corps et sans plis ; une photo de travers, froissée ou qui garde la pose du mannequin est à refaire. 🎨 Le haut et le bas d’un ensemble ont la même teinte, et les reflets de peau sont effacés. 🔎 Photothèque : « Contrôler les photos » vérifie et corrige toutes les photos des articles, sans crédit.' },
     '9.5.5': { d: '2026-12-29', t: 'Plus de message en bulle au bas des fenêtres', r: '🔕 « Derniers chiffres connus » ne s’affiche plus à l’ouverture du tableau de bord. Les messages passagers des fenêtres sont maintenant un bandeau plat, tout en bas, au lieu d’une bulle.' },
     '9.5.4': { d: '2026-12-29', t: '« Rester connecté » garde vraiment la session', r: '🔐 Un second minuteur, caché, fermait la session 60 secondes après « Rester connecté ». Il n’y en a plus qu’un : il tient compte de la souris, du clavier et des traitements en cours.' },

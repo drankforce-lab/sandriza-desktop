@@ -80,6 +80,19 @@ PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe 
       v('mannequin virtuel : le rendu payé est gardé chez nous', !!garde['/seau/studio-rendus/gen_porte_5'], Object.keys(garde));
       r = await op('p6'); v('mannequin virtuel sans rendu retrouvé : la photo reste telle quelle, notée', !r.ok && P('p6').resultat.id === 'vieux-p6' && P('p6').mqCouleur === 3, r);
       F.falAppel = fa; ctx.images.isolerMasque = I0.isolerMasque; ctx.images.assortirCouleur = I0.assortirCouleur; ctx.images.poserDessus = I0.poserDessus; }
+    // (2026-12-29, ses captures : corrigées, toujours de travers, et « acceptées ») LE BRAS PLIÉ : redevient à décider, proposé avec son prix
+    { const L = o.lots[0], est0 = ST['studio:estimer'], g = L.groupes; L.groupes = [{ id: 'g1', nom: 'Veste en maille', genre: 'vetement' }];
+      let sym = 0.79; ctx.images.accorder = async (d) => ({ motif: 'deja_egale', symetrie: sym, angle: 0 }); ST['studio:estimer'] = async () => ({ ok: true, coutMax: 0.067, credits: 1 });
+      P('p1').choix = 'resultat'; P('p1').qc = { verdict: 'ok', controles: [] }; r = await op('p1');
+      v('corrigée mais de travers : plus « acceptée », à refaire', r.ok && r.aRedresser === true && !P('p1').choix && P('p1').qc.verdict === 'non', [r, P('p1')]);
+      sym = 0.97; P('p3').choix = 'resultat'; P('p3').qc = { verdict: 'ok', controles: [] }; P('p2').qc = { verdict: 'ok', controles: [] }; P('p2').consigne = 2; P('p2').choix = 'resultat';
+      let q = await DOM['importphotos:droitesPlan'](ctx, 'L'); v('« Refaire droites » : la photo de travers seule, au prix d’un crédit', q.ok && q.ids.join() === 'p1' && q.credits === 1 && q.total === 0.067 && P('p3').choix === 'resultat', q);
+      sym = 0.8; q = await DOM['importphotos:droitesPlan'](ctx, 'L'); v('un ancien rendu jamais mesuré est mesuré ; un rendu de la nouvelle consigne, non', q.ids.join() === 'p1,p3' && P('p3').qc.verdict === 'non' && P('p2').choix === 'resultat', q);
+      v('chercher ne lance rien', lances === 0, lances);
+      const e1 = await envoyer(() => DOM['importphotos:studioUn'](ctx, 'L', 'p1', '')), t = e1.recu, x = texte(t) || JSON.stringify(e1.r).slice(0, 500);
+      v('la reprise : UNE génération, la pose à corriger dite en premier et répétée', lances === 1 && x.indexOf('hanging perfectly STRAIGHT') > 0 && x.indexOf('hanging perfectly STRAIGHT') < 300 && /previous attempt was REJECTED.*bent/.test(x) && !/SAME SILHOUETTE|same camera angle, pose|strictly faithful/.test(x), [lances, x]);
+      L.groupes[0].nom = 'Châle'; q = await DOM['importphotos:droitesPlan'](ctx, 'L'); v('un châle garde la pose de sa photo', q.ok && !q.ids.length, q);
+      lances = 0; L.groupes = g; ST['studio:estimer'] = est0; delete ctx.images.accorder; }
     v('AUCUNE génération lancée : zéro crédit', lances === 0, lances);
     // (2026-12-28) LE VÊTEMENT PLIÉ, par le vrai relais : relu sans crédit, puis UNE génération, à la bonne consigne
     const PLI = require('../src/moteur/domaines/produit-photos'); await ev('plie:pr1', 'gen_plie_1', 1, 'plie'); await ev('plie:pr1', 'gen_fant_9', 1, 'fantome');

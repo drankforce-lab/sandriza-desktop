@@ -19,7 +19,7 @@ Object.assign(IP, { garde: (c, f) => f(), lire: () => o, trouver: (x, id) => x.l
   lot.etape = 'studio_fini'; r = await op(); v('Studio terminé : refusé', r.motif === 'studio_ferme', r);
   const src = fs.readFileSync(path.join(__dirname, '../src/fenetres/import-photos.js'), 'utf8'), i = src.indexOf('  function vueFin(){'), j = src.indexOf('\n  }\n', i);
   const corps = {}, pied = {}, esc = (x) => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  vm.runInNewContext(src.slice(i, j + 4).replace(/\$\{T\("([^"]*)"\)\}/g, '$1') + ';vueFin();', { LOT: lot, corps, pied, esc, VIGN: {}, ROLES: [], libDe: (l, x) => x, nomPhoto: (p) => p.id, dollars: (n) => n + ' $ US', btnFinition: () => '',
+  vm.runInNewContext(src.slice(i, j + 4).replace(/\$\{T\("([^"]*)"\)\}/g, '$1') + ';vueFin();', { LOT: lot, corps, pied, esc, VIGN: {}, ROLES: [], libDe: (l, x) => x, nomPhoto: (p) => p.id, dollars: (n) => n + ' $ US', btnFinition: () => '', btnDroites: () => '',
     aRegarder: () => lot.photos.filter((p) => p.studio.etat === 'fait' || p.studio.etat === 'echec') });
   const n = (re) => (corps.innerHTML.match(re) || []).length, h = corps.innerHTML;
   v('bilan : une carte par pièce qui a des photos, sans la photo écartée', n(/class="piece"/g) === 1 && n(/data-zph=/g) === 5, h);

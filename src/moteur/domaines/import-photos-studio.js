@@ -163,11 +163,23 @@ function accordDe(lot, p) {
   const uni = !!(g.ensemble && (g.ensemble.pieces || []).length > 1) && !(p.piece > 0 && p.studio.geste !== 'humain') && C.length > 0 && !motif && C.every((c) => c.length === 1 && c[0] === C[0][0]);
   return { uni, couleurs: [].concat(...C, g.couleur ? [g.couleur] : []).slice(0, 12), droit: redresse(lot, p) && ['face', 'dos'].indexOf(vueDe(p)) >= 0 };
 }
+/* (2026-12-29, ses captures : corrigées sans crédit, toujours de travers, et « acceptées ») LE BRAS PLIÉ NE SE CORRIGE QU'EN REGÉNÉRANT : la photo
+   redevient à décider, et « Refaire droites » la propose avec son prix. CONSIGNE : la version de la consigne qui a fait le rendu (2 = droit). */
+const CONSIGNE = 2, TORDU = 0.84;
+const DROITE = 'the garment kept the pose of the mannequin: a sleeve was bent and the garment leaned. This time show it straight, both sleeves hanging down, shoulders and hem level';
+const aRefaireDroite = (s) => ((s.qc && s.qc.controles) || []).some((c) => (c.cle === 'droit' && c.r !== 'ok') || (c.cle === 'plis' && c.r === 'non'));
+function noterTordue(s, lot) {
+  if (lot && lot.etape === 'studio_fini') lot.etape = 'studio';   // une décision est à reprendre
+  s.qc = s.qc || { verdict: 'non', controles: [] };
+  s.qc.controles = (s.qc.controles || []).filter((c) => c.cle !== 'droit').concat([{ cle: 'droit', r: 'non', v: { pose: true, ou: '' } }]);
+  s.qc.verdict = 'non'; delete s.choix;
+}
 /* CE QUI A ÉTÉ REFUSÉ, dit au générateur pour l'essai suivant : la même consigne redonnait la même faute, payée deux fois. */
-function correctionDe(qc) {
-  const o = [];
+function correctionDe(qc, droite) {
+  const o = droite ? [DROITE] : [];
   ((qc && qc.controles) || []).filter((c) => c.r === 'non' || (c.r === 'att' && c.cle === 'details')).forEach((c) => {
     const v = c.v || {};
+    if (droite && (c.cle === 'droit' || c.cle === 'silhouette')) return;   // « garde la forme de la photo » contredirait « droit »
     if (c.cle === 'silhouette') o.push(v.ecart > 14 ? 'the piece came out ' + (v.etroit ? 'too narrow and too long' : 'too wide and too short') + '; keep the exact width-to-length proportions of the source' : 'the outline, sides, length or hem were redrawn; keep them as in the source');
     else if (c.cle === 'droit') o.push('the garment kept the pose of the mannequin or was crooked; show it straight, shoulders level, both sleeves hanging down, no arm bent');
     else if (c.cle === 'plis') o.push('the fabric was wrinkled; steam and press it perfectly smooth');
@@ -581,7 +593,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
     const r = await ST['studio:traiter'](ctx, Object.assign({ photoId: p.id, geste, palier, prixAnnonce: (s.prixAnnonce != null && (!palierForce || palierForce === s.palier)) ? s.prixAnnonce : undefined,
       photo: p.id, photoCode: p.code || '', photoNom: p.nom || '', produitNom: 'Importation de photos', discret: true },
       // (2026-12-20) le mannequin virtuel garde SA scène : aucun fond transparent, les détails choisis à l'étape « Mannequin »
-      { vetement: vetementDe(lot, p), vue: vueDe(p), correction: s.correction || '', accord }, tnbId ? { tnbId, prixAnnonce: undefined } : {},
+      { vetement: vetementDe(lot, p), vue: vueDe(p), correction: (s.resultat && redresse(lot, p) ? correctionDe(s.qc, true) : s.correction) || '', accord }, tnbId ? { tnbId, prixAnnonce: undefined } : {},
       geste === 'humain' ? Object.assign({ options: optionsMannequin(s.mannequin, tirageDe(lot, p)), modeleRef: modeleRef || undefined, modeleLieu: mod && !memeLieu ? false : undefined, memeModele: false, autresVues: autresVues.length ? autresVues : undefined }, tenue ? { pieces: tenue.pieces, imagesEnsemble: sources.slice(1) } : {}) : { fondTransparent: true },
       // (2026-12-20) ce qu'est la pièce, et son angle : la voie Free Prompt quand il le faut (même barème que l'estimation)
       geste === 'fantome' ? { defroisser: libreDe(lot, p) } : {}));
@@ -700,9 +712,9 @@ module.exports = {
       if (!p || !p.studio) return non('photo_introuvable');
       if (p.studio.etat === 'cours') return non('studio_en_cours');
       // ce qui n'allait pas part avec la reprise ; si le contrôle n'avait rien vu, c'est la personne qui a jugé
-      p.studio.correction = correctionDe(p.studio.qc) || (p.studio.resultat ? 'the result did not match the source photo; stay strictly faithful to its shape, proportions, length and hem' : '');
+      p.studio.correction = correctionDe(p.studio.qc, !!p.studio.resultat && redresse(lot, p)) || (p.studio.resultat ? 'the result did not match the source photo; stay strictly faithful to its shape, proportions, length and hem' : '');
       if (p.studio.resultat) await retirerResultat(ctx, p.studio.resultat);
-      ['resultat', 'choix', 'qc', 'motif', 'detail', 'prixAnnonce', 'tnbId', 'finition', 'mqCouleur', 'renduPerdu'].forEach((k) => { delete p.studio[k]; });
+      ['resultat', 'choix', 'qc', 'motif', 'detail', 'prixAnnonce', 'tnbId', 'finition', 'consigne', 'mqCouleur', 'renduPerdu'].forEach((k) => { delete p.studio[k]; });
       p.studio.essais = 0;
       if (p.studio.geste === 'aucun') p.studio.geste = p.studio.propose && p.studio.propose !== 'aucun' ? p.studio.propose : 'fantome';
       p.studio.etat = 'a_faire';
@@ -839,7 +851,7 @@ module.exports = {
       const gd = (lot.groupes || []).find((x) => x.id === p.groupe); if (gd && gd.personne == null) gd.personne = personneDe(lot, p); if (gd && r.decor) { gd.decors = gd.decors || {}; const ch = mannequinDe(p.studio.mannequin).decor; if (!gd.decors[ch]) gd.decors[ch] = r.decor; } }
     if (r.tnbId) p.studio.tnbId = r.tnbId; else delete p.studio.tnbId;
     delete p.studio.renduPerdu;
-    p.studio.finition = FINITION; if (p.studio.geste === 'humain') p.studio.mqCouleur = MQ_COULEUR;
+    p.studio.finition = FINITION; if (p.studio.geste === 'humain') p.studio.mqCouleur = MQ_COULEUR; else p.studio.consigne = CONSIGNE;
     p.studio.essais = (p.studio.essais || 0) + 1; delete p.studio.repris; delete p.studio.premierQc; delete p.studio.repriseRatee;
     if (r.qc.verdict === 'ok') p.studio.choix = 'resultat';   // réussie : acceptée d'office (elle peut revenir dessus)
     lot.coutStudio = Math.round(((lot.coutStudio || 0) + r.cout) * 10000) / 10000;
@@ -852,6 +864,28 @@ module.exports = {
   /* (2026-12-27, sa demande : « je ne veux pas repayer de crédit… corrige toutes les photos déjà traitées ») LA FINITION SEULE :
      le rendu déjà payé est relu chez The New Black, détouré et fini de nouveau. AUCUNE génération ; sa décision et le
      contrôle restent ; en cas d'échec, le résultat d'avant reste en place. */
+  /* Les vêtements de travers du lot, et ce que coûte leur reprise. Un rendu de l'ancienne consigne, jamais mesuré, l'est ici, sans frais ; les
+     vues de côté ne se mesurent pas : seul le regard du contrôle les y met. Rien n'est lancé. */
+  'importphotos:droitesPlan': (ctx, lotId) => IP().garde(ctx, async () => {
+    if (!(await ctx.droit('photos:edit'))) return non('droit_photos');
+    let { o, lot } = relire(ctx, lotId); if (!lot) return non('lot_introuvable');
+    if (['studio', 'studio_fini'].indexOf(lot.etape) < 0) return non('studio_ferme');
+    const C = lot.photos.filter((p) => p.role !== 'ecarter' && p.studio && p.studio.etat === 'fait' && p.studio.resultat && p.studio.choix !== 'original' && redresse(lot, p)), mesures = {};
+    for (const p of C) if (!aRefaireDroite(p.studio) && p.studio.consigne !== CONSIGNE && ['face', 'dos'].indexOf(vueDe(p)) >= 0 && ctx.images.accorder) try {
+      const a = await ctx.images.accorder(await chargeable(ctx, srcResultat(ctx, p)), { droit: true }); if (a && a.symetrie != null) mesures[p.id] = a.symetrie;
+    } catch (e) { /* illisible : non proposée */ }
+    ({ o, lot } = relire(ctx, lotId)); if (!lot) return non('lot_introuvable');
+    const L = lot.photos.filter((p) => C.some((q) => q.id === p.id) && p.studio && p.studio.etat === 'fait' && (aRefaireDroite(p.studio) || mesures[p.id] < TORDU)), prix = {}; let total = 0, credits = 0;
+    for (const p of L) {
+      const s = p.studio, pal = s.palierFait || s.palier || 'standard';
+      if (!prix[pal]) { const r = await require('./studio')['studio:estimer'](ctx, { geste: 'fantome', palier: pal, nb: 1, defroisser: true }); if (!r || !r.ok) return Object.assign({ ok: false, motif: (r && r.motif) || 'estimation' }, r && r.detail ? { detail: r.detail } : {}); prix[pal] = r; }
+      if (mesures[p.id] < TORDU) noterTordue(s, lot);
+      s.palier = pal; s.prixUnite = s.prixAnnonce = Number(prix[pal].coutMax) || 0; total += s.prixUnite; credits += Number(prix[pal].credits) || 0;
+    }
+    IP().ecrire(ctx, o);
+    return { ok: true, ids: L.map((p) => p.id), total: Math.round(total * 10000) / 10000, credits, lot };
+  }),
+
   'importphotos:refaireFinition': (ctx, lotId, photoId) => IP().garde(ctx, async () => {
     if (!(await ctx.droit('photos:edit'))) return non('droit_photos');
     let { o, lot } = relire(ctx, lotId);
@@ -867,21 +901,21 @@ module.exports = {
     const perdu = async (r) => {
       if (hum) { const x = relire(ctx, lotId), q = x.lot && x.lot.photos.find((y) => y.id === p.id); if (!q || !q.studio) return r;
         q.studio.renduPerdu = true; q.studio.mqCouleur = MQ_COULEUR; IP().ecrire(ctx, x.o); return Object.assign({}, r, { photo: q }); }
-      let neuf = null, clair = false;
+      let neuf = null, clair = false, tordue = false;
       try {
         const it = PH.lireAvecMemoire(ctx).items.find((y) => y.id === ancien.id);
         const base = await chargeable(ctx, (it && it.src) || ancien.apercu || ''), f = await ctx.images.eclaircir(base);
         if (f && f.nul) clair = true;
         const u = f && !f.err && ctx.images.accorder ? await ctx.images.accorder(f.image || base, accordDe(lot, p)).catch(() => null) : null;
-        if (u && u.image) f.image = u.image;
+        if (u && u.image) f.image = u.image; tordue = !!u && accordDe(lot, p).droit && u.symetrie != null && u.symetrie < TORDU;
         if (f && f.image) { const en = await ranger(ctx, lot, p, f.image); if (en && en.ok && en.photo) { neuf = { id: en.photo.id, code: en.photo.code, apercu: en.photo.apercu || en.url || '' }; clair = true; } }
       } catch (e) { neuf = null; }
       if (!clair) return r;   // rien n'a pu être relu : la photo reste proposée
       const x = relire(ctx, lotId), q = x.lot && x.lot.photos.find((y) => y.id === p.id);
       if (!q || !q.studio || !q.studio.resultat || q.studio.resultat.id !== ancien.id) { if (neuf) await retirerResultat(ctx, neuf); return non('lot_modifie'); }
-      q.studio.renduPerdu = true; q.studio.finition = FINITION; if (neuf) q.studio.resultat = neuf;
+      q.studio.renduPerdu = true; q.studio.finition = FINITION; if (neuf) q.studio.resultat = neuf; if (tordue) noterTordue(q.studio, x.lot);
       IP().ecrire(ctx, x.o); if (neuf && neuf.id !== ancien.id) await retirerResultat(ctx, ancien);
-      return Object.assign({}, r, { photo: q, eclaircie: !!neuf }); };
+      return Object.assign({}, r, { photo: q, eclaircie: !!neuf, aRedresser: tordue }); };
     let id = p.studio.tnbId || '';
     if (!id) { const d = await require('./studio').interne.dernierRendu(ctx, p.id, false, hum); if (!d.ok) return d.motif === 'rendu_introuvable' ? perdu(d) : d; id = d.id; }
     const r = await traiterPhoto(ctx, lot, p, p.studio.palierFait || null, id);
@@ -892,11 +926,7 @@ module.exports = {
     if (!p || !p.studio.resultat || p.studio.resultat.id !== ancien.id) { await retirerResultat(ctx, r.resultat); return non('lot_modifie'); }
     p.studio.resultat = r.resultat; p.studio.tnbId = r.tnbId; p.studio.finition = FINITION; if (hum) p.studio.mqCouleur = MQ_COULEUR;
     // un bras plié ne se déplie pas sans nouvelle génération : dit, jamais lancé d'office
-    const aRedresser = r.symetrie != null && r.symetrie < 0.84;
-    if (p.studio.qc && Array.isArray(p.studio.qc.controles) && !p.studio.qc.controles.some((c) => c.cle === 'droit' && c.r === 'non')) {
-      p.studio.qc.controles = p.studio.qc.controles.filter((c) => c.cle !== 'droit').concat(aRedresser ? [{ cle: 'droit', r: 'att', v: {} }] : []);
-      if (aRedresser && p.studio.qc.verdict === 'ok') p.studio.qc.verdict = 'att';
-    }
+    const aRedresser = r.symetrie != null && r.symetrie < TORDU; if (aRedresser) noterTordue(p.studio, lot);
     lot.coutStudio = Math.round(((lot.coutStudio || 0) + r.cout) * 10000) / 10000;
     IP().ecrire(ctx, o);
     if (ancien.id !== r.resultat.id) await retirerResultat(ctx, ancien);
@@ -1012,4 +1042,4 @@ module.exports = {
     return { ok: true, lot };
   }),
 };
-Object.defineProperty(module.exports, 'interne', { value: { decompoDe, planDecompo, vuesDe, personneDe, modeleDe, sigMq, regardHumain, tenueDe, tirageDe, traiterPhoto, proposer, juger, correctionDe, accordDe, optionsMannequin, proportions, boiteNette, QUALITE_PIXELS, mannequinDe, vetementDe, libreDe, detecterVues, aDetecter }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { decompoDe, planDecompo, vuesDe, personneDe, modeleDe, sigMq, regardHumain, tenueDe, tirageDe, traiterPhoto, proposer, juger, correctionDe, aRefaireDroite, accordDe, optionsMannequin, proportions, boiteNette, QUALITE_PIXELS, mannequinDe, vetementDe, libreDe, detecterVues, aDetecter }, enumerable: false });
