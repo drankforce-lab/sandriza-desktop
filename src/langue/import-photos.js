@@ -922,6 +922,8 @@ module.exports = {
   'Mettre à jour': 'Update',
   'Couleur, d’après la vue de face': 'Colour, from the front view',
   'Accordée à la photo de face : vérifiez que c’est la bonne couleur': 'Matched to the front photo: check that the colour is right',
+  'couleur différente de la vue de face, non accordée. Photos n°': 'colour differs from the front view, not matched. Photos no.',
+  'accordées, à vérifier :': 'matched, please check:',
   'couleur accordée à la vue de face, à vérifier. Photos n°': 'colour matched to the front view, please check. Photos no.',
   'Image de l’ensemble prête. La couleur d’un vêtement du mannequin n’a pas pu être accordée : regardez-le.': 'Set image ready. The colour of one of the model’s garments could not be matched: check it.',
 };

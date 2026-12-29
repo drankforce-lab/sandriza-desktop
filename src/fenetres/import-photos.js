@@ -2155,10 +2155,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var FINITION = false;
   // une vue de côté ou de dos pas encore accordée à SA photo de face (le même choix que faceDe, au moteur)
   function vueStP(p){ return p.studio.vue || (p.analyse && p.analyse.vue) || (p.role === 'dos' ? 'dos' : 'face'); }
-  function aAccorder(p){ var hors = ['ecarter', 'etiquette', 'detail'], bon = function(q){ return hors.indexOf(q.role) < 0 && q.studio && q.studio.geste === 'fantome' && q.studio.etat === 'fait' && q.studio.resultat && q.studio.choix !== 'original'; };
+  function aAccorder(p){ var hors = ['ecarter', 'etiquette'], bon = function(q){ return hors.indexOf(q.role) < 0 && q.studio && q.studio.geste === 'fantome' && q.studio.etat === 'fait' && q.studio.resultat && q.studio.choix !== 'original'; };
     if (!p.groupe || !bon(p) || vueStP(p) === 'face') return false;
     var f = LOT.photos.filter(function(q){ return q.id !== p.id && q.groupe === p.groupe && (q.piece || 0) === (p.piece || 0) && bon(q) && vueStP(q) === 'face'; })[0];
-    return !!f && p.studio.vuesDe !== f.studio.resultat.id; }
+    return !!f && p.studio.vuesDe !== f.studio.resultat.id + ':2'; }
   function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.etat === 'fait' && s.resultat && (s.geste === 'fantome' ? s.finition !== 6 || aAccorder(p) : s.geste === 'humain' && s.mqCouleur !== 3); }) : []; }
   function btnFinition(){ var n = aFinir().length; return n ? '<button type="button" data-a="st-finition" title="${T("Couleur, luminosité et contours corrigés, sans crédit The New Black. Un bras plié demande « Refaire droites ».")}">${T("Corriger les photos")} (' + n + ')</button>' : ''; }
   /* (2026-12-29, ses captures : « les vêtements sont toujours croches ») un bras plié demande une NOUVELLE génération : proposée d un coup, avec
@@ -2190,7 +2190,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function lancerFinition(L){
     OCCUPE = true; ARRET = false; FINITION = true; VUE_ST = 'plan';
     PROG = { quoi: '${T("Correction des photos")}', i: 0, n: L.length };
-    var faites = 0, rates = [], perdues = [], arret = null, tordues = [], accordees = [];
+    var faites = 0, rates = [], perdues = [], arret = null, tordues = [], accordees = [], laissees = [];
     (function une(k){
       if (k >= L.length || ARRET || arret) {
         OCCUPE = false; FINITION = false; PROG = null; finPct();
@@ -2199,6 +2199,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
           else if (perdues.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + perdues.length + ' ${T("image source expirée : à refaire si le résultat ne convient pas. Photos n°")} ' + perdues.join(', ') + (rates.length ? ' · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]) : ''), 'att');
           else if (rates.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]), 'att');
           else if (tordues.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ${T("encore de travers, « Refaire droites » les reprend. Photos n°")} ' + tordues.join(', '), 'att');
+          else if (laissees.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ${T("couleur différente de la vue de face, non accordée. Photos n°")} ' + laissees.join(', ') + (accordees.length ? ' · ${T("accordées, à vérifier :")} ' + accordees.join(', ') : ''), 'att');
           else if (accordees.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ${T("couleur accordée à la vue de face, à vérifier. Photos n°")} ' + accordees.join(', '), 'att');
           else dire(faites + ' ${T("photo(s) corrigée(s)")}', 'bon');
         });
@@ -2209,7 +2210,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       PROG.quoi = '${T("Correction des photos")} · ' + nomPhoto(p);
       p.studio.etat = 'cours'; suivrePct(id); dessiner();
       appeler('importphotos:refaireFinition', [LOT.id, id]).then(function(r){
-        finPct(id); p = enLot(id) || p; p.studio.etat = 'fait'; if (r.accordee) accordees.push(p.ordre);
+        finPct(id); p = enLot(id) || p; p.studio.etat = 'fait'; if (r.accordee) accordees.push(p.ordre); if (r.laissee) laissees.push(p.ordre);
         if (r.ok && r.photo) { majPhoto(r.photo); faites++; if (r.aRedresser) tordues.push(p.ordre); }
         else if (r.motif === 'rendu_expire' || r.motif === 'rendu_introuvable') { if (r.photo) majPhoto(r.photo); if (r.aRedresser) tordues.push(p.ordre); perdues.push(p.ordre); }
         else { rates.push(r); if (rates.length >= 2 && !faites) arret = r; }

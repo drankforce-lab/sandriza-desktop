@@ -726,15 +726,19 @@ function relire(ctx, lotId) {
 
 /* (2026-12-29, sa capture : denim bleu de face, gris de côté) LES AUTRES VUES À LA COULEUR DE LA FACE, au poste, sans frais, une fois par photo de
    face. La photo changée redevient à regarder : si le côté était vraiment d'une autre couleur, c'est à la personne de le voir. */
-const faceDe = (lot, p) => (!p || !p.groupe || !p.studio || p.studio.geste !== 'fantome' || !estFaite(p) || vueDe(p) === 'face' || ['ecarter', 'etiquette', 'detail'].indexOf(p.role) >= 0 ? null
-  : lot.photos.find((q) => q.id !== p.id && q.groupe === p.groupe && (q.piece || 0) === (p.piece || 0) && ['ecarter', 'etiquette', 'detail'].indexOf(q.role) < 0 && q.studio && q.studio.geste === 'fantome' && estFaite(q) && vueDe(q) === 'face') || null);
+// une vue de côté est souvent classée « détail » (aucun rôle « côté ») : isolée du mannequin, c'est une vue. VUES_V : la version du calcul
+const HORS_VUE = ['ecarter', 'etiquette'], VUES_V = 2;
+const faceDe = (lot, p) => (!p || !p.groupe || !p.studio || p.studio.geste !== 'fantome' || !estFaite(p) || vueDe(p) === 'face' || HORS_VUE.indexOf(p.role) >= 0 ? null
+  : lot.photos.find((q) => q.id !== p.id && q.groupe === p.groupe && (q.piece || 0) === (p.piece || 0) && HORS_VUE.indexOf(q.role) < 0 && q.studio && q.studio.geste === 'fantome' && estFaite(q) && vueDe(q) === 'face') || null);
+const signeVue = (face) => face.studio.resultat.id + ':' + VUES_V;
 async function accorderVue(ctx, lotId, id) {
   const { lot } = relire(ctx, lotId), p = lot && lot.photos.find((x) => x.id === id), face = lot && faceDe(lot, p);
-  if (!face || !ctx.images.accorderVues || p.studio.vuesDe === face.studio.resultat.id) return null;
-  const ancien = p.studio.resultat, signe = face.studio.resultat.id; let neuf = null;
+  if (!face || !ctx.images.accorderVues || p.studio.vuesDe === signeVue(face)) return null;
+  const ancien = p.studio.resultat, signe = signeVue(face); let neuf = null, laissee = '';
   try {
     const r = await ctx.images.accorderVues(await chargeable(ctx, srcResultat(ctx, p)), await chargeable(ctx, srcResultat(ctx, face)));
     if (!r || r.err) return null;
+    if (!r.image && ['deja_pareilles', 'autre_tissu'].indexOf(r.motif) < 0) laissee = r.motif || 'echec';
     if (r.image) { const e = await ranger(ctx, lot, p, r.image); if (!e || !e.ok || !e.photo) return null; neuf = { id: e.photo.id, code: e.photo.code, apercu: e.photo.apercu || e.url || '' }; }
   } catch (e) { return null; }
   const { o, lot: l2 } = relire(ctx, lotId), q = l2 && l2.photos.find((x) => x.id === id);
@@ -743,7 +747,7 @@ async function accorderVue(ctx, lotId, id) {
   if (neuf) { s.resultat = neuf; s.qc = s.qc || { verdict: 'att', controles: [] }; s.qc.controles = (s.qc.controles || []).filter((c) => c.cle !== 'vues').concat([{ cle: 'vues', r: 'att', v: {} }]);
     if (s.qc.verdict === 'ok') s.qc.verdict = 'att'; delete s.choix; if (l2.etape === 'studio_fini') l2.etape = 'studio'; }
   IP().ecrire(ctx, o); if (neuf && neuf.id !== ancien.id) await retirerResultat(ctx, ancien);
-  return { photo: q, change: !!neuf };
+  return { photo: q, change: !!neuf, laissee };
 }
 
 module.exports = {
@@ -954,9 +958,9 @@ module.exports = {
     if (['studio', 'studio_fini'].indexOf(lot.etape) < 0) return non('studio_ferme');
     let p = lot.photos.find((x) => x.id === String(photoId || ''));
     if (!p) return non('photo_introuvable');
-    const suite = async (r) => { const a = await accorderVue(ctx, lotId, String(photoId)); return a ? Object.assign(r, { photo: a.photo, accordee: a.change }) : r; };
+    const suite = async (r) => { const a = await accorderVue(ctx, lotId, String(photoId)); return a ? Object.assign(r, { photo: a.photo, accordee: a.change, laissee: a.laissee }) : r; };
     // déjà corrigée : il ne reste que sa couleur à mettre d'accord avec la photo de face
-    if (p.studio && p.studio.geste === 'fantome' && p.studio.finition === FINITION && faceDe(lot, p)) { const a = await accorderVue(ctx, lotId, p.id); return a ? { ok: true, photo: a.photo, cout: 0, accordee: a.change } : non('photo_illisible'); }
+    if (p.studio && p.studio.geste === 'fantome' && p.studio.finition === FINITION && faceDe(lot, p)) { const a = await accorderVue(ctx, lotId, p.id); return a ? { ok: true, photo: a.photo, cout: 0, accordee: a.change, laissee: a.laissee } : non('photo_illisible'); }
     const ancien = p.studio && p.studio.resultat;
     const hum = p.studio.geste === 'humain';
     if (!ancien || (!hum && p.studio.geste !== 'fantome') || p.studio.etat !== 'fait') return non('rien_a_faire');

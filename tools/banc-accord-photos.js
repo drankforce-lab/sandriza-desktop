@@ -50,6 +50,9 @@ v('un châle garde sa pose, une veste non', I.estDrape('shawl (Châle)') && I.es
   const BLANC = [214, 213, 210], BLEU = [112, 126, 150], GRIS = [100, 102, 105], J = (a, b) => accorderVuesPixels(a, W, H, b, W, H), cote = im(BLANC, GRIS), r = J(cote, im(BLANC, BLEU)), z = r.data;
   v('vue de côté grise : le denim prend le bleu de la face', r.change && pres(zone(z, 45, 180), BLEU, 9), [r.motif, r.tissus, r.face, z && zone(z, 45, 180)]);
   v('la maille blanche et ses plis ne bleuissent pas', z && pres(zone(z, 150, 100), zone(cote, 150, 100), 2) && z[(100 * W + 170) * 4] === cote[(100 * W + 170) * 4], z && zone(z, 150, 100)); v('un bouton doré et le fond restent', z && z[(140 * W + 75) * 4] - z[(140 * W + 75) * 4 + 2] > 90 && z[0] === 255, z && [...z.slice((140 * W + 75) * 4, (140 * W + 75) * 4 + 3)]);
+  { const net = im(BLANC, GRIS); for (let y = 60; y < 220; y++) for (let x = 40; x < 110; x++) if ((x >> 3) % 3 === 0) { const p = (y * W + x) * 4; if (net[p] < 180) { net[p] -= 48; net[p + 1] -= 47; net[p + 2] -= 42; } }
+    const q = J(net, im(BLANC, BLEU)); v('un denim net, à deux tons de gris : un seul tissu, accordé', q.change, [q.motif, q.tissus]); }
+  v('un tissu noir ET un rouge, absents de face : laissés', !J(im(BLANC, [150, 40, 45], [30, 30, 34]), im(BLANC, BLEU)).change, 0);
   v('déjà pareilles : rien ne change', J(im(BLANC, BLEU), im(BLANC, BLEU)).motif === 'deja_pareilles', J(im(BLANC, BLEU), im(BLANC, BLEU)).motif);
   v('un dos tout blanc, sans denim : rien ne change', !J(im(BLANC, BLANC), im(BLANC, BLEU)).change, 0);
   v('un dos rouge et une face bleue : une autre couleur, laissée', !J(im(BLANC, [150, 40, 45]), im(BLANC, BLEU)).change, J(im(BLANC, [150, 40, 45]), im(BLANC, BLEU)).motif);

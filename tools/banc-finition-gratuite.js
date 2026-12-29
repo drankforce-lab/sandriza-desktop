@@ -94,11 +94,12 @@ PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe 
       L.groupes[0].nom = 'Châle'; q = await DOM['importphotos:droitesPlan'](ctx, 'L'); v('un châle garde la pose de sa photo', q.ok && !q.ids.length, q);
       lances = 0; L.groupes = g; ST['studio:estimer'] = est0; delete ctx.images.accorder; }
     // (2026-12-29, sa capture) LA VUE DE CÔTÉ À LA COULEUR DE LA FACE : sans crédit ni détourage, puis à regarder
-    { const L = o.lots[0], ph0 = L.photos, s0 = lus.length; L.photos = [photo('p1', { finition: 6, vue: 'face' }), photo('p2', { finition: 6, vue: 'cote' })]; let n = 0, rep = { image: IMG };
+    { const L = o.lots[0], ph0 = L.photos, s0 = lus.length; L.photos = [photo('p1', { finition: 6, vue: 'face' }), Object.assign(photo('p2', { finition: 6, vue: 'cote' }), { role: 'detail' })]; let n = 0, rep = { image: IMG };
       P('p2').qc = { verdict: 'ok', controles: [] }; ctx.images.accorderVues = async () => { n++; return rep; }; r = await op('p2'); const c = L.coutStudio;
-      v('côté accordé à la face : aucun rendu relu, aucun coût, à vérifier', r.ok && r.accordee === true && r.cout === 0 && lus.length === s0 && !P('p2').choix && P('p2').qc.verdict === 'att' && P('p2').vuesDe === 'vieux-p1' && P('p1').resultat.id === 'vieux-p1' && L.coutStudio === c, [r, P('p2')]);
+      v('côté accordé à la face : aucun rendu relu, aucun coût, à vérifier', r.ok && r.accordee === true && r.cout === 0 && lus.length === s0 && !P('p2').choix && P('p2').qc.verdict === 'att' && P('p2').vuesDe === 'vieux-p1:2' && P('p1').resultat.id === 'vieux-p1' && L.coutStudio === c, [r, P('p2')]);
       P('p2').choix = 'resultat'; rep = { motif: 'deja_pareilles' }; P('p1').resultat = { id: 'face2', apercu: IMG }; const av2 = P('p2').resultat.id; r = await op('p2');
-      v('la face a changé, les couleurs concordent : rien ne bouge, sa décision reste', r.ok && !r.accordee && n === 2 && P('p2').choix === 'resultat' && P('p2').resultat.id === av2 && P('p2').vuesDe === 'face2', [r, n]);
+      v('la face a changé, les couleurs concordent : rien ne bouge, sa décision reste', r.ok && !r.accordee && n === 2 && P('p2').choix === 'resultat' && P('p2').resultat.id === av2 && P('p2').vuesDe === 'face2:2' && !r.laissee, [r, n]);
+      rep = { motif: 'trop_loin' }; delete P('p2').vuesDe; r = await op('p2'); v('couleurs trop différentes : laissée, et DIT', r.ok && !r.accordee && r.laissee === 'trop_loin' && P('p2').choix === 'resultat', r);
       rep = { err: 'photo_illisible' }; delete P('p2').vuesDe; r = await op('p2'); v('image illisible : dit, et reproposé', !r.ok && !P('p2').vuesDe, r); L.photos = ph0; delete ctx.images.accorderVues; }
     v('AUCUNE génération lancée : zéro crédit', lances === 0, lances);
     // (2026-12-28) LE VÊTEMENT PLIÉ, par le vrai relais : relu sans crédit, puis UNE génération, à la bonne consigne

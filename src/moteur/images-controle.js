@@ -222,17 +222,28 @@ function accorderVuesPixels(d, W, H, r, RW, RH) {
   // chaque tissu avec son pareil le plus proche, une seule fois
   const pris = new Set(), seuls = [];
   for (const x of G) { let b = null, e = 1e9; for (const y of R) if (!pris.has(y) && pareil(x.c, y.c) && D2(x.c, y.c) < e) { e = D2(x.c, y.c); b = y; } if (b) pris.add(b); else seuls.push(x); }
-  if (!seuls.length) return non('deja_pareilles'); if (seuls.length > 1) return non('plusieurs_ecarts');
-  const libres = R.filter((y) => !pris.has(y)); if (libres.length !== 1) return non(libres.length ? 'ambigu' : 'autre_tissu');
-  const t = seuls[0], u = libres[0], ec = teinte(t.c, u.c), dl = u.c[0] - t.c[0], ct = Math.hypot(t.c[1], t.c[2]), cu = Math.hypot(u.c[1], u.c[2]);
+  if (!seuls.length) return non('deja_pareilles');
+  // (2026-12-29, sa capture : la photo 8 restée grise) sur une image nette, un denim a DEUX tons (moyen, foncé) : de la même teinte, c'est un seul tissu
+  const fondre = (l) => { const n = l.reduce((a, x) => a + x.part, 0); return { c: [0, 1, 2].map((k) => l.reduce((a, x) => a + x.c[k] * x.part, 0) / n), part: n, tons: l.map((x) => x.c) }; };
+  const memes = (l) => l.every((x) => l.every((y) => teinte(x.c, y.c) < 8.5 && Math.abs(x.c[0] - y.c[0]) < 40));
+  if (!memes(seuls)) return non('plusieurs_ecarts');
+  let libres = R.filter((y) => !pris.has(y)).sort((x, y) => y.part - x.part); if (!libres.length) return non('autre_tissu');
+  if (!memes(libres)) { if (libres[0].part < 2.5 * libres.slice(1).reduce((a, x) => a + x.part, 0)) return non('ambigu'); libres = [libres[0]]; }   // une ombre, un reflet : petit à côté du tissu
+  const t = fondre(seuls), u = fondre(libres), ec = teinte(t.c, u.c), dl = u.c[0] - t.c[0], ct = Math.hypot(t.c[1], t.c[2]), cu = Math.hypot(u.c[1], u.c[2]);
   if (ec > 22 || Math.abs(dl) > 24) return non('trop_loin');
   // deux vraies couleurs différentes (vert et bordeaux) ne sont pas une affaire d'éclairage ; un gris et un bleu, oui
   if (ct > 9 && cu > 9 && (t.c[1] * u.c[1] + t.c[2] * u.c[2]) / (ct * cu) < 0.72) return non('autre_couleur');
-  const { w, h } = Vd, N = w * h, autres = Td.filter((x) => x !== t && x.part >= 0.02).map((x) => x.c), pour = (v) => { const a = D2(v, t.c); let o = 1e9; for (const c of autres) o = Math.min(o, D2(v, c)); return o > 1e8 ? (a < 30 ? 1 : 0) : Math.max(0, Math.min(1, 0.5 + 2.2 * (o - a) / (o + a + 1e-6))); };
+  const { w, h } = Vd, N = w * h, autres = Td.filter((x) => seuls.indexOf(x) < 0 && x.part >= 0.02).map((x) => x.c), haut = Math.max(...t.tons.map((c) => c[0])), plusClair = autres.some((c) => c[0] > haut + 12),
+    // l'ombre d'un tissu clair descend vers le tissu sombre : entre les deux, le doute va au clair
+    pour = (v) => { const a = Math.min(...t.tons.map((c) => D2(v, c))) * (plusClair && v[0] > haut + 5 ? 2.2 : 1); let o = 1e9; for (const c of autres) o = Math.min(o, D2(v, c)); return o > 1e8 ? (a < 30 ? 1 : 0) : Math.max(0, Math.min(1, 0.5 + 2.2 * (o - a) / (o + a + 1e-6))); };
   // un pli ombragé du tissu clair ressemble au tissu sombre : c'est le VOISINAGE qui dit dans quel tissu on est
   let M = new Float64Array(N), K = new Float64Array(N); for (const i of Vd.l) { M[i] = pour([Vd.P[i * 3], Vd.P[i * 3 + 1], Vd.P[i * 3 + 2]]); K[i] = 1; }
   const flou = (X, q) => { for (const hz of [true, false]) { const Z = new Float64Array(N), a = hz ? h : w, b = hz ? w : h; for (let v = 0; v < a; v++) { const at = (z) => (hz ? v * w + z : z * w + v); let s = 0; for (let z = 0; z < Math.min(b, q); z++) s += X[at(z)]; for (let z = 0; z < b; z++) { if (z + q < b) s += X[at(z + q)]; if (z - q - 1 >= 0) s -= X[at(z - q - 1)]; Z[at(z)] = s; } } X = Z; } return X; };
-  const q = Math.max(2, Math.round(h * 0.014)); M = flou(M, q); K = flou(K, q); const F = new Float32Array(N); for (let i = 0; i < N; i++) { const z = K[i] > 0.5 ? M[i] / K[i] : 0, s = Math.max(0, Math.min(1, (z - 0.3) / 0.3)); F[i] = s * s * (3 - 2 * s); }
+  const q = Math.max(2, Math.round(h * 0.014)); const Vm = [0, 1, 2].map((k) => { const X = new Float64Array(N); for (const i of Vd.l) X[i] = Vd.P[i * 3 + k]; return flou(X, q); }); M = flou(M, q); K = flou(K, q); const F = new Float32Array(N), Zn = new Float32Array(N), sur = new Uint8Array(N), pile = []; for (let i = 0; i < N; i++) { Zn[i] = K[i] > 0.5 ? Math.min(M[i] / K[i], pour(Vm.map((X) => X[i] / K[i]))) : 0;   // point par point ET en moyenne
+    if (Zn[i] > 0.85) { sur[i] = 1; pile.push(i); } }
+  // seulement ce qui touche une zone CERTAINE du tissu : l'ombre d'une manche blanche n'en est pas
+  while (pile.length) { const i = pile.pop(), x = i % w; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < N && !sur[j] && Zn[j] > 0.42) { sur[j] = 1; pile.push(j); } }
+  for (let i = 0; i < N; i++) { let v = sur[i]; if (!v) { const x = i % w; v = (x && sur[i - 1]) || (x < w - 1 && sur[i + 1]) || (i >= w && sur[i - w]) || (i + w < N && sur[i + w]) ? 1 : 0; } if (!v) continue; const s = Math.max(0, Math.min(1, (Zn[i] - 0.36) / 0.26)); F[i] = s * s * (3 - 2 * s); }
   const lire = (gx, gy) => { const x0 = Math.max(0, Math.min(w - 2, Math.floor(gx))), y0 = Math.max(0, Math.min(h - 2, Math.floor(gy))), tx = Math.max(0, Math.min(1, gx - x0)), ty = Math.max(0, Math.min(1, gy - y0)), o = y0 * w + x0; return (F[o] * (1 - tx) + F[o + 1] * tx) * (1 - ty) + (F[o + w] * (1 - tx) + F[o + w + 1] * tx) * ty; };
   const out = new Uint8ClampedArray(d), da = u.c[1] - t.c[1], db = u.c[2] - t.c[2]; let touche = 0;
   for (let y = 0; y < H; y++) { const gy = (y + 0.5) * h / H - 0.5; for (let x = 0; x < W; x++) { const p = (y * W + x) * 4; if (d[p + 3] < 4 || Math.min(d[p], d[p + 1], d[p + 2]) > 250) continue;
