@@ -1236,6 +1236,7 @@ function szPagesAjuster(c){
     if (_dens === 'aeree' && c.__szAirKo === _nD) _dens = '';
     if ((c.getAttribute('data-densite') || '') !== _dens) { if (_dens) c.setAttribute('data-densite', _dens); else c.removeAttribute('data-densite'); }
   }
+  if (c.hasAttribute('data-barillet')) { pied.innerHTML = ''; pied.style.display = 'none'; return; }   // l Inventaire : la liste roule, rien ne se cache
   /* data-pages-fin : une liste qui s ALLONGE montre sa DERNIERE page (la caisse : l article qu on vient de
      scanner doit se voir). Sinon un changement de compte ramene a la page 1. */
   var co = _szPgCoeur(c);
@@ -2848,7 +2849,7 @@ function szCoches(o){
     var mesure = false;
     var V = L.filter(function(r){ var c = o.zone.querySelector('[data-szk="' + String(o.id(r)).replace(/"/g, '') + '"]');
       if (!c || !c.getClientRects) return false;
-      var vu = c.getClientRects().length > 0; if (vu) mesure = true; return vu; });
+      var vu = c.getClientRects().length > 0; if (vu) mesure = true; return vu && (!o.vue || o.vue(c)); });   // o.vue : la liste roule dans son cadre
     return mesure ? V : L;   // rien de mesuré (page sans mise en page, banc) : toutes les lignes comptent
   };
   var compte = function(k){ var c = o.compte || ['${T("{0} élément sélectionné")}', '${T("{0} éléments sélectionnés")}'];
@@ -2877,7 +2878,7 @@ function szCoches(o){
      encore à chaque changement de page, sans redessiner : on la recalcule dès qu une ligne de la zone change de
      visibilité. _szkTete ne pose que des PROPRIÉTÉS (checked, indeterminate) : il ne relance pas l observateur. */
   var _szkTeteT = null;
-  function _szkTeteBientot(){ if (_szkTeteT) return; _szkTeteT = setTimeout(function(){ _szkTeteT = null; try { _szkTete(); } catch (e) {} }, 0); }
+  function _szkTeteBientot(){ if (_szkTeteT || (o.pause && o.pause())) return; _szkTeteT = setTimeout(function(){ _szkTeteT = null; try { _szkTete(); } catch (e) {} }, 0); }
   if (o.zone && typeof MutationObserver !== 'undefined') {
     try { new MutationObserver(_szkTeteBientot).observe(o.zone, { subtree: true, attributes: true, attributeFilter: ['style', 'hidden'] }); } catch (e) {}
   }
@@ -2916,6 +2917,7 @@ function szCoches(o){
         _szkPeindre(); _szkTete();
       } catch (e) {}
     },
+    tete: function(){ try { _szkTete(); } catch (e) {} },
     ids: function(){ return Object.keys(S); },
     fiches: function(){ return S; },
     n: n,

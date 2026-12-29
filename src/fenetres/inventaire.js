@@ -300,7 +300,7 @@ button.vert:hover:not(:disabled){background:#166534;border-color:#166534}
    parce que le code s y accroche : clic de ligne, mesure de la pagination
    Auto, compteur du lot. Seul le dessin change. */
 .gp table{border-collapse:separate;border-spacing:0 6px;font-size:.88rem}
-.gp thead th{background:var(--f-carte);font-size:.6875rem;color:var(--tx3);
+.gp thead th{z-index:3;background:var(--f-carte);font-size:.6875rem;color:var(--tx3);
   padding:.25rem .8rem .1rem;letter-spacing:.08em}
 .gp tbody td{padding:.62rem .8rem;border-top:1px solid var(--v06);
   border-bottom:1px solid var(--v06);background:var(--v03);transition:background .13s,border-color .13s}
@@ -559,10 +559,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
   // ── Onglet Produits ── La liste est paginee et filtree PAR LE SITE
   // (stock:produits) : la fenetre n envoie que le filtre, jamais un catalogue.
   var PRODS = null;    // derniere reponse de stock:produits
+  /* LE BARILLET (2026-12-28, sa demande : << une transition avec la roulette fluide, non saccadee, sur les articles, le principe d un
+     barillet >>) : la liste des produits se lit par tranches de 200 et ROULE dans son cadre ; le numero de page n est qu un repere.
+     haut : la ligne du dessus ; y : la position ; cible : ou l on va ; tranches : combien sont chargees. */
+  var BAR = { cle: '', haut: 0, y: 0, cible: 0, raf: 0, tranches: 1, tops: [], h: 0, tete: 0, peintes: [], fin: null, suite: false, vue: null };
+  var BAR_TRANCHE = 200;
   // lieuId et section : sa demande du 2026-08-22 — « qu est-ce que j ai a la
   // Maison ? », la question qu on se pose en preparant une commande.
   // ⚠ AUCUN ACCENT GRAVE ICI : ce commentaire vit dans un gabarit.
-  var FP = { q: '', etat: '', cats: [], lieuId: '', section: '', cabine: '', cabIds: null, fibre: '', page: 0, parPage: 25, menu: false, auto: true };
+  var FP = { q: '', etat: '', cats: [], lieuId: '', section: '', cabine: '', cabIds: null, fibre: '', page: 0, parPage: 25, menu: false };
   /* (2026-12-27, sa demande) LA CABINE DANS LA LISTE : quelles fiches l ont, lesquelles ne l ont pas (les vetements seulement ;
      un accessoire n en a jamais). Lu a cote, sans retarder la liste, et relu apres une minute. */
   var CAB = { oui: {}, non: {}, lu: 0, cours: false };
@@ -602,6 +607,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
   var CK = szCoches({
     zone: corps, barre: 'k-barre',
     lignes: function(){ return (PRODS && PRODS.lignes) || []; },
+    vue: barVisible, pause: function(){ return !!BAR.raf; },
     // Un autre filtre ou une autre recherche vide la selection ; changer de page la garde.
     contexte: function(){ return JSON.stringify([FP.q, FP.etat, FP.cats, FP.lieuId, FP.section, FP.cabine, FP.fibre]); },
     id: function(l){ return l.id; },
@@ -1064,7 +1070,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
        redemander un ajustement : on converge en un tour, ou l on garde ce qu on
        a. Une ligne de trop ou de moins vaut mieux qu une fenetre morte. */
     var place = g.clientHeight + 'x' + window.innerWidth;
-    if (PAGE > 0 && place === GRILLE_PLACE && !(n < TAILLE_PAGE)) return;   // tourner la page ne remesure pas (voir pageAutoAjuste)
+    if (PAGE > 0 && place === GRILLE_PLACE && !(n < TAILLE_PAGE)) return;   // tourner la page ne remesure pas (les lignes n ont pas toutes la meme hauteur)
     GRILLE_PLACE = place;
     if (isFinite(n) && n !== TAILLE_PAGE && !AUTO_EN_COURS) {
       PAGE = Math.floor(PAGE * TAILLE_PAGE / n); TAILLE_PAGE = n;
@@ -1254,6 +1260,65 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     return '<span class="pill ok">${T("Seuil non atteint")}</span>';
   }
 
+  // les lignes de la liste des produits (tout le dessin, ou la tranche qui s ajoute au barillet)
+  function lignesProduits(l0, d){
+    var h = '';
+    l0.forEach(function(l){
+      // La ligne entiere est cliquable : elle ouvre la fiche (ou coche, en
+      // mode lot). Les boutons de la colonne Actions restent prioritaires.
+      /* La JAUGE DES VARIANTES : un trait par variante, gris au-dessus du
+         seuil, ambre sous le seuil. Le nombre vient du pont (variantes) ; un
+         site plus ancien ne l envoie pas, on retombe alors sur tailles x
+         couleurs. Au-dela de 24 variantes, deux traits proportionnels : une
+         barre de soixante crans ne se lirait plus. */
+      var nv = Number(l.variantes) || (l.tailles * l.couleurs) || 0;
+      var nb = Math.min(nv, Number(l.basses) || 0);
+      var jauge = '';
+      if (l.sku && nv > 0) {
+        jauge = '<div class="jauge" title="' + nv + ' ' + (nv > 1 ? '${T("variantes")}' : '${T("variante")}')
+          + (nb ? ' — ' + nb + ' ${T("à commander")}' : '') + '">';
+        /* Rupture (0 unite) : toute la jauge en rouge. Un seuil a zero ne compte
+           pas la variante << a commander >>, et elle serait sinon toute verte. */
+        var rup = l.unites === 0;
+        if (nv <= 24) { for (var k = 0; k < nv; k++) jauge += '<i' + (rup ? ' class="rup"' : (k >= nv - nb ? ' class="bas"' : '')) + '></i>'; }
+        else {
+          if (rup) jauge += '<i class="rup"></i>';
+          else if (nv - nb > 0) jauge += '<i style="flex-grow:' + (nv - nb) + '"></i>';
+          if (!rup && nb > 0) jauge += '<i class="bas" style="flex-grow:' + nb + '"></i>';
+        }
+        jauge += '</div>';
+      }
+      var initiale = String(l.categorieNom || l.categorie || '?').charAt(0).toUpperCase();
+      h += '<tr data-ligne="' + esc(l.id) + '" class="' + CK.classe(l) + '" title="${T("Cliquer pour modifier la fiche produit")}">' + CK.td(l)
+        + '<td class="pr"><div class="prod">' + szVignette(l.image, initiale, l.couleurCat, l.categorieNom)
+        +   '<div style="min-width:0"><div class="l1"><span class="nom" title="' + esc(l.nom) + '">' + esc(l.nom) + '</span>'
+        /* (2026-10-26, sa demande) En accès anticipé : « En vente dans 41 h », qui se met à jour seul. */
+        +     (l.enVente ? (l.ouvertLe > Date.now()
+            ? '<span class="badge attente" data-ouvert="' + Number(l.ouvertLe) + '">' + venteDans(l.ouvertLe) + '</span>'
+            : '<span class="badge vente">${T("En vente")}</span>') : '')
+        +     (l.venteFinale ? '<span class="badge finale">${T("Vente finale")}</span>' : '')
+        +     '</div>'
+        +   '<div class="l2">' + (l.sku ? '<span class="code">' + esc(l.sku) + '</span>'
+                                     : '<span class="rien">${T("sans SKU")}</span>')
+        +     (l.categorieNom ? '<span>·</span><span>' + esc(l.categorieNom) + '</span>' : '') + '</div></div></div></td>'
+        + '<td><div class="vars"><b>' + l.tailles + '</b> ' + (l.tailles > 1 ? '${T("tailles")}' : '${T("taille")}')
+        +   ' · <b>' + l.couleurs + '</b> ' + (l.couleurs > 1 ? '${T("couleurs")}' : '${T("couleur")}') + '</div>' + jauge + '</td>'
+        /* (2026-12-28, sa demande) cabine et fibre agrandie dans LEUR colonne ; chaque icône garde sa place, l autre absente. */
+        + '<td class="suiv"><span class="suivi-ic"><span class="cab-m" data-cab="' + esc(l.id) + '">' + cabMarque(l.id) + '</span>'
+        +   '<span class="cab-m">' + (l.fibre ? '<span role="img" title="${T("Fibre agrandie")}" aria-label="${T("Fibre agrandie")}"><span class="ic">🧵</span></span>' : '') + '</span></span></td>'
+        + '<td><div class="stk"><span><span class="n' + (l.unites === 0 ? ' zero' : '') + '">' + l.unites + '</span>'
+        +   '<span class="u">' + (l.unites > 1 ? '${T("unités")}' : '${T("unité")}') + '</span></span>' + pilule(l) + '</div></td>'
+        + '<td class="acts">'
+        +   '<button class="mini inv" data-inv="' + esc(l.id) + '" title="${T("Gérer l’inventaire")}" aria-label="${T("Gérer l’inventaire")}">${ICO.inventory}<span class="tx">${T("Inventaire")}</span></button>'
+        +   (!l.sku && d.peutEcrire ? '<button class="mini" data-sku="' + esc(l.id) + '" title="${T("Assigner un SKU")}">SKU</button>' : '')
+        +   (l.sku && !l.enVente && d.peutEcrire ? '<button class="mini" data-vendre="' + esc(l.id) + '" title="${T("Mettre en vente")}">${T("Vendre")}</button>' : '')
+        +   (d.peutEcrire ? '<button class="mini ico" data-mod="' + esc(l.id) + '" title="${T("Modifier la fiche produit")}" aria-label="${T("Modifier la fiche produit")}">' + CRAYON + '</button>' : '')
+        +   (d.peutSupprimer ? '<button class="mini ico sup" data-suppr="' + esc(l.id) + '" data-nom="' + esc(l.nom) + '" title="${T("Supprimer de l’inventaire")}" aria-label="${T("Supprimer de l’inventaire")}">${ICO.corbeille}</button>' : '')
+        + '</td></tr>';
+    });
+    return h;
+  }
+
   function dessinerProduits(){
     var d = PRODS;
     if (!d) {
@@ -1321,147 +1386,156 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
       h += '<div class="vide">${T("Aucun produit trouvé.")}</div>';
     } else {
       var nch = d.lignes.reduce(function(m, l){ return Math.max(m, String(l.unites).length); }, 1);   // le nombre le plus long de la liste
-      h += '<div class="grille gp' + (COMPACT ? ' compacte' : ' detail') + '" data-pages="inventaire-produits"><table style="--nch:' + nch + '"><thead><tr>'
+      h += '<div class="grille gp' + (COMPACT ? ' compacte' : ' detail') + '" id="barillet" data-pages="inventaire-produits" data-barillet="1" data-pages-coeur="0,1,' + d.total + ',1"><table style="--nch:' + nch + '"><thead><tr>'
         + CK.th() + '<th>${T("Produit")}</th><th>${T("Variantes")}</th><th class="suiv">${T("Suivi")}</th>'
         + '<th>${T("Inventaire")}</th><th style="text-align:right">${T("Actions")}</th>'
         + '</tr></thead><tbody>';
-      d.lignes.forEach(function(l){
-        // La ligne entiere est cliquable : elle ouvre la fiche (ou coche, en
-        // mode lot). Les boutons de la colonne Actions restent prioritaires.
-        /* La JAUGE DES VARIANTES : un trait par variante, gris au-dessus du
-           seuil, ambre sous le seuil. Le nombre vient du pont (variantes) ; un
-           site plus ancien ne l envoie pas, on retombe alors sur tailles x
-           couleurs. Au-dela de 24 variantes, deux traits proportionnels : une
-           barre de soixante crans ne se lirait plus. */
-        var nv = Number(l.variantes) || (l.tailles * l.couleurs) || 0;
-        var nb = Math.min(nv, Number(l.basses) || 0);
-        var jauge = '';
-        if (l.sku && nv > 0) {
-          jauge = '<div class="jauge" title="' + nv + ' ' + (nv > 1 ? '${T("variantes")}' : '${T("variante")}')
-            + (nb ? ' — ' + nb + ' ${T("à commander")}' : '') + '">';
-          /* Rupture (0 unite) : toute la jauge en rouge. Un seuil a zero ne compte
-             pas la variante << a commander >>, et elle serait sinon toute verte. */
-          var rup = l.unites === 0;
-          if (nv <= 24) { for (var k = 0; k < nv; k++) jauge += '<i' + (rup ? ' class="rup"' : (k >= nv - nb ? ' class="bas"' : '')) + '></i>'; }
-          else {
-            if (rup) jauge += '<i class="rup"></i>';
-            else if (nv - nb > 0) jauge += '<i style="flex-grow:' + (nv - nb) + '"></i>';
-            if (!rup && nb > 0) jauge += '<i class="bas" style="flex-grow:' + nb + '"></i>';
-          }
-          jauge += '</div>';
-        }
-        var initiale = String(l.categorieNom || l.categorie || '?').charAt(0).toUpperCase();
-        h += '<tr data-ligne="' + esc(l.id) + '" class="' + CK.classe(l) + '" title="${T("Cliquer pour modifier la fiche produit")}">' + CK.td(l)
-          + '<td class="pr"><div class="prod">' + szVignette(l.image, initiale, l.couleurCat, l.categorieNom)
-          +   '<div style="min-width:0"><div class="l1"><span class="nom" title="' + esc(l.nom) + '">' + esc(l.nom) + '</span>'
-          /* (2026-10-26, sa demande) En accès anticipé : « En vente dans 41 h », qui se met à jour seul. */
-          +     (l.enVente ? (l.ouvertLe > Date.now()
-              ? '<span class="badge attente" data-ouvert="' + Number(l.ouvertLe) + '">' + venteDans(l.ouvertLe) + '</span>'
-              : '<span class="badge vente">${T("En vente")}</span>') : '')
-          +     (l.venteFinale ? '<span class="badge finale">${T("Vente finale")}</span>' : '')
-          +     '</div>'
-          +   '<div class="l2">' + (l.sku ? '<span class="code">' + esc(l.sku) + '</span>'
-                                       : '<span class="rien">${T("sans SKU")}</span>')
-          +     (l.categorieNom ? '<span>·</span><span>' + esc(l.categorieNom) + '</span>' : '') + '</div></div></div></td>'
-          + '<td><div class="vars"><b>' + l.tailles + '</b> ' + (l.tailles > 1 ? '${T("tailles")}' : '${T("taille")}')
-          +   ' · <b>' + l.couleurs + '</b> ' + (l.couleurs > 1 ? '${T("couleurs")}' : '${T("couleur")}') + '</div>' + jauge + '</td>'
-          /* (2026-12-28, sa demande) cabine et fibre agrandie dans LEUR colonne ; chaque icône garde sa place, l autre absente. */
-          + '<td class="suiv"><span class="suivi-ic"><span class="cab-m" data-cab="' + esc(l.id) + '">' + cabMarque(l.id) + '</span>'
-          +   '<span class="cab-m">' + (l.fibre ? '<span role="img" title="${T("Fibre agrandie")}" aria-label="${T("Fibre agrandie")}"><span class="ic">🧵</span></span>' : '') + '</span></span></td>'
-          + '<td><div class="stk"><span><span class="n' + (l.unites === 0 ? ' zero' : '') + '">' + l.unites + '</span>'
-          +   '<span class="u">' + (l.unites > 1 ? '${T("unités")}' : '${T("unité")}') + '</span></span>' + pilule(l) + '</div></td>'
-          + '<td class="acts">'
-          +   '<button class="mini inv" data-inv="' + esc(l.id) + '" title="${T("Gérer l’inventaire")}" aria-label="${T("Gérer l’inventaire")}">${ICO.inventory}<span class="tx">${T("Inventaire")}</span></button>'
-          +   (!l.sku && d.peutEcrire ? '<button class="mini" data-sku="' + esc(l.id) + '" title="${T("Assigner un SKU")}">SKU</button>' : '')
-          +   (l.sku && !l.enVente && d.peutEcrire ? '<button class="mini" data-vendre="' + esc(l.id) + '" title="${T("Mettre en vente")}">${T("Vendre")}</button>' : '')
-          +   (d.peutEcrire ? '<button class="mini ico" data-mod="' + esc(l.id) + '" title="${T("Modifier la fiche produit")}" aria-label="${T("Modifier la fiche produit")}">' + CRAYON + '</button>' : '')
-          +   (d.peutSupprimer ? '<button class="mini ico sup" data-suppr="' + esc(l.id) + '" data-nom="' + esc(l.nom) + '" title="${T("Supprimer de l’inventaire")}" aria-label="${T("Supprimer de l’inventaire")}">${ICO.corbeille}</button>' : '')
-          + '</td></tr>';
-      });
+      h += lignesProduits(d.lignes, d);
       h += '</tbody></table></div>';
 
-      var debut = d.page * d.parPage + 1;
-      var fin = Math.min((d.page + 1) * d.parPage, d.total);
-      h += '<div class="pagi">'
-        + '<span>${T("Afficher")}</span><select id="fp-taille" aria-label="${T("Nombre de produits par page")}">'
-        + '<option value="auto"' + (FP.auto ? ' selected' : '') + '>Auto</option>'
-        + [10, 25, 50, 100].map(function(n){
-            return '<option value="' + n + '"' + (!FP.auto && FP.parPage === n ? ' selected' : '') + '>' + n + '</option>'; }).join('')
-        + '</select><span>${T("par page")}</span>'
-        + '<span class="pos avec-nav"><span>' + debut + '–' + fin + ' ${T("sur")} ' + d.total + '</span>' + szPagesNav(d.page, d.pages)
-        + '</span></div>';
+      h += '<div class="pagi"><span class="pos avec-nav" id="bar-pos"></span></div>';
     }
     h += '</div>';
     corps.innerHTML = h;
-    CK.apres();
-
     actions.innerHTML = '';
     brancherProduits();
-    pageAutoAjuste();
+    barPoser();
+    CK.apres();
   }
 
-  /* ⚠ PAGINATION << AUTO >> : autant de lignes que la hauteur REELLE le permet
-     — quand ca arriverait a la glissiere, ca change de page a la place. Mesure,
-     jamais devine (meme choix que les listes paginees du socle) : une valeur
-     fixe deborde sur un petit ecran et laisse du vide sur un grand.
-     Stable par construction : on ne recharge que si le compte mesure differe de
-     la cadence courante, et la mesure ne depend pas du nombre de lignes recues
-     (la grille est en flex, sa hauteur est celle de la place disponible). */
   var autoT = null;
-  var AUTO_PLACE = '';
-  var AUTO_DEMANDE = 0;   // la derniere cadence DEMANDEE au site (voir plus bas)
-  function pageAutoAjuste(){
-    if (!FP.auto || ONGLET !== 'produits' || VUE === '${T("produit")}' || !PRODS) return;
-    var g = corps.querySelector('.grille');
+  function barGrille(){ return ONGLET === 'produits' && VUE !== '${T("produit")}' ? document.getElementById('barillet') : null; }
+  // les hauteurs REELLES : la position de chaque ligne, la place sous l en-tete, et la page qui y tient
+  function barMesurer(g){
+    var l = [].slice.call(g.querySelectorAll('tbody tr')), th = g.querySelector('thead');
+    BAR.l = l; BAR.tete = l.length ? l[0].offsetTop : ((th && th.offsetHeight) || 0); BAR.h = g.clientHeight - BAR.tete;
+    BAR.tops = l.map(function(x){ return x.offsetTop - l[0].offsetTop; });
+    var H = l.length ? l[l.length - 1].offsetHeight : 0;
+    BAR.pas = l.length > 1 ? BAR.tops[l.length - 1] / (l.length - 1) : H;
+    var total = l.length ? BAR.tops[l.length - 1] + H : 0;
+    BAR.ok = BAR.h > 0 && BAR.pas > 0;   // un faux document (le banc) ne mesure rien
+    FP.parPage = BAR.ok ? Math.max(1, Math.floor((BAR.h + 1 + BAR.pas - H) / BAR.pas)) : 25;
+    // la derniere position tombe sur une ligne entiere : le vide necessaire se met sous la derniere
+    var t = g.querySelector('table'), fin = 0;
+    if (BAR.ok && total > BAR.h + 1) { while (fin < l.length - 1 && total - BAR.tops[fin] > BAR.h + 1) fin++; }
+    BAR.max = fin ? BAR.tops[fin] : 0; BAR.finLigne = fin;
+    if (t && BAR.ok) t.style.marginBottom = fin ? Math.max(0, Math.ceil(BAR.max + BAR.h - total)) + 'px' : '0';
+  }
+  function barLigne(y){ var i = 0; while (i < BAR.tops.length - 1 && BAR.tops[i + 1] <= y + 1) i++; return i; }
+  function barProche(y){ var i = barLigne(y); return i < BAR.finLigne && y - BAR.tops[i] > (BAR.tops[i + 1] - BAR.tops[i]) / 2 ? i + 1 : Math.min(i, BAR.finLigne); }
+  // une case compte pour << tout cocher >> si sa ligne est ENTIERE dans le cadre
+  function barVisible(k){
+    var g = barGrille(); if (!g || !BAR.ok) return true;
+    var r = k.closest('tr'), i = BAR.l.indexOf(r); if (i < 0) return true;
+    var y = BAR.tops[i] - g.scrollTop; return y >= -2 && y + r.offsetHeight <= BAR.h + 2;
+  }
+  // la ligne qui sort bascule autour de son bord, comme sur un barillet ; a l arret, les lignes entieres sont droites
+  function barPeindre(g, elan){
+    var y = g.scrollTop, neuves = [], e = Math.min(1, Math.abs(elan || 0));
+    for (var i = Math.max(0, barLigne(y) - 1); i < BAR.l.length; i++) {
+      var tr = BAR.l[i], H = tr.offsetHeight || BAR.pas, haut = BAR.tops[i] - y, bas = BAR.h - haut - H;
+      if (haut > BAR.h) break;
+      var enHaut = haut < bas, d = Math.min(haut, bas) / H;   // en lignes : negatif, elle sort
+      var k = Math.max(0, Math.min(1, -d)) + (d < 1.5 ? e * 0.22 * (1.5 - Math.max(0, d)) / 1.5 : 0);
+      if (k < 0.01) continue;
+      k = Math.min(1, k);
+      tr.style.transformOrigin = enHaut ? '50% 100%' : '50% 0';
+      tr.style.transform = 'perspective(900px)rotateX(' + ((enHaut ? 64 : -64) * k).toFixed(2) + 'deg)';
+      tr.style.opacity = (1 - 0.72 * k).toFixed(3);
+      neuves.push(tr);
+    }
+    BAR.peintes.forEach(function(t){ if (neuves.indexOf(t) < 0) { t.style.transform = ''; t.style.transformOrigin = ''; t.style.opacity = ''; } });
+    BAR.peintes = neuves;
+  }
+  function barPied(){
+    var p = document.getElementById('bar-pos'), n = PRODS ? PRODS.total : 0; if (!p || !n) return;
+    var pages = Math.max(1, Math.ceil(n / FP.parPage)), auBout = BAR.haut >= BAR.finLigne && BAR.tops.length >= n;
+    FP.page = auBout && BAR.finLigne ? pages - 1 : Math.min(pages - 1, Math.floor(BAR.haut / FP.parPage));
+    var h = '<span>' + (BAR.haut + 1) + '–' + Math.min(n, BAR.haut + FP.parPage) + ' ${T("sur")} ' + n + '</span>' + szPagesNav(FP.page, pages);
+    if (p.__h !== h) { p.__h = h; p.innerHTML = h; }
+  }
+  // apres chaque dessin : la liste reprend la ou elle etait
+  function barPoser(){
+    var g = barGrille(); BAR.peintes = [];
+    if (BAR.vue) { BAR.vue.disconnect(); BAR.vue = null; }
     if (!g) return;
-    var th = g.querySelector('thead');
-    var tr = g.querySelector('tbody tr');
-    var hL = szHauteurLigne(g);
-    if (!(hL > 0)) hL = 34;
-    /* ⚠ LES LIGNES SONT DES CARTES ESPACEES (border-spacing, 2026-09-25) :
-       offsetHeight ne compte pas l espace entre elles. Sans l ajouter, Auto
-       demanderait une ligne de trop par tranche de huit, et la derniere
-       passerait sous le bas de la carte. */
-    try {
-      var tb = g.querySelector('table');
-      var esp = tb ? parseFloat(String(getComputedStyle(tb).borderSpacing || '').split(' ')[1]) : 0;
-      if (esp > 0) hL += esp;
-    } catch (e) {}
-    var dispo = g.clientHeight - ((th && th.offsetHeight) || 30);
-    // Un faux document (le banc) mesure NaN : on ne touche a rien dans ce cas.
-    if (!(dispo > 0)) return;
-    var n = Math.max(5, Math.floor(dispo / hL));
-    /* ⚠⚠⚠ ON NE REDEMANDE JAMAIS DEUX FOIS LA MÊME CADENCE — SANS CELA LA
-       FENÊTRE TOURNE À VIDE POUR TOUJOURS.
-       Le cycle : pageAutoAjuste calcule n, le pose dans FP.parPage et rappelle
-       chargerOnglet ; celui-ci interroge le site, et le site REPOND AVEC SA
-       PROPRE CADENCE (« Le site borne page et cadence : on reprend SES valeurs »,
-       quelques lignes plus bas). Si le site borne — parce qu il a un plafond,
-       ou parce qu il repond une valeur fixe — FP.parPage redevient SA valeur,
-       le dessin suivant recalcule n, le trouve encore different, et rappelle.
-       Deux nombres qui ne se rejoignent jamais, et un aller-retour au pont a
-       chaque tour, indefiniment.
-       C est ce qui rendait la fenetre Inventaire IMPOSSIBLE A MESURER : la
-       seule des 92, et elle emportait les 19 autres pages de son lot
-       (2026-09-05). ⚠ Et ce n est pas qu un probleme de banc : chez une
-       cliente dont le catalogue ferait borner la cadence, l onglet Produits
-       martelerait le pont sans jamais se poser.
-       Le remede n est pas un compteur de tours mais la bonne question : une
-       cadence que le site a DEJA refusee ne se redemande pas. On garde la
-       derniere demandee ; si la reponse differe, c est la decision du site, et
-       on s y tient. */
-    /* ⚠ (2026-12-28) TOURNER LA PAGE NE REMESURE PAS : les lignes de la page 2 n ont pas la hauteur de celles de la
-       page 1, le compte changeait, et l on revenait à la page 1. Au redimensionnement, on garde le premier article. */
-    var place = g.clientHeight + 'x' + window.innerWidth;
-    if (FP.page > 0 && place === AUTO_PLACE && !(n < FP.parPage)) return;   // moins de place : on resserre, la page reste
-    AUTO_PLACE = place;
-    if (isFinite(n) && n !== FP.parPage && n !== AUTO_DEMANDE) {
-      AUTO_DEMANDE = n;
-      FP.page = Math.floor(FP.page * FP.parPage / n); FP.parPage = n; chargerOnglet();
+    barMesurer(g);
+    if (BAR.ok) {
+      if (!BAR.raf) { BAR.haut = Math.min(BAR.haut, BAR.finLigne); BAR.y = BAR.cible = BAR.tops[BAR.haut] || 0; }
+      g.scrollTop = BAR.y; barPeindre(g, 0);
+    }
+    barPied();
+    // le clavier (Tab) amene une ligne cachee : le barillet suit
+    g.addEventListener('scroll', function(){
+      if (BAR.raf || !BAR.ok || Math.abs(g.scrollTop - BAR.y) < 2) return;
+      BAR.y = g.scrollTop; barAller(BAR.tops[barProche(BAR.y)]);
+    });
+    if (typeof ResizeObserver !== 'undefined') {
+      BAR.vue = new ResizeObserver(function(){
+        if (!g.isConnected || BAR.raf) return;
+        barMesurer(g); if (!BAR.ok) return;
+        BAR.haut = Math.min(BAR.haut, BAR.finLigne); BAR.y = BAR.cible = BAR.tops[BAR.haut] || 0; g.scrollTop = BAR.y; barPeindre(g, 0); barPied();
+      });
+      BAR.vue.observe(g); var tb = g.querySelector('tbody'); if (tb) BAR.vue.observe(tb);
     }
   }
-  /* (2026-12-28, sa demande : << le deroulement de la liste devrait fonctionner avec la roulette >>) UN CRAN = UNE PAGE, sur la liste
-     survolee, dans toutes les vues : la roulette appuie sur le bouton precedent / suivant affiche. Une zone qui defile vraiment (menu
+  function barAller(y){
+    if (!BAR.ok) return;
+    BAR.cible = Math.max(0, Math.min(BAR.max, y));
+    if (BAR.raf) return;
+    var avant = 0;   // toujours en mouvement, meme animations de Windows coupees (son poste l est) : c est sa demande
+    BAR.raf = requestAnimationFrame(function pas(t){
+      var g = barGrille(); if (!g || !BAR.ok) { BAR.raf = 0; return; }
+      var dt = avant ? Math.min(50, t - avant) : 16; avant = t;
+      var reste = BAR.cible - BAR.y, saut = reste * (1 - Math.exp(-dt / 95));
+      var fini = Math.abs(reste - saut) < 0.6;
+      BAR.y = fini ? BAR.cible : BAR.y + saut;
+      g.scrollTop = BAR.y; BAR.haut = barLigne(BAR.y);
+      barPeindre(g, fini ? 0 : saut / dt / 1.6); barPied();
+      if (fini) { BAR.raf = 0; CK.tete(); barSuite(); return; }
+      BAR.raf = requestAnimationFrame(pas);
+    });
+  }
+  // un cran de souris = deux articles ; le pave tactile suit le doigt. A l arret de la main, on se pose sur une ligne entiere.
+  function barTourner(ev){
+    var d = ev.deltaMode === 1 ? ev.deltaY * 33 : ev.deltaY;
+    barAller(BAR.cible + (Math.abs(d) >= 60 ? d / 100 * 2 * BAR.pas : d));
+    clearTimeout(BAR.fin);
+    BAR.fin = setTimeout(function(){ if (barGrille() && BAR.ok) barAller(BAR.tops[barProche(BAR.cible)]); }, 130);
+    barSuite();
+  }
+  // pres du bout de ce qui est charge : la tranche suivante s ajoute dessous, sans rien redessiner
+  function barSuite(voulue){
+    var d = PRODS; if (!d || BAR.suite || d.lignes.length >= d.total) return Promise.resolve();
+    if (voulue == null && BAR.haut + 40 < d.lignes.length) return Promise.resolve();
+    BAR.suite = true; var cle = BAR.cle;
+    return appeler('stock:produits', [barDemande(BAR.tranches)]).then(function(r){
+      BAR.suite = false;
+      if (!r || !r.ok || !r.lignes || !r.lignes.length || cle !== BAR.cle || PRODS !== d || r.page !== BAR.tranches) return;
+      BAR.tranches++; d.lignes = d.lignes.concat(r.lignes);
+      var g = barGrille(), tb = g && g.querySelector('tbody'); if (!tb) return;
+      tb.insertAdjacentHTML('beforeend', lignesProduits(r.lignes, d)); barMesurer(g); lireCabine(); barPied();
+      if (voulue != null && voulue >= d.lignes.length) return barSuite(voulue);
+    }, function(){ BAR.suite = false; });
+  }
+  function barDemande(t){ var f = {}; Object.keys(FP).forEach(function(k){ f[k] = FP[k]; }); f.page = t; f.parPage = BAR_TRANCHE; return f; }
+  function barPage(n){
+    var i = Math.max(0, n) * FP.parPage, aller = function(){ if (barGrille() && BAR.ok) barAller(BAR.tops[Math.min(i, BAR.finLigne)]); };
+    if (PRODS && i + FP.parPage > PRODS.lignes.length) barSuite(i + FP.parPage).then(aller); else aller();
+  }
+  // les autres vues tournent par page : leurs lignes entrent dans le meme mouvement
+  function barEntrer(bas){
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      var l = [].slice.call(document.querySelectorAll('#corps .grille tbody tr, #corps .lignes > *')).filter(function(x){ return x.offsetParent && x.animate; }).slice(0, 60);
+      l.forEach(function(x, i){
+        x.animate([{ transform: 'perspective(900px)translateY(' + (bas ? 34 : -34) + 'px)rotateX(' + (bas ? -58 : 58) + 'deg)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+          { duration: 300, delay: (bas ? i : l.length - 1 - i) * 12, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+      });
+    }); });
+  }
+
+  /* (2026-12-28, sa demande : << le deroulement de la liste devrait fonctionner avec la roulette >>) les produits roulent
+     (le barillet) ; les autres vues tournent d une page : la roulette appuie sur le bouton precedent / suivant affiche. Une zone qui defile vraiment (menu
      ouvert), un nombre en cours de saisie et une boite ouverte gardent la leur. */
   var MOLETTE = 0;
   corps.addEventListener('wheel', function(ev){
@@ -1470,6 +1544,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     if (t.tagName === 'INPUT' && t.type === 'number' && t === document.activeElement) return;
     for (var e = t; e && e !== corps; e = e.parentElement)
       if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return;
+    if (barGrille() && BAR.ok) { ev.preventDefault(); if (BAR.max) barTourner(ev); return; }
     var bas = ev.deltaY > 0, mnt = Date.now(), b = null;
     [].slice.call(document.querySelectorAll('.sz-pages,.sz-nav')).some(function(z){
       var l = z.querySelectorAll('button'), x = l.length > 1 ? l[bas ? l.length - 1 : 0] : null;
@@ -1480,12 +1555,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
     ev.preventDefault();
     if (mnt - MOLETTE < 220) return;   // le pave tactile, plus bavard, est freine
     MOLETTE = mnt;
-    b.click();
+    b.click(); barEntrer(bas);
   }, { passive: false });
   window.addEventListener('resize', function(){
     clearTimeout(autoT);
     autoT = setTimeout(function(){
-      if (VUE === '${T("produit")}') grilleAutoAjuste(); else pageAutoAjuste();
+      if (VUE === '${T("produit")}') grilleAutoAjuste();   // la liste des produits se remesure seule (barPoser)
     }, 180);
   });
 
@@ -1549,11 +1624,6 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
       if (t.id === 'fp-cabine') { FP.cabine = t.value; FP.cabIds = t.value ? Object.keys(t.value === 'oui' ? CAB.oui : CAB.non) : null; FP.page = 0; chargerOnglet(); return; }
       if (t.id === 'fp-fibre') { FP.fibre = t.value; FP.page = 0; chargerOnglet(); return; }
       if (t.id === 'fp-lieu') { FP.lieuId = t.value; FP.page = 0; chargerOnglet(); return; }
-      if (t.id === 'fp-taille') {
-        if (t.value === 'auto') { FP.auto = true; FP.page = 0; dessiner(); pageAutoAjuste(); }
-        else { FP.auto = false; FP.parPage = parseInt(t.value, 10) || 25; FP.page = 0; chargerOnglet(); }
-        return;
-      }
     };
     corps.onclick = function(ev){
       var t = ev.target;
@@ -1604,7 +1674,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
         return;
       }
       if (b.id === 'fp-raz') { clearTimeout(fpT); FP.q = ''; FP.etat = ''; FP.cats = []; FP.lieuId = ''; FP.cabine = ''; FP.cabIds = null; FP.fibre = ''; FP.section = ''; FP.menu = false; FP.page = 0; chargerOnglet(); return; }
-      if (b.hasAttribute('data-szpage')) { if (VUE === '${T("produit")}') return; FP.page = Number(b.getAttribute('data-szpage')) || 0; chargerOnglet(); return; }
+      if (b.hasAttribute('data-szpage')) { if (VUE === '${T("produit")}') return; barPage(Number(b.getAttribute('data-szpage')) || 0); return; }
       if (b.id === 'btn-nouveau-${T("produit")}') {
         // L assistant Produit natif, en mode creation — le meme que celui de
         // l ecran Produits. Rien n est duplique ici.
@@ -1619,7 +1689,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
         if (veut === COMPACT) return;
         COMPACT = veut;
         try { localStorage.setItem('sz-inv-compact', COMPACT ? '1' : '0'); } catch (e) {}
-        AUTO_DEMANDE = 0; dessiner(); return;
+        dessiner(); return;
       }
       if (b.id === 'btn-skus-tous') { skusTous(b); return; }
       if (b.id === 'btn-pad6') { pad6(); return; }
@@ -2336,11 +2406,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
   function chargerOnglet(garderFocus){
     dessinerOnglets();
     if (ONGLET === 'produits') {
-      appeler('stock:produits', [FP]).then(function(r){
+      // un autre filtre repart du haut ; sinon (une fiche enregistree, un retour), la liste reste ou elle etait
+      var cleB = JSON.stringify([FP.q, FP.etat, FP.cats, FP.lieuId, FP.section, FP.cabine, FP.fibre]);
+      if (cleB !== BAR.cle) { BAR.cle = cleB; BAR.haut = 0; BAR.y = BAR.cible = 0; BAR.tranches = 1; clearTimeout(BAR.fin); }
+      var voulues = []; for (var tr0 = 0; tr0 < BAR.tranches; tr0++) voulues.push(appeler('stock:produits', [barDemande(tr0)]));
+      Promise.all(voulues).then(function(rs){
+        var r = rs[0]; if (cleB !== BAR.cle) return;   // un filtre plus recent est parti
+        rs.slice(1).forEach(function(x, k){ if (r && r.ok && x && x.ok && x.page === k + 1) r.lignes = r.lignes.concat(x.lignes); });
+        if (r && r.ok) BAR.tranches = Math.max(1, Math.ceil(r.lignes.length / BAR_TRANCHE));
         if (!r || !r.ok) { vide('${T("Inventaire indisponible")}', expliquer(r)); return; }
         PRODS = r;
-        // Le site borne page et cadence : on reprend SES valeurs, pas les notres.
-        FP.page = r.page; FP.parPage = r.parPage;
         NB_REAPPRO = r.stats.aCommander;
         lireCabine();
         // ⚠ On redessine SANS voler le focus : la personne est en train de taper.

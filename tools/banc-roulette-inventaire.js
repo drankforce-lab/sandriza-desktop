@@ -11,7 +11,7 @@ function page({ prec, suiv, voile, defile, nombre, cachee } = {}) {
   const nav = { offsetParent: cachee ? null : {}, querySelectorAll: () => [b('prec', prec), b('1'), b('suiv', suiv)] };
   const t = { tagName: nombre ? 'INPUT' : 'TD', type: nombre ? 'number' : '', closest: () => ({}), scrollHeight: defile ? 500 : 100, clientHeight: 100, parentElement: corps };
   const doc = { querySelector: () => (voile ? {} : null), querySelectorAll: () => [nav], activeElement: t };
-  new Function('corps', 'document', 'getComputedStyle', 'Date', s.slice(i, j) + '  }, { passive: false });')(corps, doc, () => ({ overflowY: defile ? 'auto' : 'hidden' }), { now: () => h });
+  new Function('corps', 'document', 'getComputedStyle', 'Date', 'barGrille', 'barEntrer', s.slice(i, j) + '  }, { passive: false });')(corps, doc, () => ({ overflowY: defile ? 'auto' : 'hidden' }), { now: () => h }, () => null, () => {});
   return { clics, tour: (dy, dt, o) => { h += dt == null ? 500 : dt; let p = 0; f(Object.assign({ target: t, deltaY: dy, deltaX: 0, preventDefault: () => { p = 1; } }, o)); return p; } };
 }
 let p = page(); p.tour(100); p.tour(-100); v('un cran bas = page suivante, un cran haut = page précédente', p.clics.join() === 'suiv,prec');
