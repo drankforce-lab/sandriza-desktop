@@ -897,4 +897,6 @@ module.exports = {
   "Même décor pour tout le vêtement": "Same setting for the whole garment",
   "Un pied devant l’autre": "One foot in front of the other",
   "Main près des cheveux": "Hand near the hair",
+  "En entier": "Full length",
+  "Rapproché": "Close-up",
 };

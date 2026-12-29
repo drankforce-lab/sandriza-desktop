@@ -942,4 +942,8 @@ module.exports = {
   "Main sur la hanche": "Hand on hip",
   "Décontractée": "Relaxed",
   "Regard de côté": "Looking to the side",
+  "Cadrage": "Framing",
+  "En entier": "Full length",
+  "Rapproché": "Close-up",
+  "Personne en entier, ou coupée sous les genoux.": "Full-length person, or cropped below the knees.",
 };

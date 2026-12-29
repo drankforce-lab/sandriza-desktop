@@ -3237,6 +3237,7 @@ function pageProduit(id, importId) {
   var STM_POSES = [['hasard', '${T("Au hasard, vendeuse")}'], ['34turn', '${T("Trois-quarts")}'], ['standing', '${T("Debout, de face")}'], ['hanche', '${T("Main sur la hanche")}'], ['handinpocket', '${T("Main dans la poche")}'],
     ['croisee', '${T("Un pied devant l’autre")}'], ['cheveux', '${T("Main près des cheveux")}'],
     ['appui', '${T("Décontractée")}'], ['walkingforward', '${T("En marche")}'], ['regardcote', '${T("Regard de côté")}'], ['powerstance', '${T("Posture affirmée")}']];
+  function cadragesOptions(v){ return [['entier', '${T("En entier")}'], ['rapproche', '${T("Rapproché")}']].map(function(c){ return '<option value="' + c[0] + '"' + ((v || 'entier') === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join(''); }
   var STM_MODELES = ['sophia', 'emma', 'ava', 'zoe', 'maya', 'lena', 'julia', 'fiona'];
   function stmNom(m){ return m.charAt(0).toUpperCase() + m.slice(1); }
   function stmPreset(){ return STM.preset === 'transparent' ? ((STM_PRESETS[0] || {}).cle || '') : STM.preset; }
@@ -3246,7 +3247,7 @@ function pageProduit(id, importId) {
     if (STM.voie === 'fantome') { s.palier = 'standard'; if (STM.preset === 'transparent') s.fondTransparent = true; if (STM.defroisser !== false) s.defroisser = true; }
     // LA DESCRIPTION LIBRE (2026-10-21, sa demande : « garde la possibilité de décrire ce que l on veut ») : scène, tenue,
     // accessoires — The New Black génère le mannequin d après ces mots (le sourire est demandé d office).
-    if (STM.voie === 'humain') s.options = { pose: STM.pose || 'hasard', sourire: STM.sourire === false ? 0 : 1, extra: STM.desc || '', decor: STM.decor || 'pro' };
+    if (STM.voie === 'humain') s.options = { pose: STM.pose || 'hasard', cadrage: STM.cadrage || 'entier', sourire: STM.sourire === false ? 0 : 1, extra: STM.desc || '', decor: STM.decor || 'pro' };
     if (STM.voie === 'humain') { s.preset = 'pro'; s.memeModele = STM.meme !== false; }
     if (STM.prix != null) s.prixAnnonce = STM.prix;
     return s;
@@ -3331,7 +3332,7 @@ function pageProduit(id, importId) {
       + (STM.voie === 'fantome' ? '<label class="stm-sourire stm-defr"><input type="checkbox" id="stm-defroisser"' + (STM.defroisser === false ? '' : ' checked') + (occ ? ' disabled' : '') + '> ${T("Défroisser le vêtement")} <span class="aide">${T("(même prix)")}</span></label>' : '')
       + '<div class="stm-regl">'
       + (STM.voie === 'humain' ? '<label>${T("Pose")} <select id="stm-pose"' + (occ ? ' disabled' : '') + '>'
-        + STM_POSES.map(function(p){ return '<option value="' + p[0] + '"' + ((STM.pose || 'hasard') === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label>' : '')
+        + STM_POSES.map(function(p){ return '<option value="' + p[0] + '"' + ((STM.pose || 'hasard') === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label><label>${T("Cadrage")} <select id="stm-cadre"' + (occ ? ' disabled' : '') + '>' + cadragesOptions(STM.cadrage) + '</select></label>' : '')
       + '<label>' + (STM.voie === 'humain' ? '${T("Décor")}' : '${T("Fond")}') + ' <select id="stm-fond"' + (occ ? ' disabled' : '') + '>'
       + (STM.voie === 'humain' ? szDecorsOptions(STM.decor || 'pro') : fonds.map(function(p){ return '<option value="' + esc(p.cle) + '"' + (p.cle === STM.preset ? ' selected' : '') + '>' + esc(p.label) + '</option>'; }).join('')) + '</select></label></div>'
       + (STM.voie === 'humain' ? '<label class="stm-sourire"><input type="checkbox" id="stm-meme"' + (STM.meme === false ? '' : ' checked') + (occ ? ' disabled' : '') + '> ${T("Même personne et même décor que les photos déjà faites")}</label>' : '')
@@ -3345,6 +3346,7 @@ function pageProduit(id, importId) {
       if (STM.voie === 'fantome' && !STM.choisiFond) STM.preset = 'transparent';
       stmDessiner(); stmEstimer(); }; });
     if ($('stm-fond')) $('stm-fond').onchange = function(){ if (STM.voie === 'humain') { STM.decor = this.value; return; } STM.preset = this.value; STM.choisiFond = true; stmEstimer(); };
+    if ($('stm-cadre')) $('stm-cadre').onchange = function(){ STM.cadrage = this.value; };
     if ($('stm-pose')) $('stm-pose').onchange = function(){ STM.pose = this.value; };
     if ($('stm-desc')) $('stm-desc').oninput = function(){ STM.desc = this.value; };
     if ($('stm-meme')) $('stm-meme').onchange = function(){ STM.meme = this.checked; };
@@ -3415,7 +3417,7 @@ function pageProduit(id, importId) {
             /* (2026-12-28, sa demande : « un haut et un bas doivent bien se combiner ») LE RENDU EST REGARDÉ avant d entrer dans la fiche :
                une pièce manquante ou changée est montrée, et la personne décide. */
             STM.etats[p.role] = '${T("Vérification des pièces…")}'; stmDessiner();
-            P.appeler('studio:verifierEnsemble', { image: r.image, sources: [img].concat(locales), pieces: ensNommees() }).then(function(q){
+            P.appeler('studio:verifierEnsemble', { image: r.image, sources: [img].concat(locales), pieces: ensNommees(), cadrage: STM.cadrage || '' }).then(function(q){
               if (!STM) return;
               if (!q || !q.ok || q.bon) { poser(r.image); return; }
               szConfirmer({ prudent: true, titre: '${T("Placer ce résultat ?")}',
@@ -3818,7 +3820,7 @@ function pageProduit(id, importId) {
         h += '<div class="ens-l">' + moi.pieces.map(function(x, i){
           return '<div class="ens-r">' + vig(x.face || source) + '<b>' + esc(x.nom) + '</b>' + (E.nettes ? '<label><input type="checkbox" data-ei="' + i + '"' + (E.choix[i] ? ' checked' : '') + (occ || !E.nettes[i] ? ' disabled' : '') + '> ' + (E.choix[i] ? '${T("À isoler")}' : '${T("Prête")}') + '</label>' : '') + '</div>';
         }).join('') + '<div class="ens-r">' + vig(E.neuve ? '' : E.portee) + '<b>${T("Photo portée")}</b>'
-          + (E.neuve ? '<select id="ens-d" aria-label="${T("Décor")}"' + (occ ? ' disabled' : '') + '>' + szDecorsOptions(E.decor || 'ville_auto') + '</select>' : '')
+          + (E.neuve ? '<select id="ens-d" aria-label="${T("Décor")}"' + (occ ? ' disabled' : '') + '>' + szDecorsOptions(E.decor || 'ville_auto') + '</select><select id="ens-c" aria-label="${T("Cadrage")}"' + (occ ? ' disabled' : '') + '>' + cadragesOptions(E.cadrage) + '</select>' : '')
           + '<label><input type="checkbox" id="ens-n"' + (E.neuve ? ' checked' : '') + (occ || !E.portee ? ' disabled' : '') + '> ${T("Générer une nouvelle photo")}</label></div></div>'
           + (etape ? '<p class="aide">' + esc(etape) + '</p>' : '') + (erreur ? '<p class="aide">✗ ' + esc(erreur) + '</p>' : '');
       }
@@ -3829,6 +3831,7 @@ function pageProduit(id, importId) {
       $('#ens-x').onclick = clore; $('#ens-ok').onclick = R ? placer : lancer;
       b.querySelectorAll('[data-ei]').forEach(function(c){ c.onchange = function(){ E.choix[Number(c.getAttribute('data-ei'))] = c.checked; dessiner(); }; });
       if ($('#ens-n')) $('#ens-n').onchange = function(){ E.neuve = this.checked; dessiner(); };
+      if ($('#ens-c')) $('#ens-c').onchange = function(){ E.cadrage = this.value; };
       if ($('#ens-d')) $('#ens-d').onchange = function(){ E.decor = this.value; };
       if ($('#ens-cx')) $('#ens-cx').onchange = function(){ cx = Number(this.value) / 100; composer(); };
     };
@@ -3853,12 +3856,12 @@ function pageProduit(id, importId) {
         if (i < src.length) { stmSource(src[i], function(d){ L.push(d); lire(i + 1); }); return; }
         var noms = moi.pieces.map(function(x){ return { nom: String(x.nom).trim(), type: x.type }; });
         P.appeler('studio:traiter', { geste: 'humain', preset: 'pro', apercu: false, image: L[0], imagesEnsemble: L.slice(1), pieces: noms, produit: ID ? String(ID) : '', produitNom: val('p-nom').trim(), produitSku: val('p-sku'), role: 'devant',
-          options: { pose: 'hasard', sourire: 1, extra: '', decor: E.decor || 'ville_auto' }, prixAnnonce: E.pxM }).then(function(r){
+          options: { pose: 'hasard', sourire: 1, extra: '', cadrage: E.cadrage || 'entier', decor: E.decor || 'ville_auto' }, prixAnnonce: E.pxM }).then(function(r){
           if (!r || !r.ok || !r.image) { rate(r); return; }
           chargerCouts();
           P.appeler('studio:enregistrer', { image: r.image, nom: (val('p-sku') || 'ensemble') + '-porte', cadrer: false, produit: ID ? String(ID) : '', produitNom: val('p-nom').trim(), role: 'autre', parentTnb: r.empreinte || '', decor: r.decor || '' }).then(function(e){
             E.portee = (e && e.ok && e.url) || r.image; E.neuve = false; if (cle === cleStudio() && ENS === moi) moi.portee = E.portee;
-            P.appeler('studio:verifierEnsemble', { image: r.image, sources: L, pieces: noms }).then(function(q){
+            P.appeler('studio:verifierEnsemble', { image: r.image, sources: L, pieces: noms, cadrage: E.cadrage || '' }).then(function(q){
               alerte = q && q.ok && !q.bon ? '${T("Pièces à vérifier : {n} sur {t} reconnues.")}'.replace('{n}', q.n).replace('{t}', q.total) + (q.resume ? ' ' + q.resume : '') : '';
               composer();
             });

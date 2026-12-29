@@ -42,8 +42,9 @@ const MQ = {
   pose: ['hasard', '34turn', 'hanche', 'croisee', 'cheveux', 'appui', 'regardcote', 'standing', 'powerstance', 'walkingforward', 'handinpocket', 'crossedarms', 'overtheshoulder', 'back', 'seated', 'adjustingclothing'],
   decor: ['pro'].concat(require('../decors').SAISONS.map((x) => x + '_auto'), Object.keys(require('../decors').DECORS), ['studio_gris', 'studio_blanc', 'studio_beige', 'rue', 'cafe', 'interieur', 'nature', 'plage', 'hiver']),
   expression: ['sourire', 'neutre'],
+  cadrage: ['entier', 'rapproche'],
 };
-const MQ_DEF = { genre: 'femme', age: 30, silhouette: 'moyenne', origine: 'hasard', cheveux: '', pose: 'hasard', decor: 'pro', expression: 'sourire', extra: '' };
+const MQ_DEF = { genre: 'femme', age: 30, silhouette: 'moyenne', origine: 'hasard', cheveux: '', pose: 'hasard', decor: 'pro', expression: 'sourire', cadrage: 'entier', extra: '' };
 const MQ_MOTS = {
   silhouette: { mince: 'slim build', moyenne: 'average build', ronde: 'curvy plus-size build', athletique: 'athletic toned build' },
   origine: { hasard: '', caucasienne: 'of Caucasian descent', africaine: 'of African descent', asiatique: 'of East Asian descent',
@@ -68,7 +69,7 @@ function mannequinDe(m) {
 function optionsMannequin(m, t) {
   const q = mannequinDe(m);
   const personne = [MQ_MOTS.silhouette[q.silhouette], MQ_MOTS.origine[q.origine], q.cheveux ? 'hair: ' + q.cheveux : ''].filter(Boolean).join(', ');
-  return Object.assign({ genre: q.genre, age: q.age, silhouette: q.silhouette, origine: q.origine }, t || {}, { pose: q.pose, decor: (t && t.decor && /^pro$|_auto$/.test(q.decor)) ? t.decor : (MQ_MOTS.decor[q.decor] || q.decor), sourire: q.expression === 'sourire' ? 1 : 0,
+  return Object.assign({ genre: q.genre, age: q.age, silhouette: q.silhouette, origine: q.origine }, t || {}, { pose: q.pose, decor: (t && t.decor && /^pro$|_auto$/.test(q.decor)) ? t.decor : (MQ_MOTS.decor[q.decor] || q.decor), sourire: q.expression === 'sourire' ? 1 : 0, cadrage: q.cadrage,
     extra: [personne && (q.cheveux || ['moyenne', ''].indexOf(q.silhouette) < 0 || q.origine !== 'hasard') ? 'The model: ' + personne : '', q.extra].filter(Boolean).join('. ') });
 }
 /* (2026-12-28, sa règle : « pour le même vêtement, la seule chose qui change, c'est la position du mannequin ») LA PHOTO MODÈLE : la première
@@ -361,8 +362,8 @@ function proportions(px, boite) {
   const r = (px.largeurRel * px.largeur) / (px.hauteurRel * px.hauteur);
   return { ecart: Math.round(100 * (Math.exp(Math.abs(Math.log(r / o))) - 1)), etroit: r < o };
 }
-async function regardIA(ctx, avant, apres, geste, ens, piece) {
-  if (geste === 'humain') return regardHumain(ctx, avant, apres, ens);
+async function regardIA(ctx, avant, apres, geste, ens, piece, pres) {
+  if (geste === 'humain') return regardHumain(ctx, avant, apres, ens, pres);
   const consigne = `Contrôle de qualité d'une photo produit pour une boutique de mode en ligne. Image 1 : la photo d'ORIGINE. `
     + `Image 2 : le RÉSULTAT d'un traitement dont le but était de ${BUTS[geste] || BUTS.detourage}. Compare-les attentivement. `
     + (piece ? `La pièce est : ${piece}. ` : '')
@@ -412,13 +413,14 @@ async function regardIA(ctx, avant, apres, geste, ens, piece) {
 
 /* (2026-12-20) LE REGARD SUR UNE PHOTO PORTÉE : ce n'est plus « reste-t-il un mannequin » mais « est-ce bien LE MÊME
    vêtement, et la personne est-elle crédible » (mains, doigts, visage, membres). */
-async function regardHumain(ctx, avant, apres, ens) {
+async function regardHumain(ctx, avant, apres, ens, pres) {
   const src = [].concat(avant), N = src.length;   // (2026-12-28) une image par pièce de l'ensemble, puis le résultat
   const consigne = `Contrôle de qualité d'une photo de mode pour une boutique en ligne. ` + (N > 1 ? `Images 1 à ${N} : les pièces d'ORIGINE, une par image. ` : `Image 1 : le vêtement d'ORIGINE (sur mannequin, cintre ou à plat). `)
     + `Image ${N + 1} : le RÉSULTAT, où un mannequin virtuel (une personne générée) doit PORTER exactement ${N > 1 ? 'ces pièces, ensemble' : 'ce vêtement'}. `
     + (ens && !ens.seule ? `Le vêtement est un ENSEMBLE de ${ens.total} pièces (${ens.noms.join(', ')}) : la personne doit les porter TOUTES. `
       + `Champ supplémentaire : piecesPresentes (le nombre de ces pièces portées sur le RÉSULTAT). ` : '')
     + (ens && ens.seule ? `Seule la pièce « ${ens.seule} » compte. ` : '')
+    + (pres ? `Le cadrage est RAPPROCHÉ, VOULU : l'image s'arrête sous les genoux. Ce qui est hors du cadre (bas du pantalon ou de la robe, pieds, chaussures) n'est NI manquant, NI raccourci, NI un corps coupé. ` : '')
     + `Compare le VÊTEMENT, pas le décor. Champs : partieManquante (true s'il manque une partie du vêtement : manche, col, frange, `
     + `bordure, fourrure, longueur raccourcie…), ajoutInvente (true si le vêtement porté a un élément absent de l'original : poche, `
     + `bouton, motif, texte, doublure), formeConservee (0 à 100 : même coupe, même longueur, même tombé), couleurFidele (true si la `
@@ -552,15 +554,15 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   if (tnbId) return { ok: true, resultat, cout, tnbId: idRendu || tnbId };
   etape('controle');
   // le contrôle : au pixel, la couleur, le regard
-  let px = null, teinte = null, vu = null;
+  let px = null, teinte = null, vu = null; const pres = geste === 'humain' && mannequinDe(s.mannequin).cadrage === 'rapproche';
   const ens = tenue ? { seule: '', total: tenue.pieces.length, noms: tenue.pieces.map((x) => x.nom) } : vueEnsemble(lot, p);
   try { px = await ctx.images.executer(QUALITE_PIXELS.toString(), fini, original); } catch (e) { px = { err: 'executer' }; }
   // une tenue à plusieurs pièces, ou une scène : la couleur d'UNE pièce ne se mesure pas sur toute l'image, l'IA la compare
   try { teinte = tenue ? null : await ST['studio:teinte'](ctx, { image: fini, reference: original }); } catch (e) { teinte = null; }
   try {
     const a1 = await IP().jpegDe(ctx, p), a2 = await ctx.images.versJpeg(fini);
-    if (tenue && a1 && a2) { const L = [a1]; for (const q of tenue.autres) { const j = await IP().jpegDe(ctx, q); if (j) L.push(j); } vu = await regardHumain(ctx, L, a2, ens); }
-    else vu = (a1 && a2) ? await regardIA(ctx, a1, a2, geste, ens, vetementDe(lot, p)) : { ok: false, motif: 'photo_illisible' };
+    if (tenue && a1 && a2) { const L = [a1]; for (const q of tenue.autres) { const j = await IP().jpegDe(ctx, q); if (j) L.push(j); } vu = await regardHumain(ctx, L, a2, ens, pres); }
+    else vu = (a1 && a2) ? await regardIA(ctx, a1, a2, geste, ens, vetementDe(lot, p), pres) : { ok: false, motif: 'photo_illisible' };
   } catch (e) { vu = { ok: false, motif: 'echec' }; }
   const qc = juger(px, teinte, vu, ens, geste);
   // la couleur n'a pas pu être ramenée à l'original : à regarder, jamais acceptée d'office
@@ -664,7 +666,7 @@ module.exports = {
       }
     };
     // la personne et le décor valent pour TOUT le vêtement ; la pose et l'expression restent propres à chaque photo
-    const communs = {}; Object.keys(c.mannequin || {}).forEach((k) => { if (k !== 'pose' && k !== 'expression' && k !== 'decorLibre') communs[k] = c.mannequin[k]; });
+    const communs = {}; Object.keys(c.mannequin || {}).forEach((k) => { if (k !== 'pose' && k !== 'expression' && k !== 'cadrage' && k !== 'decorLibre') communs[k] = c.mannequin[k]; });
     if (c.photo) { const p = lot.photos.find((x) => x.id === String(c.photo)); if (!p) return non('photo_introuvable'); poser(p);
       // un décor propre à cette photo ne touche pas les autres ; celui du vêtement ne touche pas les photos qui ont le leur
       if (p.studio.mannequin && p.studio.mannequin.decorLibre) delete communs.decor;
@@ -673,7 +675,7 @@ module.exports = {
     else if (c.groupe) lot.photos.filter((p) => p.groupe === String(c.groupe) && p.role !== 'ecarter').forEach(poser);
     else if (c.tous === 'propose') lot.photos.forEach((p) => { if (p.studio.etat === 'fait' || p.studio.etat === 'cours') return; p.studio.geste = p.studio.propose; p.studio.etat = p.studio.geste === 'aucun' ? 'sans' : 'a_faire'; });
     // (2026-12-20) la même PERSONNE pour toutes les photos qui attendent ; chaque vêtement garde son décor et ses poses
-    else if (c.mannequinTous) lot.photos.forEach((p) => { if (p.studio.geste === 'humain' && p.studio.etat === 'a_faire') { const m0 = mannequinDe(p.studio.mannequin), t = mannequinDe(c.mannequinTous); p.studio.mannequin = mannequinDe(Object.assign({}, t, { pose: m0.pose, decor: m0.decor, expression: m0.expression, decorLibre: m0.decorLibre })); } });
+    else if (c.mannequinTous) lot.photos.forEach((p) => { if (p.studio.geste === 'humain' && p.studio.etat === 'a_faire') { const m0 = mannequinDe(p.studio.mannequin), t = mannequinDe(c.mannequinTous); p.studio.mannequin = mannequinDe(Object.assign({}, t, { pose: m0.pose, decor: m0.decor, expression: m0.expression, cadrage: m0.cadrage, decorLibre: m0.decorLibre })); } });
     else if (c.tous === 'aucun') lot.photos.forEach((p) => { if (p.studio.etat !== 'fait' && p.studio.etat !== 'cours') { p.studio.geste = 'aucun'; p.studio.etat = 'sans'; } });
     if (c.decomposer != null) lot.studio.sansDecompo = !c.decomposer;
     if (c.fond != null) lot.studio.fond = FONDS[c.fond] ? c.fond : lot.studio.fond;

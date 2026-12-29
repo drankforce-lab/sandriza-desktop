@@ -933,6 +933,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       ['handinpocket', '${T("Main dans la poche")}'], ['crossedarms', '${T("Bras croisés")}'], ['overtheshoulder', '${T("Regard par-dessus l’épaule")}'],
       ['back', '${T("De dos")}'], ['seated', '${T("Assise")}'], ['adjustingclothing', '${T("Ajuste son vêtement")}']],
     decor: szDecorsPlats().concat([['plage', '${T("Plage")}'], ['hiver', '${T("Rue enneigée")}']]),
+    cadrage: [['entier', '${T("En entier")}'], ['rapproche', '${T("Rapproché")}']],
     expression: [['sourire', '${T("Sourire naturel")}'], ['neutre', '${T("Expression neutre")}']]
   };
   // les seuls âges et l ancien réglage d office, comme au moteur (mannequinDe)
@@ -957,7 +958,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         + '<label>${T("Âge")}<select data-mq="' + id + '" data-k="age"' + dis + '>' + opts(MQ_AGES.map(function(a){ return [a, a + ' ${T("ans")}']; }), mqAge(m.age)) + '</select></label>'
         + sel('silhouette', '${T("Silhouette")}') + sel('origine', '${T("Origine")}')
         + '<label>${T("Cheveux")}<input type="text" maxlength="80" data-mq="' + id + '" data-k="cheveux" value="' + esc(m.cheveux || '') + '" placeholder="${T("ex. : longs, châtains, ondulés")}"' + dis + '></label>'
-        + sel('pose', '${T("Pose")}') + '<div><label>${T("Décor")}<select data-mq="' + id + '" data-k="decor"' + dis + '>' + (m.decor === 'plage' || m.decor === 'hiver' ? opts(MQ_L.decor.slice(-2), m.decor) : '') + szDecorsOptions(m.decor === 'plage' || m.decor === 'hiver' ? '' : m.decor) + '</select>'
+        + sel('pose', '${T("Pose")}') + sel('cadrage', '${T("Cadrage")}') + '<div><label>${T("Décor")}<select data-mq="' + id + '" data-k="decor"' + dis + '>' + (m.decor === 'plage' || m.decor === 'hiver' ? opts(MQ_L.decor.slice(-2), m.decor) : '') + szDecorsOptions(m.decor === 'plage' || m.decor === 'hiver' ? '' : m.decor) + '</select>'
           + (L.some(function(q){ return q !== p && q.groupe === p.groupe; }) ? '</label><label class="mq-lib"><input type="checkbox" id="mql-' + id + '" data-mqlib="' + id + '"' + (m.decorLibre ? '' : ' checked') + dis + '> ${T("Même décor pour tout le vêtement")}' : '') + '</label></div>' + sel('expression', '${T("Expression")}') + '</div>'
         + '<label class="mq-x">${T("Précisions (facultatif)")}<textarea maxlength="240" data-mq="' + id + '" data-k="extra" placeholder="${T("ex. : bottes noires, jean foncé, cheveux attachés")}"' + dis + '>' + esc(m.extra || '') + '</textarea></label>'
         + '</div></div>';

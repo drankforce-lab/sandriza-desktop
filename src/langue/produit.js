@@ -1377,4 +1377,7 @@ module.exports = {
   "Main dans la poche": "Hand in pocket",
   "Un pied devant l’autre": "One foot in front of the other",
   "Main près des cheveux": "Hand near the hair",
+  "Cadrage": "Framing",
+  "En entier": "Full length",
+  "Rapproché": "Close-up",
 };

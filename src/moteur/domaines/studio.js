@@ -659,7 +659,7 @@ module.exports = {
     try {
       const petites = []; for (const u of s.sources.slice(0, 3)) petites.push(await ctx.images.versJpeg(await chargeable(ctx, u)));
       const apres = await ctx.images.versJpeg(await chargeable(ctx, s.image)), noms = P.map((q) => String(q.nom || q.type || ''));
-      const r = await require('./import-photos-studio').interne.regardHumain(ctx, petites, apres, { seule: '', total: P.length, noms });
+      const r = await require('./import-photos-studio').interne.regardHumain(ctx, petites, apres, { seule: '', total: P.length, noms }, s.cadrage === 'rapproche');
       if (!r.ok) return r;
       const v = r.v, n = v.piecesPresentes == null ? P.length : Math.min(P.length, v.piecesPresentes);
       return { ok: true, n, total: P.length, bon: n >= P.length && !v.partieManquante && !v.ajoutInvente && !v.anomalie && v.couleurFidele, resume: v.resume, ou: v.ou };

@@ -985,7 +985,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   };
   // Les valeurs de depart des reglages avances — meme role que FIL_DEF.
   var AV_DEF = {
-    decor: '', sourire: true, extra: '',
+    decor: '', cadrage: 'entier', sourire: true, extra: '',
     fondPrompt: '', fondNegatif: '', fondGraine: '',
     ombreActive: false, ombreIntensite: 0.4, ombreDouceur: 0.7,
     ombreEtendue: 'medium', ombreDirection: 'front', ombrePose: 'upright',
@@ -1709,6 +1709,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
        marcherait, mais l intention resterait implicite — et c est exactement ce
        genre d implicite qui a laissé les lots partir en réglages d usine. */
     o.sourire = AV.sourire ? 1 : 0;
+    if (AV.cadrage === 'rapproche') o.cadrage = 'rapproche';
     var e = String(AV.extra || '').trim();
     if (e) o.extra = e;
     return o;
@@ -1776,6 +1777,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
       h.push('<div class="avsec prem">${T("Mise en scène du mannequin")}</div>');
       h.push(chSel('av-decor', '${T("Décor")}', [{ cle: '', t: '${T("Celui de l’ambiance choisie")}' }].concat(DECORS),
         AV.decor, '${T("Remplace le décor de l’ambiance.")}'));
+      h.push(chSel('av-cadrage', '${T("Cadrage")}',
+        [{ cle: 'entier', t: '${T("En entier")}' }, { cle: 'rapproche', t: '${T("Rapproché")}' }],
+        AV.cadrage || 'entier', '${T("Personne en entier, ou coupée sous les genoux.")}'));
       h.push(chSel('av-sourire', '${T("Expression")}',
         [{ cle: '1', t: '${T("Sourire naturel (défaut)")}' }, { cle: '0', t: '${T("Neutre")}' }],
         AV.sourire ? '1' : '0', '${T("Expression du mannequin.")}'));
@@ -2931,6 +2935,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     };
     s('av-decor', 'decor'); s('av-oe', 'ombreEtendue'); s('av-odir', 'ombreDirection');
     s('av-op', 'ombrePose'); s('av-lum', 'lumiere');
+    s('av-cadrage', 'cadrage');
     s('av-sourire', 'sourire', function(v){ return v === '1'; });
     // Les glissières : on écrit la valeur à côté du libellé, sans redessiner.
     var g = function(id, cle){
