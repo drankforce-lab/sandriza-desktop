@@ -890,4 +890,9 @@ module.exports = {
   "À isoler": "To be isolated",
   "Refaire cette pièce ?": "Redo this piece?",
   "pièce d’ensemble isolée": "isolated set piece",
+  "La personne vaut pour tout le vêtement. La pose se choisit par photo ; le décor, par vêtement ou par photo.": "The person applies to the whole garment. The pose is chosen per photo; the setting, per garment or per photo.",
+  "Chaque vêtement garde son décor et ses poses": "Each garment keeps its setting and poses",
+  "Même personne sur tous les vêtements": "Same person on all garments",
+  "Personne copiée ; décors et poses inchangés.": "Person copied; settings and poses unchanged.",
+  "Même décor pour tout le vêtement": "Same setting for the whole garment",
 };

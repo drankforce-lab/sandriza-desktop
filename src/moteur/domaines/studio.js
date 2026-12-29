@@ -622,6 +622,7 @@ module.exports = {
       else if (/_auto$/.test(d) || ((!d || d === 'pro') && !corps.preset)) { decor = DC.decorProduit(ctx, art, d); if (decor) o.decor = decor; }
       if (!('tirageDecor' in o)) { const c0 = s.produitSku || s.produit || s.produitNom; if (c0) o.tirageDecor = DC.graine(c0); }
       // la même personne, au même endroit, que les photos déjà faites de cet article
+      if (s.modeleRef && s.modeleLieu === false) corps.modeleLieu = false;
       const ref = s.modeleRef || (s.memeModele !== false && decor ? DC.referenceProduit(ctx, s.produit, decor) : '');
       if (ref) { try { corps.modeleRef = await ctx.images.versJpeg(await chargeable(ctx, ref)); } catch (e) { corps.modeleRef = ''; }
         if (!/^data:image\//.test(String(corps.modeleRef || ''))) return { ok: false, motif: 'echec', detail: 'la photo qui sert de modèle pour ce vêtement est illisible ; rien n’a été lancé' }; }

@@ -60,6 +60,7 @@ function mannequinDe(m) {
   o.age = Math.max(20, Math.min(60, Math.round((Number(x.age) || MQ_DEF.age) / 5) * 5));   // les seuls âges que The New Black accepte
   o.cheveux = mqTxt(x.cheveux, 80);
   o.extra = mqTxt(x.extra, 240);
+  if (x.decorLibre) o.decorLibre = true;   // (2026-12-28) cette photo a son propre décor
   return o;
 }
 // les « options » du relais (voie humain) : mots anglais pour la scène, la personne ; la pose reste une clé du relais
@@ -73,10 +74,12 @@ function optionsMannequin(m, t) {
 /* (2026-12-28, sa règle : « pour le même vêtement, la seule chose qui change, c'est la position du mannequin ») LA PHOTO MODÈLE : la première
    photo portée réussie du même vêtement, faite avec les mêmes choix de personne et de décor. Les suivantes partent avec elle. */
 const sigMq = (m) => { const q = mannequinDe(m); return [q.genre, q.age, q.silhouette, q.origine, q.cheveux, q.decor, q.extra].join('|'); };
-function modeleDe(lot, p) {
-  const sig = sigMq(p.studio && p.studio.mannequin);
+// sans le décor : la même personne, ailleurs (sa demande : « changer le décor pour une autre pose »)
+const sansLieu = (sig) => String(sig || '').split('|').filter((x, i) => i !== 5).join('|');
+function modeleDe(lot, p, ailleurs) {
+  const net = ailleurs ? sansLieu : (x) => x, sig = net(sigMq(p.studio && p.studio.mannequin));
   const l = lot.photos.filter((q) => q !== p && p.groupe && q.groupe === p.groupe && q.role !== 'ecarter' && q.studio && q.studio.geste === 'humain' && q.studio.etat === 'fait' && q.studio.resultat
-    && q.studio.sigMq === sig && (q.studio.choix === 'resultat' || !(q.studio.qc && q.studio.qc.verdict === 'non')));
+    && net(q.studio.sigMq) === sig && (q.studio.choix === 'resultat' || !(q.studio.qc && q.studio.qc.verdict === 'non')));
   return l.find((q) => vueDe(q) !== 'dos') || l[0] || null;   // un dos ne montre pas le visage : un devant d'abord
 }
 function tirageDe(lot, p) {
@@ -513,7 +516,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   const tenue = geste === 'humain' ? tenueDe(lot, p) : null;
   if (tenue && tenue.manque != null) return { ok: false, motif: tenue.dos ? 'ensemble_piece_dos' : 'ensemble_piece_photo', detail: tenue.manque };
   let modeleRef = '';
-  const mod = geste === 'humain' ? modeleDe(lot, p) : null;
+  const memeLieu = geste === 'humain' ? modeleDe(lot, p) : null, mod = memeLieu || (geste === 'humain' ? modeleDe(lot, p, true) : null);
   if (mod) { const it = PH.lireAvecMemoire(ctx).items.find((x) => x.id === mod.studio.resultat.id); modeleRef = String((it && it.src) || mod.studio.resultat.apercu || ''); }
   const sources = [original]; if (tenue) for (const q of tenue.autres) sources.push(await originalPlein(ctx, q));
   if (geste === 'detourage') {
@@ -525,7 +528,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
       photo: p.id, photoCode: p.code || '', photoNom: p.nom || '', produitNom: 'Importation de photos', discret: true },
       // (2026-12-20) le mannequin virtuel garde SA scène : aucun fond transparent, les détails choisis à l'étape « Mannequin »
       { vetement: vetementDe(lot, p), vue: vueDe(p), correction: s.correction || '' }, tnbId ? { tnbId, prixAnnonce: undefined } : {},
-      geste === 'humain' ? Object.assign({ options: optionsMannequin(s.mannequin, tirageDe(lot, p)), modeleRef: modeleRef || undefined, memeModele: false }, tenue ? { pieces: tenue.pieces, imagesEnsemble: sources.slice(1) } : {}) : { fondTransparent: true },
+      geste === 'humain' ? Object.assign({ options: optionsMannequin(s.mannequin, tirageDe(lot, p)), modeleRef: modeleRef || undefined, modeleLieu: mod && !memeLieu ? false : undefined, memeModele: false }, tenue ? { pieces: tenue.pieces, imagesEnsemble: sources.slice(1) } : {}) : { fondTransparent: true },
       // (2026-12-20) ce qu'est la pièce, et son angle : la voie Free Prompt quand il le faut (même barème que l'estimation)
       geste === 'fantome' ? { defroisser: libreDe(lot, p) } : {}));
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : { ok: false, motif: 'echec' };
@@ -656,18 +659,21 @@ module.exports = {
       // une photo de DOS se porte de dos : le relais y veille, quelle que soit la pose (tnb_champs_mannequin)
       if (s.geste === 'humain') {
         // une photo ajoutée au même vêtement prend sa personne et son décor
-        const fr = s.mannequin ? null : lot.photos.find((q) => q !== p && p.groupe && q.groupe === p.groupe && q.studio.geste === 'humain' && q.studio.mannequin);
-        s.mannequin = mannequinDe(Object.assign({}, fr ? Object.assign({}, mannequinDe(fr.studio.mannequin), { pose: MQ_DEF.pose }) : (s.mannequin ? mannequinDe(s.mannequin) : {}), c.mannequin || {}));
+        const fr = s.mannequin ? null : ((l) => l.find((q) => !q.studio.mannequin.decorLibre) || l[0])(lot.photos.filter((q) => q !== p && p.groupe && q.groupe === p.groupe && q.studio.geste === 'humain' && q.studio.mannequin));
+        s.mannequin = mannequinDe(Object.assign({}, fr ? Object.assign({}, mannequinDe(fr.studio.mannequin), { pose: MQ_DEF.pose, decorLibre: false }) : (s.mannequin ? mannequinDe(s.mannequin) : {}), c.mannequin || {}));
       }
     };
     // la personne et le décor valent pour TOUT le vêtement ; la pose et l'expression restent propres à chaque photo
-    const communs = {}; Object.keys(c.mannequin || {}).forEach((k) => { if (k !== 'pose' && k !== 'expression') communs[k] = c.mannequin[k]; });
+    const communs = {}; Object.keys(c.mannequin || {}).forEach((k) => { if (k !== 'pose' && k !== 'expression' && k !== 'decorLibre') communs[k] = c.mannequin[k]; });
     if (c.photo) { const p = lot.photos.find((x) => x.id === String(c.photo)); if (!p) return non('photo_introuvable'); poser(p);
-      if (Object.keys(communs).length && p.groupe) lot.photos.forEach((q) => { if (q !== p && q.groupe === p.groupe && q.studio.geste === 'humain' && q.studio.etat === 'a_faire') q.studio.mannequin = mannequinDe(Object.assign({}, mannequinDe(q.studio.mannequin), communs)); }); }
+      // un décor propre à cette photo ne touche pas les autres ; celui du vêtement ne touche pas les photos qui ont le leur
+      if (p.studio.mannequin && p.studio.mannequin.decorLibre) delete communs.decor;
+      if (c.mannequin && c.mannequin.decorLibre === false) { const fr = lot.photos.find((q) => q !== p && p.groupe && q.groupe === p.groupe && q.studio.geste === 'humain' && q.studio.mannequin && !q.studio.mannequin.decorLibre); if (fr && p.studio.mannequin) p.studio.mannequin.decor = mannequinDe(fr.studio.mannequin).decor; }
+      if (Object.keys(communs).length && p.groupe) lot.photos.forEach((q) => { if (q !== p && q.groupe === p.groupe && q.studio.geste === 'humain' && q.studio.etat === 'a_faire') { const m0 = mannequinDe(q.studio.mannequin); q.studio.mannequin = mannequinDe(Object.assign({}, m0, communs, m0.decorLibre ? { decor: m0.decor } : {})); } }); }
     else if (c.groupe) lot.photos.filter((p) => p.groupe === String(c.groupe) && p.role !== 'ecarter').forEach(poser);
     else if (c.tous === 'propose') lot.photos.forEach((p) => { if (p.studio.etat === 'fait' || p.studio.etat === 'cours') return; p.studio.geste = p.studio.propose; p.studio.etat = p.studio.geste === 'aucun' ? 'sans' : 'a_faire'; });
-    // (2026-12-20) les mêmes détails de mannequin pour toutes les photos en mannequin virtuel qui attendent
-    else if (c.mannequinTous) lot.photos.forEach((p) => { if (p.studio.geste === 'humain' && p.studio.etat === 'a_faire') p.studio.mannequin = mannequinDe(c.mannequinTous); });
+    // (2026-12-20) la même PERSONNE pour toutes les photos qui attendent ; chaque vêtement garde son décor et ses poses
+    else if (c.mannequinTous) lot.photos.forEach((p) => { if (p.studio.geste === 'humain' && p.studio.etat === 'a_faire') { const m0 = mannequinDe(p.studio.mannequin), t = mannequinDe(c.mannequinTous); p.studio.mannequin = mannequinDe(Object.assign({}, t, { pose: m0.pose, decor: m0.decor, expression: m0.expression, decorLibre: m0.decorLibre })); } });
     else if (c.tous === 'aucun') lot.photos.forEach((p) => { if (p.studio.etat !== 'fait' && p.studio.etat !== 'cours') { p.studio.geste = 'aucun'; p.studio.etat = 'sans'; } });
     if (c.decomposer != null) lot.studio.sansDecompo = !c.decomposer;
     if (c.fond != null) lot.studio.fond = FONDS[c.fond] ? c.fond : lot.studio.fond;

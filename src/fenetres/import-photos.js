@@ -278,6 +278,8 @@ html.sz-zoom-fen:root{font-size:100%}
 .mq-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:.45rem .7rem}
 .mq-g label{display:flex;flex-direction:column;gap:.15rem;font-size:.74rem;color:var(--tx2)}
 .mq-g select,.mq-g input,.mq-x textarea{font-size:.84rem;padding:.25rem .45rem}
+.mq-g .mq-lib{display:flex;flex-direction:row;align-items:center;gap:.35rem;margin-top:.2rem;font-size:.76rem;cursor:pointer}
+.mq-g .mq-lib input{width:auto;padding:0;margin:0;flex:none}
 .mq-x{display:flex;flex-direction:column;gap:.15rem;font-size:.74rem;color:var(--tx2)}
 .mq-x textarea{min-height:2.6rem;resize:vertical;font-family:inherit}
 .st-ph select{width:100%;font-size:.74rem;min-height:1.6rem;padding:.1rem 0;text-align:center;letter-spacing:-.02em}
@@ -943,19 +945,20 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var L = mqHumains();
     if (!L.length) { VUE_ST = 'plan'; vueStudio(); return; }
     var dis = OCCUPE ? ' disabled' : '';
-    var h = '<div class="st-opts"><span style="flex:1;min-width:16rem">${T("La personne et le décor s’appliquent à toutes les photos du vêtement ; la pose se choisit pour chacune.")}</span></div>'
+    var h = '<div class="st-opts"><span style="flex:1;min-width:16rem">${T("La personne vaut pour tout le vêtement. La pose se choisit par photo ; le décor, par vêtement ou par photo.")}</span></div>'
       + '<div class="mq-l" data-pages="ip-mannequin">';
     L.forEach(function(p){
       var m = mqDe(p), id = esc(p.id), u = VIGN[p.id] || p.apercu || '';
       var sel = function(k, lab){ return '<label>' + lab + '<select data-mq="' + id + '" data-k="' + k + '"' + dis + '>' + opts(MQ_L[k], m[k]) + '</select></label>'; };
       h += '<div class="mq-c">' + (u ? '<img class="im" data-zph="' + id + '" src="' + esc(u) + '" alt="">' : '<span class="im"></span>')
         + '<div class="mq-d"><div class="mq-t"><span title="' + esc(nomPhoto(p)) + '">n° ' + p.ordre + ' · ' + esc(nomPhoto(p)) + '</span>'
-        + (L.length > 1 ? '<button type="button" class="lien" data-a="mq-tous" data-mqtous="' + id + '"' + dis + '>${T("Copier sur toutes")}</button>' : '') + '</div>'
+        + (L.some(function(q){ return q.groupe !== p.groupe; }) ? '<button type="button" class="lien" title="${T("Chaque vêtement garde son décor et ses poses")}" data-a="mq-tous" data-mqtous="' + id + '"' + dis + '>${T("Même personne sur tous les vêtements")}</button>' : '') + '</div>'
         + '<div class="mq-g">' + sel('genre', '${T("Genre")}')
         + '<label>${T("Âge")}<select data-mq="' + id + '" data-k="age"' + dis + '>' + opts(MQ_AGES.map(function(a){ return [a, a + ' ${T("ans")}']; }), mqAge(m.age)) + '</select></label>'
         + sel('silhouette', '${T("Silhouette")}') + sel('origine', '${T("Origine")}')
         + '<label>${T("Cheveux")}<input type="text" maxlength="80" data-mq="' + id + '" data-k="cheveux" value="' + esc(m.cheveux || '') + '" placeholder="${T("ex. : longs, châtains, ondulés")}"' + dis + '></label>'
-        + sel('pose', '${T("Pose")}') + '<label>${T("Décor")}<select data-mq="' + id + '" data-k="decor"' + dis + '>' + (m.decor === 'plage' || m.decor === 'hiver' ? opts(MQ_L.decor.slice(-2), m.decor) : '') + szDecorsOptions(m.decor === 'plage' || m.decor === 'hiver' ? '' : m.decor) + '</select></label>' + sel('expression', '${T("Expression")}') + '</div>'
+        + sel('pose', '${T("Pose")}') + '<div><label>${T("Décor")}<select data-mq="' + id + '" data-k="decor"' + dis + '>' + (m.decor === 'plage' || m.decor === 'hiver' ? opts(MQ_L.decor.slice(-2), m.decor) : '') + szDecorsOptions(m.decor === 'plage' || m.decor === 'hiver' ? '' : m.decor) + '</select>'
+          + (L.some(function(q){ return q !== p && q.groupe === p.groupe; }) ? '</label><label class="mq-lib"><input type="checkbox" id="mql-' + id + '" data-mqlib="' + id + '"' + (m.decorLibre ? '' : ' checked') + dis + '> ${T("Même décor pour tout le vêtement")}' : '') + '</label></div>' + sel('expression', '${T("Expression")}') + '</div>'
         + '<label class="mq-x">${T("Précisions (facultatif)")}<textarea maxlength="240" data-mq="' + id + '" data-k="extra" placeholder="${T("ex. : bottes noires, jean foncé, cheveux attachés")}"' + dis + '>' + esc(m.extra || '') + '</textarea></label>'
         + '</div></div>';
     });
@@ -2570,7 +2573,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         .then(function(oui){ if (oui) studioChoisir({ reprendre: rid }).then(function(){ dire('${T("La photo repart de l’original.")}', 'bon'); }); });
       return;
     }
-    if (a === 'mq-tous') { var mp = LOT.photos.filter(function(x){ return x.id === b.getAttribute('data-mqtous'); })[0]; if (mp) studioChoisir({ mannequinTous: mqDe(mp) }).then(function(){ dire('${T("Réglages copiés sur toutes les photos en mannequin virtuel.")}', 'bon'); }); return; }
+    if (a === 'mq-tous') { var mp = LOT.photos.filter(function(x){ return x.id === b.getAttribute('data-mqtous'); })[0]; if (mp) studioChoisir({ mannequinTous: mqDe(mp) }).then(function(){ dire('${T("Personne copiée ; décors et poses inchangés.")}', 'bon'); }); return; }
     if (a === 'st-propose') { studioChoisir({ tous: 'propose' }); return; }
     if (a === 'st-decompo') { confirmerDecompo(); return; }
     if (a === 'st-finition') { confirmerFinition(); return; }
@@ -2791,6 +2794,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (t.id === 'st-decompo') { studioChoisir({ decomposer: t.checked }); return; }
     if (t.id === 'st-fond') { studioChoisir({ fond: t.value }); return; }
     if ((id = t.getAttribute('data-stg'))) { studioChoisir({ photo: id, geste: t.value }); return; }
+    if ((id = t.getAttribute('data-mqlib'))) { studioChoisir({ photo: id, mannequin: { decorLibre: !t.checked } }); return; }
     if ((id = t.getAttribute('data-mq'))) { var mk = t.getAttribute('data-k'), mo = {}; mo[mk] = mk === 'age' ? Number(t.value) : t.value; studioChoisir({ photo: id, mannequin: mo }); return; }
     if ((id = t.getAttribute('data-stv'))) { studioChoisir({ photo: id, vue: t.value }); return; }
     if ((id = t.getAttribute('data-stp'))) { studioChoisir({ photo: id, palier: t.value }); return; }

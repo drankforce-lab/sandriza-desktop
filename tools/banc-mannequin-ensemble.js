@@ -171,5 +171,17 @@ const lancer = async (photos, id) => { envois = []; ranges = []; regards = []; t
     v('mannequin virtuel : un pourcentage qui avance, effacé à la fin', vu[0].phase === 'preparation' && vu[1].phase === 'generation' && vu[1].pct > 40 && vu[1].pct < 81 && !ctx.etat.avanceMq.x1, vu);
     [ST.interne.fantomeSuivi, ST['studio:estimer'], ctx.images.executer, ST['studio:enregistrer']] = sauve;
   }
+  { // (2026-12-28, sa capture) LE DÉCOR, par vêtement ou par photo ; la personne reste
+    const h = (id, g) => { const p = ph(id, 0, 'porte', 'face'); p.groupe = g; return p; }, L = lot([h('a1', 'g'), h('a2', 'g'), h('a3', 'g'), h('b1', 'k')]); L.groupes.push({ id: 'k', nom: 'Robe', genre: 'vetement' }); o.lots = [L];
+    L.groupes[0].ensemble = null; const C = (c) => IS['importphotos:studioChoisir'](ctx, 'L', c), d = () => L.photos.map((p) => (p.studio.mannequin || {}).decor).join();
+    for (const p of L.photos) await C({ photo: p.id, geste: 'humain' });
+    await C({ photo: 'a1', mannequin: { decor: 'hiver_lac' } }); v('décor du vêtement : ses photos, pas l’autre vêtement', d() === 'hiver_lac,hiver_lac,hiver_lac,pro', d());
+    await C({ photo: 'a2', mannequin: { decorLibre: true } }); await C({ photo: 'a2', mannequin: { decor: 'ete_plage' } }); v('décor d’une seule pose', d() === 'hiver_lac,ete_plage,hiver_lac,pro', d());
+    await C({ photo: 'a1', mannequin: { decor: 'hiver_route' } }); v('… que le décor du vêtement ne remplace pas', d() === 'hiver_route,ete_plage,hiver_route,pro', d());
+    await C({ mannequinTous: Object.assign({}, L.photos[0].studio.mannequin, { age: 45 }) }); v('personne copiée partout, décors gardés', d() === 'hiver_route,ete_plage,hiver_route,pro' && L.photos.every((p) => p.studio.mannequin.age === 45), d());
+    envois = []; await IS['importphotos:studioUn'](ctx, 'L', 'a1', ''); L.photos[0].studio.choix = 'resultat'; await IS['importphotos:studioUn'](ctx, 'L', 'a2', ''); await IS['importphotos:studioUn'](ctx, 'L', 'a3', '');
+    v('autre décor : la même personne, sans son lieu ; même décor : les deux', envois.length === 3 && !envois[0].modeleRef && envois[1].modeleRef && envois[1].modeleLieu === false && envois[1].options.decor === 'ete_plage' && envois[2].modeleRef && envois[2].modeleLieu === undefined, envois.map((x) => [!!x.modeleRef, x.modeleLieu, x.options.decor]));
+    await C({ photo: 'b1', mannequin: { decorLibre: true } }); L.photos[1].studio.etat = 'a_faire'; await C({ photo: 'a2', mannequin: { decorLibre: false } }); v('case recochée : le décor du vêtement revient', d() === 'hiver_route,hiver_route,hiver_route,pro', d());
+  }
   console.log(ko ? '✗ ' + ko + ' faute(s)' : '✓ ENSEMBLES, MANNEQUIN ET PLIÉ : tout est juste'); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('✗ ' + (e && e.stack)); process.exit(1); });
