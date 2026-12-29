@@ -6,7 +6,7 @@
    le rendu reste tel quel, et la raison voyage (couleurfantome.js surRefus).
    Comme les autres routines du moteur : une CHAÎNE évaluée dans une page (le canevas n'existe que là), qui rend
    { image, avant, apres } ou null — et { err } si une image ne se lit pas. */
-const ASSORTIR_COULEUR = `(srcSource, srcRendu) => new Promise((resolve) => {
+const ASSORTIR_COULEUR = `(srcSource, srcRendu, opt) => new Promise((resolve) => {
   const LIN = new Float64Array(256);
   for (let i = 0; i < 256; i++) { const c = i / 255; LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
   const XN = 0.95047, ZN = 1.08883;
@@ -144,7 +144,7 @@ const ASSORTIR_COULEUR = `(srcSource, srcRendu) => new Promise((resolve) => {
       const flou = mediane1(g.map((i) => Math.hypot(S[paire[i]][1] - A[i][1] - D[1], S[paire[i]][2] - A[i][2] - D[2])));
       // des paires qui se contredisent ne prouvent rien ; la clarté ne suit qu'à moitié : la lumière du rendu est la même partout
       const nab = Math.hypot(D[1], D[2]), sur = nab > 0 ? borne(nab / (flou + 0.01), 0, 1) * Math.min(1, 45 / nab) : 0;
-      groupes.push({ c: C[k], n: g.length, d: [borne(D[0] * 0.5, -10, 10), D[1] * sur, D[2] * sur] }); });
+      groupes.push({ c: C[k], n: g.length, d: [borne(D[0] * ((opt && opt.clarte) || 0.5), -((opt && opt.max) || 10), (opt && opt.max) || 10), D[1] * sur, D[2] * sur] }); });
     if (!groupes.length) return { change: false, motif: 'rendu_sans_vetement' };
     const corriger = (q) => { let s = 0, a = 0, b = 0, l = 0, m = 1e9; const e = groupes.map((g) => { const x = dist76(q, g.c); if (x < m) m = x; return x; });
       groupes.forEach((g, k) => { const w = Math.exp((m * m - e[k] * e[k]) / 200); s += w; l += w * g.d[0]; a += w * g.d[1]; b += w * g.d[2]; });
@@ -319,4 +319,20 @@ const COULEURS_LUES = '(source) => new Promise((resolve) => {\n' + ASSORTIR_COUL
   im.src = source;
 })`;
 
-module.exports = { COULEURS_LUES, ASSORTIR_COULEUR, FILIGRANER, DEJA_TRANSPARENCE, VIGNETTE_PNG, EMPREINTE_VISUELLE };
+/* (2026-12-28) LE VÊTEMENT SEUL, d'après un masque (blanc = vêtement), et le même reposé sur l'image entière. */
+const DEUX = `const lire = (s) => new Promise((ok, non) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => non(new Error('image illisible')); i.src = s; });
+  const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };`;
+const ISOLER_MASQUE = `async (src, masque) => { try { ${DEUX}
+  const [im, m] = await Promise.all([lire(src), lire(masque)]), W = im.naturalWidth, H = im.naturalHeight;
+  const a = toile(W, H), b = toile(W, H), ga = a.getContext('2d'), gb = b.getContext('2d');
+  ga.drawImage(im, 0, 0, W, H); gb.fillStyle = '#000'; gb.fillRect(0, 0, W, H); gb.filter = 'blur(' + Math.max(1, W / 900) + 'px)'; gb.drawImage(m, 0, 0, W, H);
+  const d = ga.getImageData(0, 0, W, H), k = gb.getImageData(0, 0, W, H).data; let n = 0;
+  for (let i = 0; i < k.length; i += 4) { d.data[i + 3] = k[i]; if (k[i] > 200) n++; }
+  ga.putImageData(d, 0, 0); return { image: a.toDataURL('image/png'), part: n / (W * H) };
+} catch (e) { return { err: String((e && e.message) || e) }; } }`;
+const POSER_DESSUS = `async (fond, dessus) => { try { ${DEUX}
+  const [f, d] = await Promise.all([lire(fond), lire(dessus)]), c = toile(f.naturalWidth, f.naturalHeight), g = c.getContext('2d');
+  g.drawImage(f, 0, 0); g.drawImage(d, 0, 0, c.width, c.height); return { image: c.toDataURL('image/jpeg', 0.95) };
+} catch (e) { return { err: String((e && e.message) || e) }; } }`;
+
+module.exports = { ISOLER_MASQUE, POSER_DESSUS, COULEURS_LUES, ASSORTIR_COULEUR, FILIGRANER, DEJA_TRANSPARENCE, VIGNETTE_PNG, EMPREINTE_VISUELLE };

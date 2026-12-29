@@ -119,7 +119,7 @@ async function traiterUn(ctx, id, quoi, options) {
       it.src = it.result;
       it.bgKey = '__custom';
     } else {
-      it.result = await PH.mannequinHumain(ctx, source, options || {}, PH.metaPhoto(it));
+      it.result = await PH.mannequinHumain(ctx, source, options || {}, PH.metaPhoto(it), { produit: it.linkedId || '', sku: it.linkedSku || '', nom: it.linkedName || it.code || it.id });
       it.src = it.result;
       it.transparent = null;
       it.bgKey = '';

@@ -581,10 +581,12 @@ async function mannequinFantome(ctx, base64, interieur, meta, options) {
   throw new Error('Le retrait de mannequin requiert la clé The New Black. Ajoutez-la dans Configuration, puis relancez.');
 }
 /* imagetools.js mannequinHumain : la mise en scène (modèle, pose, décor) — The New Black seulement. */
-async function mannequinHumain(ctx, base64, options, meta) {
-  const g = reglagesTnb(options);
+async function mannequinHumain(ctx, base64, options, meta, article) {
+  const g = reglagesTnb(options), DC = require('./decors');
+  if (g.extra.preset === 'pro') delete g.extra.preset;
+  if (!g.extra.preset && article && (!g.options.decor || g.options.decor === 'pro')) g.options.decor = DC.decorProduit(ctx, article);
   const rendu = await photoroom(ctx, 'humain', base64, Object.assign({ options: g.options }, g.extra, metaExtra(meta)), null);
-  if (rendu) return rendu;
+  if (rendu) { try { return (await DC.couleurMannequin(ctx, [base64], rendu, ['all'], meta)).image; } catch (e) { return rendu; } }
   throw new Error('La mise en scène sur mannequin requiert la clé The New Black. Ajoutez-la dans Configuration, puis relancez.');
 }
 /* imagetools.js filigraner : au canevas, aucun appel ; une image ou un logo illisible LÈVE. */

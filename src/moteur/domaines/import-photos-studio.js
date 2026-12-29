@@ -40,7 +40,7 @@ const MQ = {
   silhouette: ['mince', 'moyenne', 'ronde', 'athletique'],
   origine: ['hasard', 'caucasienne', 'africaine', 'asiatique', 'latine', 'moyen_orient', 'sud_asiatique', 'metissee'],
   pose: ['hasard', '34turn', 'hanche', 'appui', 'regardcote', 'standing', 'powerstance', 'walkingforward', 'handinpocket', 'crossedarms', 'overtheshoulder', 'back', 'seated', 'adjustingclothing'],
-  decor: ['pro', 'studio_gris', 'studio_blanc', 'studio_beige', 'rue', 'cafe', 'interieur', 'nature', 'plage', 'hiver'],
+  decor: ['pro'].concat(Object.keys(require('../decors').DECORS), ['studio_gris', 'studio_blanc', 'studio_beige', 'rue', 'cafe', 'interieur', 'nature', 'plage', 'hiver']),
   expression: ['sourire', 'neutre'],
 };
 const MQ_DEF = { genre: 'femme', age: 30, silhouette: 'moyenne', origine: 'hasard', cheveux: '', pose: 'hasard', decor: 'pro', expression: 'sourire', extra: '' };
@@ -74,13 +74,16 @@ function mannequinDe(m) {
 function optionsMannequin(m, t) {
   const q = mannequinDe(m);
   const personne = [MQ_MOTS.silhouette[q.silhouette], MQ_MOTS.origine[q.origine], q.cheveux ? 'hair: ' + q.cheveux : ''].filter(Boolean).join(', ');
-  return Object.assign({ genre: q.genre, age: q.age, silhouette: q.silhouette, origine: q.origine }, t || {}, { pose: q.pose, decor: MQ_MOTS.decor[q.decor], sourire: q.expression === 'sourire' ? 1 : 0,
+  return Object.assign({ genre: q.genre, age: q.age, silhouette: q.silhouette, origine: q.origine }, t || {}, { pose: q.pose, decor: (t && t.decor && q.decor === 'pro') ? t.decor : (MQ_MOTS.decor[q.decor] || q.decor), sourire: q.expression === 'sourire' ? 1 : 0,
     extra: [personne && (q.cheveux || ['moyenne', ''].indexOf(q.silhouette) < 0 || q.origine !== 'hasard') ? 'The model: ' + personne : '', q.extra].filter(Boolean).join('. ') });
 }
 function tirageDe(lot, p) {
   const freres = lot.photos.filter((x) => (x.groupe || '') === (p.groupe || '') && x.studio && x.studio.geste === 'humain');
   let h = 7; String((lot.id || '') + '|' + (p.groupe || p.id)).split('').forEach((c) => { h = (h * 31 + c.charCodeAt(0)) % 99991; });
-  return { tirageDecor: h, tirage: h + Math.max(0, freres.indexOf(p)) + ((p.studio && p.studio.tour) || 0) };
+  // un décor par article, noté sur son groupe dès la première photo ; jamais de la couleur du vêtement
+  const DC = require('../decors'), g = (lot.groupes || []).find((x) => x.id === p.groupe);
+  const decor = g && DC.DECORS[g.decor] ? g.decor : DC.decorPour((lot.id || '') + '|' + (p.groupe || p.id), (g && g.couleur) || ((p.analyse && p.analyse.couleurs) || [])[0]);
+  return { decor, tirageDecor: h, tirage: h + Math.max(0, freres.indexOf(p)) + ((p.studio && p.studio.tour) || 0) };
 }
 /* ══ L'ENSEMBLE PORTÉ (2026-12-28, sa demande : « un haut et un bas doivent bien se combiner sur le mannequin virtuel ») ══ Une photo de
    l'ensemble complet part seule, ses pièces nommées ; une photo d'UNE pièce part avec celle des autres pièces, sous le même angle. Avant :
@@ -501,7 +504,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   const s = p.studio, geste = s.geste, palier = palierForce || s.palier || 'standard';
   const fond = FONDS[(lot.studio && lot.studio.fond) || 'blanc'] || FONDS.blanc;
   const ST = require('./studio');
-  let png = '', cout = 0, contourFait = false, idRendu = '';
+  let png = '', cout = 0, contourFait = false, idRendu = '', decor = '', couleurMotif = '';
   const original = await originalPlein(ctx, p);
   // une pièce sans photo sous cet angle : dit AVANT de payer
   const tenue = geste === 'humain' ? tenueDe(lot, p) : null;
@@ -520,9 +523,9 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
       // (2026-12-20) ce qu'est la pièce, et son angle : la voie Free Prompt quand il le faut (même barème que l'estimation)
       geste === 'fantome' ? { defroisser: libreDe(lot, p) } : {}));
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : { ok: false, motif: 'echec' };
-    png = await chargeable(ctx, r.image);
+    png = await chargeable(ctx, r.image); decor = r.decor || ''; if (geste === 'humain') couleurMotif = r.couleurMotif || '';
     contourFait = geste === 'fantome' && !!r.transparent; idRendu = r.tnbId || '';
-    cout = tnbId ? 0.004 : (Number(s.prixUnite) || 0);
+    cout = (tnbId ? 0.004 : (Number(s.prixUnite) || 0)) + Math.max(0, (r.coutCouleur || 0) - 0.01);   // l'isolement d'une pièce est dans le prix ; les suivantes s'ajoutent
     if (geste === 'plat' && !r.transparent) {
       try { png = await chargeable(ctx, await PH.detourerIA(ctx, png, { photo: p.id, code: p.code || '', nom: p.nom || '' })); cout += 0.002; } catch (e) { /* le fond de The New Black reste */ }
     }
@@ -533,6 +536,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   // rangé dans la Photothèque, sous le lot de l'import (cadré 3:4 par studio:enregistrer)
   const en = await ranger(ctx, lot, p, fini, geste === 'humain');   // une scène est déjà au format 3:4 : la recadrer laisserait une couture dans son décor
   if (!en || !en.ok || !en.photo) return en || non('echec');
+  if (decor) try { await ST.interne.etiqueter(ctx, en.photo.code || en.photo.id, { decor }); } catch (e) { /* le décor se retrouve aussi sur le groupe */ }
   const resultat = { id: en.photo.id, code: en.photo.code, apercu: en.photo.apercu || en.url || '' };
   if (tnbId) return { ok: true, resultat, cout, tnbId: idRendu || tnbId };
   // le contrôle : au pixel, la couleur, le regard
@@ -547,7 +551,9 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
     else vu = (a1 && a2) ? await regardIA(ctx, a1, a2, geste, ens, vetementDe(lot, p)) : { ok: false, motif: 'photo_illisible' };
   } catch (e) { vu = { ok: false, motif: 'echec' }; }
   const qc = juger(px, teinte, vu, ens, geste);
-  return { ok: true, resultat, qc, palier, cout, tnbId: idRendu, coutIA: (vu && vu.ok && vu.cout) || 0, vignette: '',
+  // la couleur n'a pas pu être ramenée à l'original : à regarder, jamais acceptée d'office
+  if (couleurMotif) { if (!qc.controles.some((c) => /^couleur/.test(c.cle) && c.r !== 'ok')) qc.controles.push({ cle: 'couleurVue', r: 'att', v: {} }); if (qc.verdict === 'ok') qc.verdict = 'att'; }
+  return { ok: true, resultat, qc, palier, cout, decor, tnbId: idRendu, coutIA: (vu && vu.ok && vu.cout) || 0, vignette: '',
     vueOrigine: (vu && vu.ok && vu.v.vueOrigine) || '' };
 }
 
@@ -700,6 +706,7 @@ module.exports = {
     if (ancien && ancien.id !== r.resultat.id) await retirerResultat(ctx, ancien);
     p.studio.etat = 'fait'; delete p.studio.motif; delete p.studio.detail; delete p.studio.choix;
     p.studio.resultat = r.resultat; p.studio.qc = r.qc; p.studio.palierFait = r.palier;
+    if (r.decor && !(p.studio.mannequin && p.studio.mannequin.decor !== 'pro')) { const gd = (lot.groupes || []).find((x) => x.id === p.groupe); if (gd && !gd.decor) gd.decor = r.decor; }
     if (r.tnbId) p.studio.tnbId = r.tnbId; else delete p.studio.tnbId;
     delete p.studio.renduPerdu;
     p.studio.finition = FINITION;

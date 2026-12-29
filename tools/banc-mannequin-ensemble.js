@@ -42,6 +42,24 @@ const lancer = async (photos, id) => { envois = []; ranges = []; regards = []; t
   v('fiche : pièces en anglais avec leur nom, image jointe, pas de pièce unique contradictoire', (c.pieces || []).length === 2 && /Blouse Luna/.test(c.pieces[0]) && /pants/i.test(c.pieces[1]) && c.imagesEnsemble.length === 1 && !c.vetement, c);
   posts.length = 0; r = await vrai(ctx, { geste: 'humain', image: U('h'), imagesEnsemble: ['https://perdue/x.webp'], options: {} });
   v('fiche : une pièce illisible arrête tout avant de payer', r.motif === 'ensemble_piece_illisible' && !posts.some((x) => /photoroom/.test(x[0])), r);
+  // (2026-12-28, sa capture) LE DÉCOR PAR ARTICLE, LA COULEUR RAMENÉE À L'ORIGINAL
+  { const DC = require('../src/moteur/decors'), F = require('../src/moteur/fal'), fa = F.falAppel, im = ctx.images, sv = Object.assign({}, im), po = ctx.post; let masques = 0, sources = [];
+    F.falAppel = async (c0, m, x) => { masques++; sources.push(x.prompt); return { image: U('m') }; };
+    Object.assign(im, { isolerMasque: async (d) => ({ image: d + 'x', part: 0.3 }), assortirCouleur: async (a, b, o2) => ({ image: U('juste' + (o2 && o2.clarte)), avant: 12, apres: 4 }), poserDessus: async (a, b) => ({ image: b }) });
+    const T2 = L.photos.map((p) => IS.interne.tirageDe(L, p).decor); v('les photos d’un article : un seul décor coloré', new Set(T2).size === 1 && !!DC.DECORS[T2[0]], T2);
+    const L3 = JSON.parse(JSON.stringify(L)); L3.groupes[0].decor = 'set_ocre'; L3.groupes[0].couleur = 'brun'; v('le décor noté ne change plus, même si la couleur est corrigée', IS.interne.tirageDe(L3, L3.photos[0]).decor === 'set_ocre', '');
+    v('d’un article à l’autre, les décors varient', new Set(Array.from({ length: 60 }, (_, i) => DC.decorPour('art' + i, 'blanc'))).size >= 8, '');
+    v('jamais un décor de la couleur du vêtement', Array.from({ length: 200 }, (_, i) => DC.decorPour('a' + i, 'caramel')).every((k) => !/terracotta|ocre|peche/.test(k)) && Array.from({ length: 200 }, (_, i) => DC.decorPour('a' + i, 'rouge et vert')).every((k) => !/terracotta|rose|prune|sauge|emeraude|canard/.test(k)), '');
+    v('un choix fait à la main passe tel quel', IS.interne.optionsMannequin({ v: 2, decor: 'set_rose' }, { decor: 'set_ocre' }).decor === 'set_rose' && /beach/.test(IS.interne.optionsMannequin({ v: 2, decor: 'plage' }, { decor: 'set_ocre' }).decor) && IS.interne.optionsMannequin({ v: 2, decor: 'pro' }, { decor: 'set_ocre' }).decor === 'set_ocre', '');
+    const php = require('fs').readFileSync(require('path').join(__dirname, '../../sandriza/tnb-proxy.php'), 'utf8'); v('chaque décor est décrit au relais', Object.keys(DC.DECORS).every((k) => php.includes("'" + k + "' => 'a premium")), '');
+    posts.length = 0; r = await vrai(ctx, { geste: 'humain', image: U('h'), vetement: 'jacket (Veste Odalia)', produitSku: 'VES-1', produitNom: 'Veste', options: { pose: 'hasard' }, preset: 'pro', prixAnnonce: 0.08 });
+    const e1 = (posts.find((x) => x[1].image) || [])[1] || {}; v('fiche : décor envoyé, couleur corrigée, la veste seule isolée', r.ok && DC.DECORS[e1.options.decor] && r.image === U('juste0.85') && masques === 2 && /^the jacket,/.test(sources[0]), { r, e1, sources });
+    v('le prix contrôlé au relais est le sien (sans la correction)', e1.prixAnnonce === 0.07, e1.prixAnnonce);
+    masques = 0; sources = []; r = await vrai(ctx, { geste: 'humain', image: U('h'), imagesEnsemble: [U('b')], pieces: [{ nom: 'Blouse Luna', type: 'haut' }, { nom: 'Pantalon Luna', type: 'pantalon' }], options: {}, preset: 'pro' });
+    v('ensemble en deux photos : chaque pièce suit la sienne', r.ok && masques === 4 && /blouse/.test(sources[0]) && /pants/.test(sources[2]), sources);
+    masques = 0; F.falAppel = async () => { throw Object.assign(new Error('panne'), { motif: 'fal' }); }; r = await vrai(ctx, { geste: 'humain', image: U('h'), options: {}, preset: 'pro' }); v('isolement en panne : le rendu payé reste, la raison est dite', r.ok && r.image && r.couleurMotif, r);
+    ctx.post = async () => ({ ok: true, httpOk: true, status: 200, json: { ok: true, coutMin: 0.07, coutMax: 0.07 } }); r = await ST['studio:estimer'](ctx, { geste: 'humain', nb: 2 }); v('le prix affiché comprend la correction', Math.abs(r.coutMax - 0.09) < 1e-9, r); ctx.post = po;
+    F.falAppel = fa; ['isolerMasque', 'assortirCouleur', 'poserDessus'].forEach((k) => { delete im[k]; if (sv[k]) im[k] = sv[k]; }); }
   // LE VÊTEMENT PLIÉ
   const F = ST.interne.fantomeSuivi; let plie = [];
   ST.interne.fantomeSuivi = async (c2, im, corps) => { plie.push(corps); return { ok: true, image: U('decoupe'), tnbId: 'g1' }; };

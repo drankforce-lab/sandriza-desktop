@@ -172,6 +172,7 @@ async function etiqueter(ctx, code, e) {
   if ('produit' in x) it.produitPrevu = String(x.produit || '');
   if ('produitNom' in x) it.produitPrevuNom = String(x.produitNom || '').slice(0, 160);
   if ('plie' in x) it.plie = x.plie;   // le vêtement plié et son cadre : la fiche le retrouve à la réouverture
+  if (x.decor) it.decor = String(x.decor).slice(0, 40);   // le décor du mannequin virtuel : les photos suivantes du même article le reprennent
   if (x.decoupe) it.decoupe = String(x.decoupe);   // la pièce pliée détourée : changer de fond ne coûte rien (gardée par cron-maintenance.php)
   if ('role' in x) it.role = ['devant', 'dos', 'autre'].indexOf(String(x.role)) >= 0 ? String(x.role) : '';
   await PH.persister(ctx, it);
@@ -365,7 +366,7 @@ module.exports = {
   'studio:estimer': async (ctx, saisie) => {
     const g = await garde(ctx, 'photos'); if (g) return g;
     const s = saisie || {};
-    return appel(ctx, {
+    const est = await appel(ctx, {
       action: 'estimer',
       geste: String(s.geste || 'fantome'),
       palier: ['pro', 'ultra'].indexOf(String(s.palier || '')) >= 0 ? String(s.palier) : 'standard',
@@ -375,6 +376,10 @@ module.exports = {
       nb: Math.max(1, parseInt(s.nb, 10) || 1),
       defroisser: !!s.defroisser,
     });
+    // le mannequin virtuel : la couleur ramenée à l'original (deux isolements) fait partie du prix affiché
+    if (est && est.ok && s.geste === 'humain') { const n = require('../decors').COUT_COULEUR * Math.max(1, parseInt(s.nb, 10) || 1);
+      ['coutMin', 'coutMax'].forEach((k) => { if (est[k] != null) est[k] = Math.round((Number(est[k]) + n) * 10000) / 10000; }); }
+    return est;
   },
   /* pont.js studioPhototheque : la page de la photothèque (photos.js _photosDonnees, tri récent) réduite à la grille :
      id, nom, l'ADRESSE de l'aperçu ; `total` = ce que la recherche a retenu. */
@@ -599,7 +604,24 @@ module.exports = {
     corps.palier = ['pro', 'ultra'].indexOf(String(s.palier || '')) >= 0 ? String(s.palier) : 'standard';
     if (s.prixAnnonce != null && isFinite(Number(s.prixAnnonce))) corps.prixAnnonce = Number(s.prixAnnonce);
     if (corps.geste === 'fantome') return fantomeSuivi(ctx, image, corps, s);
+    const DC = require('../decors'), humain = corps.geste === 'humain';
+    let decor = '';
+    if (humain) {
+      const o = corps.options = Object.assign({}, corps.options || {}), d = String(o.decor || '');
+      if (DC.DECORS[d]) decor = d;
+      else if ((!d || d === 'pro') && !corps.preset) { decor = DC.decorProduit(ctx, { produit: s.produit, sku: s.produitSku, nom: s.produitNom }); if (decor) o.decor = decor; }
+      if (corps.prixAnnonce != null) corps.prixAnnonce = Math.max(0, Math.round((corps.prixAnnonce - DC.COUT_COULEUR) * 10000) / 10000);
+    }
     const r = await appel(ctx, corps);
+    if (humain && r && r.motif === 'prix_change' && r.prixReel != null) r.prixReel = Math.round((Number(r.prixReel) + DC.COUT_COULEUR) * 10000) / 10000;
+    if (humain && r && r.ok && r.image) {
+      if (decor) r.decor = decor;
+      try {
+        const sources = []; for (const u of [image].concat(corps.imagesEnsemble || [])) sources.push(await chargeable(ctx, u));
+        const c = await DC.couleurMannequin(ctx, sources, await chargeable(ctx, r.image), corps.pieces || [corps.vetement || ''], { photo: corps.photo || '', code: corps.photoCode || '', nom: corps.photoNom || '' });
+        r.coutCouleur = c.cout; if (c.corrigee) { r.image = c.image; r.couleurCorrigee = c.corrigee; } if (c.motif) r.couleurMotif = COULEUR_REFUS[c.motif] || c.motif;
+      } catch (e) { r.couleurMotif = msg(e); }
+    }
     if (r && r.ok && r.image && corps.geste !== 'humain') {
       try {
         const [a, b] = await Promise.all([chargeable(ctx, image), chargeable(ctx, r.image)]);

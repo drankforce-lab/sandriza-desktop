@@ -920,7 +920,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     pose: [['hasard', '${T("Au hasard, vendeuse")}'], ['34turn', '${T("Trois-quarts")}'], ['hanche', '${T("Main sur la hanche")}'], ['appui', '${T("Décontractée")}'], ['regardcote', '${T("Regard de côté")}'], ['standing', '${T("Debout, de face")}'], ['powerstance', '${T("Posture affirmée")}'], ['walkingforward', '${T("En marche")}'],
       ['handinpocket', '${T("Main dans la poche")}'], ['crossedarms', '${T("Bras croisés")}'], ['overtheshoulder', '${T("Regard par-dessus l’épaule")}'],
       ['back', '${T("De dos")}'], ['seated', '${T("Assise")}'], ['adjustingclothing', '${T("Ajuste son vêtement")}']],
-    decor: [['pro', '${T("Professionnel, au hasard")}'], ['studio_gris', '${T("Studio gris uni")}'], ['studio_blanc', '${T("Studio blanc")}'], ['studio_beige', '${T("Studio beige")}'], ['rue', '${T("Rue en ville")}'],
+    decor: [['pro', '${T("Studio coloré, un par vêtement")}'], ['set_terracotta', '${T("Terracotta")}'], ['set_sauge', '${T("Vert sauge")}'], ['set_bleu', '${T("Bleu poudré")}'], ['set_rose', '${T("Rose poudré")}'], ['set_ocre', '${T("Ocre doré")}'], ['set_lavande', '${T("Lavande")}'], ['set_emeraude', '${T("Velours émeraude")}'], ['set_peche', '${T("Pêche")}'], ['set_canard', '${T("Bleu canard")}'], ['set_prune', '${T("Prune")}'], ['studio_gris', '${T("Studio gris uni")}'], ['studio_blanc', '${T("Studio blanc")}'], ['studio_beige', '${T("Studio beige")}'], ['rue', '${T("Rue en ville")}'],
       ['cafe', '${T("Café")}'], ['interieur', '${T("Intérieur chic")}'], ['nature', '${T("Parc, verdure")}'], ['plage', '${T("Plage")}'], ['hiver', '${T("Rue enneigée")}']],
     expression: [['sourire', '${T("Sourire naturel")}'], ['neutre', '${T("Expression neutre")}']]
   };
