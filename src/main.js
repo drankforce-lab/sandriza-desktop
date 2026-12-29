@@ -1101,7 +1101,7 @@ const armerEcheance = (secondes) => {
        tôt cinq secondes après l'évaluation du module. La zone morte temporelle
        d'un `const` est refermée depuis longtemps. Écrit pour que la prochaine
        lecture ne le « corrige » pas en le déplaçant. */
-    if (natifAllume()) { try { fermerSessionNatif('fin du décompte'); } catch (e) {} }
+    if (natifAllume()) { try { noterFinSession('inactivite'); fermerSessionNatif('fin du décompte'); } catch (e) {} }
     else { try { runAdmin("if(typeof Staff!=='undefined'&&Staff.fermerMaintenant)Staff.fermerMaintenant()"); } catch (e) {} }
     /* ⚠ ET ON REFERME LA FENÊTRE DANS TOUS LES CAS. C'est exactement le tableau
        qu'il a photographié : un décompte à zéro, au-dessus de tout, sans rien
@@ -1761,6 +1761,7 @@ const inactiviteNatifSurveiller = () => {
          fenêtre du décompte (refermée d'un clic sur la croix, elle se rouvrait et réarmait son échéance à zéro). */
       if (inactif >= cfg.warnMin * 60 + cfg.logoutSec + 5) {
         cnxDire('inactivité : ' + Math.round(inactif / 60) + ' min — échéance dépassée, fermeture de la session');
+        noterFinSession('inactivite');
         fermerSessionNatif('inactivité');
         return;
       }
@@ -1780,32 +1781,37 @@ const inactiviteNatifSurveiller = () => {
    demandait jamais : le site le fait (app.js _checkSessionAlive → session_validate) et renvoie à la connexion. Ici :
    le même appel, au démarrage puis toutes les 2 minutes. ⚠ Une erreur RÉSEAU ne déconnecte jamais (hors ligne) : seul
    un « valid: false » explicite du serveur ferme la session. */
-let _sessionNatifT = null, _sessionNatifEnCours = false;
-const sessionNatifVerifier = async () => {
-  if (_sessionNatifEnCours || !natifAllume() || !_modele || !_modele.connecte) return;
-  _sessionNatifEnCours = true;
-  try {
-    let tok = '';
-    try { const s = await ctxMoteur().session(); tok = (s && s.token) || ''; } catch (e) {}
-    if (!tok) return;
-    const rep = await session.defaultSession.fetch(new URL('turso-proxy.php', appUrl()).href, { method: 'POST', cache: 'no-store',
-      headers: { 'Content-Type': 'application/json', 'X-Sandriza-App': APP_KEY }, body: JSON.stringify({ op: 'session_validate', session: tok }) });
-    let r = null; try { r = await rep.json(); } catch (e) { r = null; }
-    if (r && r.ok && r.valid === false) {
-      const f = r.fermeture;
-      cnxDire('session : REFUSÉE par le serveur' + (f && f.raison ? ' (' + f.raison + ')' : ' (expirée ou révoquée)') + ' — retour à la connexion');
-      try { await fermerSessionNatif('refusée par le serveur'); } catch (e) {}
-    } else if (r && r.ok && r.valid === true) {
-      /* le TÉMOIN elg_adm (posé à la connexion, 12 h au plus) est exigé par les relais fal / tnb / ia-texte : une session
-         encore valide au serveur le retrouve, sinon ces relais répondent « session requise » à une personne connectée */
-      const pose = await temoinNatif('elg_adm=' + tok + '; Max-Age=43200');
-      if (!sessionNatifVerifier._vu) { sessionNatifVerifier._vu = true; cnxDire('session : valide au serveur — témoin ' + (pose ? 'reposé' : 'NON reposé')); }
-    } else if (!sessionNatifVerifier._vuAutre) { sessionNatifVerifier._vuAutre = true; cnxDire('session : réponse inattendue du serveur (HTTP ' + rep.status + ')'); }
-  } catch (e) { /* réseau : on ne déconnecte pas */ } finally { _sessionNatifEnCours = false; }
-};
+/* (2026-12-28, en urgence : « Session requise » en plein travail, 12 h après la connexion, sans aucun avis) la session est maintenant
+   PROLONGÉE, et sa disparition ramène à la connexion avec sa raison : voir session-native.js. */
+let _sessionNatifT = null, _sessionNative = null;
+const noterFinSession = (raison, le) => { try { memoireNative().set('elg_cnx_fermeture', JSON.stringify({ raison: String(raison), le: String(le || new Date().toISOString()) })); } catch (e) {} };
+const sessionNative = () => (_sessionNative || (_sessionNative = require('./session-native').creer({
+  allume: natifAllume, maintenant: () => Date.now(), dire: cnxDire,
+  lire: () => { try { const x = JSON.parse(memoireNative().get('elg_staff_session') || 'null'); return (x && x.token && !(x.expiresAt && Date.now() > x.expiresAt)) ? x : null; } catch (e) { return null; } },
+  ecrire: (x) => memoireNative().set('elg_staff_session', JSON.stringify(x)),
+  appeler: async (op, tok) => {
+    const rep = await session.defaultSession.fetch(new URL('turso-proxy.php', appUrl()).href, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(20000),
+      headers: { 'Content-Type': 'application/json', 'X-Sandriza-App': APP_KEY }, body: JSON.stringify({ op, session: tok }) });
+    return await rep.json();
+  },
+  /* le TÉMOIN elg_adm (posé à la connexion, 12 h au plus) est exigé par les relais fal / tnb / ia-texte : une session encore
+     valide au serveur le retrouve, sinon ces relais répondent « session requise » à une personne connectée */
+  temoin: (tok) => temoinNatif('elg_adm=' + tok + '; Max-Age=43200'),
+  aviser: (min) => { try { effetsNatifs().avis(TF('Votre session se termine dans {n} min. Enregistrez votre travail, puis reconnectez-vous.').replace('{n}', min), 'warning'); } catch (e) {} },
+  fermer: async (raison, f, jetonLa) => {
+    noterFinSession(raison, f && f.le);
+    if (jetonLa) { try { await fermerSessionNatif('refusée par le serveur'); return; } catch (e) {} }
+    try { await temoinNatif('elg_adm=; Max-Age=0'); } catch (e) {}
+    try { fermerDecompte(); } catch (e) {}
+    try { effetsNatifs().sessionFermee(); } catch (e) {}
+  },
+})));
+const sessionNatifVerifier = (motif) => sessionNative().verifier(motif).catch(() => {});
 app.whenReady().then(() => {
   setTimeout(() => sessionNatifVerifier(), 20000);
   if (!_sessionNatifT) _sessionNatifT = setInterval(() => sessionNatifVerifier(), 120000);
+  // au réveil du poste, l'échéance a pu passer pendant la veille : on le sait tout de suite, pas au premier refus
+  try { require('electron').powerMonitor.on('resume', () => setTimeout(() => sessionNatifVerifier(), 5000)); } catch (e) {}
 }).catch(() => {});
 app.whenReady().then(() => inactiviteNatifSurveiller()).catch(() => {});
 ipcMain.on('session:decompte', (_e, secondes) => {
@@ -6131,6 +6137,7 @@ const effetsNatifs = () => ({
   /* la fin de session : les fenêtres de la session se ferment, la MÉMOIRE OUBLIE les données (seul reste ce que l'écran de
      connexion affiche — revue de sécurité du 2026-12-01), la connexion revient, le menu suit */
   sessionFermee: () => {
+    try { sessionNative().oublier(); } catch (e) {}   // une déconnexion voulue n'est pas une session « disparue »
     try { _fermerFenetresDeSession(); } catch (e) {}
     // (2026-12-02) la liste des clés de ce poste et les prénoms restent aussi : sans elles, l'écran ne proposait plus la clé
     _suiviPret = false; try { require('./moteur/serveur').ombre.vider(); } catch (e) {}   // l'ombre part avec la session
@@ -6432,6 +6439,7 @@ async function executerOpSite0(nom, args, emetteur) {
       let r;
       try { r = await require('./moteur/serveur').auNomDe(quiF, _OP_LIT.test(nom), () => MOTEUR.executer(nom, args, ctx)); } finally { try { await ctx.fermer(); } catch (e) {} }
       if (r && r.ok) ctx.surEcrit();
+      if (r && r.ok === false && r.motif === 'session' && natifAllume()) sessionNatifVerifier('refus');   // refusé faute de session : vérifiée aussitôt
       return r;
     }
     if (natifAllume()) return { ok: false, motif: 'pas_encore_natif', detail: nom };

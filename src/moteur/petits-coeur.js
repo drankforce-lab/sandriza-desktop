@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.63': { d: '2026-12-28', t: 'Session : prolongée pendant le travail', r: '🔐 <strong>Session</strong> : elle est prolongée tant que l’application est utilisée, au lieu de prendre fin 12 heures après la connexion. Si elle se termine, l’écran de connexion revient aussitôt et en indique la raison.' },
     '9.4.62': { d: '2026-12-28', t: 'Inventaire : défilement en barillet', r: '🎡 <strong>Inventaire</strong> : les articles roulent en continu avec la roulette de la souris, comme un barillet, et s’arrêtent sur une ligne entière. Les numéros de page restent pour aller loin.' },
     '9.4.61': { d: '2026-12-28', t: 'Inventaire : roulette de la souris', r: '🖱️ <strong>Inventaire</strong> : la roulette de la souris fait défiler la liste, page par page, dans toutes les vues.' },
     '9.4.60': { d: '2026-12-28', t: 'Cabine : franges entières à l’affichage', r: '👗 <strong>Cabine</strong> : l’aperçu ne rogne plus le contour des vêtements, les franges s’affichent en entier et en pleine définition, dans les fiches comme dans la Photothèque.' },

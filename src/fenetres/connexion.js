@@ -626,6 +626,8 @@ ${JS_DIRE()}
       "motif.a2nom": "Answer 2: cannot contain your name or username.",
       "Panneau d’administration": "Administration panel",
       "Déconnecté : connexion à un autre poste": "Signed out: signed in on another computer",
+      "Session fermée pour inactivité": "Session closed due to inactivity",
+      "Session expirée : reconnectez-vous": "Session expired: please sign in again",
       "Le {d} à {h}": "On {d} at {h}",
       /* (2026-10-25, audit) Les refus par CONTEXTE (voir TM) et les textes sortis des littéraux. */
       "motif.mfa.refus": "Invalid code.",
@@ -885,14 +887,17 @@ ${JS_DIRE()}
      poste : on le dit, avec la date et l heure (le serveur les a notees, la page les a transmises). */
   function avisFermeture(){
     var f = CTX && CTX.fermeture;
-    if (!f || f.raison !== 'autre_poste') return '';
+    if (!f || !f.raison) return '';
+    // (2026-12-28) la fin de session se dit toujours : echeance, inactivite, ou connexion ailleurs
+    var titre = f.raison === 'autre_poste' ? T('Déconnecté : connexion à un autre poste')
+      : f.raison === 'inactivite' ? T('Session fermée pour inactivité') : T('Session expirée : reconnectez-vous');
     var quand = '';
     try {
       var d = new Date(f.le), loc = (LANGUE === 'en') ? 'en-CA' : 'fr-CA';
       quand = T('Le {d} à {h}').replace('{d}', d.toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' }))
         .replace('{h}', d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' }));
     } catch (e) {}
-    return '<div class="cx-ferme" role="status"><b>' + T('Déconnecté : connexion à un autre poste') + '</b>' + esc(quand) + '</div>';
+    return '<div class="cx-ferme" role="status"><b>' + titre + '</b>' + esc(quand) + '</div>';
   }
   function ecranLogin(){
     return '<div>'

@@ -75,6 +75,7 @@ module.exports = {
   'NIP': 'PINs',
   // (2026-10-25, audit) La barre de titre du décompte d’inactivité.
   'Déconnexion imminente': 'Signing out soon',
+  'Votre session se termine dans {n} min. Enregistrez votre travail, puis reconnectez-vous.': 'Your session ends in {n} min. Save your work, then sign in again.',
   'Configuration de la messagerie': 'Messaging settings',
   'Nouvelle règle': 'New rule',
   'Modifier la règle': 'Edit rule',
