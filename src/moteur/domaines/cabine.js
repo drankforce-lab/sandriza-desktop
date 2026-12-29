@@ -65,6 +65,8 @@ async function cabLivree(ctx, s, mannequin) {
     return angles.length ? { angles } : null;
   } catch (e) { return null; }
 }
+// la découpe v10 et les suivantes : contour net, brins entiers — jamais rognée à l'affichage
+const decoupeNette = (u) => Number((/-v(\d+)-/.exec(String(u || '')) || [])[1] || 0) >= 10;
 /* La vignette d'un angle DÉJÀ DÉCOUPÉ : la mannequin de la boutique et le calque de la boutique (images-cabine.js, CAB_PORTE). */
 function cabPorte(ctx, calque, angle, dessus) {
   const cache = ctx.etat.cabPortes || (ctx.etat.cabPortes = new Map());
@@ -77,7 +79,7 @@ function cabPorte(ctx, calque, angle, dessus) {
       const base = (!dessus && (v.basesSport || {})[angle]) || (v.bases || {})[angle];
       if (!base) return '';
       const sil = (v.silhouettes || {})[angle];
-      const r = await ctx.images.cabPorte(await lire(base), sil ? await lire(sil) : '', await lire(calque));
+      const r = await ctx.images.cabPorte(await lire(base), sil ? await lire(sil) : '', await lire(calque), 1264, decoupeNette(calque));
       if (!r || r.err != null) throw new Error((r && r.err) || 'echec');
       return r.image;
     } catch (er) { cache.delete(cle); ctx.etat.cabMannequin = null; return ''; }
@@ -98,11 +100,11 @@ async function rangerFiche(ctx, p, calques, v) {
   const dessus = deDessus({ type: p.cabineType, nom: p.name, categorie: p.category });
   for (const angle of Object.keys(calques || {})) {
     const cq = calques[angle] || {}, cu = String(cq[(DOS[angle] && d) ? d : String(p.image || '')] || cq[Object.keys(cq)[0]] || '');
-    if (!cu || deja.some((x) => x.cabine.angle === angle && x.cabine.calque === cu)) continue;
+    if (!cu || deja.some((x) => x.cabine.angle === angle && x.cabine.calque === cu && x.cabine.rendu === 2)) continue;
     const base = (!dessus && (v.basesSport || {})[angle]) || (v.bases || {})[angle], sil = (v.silhouettes || {})[angle];
     if (!base) continue;
     try {
-      const r = await ctx.images.cabPorte(await lire(base), sil ? await lire(sil) : '', await lire(cu), 1264);
+      const r = await ctx.images.cabPorte(await lire(base), sil ? await lire(sil) : '', await lire(cu), 1264, decoupeNette(cu));
       if (!r || r.err != null) throw new Error((r && r.err) || 'echec');
       if ((await PH.cabineRanger(ctx, p, { angle, nom: NOM_ANGLE[angle] || angle, calque: cu, image: r.image })).ok) n++;
     } catch (e) { console.warn('[cabine] photo non rangée :', p.id, angle, msg(e)); }

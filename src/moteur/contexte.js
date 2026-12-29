@@ -134,7 +134,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     executer: (src, ...args) => appel(src, ...args),
     colDerive: (d, miroir) => appel(IS.COL_DERIVE, d, !!miroir),
     cabApercu: (base, essai) => appel(ICB.CAB_APERCU, base, essai),
-    cabPorte: (base, sil, calque, haut) => appel(ICB.CAB_PORTE, base, sil, calque, haut || 0),
+    cabPorte: (base, sil, calque, haut, net) => appel(ICB.CAB_PORTE, base, sil, calque, haut || 0, !!net),
     cabCalque: (cle, essai, ref, silh) => appel(ICB.CAB_CALQUE, cle, essai, ref, silh),
     cabCalibrer: (cle, photo) => appel(ICB.CAB_CALIBRER, cle, photo),
     cabOublier: (cles) => appel(ICB.CAB_OUBLIER, cles),

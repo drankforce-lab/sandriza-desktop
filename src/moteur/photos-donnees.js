@@ -290,7 +290,7 @@ const cabineRanger = (ctx, p, c) => enFile(ctx, async (cx) => {
   const vu = items.find((x) => x && x.id === id), avant = vu ? vu.src : '';
   const it = vu || { id, code: 'PH-' + pad6(items.reduce((m, x) => Math.max(m, parseInt(String((x && x.code) || '').replace(/[^0-9]/g, ''), 10) || 0), 0) + 1),
     transparent: null, result: null, bgKey: '', empreinte: '', lotId: '', lotNom: '', lotSource: '', lotTs: t, ts: t, genre: 'cabine' };
-  Object.assign(it, { name: nom, src: url, sizeBytes: octets(c.image), sizeSrc: octets(c.image), status: 'liée', cabine: { produit: String(p.id), angle: c.angle, calque: c.calque },
+  Object.assign(it, { name: nom, src: url, sizeBytes: octets(c.image), sizeSrc: octets(c.image), status: 'liée', cabine: { produit: String(p.id), angle: c.angle, calque: c.calque, rendu: 2 },   // rendu 2 : les brins ne sont plus rognés
     fiches: [String(p.id)], linkedId: p.id, linkedName: p.name || p.id, linkedSku: p.sku || '' });
   if (!vu) { items.push(it); ecrireListe(cx, items); }
   const ok = await persister(cx, it);

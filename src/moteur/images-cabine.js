@@ -45,7 +45,7 @@ const CAB_APERCU = `async (baseD, essaiD) => {
 /* (2026-12-28, sa capture : « pourquoi on voit du vert ? ça doit être fidèle à notre mannequin ») LA VIGNETTE D'UN ANGLE
    DÉJÀ DÉCOUPÉ : composée comme la page de la boutique (cabine-boutique.js, composer) — la mannequin du site détourée par sa
    silhouette, l'ombre au sol, le calque au liseré rongé de deux pixels. Aucun pixel de l'essayage brut n'y entre. */
-const CAB_PORTE = `async (baseD, silD, calqueD, haut) => {
+const CAB_PORTE = `async (baseD, silD, calqueD, haut, net) => {
   const charger = (d) => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ko(new Error('photo_illisible')); im.src = d; });
   try {
     const [base, sil, cal] = [await charger(baseD), silD ? await charger(silD) : null, await charger(calqueD)];
@@ -60,7 +60,9 @@ const CAB_PORTE = `async (baseD, silD, calqueD, haut) => {
     if (sil) { mx.globalCompositeOperation = 'destination-in'; mx.drawImage(sil, 0, 0, W, H); }
     x.drawImage(m, 0, 0);
     const [v, vx] = toile(); vx.drawImage(cal, 0, 0, W, H); vx.globalCompositeOperation = 'destination-in';
-    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach((d) => vx.drawImage(cal, d[0], d[1], W, H));
+    /* (2026-12-28, sa capture : « les franges ne sont pas encore belles ») ce rognage enlevait le liseré clair des ANCIENNES découpes, et
+       mangeait les brins (2 à 4 px). Une découpe nette (v10 et suivantes) n'a plus de liseré : elle est posée telle quelle. */
+    if (!net) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach((d) => vx.drawImage(cal, d[0], d[1], W, H));
     x.drawImage(v, 0, 0);
     return { image: c.toDataURL('image/jpeg', 0.9) };
   } catch (e) { return { err: String((e && e.message) || e) }; }

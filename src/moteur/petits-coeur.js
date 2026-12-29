@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.60': { d: '2026-12-28', t: 'Cabine : franges entières à l’affichage', r: '👗 <strong>Cabine</strong> : l’aperçu ne rogne plus le contour des vêtements, les franges s’affichent en entier et en pleine définition, dans les fiches comme dans la Photothèque.' },
     '9.4.59': { d: '2026-12-28', t: 'Photothèque : cabine et originales', r: '👗 <strong>Photos de cabine</strong> : rangées dans la Photothèque avec leur code et leur nom, liées à leur fiche, avec leur filtre. 🗑️ <strong>Originales</strong> : elles se suppriment, une à une, en lot ou avec « Effacer les photos non liées » ; les photos des fiches restent protégées.' },
     '9.4.58': { d: '2026-12-28', t: 'Photos originales', r: '📷 <strong>Photothèque</strong> : la photo de départ d’un rendu du Studio porte l’état « Originale » au lieu de « Attachée », avec son filtre.' },
     '9.4.57': { d: '2026-12-28', t: 'Cabine d’essayage et couleurs', r: '👗 <strong>Cabine d’essayage</strong> : franges, manchettes de fourrure et ourlets entiers ; couleur et luminosité calées sur la photo de l’article, des tons foncés aux tons clairs. Les découpes déjà payées se refont sans frais. 🎨 <strong>Couleurs</strong> : les vêtements à plusieurs couleurs sont reconnus.' },
