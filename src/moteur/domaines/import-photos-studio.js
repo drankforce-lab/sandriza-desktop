@@ -681,7 +681,7 @@ function decompoDe(lot, g) {
     aIsoler: pieces.filter((x) => !x.deja && !x.nette).map((x) => x.i), possible: pieces.every((x) => x.deja || x.nette || x.source) };
 }
 const srcResultat = (ctx, p) => { const it = PH.lireAvecMemoire(ctx).items.find((x) => x.id === p.studio.resultat.id); return String((it && it.src) || p.studio.resultat.apercu || ''); };
-const COMPO = 2;   // la mise en page du montage : un montage d'avant se recompose, sans frais
+const COMPO = 3;   // la mise en page du montage : un montage d'avant se recompose, sans frais
 const aJour = (D) => !!(D.d.compo === COMPO && !aTeindre(D).length && D.d.montage && D.portee && D.d.portee === D.portee.studio.resultat.id && !D.aIsoler.length && D.d.signe === signePieces(D));
 const signePieces = (D) => D.pieces.map((x) => (x.deja ? x.deja.id || x.deja.url : (x.nette && x.nette.studio.resultat ? x.nette.studio.resultat.id : ''))).join('|');
 /* (2026-12-29, sa capture) les photos PORTÉES dont les vêtements n'ont pas encore la couleur de leurs pièces (une fois par jeu de pièces) */

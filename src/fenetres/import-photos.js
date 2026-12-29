@@ -327,6 +327,8 @@ html.sz-zoom-fen:root{font-size:100%}
 .qc-av .lb{position:absolute;top:.5rem;left:.5rem;padding:.05rem .5rem;border-radius:6px;background:rgba(10,14,22,.75);color:#e8e6e1;font-size:.72rem;font-weight:600}
 .qc-ens{flex:1;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:.7rem;min-height:0}
 .qc-ens .cadre{position:relative;min-height:0;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.qc-ens>.cadre:has(img){background:transparent}
+.qc-ens>.cadre img{border-radius:12px}
 .qc-ens .pcs{display:flex;flex-direction:column;gap:.7rem;min-height:0}
 .qc-ens .pcs .cadre{flex:1}
 .qc-ens .lb{position:absolute;top:.5rem;left:.5rem;padding:.05rem .5rem;border-radius:6px;background:rgba(10,14,22,.75);color:#e8e6e1;font-size:.72rem;font-weight:600}

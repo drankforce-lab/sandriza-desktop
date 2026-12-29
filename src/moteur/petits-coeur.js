@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.13': { d: '2026-12-29', t: 'Une image d’ensemble plus soignée', r: '🖼️ La photo du mannequin est nette sur toute la hauteur, sans flou, et chaque vêtement a son propre cadre doré à droite. « Mettre à jour l’image de l’ensemble » refait les images déjà composées, sans frais.' },
     '9.5.12': { d: '2026-12-29', t: 'Toutes les vues d’un vêtement ont la même couleur', r: '🎨 Un denim bleu de face et gris de côté : « Corriger les photos » accorde maintenant les autres vues à la photo de face, sans crédit. Une photo changée redevient à regarder, pour que vous confirmiez la couleur.' },
     '9.5.11': { d: '2026-12-29', t: 'Le Studio de l’importation, lisible en entier', r: '🧵 Les boutons de correction sont en haut, le bas de la fenêtre ne s’écrase plus, et les photos se partagent bien l’écran : plus d’articles visibles à la fois, sans tête coupée.' },
     '9.5.10': { d: '2026-12-29', t: 'La peau du mannequin ne teinte plus les vêtements', r: '👕 Des poches de denim clair ou des manches blanches pouvaient prendre la couleur de la peau du mannequin. « Corriger les photos » les reprend à partir des images déjà payées, sans crédit.' },

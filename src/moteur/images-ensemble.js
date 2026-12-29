@@ -1,6 +1,6 @@
 'use strict';
 /* ══ L'IMAGE PRINCIPALE D'UN ENSEMBLE (2026-12-28, son modèle : la personne dans un beau décor à gauche, les pièces de l'ensemble séparées à
-   droite ; 2026-12-29 : photo entière, décor prolongé) ══ Envoyées telles quelles à la page d'images : aucun service, aucun coût. */
+   droite ; 2026-12-29 : photo nette à gauche, une carte encadrée par pièce à droite) ══ Envoyées telles quelles à la page d'images : aucun service, aucun coût. */
 /* Une pièce SEULE, sans son fond : déjà détourée, ou posée sur un fond clair et uni. Une photo prise dans une pièce ou une rue rend
    { image: '' } : elle est à isoler. */
 const PIECE_NETTE = async (src) => {
@@ -38,7 +38,7 @@ const MONTAGE_ENSEMBLE = async (portee, pieces, o) => {
   try {
     const charger = (d) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('illisible')); i.src = d; });
     const ims = []; for (const p of pieces) ims.push(await charger(p.image));
-    const L = 1500, H = 2000, G = 1300;
+    const L = 1500, H = 2000;
     const poser = (g, x, y, l, h, ecart, ombre) => {
       // un bas tombe un peu plus étroit qu'un haut avec ses manches
       const lg = ims.map((im, i) => l * (/^(bas|pantalon|jupe)$/.test(pieces[i].type || '') ? 0.8 : (pieces[i].type === 'accessoire' ? 0.6 : 1)));
@@ -49,33 +49,35 @@ const MONTAGE_ENSEMBLE = async (portee, pieces, o) => {
     const toile = () => { const c = document.createElement('canvas'); c.width = L; c.height = H; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, L, H); return [c, g]; };
     const [p, pg] = toile(); poser(pg, 150, 90, L - 300, H - 180, 50, false);
     if (!portee) return { planche: p.toDataURL('image/jpeg', 0.93) };
-    /* (2026-12-29, sa capture : « manque de professionnel, on perd une partie du mannequin », « plus de vie ») LA PHOTO ENTIÈRE, posée en bas
-       à gauche ; son décor se prolonge, flou et lumineux, jusqu'aux bords ; les pièces en grand devant, avec leur ombre. */
-    const [c, g] = toile(), im = await charger(portee), iw = im.naturalWidth, ih = im.naturalHeight;
-    const e = Math.min(G / iw, 1860 / ih), fl = Math.round(iw * e), fh = Math.round(ih * e), fy = H - fh;
-    const fx = Math.round((0.5 - Math.min(1, Math.max(0, o && o.cx != null ? Number(o.cx) : 0.5))) * 2 * (L - G));   // « gauche/droite » : glisse la photo
-    const D = fl - 1 + fx, hb = Math.max(2, ih * 0.03), lb = Math.max(2, iw * 0.05);   // bandes prises au bord : jamais la personne
-    const etendre = (x) => {
-      x.drawImage(im, fx, fy, fl, fh);
-      if (fx > 0) { x.save(); x.translate(fx + 1, 0); x.scale(-1, 1); x.drawImage(im, 0, 0, lb, ih, 0, fy, fx + 1, fh); x.restore(); }
-      if (D < L) { x.save(); x.translate(L, 0); x.scale(-1, 1); x.drawImage(im, iw - lb, 0, lb, ih, 0, fy, L - D, fh); x.restore(); }
-      if (fy > 0) { const t = document.createElement('canvas'); t.width = L; t.height = 8; t.getContext('2d').drawImage(x.canvas, 0, fy, L, Math.max(4, fh * hb / ih), 0, 0, L, 8); x.drawImage(t, 0, 0, L, fy + 1); }
-    };
-    const [n, ng] = toile(); etendre(ng);
-    const [f, fg] = toile(); fg.filter = 'blur(38px)'; fg.drawImage(n, -90, -120, L + 180, H + 240); fg.filter = 'none'; fg.fillStyle = 'rgba(255,250,243,.14)'; fg.fillRect(0, 0, L, H);
-    g.drawImage(f, 0, 0);
-    // la photo nette se fond dans son prolongement, en haut et à droite seulement
-    const [m, mg] = toile(); mg.clearRect(0, 0, L, H); mg.drawImage(im, fx, fy, fl, fh); mg.globalCompositeOperation = 'destination-in';
-    const fondre = (x0, y0, x1, y1) => { const d = mg.createLinearGradient(x0, y0, x1, y1); d.addColorStop(0, 'rgba(0,0,0,0)'); d.addColorStop(1, '#000'); mg.fillStyle = d; mg.fillRect(0, 0, L, H); };
-    if (fy > 0) fondre(0, fy, 0, fy + 130); if (fx + fl < L) fondre(fx + fl, 0, fx + fl - 90, 0); if (fx > 0) fondre(fx, 0, fx + 60, 0);
-    g.drawImage(m, 0, 0);
-    // la lumière derrière les pièces ; plus douce quand elles sont claires, pour qu'elles se détachent
-    const [u, ug] = toile(); u.width = 24; u.height = 24; let lum = 0, nb = 0;
-    ims.forEach((q) => { ug.clearRect(0, 0, 24, 24); ug.drawImage(q, 0, 0, 24, 24); const d = ug.getImageData(0, 0, 24, 24).data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { lum += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; nb++; } });
-    const clair = nb && lum / nb > 195 ? 0.25 : 0.74;
-    g.save(); g.translate(1245, 1000); g.scale(1, 1.75); const h = g.createRadialGradient(0, 0, 0, 0, 0, 420); h.addColorStop(0, 'rgba(255,252,247,' + clair + ')'); h.addColorStop(.45, 'rgba(255,252,247,' + clair * .75 + ')'); h.addColorStop(1, 'rgba(255,252,247,0)');
-    g.fillStyle = h; g.fillRect(-1300, -600, 1600, 1200); g.restore();
-    poser(g, 985, 150, 490, H - 300, 48, true);
+    /* (2026-12-29, sa capture : « il me manque des cadres autour, ou une démarcation pour les vêtements ») LA PHOTO, nette et sur toute la hauteur,
+       à gauche ; à droite, une colonne claire de la teinte du décor, et chaque pièce dans SA carte. Rien n'est flouté ni prolongé. */
+    const [c, g] = toile(), im = await charger(portee), iw = im.naturalWidth, ih = im.naturalHeight, G = 960;
+    const e = Math.max(G / iw, H / ih), sl = G / e, sh = H / e, cx = Math.min(1, Math.max(0, o && o.cx != null ? Number(o.cx) : 0.5));
+    // la couleur du décor, très éclaircie : la colonne appartient à la même image
+    const [u, ug] = toile(); u.width = 24; u.height = 24; ug.drawImage(im, 0, 0, 24, 24); const T = [0, 0, 0], du = ug.getImageData(0, 0, 24, 24).data;
+    for (let i = 0; i < du.length; i += 4) for (let k = 0; k < 3; k++) T[k] += du[i + k] / 576;
+    const pale = (n) => 'rgb(' + T.map((v, k) => Math.round(v * n + [253, 247, 238][k] * (1 - n))) + ')';
+    const fd = g.createLinearGradient(0, 0, 0, H); fd.addColorStop(0, pale(0.1)); fd.addColorStop(1, pale(0.22)); g.fillStyle = fd; g.fillRect(0, 0, L, H);
+    g.save(); g.shadowColor = 'rgba(40,30,20,.35)'; g.shadowBlur = 40; g.fillStyle = '#777'; g.fillRect(-60, -60, G + 60, H + 120); g.restore();
+    g.drawImage(im, (iw - sl) * cx, (ih - sh) * 0.5, sl, sh, 0, 0, G, H);
+    g.fillStyle = '#c9a97e'; g.fillRect(G, 0, 5, H);
+    // les cartes : la hauteur suit la forme de chaque pièce, sans qu'une carte écrase l'autre
+    const M = 40, X = G + 5 + M, l = L - X - M, ec = 36, n = ims.length, dispo = H - 2 * M - ec * (n - 1);
+    const poids = ims.map((q) => Math.min(1.75, Math.max(1.05, q.naturalHeight / q.naturalWidth))), tot = poids.reduce((a, b) => a + b, 0);
+    const arrondi = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    let yy = M;
+    ims.forEach((q, i) => {
+      const h = dispo * poids[i] / tot;
+      // une pièce claire se détache sur une carte un peu plus soutenue
+      ug.clearRect(0, 0, 24, 24); ug.drawImage(q, 0, 0, 24, 24); const d = ug.getImageData(0, 0, 24, 24).data; let lum = 0, nb = 0; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 200) { lum += d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11; nb++; }
+      const clair = nb && lum / nb > 195, f = g.createLinearGradient(0, yy, 0, yy + h); f.addColorStop(0, clair ? '#e2dacf' : '#ffffff'); f.addColorStop(1, clair ? '#d3c9bb' : '#f4efe8');
+      g.save(); g.shadowColor = 'rgba(60,45,30,.26)'; g.shadowBlur = 34; g.shadowOffsetY = 12; arrondi(X, yy, l, h, 26); g.fillStyle = f; g.fill(); g.restore();
+      arrondi(X, yy, l, h, 26); g.lineWidth = 4; g.strokeStyle = '#c9a97e'; g.stroke();
+      arrondi(X + 12, yy + 12, l - 24, h - 24, 17); g.lineWidth = 1.5; g.strokeStyle = 'rgba(201,169,126,.55)'; g.stroke();
+      const k = Math.min((l - 72) / q.naturalWidth, (h - 90) / q.naturalHeight), a = q.naturalWidth * k, b = q.naturalHeight * k;
+      g.save(); g.shadowColor = 'rgba(40,30,20,.32)'; g.shadowBlur = 24; g.shadowOffsetY = 14; g.drawImage(q, X + (l - a) / 2, yy + (h - b) / 2, a, b); g.restore();
+      yy += h + ec;
+    });
     return { image: c.toDataURL('image/jpeg', 0.93), planche: p.toDataURL('image/jpeg', 0.93), largeur: L, hauteur: H };
   } catch (e) { return { motif: 'photo_illisible' }; }
 };
