@@ -1460,6 +1460,28 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('inventaire')}
       FP.page = Math.floor(FP.page * FP.parPage / n); FP.parPage = n; chargerOnglet();
     }
   }
+  /* (2026-12-28, sa demande : << le deroulement de la liste devrait fonctionner avec la roulette >>) UN CRAN = UNE PAGE, sur la liste
+     survolee, dans toutes les vues : la roulette appuie sur le bouton precedent / suivant affiche. Une zone qui defile vraiment (menu
+     ouvert), un nombre en cours de saisie et une boite ouverte gardent la leur. */
+  var MOLETTE = 0;
+  corps.addEventListener('wheel', function(ev){
+    var t = ev.target, liste = t && t.closest && t.closest('.grille,.lignes,.sz-pages,.pied');
+    if (!liste || ev.ctrlKey || ev.shiftKey || Math.abs(ev.deltaY) <= Math.abs(ev.deltaX) || document.querySelector('.voile')) return;
+    if (t.tagName === 'INPUT' && t.type === 'number' && t === document.activeElement) return;
+    for (var e = t; e && e !== corps; e = e.parentElement)
+      if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return;
+    var bas = ev.deltaY > 0, mnt = Date.now(), b = null;
+    [].slice.call(document.querySelectorAll('.sz-pages,.sz-nav')).some(function(z){
+      var l = z.querySelectorAll('button'), x = l.length > 1 ? l[bas ? l.length - 1 : 0] : null;
+      if (x && !x.disabled && z.offsetParent) b = x;
+      return !!b;
+    });
+    if (!b) return;
+    ev.preventDefault();
+    if (mnt - MOLETTE < 220) return;   // le pave tactile, plus bavard, est freine
+    MOLETTE = mnt;
+    b.click();
+  }, { passive: false });
   window.addEventListener('resize', function(){
     clearTimeout(autoT);
     autoT = setTimeout(function(){

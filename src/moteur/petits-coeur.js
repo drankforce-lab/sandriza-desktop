@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.61': { d: '2026-12-28', t: 'Inventaire : roulette de la souris', r: '🖱️ <strong>Inventaire</strong> : la roulette de la souris fait défiler la liste, page par page, dans toutes les vues.' },
     '9.4.60': { d: '2026-12-28', t: 'Cabine : franges entières à l’affichage', r: '👗 <strong>Cabine</strong> : l’aperçu ne rogne plus le contour des vêtements, les franges s’affichent en entier et en pleine définition, dans les fiches comme dans la Photothèque.' },
     '9.4.59': { d: '2026-12-28', t: 'Photothèque : cabine et originales', r: '👗 <strong>Photos de cabine</strong> : rangées dans la Photothèque avec leur code et leur nom, liées à leur fiche, avec leur filtre. 🗑️ <strong>Originales</strong> : elles se suppriment, une à une, en lot ou avec « Effacer les photos non liées » ; les photos des fiches restent protégées.' },
     '9.4.58': { d: '2026-12-28', t: 'Photos originales', r: '📷 <strong>Photothèque</strong> : la photo de départ d’un rendu du Studio porte l’état « Originale » au lieu de « Attachée », avec son filtre.' },
