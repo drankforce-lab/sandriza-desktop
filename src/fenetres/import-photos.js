@@ -1061,7 +1061,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       h += '<div class="piece"><div class="p-tete"><span class="p-num">' + (i + 1) + '</span><span class="nom-p" style="flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + esc(g.nom) + '">' + esc(g.nom) + '</span>'
         + '<span class="p-cpt">' + (nT ? nT + ' ${T("à traiter")}' : nE ? nE + ' ${T("à reprendre")}' : nG ? nG + ' ${T("générée(s)")}' : '${T("telle quelle")}') + '</span></div>';
       if (ens) {
-        var sansSeule = ens.filter(function(x, k){ return !ph.some(function(p){ return p.piece === k + 1 && p.role !== 'etiquette'; }); });
+        /* (2026-12-28) une photo de l'ensemble complet montre toutes ses pièces : rien ne manque */
+        var complet = ph.some(function(p){ return !(p.piece > 0) && ['face', 'porte', 'plat'].indexOf(p.role) >= 0; });
+        var sansSeule = complet ? [] : ens.filter(function(x, k){ return !ph.some(function(p){ return p.piece === k + 1 && p.role !== 'etiquette'; }); });
         h += '<div class="p-ens st-ens"><span class="ens-t">${T("Ensemble")} · ' + ens.length + ' ${T("pièces")}</span>'
           + '<span class="ens-l">' + esc(ens.map(function(x){ return x.nom; }).join(' + ')) + '</span>'
           + (sansSeule.length ? '<span class="ens-m">' + esc(sansSeule.map(function(x){ return x.nom; }).join(', ')) + ' : ${T("photo manquante pour la fiche d’ensemble.")}</span>' : '')

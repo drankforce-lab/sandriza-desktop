@@ -269,11 +269,16 @@ function ensembleDe(lot, f, avecIds) {
   const ph = photosDe(lot, f.groupe).filter((p) => p.role !== 'etiquette' && !ex.has(p.id));
   const parId = (id) => ph.find((p) => p.id === id) || null;
   const R = f.ensPieces || [];
+  /* (2026-12-28, sa capture : trois photos de l'ensemble porté au complet, et « photo manquante ») UNE PHOTO DE L'ENSEMBLE
+     COMPLET MONTRE CHAQUE PIÈCE : elle sert de face (et de dos) à celles qui n'ont pas la leur. Avant, la fiche partait en
+     pièce simple. */
+  const entier = ph.filter((p) => !(p.piece > 0));
+  const faceE = ['face', 'porte', 'plat'].map((q) => entier.find((p) => p.role === q)).find(Boolean) || null, dosE = entier.find((p) => p.role === 'dos') || null;
   const pieces = g.ensemble.pieces.map((x, i) => {
     const r = R[i] || {};
     const siennes = ph.filter((p) => p.piece === i + 1);
-    const face = (r.face && parId(r.face)) || ['face', 'plat', 'porte', 'detail'].map((q) => siennes.find((p) => p.role === q)).find(Boolean) || null;
-    const dos = r.dos === '' ? null : ((r.dos && parId(r.dos)) || siennes.find((p) => p.role === 'dos') || null);
+    const face = (r.face && parId(r.face)) || ['face', 'plat', 'porte', 'detail'].map((q) => siennes.find((p) => p.role === q)).find(Boolean) || faceE;
+    const dos = r.dos === '' ? null : ((r.dos && parId(r.dos)) || siennes.find((p) => p.role === 'dos') || (face === faceE ? dosE : null));
     const o = { nom: r.nom || x.nom, type: r.type || x.type, face: face ? urlRetenue(face) : '', dos: dos ? urlRetenue(dos) : '' };
     if (avecIds) { o.faceId = face ? face.id : ''; o.dosId = dos ? dos.id : ''; }
     return o;

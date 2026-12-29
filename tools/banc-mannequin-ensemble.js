@@ -56,5 +56,17 @@ const lancer = async (photos, id) => { envois = []; ranges = []; regards = []; t
   ranges = []; r = await PP['produit:plierPoser'](ctx, { image: 'data:image/jpeg;base64,AA', produit: 'p1', nom: 'Blouse Luna', sku: 'BLO-1', cadre: 'clair' });
   v('la photo pliée est rangée, liée à la fiche, sans recadrage', r.ok && r.url === 'https://x/p.webp' && ranges[0].produit === 'p1' && ranges[0].cadrer === false, { r, ranges });
   ctx.droit = async () => false; r = await PP['produit:plier'](ctx, { image: U('a') }); v('sans droit : refusé', r.motif === 'droit', r);
+  // (2026-12-28, sa capture) trois photos de l'ensemble porté au complet, aucune pièce seule : la fiche reste un ENSEMBLE
+  {
+  const FE = require('../src/moteur/domaines/import-photos-fiche').interne.ensembleDe;
+  const ph = (id, role, piece) => ({ id, groupe: 'g1', role, piece: piece || 0, ordre: 1, url: 'https://x/' + id + '.webp', analyse: {}, studio: { geste: 'aucun', choix: 'original' } });
+  const lotE = (l) => ({ groupes: [{ id: 'g1', nom: 'Jogging', genre: 'vetement', ensemble: { pieces: [{ nom: 'Veste', type: 'haut' }, { nom: 'Pantalon', type: 'pantalon' }] } }], photos: l });
+  const fiE = (l, f) => FE(lotE(l), Object.assign({ groupe: 'g1' }, f), true).pieces.map((x) => x.faceId + '/' + x.dosId).join(' ');
+  let e = fiE([ph('F', 'face'), ph('C', 'detail'), ph('D', 'dos')]); v('photo complète : face et dos de chaque pièce', e === 'F/D F/D', e);
+  e = fiE([ph('F', 'face'), ph('D', 'dos'), ph('V', 'face', 1), ph('W', 'dos', 1)]); v('une pièce qui a ses photos garde les siennes', e === 'V/W F/D', e);
+  e = fiE([ph('F', 'face'), ph('D', 'dos'), ph('V', 'face', 1)]); v('sa face seule : jamais le dos d’une autre photo', e === 'V/ F/D', e);
+  e = fiE([ph('F', 'face'), ph('D', 'dos')], { ensPieces: [{ dos: '' }] }); v('dos retiré à la main : respecté', e === 'F/ F/D', e);
+  e = fiE([ph('X', 'detail'), ph('E', 'etiquette')]); v('ni face ni ensemble complet : la photo manque encore', e === '/ /', e);
+  }
   console.log(ko ? '✗ ' + ko + ' faute(s)' : '✓ ENSEMBLES, MANNEQUIN ET PLIÉ : tout est juste'); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('✗ ' + (e && e.stack)); process.exit(1); });
