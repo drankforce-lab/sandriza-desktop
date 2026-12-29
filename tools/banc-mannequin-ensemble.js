@@ -55,6 +55,16 @@ const lancer = async (photos, id) => { envois = []; ranges = []; regards = []; t
   r = await PP['produit:plierCadre'](ctx, { decoupe: U('d'), cadre: 'sombre', pastilles: true }); v('le cadre se compose au poste', r.ok && r.cadre === 'sombre' && /^data:image\/jpeg/.test(r.image), r);
   ranges = []; r = await PP['produit:plierPoser'](ctx, { image: 'data:image/jpeg;base64,AA', produit: 'p1', nom: 'Blouse Luna', sku: 'BLO-1', cadre: 'clair' });
   v('la photo pliée est rangée, liée à la fiche, sans recadrage', r.ok && r.url === 'https://x/p.webp' && ranges[0].produit === 'p1' && ranges[0].cadrer === false, { r, ranges });
+  // (2026-12-28, sa capture) suivie DANS la fiche : jamais la bulle du bas, et la fiche rouverte la retrouve
+  {
+  const GN = require('../src/moteur/generations'), file = [], g0 = GN.charger; GN.charger = () => file; let e;
+  e = await PP['produit:plierEtat'](ctx, 'p1'); v('plié : rien en file', e.ok && !e.cours && !e.pret, e);
+  file.push({ plie: true, photo: 'plie:p1', etat: 'cours', debut: ctx.maintenant() - 20000 }, { plie: true, photo: 'plie:p2', etat: 'fini' });
+  e = await PP['produit:plierEtat'](ctx, 'p1'); v('plié : en cours, depuis quand', e.cours && e.ecoule >= 20000 && e.ecoule < 25000 && !e.pret, e);
+  file[0].etat = 'fini'; e = await PP['produit:plierEtat'](ctx, 'p1'); v('plié : prêt, à placer', !e.cours && e.pret, e);
+  file[0].etat = 'echec'; e = await PP['produit:plierEtat'](ctx, 'p1'); v('plié : échec, rien à placer', !e.cours && !e.pret, e); GN.charger = g0;
+  }
+  v('plié : marqué discret, à sa fiche', /discret: true, photo: clePlie\(/.test(require('fs').readFileSync(require('path').join(__dirname, '../src/moteur/domaines/produit-photos.js'), 'utf8')));
   ctx.droit = async () => false; r = await PP['produit:plier'](ctx, { image: U('a') }); v('sans droit : refusé', r.motif === 'droit', r);
   // (2026-12-28, sa capture) trois photos de l'ensemble porté au complet, aucune pièce seule : la fiche reste un ENSEMBLE
   {

@@ -1345,7 +1345,7 @@ module.exports = {
   "Sombre": "Dark",
   "Générer la photo pliée": "Generate the folded photo",
   "Changer le cadre": "Change the frame",
-  "Vêtement plié : préparation… (environ 45 s)": "Folded garment: preparing… (about 45 s)",
+  "Voir la photo générée": "View the generated photo",
   "Cadre": "Frame",
   "Pastilles de couleur": "Colour swatches",
   "Couleur à vérifier": "Check the colour",

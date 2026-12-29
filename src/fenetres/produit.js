@@ -1888,12 +1888,13 @@ function pageProduit(id, importId) {
     if (CAB && CAB.t && CAB.t.pret && CAB.calque.enCours) l.push(['${T("Cabine : calques")}', 'cal']);
     else if (CAB && (CAB.enCours || CAB.dosCours || ((CAB.t && CAB.t.angles) || []).some(function(a){ return a.etat === 'cours'; }))) l.push(['${T("Cabine : essayages")}', 'cab']);
     if (FIBRE_OCC) l.push(['${T("Gros plan de la fibre")}', 'fib']);
-    if (PLIE && PLIE.occ) l.push(['${T("Vêtement plié")}', '']);
+    if (PLIE && PLIE.occ) l.push(['${T("Vêtement plié")}', 'plie']);
     if (G3D && G3D.enCours) l.push(['${T("Aperçu 3D")}', '']);
     if (VIDIA && VIDIA.etat === 'en_cours') l.push(['${T("Vidéo")}', '']);
     return l;
   }
-  function travPourcent(k){ return k === 'cal' ? calPourcent() : k === 'cab' ? cabPourcent() : (k === 'fib' && FIBRE_DEB) ? Math.round(100 * part(FIBRE_DEB, 25000)) : 0; }
+  function pliePourcent(){ return PLIE && PLIE.deb ? Math.round(100 * part(PLIE.deb, 60000)) : 0; }
+  function travPourcent(k){ return k === 'plie' ? pliePourcent() : k === 'cal' ? calPourcent() : k === 'cab' ? cabPourcent() : (k === 'fib' && FIBRE_DEB) ? Math.round(100 * part(FIBRE_DEB, 25000)) : 0; }
   var TRAV_VU = '';
   function occupee(){
     if (CAB && (CAB.enCours || CAB.dosCours || CAB.calque.enCours || ((CAB.t && CAB.t.angles) || []).some(function(a){ return a.etat === 'cours'; }))) return '${T("Cabine en préparation. Enregistrement disponible à la fin.")}';
@@ -1917,6 +1918,7 @@ function pageProduit(id, importId) {
     document.querySelectorAll('[data-trav]').forEach(function(e){ e.textContent = travPourcent(e.getAttribute('data-trav')) + ' %'; });
     var pl = document.getElementById('p-cal-pc'); if (pl) pl.textContent = '(' + calPourcent() + ' %)';
     var pc = document.getElementById('p-cab-pc'); if (pc) pc.textContent = '(' + cabPourcent() + ' %)';
+    var pp = document.getElementById('p-plie-pc'); if (pp) pp.textContent = '(' + pliePourcent() + ' %)';
     if (!FIBRE_OCC) FIBRE_DEB = 0; else if (!FIBRE_DEB) FIBRE_DEB = Date.now();
     var pf = document.getElementById('p-fibre-pc'); if (pf && FIBRE_DEB) pf.textContent = '(' + Math.round(100 * part(FIBRE_DEB, 25000)) + ' %)';
   }
@@ -3608,20 +3610,34 @@ function pageProduit(id, importId) {
   /* ══ LE VÊTEMENT PLIÉ (2026-12-28, sa demande : « plié et dans un cadre vendeur en respectant les couleurs du vêtement ») ══
      decoupe : la pièce pliée détourée, gardée le temps de la fiche ; url : la photo placée. Le rendu payé reste au serveur :
      « Changer le cadre » ne coûte rien, même un autre jour. */
-  var PLIE = { decoupe: '', url: '', cadre: 'clair', past: true, fibre: false, occ: false, prix: null, vus: '', de: '', image: '' };
+  var PLIE = { decoupe: '', url: '', cadre: 'clair', past: true, fibre: false, occ: false, prix: null, vus: '', de: '', image: '', deb: 0, pret: false, su: '' };
   var PLIE_CADRES = [['clair', '${T("Clair")}'], ['teinte', '${T("Teinté à la couleur du vêtement")}'], ['sombre', '${T("Sombre")}']];
-  function plieRemettre(){ PLIE.decoupe = ''; PLIE.url = ''; PLIE.vus = ''; PLIE.image = ''; PLIE.occ = false; PLIE.de = cleStudio(); }
+  function plieRemettre(){ PLIE.decoupe = ''; PLIE.url = ''; PLIE.vus = ''; PLIE.image = ''; PLIE.occ = false; PLIE.deb = 0; PLIE.pret = false; PLIE.su = ''; PLIE.de = cleStudio(); }
+  /* (2026-12-28) la fiche rouverte pendant (ou apres) la generation la retrouve : elle a ete payee, elle ne se relance pas */
+  function plieRetrouver(){
+    var cle = cleStudio(); if (PLIE.su === cle || !cle || !P || !P.appeler) return; PLIE.su = cle;
+    var voir = function(){
+      P.appeler('produit:plierEtat', cle).then(function(r){
+        if (cle !== cleStudio() || !r || !r.ok) return;
+        if (r.cours) { if (!PLIE.occ) { PLIE.occ = true; PLIE.deb = Date.now() - (r.ecoule || 0); PLIE.suivi = true; dessinerPlie(); } if (PLIE.suivi) setTimeout(voir, 3000); return; }
+        if (PLIE.suivi) { PLIE.suivi = false; PLIE.occ = false; PLIE.deb = 0; }
+        PLIE.pret = !!r.pret; if (!PLIE.occ) dessinerPlie();
+      });
+    };
+    voir();
+  }
   function plieEnFiche(){ return !!PLIE.url && Object.keys(VUES).some(function(k){ return VUES[k] === PLIE.url; }); }
   function dessinerPlie(){
     var z = document.getElementById('p-plie-bloc'); if (!z) return;
     if (PLIE.de !== cleStudio()) plieRemettre();
-    var la = plieEnFiche();
+    plieRetrouver();
+    var la = plieEnFiche(), pret = !la && !PLIE.decoupe && PLIE.pret && !!IMAGE;
     z.innerHTML = '<div class="pv-t">${T("Vêtement plié")} <span class="pv-opt">${T("facultatif")}</span></div>'
       + '<div class="pv-fibre-l"><div class="cadre-fibre' + (la ? ' pleine' : '') + '">' + (la ? '<img src="' + esc(PLIE.url) + '" alt="">' : '<span>${T("aucune")}</span>') + '</div>'
       + '<div class="pv-fibre-g"><button type="button" id="p-plie-gen"' + (!IMAGE || PLIE.occ || PLIE.prix == null ? ' disabled' : '') + '>'
-      + (PLIE.occ ? '${T("Génération en cours…")}' : (la || PLIE.decoupe ? '${T("Regénérer")}' : '${T("Générer la photo pliée")}'))
-      + (PLIE.prix != null ? ' · ' + szArgentSymbole(szArgentNombre(PLIE.prix, 2)) + ' US' : '') + '</button>'
-      + (la || PLIE.decoupe ? '<button type="button" id="p-plie-cadre"' + (PLIE.occ ? ' disabled' : '') + '>${T("Changer le cadre")}</button>' : '') + '</div></div>';
+      + (PLIE.occ ? '${T("Génération en cours…")} <span id="p-plie-pc">(' + pliePourcent() + ' %)</span>' : (la || PLIE.decoupe ? '${T("Regénérer")}' : '${T("Générer la photo pliée")}'))
+      + (PLIE.prix != null && !PLIE.occ ? ' · ' + szArgentSymbole(szArgentNombre(PLIE.prix, 2)) + ' US' : '') + '</button>'
+      + (la || PLIE.decoupe || pret ? '<button type="button" id="p-plie-cadre"' + (PLIE.occ ? ' disabled' : '') + '>' + (pret ? '${T("Voir la photo générée")}' : '${T("Changer le cadre")}') + '</button>' : '') + '</div></div>';
     if (PLIE.prix == null && !PLIE.demande && P && P.appeler) { PLIE.demande = true; pliePrix(); }
     // la photo pliée de cette fiche, reconnue parmi ses photos (une seule question par jeu de photos)
     var u = Object.keys(VUES).map(function(k){ return VUES[k]; }).filter(function(x){ return /^https:/.test(x); }), cle = u.join();
@@ -3639,12 +3655,12 @@ function pageProduit(id, importId) {
   function genererPlie(gratuit){
     if (!IMAGE || PLIE.occ) return;
     var cle = cleStudio(), s = plieSaisie();
-    PLIE.occ = true; dessinerPlie(); dire('${T("Vêtement plié : préparation… (environ 45 s)")}');
+    PLIE.occ = true; PLIE.deb = Date.now(); dessinerPlie(); dire('');
     var lancer = function(im){
       s.image = im; if (!gratuit) s.prixAnnonce = PLIE.prix;
       P.appeler(gratuit ? 'produit:plierReprendre' : 'produit:plier', s).then(function(r){
         if (cle !== cleStudio()) return;
-        PLIE.occ = false;
+        PLIE.occ = false; PLIE.deb = 0;
         if (r && r.motif === 'prix_change' && r.prixReel != null) PLIE.prix = Number(r.prixReel);
         if (!r || !r.ok || !r.decoupe) { dessinerPlie(); dire((r && r.detail) || expliquer(r), r && r.motif === 'prix_change' ? 'att' : 'err'); return; }
         PLIE.decoupe = r.decoupe; dessinerPlie(); if (!gratuit) chargerCouts(); dire(''); ouvrirPlie(r.couleurMotif);

@@ -53,7 +53,7 @@ async function plier(ctx, x, tnbId) {
   const en = ST.pieceEn(nom, mv === 'foulard' ? 'foulard' : '', (p && p.description) || s.description, s.categorie);
   const r = await ST.fantomeSuivi(ctx, image, Object.assign({ geste: 'fantome', plie: true, defroisser: true, palier: 'standard', fondTransparent: true, photo: clePlie(s.cle || s.produit), photoNom: nom,
     vetement: (en ? en + ' (' + (nom || en) + ')' : nom).slice(0, 260) }, s.correction ? { correction: String(s.correction).slice(0, 400) } : {}, tnbId ? { tnbId } : (s.prixAnnonce != null && isFinite(Number(s.prixAnnonce)) ? { prixAnnonce: Number(s.prixAnnonce) } : {})),
-    { produit: s.produit || '', produitNom: nom, produitSku: s.sku || '' });
+    { produit: s.produit || '', produitNom: nom, produitSku: s.sku || '', discret: true, photo: clePlie(s.cle || s.produit) });   // suivie dans la fiche, jamais dans la bulle du bas (2026-12-28)
   if (!r || !r.ok) return r || non('echec');
   return { ok: true, decoupe: r.image, tnbId: r.tnbId || '', couleurMotif: r.couleurMotif || '' };
 }
@@ -81,6 +81,14 @@ module.exports = {
     if (!r || !r.ok || !r.url) return r && r.ok === false ? r : non('depot');
     try { await require('./studio').interne.etiqueter(ctx, r.code, { plie: { cadre: String(s.cadre || 'clair') } }); } catch (e) { /* l'étiquette seule manque */ }
     return { ok: true, url: r.url, code: r.code };
+  },
+  /* (2026-12-28) la fiche rouverte retrouve SA génération : en cours (depuis quand), ou prête et pas encore placée. La file du
+     poste répond, aucun appel au dehors. */
+  'produit:plierEtat': async (ctx, cle) => {
+    const g = await gardePlie(ctx); if (g) return g;
+    const k = clePlie(cle), l = require('../generations').charger(ctx).filter((q) => q && q.plie && q.photo === k);
+    const c = l.find((q) => q.etat === 'cours');
+    return { ok: true, cours: !!c, ecoule: c ? Math.max(0, ctx.maintenant() - c.debut) : 0, pret: !c && l.some((q) => q.etat === 'fini') };
   },
   // les adresses des photos « pliées » connues : la fiche reconnaît la sienne parmi ses photos
   'produit:plierDe': async (ctx, urls) => {
