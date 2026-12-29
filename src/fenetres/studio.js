@@ -37,7 +37,7 @@
  * COMPRIS : le script vit dans un littéral de gabarit.
  */
 
-const { JS_ACTIVITE, JS_DIRE, JS_BROUILLON, CSS_JOUR, ICO, TETE, SEP_DEC } = require('./socle.js');
+const { JS_DECORS, JS_ACTIVITE, JS_DIRE, JS_BROUILLON, CSS_JOUR, ICO, TETE, SEP_DEC } = require('./socle.js');
 /* ⚠ LES DEUX LANGUES. Résolu À LA GÉNÉRATION : la page naît dans la
    langue du poste. ⚠⚠ On ne traduit QUE ce qui se lit — jamais une valeur
    enregistrable (voir src/langue/index.js). */
@@ -999,7 +999,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   /* Les 23 décors réels du mannequin virtuel (virtualModel.scene.preset.name,
      liste fermée côté Photoroom). ⚠ Un nom hors liste est refusé par le service :
      on ne propose que ceux-là, jamais un champ libre. */
-  var DECORS = [
+  ${JS_DECORS()}
+  var DECORS = szDecorsPlats().map(function(d){ return { cle: d[0], t: d[1] }; }).concat([
     { cle: 'studio',           t: '${T("Studio")}' },
     { cle: 'coloredstudio',    t: '${T("Studio coloré")}' },
     { cle: 'concretestudio',   t: '${T("Studio béton")}' },
@@ -1023,7 +1024,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     { cle: 'sunset',           t: '${T("Coucher de soleil")}' },
     { cle: 'goldenlight',      t: '${T("Lumière dorée")}' },
     { cle: 'random',           t: '${T("Au hasard")}' }
-  ];
+  ]);
   /* Direction de la lumière (donc de l ombre). ⚠ Le relais attend ces mots
      EXACTS (il les remet en camelCase lui-même) ou un angle. */
   var OMBRE_DIRS = [
@@ -4183,7 +4184,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     // ÉTIQUETÉE pour sa fiche et son rôle quand le Studio est rattaché à un produit
     // parentTnb : la photo enregistrée descend de l image rendue par The New Black (cabine d essayage, 2026-10-30)
     var e0 = { image: RESULT.image, nom: nomRendu(), parentTnb: RESULT.empreinte || '' };
-    if (VOIE === 'humain') e0.cadrer = false;   // une scène complète, déjà en 3:4
+    if (VOIE === 'humain') { e0.cadrer = false; e0.decor = RESULT.decor || ''; }   // une scène complète, déjà en 3:4
     if (PROD) { e0.produit = PROD.id; e0.produitNom = PROD.nom; e0.role = ROLE; }
     appeler('studio:enregistrer', [e0]).then(function(r){
       occuper(false);
@@ -4220,7 +4221,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
                    /* ⚠ LA MISE EN SCENE DU RENDU, gardee avec lui : changer
                       d ambiance apres coup renommait le fichier enregistre
                       (<< studio-humain-plage >> devenait << -foret >>). */
-                   voie: VOIE, preset: PRESET,
+                   voie: VOIE, preset: PRESET, decor: r.decor || '',
                    upNote: r.upNote || '', largeur: r.largeur || 0, hauteur: r.hauteur || 0 };
         /* ⚠ LE RIDEAU REVIENT AU MILIEU A CHAQUE NOUVELLE IMAGE. Laisse la ou
            on l avait tire, un rideau pousse a fond a gauche montrerait l ANCIENNE

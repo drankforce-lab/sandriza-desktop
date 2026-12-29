@@ -40,7 +40,7 @@ const MQ = {
   silhouette: ['mince', 'moyenne', 'ronde', 'athletique'],
   origine: ['hasard', 'caucasienne', 'africaine', 'asiatique', 'latine', 'moyen_orient', 'sud_asiatique', 'metissee'],
   pose: ['hasard', '34turn', 'hanche', 'appui', 'regardcote', 'standing', 'powerstance', 'walkingforward', 'handinpocket', 'crossedarms', 'overtheshoulder', 'back', 'seated', 'adjustingclothing'],
-  decor: ['pro'].concat(Object.keys(require('../decors').DECORS), ['studio_gris', 'studio_blanc', 'studio_beige', 'rue', 'cafe', 'interieur', 'nature', 'plage', 'hiver']),
+  decor: ['pro'].concat(require('../decors').SAISONS.map((x) => x + '_auto'), Object.keys(require('../decors').DECORS), ['studio_gris', 'studio_blanc', 'studio_beige', 'rue', 'cafe', 'interieur', 'nature', 'plage', 'hiver']),
   expression: ['sourire', 'neutre'],
 };
 const MQ_DEF = { genre: 'femme', age: 30, silhouette: 'moyenne', origine: 'hasard', cheveux: '', pose: 'hasard', decor: 'pro', expression: 'sourire', extra: '' };
@@ -48,14 +48,7 @@ const MQ_MOTS = {
   silhouette: { mince: 'slim build', moyenne: 'average build', ronde: 'curvy plus-size build', athletique: 'athletic toned build' },
   origine: { hasard: '', caucasienne: 'of Caucasian descent', africaine: 'of African descent', asiatique: 'of East Asian descent',
     latine: 'of Latin American descent', moyen_orient: 'of Middle Eastern descent', sud_asiatique: 'of South Asian descent', metissee: 'of mixed heritage' },
-  decor: { studio_gris: 'a plain seamless light-grey photo studio background, soft even lighting, no props',
-    pro: 'pro',
-    studio_blanc: 'a plain seamless pure white photo studio background, soft even lighting, no props',
-    studio_beige: 'a plain seamless warm beige photo studio background, soft even lighting, no props',
-    rue: 'an elegant city street, softly blurred background, natural daylight', cafe: 'a cosy upscale cafe, softly blurred background, warm light',
-    interieur: 'a bright chic apartment interior, softly blurred background, natural window light',
-    nature: 'a green park with trees, softly blurred background, natural daylight', plage: 'a sunny beach, softly blurred background',
-    hiver: 'a snowy winter street in Quebec, softly blurred background, soft daylight' },
+  decor: Object.assign({ pro: 'pro' }, require('../decors').AUTRES),
 };
 const mqTxt = (v, n) => String(v == null ? '' : v).replace(/[<>{}]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 function mannequinDe(m) {
@@ -74,15 +67,25 @@ function mannequinDe(m) {
 function optionsMannequin(m, t) {
   const q = mannequinDe(m);
   const personne = [MQ_MOTS.silhouette[q.silhouette], MQ_MOTS.origine[q.origine], q.cheveux ? 'hair: ' + q.cheveux : ''].filter(Boolean).join(', ');
-  return Object.assign({ genre: q.genre, age: q.age, silhouette: q.silhouette, origine: q.origine }, t || {}, { pose: q.pose, decor: (t && t.decor && q.decor === 'pro') ? t.decor : (MQ_MOTS.decor[q.decor] || q.decor), sourire: q.expression === 'sourire' ? 1 : 0,
+  return Object.assign({ genre: q.genre, age: q.age, silhouette: q.silhouette, origine: q.origine }, t || {}, { pose: q.pose, decor: (t && t.decor && /^pro$|_auto$/.test(q.decor)) ? t.decor : (MQ_MOTS.decor[q.decor] || q.decor), sourire: q.expression === 'sourire' ? 1 : 0,
     extra: [personne && (q.cheveux || ['moyenne', ''].indexOf(q.silhouette) < 0 || q.origine !== 'hasard') ? 'The model: ' + personne : '', q.extra].filter(Boolean).join('. ') });
+}
+/* (2026-12-28, sa règle : « pour le même vêtement, la seule chose qui change, c'est la position du mannequin ») LA PHOTO MODÈLE : la première
+   photo portée réussie du même vêtement, faite avec les mêmes choix de personne et de décor. Les suivantes partent avec elle. */
+const sigMq = (m) => { const q = mannequinDe(m); return [q.genre, q.age, q.silhouette, q.origine, q.cheveux, q.decor, q.extra].join('|'); };
+function modeleDe(lot, p) {
+  const sig = sigMq(p.studio && p.studio.mannequin);
+  const l = lot.photos.filter((q) => q !== p && p.groupe && q.groupe === p.groupe && q.role !== 'ecarter' && q.studio && q.studio.geste === 'humain' && q.studio.etat === 'fait' && q.studio.resultat
+    && q.studio.sigMq === sig && (q.studio.choix === 'resultat' || !(q.studio.qc && q.studio.qc.verdict === 'non')));
+  return l.find((q) => vueDe(q) !== 'dos') || l[0] || null;   // un dos ne montre pas le visage : un devant d'abord
 }
 function tirageDe(lot, p) {
   const freres = lot.photos.filter((x) => (x.groupe || '') === (p.groupe || '') && x.studio && x.studio.geste === 'humain');
   let h = 7; String((lot.id || '') + '|' + (p.groupe || p.id)).split('').forEach((c) => { h = (h * 31 + c.charCodeAt(0)) % 99991; });
   // un décor par article, noté sur son groupe dès la première photo ; jamais de la couleur du vêtement
   const DC = require('../decors'), g = (lot.groupes || []).find((x) => x.id === p.groupe);
-  const decor = g && DC.DECORS[g.decor] ? g.decor : DC.decorPour((lot.id || '') + '|' + (p.groupe || p.id), (g && g.couleur) || ((p.analyse && p.analyse.couleurs) || [])[0]);
+  const choix = mannequinDe(p.studio && p.studio.mannequin).decor, note = (g && g.decors && g.decors[choix]) || (choix === 'pro' && g && g.decor);
+  const decor = note && DC.DECORS[note] != null ? note : DC.decorPour((lot.id || '') + '|' + (p.groupe || p.id), (g && g.couleur) || ((p.analyse && p.analyse.couleurs) || [])[0], choix);
   return { decor, tirageDecor: h, tirage: h + Math.max(0, freres.indexOf(p)) + ((p.studio && p.studio.tour) || 0) };
 }
 /* ══ L'ENSEMBLE PORTÉ (2026-12-28, sa demande : « un haut et un bas doivent bien se combiner sur le mannequin virtuel ») ══ Une photo de
@@ -509,6 +512,9 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   // une pièce sans photo sous cet angle : dit AVANT de payer
   const tenue = geste === 'humain' ? tenueDe(lot, p) : null;
   if (tenue && tenue.manque != null) return { ok: false, motif: tenue.dos ? 'ensemble_piece_dos' : 'ensemble_piece_photo', detail: tenue.manque };
+  let modeleRef = '';
+  const mod = geste === 'humain' ? modeleDe(lot, p) : null;
+  if (mod) { const it = PH.lireAvecMemoire(ctx).items.find((x) => x.id === mod.studio.resultat.id); modeleRef = String((it && it.src) || mod.studio.resultat.apercu || ''); }
   const sources = [original]; if (tenue) for (const q of tenue.autres) sources.push(await originalPlein(ctx, q));
   if (geste === 'detourage') {
     try { png = await chargeable(ctx, await PH.detourerIA(ctx, original, { photo: p.id, code: p.code || '', nom: p.nom || '' })); }
@@ -519,7 +525,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
       photo: p.id, photoCode: p.code || '', photoNom: p.nom || '', produitNom: 'Importation de photos', discret: true },
       // (2026-12-20) le mannequin virtuel garde SA scène : aucun fond transparent, les détails choisis à l'étape « Mannequin »
       { vetement: vetementDe(lot, p), vue: vueDe(p), correction: s.correction || '' }, tnbId ? { tnbId, prixAnnonce: undefined } : {},
-      geste === 'humain' ? Object.assign({ options: optionsMannequin(s.mannequin, tirageDe(lot, p)) }, tenue ? { pieces: tenue.pieces, imagesEnsemble: sources.slice(1) } : {}) : { fondTransparent: true },
+      geste === 'humain' ? Object.assign({ options: optionsMannequin(s.mannequin, tirageDe(lot, p)), modeleRef: modeleRef || undefined, memeModele: false }, tenue ? { pieces: tenue.pieces, imagesEnsemble: sources.slice(1) } : {}) : { fondTransparent: true },
       // (2026-12-20) ce qu'est la pièce, et son angle : la voie Free Prompt quand il le faut (même barème que l'estimation)
       geste === 'fantome' ? { defroisser: libreDe(lot, p) } : {}));
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : { ok: false, motif: 'echec' };
@@ -553,7 +559,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   const qc = juger(px, teinte, vu, ens, geste);
   // la couleur n'a pas pu être ramenée à l'original : à regarder, jamais acceptée d'office
   if (couleurMotif) { if (!qc.controles.some((c) => /^couleur/.test(c.cle) && c.r !== 'ok')) qc.controles.push({ cle: 'couleurVue', r: 'att', v: {} }); if (qc.verdict === 'ok') qc.verdict = 'att'; }
-  return { ok: true, resultat, qc, palier, cout, decor, tnbId: idRendu, coutIA: (vu && vu.ok && vu.cout) || 0, vignette: '',
+  return { ok: true, resultat, qc, palier, cout, decor, sigMq: geste === 'humain' ? sigMq(s.mannequin) : undefined, tnbId: idRendu, coutIA: (vu && vu.ok && vu.cout) || 0, vignette: '',
     vueOrigine: (vu && vu.ok && vu.v.vueOrigine) || '' };
 }
 
@@ -609,9 +615,16 @@ module.exports = {
       if (c.palier != null) s.palier = IP().un(c.palier, PALIERS, s.palier);
       if (c.vue != null) { s.vue = IP().un(c.vue, VUES, s.vue); s.vueSure = true; }
       // une photo de DOS se porte de dos : le relais y veille, quelle que soit la pose (tnb_champs_mannequin)
-      if (s.geste === 'humain') s.mannequin = mannequinDe(Object.assign({}, s.mannequin ? mannequinDe(s.mannequin) : {}, c.mannequin || {}));
+      if (s.geste === 'humain') {
+        // une photo ajoutée au même vêtement prend sa personne et son décor
+        const fr = s.mannequin ? null : lot.photos.find((q) => q !== p && p.groupe && q.groupe === p.groupe && q.studio.geste === 'humain' && q.studio.mannequin);
+        s.mannequin = mannequinDe(Object.assign({}, fr ? Object.assign({}, mannequinDe(fr.studio.mannequin), { pose: MQ_DEF.pose }) : (s.mannequin ? mannequinDe(s.mannequin) : {}), c.mannequin || {}));
+      }
     };
-    if (c.photo) { const p = lot.photos.find((x) => x.id === String(c.photo)); if (!p) return non('photo_introuvable'); poser(p); }
+    // la personne et le décor valent pour TOUT le vêtement ; la pose et l'expression restent propres à chaque photo
+    const communs = {}; Object.keys(c.mannequin || {}).forEach((k) => { if (k !== 'pose' && k !== 'expression') communs[k] = c.mannequin[k]; });
+    if (c.photo) { const p = lot.photos.find((x) => x.id === String(c.photo)); if (!p) return non('photo_introuvable'); poser(p);
+      if (Object.keys(communs).length && p.groupe) lot.photos.forEach((q) => { if (q !== p && q.groupe === p.groupe && q.studio.geste === 'humain' && q.studio.etat === 'a_faire') q.studio.mannequin = mannequinDe(Object.assign({}, mannequinDe(q.studio.mannequin), communs)); }); }
     else if (c.groupe) lot.photos.filter((p) => p.groupe === String(c.groupe) && p.role !== 'ecarter').forEach(poser);
     else if (c.tous === 'propose') lot.photos.forEach((p) => { if (p.studio.etat === 'fait' || p.studio.etat === 'cours') return; p.studio.geste = p.studio.propose; p.studio.etat = p.studio.geste === 'aucun' ? 'sans' : 'a_faire'; });
     // (2026-12-20) les mêmes détails de mannequin pour toutes les photos en mannequin virtuel qui attendent
@@ -706,7 +719,8 @@ module.exports = {
     if (ancien && ancien.id !== r.resultat.id) await retirerResultat(ctx, ancien);
     p.studio.etat = 'fait'; delete p.studio.motif; delete p.studio.detail; delete p.studio.choix;
     p.studio.resultat = r.resultat; p.studio.qc = r.qc; p.studio.palierFait = r.palier;
-    if (r.decor && !(p.studio.mannequin && p.studio.mannequin.decor !== 'pro')) { const gd = (lot.groupes || []).find((x) => x.id === p.groupe); if (gd && !gd.decor) gd.decor = r.decor; }
+    if (p.studio.geste === 'humain') { p.studio.sigMq = r.sigMq;
+      const gd = (lot.groupes || []).find((x) => x.id === p.groupe); if (gd && r.decor) { gd.decors = gd.decors || {}; const ch = mannequinDe(p.studio.mannequin).decor; if (!gd.decors[ch]) gd.decors[ch] = r.decor; } }
     if (r.tnbId) p.studio.tnbId = r.tnbId; else delete p.studio.tnbId;
     delete p.studio.renduPerdu;
     p.studio.finition = FINITION;
@@ -815,4 +829,4 @@ module.exports = {
     return { ok: true, lot };
   }),
 };
-Object.defineProperty(module.exports, 'interne', { value: { regardHumain, tenueDe, tirageDe, traiterPhoto, proposer, juger, correctionDe, optionsMannequin, proportions, boiteNette, QUALITE_PIXELS, mannequinDe, vetementDe, libreDe, detecterVues, aDetecter }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { modeleDe, sigMq, regardHumain, tenueDe, tirageDe, traiterPhoto, proposer, juger, correctionDe, optionsMannequin, proportions, boiteNette, QUALITE_PIXELS, mannequinDe, vetementDe, libreDe, detecterVues, aDetecter }, enumerable: false });

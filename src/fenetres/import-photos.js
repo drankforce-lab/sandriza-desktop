@@ -35,7 +35,7 @@
  * ⚠ AUCUN CARACTÈRE accent grave NI ANTISLASH dans la portion de script.
  */
 
-const { JS_ACTIVITE, JS_DIRE, JS_MESURES, CSS_JOUR, ICO, TETE, SEP_DEC, LIEU } = require('./socle.js');
+const { JS_DECORS, JS_ACTIVITE, JS_DIRE, JS_MESURES, CSS_JOUR, ICO, TETE, SEP_DEC, LIEU } = require('./socle.js');
 const T = require('../langue').tr('import-photos');
 
 const CSS = `
@@ -912,6 +912,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   // ══ LOT 2 : LE STUDIO, À SA DEMANDE, ET LE CONTRÔLE DE QUALITÉ ══
   var GESTES = [['aucun', '${T("Aucun traitement")}'], ['detourage', '${T("Fond uni")}'], ['fantome', '${T("Isoler du mannequin")}'], ['plat', '${T("Mise à plat")}'], ['humain', '${T("Mannequin virtuel")}']];
   /* (2026-12-20) LE MANNEQUIN VIRTUEL — ses détails, une photo à la fois (les codes du moteur, import-photos-studio.js MQ). */
+  ${JS_DECORS()}
   var MQ_L = {
     genre: [['femme', '${T("Femme")}'], ['homme', '${T("Homme")}']],
     silhouette: [['mince', '${T("Mince")}'], ['moyenne', '${T("Moyenne")}'], ['ronde', '${T("Ronde")}'], ['athletique', '${T("Athlétique")}']],
@@ -920,8 +921,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     pose: [['hasard', '${T("Au hasard, vendeuse")}'], ['34turn', '${T("Trois-quarts")}'], ['hanche', '${T("Main sur la hanche")}'], ['appui', '${T("Décontractée")}'], ['regardcote', '${T("Regard de côté")}'], ['standing', '${T("Debout, de face")}'], ['powerstance', '${T("Posture affirmée")}'], ['walkingforward', '${T("En marche")}'],
       ['handinpocket', '${T("Main dans la poche")}'], ['crossedarms', '${T("Bras croisés")}'], ['overtheshoulder', '${T("Regard par-dessus l’épaule")}'],
       ['back', '${T("De dos")}'], ['seated', '${T("Assise")}'], ['adjustingclothing', '${T("Ajuste son vêtement")}']],
-    decor: [['pro', '${T("Studio coloré, un par vêtement")}'], ['set_terracotta', '${T("Terracotta")}'], ['set_sauge', '${T("Vert sauge")}'], ['set_bleu', '${T("Bleu poudré")}'], ['set_rose', '${T("Rose poudré")}'], ['set_ocre', '${T("Ocre doré")}'], ['set_lavande', '${T("Lavande")}'], ['set_emeraude', '${T("Velours émeraude")}'], ['set_peche', '${T("Pêche")}'], ['set_canard', '${T("Bleu canard")}'], ['set_prune', '${T("Prune")}'], ['studio_gris', '${T("Studio gris uni")}'], ['studio_blanc', '${T("Studio blanc")}'], ['studio_beige', '${T("Studio beige")}'], ['rue', '${T("Rue en ville")}'],
-      ['cafe', '${T("Café")}'], ['interieur', '${T("Intérieur chic")}'], ['nature', '${T("Parc, verdure")}'], ['plage', '${T("Plage")}'], ['hiver', '${T("Rue enneigée")}']],
+    decor: szDecorsPlats().concat([['plage', '${T("Plage")}'], ['hiver', '${T("Rue enneigée")}']]),
     expression: [['sourire', '${T("Sourire naturel")}'], ['neutre', '${T("Expression neutre")}']]
   };
   // les seuls âges et l ancien réglage d office, comme au moteur (mannequinDe)
@@ -934,7 +934,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var L = mqHumains();
     if (!L.length) { VUE_ST = 'plan'; vueStudio(); return; }
     var dis = OCCUPE ? ' disabled' : '';
-    var h = '<div class="st-opts"><span style="flex:1;min-width:16rem">${T("Décrivez le mannequin, puis lancez la génération.")}</span></div>'
+    var h = '<div class="st-opts"><span style="flex:1;min-width:16rem">${T("La personne et le décor s’appliquent à toutes les photos du vêtement ; la pose se choisit pour chacune.")}</span></div>'
       + '<div class="mq-l" data-pages="ip-mannequin">';
     L.forEach(function(p){
       var m = mqDe(p), id = esc(p.id), u = VIGN[p.id] || p.apercu || '';
@@ -946,7 +946,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         + '<label>${T("Âge")}<select data-mq="' + id + '" data-k="age"' + dis + '>' + opts(MQ_AGES.map(function(a){ return [a, a + ' ${T("ans")}']; }), mqAge(m.age)) + '</select></label>'
         + sel('silhouette', '${T("Silhouette")}') + sel('origine', '${T("Origine")}')
         + '<label>${T("Cheveux")}<input type="text" maxlength="80" data-mq="' + id + '" data-k="cheveux" value="' + esc(m.cheveux || '') + '" placeholder="${T("ex. : longs, châtains, ondulés")}"' + dis + '></label>'
-        + sel('pose', '${T("Pose")}') + sel('decor', '${T("Décor")}') + sel('expression', '${T("Expression")}') + '</div>'
+        + sel('pose', '${T("Pose")}') + '<label>${T("Décor")}<select data-mq="' + id + '" data-k="decor"' + dis + '>' + (m.decor === 'plage' || m.decor === 'hiver' ? opts(MQ_L.decor.slice(-2), m.decor) : '') + szDecorsOptions(m.decor === 'plage' || m.decor === 'hiver' ? '' : m.decor) + '</select></label>' + sel('expression', '${T("Expression")}') + '</div>'
         + '<label class="mq-x">${T("Précisions (facultatif)")}<textarea maxlength="240" data-mq="' + id + '" data-k="extra" placeholder="${T("ex. : bottes noires, jean foncé, cheveux attachés")}"' + dis + '>' + esc(m.extra || '') + '</textarea></label>'
         + '</div></div>';
     });
@@ -2140,6 +2140,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     })(0);
   }
   function lancerStudio(liste, palier){
+    // mannequin virtuel : les dos après les devants — la première photo du vêtement donne le visage aux suivantes
+    var estDos = function(p){ return p.studio.geste === 'humain' && (p.studio.vue || (p.analyse && p.analyse.vue) || p.role) === 'dos'; };
+    liste = liste.filter(function(p){ return !estDos(p); }).concat(liste.filter(estDos));
     OCCUPE = true; ARRET = false;
     PROG = { quoi: '${T("Studio")}', i: 0, n: liste.length,
       cred: ESTIME && ESTIME.prixCredit > 0 ? { fait: 0, prevu: ESTIME.credits || 0, prix: ESTIME.prixCredit } : null };

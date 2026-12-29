@@ -5,23 +5,47 @@
    vêtement (il s'y fondrait). LA COULEUR : le vêtement seul est isolé sur l'original et sur le rendu (evf-sam), puis ramené à sa
    couleur d'origine, clarté comprise ; ni la peau ni le décor ne bougent. */
 const DECORS = { set_terracotta: 'orange brun rouge', set_sauge: 'vert', set_bleu: 'bleu', set_rose: 'rose rouge', set_ocre: 'jaune orange brun beige',
-  set_lavande: 'violet', set_emeraude: 'vert noir', set_peche: 'orange rose beige', set_canard: 'bleu vert noir', set_prune: 'rouge violet noir' };
+  set_lavande: 'violet', set_emeraude: 'vert noir', set_peche: 'orange rose beige', set_canard: 'bleu vert noir', set_prune: 'rouge violet noir',
+  /* (2026-12-28, sa demande : « des décors pour chaque saison que nous allons choisir manuellement… vraiment beaux et originaux ») */
+  hiver_route: '', hiver_montagnes: '', hiver_village: 'jaune', hiver_lac: 'bleu', hiver_foret: '', hiver_chalet: 'brun',
+  printemps_cerisiers: 'rose', printemps_tulipes: 'rouge', printemps_verger: '', printemps_jardin: 'violet', printemps_cascade: 'vert', printemps_pont: '',
+  ete_plage: 'orange', ete_lavande: 'violet', ete_falaise: 'bleu', ete_tournesols: 'jaune', ete_quai: '', ete_dunes: 'beige brun',
+  automne_foret: 'rouge', automne_sentier: 'jaune', automne_lac: '', automne_vignoble: 'violet', automne_pont: 'rouge', automne_champ: 'beige',
+  ville_pave: 'beige', ville_paris: '', ville_fleuriste: 'vert', ville_galerie: 'jaune', ville_vieuxquebec: 'gris', ville_escalier: 'orange' };
+const SAISONS = ['hiver', 'printemps', 'ete', 'automne', 'ville'];
+// les fonds simples, dits en mots
+const AUTRES = { studio_gris: 'a plain seamless light-grey photo studio background, soft even lighting, no props',
+  studio_blanc: 'a plain seamless pure white photo studio background, soft even lighting, no props',
+  studio_beige: 'a plain seamless warm beige photo studio background, soft even lighting, no props',
+  rue: 'an elegant city street, softly blurred background, natural daylight', cafe: 'a cosy upscale cafe, softly blurred background, warm light',
+  interieur: 'a bright chic apartment interior, softly blurred background, natural window light',
+  nature: 'a green park with trees, softly blurred background, natural daylight', plage: 'a sunny beach, softly blurred background',
+  hiver: 'a snowy winter street in Quebec, softly blurred background, soft daylight' };
 const FAMILLES = [['rouge', /rouge|bordeaux|bourgogne|cerise|rubis|\bvin\b|brique/], ['rose', /rose|fuchsia|magenta|framboise|corail/], ['orange', /orange|rouille|terracotta|saumon|p[êe]che|abricot|cuivre|caramel|cognac/],
   ['jaune', /jaune|moutarde|\bor\b|dor[ée]|ocre|safran/], ['vert', /vert|kaki|olive|sauge|menthe|[ée]meraude|for[êe]t/], ['bleu', /bleu|marine|denim|turquoise|cyan|sarcelle|canard|ciel|p[ée]trole/],
   ['violet', /violet|mauve|lilas|lavande|prune|aubergine/], ['brun', /brun|marron|chocolat|camel|taupe|tabac|noisette|caf[ée]|chameau|fauve|caramel|cognac/], ['beige', /beige|cr[èe]me|[ée]cru|sable|ivoire|avoine/], ['noir', /noir|charbon|anthracite|marine/]];
 const famillesDe = (couleur) => FAMILLES.filter(([, r]) => r.test(String(couleur || '').toLowerCase())).map(([f]) => f);
 const graine = (t) => { let h = 7; String(t || '').split('').forEach((c) => { h = (h * 31 + c.charCodeAt(0)) % 99991; }); return h; };
-function decorPour(cle, couleur) {
-  const f = famillesDe(couleur), tous = Object.keys(DECORS), l = tous.filter((k) => !DECORS[k].split(' ').some((x) => f.indexOf(x) >= 0)), c = l.length ? l : tous;
+// choix : « pro » (studio coloré), « hiver_auto »… (la saison choisie, le décor tiré par article), ou un décor précis
+function decorPour(cle, couleur, choix) {
+  if (DECORS[choix] != null) return choix;
+  const sa = SAISONS.find((x) => choix === x + '_auto'), debut = sa ? sa + '_' : 'set_';
+  const f = famillesDe(couleur), tous = Object.keys(DECORS).filter((k) => k.indexOf(debut) === 0), l = tous.filter((k) => !DECORS[k].split(' ').some((x) => f.indexOf(x) >= 0)), c = l.length ? l : tous;
   return c[graine(cle) % c.length];
 }
+/* LA PERSONNE ET LE DÉCOR D'UN ARTICLE (sa règle : « la seule chose qui change, c'est la position du mannequin ») : la dernière photo faite
+   dans ce décor sert d'image de RÉFÉRENCE aux suivantes. */
+const deLArticle = (ctx, id) => { if (!id) return []; try { return require('./photos-donnees').lire(ctx.magasin).items.filter((i) => i && (i.linkedId === id || i.produitPrevu === id) && DECORS[i.decor] != null && i.src); } catch (e) { return []; } };
+const referenceProduit = (ctx, id, decor) => { const l = deLArticle(ctx, String(id || '')).filter((i) => i.decor === decor).sort((a, b) => (b.role === 'dos') - (a.role === 'dos')); return l.length ? String(l[l.length - 1].src) : ''; };
+const dernierDecor = (ctx, id) => { const l = deLArticle(ctx, String(id || '')); return l.length ? l[l.length - 1].decor : ''; };
 /* Le décor d'une FICHE : celui de ses photos déjà faites (l'importation l'a noté), sinon le sien, toujours le même. */
-function decorProduit(ctx, x) {
+function decorProduit(ctx, x, choix) {
   const id = String((x && x.produit) || ''), D = require('./donnees');
-  if (id) { try { const v = require('./photos-donnees').lire(ctx.magasin).items.find((i) => i && i.linkedId === id && DECORS[i.decor]); if (v) return v.decor; } catch (e) {} }
+  const debut = choix && /_auto$/.test(choix) ? choix.slice(0, -4) : 'set_', v = deLArticle(ctx, id).filter((i) => i.decor.indexOf(debut) === 0).pop();
+  if (DECORS[choix] == null && v) return v.decor;
   let p = null; try { p = id ? D.produit(ctx.magasin, id) : null; } catch (e) {}
   const cle = (p && p.sku) || (x && x.sku) || id || (x && x.nom) || '';
-  return cle ? decorPour(cle, p && Array.isArray(p.colors) ? p.colors[0] : '') : '';
+  return cle ? decorPour(cle, p && Array.isArray(p.colors) ? p.colors[0] : '', choix) : (DECORS[choix] != null ? choix : '');
 }
 
 const COUT_COULEUR = 0.01;   // deux isolements à 0,005 $ US par pièce
@@ -47,4 +71,4 @@ async function couleurMannequin(ctx, sources, rendu, noms, meta) {
   }
   return { image, corrigee, motif, cout };
 }
-module.exports = { DECORS, famillesDe, decorPour, decorProduit, couleurMannequin, COUT_COULEUR };
+module.exports = { AUTRES, SAISONS, graine, referenceProduit, dernierDecor, DECORS, famillesDe, decorPour, decorProduit, couleurMannequin, COUT_COULEUR };

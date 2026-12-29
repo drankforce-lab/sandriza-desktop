@@ -746,7 +746,7 @@ module.exports = {
   "Main dans la poche": "Hand in pocket",
   "Mains, visage et corps sans défaut": "Hands, face and body without defects",
   "Mannequin virtuel": "Virtual model",
-  "Décrivez le mannequin, puis lancez la génération.": "Describe the mannequin, then start the generation.",
+  "La personne et le décor s’appliquent à toutes les photos du vêtement ; la pose se choisit pour chacune.": "The person and the setting apply to all photos of the garment; the pose is chosen for each one.",
   "Mince": "Slim",
   "Moyen-Orient": "Middle Eastern",
   "Moyenne": "Average",

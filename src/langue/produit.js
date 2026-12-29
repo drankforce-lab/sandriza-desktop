@@ -1351,4 +1351,5 @@ module.exports = {
   "Couleur à vérifier": "Check the colour",
   "Aucune case libre. Retirez une photo, puis réessayez.": "No free slot. Remove a photo, then try again.",
   "Photo pliée placée. Enregistrez la fiche.": "Folded photo placed. Save the product.",
+  "Même personne et même décor que les photos déjà faites": "Same person and same setting as the photos already made",
 };

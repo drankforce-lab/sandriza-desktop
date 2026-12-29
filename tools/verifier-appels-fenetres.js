@@ -84,7 +84,8 @@ const litSocle = () => {
    saisie de la fenetre : `${JS_BORNER({'m-name':40})}`. */
 /* JS_MESURES (2026-10-19) : le septieme, pose SEUL par la petite fenetre du suivi des generations (taches.js),
    qui ne prend pas JS_DIRE (il poserait le temoin des lots dans une fenetre de notification). */
-const BLOCS_SOCLE = ['JS_SOCLE', 'JS_ACTIVITE', 'JS_DIRE', 'JS_BROUILLON', 'JS_TUILES', 'JS_BORNER', 'JS_MESURES', 'T'];
+/* JS_DECORS (2026-12-28) : le huitieme, la liste des decors du mannequin virtuel (importation, fiche, Studio). */
+const BLOCS_SOCLE = ['JS_SOCLE', 'JS_ACTIVITE', 'JS_DIRE', 'JS_BROUILLON', 'JS_TUILES', 'JS_BORNER', 'JS_MESURES', 'JS_DECORS', 'T'];
 
 const GLOBALES = new Set([
   ...BLOCS_SOCLE,  'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval',

@@ -51,7 +51,19 @@ const lancer = async (photos, id) => { envois = []; ranges = []; regards = []; t
     v('d’un article à l’autre, les décors varient', new Set(Array.from({ length: 60 }, (_, i) => DC.decorPour('art' + i, 'blanc'))).size >= 8, '');
     v('jamais un décor de la couleur du vêtement', Array.from({ length: 200 }, (_, i) => DC.decorPour('a' + i, 'caramel')).every((k) => !/terracotta|ocre|peche/.test(k)) && Array.from({ length: 200 }, (_, i) => DC.decorPour('a' + i, 'rouge et vert')).every((k) => !/terracotta|rose|prune|sauge|emeraude|canard/.test(k)), '');
     v('un choix fait à la main passe tel quel', IS.interne.optionsMannequin({ v: 2, decor: 'set_rose' }, { decor: 'set_ocre' }).decor === 'set_rose' && /beach/.test(IS.interne.optionsMannequin({ v: 2, decor: 'plage' }, { decor: 'set_ocre' }).decor) && IS.interne.optionsMannequin({ v: 2, decor: 'pro' }, { decor: 'set_ocre' }).decor === 'set_ocre', '');
-    const php = require('fs').readFileSync(require('path').join(__dirname, '../../sandriza/tnb-proxy.php'), 'utf8'); v('chaque décor est décrit au relais', Object.keys(DC.DECORS).every((k) => php.includes("'" + k + "' => 'a premium")), '');
+    const php = require('fs').readFileSync(require('path').join(__dirname, '../../sandriza/tnb-proxy.php'), 'utf8'); v('chaque décor est décrit au relais', Object.keys(DC.DECORS).every((k) => new RegExp("'" + k + "' => '[^']{60,}").test(php)), Object.keys(DC.DECORS).filter((k) => !new RegExp("'" + k + "' => '[^']{60,}").test(php)));
+    { // (2026-12-28) LES SAISONS, LA MÊME PERSONNE
+      const I = IS.interne, mq = (o) => I.mannequinDe(Object.assign({ v: 2 }, o));
+      const ph = (id, g, vue, o, fait) => ({ id, groupe: g, role: vue === 'dos' ? 'dos' : 'porte', analyse: { vue }, studio: Object.assign({ geste: 'humain', vue, mannequin: mq(o) }, fait ? { etat: 'fait', resultat: { id: 'r' + id }, sigMq: I.sigMq(o), choix: 'resultat' } : { etat: 'a_faire' }) });
+      const H = { decor: 'hiver_route' }, S = { id: 's1', groupes: [{ id: 'g' }, { id: 'h' }], photos: [ph('1', 'g', 'dos', H, 1), ph('2', 'g', 'face', H, 1), ph('3', 'g', 'face', H), ph('4', 'g', 'face', { decor: 'ete_plage' }), ph('5', 'h', 'face', H)] };
+      v('modèle : le devant du même vêtement, mêmes choix', (I.modeleDe(S, S.photos[2]) || {}).id === '2', I.modeleDe(S, S.photos[2]));
+      v('autre décor ou autre vêtement : pas de modèle', !I.modeleDe(S, S.photos[3]) && !I.modeleDe(S, S.photos[4]), '');
+      v('la pose ne change pas le modèle, l’âge oui', I.sigMq({ v: 2, pose: 'back' }) === I.sigMq({ v: 2, pose: 'standing' }) && I.sigMq({ v: 2, age: 50 }) !== I.sigMq({ v: 2, age: 25 }), '');
+      v('le décor choisi passe tel quel', I.tirageDe(S, S.photos[2]).decor === 'hiver_route' && I.optionsMannequin(S.photos[2].studio.mannequin, I.tirageDe(S, S.photos[2])).decor === 'hiver_route', '');
+      const au = Array.from({ length: 60 }, (_, i) => DC.decorPour('x' + i, 'noir', 'automne_auto')); v('saison au choix : un décor de la saison, varié', au.every((k) => k.indexOf('automne_') === 0) && new Set(au).size >= 5, au);
+      const plats = new Function(require('../src/fenetres/socle').JS_DECORS() + 'return szDecorsPlats();')().map((x) => x[0]);
+      v('chaque décor offert est connu du moteur, une seule fois', new Set(plats).size === plats.length && plats.every((k) => mq({ decor: k }).decor === k) && Object.keys(DC.DECORS).every((k) => plats.includes(k)), plats);
+    }
     posts.length = 0; r = await vrai(ctx, { geste: 'humain', image: U('h'), vetement: 'jacket (Veste Odalia)', produitSku: 'VES-1', produitNom: 'Veste', options: { pose: 'hasard' }, preset: 'pro', prixAnnonce: 0.08 });
     const e1 = (posts.find((x) => x[1].image) || [])[1] || {}; v('fiche : décor envoyé, couleur corrigée, la veste seule isolée', r.ok && DC.DECORS[e1.options.decor] && r.image === U('juste0.85') && masques === 2 && /^the jacket,/.test(sources[0]), { r, e1, sources });
     v('le prix contrôlé au relais est le sien (sans la correction)', e1.prixAnnonce === 0.07, e1.prixAnnonce);
@@ -59,6 +71,17 @@ const lancer = async (photos, id) => { envois = []; ranges = []; regards = []; t
     v('ensemble en deux photos : chaque pièce suit la sienne', r.ok && masques === 4 && /blouse/.test(sources[0]) && /pants/.test(sources[2]), sources);
     masques = 0; F.falAppel = async () => { throw Object.assign(new Error('panne'), { motif: 'fal' }); }; r = await vrai(ctx, { geste: 'humain', image: U('h'), options: {}, preset: 'pro' }); v('isolement en panne : le rendu payé reste, la raison est dite', r.ok && r.image && r.couleurMotif, r);
     ctx.post = async () => ({ ok: true, httpOk: true, status: 200, json: { ok: true, coutMin: 0.07, coutMax: 0.07 } }); r = await ST['studio:estimer'](ctx, { geste: 'humain', nb: 2 }); v('le prix affiché comprend la correction', Math.abs(r.coutMax - 0.09) < 1e-9, r); ctx.post = po;
+    { // (2026-12-28) la 2e photo part avec la 1re : même personne, même lieu
+      const PD = require('../src/moteur/photos-donnees'), li = PD.lire, dernier = () => (posts.filter((x) => x[1].image).pop() || [])[1] || {};
+      const it = (id, decor, role) => ({ id, linkedId: 'p9', decor, role, src: U('src-' + id) });
+      PD.lire = () => ({ items: [it('a', 'ete_plage', 'devant'), it('b', 'hiver_lac', 'devant'), it('c', 'hiver_lac', 'dos')] });
+      const gen = async (x) => { posts.length = 0; return vrai(ctx, Object.assign({ geste: 'humain', image: U('h'), produit: 'p9', preset: 'pro', options: { decor: 'hiver_lac' } }, x)); };
+      await gen(); v('fiche : la photo devant du même décor sert de modèle', dernier().modeleRef === U('src-b') && dernier().options.decor === 'hiver_lac', dernier());
+      await gen({ options: { decor: 'automne_pont' } }); v('autre décor : aucune photo modèle', dernier().image && !dernier().modeleRef, dernier());
+      await gen({ memeModele: false }); v('case décochée : une autre personne', dernier().image && !dernier().modeleRef, dernier());
+      await gen({ options: { decor: 'ete_auto' } }); v('saison au choix : le décor déjà fait de l’article', dernier().options.decor === 'ete_plage' && dernier().modeleRef === U('src-a'), dernier());
+      const vj = im.versJpeg; im.versJpeg = async () => ''; const rr = await gen(); im.versJpeg = vj; v('photo modèle illisible : rien ne part', !rr.ok && !dernier().image, rr);
+      v('le décor des photos faites est rendu à la fiche', (await ST['studio:decorDe'](ctx, 'p9')).decor === 'hiver_lac', ''); PD.lire = li; }
     F.falAppel = fa; ['isolerMasque', 'assortirCouleur', 'poserDessus'].forEach((k) => { delete im[k]; if (sv[k]) im[k] = sv[k]; }); }
   // LE VÊTEMENT PLIÉ
   const F = ST.interne.fantomeSuivi; let plie = [];

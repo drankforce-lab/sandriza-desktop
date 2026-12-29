@@ -2986,6 +2986,25 @@ const JS_BORNER = (table) => `
     try { new MutationObserver(poser).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
   })();
 `;
+/* (2026-12-28, sa demande) LES DÉCORS DU MANNEQUIN VIRTUEL, par saison — une seule liste pour l importation, la fiche et le Studio.
+   Les clés sont celles de src/moteur/decors.js. */
+const JS_DECORS = () => `
+var SZ_DECORS = [
+  ['${T("Studio coloré")}', [['pro', '${T("Au choix, un par vêtement")}'], ['set_terracotta', '${T("Terracotta")}'], ['set_sauge', '${T("Vert sauge")}'], ['set_bleu', '${T("Bleu poudré")}'], ['set_rose', '${T("Rose poudré")}'], ['set_ocre', '${T("Ocre doré")}'],
+    ['set_lavande', '${T("Lavande")}'], ['set_emeraude', '${T("Velours émeraude")}'], ['set_peche', '${T("Pêche")}'], ['set_canard', '${T("Bleu canard")}'], ['set_prune', '${T("Prune")}']]],
+  ['${T("Hiver")}', [['hiver_auto', '${T("Au choix, un par vêtement")}'], ['hiver_route', '${T("Petite route enneigée")}'], ['hiver_montagnes', '${T("Montagnes au soleil levant")}'], ['hiver_village', '${T("Village illuminé")}'], ['hiver_lac', '${T("Lac gelé")}'], ['hiver_foret', '${T("Forêt sous la neige")}'], ['hiver_chalet', '${T("Chalet en bois rond")}']]],
+  ['${T("Printemps")}', [['printemps_auto', '${T("Au choix, un par vêtement")}'], ['printemps_cerisiers', '${T("Allée de cerisiers")}'], ['printemps_tulipes', '${T("Champ de tulipes")}'], ['printemps_verger', '${T("Verger en fleurs")}'], ['printemps_jardin', '${T("Jardin de château")}'], ['printemps_cascade', '${T("Cascade et mousse")}'], ['printemps_pont', '${T("Pont fleuri")}']]],
+  ['${T("Été")}', [['ete_auto', '${T("Au choix, un par vêtement")}'], ['ete_plage', '${T("Plage au coucher du soleil")}'], ['ete_lavande', '${T("Champs de lavande")}'], ['ete_falaise', '${T("Falaises et mer turquoise")}'], ['ete_tournesols', '${T("Champ de tournesols")}'], ['ete_quai', '${T("Quai au bord du lac")}'], ['ete_dunes', '${T("Dunes dorées")}']]],
+  ['${T("Automne")}', [['automne_auto', '${T("Au choix, un par vêtement")}'], ['automne_foret', '${T("Forêt aux feuilles rouges")}'], ['automne_sentier', '${T("Allée dorée")}'], ['automne_lac', '${T("Lac et montagnes d’automne")}'], ['automne_vignoble', '${T("Vignoble au couchant")}'], ['automne_pont', '${T("Pont couvert")}'], ['automne_champ', '${T("Champ de blé et brume")}']]],
+  ['${T("En ville")}', [['ville_auto', '${T("Au choix, un par vêtement")}'], ['ville_pave', '${T("Rue pavée européenne")}'], ['ville_paris', '${T("Avenue parisienne")}'], ['ville_fleuriste', '${T("Devant le fleuriste")}'], ['ville_galerie', '${T("Galerie à arcades")}'], ['ville_vieuxquebec', '${T("Vieux-Québec")}'], ['ville_escalier', '${T("Escalier de pierre")}']]],
+  ['${T("Fonds simples")}', [['studio_blanc', '${T("Studio blanc")}'], ['studio_gris', '${T("Studio gris uni")}'], ['studio_beige', '${T("Studio beige")}'], ['rue', '${T("Rue en ville")}'], ['cafe', '${T("Café")}'], ['interieur', '${T("Intérieur chic")}'], ['nature', '${T("Parc, verdure")}']]]
+];
+function szDecorsPlats(){ var o = []; SZ_DECORS.forEach(function(g){ g[1].forEach(function(d){ o.push([d[0], g[0] + ' · ' + d[1]]); }); }); return o; }
+function szDecorsOptions(v){
+  var connu = szDecorsPlats().some(function(d){ return d[0] === v; });
+  return SZ_DECORS.map(function(g, i){ return '<optgroup label="' + g[0] + '">' + g[1].map(function(d){ return '<option value="' + d[0] + '"' + (d[0] === v || (!connu && d[0] === 'pro') ? ' selected' : '') + '>' + d[1] + '</option>'; }).join('') + '</optgroup>'; }).join('');
+}
+`;
 /* ══ LES CASES À COCHER DES LISTES (2026-10-29, sa demande) ══════════════════════════════════════════
    « Tu m'avais donné des optimisations pour des cases à cocher, ça ne semble pas fait pour le traitement plus
    rapide des commandes, factures, remboursements… » — puis : TOUJOURS VISIBLES, partout où ça fait gagner du
@@ -6669,7 +6688,7 @@ html[data-sz-theme="epure"] .ls-rang .gestes button.danger,html[data-sz-theme="e
 const CSS_TEINTES = require('../teintes').css();
 module.exports = { CSS_SOCLE: CSS_SOCLE + CSS_JOUR + CSS_PLEIN + CSS_VERROUS + CSS_LOTS + CSS_THEMES + CSS_JOUR_TEXTES + CSS_ETATS + CSS_TUILES + CSS_FINITIONS + CSS_PIED + CSS_HAUTEUR + CSS_TRANSITIONS + CSS_REFONTE + CSS_AIR + CSS_RESPIRE + CSS_COMPTA + CSS_CARBONE + CSS_CTX + CSS_COCHES + CSS_EPURE + CSS_DENSE + CSS_TEINTES,
   CSS_JOUR: CSS_JOUR + CSS_PLEIN + CSS_VERROUS + CSS_LOTS + CSS_THEMES + CSS_JOUR_TEXTES + CSS_ETATS + CSS_TUILES + CSS_FINITIONS + CSS_PIED + CSS_HAUTEUR + CSS_TRANSITIONS + CSS_REFONTE + CSS_AIR + CSS_RESPIRE + CSS_COMPTA + CSS_CARBONE + CSS_CTX + CSS_COCHES + CSS_EPURE + CSS_DENSE + CSS_TEINTES,
-  JS_SOCLE, JS_ACTIVITE, JS_DIRE, JS_CHAMPS, JS_MESURES, JS_BROUILLON, JS_TUILES, JS_BORNER, CSS_THEMES, CSS_FICHE, ICO,
+  JS_DECORS, JS_SOCLE, JS_ACTIVITE, JS_DIRE, JS_CHAMPS, JS_MESURES, JS_BROUILLON, JS_TUILES, JS_BORNER, CSS_THEMES, CSS_FICHE, ICO,
   /* La page, pas son texte : voir l en-tete de ce fichier. */
   TETE, LIEU, SEP_DEC, CSS_SUIVI, fournirThemeDepart, themeDepart: () => { try { return _themeDepart ? _themeDepart() : null; } catch (e) { return null; } } };
 /* Le garde des tableaux (JS_CEDER) : sa feuille en DERNIER dans les deux feuilles que chargent les fenêtres. */

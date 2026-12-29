@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.70': { d: '2026-12-28', t: 'Mannequin virtuel : décors de saison et même personne', r: '🍁 <strong>Mannequin virtuel</strong> : trente décors à choisir selon le vêtement — hiver, printemps, été, automne, en ville. Les photos d’un même vêtement gardent la même personne et le même décor ; seule la pose change.' },
     '9.4.69': { d: '2026-12-28', t: 'Mannequin virtuel : décors colorés et couleur fidèle', r: '🎨 <strong>Mannequin virtuel</strong> : dix décors de studio colorés, le même pour toutes les photos d’un vêtement, jamais de la couleur de la pièce. La couleur et la clarté du vêtement sont ramenées à celles de la photo d’origine.' },
     '9.4.68': { d: '2026-12-28', t: 'Roulette de la souris dans toutes les listes', r: '🖱 <strong>Listes</strong> : la roulette de la souris fait rouler les listes dans toute l’application, comme dans l’inventaire. Photos et Commandes roulent d’un écran à la fois. 📐 <strong>Vêtement plié</strong> : « Changer le fond » est offert dans la fiche, sans frais, même après l’enregistrement.' },
     '9.4.67': { d: '2026-12-28', t: 'Vêtement plié : filtre, icône et fonds chaleureux', r: '📐 <strong>Vêtement plié</strong> : une icône dans l’inventaire et un filtre « Avec » ou « Sans vêtement plié ». Cinq nouveaux fonds : Lin naturel, Bois chaud, Terre cuite, Rose poudré et Caramel. Après l’enregistrement, la fiche reconnaît sa photo pliée.' },

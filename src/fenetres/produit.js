@@ -31,7 +31,7 @@
  * ⚠ LE COIN DROIT DE L'EN-TÊTE EST RÉSERVÉ AU VERROU, et à rien d'autre.
  */
 
-const { CSS_SOCLE, CSS_JOUR, CSS_FICHE, JS_SOCLE, ICO, TETE, LIEU, JS_BORNER, SEP_DEC } = require('./socle');
+const { JS_DECORS, CSS_SOCLE, CSS_JOUR, CSS_FICHE, JS_SOCLE, ICO, TETE, LIEU, JS_BORNER, SEP_DEC } = require('./socle');
 /* ⚠ LES DEUX LANGUES. Résolu À LA GÉNÉRATION : la page naît dans la
    langue du poste. ⚠⚠ On ne traduit QUE ce qui se lit — jamais une valeur
    enregistrable (voir src/langue/index.js). */
@@ -3225,6 +3225,7 @@ function pageProduit(id, importId) {
      simple s ouvre donc ICI, en voile par-dessus la fiche. Les photos traitées se posent directement dans leurs
      cases (les originales passent en case libre ; l enregistrement proposera de les effacer). Pendant un
      traitement, le voile ne se ferme pas ; sinon « Fermer » (ou Échap) le quitte sans rien changer. */
+  ${JS_DECORS()}
   var STM = null, STM_PRESETS = null;
   var STM_VOIES = [
     { cle: 'humain',  t: '${T("Mannequin virtuel")}', d: '${T("Porté par un modèle, décor intégré")}' },
@@ -3242,7 +3243,8 @@ function pageProduit(id, importId) {
     if (STM.voie === 'fantome') { s.palier = 'standard'; if (STM.preset === 'transparent') s.fondTransparent = true; if (STM.defroisser !== false) s.defroisser = true; }
     // LA DESCRIPTION LIBRE (2026-10-21, sa demande : « garde la possibilité de décrire ce que l on veut ») : scène, tenue,
     // accessoires — The New Black génère le mannequin d après ces mots (le sourire est demandé d office).
-    if (STM.voie === 'humain') s.options = { pose: STM.pose || 'hasard', sourire: STM.sourire === false ? 0 : 1, extra: STM.desc || '' };
+    if (STM.voie === 'humain') s.options = { pose: STM.pose || 'hasard', sourire: STM.sourire === false ? 0 : 1, extra: STM.desc || '', decor: STM.decor || 'pro' };
+    if (STM.voie === 'humain') { s.preset = 'pro'; s.memeModele = STM.meme !== false; }
     if (STM.prix != null) s.prixAnnonce = STM.prix;
     return s;
   }
@@ -3287,6 +3289,8 @@ function pageProduit(id, importId) {
       STM_PRESETS = r.presets || [];
       if (STM.voie !== 'fantome') STM.preset = (STM_PRESETS[0] || {}).cle || '';
       stmDessiner(); stmEstimer();
+      // l article a déjà ses photos portées : leur décor est proposé d office
+      if (ID) P.appeler('studio:decorDe', String(ID)).then(function(q){ if (STM && !STM.decor && !STM.enCours && q && q.ok && q.decor) { STM.decor = q.decor; stmDessiner(); } });
     });
   }
   function stmDessiner(){
@@ -3326,7 +3330,8 @@ function pageProduit(id, importId) {
       + (STM.voie === 'humain' ? '<label>${T("Pose")} <select id="stm-pose"' + (occ ? ' disabled' : '') + '>'
         + STM_POSES.map(function(p){ return '<option value="' + p[0] + '"' + ((STM.pose || 'hasard') === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label>' : '')
       + '<label>' + (STM.voie === 'humain' ? '${T("Décor")}' : '${T("Fond")}') + ' <select id="stm-fond"' + (occ ? ' disabled' : '') + '>'
-      + fonds.map(function(p){ return '<option value="' + esc(p.cle) + '"' + (p.cle === STM.preset ? ' selected' : '') + '>' + esc(p.label) + '</option>'; }).join('') + '</select></label></div>'
+      + (STM.voie === 'humain' ? szDecorsOptions(STM.decor || 'pro') : fonds.map(function(p){ return '<option value="' + esc(p.cle) + '"' + (p.cle === STM.preset ? ' selected' : '') + '>' + esc(p.label) + '</option>'; }).join('')) + '</select></label></div>'
+      + (STM.voie === 'humain' ? '<label class="stm-sourire"><input type="checkbox" id="stm-meme"' + (STM.meme === false ? '' : ' checked') + (occ ? ' disabled' : '') + '> ${T("Même personne et même décor que les photos déjà faites")}</label>' : '')
       + '<div class="pied2"><button type="button" id="stm-annuler"' + (occ ? ' disabled' : '') + '>${T("Fermer")}</button>'
       + '<button type="button" class="prim" id="stm-go"' + (occ || !n ? ' disabled' : '') + '>' + (occ ? '${T("Génération en cours…")}' : '${T("Générer et placer dans la fiche")}' + prix) + '</button></div>';
     var $ = function(id){ return document.getElementById(id); };
@@ -3336,9 +3341,10 @@ function pageProduit(id, importId) {
       if (STM.voie !== 'fantome' && STM.preset === 'transparent') STM.preset = (STM_PRESETS[0] || {}).cle || '';
       if (STM.voie === 'fantome' && !STM.choisiFond) STM.preset = 'transparent';
       stmDessiner(); stmEstimer(); }; });
-    if ($('stm-fond')) $('stm-fond').onchange = function(){ STM.preset = this.value; STM.choisiFond = true; stmEstimer(); };
+    if ($('stm-fond')) $('stm-fond').onchange = function(){ if (STM.voie === 'humain') { STM.decor = this.value; return; } STM.preset = this.value; STM.choisiFond = true; stmEstimer(); };
     if ($('stm-pose')) $('stm-pose').onchange = function(){ STM.pose = this.value; };
     if ($('stm-desc')) $('stm-desc').oninput = function(){ STM.desc = this.value; };
+    if ($('stm-meme')) $('stm-meme').onchange = function(){ STM.meme = this.checked; };
     if ($('stm-sourire')) $('stm-sourire').onchange = function(){ STM.sourire = this.checked; };
     if ($('stm-ens')) $('stm-ens').onchange = function(){ STM.ens = this.checked; stmDessiner(); };
     if ($('stm-defroisser')) $('stm-defroisser').onchange = function(){ STM.defroisser = this.checked; };
@@ -3353,7 +3359,7 @@ function pageProduit(id, importId) {
     if (!STM || STM.enCours) return;
     var liste = stmChoisies(); if (!liste.length) return;
     STM.enCours = true; STM.etats = {}; stmDessiner();
-    var refDevant = '', echec = false;
+    var refDevant = '', refMannequin = '', echec = false;
     var suite = function(i){
       if (!STM) return;
       if (i >= liste.length) {
@@ -3370,10 +3376,13 @@ function pageProduit(id, importId) {
        chargerAutres(0, function(){
         // (2026-12-22) la photo du DOS part avec son angle, et se porte de dos : sinon le générateur invente un devant
         var saisie = stmSaisie(img); saisie.role = p.role; if (p.role === 'dos' && saisie.options) saisie.options.pose = 'back';
+        // la 2e photo de la même demande : la personne et le décor de la 1re
+        if (saisie.geste === 'humain' && refMannequin) saisie.modeleRef = refMannequin;
         if (locales.length) { saisie.imagesEnsemble = locales; saisie.pieces = ensNommees(); }
         P.appeler('studio:traiter', saisie).then(function(r){
           if (!STM) return;
           if (!r || !r.ok) { STM.etats[p.role] = '✗ ' + expliquer(r); echec = true; suite(liste.length); return; }
+          if (saisie.geste === 'humain' && !refMannequin) refMannequin = r.image;
           /* RANGÉE DANS LA PHOTOTHÈQUE D ABORD (7.70.10, sa remarque : « tu n enregistres pas les photos de dos dans la
              photothèque ») : le Studio de la fiche posait le rendu tel quel, en donnée — ni le devant ni le dos n étaient
              rangés. Chaque photo est maintenant importée, étiquetée (article et rôle), et la fiche reçoit son ADRESSE ;
@@ -3383,7 +3392,7 @@ function pageProduit(id, importId) {
             STM.etats[p.role] = '${T("Rangement dans la photothèque…")}'; stmDessiner();
             var nom = (val('p-sku') || val('p-nom').trim() || 'studio') + '-' + (p.role === 'dos' ? 'dos' : 'devant');
             // parentTnb : l empreinte de l image rendue par The New Black — la photo finie lui est rattachée (cabine d essayage)
-            P.appeler('studio:enregistrer', { image: im, nom: nom, cadrer: saisie.geste === 'humain' ? false : undefined, produit: ID ? String(ID) : '', produitNom: val('p-nom').trim(), role: p.role, parentTnb: r.empreinte || '' }).then(function(e){
+            P.appeler('studio:enregistrer', { image: im, nom: nom, cadrer: saisie.geste === 'humain' ? false : undefined, produit: ID ? String(ID) : '', produitNom: val('p-nom').trim(), role: p.role, parentTnb: r.empreinte || '', decor: r.decor || '' }).then(function(e){
               if (!STM) return;
               var ok = !!(e && e.ok && e.url);
               /* (2026-12-04) LE RENDU D'ENSEMBLE ne remplace JAMAIS une photo principale déjà posée : c'est elle (et le dos,
@@ -3416,6 +3425,8 @@ function pageProduit(id, importId) {
             });
             return;
           }
+          // une scène portée : la couleur du vêtement seul est déjà ramenée à l original ; accorder l image entière teindrait le décor
+          if (saisie.geste === 'humain') { poser(r.image); return; }
           var ref = p.role === 'dos' && refDevant ? refDevant : img;
           STM.etats[p.role] = '${T("Accord de la couleur sur l’original…")}'; stmDessiner();
           P.appeler('studio:teinte', { image: r.image, reference: ref }).then(function(t){

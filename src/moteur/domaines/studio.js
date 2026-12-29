@@ -190,7 +190,7 @@ async function enregistrer(ctx, saisie) {
     if (s.cadrer !== false) { try { const c = await cadrer(ctx, image); if (c) image = c.image; } catch (e) { /* telle quelle */ } }
     const r = await require('./photos').interne.importerUn(ctx, String(s.nom || 'studio'), image, parseInt(s.octets, 10) || 0, '', true);
     if (r && r.ok && r.code && s.produit) {
-      const e = await etiqueter(ctx, r.code, { produit: String(s.produit), produitNom: String(s.produitNom || ''), role: String(s.role || '') });
+      const e = await etiqueter(ctx, r.code, { produit: String(s.produit), produitNom: String(s.produitNom || ''), role: String(s.role || ''), decor: String(s.decor || '') });
       if (e && e.ok) r.url = e.url;
     }
     if (r && r.ok && r.code && !r.url) {
@@ -352,6 +352,11 @@ async function fantomeParTnb(ctx, image, corps, suivi) {
 const dernierRendu = (ctx, photo, plie) => tnbAppel(ctx, 'dernierRendu', plie ? { photo, plie: true } : { photo });
 
 module.exports = {
+  // le décor des photos portées déjà faites pour cet article (la fiche le propose d'office)
+  'studio:decorDe': async (ctx, id) => {
+    const g = await garde(ctx, 'photos'); if (g) return g;
+    return { ok: true, decor: require('../decors').dernierDecor(ctx, id) };
+  },
   'studio:presets': async (ctx) => {
     const g = await garde(ctx, 'photos'); if (g) return g;
     const r = await appel(ctx, { action: 'presets' });
@@ -608,8 +613,15 @@ module.exports = {
     let decor = '';
     if (humain) {
       const o = corps.options = Object.assign({}, corps.options || {}), d = String(o.decor || '');
-      if (DC.DECORS[d]) decor = d;
-      else if ((!d || d === 'pro') && !corps.preset) { decor = DC.decorProduit(ctx, { produit: s.produit, sku: s.produitSku, nom: s.produitNom }); if (decor) o.decor = decor; }
+      const art = { produit: s.produit, sku: s.produitSku, nom: s.produitNom };
+      if (DC.DECORS[d] != null) decor = d;
+      else if (DC.AUTRES[d]) o.decor = DC.AUTRES[d];
+      else if (/_auto$/.test(d) || ((!d || d === 'pro') && !corps.preset)) { decor = DC.decorProduit(ctx, art, d); if (decor) o.decor = decor; }
+      if (!('tirageDecor' in o)) { const c0 = s.produitSku || s.produit || s.produitNom; if (c0) o.tirageDecor = DC.graine(c0); }
+      // la même personne, au même endroit, que les photos déjà faites de cet article
+      const ref = s.modeleRef || (s.memeModele !== false && decor ? DC.referenceProduit(ctx, s.produit, decor) : '');
+      if (ref) { try { corps.modeleRef = await ctx.images.versJpeg(await chargeable(ctx, ref)); } catch (e) { corps.modeleRef = ''; }
+        if (!/^data:image\//.test(String(corps.modeleRef || ''))) return { ok: false, motif: 'echec', detail: 'la photo qui sert de modèle pour ce vêtement est illisible ; rien n’a été lancé' }; }
       if (corps.prixAnnonce != null) corps.prixAnnonce = Math.max(0, Math.round((corps.prixAnnonce - DC.COUT_COULEUR) * 10000) / 10000);
     }
     const r = await appel(ctx, corps);
