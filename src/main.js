@@ -5885,7 +5885,7 @@ async function executerOpSite(nom, args, emetteur) {
   if (natifAllume() && enTest() && /^config:bt:(sync|verrou)$/.test(nom)) return { ok: false, motif: 'depuis_la_production' };
   // (2026-12-04) « Se déconnecter » du décompte, en natif : la fermeture menée jusqu'au bout (voir fermerSessionNatif)
   if (nom === 'session:fermer' && natifAllume()) return await fermerSessionNatif('bouton du décompte');
-  if (nom === 'session:rester' && natifAllume()) { cnxDire('inactivité : « Rester connecté »'); fermerDecompte(); return { ok: true }; }
+  if (nom === 'session:rester' && natifAllume()) { cnxDire('inactivité : « Rester connecté »'); _travail.vu = Date.now(); fermerDecompte(); return { ok: true }; }
   if (nom === 'tableau:soldes' && natifAllume()) {
     /* (2026-12-02, journal de l'essai) les SOLDES partaient AVANT que la session native soit chargée (12:53:02 contre
        12:53:05) : les quatre services répondaient « session requise » et la barre restait sur « illisible ». Un refus de
@@ -6161,6 +6161,7 @@ const effetsNatifs = () => ({
      REFERME le décompte par decompte(0) (_hideIdleModal, appelé par chaque déconnexion) : 0 doit FERMER, comme
      session:decompte — ouvrirDecompte(0) l'ouvrait, avec une échéance à zéro, à chaque fin de session. */
   decompte: (sec) => { try { const n = parseInt(sec, 10); if (Number.isFinite(n) && n > 0) ouvrirDecompte(n); else fermerDecompte(); } catch (e) {} },
+  compteInactivite: () => true,   // (2026-12-29) inactiviteNatifSurveiller est la SEULE horloge ; voir domaines/connexion.js
   attirerAttention: () => { try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.flashFrame(true); } catch (e) {} },
   /* LE TÉMOIN DE SESSION du personnel (staff.js : 'elg_adm=<jeton>; path=/; Secure; SameSite=Lax; Max-Age=43200') posé —
      ou retiré (Max-Age=0) — dans la session HTTP de l'application, pour l'adresse de la boutique : les relais du serveur

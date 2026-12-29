@@ -68,6 +68,14 @@ const a = (ctx, nom) => ctx.vus.some((v) => v[0] === nom);
   await attendre(1600);
   acte('et un nouveau délai court : sans geste, il ferme à son tour', !sessionPresente(c2) && a(c2, 'sessionFermee'));
 
+  // 3. (2026-12-29, son journal : fermée 60 s après « Rester connecté ») LA VRAIE COQUILLE : elle compte seule, ce minuteur-ci se tait
+  const c3 = contexte(); c3.effets.compteInactivite = () => true;
+  await MOTEUR.executer('session:activite', [], c3);
+  await attendre(3300);
+  acte('coquille : aucun second décompte, la session tient', !a(c3, 'decompte') && !a(c3, 'sessionFermee') && sessionPresente(c3));
+  const main = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'main.js'), 'utf8');
+  acte('coquille : elle déclare bien compter l’inactivité', /const effetsNatifs = \(\) => \(\{[\s\S]*?\n  compteInactivite: \(\) => true,/.test(main));
+
   // 4. fermer maintenant : session révoquée au serveur, fermée au poste
   const c4 = contexte();
   const r4 = await MOTEUR.executer('session:fermer', [], c4);

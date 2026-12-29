@@ -104,6 +104,8 @@ module.exports = domaine('connexion', (env) => require('../connexion-coeur')(env
         // présents seulement si la coquille les sert : la page vérifie `d.decompte` avant d'y compter
         get decompte() { const f = effet('decompte'); return f ? (sec) => f(sec) : undefined; },
         get attirerAttention() { const f = effet('attirerAttention'); return f ? () => f() : undefined; },
+        // (2026-12-29) la coquille compte l'inactivité elle-même : le minuteur de staff.js ne s'arme pas (deux horloges, une seule arrêtée par « Rester connecté »)
+        get compteInactivite() { return !!effet('compteInactivite'); },
         // staff.js connexionOuvrir : la connexion réussie referme la fenêtre de connexion (la coquille)
         get fermerConnexion() { const f = effet('fermerConnexion'); return f ? () => f() : undefined; },
         get poste() { return String(lieu().poste || ''); },

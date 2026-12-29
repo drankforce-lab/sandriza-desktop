@@ -579,6 +579,7 @@ jobs:
           # ⚠ LA SESSION NATIVE (étape 8.2) : l'inactivité de staff.js, copiée, qui tourne DANS l'application —
           # le décompte natif s'ouvre, la session se ferme au bout, « rester connecté » l'annule vraiment.
           node tools/banc-session-native.js
+          node tools/banc-travail-actif.js
           # ⚠ LE MODE NATIF (étape 8.3) : l'application SANS PAGE, de bout en bout — connexion, données chargées dans
           # la mémoire, droits jugés comme staff.js, opération ordinaire, fermeture de session.
           node tools/banc-natif.js

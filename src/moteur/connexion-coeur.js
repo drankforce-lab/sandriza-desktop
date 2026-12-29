@@ -538,6 +538,9 @@ let _idleWarnTimer = null, _idleLogoutTimer = null, _idleCountdownInterval = nul
 let _idleModalOpen = false, _idleBound = false;
 const _armIdleWarnTimer = () => {
     clearTimeout(_idleWarnTimer);
+    /* (2026-12-29, son journal : « Rester connecté » à 17:43:43, session fermée à 17:44:44) UN SEUL MINUTEUR. L'application native
+       compte elle-même (souris, clavier, traitements en cours) ; celui-ci courait EN PLUS, et « Rester connecté » ne l'arrêtait pas. */
+    if (window.sandrizaDesktop && window.sandrizaDesktop.compteInactivite) return;
     const last = parseInt(sessionStorage.getItem(ACTIVITY_KEY), 10) || Date.now();
     _idleWarnTimer = setTimeout(_showIdleWarning, Math.max(_idleWarnMs() - (Date.now() - last), 0));
   };
@@ -740,7 +743,7 @@ const initIdleMonitor = () => {
     if (!getSession()) return;
     const last = parseInt(sessionStorage.getItem(ACTIVITY_KEY), 10);
     if (last) {
-      if (Date.now() - last >= _idleWarnMs() + _idleLogoutMs()) { _idleAutoLogout(); return; }
+      if (!(window.sandrizaDesktop && window.sandrizaDesktop.compteInactivite) && Date.now() - last >= _idleWarnMs() + _idleLogoutMs()) { _idleAutoLogout(); return; }
     } else {
       sessionStorage.setItem(ACTIVITY_KEY, String(Date.now()));
     }
