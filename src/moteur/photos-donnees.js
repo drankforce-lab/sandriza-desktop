@@ -510,6 +510,7 @@ const TRAITEMENTS = {
   fantome: { libelle: 'Mannequin retiré', champ: 'fantome' },
   humain: { libelle: 'Porté par un mannequin', champ: 'humain' },
   filigrane: { libelle: 'Filigrane / logo', champ: 'filigrane' },
+  accord: { libelle: 'Couleur et aplomb', champ: 'result' },
 };
 /* photos.js _compose : la scène posée sur la détourée (le décor choisi), sinon la détourée elle-même. */
 async function composer(ctx, it) {

@@ -60,9 +60,9 @@ async function isolerTout(ctx, image, quoi, meta, personne) {
 }
 async function isoler(ctx, image, quoi, meta) { const r = await isolerTout(ctx, image, quoi, meta); return r ? r.image : ''; }
 /* sources : la photo de tout le vêtement, ou une par pièce (dans l'ordre de noms). Rien ne lève : le rendu payé reste toujours. */
-async function couleurMannequin(ctx, sources, rendu, noms, meta) {
+async function couleurMannequin(ctx, sources, rendu, noms, meta, accord) {
   const mot = (n) => { const m = /^([a-z]+)\b(?= \(|$)/.exec(String(n || '')); return m && m[1] !== 'garment' && m[1] !== 'set' ? 'the ' + m[1] : ''; };
-  let image = rendu, corrigee = null, motif = '', cout = COUT_MASQUE, personne = '';
+  let image = rendu, corrigee = null, accorde = false, motif = '', cout = COUT_MASQUE, personne = '';
   try { personne = await masqueDe(ctx, rendu, PERSONNE, meta); } catch (e) { personne = ''; }
   for (let i = 0; i < sources.length; i++) {
     const quoi = ((sources.length > 1 || noms.length < 2) && mot(noms[i])) || 'all the clothes', p = quoi + ', without skin, hair, hands or shoes';
@@ -73,10 +73,27 @@ async function couleurMannequin(ctx, sources, rendu, noms, meta) {
       // un tissu couleur peau, et la personne introuvable : rien ne les sépare ; le rendu reste tel quel, à regarder
       if (vb.peauDouteuse) { motif = 'peau_touchee'; continue; }
       const c = await ctx.images.assortirCouleur(a, b, { clarte: 0.85, max: 18 });
+      /* (2026-12-29, sa capture : le pantalon d'une autre teinte que le haut) la même couleur PARTOUT : l'ombre de la photo d'origine
+         n'est pas la couleur du tissu */
+      const u = ctx.images.accorder && (sources.length < 2 || !(accord && accord.uni)) ? await ctx.images.accorder((c && c.image) || b, { reflets: false, uni: !!(accord && accord.uni) }).catch(() => null) : null;
+      if (u && u.image) { const f = await ctx.images.poserDessus(image, u.image); if (f && f.image) { image = f.image; accorde = true; if (c && c.image) corrigee = { avant: c.avant, apres: c.apres }; continue; } }
       if (c && c.image) { const f = await ctx.images.poserDessus(image, c.image); if (f && f.image) { image = f.image; corrigee = { avant: c.avant, apres: c.apres }; } else motif = (f && f.motif) || 'echec'; }
       else if (c && (c.err || c.motif) && c.motif !== 'deja_fidele') motif = c.motif || 'echec';
     } catch (e) { motif = (e && e.motif) || 'echec'; }
   }
-  return { image, corrigee, motif, cout };
+  // des pièces photographiées séparément, de la même couleur : accordées entre elles
+  if (sources.length > 1 && accord && accord.uni && ctx.images.accorder) try {
+    cout += COUT_MASQUE; const t = await accorderPorte(ctx, image, meta, { uni: true }, personne); if (t.image) { image = t.image; accorde = true; }
+  } catch (e) { /* le rendu reste */ }
+  return { image, corrigee, accorde, motif, cout };
 }
-module.exports = { isoler, COUT_PIECE, AUTRES, SAISONS, graine, referenceProduit, dernierDecor, DECORS, famillesDe, decorPour, decorProduit, couleurMannequin, COUT_COULEUR };
+/* Une photo PORTÉE déjà faite : la couleur de ses vêtements accordée, sans original et sans crédit (deux masques, 1 ¢ au plus). */
+async function accorderPorte(ctx, image, meta, opt, personne) {
+  const q = 'all the clothes, without skin, hair, hands or shoes';
+  if (personne == null) try { personne = await masqueDe(ctx, image, PERSONNE, meta); } catch (e) { personne = ''; }
+  const v = await isolerTout(ctx, image, q, meta, personne); if (!v || !v.image) return { motif: 'rendu_sans_vetement' };
+  if (v.peauDouteuse) return { motif: 'peau_touchee' };
+  const u = await ctx.images.accorder(v.image, Object.assign({}, opt, { reflets: false, droit: false })); if (!u || !u.image) return { motif: (u && (u.motif || u.err)) || 'echec' };
+  const f = await ctx.images.poserDessus(image, u.image); return f && f.image ? Object.assign({}, u, { image: f.image, symetrie: null }) : { motif: (f && f.motif) || 'echec' };
+}
+module.exports = { isoler, COUT_PIECE, AUTRES, SAISONS, graine, referenceProduit, dernierDecor, DECORS, famillesDe, decorPour, decorProduit, couleurMannequin, accorderPorte, COUT_COULEUR };

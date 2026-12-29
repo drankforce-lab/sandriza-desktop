@@ -985,7 +985,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var CTRL = { resolution: '${T("Résolution")}', fond: '${T("Fond")}', cadrage: '${T("Cadrage")}', nettete: '${T("Netteté")}',
     couleur: '${T("Couleur fidèle")}', mannequin: '${T("Restes du mannequin")}', forme: '${T("Forme conservée")}', silhouette: '${T("Silhouette et proportions")}', bords: '${T("Bords")}',
     details: '${T("Détails")}', couleurVue: '${T("Couleur, au regard")}', regard: '${T("Regard de l’IA")}', pixels: '${T("Mesure de l’image")}',
-    ensemble: '${T("Pièces de l’ensemble")}', vue: '${T("Angle et nature de la pièce")}', motif: '${T("Motif fidèle")}', anomalie: '${T("Personne crédible")}' };
+    ensemble: '${T("Pièces de l’ensemble")}', vue: '${T("Angle et nature de la pièce")}', motif: '${T("Motif fidèle")}', droit: '${T("Vêtement droit")}', plis: '${T("Repassage")}', anomalie: '${T("Personne crédible")}' };
   var SIGNE = { ok: '✓', att: '!', non: '✕' };
   function libDe(liste, v){ var l = v; liste.forEach(function(x){ if (x[0] === v) l = x[1]; }); return l; }
   function nb(n){ return String(n).replace('.', '${SEP_DEC()}'); }
@@ -1005,6 +1005,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       case 'vue': return c.r === 'ok' ? '${T("Même angle, même pièce")}' : (v.nature ? '${T("La pièce a changé de nature (ex. : châle devenu gilet ou poncho)")}' : '${T("L’angle a changé : une partie a été inventée")}') + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'motif': return '${T("Le motif a été redessiné (taille, contraste ou forme des motifs)")}' + (v.ou ? ' : ' + esc(v.ou) : '');
       case 'anomalie': return c.r === 'ok' ? '${T("Mains, visage et corps sans défaut")}' : '${T("Défaut sur la personne")}' + (v.ou ? ' : ' + esc(v.ou) : '');
+      case 'droit': return c.r === 'ok' ? '${T("Droit, sans la pose du mannequin")}' : (c.r === 'non' ? (v.pose ? '${T("La pose du mannequin est restée")}' : '${T("Le vêtement est de travers")}') : '${T("Les deux côtés sont différents : regardez s’il est droit")}') + (v.ou ? ' : ' + esc(v.ou) : '');
+      case 'plis': return c.r === 'ok' ? '${T("Tissu lisse")}' : '${T("Des plis sont restés")}';
       case 'bords': return c.r === 'ok' ? '${T("Nets, sans halo")}' : '${T("Halo ou reste de l’ancien fond")}';
       case 'details': return c.r === 'ok' ? '${T("Détails conservés")}' : '${T("Des détails ont disparu ou sont flous")}';
       case 'couleurVue': return '${T("La couleur ou le motif paraît changé")}';
@@ -2139,7 +2141,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   /* (2026-12-27, sa demande : « corrige toutes les photos déjà traitées », sans repayer de crédit) la finition d'avant
      collait les franges : elle est refaite, photo par photo, sur le rendu déjà payé. */
   var FINITION = false;
-  function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.etat === 'fait' && s.resultat && (s.geste === 'fantome' ? s.finition !== 4 : s.geste === 'humain' && s.mqCouleur !== 2); }) : []; }
+  function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.etat === 'fait' && s.resultat && (s.geste === 'fantome' ? s.finition !== 5 : s.geste === 'humain' && s.mqCouleur !== 3); }) : []; }
   function btnFinition(){ var n = aFinir().length; return n ? '<button type="button" data-a="st-finition" title="${T("Couleur, luminosité et contours corrigés, sans crédit The New Black.")}">${T("Corriger les photos")} (' + n + ')</button>' : ''; }
   function confirmerFinition(){
     var L = aFinir(); if (!L.length || OCCUPE) return;
@@ -2150,7 +2152,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   function lancerFinition(L){
     OCCUPE = true; ARRET = false; FINITION = true; VUE_ST = 'plan';
     PROG = { quoi: '${T("Correction des photos")}', i: 0, n: L.length };
-    var faites = 0, rates = [], perdues = [], arret = null;
+    var faites = 0, rates = [], perdues = [], arret = null, tordues = [];
     (function une(k){
       if (k >= L.length || ARRET || arret) {
         OCCUPE = false; FINITION = false; PROG = null; finPct();
@@ -2158,6 +2160,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
           if (arret) dire(expliquer(arret), 'err');
           else if (perdues.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + perdues.length + ' ${T("image source expirée : à refaire si le résultat ne convient pas. Photos n°")} ' + perdues.join(', ') + (rates.length ? ' · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]) : ''), 'att');
           else if (rates.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]), 'att');
+          else if (tordues.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ${T("à regarder, peut-être à refaire droites (1 crédit chacune). Photos n°")} ' + tordues.join(', '), 'att');
           else dire(faites + ' ${T("photo(s) corrigée(s)")}', 'bon');
         });
         return;
@@ -2168,7 +2171,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       p.studio.etat = 'cours'; suivrePct(id); dessiner();
       appeler('importphotos:refaireFinition', [LOT.id, id]).then(function(r){
         finPct(id); p = enLot(id) || p; p.studio.etat = 'fait';
-        if (r.ok && r.photo) { majPhoto(r.photo); faites++; }
+        if (r.ok && r.photo) { majPhoto(r.photo); faites++; if (r.aRedresser) tordues.push(p.ordre); }
         else if (r.motif === 'rendu_expire' || r.motif === 'rendu_introuvable') { if (r.photo) majPhoto(r.photo); perdues.push(p.ordre); }
         else { rates.push(r); if (rates.length >= 2 && !faites) arret = r; }
         if (!r.ok && ['plafond', 'session', 'droit', 'droit_photos', 'cle_absente', 'maj_en_cours', 'studio_ferme', 'operation_inconnue'].indexOf(r.motif) >= 0) arret = r;

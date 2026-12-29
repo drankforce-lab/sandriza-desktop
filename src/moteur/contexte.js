@@ -19,6 +19,7 @@ const { Magasin } = require('./magasin');
 const IP = require('./images-page');
 const IC = require('./images-couleur');
 const IS = require('./images-studio');
+const ICT = require('./images-controle');
 const ICB = require('./images-cabine');
 
 // Le magasin d'une opération : la copie de la page, et chaque écriture reposée dans la page (sans sa synchro).
@@ -112,6 +113,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     teinter: (d, hex) => appel(IP.TEINTER, d, hex),
     normaliser: (d, fidele) => appel(IP.NORMALISER, d, !!fidele),
     eclaircir: (d) => appel(IS.ECLAIRCIR, d),
+    accorder: (d, o) => appel(ICT.ACCORDER, d, o || null),
     vignette: (d, cote) => appel(IP.VIGNETTE, d, cote),
     pivoter: (d, deg) => appel(IP.PIVOTER, d, deg),
     assortirCouleur: (src, rendu, o) => appel(IC.ASSORTIR_COULEUR, src, rendu, o || null),

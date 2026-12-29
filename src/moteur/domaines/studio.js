@@ -343,8 +343,15 @@ async function fantomeParTnb(ctx, image, corps, suivi) {
     // (2026-12-27) le rendu lui-même, sur son fond blanc uni, sert à découper les franges brin par brin
     let surBlanc = ''; try { surBlanc = await chargeable(ctx, rendu.image); } catch (e) {}
     const f = leve(await ctx.images.finirFantome(await chargeable(ctx, png), fond, false, surBlanc));
+    /* (2026-12-29, ses captures) les reflets de peau, les taches et l'aplomb, corrigés au poste, sans frais */
+    let accord = null;
+    if (ctx.images.accorder) try {
+      const droit = (!corps.vue || corps.vue === 'face' || corps.vue === 'dos') && !require('../images-controle').estDrape(corps.vetement);
+      const a = await ctx.images.accorder(f.image, Object.assign({ droit }, corps.accord));
+      if (a && !a.err) { accord = { reflets: a.reflets, angle: a.angle, symetrie: a.symetrie }; if (a.image) f.image = a.image; }
+    } catch (e) { /* le rendu reste */ }
     marquerAccordee(ctx, f.image);
-    return { ok: true, tnbId: lance.id, image: f.image, voie: 'tnb', palier, essai: false, largeur: f.largeur, hauteur: f.hauteur, transparent: !fond, couleurCorrigee, couleurMotif, empreinte: emp,
+    return { ok: true, tnbId: lance.id, image: f.image, voie: 'tnb', palier, essai: false, largeur: f.largeur, hauteur: f.hauteur, transparent: !fond, accord, couleurCorrigee, couleurMotif, empreinte: emp,
       upNote: (corps.finition && (corps.finition.upscale || corps.finition.fond || corps.finition.ombre || corps.finition.lumiere))
         ? 'Vêtement sans mannequin par The New Black : fond uni de l’ambiance ; décor, ombre, lumière et agrandissement IA ne s’appliquent pas à ce traitement.' : '' };
   } catch (e) { return { ok: true, tnbId: lance.id, image: png, voie: 'tnb', palier, essai: false, empreinte: emp }; }
@@ -652,8 +659,8 @@ module.exports = {
       if (decor) r.decor = decor;
       try {
         const sources = []; for (const u of [image].concat(corps.imagesEnsemble || [])) sources.push(await chargeable(ctx, u));
-        const c = await DC.couleurMannequin(ctx, sources, await chargeable(ctx, r.image), corps.pieces || [corps.vetement || ''], { photo: corps.photo || '', code: corps.photoCode || '', nom: corps.photoNom || '' });
-        r.coutCouleur = c.cout; if (c.corrigee) { r.image = c.image; r.couleurCorrigee = c.corrigee; } if (c.motif) r.couleurMotif = COULEUR_REFUS[c.motif] || c.motif;
+        const c = await DC.couleurMannequin(ctx, sources, await chargeable(ctx, r.image), corps.pieces || [corps.vetement || ''], { photo: corps.photo || '', code: corps.photoCode || '', nom: corps.photoNom || '' }, corps.accord);
+        r.coutCouleur = c.cout; if (c.corrigee || c.accorde) r.image = c.image; if (c.corrigee) r.couleurCorrigee = c.corrigee; if (c.motif) r.couleurMotif = COULEUR_REFUS[c.motif] || c.motif;
       } catch (e) { r.couleurMotif = msg(e); }
     }
     if (r && r.ok && r.image && corps.geste !== 'humain') {

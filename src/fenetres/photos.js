@@ -23,7 +23,7 @@
  * COMPRIS : le script vit dans un littéral de gabarit.
  */
 
-const { JS_ACTIVITE, JS_DIRE, JS_TUILES, CSS_JOUR, ICO, TETE, LIEU, CSS_SUIVI } = require('./socle.js');
+const { JS_ACTIVITE, JS_DIRE, JS_TUILES, CSS_JOUR, ICO, TETE, LIEU, CSS_SUIVI, SEP_DEC } = require('./socle.js');
 /* ⚠ LES DEUX LANGUES. Résolu À LA GÉNÉRATION : la page naît dans la
    langue du poste. ⚠⚠ On ne traduit QUE ce qui se lit — jamais une valeur
    enregistrable (voir src/langue/index.js). */
@@ -790,6 +790,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
          et les journaux ne s'ouvrent plus depuis d'autres fenêtres — ils vivront
          dans la fenêtre Journaux unifiée (palier 5). L'écran reste accessible par
          le menu Configuration en attendant. */
+      + (D.total && !ro
+          ? '<button class="mini" id="p-controler" title="${T("Vérifier la couleur et l’aplomb des photos cochées, sinon de toutes les photos des articles")}">${T("Contrôler les photos")}</button>'
+          : '')
       + (D.total && !ro
           ? '<button class="mini" id="p-effacer-nl" title="${T("Retirer les photos importées un jour donné qui ne sont liées à aucun article")}">'
             + '${T("Effacer les photos non liées…")}' + '</button>'
@@ -2069,7 +2072,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
      « isolée » quel que soit le traitement subi : on retirait un mannequin et
      l'écran continuait de parler de détourage. Un verdict doit nommer ce qui a
      eu lieu, sinon il ne vaut rien comme verdict. */
-  var NOM_TRAIT = { detourage: '${T("détourée")}', fantome: '${T("sans mannequin")}', humain: '${T("sur mannequin")}' };
+  var NOM_TRAIT = { detourage: '${T("détourée")}', fantome: '${T("sans mannequin")}', humain: '${T("sur mannequin")}', accord: '${T("corrigée")}' };
   function traits(r){ return (r.faits || []).map(function(f){ return NOM_TRAIT[f] || f; }); }
 
   /* Une pastille commence par une majuscule, comme partout (« Actif », « En
@@ -2484,6 +2487,79 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
   function msDeJour(j){
     var p = String(j || '').split('-');
     return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2], 12).getTime() : 0;
+  }
+  /* (2026-12-29, sa demande : « repasse ces contrôles sur tous les articles en inventaire ») la couleur et l aplomb des photos cochées, sinon
+     de toutes celles des articles. Rien n arrive dans les fiches sans une seconde confirmation. */
+  function controlerPhotos(){
+    if (!D || !D.peutModifier) { dire(MOTIFS.droit, 'err'); return; }
+    if (occupeDeja('${T("Contrôler les photos")}')) return;
+    var coches = Object.keys(CHOIX), noms = {};
+    coches.forEach(function(i){ noms[i] = CHOIX[i]; });
+    occuper('${T("Lecture des photos…")}');
+    appeler('photos:toutes', []).then(function(t){
+      liberer();
+      if (!t.ok) { dire(expliquer(t), 'err'); return; }
+      var L = (t.photos || []).filter(function(x){ return !x.enCours && (coches.length ? !!noms[x.id] : (x.attachee !== undefined ? x.attachee : x.lie)); });
+      if (!L.length) { dire('${T("Aucune photo à contrôler.")}', 'att'); return; }
+      szConfirmer({ titre: '${T("Contrôler les photos ?")}',
+        texte: coches.length ? '${T("Les photos cochées seront vérifiées : reflets de peau, taches de couleur, pièces d’un ensemble de teintes différentes, vêtement penché. Ce qui peut l’être est corrigé.")}' : '${T("Toutes les photos des articles seront vérifiées : reflets de peau, taches de couleur, pièces d’un ensemble de teintes différentes, vêtement penché. Ce qui peut l’être est corrigé.")}',
+        details: [['${T("Photos")}', String(L.length)]],
+        note: '${T("Aucun crédit The New Black. Une photo portée par un mannequin coûte environ 0,01 $ de traitement ; les autres, rien. Chaque correction s’annule, et les fiches ne changent qu’après votre accord.")}',
+        oui: '${T("Contrôler")}' }).then(function(oui){ if (oui) controlerLot(L); });
+    });
+  }
+  function controlerLot(L){
+    if (occupeDeja('${T("Contrôler les photos")}')) return;
+    occuper('${T("Contrôle des photos…")}');
+    suiviOuvrir(L.map(function(x){ return x.code ? x.code + ' · ' + x.nom : x.nom; }), '${T("Contrôle des photos")} · ' + L.length);
+    var corrigees = [], tordues = [], rates = 0, decor = 0, bonnes = 0, arret = null;
+    var suite = function(k){
+      suiviCompte(k, L.length);
+      if ((ANNULE || arret) && k < L.length) { for (var z = k; z < L.length; z++) suiviLigne(z, 'echec', '${T("abandonnée")}'); k = L.length; }
+      if (k >= L.length) { liberer(); fin(); return; }
+      suiviLigne(k, 'cours', '${T("en cours")}');
+      occuper('${T("Contrôle")} ' + (k + 1) + ' / ' + L.length + '…');
+      appeler('photos:traiter', [L[k].id, 'accord', {}]).then(function(r){
+        if (!r || !r.ok) { rates++; suiviLigne(k, 'echec', '${T("refusée")}'); suiviEtapes(k, [{ nom: '${T("mesure")}', ok: false, chiffre: (r && (r.detail || r.motif)) || '' }]);
+          if (r && ['droit', 'session', 'plafond', 'traitement_inconnu'].indexOf(r.motif) >= 0) arret = r; suite(k + 1); return; }
+        var m = r.mesures || {}, e = [];
+        if (m.reflets) e.push({ nom: '${T("reflets effacés")}', ok: true, chiffre: String(m.reflets).replace('.', '${SEP_DEC()}') + ' %' });
+        if (m.pieces) e.push({ nom: '${T("pièces de la même teinte")}', ok: true });
+        if (m.angle) e.push({ nom: '${T("redressée")}', ok: true, chiffre: String(Math.abs(m.angle)).replace('.', '${SEP_DEC()}') + '°' });
+        if (m.aRedresser) { tordues.push(L[k]); e.push({ nom: '${T("pose du mannequin à vérifier")}', ok: false }); }
+        if (!r.rien) corrigees.push(L[k]); else if (r.motif === 'decor') decor++; else bonnes++;
+        suiviLigne(k, m.aRedresser ? 'double' : 'faite', m.aRedresser ? '${T("à redresser")}' : (r.rien ? (r.motif === 'decor' ? '${T("photo d’origine, laissée")}' : '${T("en ordre")}') : '${T("corrigée")}'));
+        if (e.length) suiviEtapes(k, e);
+        suite(k + 1);
+      });
+    };
+    var fin = function(){
+      var t = corrigees.length + ' ' + szPl(corrigees.length, '${T("corrigée")}', '${T("corrigées")}') + ' · ' + bonnes + ' ${T("en ordre")}'
+        + (tordues.length ? ' · ' + tordues.length + ' ${T("à redresser")}' : '') + (decor ? ' · ' + decor + ' ${T("sur un décor, laissées telles quelles")}' : '') + (rates ? ' · ' + rates + ' ${T("en échec")}' : '');
+      suiviFin(t + '.', arret || ANNULE ? '${T("Contrôle interrompu")}' : '${T("Contrôle terminé")}');
+      if (arret) dire(expliquer(arret), 'err'); else dire(t + '.', rates || tordues.length ? 'att' : 'bon');
+      /* celles à redresser restent cochées : « Sans mannequin » les refait, un crédit chacune, avec sa propre confirmation */
+      CHOIX = {}; tordues.forEach(function(x){ CHOIX[x.id] = { code: x.code, nom: x.nom }; });
+      charger();
+      var F = corrigees.filter(function(x){ return x.attachee !== undefined ? x.attachee : x.lie; });
+      if (!F.length) return;
+      szConfirmer({ titre: '${T("Mettre les photos corrigées dans les fiches ?")}',
+        texte: '${T("Elles remplacent les anciennes sur le site. Regardez-les d’abord si vous préférez : vous pourrez aussi les appliquer plus tard, une par une.")}',
+        details: [['${T("Photos corrigées")}', String(F.length)]], oui: '${T("Mettre dans les fiches")}', non: '${T("Plus tard")}' }).then(function(oui){
+          if (!oui) return;
+          if (occupeDeja('${T("Contrôler les photos")}')) return;
+          occuper('${T("Mise à jour des fiches…")}');
+          var n = 0, sans = 0, ko = 0, tr = function(d){
+            if (d >= F.length) { liberer(); dire(n + ' ${T("photo(s) mise(s) dans les fiches")}' + (sans ? ' · ' + sans + ' ${T("sans lien sûr avec une fiche : à appliquer à la main")}' : '') + (ko ? ' · ' + ko + ' ${T("en échec")}' : '') + '.', sans || ko ? 'att' : 'bon'); charger(); return; }
+            appeler('photos:appliquerLot', [F.slice(d, d + 5).map(function(x){ return x.id; })]).then(function(r){
+              if (!r || !r.ok) { liberer(); dire(expliquer(r || {}), 'err'); charger(); return; }
+              n += r.faites || 0; sans += (r.nonLiees || 0) + (r.incertaines || 0); ko += (r.echecs || []).length; tr(d + 5);
+            });
+          };
+          tr(0);
+        });
+    };
+    suite(0);
   }
   var NL_PAR_JOUR = null;
   function effacerNonLiees(){
@@ -3026,6 +3102,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES()}
 
     var enl = document.getElementById('p-effacer-nl');
     if (enl) enl.onclick = effacerNonLiees;
+    var ctl = document.getElementById('p-controler');
+    if (ctl) ctl.onclick = controlerPhotos;
 
     var vd = document.getElementById('p-vider');
     if (vd) vd.onclick = function(){

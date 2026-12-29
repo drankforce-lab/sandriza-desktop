@@ -78,7 +78,7 @@ const sigMq = (m) => { const q = mannequinDe(m); return [q.genre, q.age, q.silho
 // sans le décor : la même personne, ailleurs (sa demande : « changer le décor pour une autre pose »)
 const sansLieu = (sig) => String(sig || '').split('|').filter((x, i) => i !== 5).join('|');
 const rang = (q) => { const s = q.studio, C = (s.qc && s.qc.controles) || []; if (s.choix === 'resultat') return 0; if (s.choix === 'original') return 9; if (!s.qc || s.qc.verdict !== 'non') return 1;
-  return C.some((c) => c.cle === 'anomalie' && c.r === 'non') || s.mqCouleur !== 2 ? 9 : 2; };
+  return C.some((c) => c.cle === 'anomalie' && c.r === 'non') || !(s.mqCouleur >= 2) ? 9 : 2; };
 /* (2026-12-29, sa demande : « un mannequin pour un vêtement complet, une différente pour un autre vêtement ») à tour de rôle dans le lot : deux
    vêtements ne tombent plus sur la même personne ; noté sur le groupe dès la première photo. */
 function personneDe(lot, p) {
@@ -154,12 +154,23 @@ function vetementDe(lot, p) {
   const dit = en(nom) ? nom : (vu || nom);
   return (e ? e + ' (' + dit + ')' : dit).slice(0, 240);
 }
+/* (2026-12-29, ses captures) CE QUI DOIT ÊTRE DROIT, ET D'UNE SEULE COULEUR. redresse : tout vêtement isolé sauf une pièce drapée (elle garde sa
+   pose) ; droit : la symétrie ne se mesure que de face et de dos. uni : les pièces d'un ensemble annoncées de la même couleur, sans motif. */
+const redresse = (lot, p) => !!p.studio && p.studio.geste === 'fantome' && !require('../images-controle').estDrape(vetementDe(lot, p));
+function accordDe(lot, p) {
+  const g = (lot.groupes || []).find((x) => x.id === p.groupe) || {}, F = p.groupe ? lot.photos.filter((q) => q.groupe === p.groupe && q.role !== 'etiquette' && q.role !== 'ecarter') : [p];
+  const C = F.map((q) => (q.analyse && q.analyse.couleurs) || []).filter((c) => c.length), motif = F.some((q) => /ray|carreau|fleur|impri|l[ée]opard|animal|pois|d[ée]grad|bloc|floral|g[ée]om/i.test(String((q.analyse && q.analyse.motif) || '')));
+  const uni = !!(g.ensemble && (g.ensemble.pieces || []).length > 1) && !(p.piece > 0 && p.studio.geste !== 'humain') && C.length > 0 && !motif && C.every((c) => c.length === 1 && c[0] === C[0][0]);
+  return { uni, couleurs: [].concat(...C, g.couleur ? [g.couleur] : []).slice(0, 12), droit: redresse(lot, p) && ['face', 'dos'].indexOf(vueDe(p)) >= 0 };
+}
 /* CE QUI A ÉTÉ REFUSÉ, dit au générateur pour l'essai suivant : la même consigne redonnait la même faute, payée deux fois. */
 function correctionDe(qc) {
   const o = [];
   ((qc && qc.controles) || []).filter((c) => c.r === 'non' || (c.r === 'att' && c.cle === 'details')).forEach((c) => {
     const v = c.v || {};
     if (c.cle === 'silhouette') o.push(v.ecart > 14 ? 'the piece came out ' + (v.etroit ? 'too narrow and too long' : 'too wide and too short') + '; keep the exact width-to-length proportions of the source' : 'the outline, sides, length or hem were redrawn; keep them as in the source');
+    else if (c.cle === 'droit') o.push('the garment kept the pose of the mannequin or was crooked; show it straight, shoulders level, both sleeves hanging down, no arm bent');
+    else if (c.cle === 'plis') o.push('the fabric was wrinkled; steam and press it perfectly smooth');
     else if (c.cle === 'motif') o.push('the print was redrawn; copy it at the same scale and contrast');
     else if (c.cle === 'vue') o.push(v.nature ? 'the piece was turned into another kind of garment' : 'the camera angle changed; keep the angle of the source');
     else if (c.cle === 'mannequin') o.push('parts of the mannequin, arms, hands or stand were still visible; remove them all');
@@ -387,7 +398,7 @@ function proportions(px, boite) {
   const r = (px.largeurRel * px.largeur) / (px.hauteurRel * px.hauteur);
   return { ecart: Math.round(100 * (Math.exp(Math.abs(Math.log(r / o))) - 1)), etroit: r < o };
 }
-async function regardIA(ctx, avant, apres, geste, ens, piece, pres, memes) {
+async function regardIA(ctx, avant, apres, geste, ens, piece, pres, memes, net) {
   if (geste === 'humain') return regardHumain(ctx, avant, apres, ens, pres, 0, memes);
   const consigne = `Contrôle de qualité d'une photo produit pour une boutique de mode en ligne. Image 1 : la photo d'ORIGINE. `
     + `Image 2 : le RÉSULTAT d'un traitement dont le but était de ${BUTS[geste] || BUTS.detourage}. Compare-les attentivement. `
@@ -409,6 +420,12 @@ async function regardIA(ctx, avant, apres, geste, ens, piece, pres, memes) {
     + `côtés ou manches descendus ou relevés, ourlet droit devenu arrondi ou en pointes ; sois SÉVÈRE, compare les contours), `
     + `boite (sur l'Image 1, le rectangle qui entoure la PIÈCE SEULE — franges et poignets compris, sans la tête, les mains, les bras nus `
     + `ni le pied du mannequin — en pourcentages de l'image : [gauche, haut, droite, bas]). `
+    /* (2026-12-29, sa capture : un dos penché, le bras plié comme le mannequin, froissé — jugé « réussi ») */
+    + (net ? `Le vêtement DOIT être présenté DROIT et repassé, sans la pose du mannequin : des manches ou des jambes ramenées le long du corps, un vêtement `
+      + `remis d'aplomb, des plis effacés sont VOULUS et ne comptent NI dans silhouetteChangee NI dans formeConservee. Champs supplémentaires, à juger SÉVÈREMENT sur le `
+      + `RÉSULTAT : poseGardee (true si une manche est pliée au coude, levée, ou appuyée sur une hanche ou dans une poche, ou si une hanche ou un genou pousse le tissu), `
+      + `deTravers (true si le vêtement penche, épaules ou ourlet inclinés, sauf coupe asymétrique visible sur l'original), `
+      + `plis ("aucun", "legers" ou "marques" : faux plis et froissures du tissu ; les côtes, fronces et drapés de la coupe ne comptent pas). ` : '')
     + (ens && !ens.seule ? `La photo montre un ENSEMBLE de ${ens.total} pièces vendues ensemble (${ens.noms.join(', ')}) : le résultat doit les `
       + `garder TOUTES, entières. Champ supplémentaire : piecesPresentes (le nombre de ces pièces visibles sur le RÉSULTAT) ; s'il en `
       + `manque une, partieManquante = true et « ou » la nomme. ` : '')
@@ -423,8 +440,8 @@ async function regardIA(ctx, avant, apres, geste, ens, piece, pres, memes) {
     + `agrandi, simplifié ou délavé ; true s'il n'y a pas de motif), detailsPerdus (true si `
     + `des détails visibles sur l'original — dentelle, broderie, texture, bijou — ont disparu ou sont devenus flous), `
     + `resume (une phrase en français). Réponds par {"restesMannequin": …, "ou": …, "partieManquante": …, "ajoutInvente": …, `
-    + `"formeConservee": …, "bordsPropres": …, "couleurFidele": …, "motifFidele": …, "detailsPerdus": …, "vueChangee": …, "natureChangee": …, "silhouetteChangee": …, "boite": [0, 0, 100, 100], "resume": …}.`;
-  const r = await IP().demander(ctx, { consigne, images: [avant, apres], plafondJetons: 600, geste: 'import-photos:qualite' });
+    + `"formeConservee": …, "bordsPropres": …, "couleurFidele": …, "motifFidele": …, "detailsPerdus": …, "vueChangee": …, "natureChangee": …, "silhouetteChangee": …, "boite": [0, 0, 100, 100], ${net ? '"poseGardee": …, "deTravers": …, "plis": …, ' : ''}"resume": …}.`;
+  const r = await IP().demander(ctx, { consigne, images: [avant, apres], plafondJetons: 700, geste: 'import-photos:qualite' });
   if (!r.ok) return r;
   const s = r.s || {};
   return { ok: true, cout: r.cout, v: {
@@ -432,6 +449,7 @@ async function regardIA(ctx, avant, apres, geste, ens, piece, pres, memes) {
     formeConservee: Math.max(0, Math.min(100, Math.round(Number(s.formeConservee) || 0))), bordsPropres: s.bordsPropres !== false,
     couleurFidele: s.couleurFidele !== false, motifFidele: s.motifFidele !== false, detailsPerdus: !!s.detailsPerdus, resume: IP().txt(s.resume, 200),
     silhouetteChangee: !!s.silhouetteChangee, boite: boiteNette(s.boite),
+    ...(net ? { net: true, poseGardee: !!s.poseGardee, deTravers: !!s.deTravers, plis: s.plis === 'marques' ? 'marques' : (s.plis === 'legers' ? 'legers' : 'aucun') } : {}),
     vueChangee: !!s.vueChangee, natureChangee: !!s.natureChangee, vueOrigine: VUES.indexOf(String(s.vueOrigine || '')) >= 0 ? String(s.vueOrigine) : '',
     piecesPresentes: (ens && !ens.seule && s.piecesPresentes != null) ? Math.max(0, Math.round(Number(s.piecesPresentes) || 0)) : null } };
 }
@@ -467,7 +485,7 @@ async function regardHumain(ctx, avant, apres, ens, pres, nv, memes) {
 }
 
 /* Les contrôles, en chiffres. r : ok | att | non. */
-function juger(px, teinte, vu, ens, geste) {
+function juger(px, teinte, vu, ens, geste, symetrie) {
   const hum = geste === 'humain';   // (2026-12-20) une scène : ni fond uni, ni cadrage serré, ni netteté comparable à mesurer
   const C = [];
   const pose = (cle, r, v) => C.push({ cle, r, v: v || {} });
@@ -502,11 +520,16 @@ function juger(px, teinte, vu, ens, geste) {
       { pct: v.formeConservee, manque: v.partieManquante, invente: v.ajoutInvente, ou: (v.partieManquante || v.ajoutInvente) ? v.ou : '' });
     // (2026-12-22) les proportions MESURÉES : plus de 25 % d'écart, ce n'est plus la pièce photographiée
     if (!v.humain) {
-      const pr = proportions(px, v.boite), loin = pr && pr.ecart > 25, doute = pr && pr.ecart > 14;
+      const pr = proportions(px, v.boite), loin = pr && pr.ecart > (v.net ? 70 : 25), doute = pr && pr.ecart > (v.net ? 45 : 14);   // des bras redescendus rétrécissent le contour
       // (2026-12-27) seule la MESURE refuse ; l'IA qui voit une différence sans mesure pour l'appuyer demande de regarder
       const coupee = !pr && origCoupee(v.boite);
       pose('silhouette', loin ? 'non' : (doute || v.silhouetteChangee || (!pr && !coupee) ? 'att' : 'ok'),
         { ecart: pr ? pr.ecart : null, etroit: !!(pr && pr.etroit), vu: !!v.silhouetteChangee, coupee });
+    }
+    if (v.net) {
+      const faux = v.poseGardee || v.deTravers, bas = symetrie != null && symetrie < 0.84;
+      pose('droit', faux ? 'non' : (bas ? 'att' : 'ok'), { pose: !!v.poseGardee, ou: faux ? v.ou : '' });
+      pose('plis', v.plis === 'marques' ? 'non' : 'ok', {});
     }
     // l'ensemble complet : chaque pièce doit être restée (une pièce perdue refuse la photo)
     if (ens && !ens.seule && v.piecesPresentes != null) pose('ensemble', v.piecesPresentes < ens.total ? 'non' : 'ok', { n: Math.min(v.piecesPresentes, ens.total), total: ens.total });
@@ -539,7 +562,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   const s = p.studio, geste = s.geste, palier = palierForce || s.palier || 'standard';
   const fond = FONDS[(lot.studio && lot.studio.fond) || 'blanc'] || FONDS.blanc;
   const ST = require('./studio');
-  let png = '', cout = 0, contourFait = false, idRendu = '', decor = '', couleurMotif = '';
+  let png = '', cout = 0, contourFait = false, idRendu = '', decor = '', couleurMotif = '', symetrie = null; const accord = accordDe(lot, p);
   const original = await originalPlein(ctx, p);
   // une pièce sans photo sous cet angle : dit AVANT de payer
   const tenue = geste === 'humain' ? tenueDe(lot, p) : null;
@@ -558,12 +581,13 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
     const r = await ST['studio:traiter'](ctx, Object.assign({ photoId: p.id, geste, palier, prixAnnonce: (s.prixAnnonce != null && (!palierForce || palierForce === s.palier)) ? s.prixAnnonce : undefined,
       photo: p.id, photoCode: p.code || '', photoNom: p.nom || '', produitNom: 'Importation de photos', discret: true },
       // (2026-12-20) le mannequin virtuel garde SA scène : aucun fond transparent, les détails choisis à l'étape « Mannequin »
-      { vetement: vetementDe(lot, p), vue: vueDe(p), correction: s.correction || '' }, tnbId ? { tnbId, prixAnnonce: undefined } : {},
+      { vetement: vetementDe(lot, p), vue: vueDe(p), correction: s.correction || '', accord }, tnbId ? { tnbId, prixAnnonce: undefined } : {},
       geste === 'humain' ? Object.assign({ options: optionsMannequin(s.mannequin, tirageDe(lot, p)), modeleRef: modeleRef || undefined, modeleLieu: mod && !memeLieu ? false : undefined, memeModele: false, autresVues: autresVues.length ? autresVues : undefined }, tenue ? { pieces: tenue.pieces, imagesEnsemble: sources.slice(1) } : {}) : { fondTransparent: true },
       // (2026-12-20) ce qu'est la pièce, et son angle : la voie Free Prompt quand il le faut (même barème que l'estimation)
       geste === 'fantome' ? { defroisser: libreDe(lot, p) } : {}));
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : { ok: false, motif: 'echec' };
     png = await chargeable(ctx, r.image); decor = r.decor || ''; if (geste === 'humain') couleurMotif = r.couleurMotif || '';
+    if (accord.droit && r.accord) symetrie = r.accord.symetrie;
     contourFait = geste === 'fantome' && !!r.transparent; idRendu = r.tnbId || '';
     cout = tnbId ? (geste === 'humain' ? r.coutCouleur || 0 : 0.004) : (Number(s.prixUnite) || 0) + Math.max(0, (r.coutCouleur || 0) - require('../decors').COUT_COULEUR);   // l'isolement d'une pièce est dans le prix ; les suivantes s'ajoutent
     if (geste === 'plat' && !r.transparent) {
@@ -580,7 +604,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   if (!en || !en.ok || !en.photo) return en || non('echec');
   if (decor) try { await ST.interne.etiqueter(ctx, en.photo.code || en.photo.id, { decor }); } catch (e) { /* le décor se retrouve aussi sur le groupe */ }
   const resultat = { id: en.photo.id, code: en.photo.code, apercu: en.photo.apercu || en.url || '' };
-  if (tnbId) return { ok: true, resultat, cout, tnbId: idRendu || tnbId, couleurMotif };
+  if (tnbId) return { ok: true, resultat, cout, symetrie, tnbId: idRendu || tnbId, couleurMotif };
   etape('controle');
   let memes = ''; if (modeleRef) try { memes = await ctx.images.versJpeg(await chargeable(ctx, modeleRef)); } catch (e) { memes = ''; }
   // le contrôle : au pixel, la couleur, le regard
@@ -592,9 +616,9 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   try {
     const a1 = await IP().jpegDe(ctx, p), a2 = await ctx.images.versJpeg(fini);
     if ((tenue || vues.length) && a1 && a2) { const L = [a1]; let nv = 0; for (const q of (tenue ? tenue.autres : [])) { const j = await IP().jpegDe(ctx, q); if (j) L.push(j); } for (const q of vues) { const j = await IP().jpegDe(ctx, q); if (j) { L.push(j); nv++; } } vu = await regardHumain(ctx, L, a2, ens, pres, nv, memes); }
-    else vu = (a1 && a2) ? await regardIA(ctx, a1, a2, geste, ens, vetementDe(lot, p), pres, memes) : { ok: false, motif: 'photo_illisible' };
+    else vu = (a1 && a2) ? await regardIA(ctx, a1, a2, geste, ens, vetementDe(lot, p), pres, memes, redresse(lot, p)) : { ok: false, motif: 'photo_illisible' };
   } catch (e) { vu = { ok: false, motif: 'echec' }; }
-  const qc = juger(px, teinte, vu, ens, geste);
+  const qc = juger(px, teinte, vu, ens, geste, symetrie);
   // la couleur n'a pas pu être ramenée à l'original : à regarder, jamais acceptée d'office
   if (couleurMotif) { if (!qc.controles.some((c) => /^couleur/.test(c.cle) && c.r !== 'ok')) qc.controles.push({ cle: 'couleurVue', r: 'att', v: {} }); if (qc.verdict === 'ok') qc.verdict = 'att'; }
   return { ok: true, resultat, qc, palier, cout, decor, sigMq: geste === 'humain' ? sigMq(s.mannequin) : undefined, tnbId: idRendu, coutIA: (vu && vu.ok && vu.cout) || 0, vignette: '',
@@ -603,9 +627,11 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
 
 // la version de la finition (2026-12-27) : 2 = contour qui respecte les brins ; 3 = franges découpées sur le rendu payé, contre son fond blanc ;
 // 4 = même luminosité partout (plus d'assombrissement au rangement), couleur suivie teinte par teinte
-const FINITION = 4;
+// 5 (2026-12-29) = reflets de peau et taches effacés, pièces d'un ensemble de la même teinte, vêtement d'aplomb
+const FINITION = 5;
 // la couleur du mannequin virtuel (2026-12-29) : 2 = la peau, les cheveux et le métal ne changent plus
-const MQ_COULEUR = 2;
+// 3 = le haut et le bas d'une même couleur ont la même teinte
+const MQ_COULEUR = 3;
 
 /* ══ L'ENSEMBLE DÉCOMPOSÉ, À L'IMPORTATION (2026-12-28, sa question : « où est mon vêtement décomposé ? ») ══ Une fois l'ensemble porté, chaque
    pièce est isolée (1 crédit, sauf celle qui a déjà sa photo détourée), puis l'image principale est composée au poste, sans frais. Le tout
@@ -844,8 +870,10 @@ module.exports = {
       let neuf = null, clair = false;
       try {
         const it = PH.lireAvecMemoire(ctx).items.find((y) => y.id === ancien.id);
-        const f = await ctx.images.eclaircir(await chargeable(ctx, (it && it.src) || ancien.apercu || ''));
+        const base = await chargeable(ctx, (it && it.src) || ancien.apercu || ''), f = await ctx.images.eclaircir(base);
         if (f && f.nul) clair = true;
+        const u = f && !f.err && ctx.images.accorder ? await ctx.images.accorder(f.image || base, accordDe(lot, p)).catch(() => null) : null;
+        if (u && u.image) f.image = u.image;
         if (f && f.image) { const en = await ranger(ctx, lot, p, f.image); if (en && en.ok && en.photo) { neuf = { id: en.photo.id, code: en.photo.code, apercu: en.photo.apercu || en.url || '' }; clair = true; } }
       } catch (e) { neuf = null; }
       if (!clair) return r;   // rien n'a pu être relu : la photo reste proposée
@@ -863,10 +891,16 @@ module.exports = {
     // entre-temps, la photo a été reprise ou refaite ailleurs : ce résultat-ci n'a plus sa place
     if (!p || !p.studio.resultat || p.studio.resultat.id !== ancien.id) { await retirerResultat(ctx, r.resultat); return non('lot_modifie'); }
     p.studio.resultat = r.resultat; p.studio.tnbId = r.tnbId; p.studio.finition = FINITION; if (hum) p.studio.mqCouleur = MQ_COULEUR;
+    // un bras plié ne se déplie pas sans nouvelle génération : dit, jamais lancé d'office
+    const aRedresser = r.symetrie != null && r.symetrie < 0.84;
+    if (p.studio.qc && Array.isArray(p.studio.qc.controles) && !p.studio.qc.controles.some((c) => c.cle === 'droit' && c.r === 'non')) {
+      p.studio.qc.controles = p.studio.qc.controles.filter((c) => c.cle !== 'droit').concat(aRedresser ? [{ cle: 'droit', r: 'att', v: {} }] : []);
+      if (aRedresser && p.studio.qc.verdict === 'ok') p.studio.qc.verdict = 'att';
+    }
     lot.coutStudio = Math.round(((lot.coutStudio || 0) + r.cout) * 10000) / 10000;
     IP().ecrire(ctx, o);
     if (ancien.id !== r.resultat.id) await retirerResultat(ctx, ancien);
-    return { ok: true, photo: p, cout: r.cout };
+    return { ok: true, photo: p, cout: r.cout, aRedresser };
   }),
 
   'importphotos:decompoPlan': (ctx, lotId, prix) => IP().garde(ctx, async () => {
@@ -978,4 +1012,4 @@ module.exports = {
     return { ok: true, lot };
   }),
 };
-Object.defineProperty(module.exports, 'interne', { value: { decompoDe, planDecompo, vuesDe, personneDe, modeleDe, sigMq, regardHumain, tenueDe, tirageDe, traiterPhoto, proposer, juger, correctionDe, optionsMannequin, proportions, boiteNette, QUALITE_PIXELS, mannequinDe, vetementDe, libreDe, detecterVues, aDetecter }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { decompoDe, planDecompo, vuesDe, personneDe, modeleDe, sigMq, regardHumain, tenueDe, tirageDe, traiterPhoto, proposer, juger, correctionDe, accordDe, optionsMannequin, proportions, boiteNette, QUALITE_PIXELS, mannequinDe, vetementDe, libreDe, detecterVues, aDetecter }, enumerable: false });

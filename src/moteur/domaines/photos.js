@@ -48,12 +48,16 @@ async function appliquerUn(ctx, id) {
   if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
   const it = PH.lire(ctx.magasin).items.find((x) => x.id === id);
   if (!it) return { ok: false, motif: 'introuvable' };
-  if (!it.linkedId) return { ok: false, motif: 'non_liee' };
-  const p = D.produit(ctx.magasin, String(it.linkedId));
+  // (2026-12-29) la fiche peut montrer la photo telle qu'elle était AVANT son dernier traitement : cette adresse-là est la sienne
+  const E = (it.precedent && it.precedent.etat) || {}, avantT = [it.produitUrl, E.result, E.transparent, E.src].filter((u) => /^https?:/i.test(String(u || '')));
+  const L = it.linkedId ? [] : D.produits(ctx.magasin).filter((x) => x && PH.urlsProduit(x).some((u) => avantT.indexOf(u) >= 0));
+  if (!it.linkedId && L.length !== 1) return { ok: false, motif: L.length ? 'lien_incertain' : 'non_liee' };
+  const p = it.linkedId ? D.produit(ctx.magasin, String(it.linkedId)) : L[0];
   if (!p) return { ok: false, motif: 'produit_introuvable' };
   let ancienne = String(it.produitUrl || '');
   const citees = PH.urlsProduit(p);
   if (ancienne && citees.indexOf(ancienne) < 0) ancienne = '';
+  if (!ancienne) ancienne = avantT.find((u) => citees.indexOf(u) >= 0) || '';
   if (!ancienne) {
     if (citees.length === 1 && p.image) ancienne = p.image;
     else if (citees.length === 0) ancienne = '';
@@ -82,6 +86,20 @@ async function appliquerUn(ctx, id) {
 /* photos.js _photoTraiterCoeur : un traitement sur CE QU'ON VOIT (l'image courante) — détourage (modèle, repli local sur
    panne, jamais sur plafond), sans mannequin, porté, filigrane. Le PRÉCÉDENT n'est posé qu'en cas de succès ; un plafond
    n'est pas un échec (rien n'a été tenté ni facturé) : son motif part avec la réponse. */
+/* (2026-12-29, sa demande : « repasse ces contrôles sur tous les articles en inventaire ») LA COULEUR ET L'APLOMB d'une photo déjà faite, au
+   poste, sans crédit : reflets de peau, taches, pièces d'une même couleur, vêtement penché. Une photo PORTÉE (décor) passe par ses masques ;
+   une photo d'origine, sur un décor, n'est pas touchée. */
+async function accorderUne(ctx, it, source) {
+  const IK = require('../images-controle'), p = PH.fichesDe(it, PH.indexFiches(D.produits(ctx.magasin))).map((f) => D.produit(ctx.magasin, f.id)).find(Boolean) || {};
+  const couleurs = (Array.isArray(p.colors) ? p.colors : []).map((c) => String((c && (c.name || c.nom)) || c || '')).filter(Boolean);
+  const pieces = (p.ensemble && p.ensemble.pieces) || [], uni = pieces.length > 1 && couleurs.length === 1 && !/imprim|ray|carreau|fleur|motif|multi/i.test(p.name + ' ' + couleurs[0]);
+  const drape = IK.estDrape([p.name, p.type, p.subcategory, it.name].join(' ')), droit = !drape && (!it.role || it.role === 'face' || it.role === 'dos');
+  const a = await ctx.images.accorder(source, { couleurs, uni, droit });
+  if (!a || a.err) throw new Error((a && a.err) || 'mesure impossible');
+  if (a.motif !== 'decor') return Object.assign(a, { aRedresser: droit && a.symetrie != null && a.symetrie < 0.84 });
+  const DC = require('../decors'), portee = (it.faits || []).indexOf('humain') >= 0 || DC.DECORS[it.decor] != null;
+  return portee ? DC.accorderPorte(ctx, source, PH.metaPhoto(it), { uni }) : { motif: 'decor' };
+}
 async function traiterUn(ctx, id, quoi, options) {
   if (!(await ctx.droit('photos:edit'))) return { ok: false, motif: 'droit' };
   const t = PH.TRAITEMENTS[String(quoi || '')];
@@ -92,7 +110,7 @@ async function traiterUn(ctx, id, quoi, options) {
   const t0 = ctx.maintenant();
   const avant = PH.instantane(it);
   const etatAvant = PH.etatCourant(it);
-  let par = 'modèle', repli = '';
+  let par = 'modèle', repli = '', mesures = null; const statutAvant = it.status;
   try {
     it.status = t.libelle.toLowerCase() + '…';
     const source = await PH.donneeLocale(ctx, it.result || it.transparent || it.src);
@@ -112,6 +130,17 @@ async function traiterUn(ctx, id, quoi, options) {
       it.src = it.transparent;
       it.bgKey = '__transp';
       await PH.composer(ctx, it);
+    } else if (quoi === 'accord') {
+      par = 'poste';
+      const scene = !!it.transparent && !!it.bgKey && it.bgKey !== '__transp' && it.bgKey !== '__custom';
+      const a = await accorderUne(ctx, it, scene ? await PH.donneeLocale(ctx, it.transparent) : source);
+      mesures = { reflets: a.reflets || 0, ecart: a.ecart || 0, pieces: a.pieces || 0, angle: a.angle || 0, aRedresser: !!a.aRedresser };
+      if (!a.image) {   // rien à corriger : la photo reste telle quelle, et « Annuler » garde ce qu'il avait
+        it.status = statutAvant;
+        return { ok: true, quoi, par, rien: true, motif: a.motif || '', mesures, ms: ctx.maintenant() - t0, photo: PH.ligne(it, PH.indexFiches(D.produits(ctx.magasin))) };
+      }
+      if (scene) { it.transparent = a.image; it.src = a.image; await PH.composer(ctx, it); }
+      else { it.result = a.image; it.src = a.image; it.transparent = a.transparent ? a.image : null; it.bgKey = a.transparent ? '__transp' : ''; }
     } else if (quoi === 'filigrane') {
       const fl = options || {};
       if (!fl.logo) throw new Error('Aucun logo choisi pour le filigrane.');
@@ -125,7 +154,7 @@ async function traiterUn(ctx, id, quoi, options) {
       it.bgKey = '';
     }
     PH.poserPoids(it);
-    it.status = (par === 'modèle') ? t.libelle : (t.libelle + ' (local)');
+    it.status = (par === 'modèle' || par === 'poste') ? t.libelle : (t.libelle + ' (local)');
   } catch (e) {
     const motif = (e && e.motif) ? e.motif : 'traitement';
     it.status = (motif === 'plafond') ? 'en attente (plafond)' : 'échec';
@@ -141,7 +170,7 @@ async function traiterUn(ctx, id, quoi, options) {
   it.traiteLe = ctx.maintenant();
   const jetes = PH.menage(ctx, it, avant);
   await PH.persister(ctx, it);
-  return { ok: true, quoi, par, repli, ms: ctx.maintenant() - t0, jetes, photo: PH.ligne(it, PH.indexFiches(D.produits(ctx.magasin))) };
+  return { ok: true, quoi, par, repli, ...(mesures ? { mesures } : {}), ms: ctx.maintenant() - t0, jetes, photo: PH.ligne(it, PH.indexFiches(D.produits(ctx.magasin))) };
 }
 /* photos.js _photoImporterCoeur : une image donnée importée — compressée (les chiffres rendus), refusée si DÉJÀ là (au
    contenu, avant tout travail : on rend le code de celle qui existe), déposée, rangée ; les étapes rendues. */

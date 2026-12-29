@@ -899,4 +899,14 @@ module.exports = {
   "Main près des cheveux": "Hand near the hair",
   "En entier": "Full length",
   "Rapproché": "Close-up",
+  // (2026-12-29) le contrôle de la couleur et de l'aplomb
+  'Vêtement droit': 'Straight garment',
+  'Repassage': 'Pressing',
+  'Droit, sans la pose du mannequin': 'Straight, without the mannequin pose',
+  'La pose du mannequin est restée': 'The mannequin pose is still there',
+  'Le vêtement est de travers': 'The garment is crooked',
+  'Les deux côtés sont différents : regardez s’il est droit': 'The two sides differ: check that it is straight',
+  'Tissu lisse': 'Smooth fabric',
+  'Des plis sont restés': 'Wrinkles remain',
+  'à regarder, peut-être à refaire droites (1 crédit chacune). Photos n°': 'to check, may need redoing straight (1 credit each). Photos no.',
 };
