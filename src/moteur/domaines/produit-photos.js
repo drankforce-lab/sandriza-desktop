@@ -120,10 +120,13 @@ module.exports = {
         + 'Where another piece covered it, complete it naturally in the same fabric, colour and knit').slice(0, 400);
       try { const r = await require('../decors').isoler(ctx, image, 'the ' + mot(en[i]) + ', without skin, hair, hands or shoes', { nom: String(P[i].nom || '') }); if (r) corps.refCouleur = r; } catch (e) { /* la tenue entière servira de référence */ }
     }
-    const r = await ST.interne.fantomeSuivi(ctx, image, corps, { produit: s.produit || '', produitNom: String(P[i].nom || s.nom || ''), produitSku: s.sku || '', discret: true, photo: corps.photo });
+    // (2026-12-29) UNE PIÈCE PAYÉE QUI N'A PAS PU ÊTRE RANGÉE attend ici : l'essai suivant la range, sans la repayer
+    const payees = ctx.etat.piecesPayees || (ctx.etat.piecesPayees = new Map()), cleP = s.cle ? corps.photo + ':' + String(P[i].nom || '') : '';
+    const r = (cleP && payees.get(cleP)) || await ST.interne.fantomeSuivi(ctx, image, corps, { produit: s.produit || '', produitNom: String(P[i].nom || s.nom || ''), produitSku: s.sku || '', discret: true, photo: corps.photo });
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : non('echec');
     const e = await ST['studio:enregistrer'](ctx, { image: r.image, nom: String(s.sku || s.nom || 'ensemble') + '-' + (mot(en[i]) || 'piece'), produit: String(s.produit || ''), produitNom: String(s.nom || ''), role: 'autre', parentTnb: r.empreinte || '' });
-    return { ok: true, url: (e && e.ok && e.url) || r.image, id: (e && e.ok && e.photo && e.photo.id) || '', rangee: !!(e && e.ok && e.url), couleurMotif: r.couleurMotif || '' };
+    if (cleP) { if (e && e.ok && e.url) payees.delete(cleP); else payees.set(cleP, r); }
+    return { ok: true, detail: (e && (e.depotDetail || e.detail)) || '', url: (e && e.ok && e.url) || r.image, id: (e && e.ok && e.photo && e.photo.id) || '', rangee: !!(e && e.ok && e.url), couleurMotif: r.couleurMotif || '' };
   },
   'produit:ensMontage': async (ctx, x) => {
     const g = await gardePlie(ctx); if (g) return g;
@@ -141,9 +144,9 @@ module.exports = {
     const g = await gardePlie(ctx); if (g) return g;
     const s = x || {}, ST = require('./studio'), nom = String(s.sku || s.nom || 'ensemble'), o = { cadrer: false, produit: String(s.produit || ''), produitNom: String(s.nom || '') };
     const c = await ST['studio:enregistrer'](ctx, Object.assign({ image: s.planche, nom: nom + '-pieces', role: 'autre' }, o));
-    if (!c || !c.ok || !c.url) return c && c.ok === false ? c : non('depot');
+    if (!c || !c.ok || !c.url) return c && c.ok === false ? c : non('depot', { detail: (c && c.depotDetail) || '' });
     const m = await ST['studio:enregistrer'](ctx, Object.assign({ image: s.image, nom: nom + '-ensemble', role: 'devant' }, o));
-    return m && m.ok && m.url ? { ok: true, url: m.url, id: (m.photo && m.photo.id) || '', cabine: c.url, cabineId: (c.photo && c.photo.id) || '' } : (m && m.ok === false ? m : non('depot'));
+    return m && m.ok && m.url ? { ok: true, url: m.url, id: (m.photo && m.photo.id) || '', cabine: c.url, cabineId: (c.photo && c.photo.id) || '' } : (m && m.ok === false ? m : non('depot', { detail: (m && m.depotDetail) || '' }));
   },
   // les adresses des photos « pliées » connues : la fiche reconnaît la sienne parmi ses photos
   'produit:plierDe': async (ctx, urls) => {

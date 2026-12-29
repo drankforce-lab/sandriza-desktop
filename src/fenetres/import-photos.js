@@ -300,7 +300,9 @@ html.sz-zoom-fen:root{font-size:100%}
 .qc{flex:1;display:flex;min-height:0;gap:0;margin:-1rem -1.2rem}
 /* (2026-12-07, « épure aussi le contrôle de qualité ») : une liste mince, l avant/après en grand avec sa navigation
    nommée, et à droite seulement ce qui demande une décision — les contrôles réussis se replient. */
-.qc-l{flex:0 0 13.5rem;padding:.7rem .6rem;display:flex;flex-direction:column;gap:.25rem;border-right:1px solid var(--v08);min-height:0}
+.qc-g{flex:0 0 13.5rem;display:flex;flex-direction:column;border-right:1px solid var(--v08);min-width:0;min-height:0}
+.qc-g>.sz-pages{margin:0;padding:.45rem .6rem}
+.qc-l{flex:1 1 0;padding:.7rem .6rem;display:flex;flex-direction:column;gap:.25rem;min-width:0;min-height:0}
 .qc-it{display:flex;gap:.5rem;align-items:center;padding:.3rem .4rem;border-radius:9px;border:1px solid transparent;background:transparent;width:100%;text-align:left}
 .qc-it:hover:not(:disabled){background:var(--v05)}
 .qc-it.sel{border-color:rgba(201,169,126,.6);background:rgba(201,169,126,.1)}
@@ -324,7 +326,7 @@ html.sz-zoom-fen:root{font-size:100%}
 .qc-ens .pcs .cadre{flex:1}
 .qc-ens .lb{position:absolute;top:.5rem;left:.5rem;padding:.05rem .5rem;border-radius:6px;background:rgba(10,14,22,.75);color:#e8e6e1;font-size:.72rem;font-weight:600}
 .qc-ens img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-.qc-ens .ref{position:absolute;right:.5rem;bottom:.5rem;font-size:.76rem}
+.qc-ens .ref,html.jour .qc-ens .ref{position:absolute;right:.5rem;bottom:.5rem;font-size:.76rem;background:#1d2433;border-color:#1d2433;color:#fff}
 .qc-av img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 .qc-r{flex:0 0 18rem;padding:.8rem;display:flex;flex-direction:column;gap:.55rem;border-left:1px solid var(--v08);background:rgba(0,0,0,.12);min-height:0}
 .verdict{display:flex;align-items:center;gap:.5rem;padding:.55rem .7rem;border-radius:10px;background:var(--v05);font-weight:700;font-size:.9rem}
@@ -1160,7 +1162,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       SEL_QC = (att || L[0]).id;
     }
     var sel = L.filter(function(p){ return p.id === SEL_QC; })[0] || L[0], s = sel.studio;
-    var h = '<div class="qc"><div class="qc-l" data-pages="ip-qc">';
+    var h = '<div class="qc"><div class="qc-g"><div class="qc-l" data-pages="ip-qc">';
     L.forEach(function(p){
       var e = etatSt(p) || ['att', ''];
       var u = (p.studio.resultat && p.studio.resultat.apercu) || VIGN[p.id] || p.apercu || '';
@@ -1169,10 +1171,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     });
     GE.forEach(function(g){ var d = g.decompo || {}, u = (d.montage && d.montage.url) || '';
       h += '<button type="button" class="qc-it' + (g === gSel ? ' sel' : '') + '" data-qcsel="ens:' + esc(g.id) + '">' + (u ? '<img src="' + esc(u) + '" alt="">' : '<span class="im0"></span>') + '<span class="n">${T("Image de l’ensemble")} · ' + esc(g.nom) + '</span></button>'; });
-    if (gSel) h += '</div><div class="qc-c">' + barreProg() + vueEnsQc(gSel) + '</div></div>';
+    if (gSel) h += '</div></div><div class="qc-c">' + barreProg() + vueEnsQc(gSel) + '</div></div>';
     else {
     var iSel = L.indexOf(sel), prec = L[iSel - 1], suiv = L[iSel + 1];
-    h += '</div><div class="qc-c">' + barreProg() + '<div class="qc-t"><h2 title="' + esc(nomPhoto(sel)) + '">' + esc(nomPhoto(sel)) + '</h2>'
+    h += '</div></div><div class="qc-c">' + barreProg() + '<div class="qc-t"><h2 title="' + esc(nomPhoto(sel)) + '">' + esc(nomPhoto(sel)) + '</h2>'
       + '<span class="tr">' + esc(libDe(GESTES, s.geste)) + (s.geste === 'fantome' ? ' · ' + esc(libDe(PALIERS, s.palierFait || s.palier)) : '') + (s.repris ? ' · ${T("refaite automatiquement après un premier refus")}' : '') + '</span>'
       + '<span class="qc-nav"><button type="button"' + (prec ? ' data-qcsel="' + esc(prec.id) + '"' : ' disabled') + '>‹ ${T("Précédente")}</button>' + (iSel + 1) + ' / ' + L.length
       + '<button type="button"' + (suiv ? ' data-qcsel="' + esc(suiv.id) + '"' : ' disabled') + '>${T("Suivante")} ›</button></span></div>'
@@ -2274,13 +2276,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   }
   function finDecompo(refus){
     OCCUPE = false; PROG = null; clearInterval(T_PCT); VUE_ST = 'qualite';
-    charger(LOT.id).then(function(){ estimer(); if (refus) dire(expliquer(refus), 'err'); else if (ARRET) dire('${T("Arrêté.")}', 'att'); else dire('${T("Image de l’ensemble prête.")}', 'bon'); });
+    charger(LOT.id).then(function(){ estimer(); if (refus) dire(expliquer(refus) + (refus.motif === 'depot' && refus.detail ? ' (' + refus.detail + ')' : ''), 'err'); else if (ARRET) dire('${T("Arrêté.")}', 'att'); else dire('${T("Image de l’ensemble prête.")}', 'bon'); });
   }
   function decomposerGroupes(L, prix, fin){
     var F = []; L.forEach(function(g){ g.aIsoler.forEach(function(i, k){ F.push({ g: g, i: i, nom: g.noms[k] }); }); F.push({ g: g, i: -1 }); });
-    PROG = { quoi: '', i: 0, n: F.length };
+    PROG = { quoi: '', i: 0, n: F.length }; var RATE = null;   // un montage non rangé n arrête pas les autres ensembles : dit à la fin
     (function un(k){
-      if (k >= F.length || ARRET) { clearInterval(T_PCT); fin(null); return; }
+      if (k >= F.length || ARRET) { clearInterval(T_PCT); fin(RATE); return; }
       var x = F[k];
       PROG.i = k; PROG.quoi = x.i < 0 ? '${T("Image de l’ensemble")} · ' + x.g.nom : '${T("Pièce isolée")} · ' + x.nom;
       VUE_ST = 'qualite'; SEL_QC = 'ens:' + x.g.id; clearInterval(T_PCT); DC_PCT = '';
@@ -2288,7 +2290,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         appeler('importphotos:avancement', [LOT.id, 'ens:' + LOT.id + ':' + x.g.id + ':' + x.i]).then(function(a){ if (!a || !a.ok || a.pct == null) return; DC_PCT = a.pct + ' %'; var el = document.getElementById('dc-pct'); if (el) el.textContent = DC_PCT; }); }, 1500);
       dessiner();
       appeler(x.i < 0 ? 'importphotos:decomposerMontage' : 'importphotos:decomposerPiece', x.i < 0 ? [LOT.id, x.g.id] : [LOT.id, x.g.id, x.i, prix]).then(function(r){
-        if (!r.ok) { clearInterval(T_PCT); fin(r); return; }
+        if (!r.ok && !(x.i < 0 && r.motif === 'depot')) { clearInterval(T_PCT); fin(r); return; }
+        if (!r.ok) RATE = r;
         if (r.lot) LOT = r.lot;
         un(k + 1);
       });

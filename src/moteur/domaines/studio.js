@@ -180,6 +180,17 @@ async function etiqueter(ctx, code, e) {
 }
 /* pont.js studioEnregistrer : le RÉSULTAT rangé dans la photothèque (au gabarit de la fiche, sauf fond chargé), étiqueté
    pour sa fiche, son adresse rendue ; une photo « sans mannequin » déclare sa PARENTE The New Black (cabine d'essayage). */
+/* (2026-12-29, sa capture : « n'a pas pu être rangé ») UN DÉPÔT REFUSÉ PAR LE NUAGE laisse la photo en donnée dans la liste ;
+   au nouvel essai, la même image est un « doublon » : cette copie revenait sans adresse, à jamais. On la redépose. */
+async function rangerEncore(ctx, r) {
+  const it = PH.lireAvecMemoire(ctx).items.find((x) => x && x.code === r.code);
+  if (!it || !/^data:/.test(String(it.src || '')) || it.transparent || it.result) return;
+  let u = '';
+  try { u = await PE.deposer(ctx, it.src, 'phototheque'); } catch (e) { r.depotDetail = String((e && e.message) || e).slice(0, 160); return; }
+  if (!/^https?:/.test(String(u))) return;
+  it.src = u; it.status = 'importée'; r.rangee = true;
+  await PH.persister(ctx, it);
+}
 async function enregistrer(ctx, saisie) {
   if (!(await ctx.session())) return non('session');
   if (!(await ctx.droit('photos:edit'))) return non('droit');
@@ -189,6 +200,7 @@ async function enregistrer(ctx, saisie) {
   try {
     if (s.cadrer !== false) { try { const c = await cadrer(ctx, image); if (c) image = c.image; } catch (e) { /* telle quelle */ } }
     const r = await require('./photos').interne.importerUn(ctx, String(s.nom || 'studio'), image, parseInt(s.octets, 10) || 0, '', true);
+    if (r && r.ok && r.code) await rangerEncore(ctx, r);
     if (r && r.ok && r.code && s.produit) {
       const e = await etiqueter(ctx, r.code, { produit: String(s.produit), produitNom: String(s.produitNom || ''), role: String(s.role || ''), decor: String(s.decor || '') });
       if (e && e.ok) r.url = e.url;

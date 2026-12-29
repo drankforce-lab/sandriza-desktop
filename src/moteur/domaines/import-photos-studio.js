@@ -952,7 +952,7 @@ module.exports = {
     try { r = await require('./produit-photos')['produit:ensPiece'](ctx, { image: await originalPlein(ctx, x.source), pieces: D.P, i: x.i, deLEnsemble: !x.seule, prixAnnonce: Number(prix), cle: lot.id + ':' + gid, nom: D.g.nom || 'ensemble' }); }
     finally { ctx.etat.lotCourant = avant; }
     if (!r || !r.ok) return r || non('echec');
-    if (!r.rangee) return non('depot');
+    if (!r.rangee) return non('depot', { detail: r.detail || '' });
     const { o: o2, lot: l2 } = relire(ctx, lotId), g2 = l2 && l2.groupes.find((y) => y.id === String(gid));
     if (!g2) return non('lot_modifie');
     const d = g2.decompo = g2.decompo || {}, vieux = (d.pieces || [])[x.i];

@@ -4278,17 +4278,16 @@ html.jour .sz-btnplein:hover{background:#efece4}
 .sz-btnfen:hover{background:var(--v08)}
 html.jour .sz-btnfen{color:#1d2433;background:#ffffff;border-color:rgba(15,23,42,.18)}
 html.jour .sz-btnfen:hover{background:#efece4}
-/* (2026-11-25) LA BULLE DES ERREURS (szBulle) : flottante, au-dessus de tout (surcouches comprises), avec « Corriger ».
+/* (2026-12-29, sa capture : « je ne veux plus de bulles ») UN BANDEAU PLAT, bord à bord, en bas (en haut s'il couvrait un bouton).
+   (2026-11-25) LES ERREURS (szBulle) : au-dessus de tout (surcouches comprises), avec « Corriger ».
    Le pied garde le texte pour les lecteurs d'écran (#msg.err rendu invisible : la bulle le dit déjà). */
-#sz-bulle{position:fixed;left:50%;bottom:4.2rem;z-index:2147483000;display:flex;align-items:center;gap:.7rem;
-  max-width:min(40rem,calc(100vw - 2rem));padding:.65rem .65rem .65rem .8rem;border-radius:14px;
-  background:var(--f-carte);color:var(--tx);border:1px solid rgba(248,113,113,.38);
-  box-shadow:0 18px 48px rgba(0,0,0,.42),0 2px 6px rgba(0,0,0,.25);font-size:.84rem;line-height:1.45;
-  opacity:0;transform:translate(-50%,10px) scale(.98);transition:opacity .2s ease,transform .2s ease}
-#sz-bulle.on{opacity:1;transform:translate(-50%,0) scale(1)}
+#sz-bulle{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;align-items:center;gap:.7rem;
+  padding:.5rem 1.2rem;border-radius:0;background:var(--f-carte);color:var(--tx);border:0;border-top:1px solid rgba(248,113,113,.55);
+  box-shadow:none;font-size:.84rem;line-height:1.45;opacity:0;transition:opacity .2s ease}
+#sz-bulle.on{opacity:1}
 #sz-bulle[hidden]{display:none}
 /* (2026-11-26) Elle couvrait le bouton « Annuler » d'une boîte (Véhicules) : posée sur un contrôle, elle monte en haut. */
-#sz-bulle.haut{bottom:auto;top:1rem}
+#sz-bulle.haut{bottom:auto;top:0;border-top:0;border-bottom:1px solid rgba(248,113,113,.55)}
 #sz-bulle .sz-bi{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.9rem;
   background:rgba(248,113,113,.16);color:var(--tx-err)}
 #sz-bulle .sz-bt{flex:1 1 auto;min-width:0}
@@ -4298,7 +4297,7 @@ html.jour .sz-btnfen:hover{background:#efece4}
 #sz-bulle .sz-bx{flex:0 0 auto;font:inherit;font-size:1.05rem;line-height:1;cursor:pointer;border:0;background:transparent;color:var(--tx3);
   width:28px;height:28px;border-radius:8px}
 #sz-bulle .sz-bx:hover{background:var(--v06);color:var(--tx)}
-html.jour #sz-bulle{background:#ffffff;color:#1d2433;border-color:rgba(185,28,28,.35);box-shadow:0 18px 48px rgba(15,23,42,.18)}
+html.jour #sz-bulle{background:#ffffff;color:#1d2433;border-color:rgba(185,28,28,.45)}
 html.jour #sz-bulle .sz-bi{background:rgba(185,28,28,.1);color:#9f1d1d}
 html.jour #sz-bulle .sz-bx{color:#5b6273}
 #msg.err{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}

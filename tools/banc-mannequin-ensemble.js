@@ -2,6 +2,7 @@
 /* LE MANNEQUIN VIRTUEL ET LES ENSEMBLES, LE VÊTEMENT PLIÉ (2026-12-28) — le vrai code, le Studio simulé : aucun réseau, aucun crédit.
    Un haut et un bas partent ENSEMBLE et nommés ; une pièce sans photo se refuse avant de payer ; la pose varie, le décor non. */
 const ST = require('../src/moteur/domaines/studio'), IP = require('../src/moteur/domaines/import-photos'), IS = require('../src/moteur/domaines/import-photos-studio'), PP = require('../src/moteur/domaines/produit-photos');
+const ENREG = require('../src/moteur/domaines/studio')['studio:enregistrer'];   // la vraie, avant les remplacements
 let ko = 0; const v = (n, c, d) => { console.log((c ? '  ✓ ' : '  ✗ ') + n + (c ? '' : ' → ' + JSON.stringify(d).slice(0, 700))); if (!c) ko++; };
 const U = (x) => 'data:image/png;base64,' + Buffer.from(x).toString('base64');
 const vrai = ST['studio:traiter']; let envois = [], ranges = [], teintes = 0, regards = [];
@@ -192,6 +193,18 @@ const lancer = async (photos, id) => { envois = []; ranges = []; regards = []; t
     v('mannequin virtuel : un pourcentage qui avance, effacé à la fin', vu[0].phase === 'preparation' && vu[1].phase === 'generation' && vu[1].pct > 40 && vu[1].pct < 81 && !ctx.etat.avanceMq.x1, vu);
     [ST.interne.fantomeSuivi, ST['studio:estimer'], ctx.images.executer, ST['studio:enregistrer']] = sauve;
   }
+  { // (2026-12-29, sa capture) LE NUAGE REFUSE UNE FOIS : au nouvel essai la même image est redéposée, la pièce payée n'est pas repayée
+    const PH2 = require('../src/moteur/domaines/photos').interne, PE2 = require('../src/moteur/produits-ecriture'), PD2 = require('../src/moteur/photos-donnees');
+    const sv = [PH2.importerUn, PE2.deposer, PD2.lireAvecMemoire, PD2.persister, ST.interne.fantomeSuivi], e0 = ST['studio:enregistrer']; ST['studio:enregistrer'] = ENREG; const it = { id: 'k', code: 'PH-9', src: U('x') }; let panne = true, dep = 0, gen = 0, ecrit = 0; ctx.droit = async () => true;
+    PH2.importerUn = async () => ({ ok: true, doublon: true, code: 'PH-9', photo: { id: 'k' } }); PD2.lireAvecMemoire = () => ({ items: [it] }); PD2.persister = async () => { ecrit++; return true; };
+    PE2.deposer = async () => { dep++; if (panne) throw new Error('Téléversement R2 échoué.'); return 'https://x/phototheque/k.webp'; }; ST.interne.fantomeSuivi = async () => { gen++; return { ok: true, image: U('iso') }; };
+    const P3 = [{ nom: 'Veste', type: 'haut' }, { nom: 'Pantalon', type: 'pantalon' }], un = () => PP['produit:ensPiece'](ctx, { image: U('h'), i: 0, pieces: P3, prixAnnonce: 0.07, cle: 'L:g' });
+    let q = await un(); v('nuage en panne : pièce non rangée, la raison dite', q.ok && !q.rangee && /R2/.test(q.detail) && gen === 1, q);
+    q = await PP['produit:ensPoser'](ctx, { image: U('m'), planche: U('p') }); v('montage non rangé : la raison dite', q.motif === 'depot' && /R2/.test(q.detail), q);
+    panne = false; q = await un(); v('nouvel essai : rangée, sans repayer', q.rangee && q.url === 'https://x/phototheque/k.webp' && gen === 1 && ecrit === 1, [q, gen, ecrit]);
+    q = await un(); v('« Refaire » ensuite : une vraie génération', gen === 2, gen);
+    q = await PP['produit:ensPoser'](ctx, { image: U('m'), planche: U('p') }); v('montage rangé au nouvel essai', q.ok && /^https/.test(q.url), q);
+    [PH2.importerUn, PE2.deposer, PD2.lireAvecMemoire, PD2.persister, ST.interne.fantomeSuivi] = sv; ST['studio:enregistrer'] = e0; }
   { // (2026-12-28, sa capture) LE DÉCOR, par vêtement ou par photo ; la personne reste
     const h = (id, g) => { const p = ph(id, 0, 'porte', 'face'); p.groupe = g; return p; }, L = lot([h('a1', 'g'), h('a2', 'g'), h('a3', 'g'), h('b1', 'k')]); L.groupes.push({ id: 'k', nom: 'Robe', genre: 'vetement' }); o.lots = [L];
     L.groupes[0].ensemble = null; const C = (c) => IS['importphotos:studioChoisir'](ctx, 'L', c), d = () => L.photos.map((p) => (p.studio.mannequin || {}).decor).join();
