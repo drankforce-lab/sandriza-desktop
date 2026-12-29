@@ -185,7 +185,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<div class="barre"><i style="width:' + pct + '%"></i></div>'
       + '<div class="sous">' + esc(sous) + '</div></div>';
   }
-  var R2NOMS = { 'sauvegardes-nuit': '${T("Sauvegardes de nuit (chiffrées)")}', products: '${T("Photos des produits")}', produits: '${T("Photos des produits")}',
+  var R2NOMS = { backups: '${T("Sauvegardes (données et application)")}', desktop: '${T("Installateurs de l’application")}', 'sauvegardes-nuit': '${T("Sauvegardes de nuit (chiffrées)")}', products: '${T("Photos des produits")}', produits: '${T("Photos des produits")}',
     vignettes: '${T("Vignettes (miniatures)")}', cabine: '${T("Cabine d’essayage")}', videos: '${T("Vidéos")}', receipts: '${T("Reçus")}',
     'rh-coffre': '${T("Talons de paie (RH, chiffrés)")}', corbeille: '${T("Corbeille")}', fichiers: '${T("Copie des fichiers")}', code: '${T("Code (chiffré)")}', media: '${T("Vidéos")}', outil: '${T("Outil de reconstruction")}', tnb: '${T("Photos détourées")}', '(racine)': '${T("Hors dossier")}' };
   // Le détail d'un compte R2 par dossier, du plus lourd au plus léger (2026-11-24, sa question : « 1,2 Go, ça se compose de quoi ? »)

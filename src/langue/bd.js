@@ -170,6 +170,8 @@ module.exports = {
   'Second compte R2 : mesure impossible pour le moment.': 'Second R2 account: cannot be measured right now.',
   'Ce qui occupe le second compte R2': 'What takes up the second R2 account',
   'Copie des fichiers': 'File mirror',
+  'Sauvegardes (données et application)': 'Backups (data and app)',
+  'Installateurs de l’application': 'App installers',
   'Code (chiffré)': 'Code (encrypted)',
   'Outil de reconstruction': 'Rebuild tool',
   'fichier': 'file',

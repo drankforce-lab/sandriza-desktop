@@ -2171,11 +2171,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       });
     })(0);
   }
+  /* mannequin virtuel : le dos après le devant — la première photo du vêtement donne le visage aux suivantes. (2026-12-29, sa
+     capture : la photo 3 sautée) ⚠ DANS SON VÊTEMENT SEULEMENT : tous les dos partaient à la fin du LOT entier. */
+  function ordreStudio(liste){
+    var estDos = function(p){ return p.studio.geste === 'humain' && (p.studio.vue || (p.analyse && p.analyse.vue) || p.role) === 'dos'; };
+    var cles = [], par = {};
+    liste.forEach(function(p){ var k = p.groupe ? 'g:' + p.groupe : 'p:' + p.id; if (!par[k]) { par[k] = []; cles.push(k); } par[k].push(p); });
+    return cles.reduce(function(t, k){ return t.concat(par[k].filter(function(p){ return !estDos(p); }), par[k].filter(estDos)); }, []);
+  }
   // confirme : le prix de la décomposition a été montré ; sinon, seule la recomposition (sans frais) suit
   function lancerStudio(liste, palier, confirme){
-    // mannequin virtuel : les dos après les devants — la première photo du vêtement donne le visage aux suivantes
-    var estDos = function(p){ return p.studio.geste === 'humain' && (p.studio.vue || (p.analyse && p.analyse.vue) || p.role) === 'dos'; };
-    liste = liste.filter(function(p){ return !estDos(p); }).concat(liste.filter(estDos));
+    liste = ordreStudio(liste);
     OCCUPE = true; ARRET = false;
     PROG = { quoi: '${T("Studio")}', i: 0, n: liste.length,
       cred: ESTIME && ESTIME.prixCredit > 0 ? { fait: 0, prevu: ESTIME.credits || 0, prix: ESTIME.prixCredit } : null };
