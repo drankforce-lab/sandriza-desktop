@@ -115,7 +115,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     vignette: (d, cote) => appel(IP.VIGNETTE, d, cote),
     pivoter: (d, deg) => appel(IP.PIVOTER, d, deg),
     assortirCouleur: (src, rendu, o) => appel(IC.ASSORTIR_COULEUR, src, rendu, o || null),
-    isolerMasque: (d, m) => appel(IC.ISOLER_MASQUE, d, m),
+    isolerMasque: (d, m, p) => appel(IC.ISOLER_MASQUE, d, m, p || ''),
     poserDessus: (a, b) => appel(IC.POSER_DESSUS, a, b),
     couleursLues: (d) => appel(IC.COULEURS_LUES, d),
     filigraner: (d, logo, o) => appel(IC.FILIGRANER, d, logo, o || {}),

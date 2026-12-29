@@ -2134,12 +2134,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   /* (2026-12-27, sa demande : « corrige toutes les photos déjà traitées », sans repayer de crédit) la finition d'avant
      collait les franges : elle est refaite, photo par photo, sur le rendu déjà payé. */
   var FINITION = false;
-  function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.geste === 'fantome' && s.etat === 'fait' && s.resultat && s.finition !== 4; }) : []; }
-  function btnFinition(){ var n = aFinir().length; return n ? '<button type="button" data-a="st-finition" title="${T("Luminosité, couleur et franges corrigées, sans frais.")}">${T("Corriger les photos")} (' + n + ')</button>' : ''; }
+  function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.etat === 'fait' && s.resultat && (s.geste === 'fantome' ? s.finition !== 4 : s.geste === 'humain' && s.mqCouleur !== 2); }) : []; }
+  function btnFinition(){ var n = aFinir().length; return n ? '<button type="button" data-a="st-finition" title="${T("Couleur, luminosité et contours corrigés, sans crédit The New Black.")}">${T("Corriger les photos")} (' + n + ')</button>' : ''; }
   function confirmerFinition(){
     var L = aFinir(); if (!L.length || OCCUPE) return;
-    szConfirmer({ titre: '${T("Corriger les photos ?")}', texte: L.length + ' ${T("photo(s) : luminosité, couleur et franges corrigées, sans frais.")}',
-      note: '${T("Aucun crédit The New Black. Détourage :")} ' + dollars(Math.round(L.length * 0.4) / 100) + ' ${T("environ.")}', oui: '${T("Corriger")}' })
+    szConfirmer({ titre: '${T("Corriger les photos ?")}', texte: L.length + ' ${T("photo(s) : couleur, luminosité et contours corrigés. Sur un mannequin virtuel, la peau et les cheveux gardent leur vraie couleur.")}',
+      note: '${T("Aucun crédit The New Black. Traitement :")} ' + dollars(Math.ceil(L.reduce(function(t, p){ return t + (p.studio.geste === 'humain' ? 1.5 : 0.4); }, 0)) / 100) + ' ${T("environ.")}', oui: '${T("Corriger")}' })
       .then(function(oui){ if (oui) lancerFinition(L); });
   }
   function lancerFinition(L){
@@ -2151,7 +2151,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         OCCUPE = false; FINITION = false; PROG = null; clearInterval(T_PCT);
         charger(LOT.id).then(function(){
           if (arret) dire(expliquer(arret), 'err');
-          else if (perdues.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + perdues.length + ' ${T("luminosité seulement (image source expirée). Photos n°")} ' + perdues.join(', ') + (rates.length ? ' · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]) : ''), 'att');
+          else if (perdues.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + perdues.length + ' ${T("image source expirée : à refaire si le résultat ne convient pas. Photos n°")} ' + perdues.join(', ') + (rates.length ? ' · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]) : ''), 'att');
           else if (rates.length) dire(faites + ' ${T("photo(s) corrigée(s)")} · ' + rates.length + ' ${T("non corrigée(s), laissées telles quelles :")} ' + expliquer(rates[0]), 'att');
           else dire(faites + ' ${T("photo(s) corrigée(s)")}', 'bon');
         });

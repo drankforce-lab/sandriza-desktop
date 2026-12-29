@@ -426,7 +426,7 @@ async function regardHumain(ctx, avant, apres, ens, pres) {
     + `bouton, motif, texte, doublure), formeConservee (0 à 100 : même coupe, même longueur, même tombé), couleurFidele (true si la `
     + `couleur et le motif sont les mêmes), detailsPerdus (true si des détails de l'original — franges, fourrure, broderie, texture, `
     + `motif — ont disparu ou sont devenus flous), anomalie (true si la personne a un défaut visible : mains ou doigts déformés, `
-    + `visage abîmé, membre en trop ou manquant, corps coupé, vêtement porté de façon impossible), ou (où se trouve le défaut `
+    + `visage abîmé, visage, cou, mains ou cheveux d'une teinte anormale — gris, bleus ou de la couleur du vêtement —, membre en trop ou manquant, corps coupé, vêtement porté de façon impossible), ou (où se trouve le défaut `
     + `principal, 6 mots au plus, sinon ""), resume (une phrase en français). Réponds par {"partieManquante": …, "ajoutInvente": …, `
     + `"formeConservee": …, "couleurFidele": …, "detailsPerdus": …, "anomalie": …, "ou": …, "resume": …}.`;
   const r = await IP().demander(ctx, { consigne, images: src.concat([apres]), plafondJetons: 500, geste: 'import-photos:qualite' });
@@ -536,7 +536,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : { ok: false, motif: 'echec' };
     png = await chargeable(ctx, r.image); decor = r.decor || ''; if (geste === 'humain') couleurMotif = r.couleurMotif || '';
     contourFait = geste === 'fantome' && !!r.transparent; idRendu = r.tnbId || '';
-    cout = (tnbId ? 0.004 : (Number(s.prixUnite) || 0)) + Math.max(0, (r.coutCouleur || 0) - 0.01);   // l'isolement d'une pièce est dans le prix ; les suivantes s'ajoutent
+    cout = tnbId ? (geste === 'humain' ? r.coutCouleur || 0 : 0.004) : (Number(s.prixUnite) || 0) + Math.max(0, (r.coutCouleur || 0) - require('../decors').COUT_COULEUR);   // l'isolement d'une pièce est dans le prix ; les suivantes s'ajoutent
     if (geste === 'plat' && !r.transparent) {
       try { png = await chargeable(ctx, await PH.detourerIA(ctx, png, { photo: p.id, code: p.code || '', nom: p.nom || '' })); cout += 0.002; } catch (e) { /* le fond de The New Black reste */ }
     }
@@ -551,7 +551,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   if (!en || !en.ok || !en.photo) return en || non('echec');
   if (decor) try { await ST.interne.etiqueter(ctx, en.photo.code || en.photo.id, { decor }); } catch (e) { /* le décor se retrouve aussi sur le groupe */ }
   const resultat = { id: en.photo.id, code: en.photo.code, apercu: en.photo.apercu || en.url || '' };
-  if (tnbId) return { ok: true, resultat, cout, tnbId: idRendu || tnbId };
+  if (tnbId) return { ok: true, resultat, cout, tnbId: idRendu || tnbId, couleurMotif };
   etape('controle');
   // le contrôle : au pixel, la couleur, le regard
   let px = null, teinte = null, vu = null; const pres = geste === 'humain' && mannequinDe(s.mannequin).cadrage === 'rapproche';
@@ -574,6 +574,8 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
 // la version de la finition (2026-12-27) : 2 = contour qui respecte les brins ; 3 = franges découpées sur le rendu payé, contre son fond blanc ;
 // 4 = même luminosité partout (plus d'assombrissement au rangement), couleur suivie teinte par teinte
 const FINITION = 4;
+// la couleur du mannequin virtuel (2026-12-29) : 2 = la peau, les cheveux et le métal ne changent plus
+const MQ_COULEUR = 2;
 
 /* ══ L'ENSEMBLE DÉCOMPOSÉ, À L'IMPORTATION (2026-12-28, sa question : « où est mon vêtement décomposé ? ») ══ Une fois l'ensemble porté, chaque
    pièce est isolée (1 crédit, sauf celle qui a déjà sa photo détourée), puis l'image principale est composée au poste, sans frais. Le tout
@@ -644,7 +646,7 @@ module.exports = {
       // ce qui n'allait pas part avec la reprise ; si le contrôle n'avait rien vu, c'est la personne qui a jugé
       p.studio.correction = correctionDe(p.studio.qc) || (p.studio.resultat ? 'the result did not match the source photo; stay strictly faithful to its shape, proportions, length and hem' : '');
       if (p.studio.resultat) await retirerResultat(ctx, p.studio.resultat);
-      ['resultat', 'choix', 'qc', 'motif', 'detail', 'prixAnnonce', 'tnbId', 'finition', 'renduPerdu'].forEach((k) => { delete p.studio[k]; });
+      ['resultat', 'choix', 'qc', 'motif', 'detail', 'prixAnnonce', 'tnbId', 'finition', 'mqCouleur', 'renduPerdu'].forEach((k) => { delete p.studio[k]; });
       p.studio.essais = 0;
       if (p.studio.geste === 'aucun') p.studio.geste = p.studio.propose && p.studio.propose !== 'aucun' ? p.studio.propose : 'fantome';
       p.studio.etat = 'a_faire';
@@ -781,7 +783,7 @@ module.exports = {
       const gd = (lot.groupes || []).find((x) => x.id === p.groupe); if (gd && r.decor) { gd.decors = gd.decors || {}; const ch = mannequinDe(p.studio.mannequin).decor; if (!gd.decors[ch]) gd.decors[ch] = r.decor; } }
     if (r.tnbId) p.studio.tnbId = r.tnbId; else delete p.studio.tnbId;
     delete p.studio.renduPerdu;
-    p.studio.finition = FINITION;
+    p.studio.finition = FINITION; if (p.studio.geste === 'humain') p.studio.mqCouleur = MQ_COULEUR;
     p.studio.essais = (p.studio.essais || 0) + 1; delete p.studio.repris; delete p.studio.premierQc; delete p.studio.repriseRatee;
     if (r.qc.verdict === 'ok') p.studio.choix = 'resultat';   // réussie : acceptée d'office (elle peut revenir dessus)
     lot.coutStudio = Math.round(((lot.coutStudio || 0) + r.cout) * 10000) / 10000;
@@ -802,10 +804,13 @@ module.exports = {
     let p = lot.photos.find((x) => x.id === String(photoId || ''));
     if (!p) return non('photo_introuvable');
     const ancien = p.studio && p.studio.resultat;
-    if (!ancien || p.studio.geste !== 'fantome' || p.studio.etat !== 'fait') return non('rien_a_faire');
+    const hum = p.studio.geste === 'humain';
+    if (!ancien || (!hum && p.studio.geste !== 'fantome') || p.studio.etat !== 'fait') return non('rien_a_faire');
     /* le rendu payé n'existe plus (The New Black l'efface après 48 h) : la découpe et la couleur restent, mais la LUMINOSITÉ se
        remet au niveau des autres sur l'image rangée ; noté, le bouton ne propose plus cette photo */
     const perdu = async (r) => {
+      if (hum) { const x = relire(ctx, lotId), q = x.lot && x.lot.photos.find((y) => y.id === p.id); if (!q || !q.studio) return r;
+        q.studio.renduPerdu = true; q.studio.mqCouleur = MQ_COULEUR; IP().ecrire(ctx, x.o); return Object.assign({}, r, { photo: q }); }
       let neuf = null, clair = false;
       try {
         const it = PH.lireAvecMemoire(ctx).items.find((y) => y.id === ancien.id);
@@ -820,14 +825,14 @@ module.exports = {
       IP().ecrire(ctx, x.o); if (neuf && neuf.id !== ancien.id) await retirerResultat(ctx, ancien);
       return Object.assign({}, r, { photo: q, eclaircie: !!neuf }); };
     let id = p.studio.tnbId || '';
-    if (!id) { const d = await require('./studio').interne.dernierRendu(ctx, p.id); if (!d.ok) return d.motif === 'rendu_introuvable' ? perdu(d) : d; id = d.id; }
+    if (!id) { const d = await require('./studio').interne.dernierRendu(ctx, p.id, false, hum); if (!d.ok) return d.motif === 'rendu_introuvable' ? perdu(d) : d; id = d.id; }
     const r = await traiterPhoto(ctx, lot, p, p.studio.palierFait || null, id);
     if (!r.ok) return r.motif === 'rendu_expire' ? perdu(r) : r;
     ({ o, lot } = relire(ctx, lotId));
     p = lot && lot.photos.find((x) => x.id === String(photoId || ''));
     // entre-temps, la photo a été reprise ou refaite ailleurs : ce résultat-ci n'a plus sa place
     if (!p || !p.studio.resultat || p.studio.resultat.id !== ancien.id) { await retirerResultat(ctx, r.resultat); return non('lot_modifie'); }
-    p.studio.resultat = r.resultat; p.studio.tnbId = r.tnbId; p.studio.finition = FINITION;
+    p.studio.resultat = r.resultat; p.studio.tnbId = r.tnbId; p.studio.finition = FINITION; if (hum) p.studio.mqCouleur = MQ_COULEUR;
     lot.coutStudio = Math.round(((lot.coutStudio || 0) + r.cout) * 10000) / 10000;
     IP().ecrire(ctx, o);
     if (ancien.id !== r.resultat.id) await retirerResultat(ctx, ancien);

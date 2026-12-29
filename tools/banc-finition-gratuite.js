@@ -51,8 +51,8 @@ PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe 
     require('../src/moteur/domaines/photos')['photos:supprimer'] = async (c, id) => { retires.push(id); return { ok: true }; };
     let nul = false; ctx.images = Object.assign(ctx.images, { eclaircir: async (d) => (nul ? { nul: true } : { image: d }), finirFantome: async (d, fond, deja, rendu) => { finis.push([fond, !!deja, /^data:image/.test(rendu || '')]); return { image: d, largeur: 10, hauteur: 10 }; }, assortirCouleur: async () => null, versJpeg: async (d) => d });
     const photo = (id, x) => ({ id, nom: id, groupe: 'g1', role: 'face', analyse: {}, studio: Object.assign({ geste: 'fantome', palier: 'standard', palierFait: 'standard', etat: 'fait', choix: 'resultat', qc: { verdict: 'non', controles: [] }, resultat: { id: 'vieux-' + id, apercu: IMG } }, x) });
-    PH.lireAvecMemoire = () => ({ items: ['p1', 'p2', 'p3', 'p4'].map((id) => ({ id, src: IMG })) });
-    o.lots = [{ id: 'L', nom: 'L', etape: 'studio', studio: { fond: 'blanc' }, groupes: [{ id: 'g1', nom: 'Châle', genre: 'vetement' }], photos: [photo('p1'), photo('p2', { tnbId: 'gen_connu_2' }), photo('p3'), photo('p4', { geste: 'plat' })] }];
+    PH.lireAvecMemoire = () => ({ items: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map((id) => ({ id, src: IMG })) });
+    o.lots = [{ id: 'L', nom: 'L', etape: 'studio', studio: { fond: 'blanc' }, groupes: [{ id: 'g1', nom: 'Châle', genre: 'vetement' }], photos: [photo('p1'), photo('p2', { tnbId: 'gen_connu_2' }), photo('p3'), photo('p4', { geste: 'plat' }), photo('p5', { geste: 'humain' }), photo('p6', { geste: 'humain' })] }];
     const op = (id) => DOM['importphotos:refaireFinition'](ctx, 'L', id), P = (id) => o.lots[0].photos.find((x) => x.id === id).studio;
     await op('p3');   // crée les colonnes du journal
     const ev = (ph, id, ok, geste) => sql("INSERT INTO fal_events (au, modele, geste, qui, ms, ok, erreur, cout, detail, photo) VALUES ('2026-12-27', 'tnb/x/standard', ?, 'x', 1, ?, '', 0.07, ?, ?)", [geste || 'fantome', ok, 'tnb:' + id, ph]);
@@ -72,6 +72,14 @@ PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe 
     v('effacé chez The New Black, mais gardé chez nous : corrigé quand même', r.ok && P('p1').resultat.id !== av, r);
     expires.add('gen_connu_2'); delete garde['/seau/studio-rendus/gen_connu_2']; const a2 = P('p2').resultat.id; r = await op('p2');
     v('effacé partout : dit clairement, noté, luminosité corrigée', !r.ok && r.motif === 'rendu_expire' && P('p2').renduPerdu === true && P('p2').resultat.id !== a2, r);
+    // (2026-12-29, sa capture : le visage de la couleur du vêtement) LE MANNEQUIN VIRTUEL : sa couleur refaite sur le rendu payé
+    { const F = require('../src/moteur/fal'), fa = F.falAppel, I0 = Object.assign({}, ctx.images); let mq = 0; F.falAppel = async () => { mq++; return { image: IMG }; };
+      Object.assign(ctx.images, { isolerMasque: async (d) => ({ image: d, part: 0.3 }), assortirCouleur: async () => ({ image: IMG, avant: 9, apres: 2 }), poserDessus: async (a) => ({ image: a }) });
+      await ev('p5', 'gen_porte_5', 1, 'humain'); await ev('p5', 'gen_fant_5', 1, 'fantome'); const c0 = o.lots[0].coutStudio; r = await op('p5');
+      v('mannequin virtuel : couleur refaite sur SON rendu payé, au prix des masques', r.ok && lus[lus.length - 1] === 'gen_porte_5' && mq === 3 && P('p5').mqCouleur === 2 && P('p5').resultat.id !== 'vieux-p5' && Math.abs(o.lots[0].coutStudio - c0 - 0.015) < 1e-9, { r, lus, mq, c: o.lots[0].coutStudio - c0 });
+      v('mannequin virtuel : le rendu payé est gardé chez nous', !!garde['/seau/studio-rendus/gen_porte_5'], Object.keys(garde));
+      r = await op('p6'); v('mannequin virtuel sans rendu retrouvé : la photo reste telle quelle, notée', !r.ok && P('p6').resultat.id === 'vieux-p6' && P('p6').mqCouleur === 2, r);
+      F.falAppel = fa; ctx.images.isolerMasque = I0.isolerMasque; ctx.images.assortirCouleur = I0.assortirCouleur; ctx.images.poserDessus = I0.poserDessus; }
     v('AUCUNE génération lancée : zéro crédit', lances === 0, lances);
     // (2026-12-28) LE VÊTEMENT PLIÉ, par le vrai relais : relu sans crédit, puis UNE génération, à la bonne consigne
     const PLI = require('../src/moteur/domaines/produit-photos'); await ev('plie:pr1', 'gen_plie_1', 1, 'plie'); await ev('plie:pr1', 'gen_fant_9', 1, 'fantome');

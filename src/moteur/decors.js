@@ -48,22 +48,30 @@ function decorProduit(ctx, x, choix) {
   return cle ? decorPour(cle, p && Array.isArray(p.colors) ? p.colors[0] : '', choix) : (DECORS[choix] != null ? choix : '');
 }
 
-const COUT_COULEUR = 0.01;   // deux isolements à 0,005 $ US par pièce
-async function isoler(ctx, image, quoi, meta) {
-  const j = await require('./fal').falAppel(ctx, 'fal-ai/evf-sam', { prompt: quoi, image_url: await ctx.images.versJpeg(image), mask_only: true, fill_holes: true }, 'couleur_mannequin', true, meta, 0.005);
-  const r = j && j.image ? await ctx.images.isolerMasque(image, j.image) : null;
-  return r && r.image && r.part > 0.015 && r.part < 0.8 ? r.image : '';
+/* Le prix d'une génération comprend UNE pièce : la personne du rendu (une fois), puis la pièce sur l'original et sur le rendu. */
+const COUT_MASQUE = 0.005, COUT_COULEUR = 0.015, COUT_PIECE = 0.01;
+const masqueDe = async (ctx, image, quoi, meta) => { const j = await require('./fal').falAppel(ctx, 'fal-ai/evf-sam', { prompt: quoi, image_url: await ctx.images.versJpeg(image), mask_only: true, fill_holes: true }, 'couleur_mannequin', true, meta, COUT_MASQUE);
+  return (j && j.image) || ''; };
+// (2026-12-29, sa capture : le visage repeint de la couleur du vêtement) personne : ce qui ne doit JAMAIS changer de couleur
+const PERSONNE = 'the face, neck, hair, hands and bare skin of the person, without clothes';
+async function isolerTout(ctx, image, quoi, meta, personne) {
+  const j = await masqueDe(ctx, image, quoi, meta), r = j ? await ctx.images.isolerMasque(image, j, personne || '') : null;
+  return r && r.image && r.part > 0.015 && r.part < 0.8 ? r : null;
 }
+async function isoler(ctx, image, quoi, meta) { const r = await isolerTout(ctx, image, quoi, meta); return r ? r.image : ''; }
 /* sources : la photo de tout le vêtement, ou une par pièce (dans l'ordre de noms). Rien ne lève : le rendu payé reste toujours. */
 async function couleurMannequin(ctx, sources, rendu, noms, meta) {
   const mot = (n) => { const m = /^([a-z]+)\b(?= \(|$)/.exec(String(n || '')); return m && m[1] !== 'garment' && m[1] !== 'set' ? 'the ' + m[1] : ''; };
-  let image = rendu, corrigee = null, motif = '', cout = 0;
+  let image = rendu, corrigee = null, motif = '', cout = COUT_MASQUE, personne = '';
+  try { personne = await masqueDe(ctx, rendu, PERSONNE, meta); } catch (e) { personne = ''; }
   for (let i = 0; i < sources.length; i++) {
     const quoi = ((sources.length > 1 || noms.length < 2) && mot(noms[i])) || 'all the clothes', p = quoi + ', without skin, hair, hands or shoes';
     try {
-      cout += COUT_COULEUR;
-      const [a, b] = await Promise.all([isoler(ctx, sources[i], p, meta), isoler(ctx, image, p, meta)]);
+      cout += COUT_PIECE;
+      const [a, vb] = await Promise.all([isoler(ctx, sources[i], p, meta), isolerTout(ctx, image, p, meta, personne)]), b = vb && vb.image;
       if (!a || !b) { motif = a ? 'rendu_sans_vetement' : 'source_sans_vetement'; continue; }
+      // un tissu couleur peau, et la personne introuvable : rien ne les sépare ; le rendu reste tel quel, à regarder
+      if (vb.peauDouteuse) { motif = 'peau_touchee'; continue; }
       const c = await ctx.images.assortirCouleur(a, b, { clarte: 0.85, max: 18 });
       if (c && c.image) { const f = await ctx.images.poserDessus(image, c.image); if (f && f.image) { image = f.image; corrigee = { avant: c.avant, apres: c.apres }; } else motif = (f && f.motif) || 'echec'; }
       else if (c && (c.err || c.motif) && c.motif !== 'deja_fidele') motif = c.motif || 'echec';
@@ -71,4 +79,4 @@ async function couleurMannequin(ctx, sources, rendu, noms, meta) {
   }
   return { image, corrigee, motif, cout };
 }
-module.exports = { isoler, AUTRES, SAISONS, graine, referenceProduit, dernierDecor, DECORS, famillesDe, decorPour, decorProduit, couleurMannequin, COUT_COULEUR };
+module.exports = { isoler, COUT_PIECE, AUTRES, SAISONS, graine, referenceProduit, dernierDecor, DECORS, famillesDe, decorPour, decorProduit, couleurMannequin, COUT_COULEUR };

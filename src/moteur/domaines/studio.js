@@ -223,7 +223,7 @@ async function studioSource(ctx, photoId) {
    sondée toutes les 3 s ; 3. la COULEUR reprise de l'original DÉTOURÉ (transfert en CIELAB) — la raison d'un refus est dite ;
    4. le détourage du rendu et la finition au poste. Suivi dans la file des Générations (quatre étapes, son coût). */
 const FANT_ETAPES = ['Contrôle du prix', 'Retrait du mannequin chez The New Black', 'Couleur fidèle', 'Détourage et finition'];
-const COULEUR_REFUS = { source_decor_non_uni: 'décor de la photo d’origine trop chargé', source_sans_vetement: 'vêtement introuvable sur la photo d’origine', rendu_sans_vetement: 'vêtement introuvable sur le rendu' };
+const COULEUR_REFUS = { source_decor_non_uni: 'décor de la photo d’origine trop chargé', source_sans_vetement: 'vêtement introuvable sur la photo d’origine', rendu_sans_vetement: 'vêtement introuvable sur le rendu', couleur_partielle: 'correction partielle refusée', peau_touchee: 'correction refusée : elle aurait teinté la peau' };
 /* CE QU'EST LA PIÈCE, en anglais, d'après un ou plusieurs textes (nom de vente, puis description) : le mot trouvé le PLUS TÔT
    dans le premier texte parlant — « Robe à manches cape » est une robe, « Nuit de velours » passe à la description. */
 const MOTS_EN = [[/ch[âa]le|[ée]tole|pashmina/i, 'shawl'], [/poncho/i, 'poncho'], [/\bcape\b/i, 'cape'], [/foulard|[ée]char?p+es?(?![a-zà-ÿ])/i, 'scarf'],
@@ -351,7 +351,11 @@ async function fantomeParTnb(ctx, image, corps, suivi) {
 }
 
 /* Le numéro de la dernière génération payée d'une photo (journal du serveur) : { ok, id }. */
-const dernierRendu = (ctx, photo, plie) => tnbAppel(ctx, 'dernierRendu', plie ? { photo, plie: true } : { photo });
+const dernierRendu = (ctx, photo, plie, humain) => tnbAppel(ctx, 'dernierRendu', Object.assign({ photo }, plie ? { plie: true } : {}, humain ? { humain: true } : {}));
+async function relireRendu(ctx, id) {
+  const e = await tnbAppel(ctx, 'etat', { id });
+  return e && e.ok && e.image ? { ok: true, image: e.image, tnbId: id, voie: 'tnb' } : { ok: false, motif: (e && e.motif) || 'rendu_expire', detail: (e && e.detail) || '' };
+}
 
 module.exports = {
   // le décor des photos portées déjà faites pour cet article (la fiche le propose d'office)
@@ -631,7 +635,8 @@ module.exports = {
     // (2026-12-28, sa capture : « préparation » du début à la fin) où en est le mannequin virtuel, pour le pourcentage sur la photo
     const suit = humain && corps.photo ? (ctx.etat.avanceMq = ctx.etat.avanceMq || {}) : null, t0 = ctx.maintenant();
     if (suit) suit[corps.photo] = { phase: 'generation', t0 };
-    const r = await appel(ctx, corps);
+    // (2026-12-29) tnbId : le rendu DÉJÀ PAYÉ est relu, seule la couleur est refaite — aucune génération
+    const r = humain && corps.tnbId ? await relireRendu(ctx, corps.tnbId) : await appel(ctx, corps);
     if (suit && r && r.ok) { ctx.etat.dureeMq = Math.round(((ctx.etat.dureeMq || 45000) + (ctx.maintenant() - t0)) / 2); suit[corps.photo] = { phase: 'couleur', t0: ctx.maintenant() }; }
     if (humain && r && r.motif === 'prix_change' && r.prixReel != null) r.prixReel = Math.round((Number(r.prixReel) + DC.COUT_COULEUR) * 10000) / 10000;
     if (humain && r && r.ok && r.image) {

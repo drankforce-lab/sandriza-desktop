@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.2': { d: '2026-12-29', t: 'Mannequin virtuel : la peau garde sa couleur', r: '👤 <strong>Visage, cou, cheveux et mains protégés</strong> : seul le vêtement est ramené à la couleur de l’original ; les bijoux et tirettes gardent la leur. ♻ <strong>Corriger les photos</strong> (étape Studio) refait la couleur des mannequins virtuels déjà générés, sans crédit The New Black. 💲 Prix affiché : + 0,005 $ US par mannequin virtuel.' },
     '9.5.1': { d: '2026-12-29', t: 'Importation : ordre des photos', r: '🔢 <strong>Mannequin virtuel dans l’ordre</strong> : chaque vêtement est terminé, dos compris, avant de passer au suivant. 📦 Occupation du stockage : « Sauvegardes » et « Installateurs de l’application » nommés clairement.' },
     '9.5.0': { d: '2026-12-29', t: 'Avis dans la barre d’état', r: '🔕 <strong>Plus de bulles Windows</strong> pour les erreurs : elles s’affichent dans la barre d’état. Plus de fausse alerte de sauvegarde quand la session a expiré à l’ouverture. 📦 <strong>Occupation du stockage</strong> : les deux comptes Cloudflare R2, avec leur détail.' },
     '9.4.75': { d: '2026-12-28', t: 'Mannequin virtuel : cadrage au choix', r: '📐 <strong>En entier ou rapproché</strong> : la personne de la tête aux pieds, ou coupée sous les genoux. Au choix à l’importation, dans les fiches et au Studio.' },

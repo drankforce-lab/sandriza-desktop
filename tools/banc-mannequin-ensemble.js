@@ -65,12 +65,16 @@ const lancer = async (photos, id) => { envois = []; ranges = []; regards = []; t
       v('chaque décor offert est connu du moteur, une seule fois', new Set(plats).size === plats.length && plats.every((k) => mq({ decor: k }).decor === k) && Object.keys(DC.DECORS).every((k) => plats.includes(k)), plats);
     }
     posts.length = 0; r = await vrai(ctx, { geste: 'humain', image: U('h'), vetement: 'jacket (Veste Odalia)', produitSku: 'VES-1', produitNom: 'Veste', options: { pose: 'hasard' }, preset: 'pro', prixAnnonce: 0.08 });
-    const e1 = (posts.find((x) => x[1].image) || [])[1] || {}; v('fiche : décor envoyé, couleur corrigée, la veste seule isolée', r.ok && DC.DECORS[e1.options.decor] && r.image === U('juste0.85') && masques === 2 && /^the jacket,/.test(sources[0]), { r, e1, sources });
-    v('le prix contrôlé au relais est le sien (sans la correction)', e1.prixAnnonce === 0.07, e1.prixAnnonce);
+    const e1 = (posts.find((x) => x[1].image) || [])[1] || {}; v('fiche : décor envoyé, couleur corrigée, la veste seule isolée', r.ok && DC.DECORS[e1.options.decor] && r.image === U('juste0.85') && masques === 3 && /face, neck, hair, hands/.test(sources[0]) && /^the jacket,/.test(sources[1]), { r, e1, sources });
+    v('le prix contrôlé au relais est le sien (sans la correction)', Math.abs(e1.prixAnnonce - 0.065) < 1e-9, e1.prixAnnonce);
     masques = 0; sources = []; r = await vrai(ctx, { geste: 'humain', image: U('h'), imagesEnsemble: [U('b')], pieces: [{ nom: 'Blouse Luna', type: 'haut' }, { nom: 'Pantalon Luna', type: 'pantalon' }], options: {}, preset: 'pro' });
-    v('ensemble en deux photos : chaque pièce suit la sienne', r.ok && masques === 4 && /blouse/.test(sources[0]) && /pants/.test(sources[2]), sources);
+    v('ensemble en deux photos : chaque pièce suit la sienne', r.ok && masques === 5 && /face, neck/.test(sources[0]) && /blouse/.test(sources[1]) && /pants/.test(sources[3]), sources);
+    { const im0 = im.isolerMasque; let vus = []; im.isolerMasque = async (d, m, p) => { vus.push(p || ''); return { image: d + 'x', part: 0.3, peauDouteuse: vus.length === 2 }; };
+      const f1 = F.falAppel; F.falAppel = async (c0, m, x) => ({ image: /face, neck/.test(x.prompt) ? U('personne') : U('m') });
+      r = await vrai(ctx, { geste: 'humain', image: U('h'), options: {}, preset: 'pro' }); v('la personne du rendu protège la correction ; tissu couleur peau et personne introuvable : rien n’est repeint', r.ok && vus.length === 2 && vus.filter((x) => x === U('personne')).length === 1 && r.image !== U('juste0.85') && /peau/.test(r.couleurMotif), { r, vus });
+      F.falAppel = f1; im.isolerMasque = im0; }
     masques = 0; F.falAppel = async () => { throw Object.assign(new Error('panne'), { motif: 'fal' }); }; r = await vrai(ctx, { geste: 'humain', image: U('h'), options: {}, preset: 'pro' }); v('isolement en panne : le rendu payé reste, la raison est dite', r.ok && r.image && r.couleurMotif, r);
-    ctx.post = async () => ({ ok: true, httpOk: true, status: 200, json: { ok: true, coutMin: 0.07, coutMax: 0.07 } }); r = await ST['studio:estimer'](ctx, { geste: 'humain', nb: 2 }); v('le prix affiché comprend la correction', Math.abs(r.coutMax - 0.09) < 1e-9, r); ctx.post = po;
+    ctx.post = async () => ({ ok: true, httpOk: true, status: 200, json: { ok: true, coutMin: 0.07, coutMax: 0.07 } }); r = await ST['studio:estimer'](ctx, { geste: 'humain', nb: 2 }); v('le prix affiché comprend la correction', Math.abs(r.coutMax - 0.10) < 1e-9, r); ctx.post = po;
     { // (2026-12-28) la 2e photo part avec la 1re : même personne, même lieu
       const PD = require('../src/moteur/photos-donnees'), li = PD.lire, dernier = () => (posts.filter((x) => x[1].image).pop() || [])[1] || {};
       const it = (id, decor, role) => ({ id, linkedId: 'p9', decor, role, src: U('src-' + id) });

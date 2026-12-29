@@ -325,13 +325,47 @@ const DEUX = `const lire = (s) => new Promise((ok, non) => { const i = new Image
 /* (2026-12-28, sa capture : un pantalon rendu en plaques de deux bruns) LE MASQUE REVENAIT TROUÉ, par blocs : seuls les morceaux couverts étaient
    corrigés. Il est d'abord COMPLÉTÉ — le tissu qui continue sans bord, dans une couleur du vêtement — puis la retouche est VÉRIFIÉE : si
    elle trace un bord là où l'image n'en avait pas, elle est refusée et le rendu reste tel quel. */
-const ISOLER_MASQUE = `async (src, masque) => { try { ${DEUX}
-  const [im, m] = await Promise.all([lire(src), lire(masque)]), W = im.naturalWidth, H = im.naturalHeight;
+/* (2026-12-29, sa capture : un ensemble gris, le visage et le cou repeints en GRIS, le pendentif doré en vert) LE MASQUE DÉBORDAIT sur la
+   personne, et rien n'interdisait de repeindre la peau. Trois gardes : (1) INTRUS — ce qui n'a la couleur d'aucun tissu DOMINANT de la
+   pièce (peau, cheveux, métal) sort du masque ; (2) le masque ne se complète plus dessus ; (3) POSER_DESSUS refuse une retouche qui a
+   touché de la peau. La couleur se compare RAPPORTÉE À SA CLARTÉ : un pli sombre reste du même tissu. Une petite partie d'une autre
+   couleur (cordon, tirette) garde donc celle du rendu : jamais une teinte inventée. « personne » : le masque du visage, du cou, des cheveux et
+   des mains. Un tissu camel a la couleur de la peau : seul ce masque les sépare ; sans lui, peauDouteuse est rendu. */
+const TEINTE = `const LN = new Float64Array(256); for (let i = 0; i < 256; i++) { const v = i / 255; LN[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  const ff = (u) => (u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116);
+  const teinteDe = (r, g, b) => { const R = LN[r], V = LN[g], B = LN[b], x = ff((R * 0.4124 + V * 0.3576 + B * 0.1805) / 0.95047), y = ff(R * 0.2126 + V * 0.7152 + B * 0.0722), z = ff((R * 0.0193 + V * 0.1192 + B * 0.9505) / 1.08883), k = 70 / (116 * y - 16 + 20); return [500 * (x - y) * k, 200 * (y - z) * k]; };
+  const estPeau = (r, g, b) => { const cb = 128 - 0.169 * r - 0.331 * g + 0.5 * b, cr = 128 + 0.5 * r - 0.419 * g - 0.081 * b; return r > 60 && r > g + 12 && g > b && cb > 85 && cb < 124 && cr > 136 && cr < 175; };`;
+const ISOLER_MASQUE = `async (src, masque, personne) => { try { ${DEUX} ${TEINTE}
+  const [im, m, pe] = await Promise.all([lire(src), lire(masque), personne ? lire(personne).catch(() => null) : null]), W = im.naturalWidth, H = im.naturalHeight;
   const k = Math.min(1, 700 / Math.max(W, H)), w = Math.max(8, Math.round(W * k)), h = Math.max(8, Math.round(H * k)), N = w * h;
   const p1 = toile(w, h), g1 = p1.getContext('2d'), p2 = toile(w, h), g2 = p2.getContext('2d'); g1.filter = 'blur(1.5px)'; g1.drawImage(im, 0, 0, w, h);
   g2.fillStyle = '#000'; g2.fillRect(0, 0, w, h); g2.drawImage(m, 0, 0, w, h);
   const c = g1.getImageData(0, 0, w, h).data, q = g2.getImageData(0, 0, w, h).data, M = new Uint8Array(N); let n0 = 0;
   for (let i = 0; i < N; i++) if (q[i * 4] > 128) { M[i] = 1; n0++; }
+  // INTRUS : les teintes dominantes (6 % du masque au moins), puis ce qui s'en éloigne
+  const recu = n0, T = new Float32Array(N * 2), K = new Uint8Array(N).fill(1); let retires = 0, peauDouteuse = false, Q = null;
+  // un masque de la personne qui couvre tout, ou l'essentiel du vêtement, s'est trompé : ignoré
+  if (pe) { const p3 = toile(w, h), g3 = p3.getContext('2d'); g3.fillStyle = '#000'; g3.fillRect(0, 0, w, h); g3.drawImage(pe, 0, 0, w, h); const v = g3.getImageData(0, 0, w, h).data; Q = new Uint8Array(N); let nq = 0, nm = 0;
+    for (let i = 0; i < N; i++) if (v[i * 4] > 100) { Q[i] = 1; nq++; nm += M[i]; } if (nq < 30 || nq > N * 0.3 || nm > n0 * 0.45) Q = null; }
+  for (let i = 0; i < N; i++) { const v = teinteDe(c[i * 4], c[i * 4 + 1], c[i * 4 + 2]); T[i * 2] = v[0]; T[i * 2 + 1] = v[1]; }
+  if (n0 > 200) {
+    let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let i = 0; i < N; i++) if (M[i]) { const x = i % w, y = (i - x) / w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    // un tissu camel, orange ou beige a la teinte de la peau : s'il y en a au MILIEU de la pièce, c'est du tissu
+    let co = 0, cp = 0; const lx = x1 - x0, ly = y1 - y0, peau = new Uint8Array(N);
+    for (let i = 0; i < N; i++) { if (!estPeau(c[i * 4], c[i * 4 + 1], c[i * 4 + 2])) continue; peau[i] = 1; }
+    for (let i = 0; i < N; i++) if (M[i]) { const x = i % w, y = (i - x) / w; if (x > x0 + lx * 0.3 && x < x0 + lx * 0.7 && y > y0 + ly * 0.3 && y < y0 + ly * 0.7) { co++; cp += peau[i]; } }
+    const tissuPeau = cp > co * 0.2; peauDouteuse = tissuPeau && !Q; const H1 = new Map(), kt = (i) => Math.round(T[i * 2] / 5) * 1000 + Math.round(T[i * 2 + 1] / 5);
+    for (let i = 0; i < N; i++) if (M[i] && !(Q && Q[i]) && (tissuPeau || !peau[i])) H1.set(kt(i), (H1.get(kt(i)) || 0) + 1);
+    const dom = []; H1.forEach((v, x) => { const a = Math.round(x / 1000); if (v > n0 * 0.06) dom.push([a * 5, (x - a * 1000) * 5]); });
+    if (dom.length) {
+      const I = new Uint8Array(N), E = new Uint8Array(N), Z = new Float32Array(N);
+      for (let i = 0; i < N; i++) { let m1 = 1e9; for (const t of dom) { const e = Math.hypot(T[i * 2] - t[0], T[i * 2 + 1] - t[1]); if (e < m1) m1 = e; } Z[i] = m1; if (m1 > (peau[i] && !tissuPeau ? 7 : 13) || (Q && Q[i] && (tissuPeau || m1 > 4))) I[i] = 1; }
+      // un liseré d'un point n'est pas un intrus (mélange du bord) ; un vrai intrus prend aussi son contour, sauf le tissu franc (sinon un liseré non corrigé)
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (I[i] && I[i - 1] + I[i + 1] + I[i - w] + I[i + w] >= 3) E[i] = 1; }
+      for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) if (E[y * w + x]) for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) { const j = (y + u) * w + x + v; if (I[j] || Z[j] > 5) K[j] = 0; }
+      for (let i = 0; i < N; i++) if (M[i] && !K[i]) { M[i] = 0; n0--; retires++; }
+    }
+  }
   // les couleurs du vêtement : les cases de couleur qui portent au moins 1,5 % du masque
   const B = new Map(), cle = (i) => (c[i * 4] >> 4) << 8 | (c[i * 4 + 1] >> 4) << 4 | (c[i * 4 + 2] >> 4);
   for (let i = 0; i < N; i++) if (M[i]) B.set(cle(i), (B.get(cle(i)) || 0) + 1);
@@ -342,7 +376,7 @@ const ISOLER_MASQUE = `async (src, masque) => { try { ${DEUX}
   const net = (i) => { const x = i % w, y = (i - x) / w, e = (a, b) => Math.max(Math.abs(c[a * 4] - c[b * 4]), Math.abs(c[a * 4 + 1] - c[b * 4 + 1]), Math.abs(c[a * 4 + 2] - c[b * 4 + 2])); return e(y * w + Math.max(0, x - 2), y * w + Math.min(w - 1, x + 2)) > 26 || e(Math.max(0, y - 2) * w + x, Math.min(h - 1, y + 2) * w + x) > 26; };
   const G = M.slice(), P = new Int32Array(N); let t = 0, n = n0, bord = 0; for (let i = 0; i < N; i++) if (M[i]) P[t++] = i;
   for (let s = 0; s < t; s++) { const i = P[s], x = i % w; for (const r of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
-    if (r < 0 || r >= N || G[r] || Math.max(Math.abs(c[r * 4] - c[i * 4]), Math.abs(c[r * 4 + 1] - c[i * 4 + 1]), Math.abs(c[r * 4 + 2] - c[i * 4 + 2])) > 13 || !connue(r) || net(r)) continue;
+    if (r < 0 || r >= N || G[r] || Math.max(Math.abs(c[r * 4] - c[i * 4]), Math.abs(c[r * 4 + 1] - c[i * 4 + 1]), Math.abs(c[r * 4 + 2] - c[i * 4 + 2])) > 13 || !K[r] || !connue(r) || net(r)) continue;
     G[r] = 1; P[t++] = r; n++; const y = (r - r % w) / w; if (r % w < 2 || r % w > w - 3 || y < 2) bord++; } }
   // parti dans le décor : on garde le masque reçu (la vérification tranchera)
   const bon = n < n0 * 2.6 && bord < (w + h) * 0.02;
@@ -351,16 +385,19 @@ const ISOLER_MASQUE = `async (src, masque) => { try { ${DEUX}
   if (bon) { const R = 4, A = new Uint8Array(N), F = new Uint8Array(N);
     const passe = (S, D, v) => { const T = new Uint8Array(N); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let o = 1 - v; for (let d = -R; d <= R; d++) { const X = x + d; if (X >= 0 && X < w && S[y * w + X] === v) { o = v; break; } } T[y * w + x] = o; }
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let o = 1 - v; for (let d = -R; d <= R; d++) { const Y = y + d; if (Y >= 0 && Y < h && T[Y * w + x] === v) { o = v; break; } } D[y * w + x] = o; } };
-    passe(G, A, 1); passe(A, F, 0); for (let i = 0; i < N; i++) if (F[i] && connue(i)) { q[i * 4] = 255; } }
+    passe(G, A, 1); passe(A, F, 0); for (let i = 0; i < N; i++) if (F[i] && K[i] && connue(i)) { q[i * 4] = 255; } }
   const D = g2.createImageData(w, h); for (let i = 0; i < N; i++) { D.data[i * 4] = D.data[i * 4 + 1] = D.data[i * 4 + 2] = q[i * 4]; D.data[i * 4 + 3] = 255; } g2.putImageData(D, 0, 0);
   const a = toile(W, H), b = toile(W, H), ga = a.getContext('2d'), gb = b.getContext('2d');
   ga.drawImage(im, 0, 0, W, H); gb.fillStyle = '#000'; gb.fillRect(0, 0, W, H); gb.filter = 'blur(' + Math.max(1, W / 900) + 'px)'; gb.drawImage(m, 0, 0, W, H);
   if (bon) { gb.globalCompositeOperation = 'lighten'; gb.imageSmoothingQuality = 'high'; gb.drawImage(p2, 0, 0, W, H); }
+  // les intrus sortent, quel que soit le masque : bord adouci
+  if (retires) { const kc = toile(w, h), gk = kc.getContext('2d'), kd = gk.createImageData(w, h); for (let i = 0; i < N; i++) { kd.data[i * 4] = kd.data[i * 4 + 1] = kd.data[i * 4 + 2] = K[i] ? 255 : 0; kd.data[i * 4 + 3] = 255; } gk.putImageData(kd, 0, 0);
+    gb.globalCompositeOperation = 'multiply'; gb.filter = 'blur(' + Math.max(1, W / 700) + 'px)'; gb.imageSmoothingQuality = 'high'; gb.drawImage(kc, 0, 0, W, H); }
   const d = ga.getImageData(0, 0, W, H), z = gb.getImageData(0, 0, W, H).data; let nb = 0;
   for (let i = 0; i < z.length; i += 4) { d.data[i + 3] = z[i]; if (z[i] > 200) nb++; }
-  ga.putImageData(d, 0, 0); return { image: a.toDataURL('image/png'), part: nb / (W * H), complete: bon ? Math.round(100 * (n - n0) / Math.max(1, n0)) : 0 };
+  ga.putImageData(d, 0, 0); return { image: a.toDataURL('image/png'), part: nb / (W * H), peauDouteuse, intrus: Math.round(100 * retires / Math.max(1, recu)), complete: bon ? Math.round(100 * (n - n0) / Math.max(1, n0)) : 0 };
 } catch (e) { return { err: String((e && e.message) || e) }; } }`;
-const POSER_DESSUS = `async (fond, dessus) => { try { ${DEUX}
+const POSER_DESSUS = `async (fond, dessus) => { try { ${DEUX} ${TEINTE}
   const [f, d] = await Promise.all([lire(fond), lire(dessus)]), c = toile(f.naturalWidth, f.naturalHeight), g = c.getContext('2d');
   g.drawImage(f, 0, 0); g.drawImage(d, 0, 0, c.width, c.height);
   // un bord NEUF : lisse avant, net après, entre deux points voisins — la retouche n'a couvert qu'un morceau du tissu
@@ -371,6 +408,10 @@ const POSER_DESSUS = `async (fond, dessus) => { try { ${DEUX}
   for (let y = 0; y < h - S; y++) for (let x = 0; x < w - S; x++) { const i = (y * w + x) * 4; if (mu(i) > 5) touches++;
     for (const j of [i + S * 4, i + S * w * 4]) if (Math.abs(mu(i) - mu(j)) > 9 && saut(A, i, j) < 12 && saut(B, i, j) > saut(A, i, j) + 8 && calme(x, y, j === i + S * 4)) { neufs++; break; } }
   const part = neufs / Math.max(1, Math.sqrt(touches) * S * 4);
+  // LA PEAU D'UNE PERSONNE ne change pas de teinte. Une pièce elle-même couleur peau (la majorité de ce qui est touché) n'est pas jugée ainsi.
+  let pt = 0, pv = 0; for (let i = 0; i < w * h; i++) { if (mu(i * 4) <= 5) continue; const r = A[i * 4], v = A[i * 4 + 1], b = A[i * 4 + 2]; if (!estPeau(r, v, b)) continue; pt++;
+    const a1 = teinteDe(r, v, b), b1 = teinteDe(B[i * 4], B[i * 4 + 1], B[i * 4 + 2]); if (Math.hypot(a1[0] - b1[0], a1[1] - b1[1]) > 5) pv++; }
+  if (pt < touches * 0.35 && pv > Math.max(60, touches * 0.006)) return { motif: 'peau_touchee', part: Math.round(1000 * pv / Math.max(1, touches)) / 1000 };
   if (part > 0.12) return { motif: 'couleur_partielle', part: Math.round(part * 100) / 100 };
   return { image: c.toDataURL('image/jpeg', 0.95), part: Math.round(part * 100) / 100 };
 } catch (e) { return { err: String((e && e.message) || e) }; } }`;
