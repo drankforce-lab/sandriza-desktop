@@ -58,6 +58,43 @@ async function ranger(ctx, image, s, parent) {
   if (id && !e.doublon) (ctx.etat.refaites = ctx.etat.refaites || new Set()).add(id);
   return { ok: true, url: e.url, id };
 }
+async function refairePhoto(ctx, x, pas) {
+  const s = x || {}; if (s.prixAnnonce == null || !isFinite(Number(s.prixAnnonce))) return non('prix_non_annonce');
+  const k = connue(ctx, s.src); if (k.genre) return non('photo_portee');
+  const piece = pieceDe(ctx, s), drape = IK.estDrape(piece), I = IS(), S = ST();
+  let actuelle, depart; try { actuelle = await donnee(ctx, s.src); } catch (e) { return non(e.motif || 'photo_illisible'); }
+  // la photo de départ d'un ensemble montre toutes ses pièces : pour UNE pièce, on part de sa photo isolée
+  depart = actuelle; if (k.depart && !s.piece) try { depart = await donnee(ctx, k.depart.src); } catch (e) { depart = actuelle; }
+  /* UN RENDU PAYÉ QUI N'A PAS PU ÊTRE RANGÉ attend ici : l'essai suivant le range, sans le repayer. */
+  const payees = ctx.etat.photosPayees || (ctx.etat.photosPayees = new Map()), cle = String(s.produit || s.cle || '') + '|' + PH.empreinte(actuelle);
+  let r = payees.get(cle), vue = r ? r.vue : 'dos';
+  if (!r) {
+    if (s.role !== 'dos') { const v = await lireVue(ctx, depart); if (!v.ok) return v; vue = v.vue; }
+    const corps = { geste: 'fantome', defroisser: true, palier: 'standard', fondTransparent: true, vetement: piece, photoNom: String(s.nom || ''), photo: 'fiche:' + String(s.produit || s.cle || '').slice(0, 80) + ':' + String(s.role || ''),
+      prixAnnonce: Number(s.prixAnnonce), accord: accordDe(s, vue, drape), correction: I.correctionDe(s.qc && Array.isArray(s.qc.controles) ? s.qc : null, !drape) };
+    if (vue !== 'face') corps.vue = vue;
+    pas('generation'); const t0 = ctx.maintenant();
+    r = await S.interne.fantomeSuivi(ctx, depart, corps, { produit: s.produit || '', produitNom: String(s.nom || ''), produitSku: s.sku || '', discret: true, photo: corps.photo });
+    if (!r || !r.ok || !r.image) return r && r.ok === false ? r : non('echec');
+    ctx.etat.refaireDuree = Math.max(15000, ctx.maintenant() - t0);
+    r = Object.assign({}, r, { vue }); payees.set(cle, r);
+  }
+  pas('controle');
+  let fini = r.image, vues = false;
+  try { if (r.transparent) { const c = await ctx.images.executer(FOND.toString(), actuelle), fond = c && c.fond != null ? c.fond : '#FFFFFF'; if (fond) { const f = await ctx.images.finirFantome(fini, fond, true); if (f && f.image) fini = f.image; } } } catch (e) { /* le rendu reste */ }
+  if (s.face && vue !== 'face') try { const v = await ctx.images.accorderVues(fini, await donnee(ctx, s.face)); if (v && v.image) { fini = v.image; vues = true; } } catch (e) { /* la couleur de sa photo reste */ }
+  const en = await ranger(ctx, fini, s, r.empreinte); if (!en.ok) return en;   // reste dans « payees »
+  payees.delete(cle);
+  let px = null, teinte = null, vu = null;
+  try { px = await ctx.images.executer(I.QUALITE_PIXELS.toString(), fini, depart); } catch (e) { px = { err: 'executer' }; }
+  try { teinte = await S['studio:teinte'](ctx, { image: fini, reference: depart }); } catch (e) { teinte = null; }
+  try { vu = await I.regardIA(ctx, await ctx.images.versJpeg(depart), await ctx.images.versJpeg(fini), 'fantome', null, piece, false, '', !drape); } catch (e) { vu = { ok: false, motif: 'echec' }; }
+  const qc = I.juger(px, teinte, vu, null, 'fantome', !drape && ['face', 'dos'].indexOf(vue) >= 0 && r.accord ? r.accord.symetrie : null);
+  const voir = (c) => { qc.controles.push({ cle: c, r: 'att', v: {} }); if (qc.verdict === 'ok') qc.verdict = 'att'; };
+  if (r.couleurMotif && !qc.controles.some((c) => /^couleur/.test(c.cle) && c.r !== 'ok')) voir('couleurVue');
+  if (vues) voir('vues');
+  return { ok: true, url: en.url, id: en.id, qc, vue };
+}
 module.exports = {
   'produit:photoVerifier': async (ctx, x) => {
     const g = await garde(ctx); if (g) return g;
@@ -76,40 +113,17 @@ module.exports = {
     } catch (e) { return non((e && e.motif) || 'photo_illisible'); }
   },
   /* PAYANT : une génération au prix annoncé. */
+  /* (2026-12-29, sa remarque : « tu n'as pas mis le pourcentage de génération sur les photos ») OÙ EN EST LA PHOTO : l'étape est la vraie ; dans la
+     génération, le temps écoulé sur la durée de la précédente — plus longue que d'habitude, la barre ralentit, elle ne se fige pas. */
+  'produit:photoAvance': async (ctx) => {
+    const a = ctx.etat.refaireOu; if (!a) return { ok: true, pct: null, phase: '' };
+    const s = Math.max(0, ctx.maintenant() - a.t0), d = ctx.etat.refaireDuree || 45000, monte = (de, a2, ms) => de + Math.round((a2 - de) * (1 - Math.exp(-1.7 * s / ms)));
+    return { ok: true, phase: a.phase, pct: a.phase === 'preparation' ? monte(1, 8, 6000) : a.phase === 'generation' ? monte(8, 82, d) : monte(83, 98, 12000) };
+  },
   'produit:photoRefaire': async (ctx, x) => {
     const g = await garde(ctx); if (g) return g;
-    const s = x || {}; if (s.prixAnnonce == null || !isFinite(Number(s.prixAnnonce))) return non('prix_non_annonce');
-    const k = connue(ctx, s.src); if (k.genre) return non('photo_portee');
-    const piece = pieceDe(ctx, s), drape = IK.estDrape(piece), I = IS(), S = ST();
-    let actuelle, depart; try { actuelle = await donnee(ctx, s.src); } catch (e) { return non(e.motif || 'photo_illisible'); }
-    // la photo de départ d'un ensemble montre toutes ses pièces : pour UNE pièce, on part de sa photo isolée
-    depart = actuelle; if (k.depart && !s.piece) try { depart = await donnee(ctx, k.depart.src); } catch (e) { depart = actuelle; }
-    /* UN RENDU PAYÉ QUI N'A PAS PU ÊTRE RANGÉ attend ici : l'essai suivant le range, sans le repayer. */
-    const payees = ctx.etat.photosPayees || (ctx.etat.photosPayees = new Map()), cle = String(s.produit || s.cle || '') + '|' + PH.empreinte(actuelle);
-    let r = payees.get(cle), vue = r ? r.vue : 'dos';
-    if (!r) {
-      if (s.role !== 'dos') { const v = await lireVue(ctx, depart); if (!v.ok) return v; vue = v.vue; }
-      const corps = { geste: 'fantome', defroisser: true, palier: 'standard', fondTransparent: true, vetement: piece, photoNom: String(s.nom || ''), photo: 'fiche:' + String(s.produit || s.cle || '').slice(0, 80) + ':' + String(s.role || ''),
-        prixAnnonce: Number(s.prixAnnonce), accord: accordDe(s, vue, drape), correction: I.correctionDe(s.qc && Array.isArray(s.qc.controles) ? s.qc : null, !drape) };
-      if (vue !== 'face') corps.vue = vue;
-      r = await S.interne.fantomeSuivi(ctx, depart, corps, { produit: s.produit || '', produitNom: String(s.nom || ''), produitSku: s.sku || '', discret: true, photo: corps.photo });
-      if (!r || !r.ok || !r.image) return r && r.ok === false ? r : non('echec');
-      r = Object.assign({}, r, { vue }); payees.set(cle, r);
-    }
-    let fini = r.image, vues = false;
-    try { if (r.transparent) { const c = await ctx.images.executer(FOND.toString(), actuelle), fond = c && c.fond != null ? c.fond : '#FFFFFF'; if (fond) { const f = await ctx.images.finirFantome(fini, fond, true); if (f && f.image) fini = f.image; } } } catch (e) { /* le rendu reste */ }
-    if (s.face && vue !== 'face') try { const v = await ctx.images.accorderVues(fini, await donnee(ctx, s.face)); if (v && v.image) { fini = v.image; vues = true; } } catch (e) { /* la couleur de sa photo reste */ }
-    const en = await ranger(ctx, fini, s, r.empreinte); if (!en.ok) return en;   // reste dans « payees »
-    payees.delete(cle);
-    let px = null, teinte = null, vu = null;
-    try { px = await ctx.images.executer(I.QUALITE_PIXELS.toString(), fini, depart); } catch (e) { px = { err: 'executer' }; }
-    try { teinte = await S['studio:teinte'](ctx, { image: fini, reference: depart }); } catch (e) { teinte = null; }
-    try { vu = await I.regardIA(ctx, await ctx.images.versJpeg(depart), await ctx.images.versJpeg(fini), 'fantome', null, piece, false, '', !drape); } catch (e) { vu = { ok: false, motif: 'echec' }; }
-    const qc = I.juger(px, teinte, vu, null, 'fantome', !drape && ['face', 'dos'].indexOf(vue) >= 0 && r.accord ? r.accord.symetrie : null);
-    const voir = (c) => { qc.controles.push({ cle: c, r: 'att', v: {} }); if (qc.verdict === 'ok') qc.verdict = 'att'; };
-    if (r.couleurMotif && !qc.controles.some((c) => /^couleur/.test(c.cle) && c.r !== 'ok')) voir('couleurVue');
-    if (vues) voir('vues');
-    return { ok: true, url: en.url, id: en.id, qc, vue };
+    const pas = (phase) => { ctx.etat.refaireOu = { phase, t0: ctx.maintenant() }; };
+    pas('preparation'); try { return await refairePhoto(ctx, x, pas); } finally { ctx.etat.refaireOu = null; }
   },
   // la correction SANS FRAIS choisie par la personne : rangée, et reconnue par la cabine comme la retouche de l'ancienne
   'produit:photoPoser': async (ctx, x) => { const g = await garde(ctx); if (g) return g; const s = x || {};

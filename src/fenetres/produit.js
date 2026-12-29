@@ -407,7 +407,9 @@ table.mesv .mv-cm input{width:4.2rem;height:auto;min-height:0;border:0;border-ra
 .mv-cm i{font-style:normal;font-size:.72rem;color:var(--tx3,var(--tx2));padding:0 .55rem 0 .15rem}
 .voile .boite.rfx-b{max-width:56rem}.rfx-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem}
 .rfx-c{display:flex;flex-direction:column;gap:.4rem;min-width:0;font-size:.82rem;color:var(--tx)}.rfx-c>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rfx-im{aspect-ratio:3/4;max-height:44vh;border:1px solid var(--v10);border-radius:10px;overflow:hidden;background:#fff}.rfx-im img{width:100%;height:100%;object-fit:contain}
+.rfx-im{position:relative;aspect-ratio:3/4;max-height:44vh;border:1px solid var(--v10);border-radius:10px;overflow:hidden;background:#fff}.rfx-im img{width:100%;height:100%;object-fit:contain}
+.rfx-pc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;background:rgba(10,14,20,.62);color:#fff;font-weight:700;font-size:1.6rem;font-variant-numeric:tabular-nums}
+.rfx-pc small{font-size:.78rem;font-weight:600}.rfx-pc i{display:block;width:70%;height:5px;border-radius:3px;background:#6d7178;overflow:hidden}.rfx-pc i b{display:block;height:100%;background:var(--or);transition:width .8s}
 .rfx-ch{display:grid;grid-template-columns:1fr 1fr;gap:.3rem}.rfx-ch button{padding:.3rem .2rem;font-size:.76rem}.rfx-ch button.on{border-color:var(--or);background:rgba(var(--or-rgb),.14);font-weight:700}
 .rfx-e{height:2.7em;line-height:1.35;overflow:hidden;font-size:.78rem;color:var(--tx2)}.rfx-e.ok{color:var(--tx-ok)}.rfx-e.att{color:var(--tx-or)}.rfx-e.non{color:var(--tx-err2)}
 .rfx-c label{display:flex;align-items:center;gap:.4rem}.rfx-n{margin-top:.6rem;min-height:1.4em;font-size:.8rem;color:var(--tx2)}
@@ -1578,7 +1580,9 @@ function pageProduit(id, importId) {
   // (2026-12-28, sa règle : « un minimum de 1 photo de face, le dos est optionnel ») La cabine peut se préparer dès qu il y a une
   // face ; sans dos elle reste FACULTATIVE (rien n est exigé pour enregistrer) et la boutique ne montre que la face.
   function cabPossible(){ var t = CAB && CAB.t; return !!(t && t.ok && t.requise && t.ouverte && cabFace().trim()); }
-  function cabExigee(){ if (!CAB || cabSansDos()) return false; var t = CAB.t; return !!(t && t.ok && t.requise && t.ouverte) && !cabEnBoutique() && !cabInchangee(); }
+  // (2026-12-29, sa règle : « pour les ensembles, la cabine ne doit pas être obligatoire ») offerte, jamais exigée — comme le moteur et le serveur
+  function cabEnsemble(){ return !!ENS || /^(ensemble|coordonne|set)s?$/i.test(String(val('p-cat') || '')); }
+  function cabExigee(){ if (!CAB || cabSansDos() || cabEnsemble()) return false; var t = CAB.t; return !!(t && t.ok && t.requise && t.ouverte) && !cabEnBoutique() && !cabInchangee(); }
   function majCabine(force){
     if (!CAB) return;   // appelée par majFiche avant que la cabine soit posée (premier dessin)
     var k = cleCab();
@@ -1661,7 +1665,8 @@ function pageProduit(id, importId) {
         : t.pret ? tete(t.dejaPaye > 0 ? '${T("✓ prête · payé {0}")}'.split('{0}').join(prixUS(t.dejaPaye)) : '${T("✓ prête")}', 'ok')
         : tete(enCours ? '${T("⏳ en préparation")} <span id="p-cab-pc">(' + cabPourcent() + ' %)</span>' : '${T("à préparer")}', enCours ? 'att' : 'a');
       var sansDos = cabSansDos();
-      if ((sansDos || cabInchangee()) && !t.pret && !enCours) h = tete('${T("facultative")}', '');
+      var libre = sansDos || cabInchangee() || cabEnsemble();
+      if (libre && !t.pret && !enCours) h = tete('${T("facultative")}', '');
       // Déjà en boutique : livrée avec le site, avant que l application ne prépare les cabines. On la montre, rien n est à payer.
       var liv = (!t.pret && !enCours && t.livree && (t.livree.angles || []).length) ? t.livree.angles : null, livH = '';
       if (liv) {
@@ -1685,7 +1690,7 @@ function pageProduit(id, importId) {
           return;
         }
       }
-      if (!t.pret && (cabInchangee() || sansDos) && t.photosManquantes) {
+      if (!t.pret && libre && t.photosManquantes) {
         h = tete('${T("facultative")}', '') + '<div class="cab-l">' + (sansDos ? '${T("Ajoutez une photo principale (« sans mannequin » du Studio) pour préparer la cabine.")}' : '${T("Photo de face ou de dos manquante.")}') + '</div>';
         if (z.getAttribute('data-h') !== h) { z.setAttribute('data-h', h); z.innerHTML = h; }
         return;
@@ -3514,11 +3519,26 @@ function pageProduit(id, importId) {
     };
     un(0);
   }
+  // LE POURCENTAGE SUR LA PHOTO, comme à l importation : lu au moteur, mis à jour sur place, il ne recule jamais
+  function rfxPc(p){ var a = p.av || { pct: 1, phase: 'preparation' };
+    return '<span class="rfx-pc" id="rfx-pc">' + a.pct + ' %<small>' + (a.phase === 'controle' ? '${T("contrôle de qualité…")}' : a.phase === 'generation' ? '${T("génération")}' : '${T("préparation")}') + '</small><i><b style="width:' + a.pct + '%"></b></i></span>'; }
+  function rfxSuivre(moi, p){
+    p.av = null; clearInterval(moi.pcT);
+    moi.pcT = setInterval(function(){
+      if (RFX !== moi || p.etat !== 'cours') { clearInterval(moi.pcT); return; }
+      P.appeler('produit:photoAvance').then(function(a){
+        if (RFX !== moi || p.etat !== 'cours' || !a || !a.ok || a.pct == null) return;
+        p.av = { pct: Math.max(p.av ? p.av.pct : 1, a.pct), phase: a.phase };
+        var el = document.getElementById('rfx-pc'); if (el) el.outerHTML = rfxPc(p);
+      });
+    }, 1000);
+  }
   function rfxPeut(p){ return p.etat === 'pret' && (p.genre === 'isolee' || p.genre === 'decor'); }
   function rfxDit(p){
     if (p.etat === 'attente') return ['', '${T("En attente")}'];
     if (p.etat === 'verif') return ['', '${T("Vérification…")}'];
     if (p.etat === 'cours') return ['', '${T("Génération en cours…")}'];
+    if (RFX && RFX.pay && p.on && rfxPeut(p)) return ['', '${T("En attente")}'];
     if (p.erreur) return ['non', p.erreur];
     if (p.genre === 'portee') return ['', '${T("Mannequin virtuel : laissée telle quelle")}'];
     if (p.genre === 'pliee') return ['', '${T("Vêtement plié : laissée telle quelle")}'];
@@ -3537,7 +3557,7 @@ function pageProduit(id, importId) {
     RFX.page = Math.max(0, Math.min(np - 1, RFX.page));
     var cartes = L.slice(RFX.page * RFX_PAR, RFX.page * RFX_PAR + RFX_PAR).map(function(p){
       var i = L.indexOf(p), d = rfxDit(p), seg = function(c, t){ return '<button type="button" data-rfx-ch="' + i + ':' + c + '" aria-pressed="' + (p.choix === c) + '" class="' + (p.choix === c ? 'on' : '') + '"' + (occ ? ' disabled' : '') + '>' + t + '</button>'; };
-      return '<div class="rfx-c"><div class="rfx-im"><img src="' + esc(rfxImage(p)) + '" alt=""></div><b>' + esc(p.nom) + '</b>'
+      return '<div class="rfx-c"><div class="rfx-im"><img src="' + esc(rfxImage(p)) + '" alt="">' + (p.etat === 'cours' ? rfxPc(p) : '') + '</div><b>' + esc(p.nom) + '</b>'
         + '<div class="rfx-ch"' + (p.apres ? '' : ' style="visibility:hidden"') + '>' + seg('avant', '${T("Ancienne")}') + seg('apres', '${T("Nouvelle")}') + '</div>'
         + '<div class="rfx-e ' + d[0] + '" title="' + esc(d[1]) + '">' + esc(d[1]) + '</div>'
         + '<label' + (rfxPeut(p) ? '' : ' style="visibility:hidden"') + '><input type="checkbox" data-rfx-on="' + i + '"' + (p.on ? ' checked' : '') + (occ ? ' disabled' : '') + '> ${T("Regénérer")}</label></div>';
@@ -3562,7 +3582,7 @@ function pageProduit(id, importId) {
     var un = function(i){
       if (RFX !== moi) return;
       if (i >= L.length) { fin(); return; }
-      var p = L[i], s = rfxSaisie(p); p.etat = 'cours'; p.erreur = ''; moi.page = Math.floor(moi.L.indexOf(p) / RFX_PAR); rfxDessiner();
+      var p = L[i], s = rfxSaisie(p); p.etat = 'cours'; p.erreur = ''; moi.page = Math.floor(moi.L.indexOf(p) / RFX_PAR); rfxSuivre(moi, p); rfxDessiner();
       s.prixAnnonce = moi.prix; if (p.apres && p.apres.qc) s.qc = p.apres.qc;
       P.appeler('produit:photoRefaire', s).then(function(r){
         if (RFX !== moi) return;
@@ -3947,7 +3967,7 @@ function pageProduit(id, importId) {
   }
   document.addEventListener('change', function(ev){
     var t = ev.target;
-    if (t && t.id === 'p-ens-on') { ENS = t.checked ? (ENS || { pieces: [ensPieceVide(), ensPieceVide()] }) : null; dessinerEns(); ajusterPhotos(); return; }
+    if (t && t.id === 'p-ens-on') { ENS = t.checked ? (ENS || { pieces: [ensPieceVide(), ensPieceVide()] }) : null; dessinerEns(); dessinerCabine(); majFicheBientot(); ajusterPhotos(); return; }
     if (t && t.hasAttribute && t.hasAttribute('data-ens-type') && ENS) { var pc = ENS.pieces[parseInt(t.getAttribute('data-ens-type'), 10)]; if (pc) pc.type = t.value; }
   });
   document.addEventListener('input', function(ev){

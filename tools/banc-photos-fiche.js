@@ -15,7 +15,7 @@ ST['studio:teinte'] = async () => ({ ok: true, meme: true, teinte: 0 });
 IP.demander = async (c, x) => { ia.push(x.geste); return /angle/.test(x.geste) ? { ok: true, s: angle } : { ok: true, s: Object.assign({ formeConservee: 97, plis: 'aucun', boite: [0, 0, 100, 100] }, regard) }; };
 require('../src/moteur/domaines/photos')['photos:supprimer'] = async (c, id) => { supprimes.push(id); return { ok: true }; };
 let mes = { symetrie: 0.7 }, droits = true, accords = [];
-const ctx = { session: async () => ({}), droit: async () => droits, etat: {}, magasin: { get: () => null }, images: { versJpeg: async (d) => d, eclaircir: async () => ({ nul: true }), accorder: async (d, o) => { accords.push(o); return mes; },
+const ctx = { maintenant: () => Date.now(), session: async () => ({}), droit: async () => droits, etat: {}, magasin: { get: () => null }, images: { versJpeg: async (d) => d, eclaircir: async () => ({ nul: true }), accorder: async (d, o) => { accords.push(o); return mes; },
   accorderVues: async () => ({ motif: 'deja_pareilles' }), finirFantome: async (d) => ({ image: d }),
   executer: async (f) => (/fond:/.test(f) && !/netteteOrig/.test(f) ? { fond: '#FFFFFF' } : { largeur: 1500, hauteur: 2000, fondUni: 100, hauteurRel: 90, largeurRel: 80, nettete: 1, netteteOrig: 1 }) } };
 (async () => {
@@ -27,6 +27,10 @@ const ctx = { session: async () => ({}), droit: async () => droits, etat: {}, ma
   r = await R['produit:photoVerifier'](ctx, Object.assign({ src: U('porte'), role: 'devant' }, base)); v('mannequin virtuel reconnu', r.genre === 'portee', r);
   mes = { motif: 'decor' }; r = await R['produit:photoVerifier'](ctx, Object.assign({ src: U('dos'), role: 'dos' }, base)); v('photo sur décor reconnue', r.genre === 'decor', r); mes = { symetrie: 0.97 };
   const refaire = (x) => R['produit:photoRefaire'](ctx, Object.assign({ prixAnnonce: 0.069 }, base, x));
+  { const vus = [], f0 = ST.interne.fantomeSuivi, a0 = ctx.images.finirFantome, av = async () => vus.push(await R['produit:photoAvance'](ctx));
+    ST.interne.fantomeSuivi = async () => { await av(); const h = ctx.maintenant; ctx.maintenant = () => h() + 30000; await av(); ctx.maintenant = () => h() + 300000; await av(); ctx.maintenant = h; return { ok: false, motif: 'echec' }; };
+    await R['produit:photoRefaire'](ctx, Object.assign({ src: U('dos'), role: 'dos', prixAnnonce: 0.069 }, base)); ST.interne.fantomeSuivi = f0; await av();
+    v('le pourcentage : monte avec le temps, jamais 100 avant la fin, rien une fois fini', vus[0].phase === 'generation' && vus[0].pct < vus[1].pct && vus[1].pct > 40 && vus[1].pct < vus[2].pct && vus[2].pct <= 82 && vus[3].pct === null, vus); }
   r = await R['produit:photoRefaire'](ctx, Object.assign({ src: U('dos'), role: 'dos' }, base)); v('sans prix annoncé : rien ne part', r.motif === 'prix_non_annonce' && !gen.length, r);
   r = await refaire({ src: U('porte'), role: 'devant' }); v('une photo portée ne se regénère pas', r.motif === 'photo_portee' && !gen.length, r);
   angle = { vue: 'face', detail: true }; r = await refaire({ src: U('cote'), role: 'autre' }); v('un gros plan est refusé AVANT de payer', r.motif === 'photo_detail' && !gen.length, r);

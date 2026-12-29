@@ -387,7 +387,7 @@ function controler(ctx, lot, f) {
   if (!(f.poidsG > 0)) c('poids', 'non');
   else c('poids', f.poidsSource === 'saisi' || f.poidsSource === 'etiquette' ? 'ok' : 'att', { g: Math.round(f.poidsG), source: f.poidsSource });
   // 7. la cabine d'essayage : un vêtement AVEC photo de dos l'exigera à la création
-  if (CAB.cabineRequise(f.categorie, f.nom) && dos) c('cabine', 'att', { quoi: 'a_generer' });
+  if (CAB.cabineRequise(f.categorie, f.nom) && dos && !CAB.cabineEnsemble({ category: f.categorie, ensemble: ensembleDe(lot, f) })) c('cabine', 'att', { quoi: 'a_generer' });
   // 8. un doublon dans la boutique : même catégorie, même couleur, nom presque pareil
   // (2026-12-28) le MÊME nom qu'un article, ou qu'une autre fiche du lot : bloquant — l'enregistrement le refuserait
   const pris = f.produitId ? null : NOMS.dejaPris(ctx.magasin, f.nom, '')

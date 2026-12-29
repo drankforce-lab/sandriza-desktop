@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.16': { d: '2026-12-29', t: 'Ensembles : la cabine d’essayage devient facultative', r: 'Une fiche qui vend un ensemble s’enregistre sans préparer la cabine d’essayage. La cabine reste offerte dans la fiche, si vous la voulez. L’importation de photos ne la demande plus pour les ensembles. « Corriger les photos » affiche le pourcentage sur la photo en cours, et les suivantes « En attente ».' },
     '9.5.15': { d: '2026-12-29', t: 'Corriger les photos d’une fiche', r: 'Fiche produit › Photo : « Corriger les photos » vérifie chaque photo sans frais (couleur, reflets, aplomb), puis regénère au prix affiché celles que vous cochez, droites et défroissées, avec le contrôle de qualité de l’importation. Vous comparez l’ancienne et la nouvelle avant de placer.' },
     '9.5.14': { d: '2026-12-29', t: 'Les vues de côté prennent bien la couleur de la face', r: '🎨 Un denim très contrasté, ou une vue de côté classée « détail », n’était pas accordé à la photo de face. « Corriger les photos » les reprend, sans crédit, et dit les photos qu’il laisse telles quelles.' },
     '9.5.13': { d: '2026-12-29', t: 'Une image d’ensemble plus soignée', r: '🖼️ La photo du mannequin est nette sur toute la hauteur, sans flou, et chaque vêtement a son propre cadre doré à droite. « Mettre à jour l’image de l’ensemble » refait les images déjà composées, sans frais.' },

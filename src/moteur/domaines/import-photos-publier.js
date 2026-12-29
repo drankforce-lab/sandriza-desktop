@@ -238,7 +238,7 @@ function resumeDe(ctx, lot) {
     if ((f.tailles || []).length) faits.push({ c: 'tailles', n: f.tailles.length, q: (f.tailles || []).reduce((x, t) => x + (Number(f.stock[t]) || 0), 0) });
     // la cabine se lit sur la FICHE (elle a pu être préparée depuis), pas sur ce qui était vrai à la création
     const pc = f.produitId ? D.produit(ctx.magasin, f.produitId) : null;
-    const cabine = pc && ph.some((x) => x.role === 'dos') && CAB.cabineRequise(pc.category, pc.name) ? (pc.photoDos ? 'faite' : 'a_faire') : '';
+    const cabine = pc && ph.some((x) => x.role === 'dos') && CAB.cabineRequise(pc.category, pc.name) && !CAB.cabineEnsemble(pc) ? (pc.photoDos ? 'faite' : 'a_faire') : '';
     if (cabine) faits.push({ c: cabine === 'faite' ? 'cabine' : 'sans_cabine' });
     if (f.sku) faits.push({ c: 'sku', v: f.sku });
     // (2026-12-07) l'ensemble : vendu en ensemble (ses pièces), ou parti en pièce simple (pourquoi)
@@ -329,6 +329,7 @@ async function cabineDevis(ctx, lot, creees) {
     const f = lot.fiches[k], p = f.produitId ? D.produit(ctx.magasin, f.produitId) : null;
     if (creees ? (!p || p.photoDos) : f.produitId) continue;
     if (!CAB.cabineRequise(p ? p.category : f.categorie, p ? p.name : f.nom)) continue;
+    if (CAB.cabineEnsemble(p || { category: f.categorie, ensemble: FI().ensembleDe(lot, f) })) continue;   // (2026-12-29) facultative pour un ensemble : jamais comptée ni lancée d'office
     const ph = FI().photosFiche(lot, f).filter((x) => x.url), dos = ph.find((x) => x.role === 'dos');
     if (!dos || ph[0] === dos) continue;
     if (parFantome(lot, ph[0].id) && parFantome(lot, dos.id)) pieces.push({ id: k, face: ph[0].url, dos: dos.url }); else sans.push(f.nom || '');
@@ -361,7 +362,7 @@ async function cabinePiece(ctx, lotId, gid, opts) {
     PE.produitLocal(ctx, p.id, { photoDos: d.dos });
     return etat('faite');
   };
-  if (!CAB.cabineRequise(p.category, p.name)) return designer();
+  if (!CAB.cabineRequise(p.category, p.name) || CAB.cabineEnsemble(p)) return designer();
   const lire = () => CAB.cabineTableau(ctx, q.face, q.dos, q.vues);
   let t = await lire();
   if (!t.ok) return non('cabine_injoignable', { detail: t.detail || t.motif });
@@ -497,7 +498,7 @@ module.exports = {
     const saisie = Object.assign({}, s, { active: true, regime: 'normal', seuilAuto: true, sku: D.prochainSku(ctx.magasin, s.category) || '' });
     // le calque de la cabine n'existe jamais à l'importation : la photo de dos reste sur la fiche, la cabine se prépare après
     // (2026-12-27) un article que la cabine n'exige pas (écharpe, sac…) garde son dos dès la création
-    const sansCabine = !!(o2.sansCabine && saisie.photoDos && CAB.cabineRequise(saisie.category, saisie.name));
+    const sansCabine = !!(o2.sansCabine && saisie.photoDos && CAB.cabineRequise(saisie.category, saisie.name) && !CAB.cabineEnsemble(saisie));
     if (sansCabine || !saisie.photoDos) delete saisie.photoDos;
     let r;
     try { r = await require('./produit-enregistrer')['produit:enregistrer'](ctx, null, saisie); }

@@ -12,6 +12,9 @@ const cabineRequise = (categorie, nom) => {
   // (2026-12-03, sa règle : « un accessoire n'a pas besoin de la cabine d'essayage ») une catégorie exemptée l'est TOUJOURS, chapeau ou foulard compris
   return !CABINE_EXEMPTE.test(c);
 };
+/* (2026-12-29, sa règle : « pour les ensembles, la cabine d'essayage ne doit pas être obligatoire ») UN ENSEMBLE — ses pièces, ou sa catégorie :
+   la cabine reste offerte, jamais exigée. Comme lib-cabine.php, cabine_ensemble. */
+const cabineEnsemble = (p) => !!(p && ((p.ensemble && Array.isArray(p.ensemble.pieces) && p.ensemble.pieces.length) || /^(ensemble|coordonne|set)s?$/i.test(String(p.category || ''))));
 const cabineVues = (v) => (String(v || '') === '6' ? '6' : 'fd');
 
 // pont.js _tnbAppel : le relais The New Black (et la cabine), réponse illisible = « injoignable ».
@@ -56,8 +59,10 @@ const faceDe = (p) => String((p && p.ensemble && p.ensemble.cabine) || (p && p.i
 async function cabineGarde(ctx, d, id) {
   if (!cabineRequise(d.category, d.name)) return null;
   const mg = ctx.magasin;
+  if (cabineEnsemble(d)) return null;
   try {
     const av = id ? D.produit(mg, String(id)) : null;
+    if (av && cabineEnsemble(Object.assign({}, av, d))) return null;
     if (av) {
       const dosDe = (x) => String(x.photoDos || ((x.additionalImages && !Array.isArray(x.additionalImages)) ? (x.additionalImages.derriere || '') : '') || '');
       const pareil = (k) => !(k in d) || JSON.stringify(d[k] == null ? null : d[k]) === JSON.stringify(av[k] == null ? null : av[k]);
@@ -81,4 +86,4 @@ async function cabineGarde(ctx, d, id) {
     faceReconnue: !!(t.face && t.face.reconnue), dosReconnue: !!(t.dos && t.dos.reconnue) };
 }
 
-module.exports = { faceDe, cabineRequise, cabineVues, tnbAppel, cabineTableau, cabineGarde, livree };
+module.exports = { faceDe, cabineEnsemble, cabineRequise, cabineVues, tnbAppel, cabineTableau, cabineGarde, livree };
