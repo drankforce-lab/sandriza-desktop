@@ -49,6 +49,9 @@ async function livree(ctx, id, mannequin) {
   } catch (e) { return null; }
 }
 
+/* (2026-12-28) LE VÊTEMENT QUE LA CABINE ESSAIE : la photo principale, sauf pour un ensemble dont l'image principale est un montage — ses
+   pièces seules (ensemble.cabine). Comme lib-cabine.php, cabine_face_de. */
+const faceDe = (p) => String((p && p.ensemble && p.ensemble.cabine) || (p && p.image) || '');
 // pont.js _cabineGarde : null = rien n'est exigé, sinon le refus.
 async function cabineGarde(ctx, d, id) {
   if (!cabineRequise(d.category, d.name)) return null;
@@ -60,7 +63,8 @@ async function cabineGarde(ctx, d, id) {
       const pareil = (k) => !(k in d) || JSON.stringify(d[k] == null ? null : d[k]) === JSON.stringify(av[k] == null ? null : av[k]);
       const dosN = ('photoDos' in d || 'additionalImages' in d) ? dosDe(Object.assign({}, av, d)) : dosDe(av);
       // (2026-12-28) ni le nom, ni le passage d'un vêtement à un autre ne changent la cabine
-      if (pareil('image') && (pareil('category') || cabineRequise(av.category, av.name)) && pareil('cabineVues') && dosN === dosDe(av)) return null;
+      const N = Object.assign({}, av, d);
+      if (faceDe(N) === faceDe(av) && (pareil('category') || cabineRequise(av.category, av.name)) && pareil('cabineVues') && dosN === dosDe(av)) return null;
     }
   } catch (e) { /* en cas de doute : la règle stricte */ }
   let dos = String(d.photoDos || '');
@@ -69,7 +73,7 @@ async function cabineGarde(ctx, d, id) {
   if (!dos.trim()) return null;
   let vues = d.cabineVues;
   if (!('cabineVues' in d) && id) { try { vues = (D.produit(mg, String(id)) || {}).cabineVues; } catch (e) { vues = null; } }
-  const t = await cabineTableau(ctx, d.image, dos, vues);
+  const t = await cabineTableau(ctx, faceDe('ensemble' in d || !id ? d : Object.assign({}, D.produit(mg, String(id)) || {}, d)), dos, vues);
   if (!t.ok) return { ok: false, motif: 'cabine_injoignable', detail: t.detail || t.motif };
   if (!t.ouverte || t.pret) return null;
   if (id && t.mannequin && await livree(ctx, id, String(t.mannequin))) return null;   // déjà en boutique, livrée avec le site
@@ -77,4 +81,4 @@ async function cabineGarde(ctx, d, id) {
     faceReconnue: !!(t.face && t.face.reconnue), dosReconnue: !!(t.dos && t.dos.reconnue) };
 }
 
-module.exports = { cabineRequise, cabineVues, tnbAppel, cabineTableau, cabineGarde, livree };
+module.exports = { faceDe, cabineRequise, cabineVues, tnbAppel, cabineTableau, cabineGarde, livree };

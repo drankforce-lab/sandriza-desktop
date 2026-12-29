@@ -70,7 +70,7 @@ function ensembleNormaliser(e) {
   if (pieces.length < 2 || pieces.length > 3) return { motif: 'ensemble_pieces' };
   if (pieces.some((x) => !x.nom || !x.type)) return { motif: 'ensemble_piece_incomplete' };
   if (pieces.some((x) => !x.face)) return { motif: 'ensemble_photo' };
-  return { ensemble: { pieces } };
+  return { ensemble: Object.assign({ pieces }, ...['cabine', 'portee', 'montage'].map((k) => (photo(e[k]) ? { [k]: photo(e[k]) } : {}))) };   // (2026-12-28) l'image principale composée
 }
 
 /* (2026-12-27, sa règle : « le seuil doit, à la création de la fiche, être identique à la quantité du produit ») Le stock se compare au

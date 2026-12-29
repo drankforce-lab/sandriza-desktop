@@ -313,6 +313,8 @@ async function fantomeParTnb(ctx, image, corps, suivi) {
     let srcCouleur = null;
     for (let essai = 0; essai < 2 && !srcCouleur; essai++) {
       try {
+        // une pièce tirée d'un ensemble : la couleur se compare à CETTE pièce, pas à toute la tenue
+        if (corps.refCouleur) { srcCouleur = corps.refCouleur; break; }
         const petite = await GN.tnbPreparer(ctx, image, 1600);
         srcCouleur = await PH.detourerIA(ctx, petite.image, meta3); couleurMotif = '';
       } catch (e) { couleurMotif = 'détourage de l’original impossible (' + String((e && (e.motif || e.message)) || e).slice(0, 120) + ')'; }
@@ -355,7 +357,8 @@ module.exports = {
   // le décor des photos portées déjà faites pour cet article (la fiche le propose d'office)
   'studio:decorDe': async (ctx, id) => {
     const g = await garde(ctx, 'photos'); if (g) return g;
-    return { ok: true, decor: require('../decors').dernierDecor(ctx, id) };
+    const DC = require('../decors'), decor = DC.dernierDecor(ctx, id);
+    return { ok: true, decor, photo: decor ? DC.referenceProduit(ctx, id, decor) : '' };
   },
   'studio:presets': async (ctx) => {
     const g = await garde(ctx, 'photos'); if (g) return g;

@@ -354,7 +354,7 @@ async function cabinePiece(ctx, lotId, gid, opts) {
   if (p.photoDos) return etat('faite');
   const d = await cabineDos(ctx, f.produitId, !!o.lancer);
   if (!d.ok) return etat('dos_inconnu');
-  const q = { face: String(p.image || ''), dos: d.dos, vues: p.cabineVues }, OPS = require('./cabine');
+  const q = { face: CAB.faceDe(p), dos: d.dos, vues: p.cabineVues }, OPS = require('./cabine');
   const designer = async () => {
     const r = await PE.upsertPatch(ctx, 'products', p.id, { photoDos: d.dos }, null);
     if (!(r && r.ok)) return non('dos_refuse', { detail: String((r && r.erreur) || '').slice(0, 200) });

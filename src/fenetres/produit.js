@@ -407,6 +407,7 @@ table.mesv .mv-cm input{width:4.2rem;height:auto;min-height:0;border:0;border-ra
 .mv-cm i{font-style:normal;font-size:.72rem;color:var(--tx3,var(--tx2));padding:0 .55rem 0 .15rem}
 .plie-b{max-width:44rem!important}.plie-l{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.1rem;margin-top:.7rem}
 .plie-im{aspect-ratio:3/4;max-height:62vh;border-radius:12px;background:var(--v05);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:.8rem;color:var(--tx2)}
+.ens-l{display:flex;flex-direction:column;gap:.5rem;margin:.8rem 0}.ens-r{display:flex;align-items:center;gap:.7rem;padding:.45rem .6rem;border-radius:10px;background:var(--v05);font-size:.84rem;color:var(--tx)}.ens-r .v{width:44px;height:58px;flex:0 0 44px;border-radius:6px;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center}.ens-r .v img{width:100%;height:100%;object-fit:contain}.ens-r b{flex:1 1 auto;min-width:0}.ens-r label{display:flex;gap:.4rem;align-items:center;white-space:nowrap}.ens-r select{max-width:15rem}
 .plie-im img{width:100%;height:100%;object-fit:contain}
 .plie-r{display:flex;flex-direction:column;gap:.55rem;font-size:.84rem;color:var(--tx)}.plie-r select{width:100%}.plie-o{display:flex;align-items:center;gap:.45rem}
 .stm-voile{z-index:60}
@@ -838,6 +839,7 @@ function pageProduit(id, importId) {
   MOTIFS.ensemble_piece_incomplete = '${T("Ensemble : chaque pièce a besoin d’un nom et d’un type.")}';
   MOTIFS.ensemble_piece_illisible = '${T("La photo d’une pièce de l’ensemble est illisible. Rien n’a été lancé.")}';
   MOTIFS.rendu_introuvable = '${T("Le rendu déjà payé n’a pas été retrouvé.")}';
+  MOTIFS.ensemble_a_isoler = '${T("Une pièce n’est pas encore isolée de son fond.")}';
   MOTIFS.fond_present = '${T("Le détourage a échoué.")}';
   MOTIFS.decoupe_vide = '${T("Le détourage a échoué.")}';
   MOTIFS.ensemble_photo = '${T("Ensemble : chaque pièce a besoin de sa photo de face.")}';
@@ -1549,11 +1551,11 @@ function pageProduit(id, importId) {
   /* (2026-11-25, sa capture : un vieux veston refusé pour un simple changement de prix) LA RÈGLE DU SERVEUR
      (lib-cabine.php, cabine_fiche_refus) : une fiche EXISTANTE dont la photo principale, le dos, le nom, la catégorie
      et les vues de la cabine n'ont pas changé s'enregistre sans cabine. La cabine s'exige dès qu'on touche à l'un d'eux. */
-  function cleCab(){ return [IMAGE || '', photoDos() || '', cabCategorie(), String(val('p-nom') || '').trim(), CAB.vues].join('|'); }
+  function cleCab(){ return [cabFace(), photoDos() || '', cabCategorie(), String(val('p-nom') || '').trim(), CAB.vues].join('|'); }
   // Comparé aux valeurs de la FICHE ouverte (pas au formulaire au chargement : une liste pas encore garnie fausserait tout).
   // (2026-12-28, sa capture : une fiche renommée exigeait de repayer sa cabine) ni le NOM, ni le passage d un vêtement à un autre
   // ne changent ce que la cabine montre : seules les photos, les vues, ou une catégorie jusque-là exemptée comptent.
-  function cabInchangee(){ var o = CAB.orig; return !!o && (IMAGE || '') === o.i && (photoDos() || '') === o.d && CAB.vues === o.v
+  function cabInchangee(){ var o = CAB.orig; return !!o && cabFace() === o.i && (photoDos() || '') === o.d && CAB.vues === o.v
     && (String(val('p-cat') || '') === o.c || (!!o.c && !CAB_EXEMPTE.test(o.c))); }
   // Déjà en boutique (livrée avec le site) : rien n est exigé, quoi qu on change dans la fiche.
   function cabEnBoutique(){ var t = CAB.t; return !!(t && t.livree && (t.livree.angles || []).length); }
@@ -1563,7 +1565,7 @@ function pageProduit(id, importId) {
   function cabSansDos(){ return !String(photoDos() || '').trim(); }
   // (2026-12-28, sa règle : « un minimum de 1 photo de face, le dos est optionnel ») La cabine peut se préparer dès qu il y a une
   // face ; sans dos elle reste FACULTATIVE (rien n est exigé pour enregistrer) et la boutique ne montre que la face.
-  function cabPossible(){ var t = CAB && CAB.t; return !!(t && t.ok && t.requise && t.ouverte && String(IMAGE || '').trim()); }
+  function cabPossible(){ var t = CAB && CAB.t; return !!(t && t.ok && t.requise && t.ouverte && cabFace().trim()); }
   function cabExigee(){ if (!CAB || cabSansDos()) return false; var t = CAB.t; return !!(t && t.ok && t.requise && t.ouverte) && !cabEnBoutique() && !cabInchangee(); }
   function majCabine(force){
     if (!CAB) return;   // appelée par majFiche avant que la cabine soit posée (premier dessin)
@@ -1575,7 +1577,7 @@ function pageProduit(id, importId) {
     CAB_T = setTimeout(function(){
       var k0 = CAB.cle;
       CAB.charge = true; dessinerCabine();
-      P.appeler('cabine:etat', { id: ID || '', face: IMAGE || '', dos: photoDos() || '', categorie: cabCategorie(), nom: String(val('p-nom') || '').trim(), type: cabType(), vues: CAB.vues }).then(function(t){
+      P.appeler('cabine:etat', { id: ID || '', face: cabFace(), dos: photoDos() || '', categorie: cabCategorie(), nom: String(val('p-nom') || '').trim(), type: cabType(), vues: CAB.vues }).then(function(t){
         if (k0 !== CAB.cle) return;   // les photos ont changé pendant la lecture : la lecture suivante fait foi
         CAB.charge = false; CAB.t = t || { ok: false, motif: 'cabine_injoignable' };
         dessinerCabine(); majFicheBientot(); cabReprendre(); cabCalquer();
@@ -1590,7 +1592,7 @@ function pageProduit(id, importId) {
   function cabReconnues(){ var t = CAB.t; return !!(t && t.face && t.face.reconnue && t.dos && t.dos.reconnue); }
   function cabReconnaitre(){
     if (cabReconnues()) return Promise.resolve({ ok: true });
-    return P.appeler('cabine:attester', { face: IMAGE, dos: photoDos() || '' });
+    return P.appeler('cabine:attester', { face: cabFace(), dos: photoDos() || '' });
   }
   /* (2026-12-27) LE DOS D'UNE FICHE IMPORTÉE : créée sans la cabine, elle ne dit pas quelle photo est le dos — son lot, oui. */
   function chercherDos(){
@@ -1758,7 +1760,7 @@ function pageProduit(id, importId) {
       oui: '${T("Lancer ({0})")}'.split('{0}').join(prixUS(t.resteDollars)) }).then(function(ok){
         if (!ok || CAB.enCours) return;
         CAB.enCours = true; dessinerCabine();
-        var face = IMAGE, dos = photoDos() || '', prix = t.prixParEssai, refus = null;
+        var face = cabFace(), dos = photoDos() || '', prix = t.prixParEssai, refus = null;
         var suite = function(i){
           if (i >= aFaire.length || refus) {
             CAB.enCours = false;
@@ -1784,7 +1786,7 @@ function pageProduit(id, importId) {
      rien demander ; une fois par jeu de photos. Une couleur dont la photo n est pas encore enregistrée attend
      l enregistrement (seules les photos publiées servent de référence). */
   function cabCouleurs(){
-    var o = [{ face: IMAGE || '', dos: photoDos() || '' }];
+    var o = [{ face: cabFace(), dos: photoDos() || '' }];
     couleurs().slice(1).forEach(function(c){ var v = PARCOUL[c] || {}; o.push({ face: String(v.main || v.principale || ''), dos: '' }); });
     return o;
   }
@@ -1799,7 +1801,7 @@ function pageProduit(id, importId) {
       var ph = (DOS[a.angle] && c.dos) ? c.dos : c.face; if (/^https:/.test(ph) && !((t.calques || {})[a.angle] || {})[ph]) reste++; }); });
     if (!reste) { CAB.calque = { cle: k, enCours: false, r: null }; return; }
     CAB.calque = { cle: k, enCours: true, r: null, deb: Date.now(), n: reste }; dessinerCabine(); majOccupe();
-    P.appeler('cabine:calquer', { face: IMAGE || '', dos: photoDos() || '', vues: CAB.vues, couleurs: cabCouleurs() }).then(function(r){
+    P.appeler('cabine:calquer', { face: cabFace(), dos: photoDos() || '', vues: CAB.vues, couleurs: cabCouleurs() }).then(function(r){
       CAB.calque.enCours = false; CAB.calque.r = r || { ok: false, motif: 'echec' };
       // tout est découpé : l'état se relit, et les vignettes deviennent celles de la boutique
       if (r && r.ok && r.faits && !((r.refus || []).length)) { CAB.calque.r = null; majCabine(true); }
@@ -1844,7 +1846,7 @@ function pageProduit(id, importId) {
       oui: '${T("Reprendre ({0})")}'.split('{0}').join(prixUS(rep.length * t.prixParEssai)) }).then(function(ok){
         if (!ok || CAB.enCours) return;
         CAB.enCours = true; dessinerCabine();
-        var face = IMAGE, dos = photoDos() || '', prix = t.prixParEssai, refus = null;
+        var face = cabFace(), dos = photoDos() || '', prix = t.prixParEssai, refus = null;
         var suite = function(i){
           if (i >= rep.length || refus) {
             CAB.enCours = false;
@@ -2454,7 +2456,7 @@ function pageProduit(id, importId) {
   function detecterCouleur(b){
     if (!IMAGE) { dire('${T("Ajoutez d’abord la photo principale.")}', 'att'); return; }
     b.disabled = true; dire('${T("Lecture des couleurs…")}');
-    P.appeler('produit:couleurDetecter', IMAGE).then(function(r){
+    P.appeler('produit:couleurDetecter', photoVetement()).then(function(r){
       b.disabled = false;
       if (!r || !r.ok) { dire(r && r.motif === 'introuvable' ? '${T("Aucune couleur nette sur cette photo.")}' : expliquer(r), 'att'); return; }
       if (CHOIX.indexOf(r.nom) >= 0) { dire('${T("Couleur confirmée par la photo :")} ' + couleurLue(r.nom) + '.', 'bon'); return; }
@@ -3270,11 +3272,11 @@ function pageProduit(id, importId) {
     if (!P || !P.appeler) return;
     var dos = photoDos();
     if (!IMAGE && !dos && ensFaces().length < 2) return;   // au moins une photo (ou un ensemble de 2 faces) (2026-10-21, sa demande) : le bouton est grisé sans elle
-    STU_ORIG = { devant: IMAGE || '', dos: dos || '' };
+    STU_ORIG = { devant: photoVetement() || '', dos: dos || '' };
     var v = document.createElement('div'); v.className = 'voile stm-voile';
     v.innerHTML = '<div class="boite stm-boite" role="dialog" aria-modal="true"><div class="aide">${T("Chargement du Studio…")}</div></div>';
     document.body.appendChild(v);
-    STM = { voile: v, photos: [{ role: 'devant', src: IMAGE || '', on: !!IMAGE }, { role: 'dos', src: dos || '', on: !!dos }],
+    STM = { voile: v, photos: [{ role: 'devant', src: photoVetement() || '', on: !!photoVetement() }, { role: 'dos', src: dos || '', on: !!dos }],
       // Par défaut : le vêtement SANS mannequin, fond transparent (2026-10-20, sa demande : « c est lui qui sera le plus utilisé »).
       voie: 'fantome', modele: 'sophia', preset: 'transparent', prix: null, etats: {}, enCours: false,
       // (2026-12-04, lot 2) UN ENSEMBLE : le mannequin virtuel porte toutes les pièces, en une génération — proposé d'office.
@@ -3663,7 +3665,7 @@ function pageProduit(id, importId) {
       PLIE.prix = r && r.ok && r.coutMax != null ? Number(r.coutMax) : null; dessinerPlie();
     });
   }
-  function plieSaisie(){ return { image: IMAGE, produit: ID ? String(ID) : '', cle: cleStudio(), nom: val('p-nom').trim(), sku: val('p-sku'), categorie: val('p-cat') }; }
+  function plieSaisie(){ return { image: photoVetement(), produit: ID ? String(ID) : '', cle: cleStudio(), nom: val('p-nom').trim(), sku: val('p-sku'), categorie: val('p-cat') }; }
   function genererPlie(gratuit){
     if (!IMAGE || PLIE.occ) return;
     var cle = cleStudio(), s = plieSaisie();
@@ -3678,7 +3680,7 @@ function pageProduit(id, importId) {
         PLIE.decoupe = r.decoupe; dessinerPlie(); if (!gratuit) chargerCouts(); dire(''); ouvrirPlie(r.couleurMotif);
       });
     };
-    stmSource(IMAGE, lancer);
+    stmSource(photoVetement(), lancer);
   }
   function ouvrirPlie(alerte){
     var v = document.createElement('div'), n = 0; v.className = 'voile';
@@ -3721,14 +3723,15 @@ function pageProduit(id, importId) {
   function ensPieceVide(){ return { nom: '', type: '', face: '', dos: '' }; }
   function ensDepuisFiche(e){
     if (!e || typeof e !== 'object' || !Array.isArray(e.pieces) || !e.pieces.length) return null;
-    return { pieces: e.pieces.slice(0, 3).map(function(x){ x = x || {}; return { nom: String(x.nom || ''), type: String(x.type || ''), face: String(x.face || ''), dos: String(x.dos || '') }; }) };
+    return { pieces: e.pieces.slice(0, 3).map(function(x){ x = x || {}; return { nom: String(x.nom || ''), type: String(x.type || ''), face: String(x.face || ''), dos: String(x.dos || '') }; }),
+      cabine: String(e.cabine || ''), portee: String(e.portee || ''), montage: String(e.montage || '') };
   }
   // (2026-12-04, lot 2) les photos de FACE des pièces, dans l'ordre — le mannequin virtuel du Studio les porte toutes.
   function ensFaces(){ return ENS ? ENS.pieces.map(function(x){ return x.face; }).filter(Boolean) : []; }
   function majBoutonStudio(){ var bs = document.getElementById('p-studio'); if (bs) bs.disabled = !IMAGE && !photoDos() && ensFaces().length < 2; }
   function ensPourEnvoi(){
     if (!ENS) return null;
-    return { pieces: ENS.pieces.map(function(x){ return { nom: String(x.nom || '').trim(), type: x.type, face: x.face, dos: x.dos || '' }; }) };
+    return { pieces: ENS.pieces.map(function(x){ return { nom: String(x.nom || '').trim(), type: x.type, face: x.face, dos: x.dos || '' }; }), cabine: ENS.cabine || '', portee: ENS.portee || '', montage: ENS.montage || '' };
   }
   function dessinerEns(){
     var z = document.getElementById('p-ens-bloc'); if (!z) return;
@@ -3750,6 +3753,7 @@ function pageProduit(id, importId) {
           + '</div>';
       });
       if (ENS.pieces.length < 3) h += '<div><button type="button" id="p-ens-plus">${T("Ajouter une troisième pièce")}</button></div>';
+      h += '<div><button type="button" id="p-ens-img"' + (!IMAGE && ensFaces().length < ENS.pieces.length ? ' disabled' : '') + '>' + (ENS.montage && IMAGE === ENS.montage ? '${T("Refaire l’image de l’ensemble")}' : '${T("Créer l’image de l’ensemble")}') + '</button></div>';
       h += '<span class="pv-etat">${T("Vendu en ensemble seulement · une taille pour tout l’ensemble · stock propre")}</span></div>';
     }
     z.innerHTML = h;
@@ -3757,6 +3761,7 @@ function pageProduit(id, importId) {
   }
   function gesteEns(ev){
     var t = ev.target;
+    if (t.closest('#p-ens-img')) { ouvrirEnsImage(); return true; }
     if (t.closest('#p-ens-plus')) { if (ENS && ENS.pieces.length < 3) { ENS.pieces.push(ensPieceVide()); dessinerEns(); ajusterPhotos(); } return true; }
     var bx = t.closest('[data-ens-x]');
     if (bx) { if (ENS && ENS.pieces.length > 2) { ENS.pieces.splice(parseInt(bx.getAttribute('data-ens-x'), 10), 1); dessinerEns(); ajusterPhotos(); } return true; }
@@ -3766,7 +3771,7 @@ function pageProduit(id, importId) {
       if (!pc) return true;
       // Le DOS est facultatif : une case pleine se vide d'un clic avec Maj (sinon on remplace la photo).
       if (pr[1] === 'dos' && pc.dos && ev.shiftKey) { pc.dos = ''; dessinerEns(); return true; }
-      choisirPhoto(function(ds){ if (ds && ds[0]) { pc[pr[1]] = ds[0]; dessinerEns(); } }, false);
+      choisirPhoto(function(ds){ if (ds && ds[0]) { pc[pr[1]] = ds[0]; dessinerEns(); if (pr[1] === 'face' && ENS && ENS.montage) dire('${T("Les pièces ont changé : refaites l’image de l’ensemble.")}', 'att'); } }, false);
       return true;
     }
     return false;
@@ -3780,17 +3785,136 @@ function pageProduit(id, importId) {
     var t = ev.target;
     if (t && t.hasAttribute && t.hasAttribute('data-ens-nom') && ENS) { var pc = ENS.pieces[parseInt(t.getAttribute('data-ens-nom'), 10)]; if (pc) pc.nom = t.value; }
   });
+  /* ══ L'IMAGE PRINCIPALE DE L'ENSEMBLE (2026-12-28, son modèle : la personne dans un beau décor, les pièces séparées à côté) ══ Ce qui manque
+     est fait dans l ordre, au prix affiché : chaque pièce isolée, puis la photo portée. Le montage se compose au poste, gratuit. La cabine
+     reçoit les pièces seules (ENS.cabine), jamais le montage. */
+  function photoVetement(){ return ENS && ENS.montage && IMAGE === ENS.montage ? (ENS.portee || ENS.pieces[0].face || IMAGE) : IMAGE; }
+  function cabFace(){ return (ENS && ENS.cabine) || IMAGE || ''; }
+  function ouvrirEnsImage(){
+    if (!ENS || !P || !P.appeler) return;
+    if (ENS.pieces.some(function(x){ return !String(x.nom || '').trim() || !x.type; })) { dire('${T("Donnez un nom et un type à chaque pièce.")}', 'att'); return; }
+    var moi = ENS, cle = cleStudio(), occ = false, etape = '', erreur = '', alerte = '', R = null, cx = 0.5, n = 0;
+    var source = photoVetement(), E = { nettes: null, choix: ENS.pieces.map(function(){ return false; }), portee: ENS.portee || '', neuve: false, decor: '', pxP: null, pxM: null };
+    // les photos d origine : la personne porte les vraies pièces, pas leur version isolée
+    var faces0 = ENS.pieces.map(function(x){ return x.face; });
+    var v = document.createElement('div'); v.className = 'voile';
+    v.innerHTML = '<div class="boite plie-b" role="dialog" aria-modal="true" aria-label="${T("Image de l’ensemble")}"></div>';
+    document.body.appendChild(v);
+    var b = v.firstChild, $ = function(q){ return b.querySelector(q); };
+    var ech = function(ev){ if (ev.key === 'Escape' && !occ) { ev.stopPropagation(); clore(); } };
+    var clore = function(){ document.removeEventListener('keydown', ech, true); v.remove(); };
+    document.addEventListener('keydown', ech, true);
+    var prix = function(){ return E.choix.filter(Boolean).length * (E.pxP || 0) + (E.neuve ? (E.pxM || 0) : 0); };
+    var dollars = function(x){ return szArgentSymbole(szArgentNombre(x, 2)) + ' US'; };
+    var vig = function(u){ return '<span class="v">' + (u ? '<img src="' + esc(u) + '" alt="">' : '') + '</span>'; };
+    var dessiner = function(){
+      if (!v.isConnected) return;
+      var h = '<h3>${T("Image de l’ensemble")}</h3>';
+      if (R) {
+        h += '<div class="plie-l"><div class="plie-im"><img src="' + R.image + '" alt=""></div><div class="plie-r"><label for="ens-cx">${T("Cadrage de la personne")}</label>'
+          + '<input type="range" id="ens-cx" min="0" max="100" value="' + Math.round(cx * 100) + '"' + (occ ? ' disabled' : '') + '>' + (alerte ? '<p class="aide">⚠ ' + esc(alerte) + '</p>' : '') + (erreur ? '<p class="aide">✗ ' + esc(erreur) + '</p>' : '') + '</div></div>';
+      } else {
+        h += '<div class="ens-l">' + moi.pieces.map(function(x, i){
+          return '<div class="ens-r">' + vig(x.face || source) + '<b>' + esc(x.nom) + '</b>' + (E.nettes ? '<label><input type="checkbox" data-ei="' + i + '"' + (E.choix[i] ? ' checked' : '') + (occ || !E.nettes[i] ? ' disabled' : '') + '> ' + (E.choix[i] ? '${T("À isoler")}' : '${T("Prête")}') + '</label>' : '') + '</div>';
+        }).join('') + '<div class="ens-r">' + vig(E.neuve ? '' : E.portee) + '<b>${T("Photo portée")}</b>'
+          + (E.neuve ? '<select id="ens-d" aria-label="${T("Décor")}"' + (occ ? ' disabled' : '') + '>' + szDecorsOptions(E.decor || 'ville_auto') + '</select>' : '')
+          + '<label><input type="checkbox" id="ens-n"' + (E.neuve ? ' checked' : '') + (occ || !E.portee ? ' disabled' : '') + '> ${T("Générer une nouvelle photo")}</label></div></div>'
+          + (etape ? '<p class="aide">' + esc(etape) + '</p>' : '') + (erreur ? '<p class="aide">✗ ' + esc(erreur) + '</p>' : '');
+      }
+      var pret = E.nettes && (!E.choix.some(Boolean) || E.pxP != null) && (!E.neuve || E.pxM != null);
+      h += '<div class="pied2"><button type="button" id="ens-x"' + (occ ? ' disabled' : '') + '>${T("Fermer")}</button><button type="button" class="prim" id="ens-ok"' + (occ || !(R || pret) ? ' disabled' : '') + '>'
+        + (R ? '${T("Placer en photo principale")}' : '${T("Créer l’image")}' + (prix() ? ' · ' + dollars(prix()) : '')) + '</button></div>';
+      b.innerHTML = h;
+      $('#ens-x').onclick = clore; $('#ens-ok').onclick = R ? placer : lancer;
+      b.querySelectorAll('[data-ei]').forEach(function(c){ c.onchange = function(){ E.choix[Number(c.getAttribute('data-ei'))] = c.checked; dessiner(); }; });
+      if ($('#ens-n')) $('#ens-n').onchange = function(){ E.neuve = this.checked; dessiner(); };
+      if ($('#ens-d')) $('#ens-d').onchange = function(){ E.decor = this.value; };
+      if ($('#ens-cx')) $('#ens-cx').onchange = function(){ cx = Number(this.value) / 100; composer(); };
+    };
+    var rate = function(r){ occ = false; etape = ''; erreur = (r && r.detail) || expliquer(r); if (r && r.motif === 'prix_change') tarifs(); dessiner(); };
+    var tarifs = function(){
+      P.appeler('studio:estimer', { geste: 'fantome', palier: 'standard', defroisser: true, preset: '', nb: 1, finition: {}, options: {} }).then(function(r){ E.pxP = r && r.ok && r.coutMax != null ? Number(r.coutMax) : null; dessiner(); });
+      P.appeler('studio:estimer', { geste: 'humain', palier: '', preset: 'pro', nb: 1, finition: {}, options: { pose: 'hasard', sourire: 1 } }).then(function(r){ E.pxM = r && r.ok && r.coutMax != null ? Number(r.coutMax) : null; dessiner(); });
+    };
+    var composer = function(){
+      var k = ++n; occ = true; erreur = ''; etape = '${T("Composition…")}'; dessiner();
+      P.appeler('produit:ensMontage', { portee: E.portee, pieces: moi.pieces.map(function(x){ return { face: x.face, type: x.type }; }), cx: cx }).then(function(r){
+        if (k !== n) return;
+        if (!r || !r.ok) { rate(r); return; }
+        occ = false; etape = ''; R = r; dessiner();
+      });
+    };
+    var porter = function(){
+      if (!E.neuve) { composer(); return; }
+      etape = '${T("Photo portée en cours…")}'; dessiner();
+      var toutes = faces0.every(Boolean), src = toutes ? faces0 : [source], L = [];
+      var lire = function(i){
+        if (i < src.length) { stmSource(src[i], function(d){ L.push(d); lire(i + 1); }); return; }
+        var noms = moi.pieces.map(function(x){ return { nom: String(x.nom).trim(), type: x.type }; });
+        P.appeler('studio:traiter', { geste: 'humain', preset: 'pro', apercu: false, image: L[0], imagesEnsemble: L.slice(1), pieces: noms, produit: ID ? String(ID) : '', produitNom: val('p-nom').trim(), produitSku: val('p-sku'), role: 'devant',
+          options: { pose: 'hasard', sourire: 1, extra: '', decor: E.decor || 'ville_auto' }, prixAnnonce: E.pxM }).then(function(r){
+          if (!r || !r.ok || !r.image) { rate(r); return; }
+          chargerCouts();
+          P.appeler('studio:enregistrer', { image: r.image, nom: (val('p-sku') || 'ensemble') + '-porte', cadrer: false, produit: ID ? String(ID) : '', produitNom: val('p-nom').trim(), role: 'autre', parentTnb: r.empreinte || '', decor: r.decor || '' }).then(function(e){
+            E.portee = (e && e.ok && e.url) || r.image; E.neuve = false; if (cle === cleStudio() && ENS === moi) moi.portee = E.portee;
+            P.appeler('studio:verifierEnsemble', { image: r.image, sources: L, pieces: noms }).then(function(q){
+              alerte = q && q.ok && !q.bon ? '${T("Pièces à vérifier : {n} sur {t} reconnues.")}'.replace('{n}', q.n).replace('{t}', q.total) + (q.resume ? ' ' + q.resume : '') : '';
+              composer();
+            });
+          });
+        });
+      };
+      lire(0);
+    };
+    var lancer = function(){
+      occ = true; erreur = '';
+      var suite = function(i){
+        if (i >= moi.pieces.length) { porter(); return; }
+        if (!E.choix[i]) { suite(i + 1); return; }
+        var x = moi.pieces[i]; etape = '${T("Isolement : {n}")}'.replace('{n}', x.nom); dessiner();
+        P.appeler('produit:ensPiece', { image: x.face || source, i: i, deLEnsemble: !x.face, pieces: moi.pieces.map(function(q){ return { nom: String(q.nom).trim(), type: q.type }; }),
+          prixAnnonce: E.pxP, produit: ID ? String(ID) : '', cle: cle, nom: val('p-nom').trim(), sku: val('p-sku') }).then(function(r){
+          if (!r || !r.ok || !r.url) { rate(r); return; }
+          x.face = r.url; E.choix[i] = false; E.nettes[i] = true; chargerCouts(); if (ENS === moi) dessinerEns();
+          suite(i + 1);
+        });
+      };
+      suite(0);
+    };
+    var placer = function(){
+      if (cle !== cleStudio() || ENS !== moi) { clore(); return; }
+      occ = true; erreur = ''; dessiner();
+      P.appeler('produit:ensPoser', { image: R.image, planche: R.planche, produit: ID ? String(ID) : '', nom: val('p-nom').trim(), sku: val('p-sku') }).then(function(r){
+        if (cle !== cleStudio() || ENS !== moi) { clore(); return; }
+        if (!r || !r.ok) { rate(r); return; }
+        var avant = IMAGE, reste = true, la = function(u){ return Object.keys(VUES).some(function(k){ return VUES[k] === u; }); };
+        moi.portee = E.portee; moi.cabine = r.cabine;
+        if (E.portee && E.portee !== avant && !la(E.portee)) ajouterLibre(E.portee);
+        if (avant && avant !== moi.montage && !la(avant)) reste = !!ajouterLibre(avant);
+        moi.montage = r.url; IMAGE = r.url; clore();
+        dessinerEns(); dessinerVues(); montrerImage(IMAGE); majIa(); dessiner3d(); dessinerPlie(); dessinerFibre();
+        dire(reste ? '${T("Image de l’ensemble placée. Enregistrez la fiche.")}' : '${T("Aucune case libre : l’ancienne photo principale reste dans la Photothèque.")}', reste ? 'bon' : 'att');
+      });
+    };
+    etape = '${T("Analyse des photos…")}'; dessiner(); tarifs();
+    P.appeler('produit:ensEtat', faces0).then(function(r){
+      E.nettes = r && r.ok ? r.nettes : faces0.map(function(){ return false; }); E.choix = E.nettes.map(function(q){ return !q; });
+      var fin = function(){ E.neuve = !E.portee; etape = ''; dessiner(); };
+      if (E.portee || !ID) { fin(); return; }
+      P.appeler('studio:decorDe', String(ID)).then(function(q){ if (q && q.ok) { E.portee = q.photo || ''; E.decor = q.decor || ''; } fin(); });
+    });
+  }
   function genererFibre(){
     if (!IMAGE || FIBRE_OCC) return;
     FIBRE_OCC = true; dessinerFibre(); dire('${T("Gros plan de la fibre : recherche de la zone de tissu…")}');
-    P.appeler('produit:grosPlanZone', IMAGE).then(function(rz){
+    P.appeler('produit:grosPlanZone', photoVetement()).then(function(rz){
       if (!rz || !rz.ok) {
         FIBRE_OCC = false; dessinerFibre();
         dire(rz && rz.motif === 'zone_introuvable' ? '${T("Aucune zone de tissu assez grande et unie dans la photo principale.")}' : expliquer(rz), 'err');
         return;
       }
       dire('${T("Gros plan de la fibre : rendu par l’IA… (environ 20 s)")}');
-      P.appeler('produit:grosPlan', IMAGE, rz.zone, 'pro', cleCouts(), PRIX_FIBRE).then(function(r){
+      P.appeler('produit:grosPlan', photoVetement(), rz.zone, 'pro', cleCouts(), PRIX_FIBRE).then(function(r){
         FIBRE_OCC = false;
         if (r && r.motif === 'prix_change' && r.prixReel != null) {
           PRIX_FIBRE = Number(r.prixReel); dessinerFibre();
@@ -4224,7 +4348,7 @@ function pageProduit(id, importId) {
     }
     G3D.conf = false; G3D.enCours = true; dessiner3d();
     var e = document.getElementById('p-3dg-etat'); if (e) e.textContent = '${T("Envoi de la photo à The New Black…")}';
-    P.appeler('generations:lancer3d', { produit: String(ID), image: IMAGE, dos: photoDos(), forcer: G3D.forcer, prix: PRIX_3D }).then(function(r){
+    P.appeler('generations:lancer3d', { produit: String(ID), image: photoVetement(), dos: photoDos(), forcer: G3D.forcer, prix: PRIX_3D }).then(function(r){
       if (!r || !r.ok) {
         G3D.enCours = false;
         if (e) e.textContent = '';
@@ -4349,7 +4473,7 @@ function pageProduit(id, importId) {
       oui: '${T("Générer la vidéo")}' }).then(function(ok){
       if (!ok) return;
       var e = document.getElementById('p-vidia-etat'); if (e) e.textContent = '${T("Envoi de la photo…")}';
-      P.appeler('produit:videoLancer', [String(ID), IMAGE, prix, !!forcer]).then(function(r){
+      P.appeler('produit:videoLancer', [String(ID), photoVetement(), prix, !!forcer]).then(function(r){
         if (r && r.ok) { vidiaCharger(); return; }
         if (r && r.motif === 'avertir') {
           szConfirmer({ titre: '${T("Une vidéo existe déjà pour cet article")}', prudent: true,
@@ -4723,7 +4847,7 @@ function pageProduit(id, importId) {
     ENS = ensDepuisFiche(p.ensemble); dessinerEns();   // (2026-12-04) fiches d'ensemble
     CAB.vues = p.cabineVues === '6' ? '6' : 'fd';   // la case « Vue 6 angles » de la cabine
     CAB.type = typeof p.cabineType === 'string' ? p.cabineType : '';   // le type de haut (superpositions en boutique)
-    try { CAB.orig = { i: p.image || '', d: photoDos() || '', c: String(p.category || ''), n: String(p.name || '').trim(), v: CAB.vues }; } catch (e) { CAB.orig = null; }   // (2026-11-25) la fiche ouverte (cabInchangee)
+    try { CAB.orig = { i: cabFace(), d: photoDos() || '', c: String(p.category || ''), n: String(p.name || '').trim(), v: CAB.vues }; } catch (e) { CAB.orig = null; }   // (2026-11-25) la fiche ouverte (cabInchangee)
     // ⚠ COPIE PROFONDE : chaque couleur porte son propre objet. Une copie de
     // surface les partagerait avec la fiche d origine, et retirer une photo ici
     // la retirerait aussi de la reference qui sert a detecter les conflits.

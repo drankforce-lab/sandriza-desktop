@@ -57,6 +57,7 @@ async function plier(ctx, x, tnbId) {
   if (!r || !r.ok) return r || non('echec');
   return { ok: true, decoupe: r.image, tnbId: r.tnbId || '', couleurMotif: r.couleurMotif || '' };
 }
+const ENS_IM = require('../images-ensemble');
 const gardePlie = async (ctx) => (!(await ctx.session()) ? non('session') : (!(await droitPhotos(ctx)) || !(await ctx.droit('photos:edit')) ? non('droit') : null));
 
 module.exports = {
@@ -93,6 +94,56 @@ module.exports = {
     const k = clePlie(cle), l = require('../generations').charger(ctx).filter((q) => q && q.plie && q.photo === k);
     const c = l.find((q) => q.etat === 'cours');
     return { ok: true, cours: !!c, ecoule: c ? Math.max(0, ctx.maintenant() - c.debut) : 0, pret: !c && l.some((q) => q.etat === 'fini') };
+  },
+  /* ══ L'IMAGE PRINCIPALE D'UN ENSEMBLE (2026-12-28, sa demande : « tu devras décomposer l'ensemble aussi et l'additionner dans l'image ») ══
+     ensEtat : quelles pièces sont déjà seules sur un fond net (gratuit) ; ensPiece : UNE pièce isolée (1 crédit), rangée dans la
+     Photothèque ; ensMontage : la composition, au poste, gratuite ; ensPoser : le montage et la planche de la cabine rangés. */
+  'produit:ensEtat': async (ctx, faces) => {
+    const g = await gardePlie(ctx); if (g) return g;
+    const nettes = [];
+    for (const f of (Array.isArray(faces) ? faces : []).slice(0, 3)) {
+      if (!f) { nettes.push(false); continue; }
+      try { const r = await ctx.images.executer(ENS_IM.PIECE_NETTE.toString(), await imageDonnee(ctx, f)); nettes.push(!!(r && r.image)); } catch (e) { nettes.push(false); }
+    }
+    return { ok: true, nettes };
+  },
+  'produit:ensPiece': async (ctx, x) => {
+    const g = await gardePlie(ctx); if (g) return g;
+    const ST = require('./studio'), s = x || {}, P = Array.isArray(s.pieces) ? s.pieces.slice(0, 3) : [], i = parseInt(s.i, 10) || 0;
+    if (!P[i]) return non('ensemble_pieces');
+    let image; try { image = await imageDonnee(ctx, s.image); } catch (e) { return non(e.motif || 'photo_illisible'); }
+    const en = ST.interne.piecesEn(P), mot = (n) => String(n || '').replace(/ \(.*$/, ''), autres = en.filter((q, k) => k !== i).map(mot).join(' and the ');
+    const corps = { geste: 'fantome', defroisser: true, palier: 'standard', fondTransparent: true, vetement: en[i], photoNom: String(P[i].nom || ''), photo: 'ens:' + String(s.cle || s.produit || '').slice(0, 100) + ':' + i };
+    if (s.prixAnnonce != null && isFinite(Number(s.prixAnnonce))) corps.prixAnnonce = Number(s.prixAnnonce);
+    if (s.deLEnsemble) {
+      corps.correction = ('the image still showed the complete outfit. Show ONLY the ' + mot(en[i]) + ', alone, entire and uncovered; the ' + autres + ' must be completely absent. '
+        + 'Where another piece covered it, complete it naturally in the same fabric, colour and knit').slice(0, 400);
+      try { const r = await require('../decors').isoler(ctx, image, 'the ' + mot(en[i]) + ', without skin, hair, hands or shoes', { nom: String(P[i].nom || '') }); if (r) corps.refCouleur = r; } catch (e) { /* la tenue entière servira de référence */ }
+    }
+    const r = await ST.interne.fantomeSuivi(ctx, image, corps, { produit: s.produit || '', produitNom: String(P[i].nom || s.nom || ''), produitSku: s.sku || '', discret: true, photo: corps.photo });
+    if (!r || !r.ok || !r.image) return r && r.ok === false ? r : non('echec');
+    const e = await ST['studio:enregistrer'](ctx, { image: r.image, nom: String(s.sku || s.nom || 'ensemble') + '-' + (mot(en[i]) || 'piece'), produit: String(s.produit || ''), produitNom: String(s.nom || ''), role: 'autre', parentTnb: r.empreinte || '' });
+    return { ok: true, url: (e && e.ok && e.url) || r.image, rangee: !!(e && e.ok && e.url), couleurMotif: r.couleurMotif || '' };
+  },
+  'produit:ensMontage': async (ctx, x) => {
+    const g = await gardePlie(ctx); if (g) return g;
+    const s = x || {}, P = Array.isArray(s.pieces) ? s.pieces.slice(0, 3) : [], l = [];
+    if (P.length < 2) return non('ensemble_pieces');
+    let portee = '';
+    try {
+      portee = await imageDonnee(ctx, s.portee);
+      for (const p of P) { const r = await ctx.images.executer(ENS_IM.PIECE_NETTE.toString(), await imageDonnee(ctx, p.face)); if (!r || !r.image) return non('ensemble_a_isoler'); l.push({ image: r.image, type: String(p.type || '') }); }
+    } catch (e) { return non(e.motif || 'photo_illisible'); }
+    const r = await ctx.images.executer(ENS_IM.MONTAGE_ENSEMBLE.toString(), portee, l, { cx: s.cx });
+    return r && r.image ? Object.assign({ ok: true }, r) : non((r && r.motif) || 'photo_illisible');
+  },
+  'produit:ensPoser': async (ctx, x) => {
+    const g = await gardePlie(ctx); if (g) return g;
+    const s = x || {}, ST = require('./studio'), nom = String(s.sku || s.nom || 'ensemble'), o = { cadrer: false, produit: String(s.produit || ''), produitNom: String(s.nom || '') };
+    const c = await ST['studio:enregistrer'](ctx, Object.assign({ image: s.planche, nom: nom + '-pieces', role: 'autre' }, o));
+    if (!c || !c.ok || !c.url) return c && c.ok === false ? c : non('depot');
+    const m = await ST['studio:enregistrer'](ctx, Object.assign({ image: s.image, nom: nom + '-ensemble', role: 'devant' }, o));
+    return m && m.ok && m.url ? { ok: true, url: m.url, cabine: c.url } : (m && m.ok === false ? m : non('depot'));
   },
   // les adresses des photos « pliées » connues : la fiche reconnaît la sienne parmi ses photos
   'produit:plierDe': async (ctx, urls) => {

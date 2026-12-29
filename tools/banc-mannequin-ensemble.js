@@ -83,6 +83,21 @@ const lancer = async (photos, id) => { envois = []; ranges = []; regards = []; t
       const vj = im.versJpeg; im.versJpeg = async () => ''; const rr = await gen(); im.versJpeg = vj; v('photo modèle illisible : rien ne part', !rr.ok && !dernier().image, rr);
       v('le décor des photos faites est rendu à la fiche', (await ST['studio:decorDe'](ctx, 'p9')).decor === 'hiver_lac', ''); PD.lire = li; }
     F.falAppel = fa; ['isolerMasque', 'assortirCouleur', 'poserDessus'].forEach((k) => { delete im[k]; if (sv[k]) im[k] = sv[k]; }); }
+  // (2026-12-28) L'ENSEMBLE DÉCOMPOSÉ, L'IMAGE PRINCIPALE, LA CABINE
+  { const f0 = ST.interne.fantomeSuivi, ex = ctx.images.executer, DC = require('../src/moteur/decors'), F2 = require('../src/moteur/fal'), fa2 = F2.falAppel, im2 = ctx.images.isolerMasque; let l = [], sa = [], net = true;
+    ST.interne.fantomeSuivi = async (c2, i2, corps, s2) => { l.push([i2, corps, s2]); return { ok: true, image: U('iso'), empreinte: 'e' }; };
+    ctx.images.executer = async (src) => (/PIECE_NETTE|vides/.test(src) ? { image: net ? U('net') : '' } : { image: U('montage'), planche: U('planche') });
+    F2.falAppel = async (c0, m, x) => { sa.push(x.prompt); return { image: U('m') }; }; ctx.images.isolerMasque = async () => ({ image: U('jupe-seule'), part: 0.3 });
+    const P2 = [{ nom: 'Tricot Mila', type: 'haut' }, { nom: 'Pantalon Mila', type: 'pantalon' }];
+    r = await PP['produit:ensPiece'](ctx, { image: U('tenue'), i: 1, deLEnsemble: true, pieces: P2, prixAnnonce: 0.07, produit: 'p1', cle: 'p1' });
+    const c1 = (l[0] || [])[1] || {}; v('décomposer : le bas seul, le haut nommé absent, une génération au prix annoncé', r.ok && r.url && l.length === 1 && /ONLY the pants/.test(c1.correction) && c1.correction.length <= 400 && !/undefined/.test(c1.correction) && c1.prixAnnonce === 0.07 && c1.fondTransparent, { r, c1 });
+    v('sa couleur se compare à cette pièce seulement', c1.refCouleur === U('jupe-seule') && /pants/.test(sa[0]), [c1.refCouleur, sa]);
+    r = await PP['produit:ensPiece'](ctx, { image: U('haut'), i: 0, pieces: P2, prixAnnonce: 0.07 }); v('pièce photographiée seule : isolée sans consigne de tenue', r.ok && !l[1][1].correction && sa.length === 1, l[1] && l[1][1]);
+    r = await PP['produit:ensMontage'](ctx, { portee: U('p'), pieces: [{ face: U('a'), type: 'haut' }, { face: U('b'), type: 'pantalon' }] }); v('montage composé au poste', r.ok && r.image && r.planche, r);
+    net = false; r = await PP['produit:ensMontage'](ctx, { portee: U('p'), pieces: [{ face: U('a') }, { face: U('b') }] }); v('pièce non isolée : dite', r.motif === 'ensemble_a_isoler', r);
+    r = await PP['produit:ensPoser'](ctx, { image: U('montage'), planche: U('planche'), produit: 'p1' }); v('montage et planche rangés', r.ok && r.url && r.cabine, r);
+    const CB = require('../src/moteur/cabine'); v('cabine : les pièces seules, jamais le montage', CB.faceDe({ image: 'm', ensemble: { cabine: 'c' } }) === 'c' && CB.faceDe({ image: 'm', ensemble: { pieces: [] } }) === 'm' && CB.faceDe({ image: 'm' }) === 'm', '');
+    ST.interne.fantomeSuivi = f0; ctx.images.executer = ex; F2.falAppel = fa2; ctx.images.isolerMasque = im2; }
   // LE VÊTEMENT PLIÉ
   const F = ST.interne.fantomeSuivi; let plie = [];
   ST.interne.fantomeSuivi = async (c2, im, corps) => { plie.push(corps); return { ok: true, image: U('decoupe'), tnbId: 'g1' }; };

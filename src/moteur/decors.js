@@ -71,4 +71,4 @@ async function couleurMannequin(ctx, sources, rendu, noms, meta) {
   }
   return { image, corrigee, motif, cout };
 }
-module.exports = { AUTRES, SAISONS, graine, referenceProduit, dernierDecor, DECORS, famillesDe, decorPour, decorProduit, couleurMannequin, COUT_COULEUR };
+module.exports = { isoler, AUTRES, SAISONS, graine, referenceProduit, dernierDecor, DECORS, famillesDe, decorPour, decorProduit, couleurMannequin, COUT_COULEUR };
