@@ -3859,7 +3859,7 @@ const Admin = (() => {
 const _modRecuperer = env._modRecuperer;
 const renderSection = env.renderSection;
 const fmt = n => `${parseFloat(n||0).toFixed(2)} $`;
-const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+const CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
 let currentSection = null;
 const _validStockValues = (p) => {
     const stock = p.stock || {};

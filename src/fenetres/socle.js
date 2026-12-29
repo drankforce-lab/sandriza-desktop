@@ -1241,7 +1241,8 @@ function szPagesAjuster(c){
      scanner doit se voir). Sinon un changement de compte ramene a la page 1. */
   var co = _szPgCoeur(c);
   if (co && st.cp !== co.page) { st.cp = co.page; st.page = (st.dir < 0) ? 1e6 : 0; st.dir = 0; st.n = els.length; }
-  else if (els.length !== st.n) { st.page = (c.hasAttribute('data-pages-fin') && els.length > st.n && st.n >= 0) ? 1e6 : 0; st.n = els.length; }
+  /* data-pages-garde : une pièce créée ou retirée PENDANT le travail ne ramène pas au début (importation de photos, 2026-12-28) */
+  else if (els.length !== st.n) { if (!(c.hasAttribute('data-pages-garde') && st.n > 0 && els.length)) st.page = (c.hasAttribute('data-pages-fin') && els.length > st.n && st.n >= 0) ? 1e6 : 0; st.n = els.length; }
   for (var i = 0; i < els.length; i++) els[i].style.display = '';
   if (!els.length) { pied.innerHTML = ''; pied.style.display = 'none'; return; }
   /* (2026-12-28) LA PREMIERE MESURE SE FAIT SANS LE PIED DE PAGES : mesuree avec lui, une liste qui tiendrait entiere le

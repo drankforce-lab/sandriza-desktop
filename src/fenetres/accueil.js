@@ -960,11 +960,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
       else dire(expliquer(r), 'err'); });
   };
 
+  function ajouterCats(l){ (l || []).forEach(function(c){ var u = '#shop?cat=' + encodeURIComponent(c.cle); if (!SS_CATS.some(function(x){ return x[0] === u; })) SS_CATS.splice(SS_CATS.length - 1, 0, [u, c.nom]); }); }
   function charger(){
     dire('${T("Lecture…")}');
     appeler('config:accueil:donnees').then(function(r){
       if (!r || !r.ok) { corps.innerHTML = '<div class="vide m-' + esc((r && r.motif) || 'echec') + '">' + esc(expliquer(r)) + '</div>'; dire(expliquer(r), 'err'); return; }
-      adopter(r);
+      ajouterCats(r.categoriesPlus); adopter(r);
       if (OUVERTURE && BLOCS.some(function(b){ return b.id === OUVERTURE; })) { ouvrirEdit(OUVERTURE); }
       else { EDIT=null; dessiner(); dire(''); }
     });

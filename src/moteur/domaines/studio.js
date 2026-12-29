@@ -171,6 +171,7 @@ async function etiqueter(ctx, code, e) {
   const x = e || {};
   if ('produit' in x) it.produitPrevu = String(x.produit || '');
   if ('produitNom' in x) it.produitPrevuNom = String(x.produitNom || '').slice(0, 160);
+  if ('plie' in x) it.plie = x.plie;   // le vêtement plié et son cadre : la fiche le retrouve à la réouverture
   if ('role' in x) it.role = ['devant', 'dos', 'autre'].indexOf(String(x.role)) >= 0 ? String(x.role) : '';
   await PH.persister(ctx, it);
   return { ok: true, id: it.id, code: it.code, url: /^https?:/.test(String(it.src)) ? it.src : '' };
@@ -235,15 +236,19 @@ function pieceEn(...textes) {
   }
   return '';
 }
+/* LES PIÈCES D'UN ENSEMBLE, dites au générateur dans l'ordre des images : « top (Blouse Luna) », « pants (Pantalon Luna) ». */
+const TYPES_EN = { haut: 'top', bas: 'bottoms', robe: 'dress', jupe: 'skirt', pantalon: 'pants', veste: 'jacket', manteau: 'coat', accessoire: 'accessory' };
+const piecesEn = (l) => (Array.isArray(l) ? l : []).slice(0, 3).map((x) => { const nom = String((x && x.nom) || '').trim(), type = String((x && x.type) || '');
+  const en = pieceEn(nom) || TYPES_EN[type] || 'garment'; return (en + (nom ? ' (' + nom + ')' : '')).slice(0, 110); });
 async function fantomeSuivi(ctx, image, corps, s) {
   const GN = require('../generations');
   const t0 = ctx.maintenant();
   const g = { id: GN.idNeuf(ctx, t0), genre: 'fantome',
-    produit: String((s && s.produit) || ''), produitNom: String((s && s.produitNom) || '') || 'Studio virtuel', sku: String((s && s.produitSku) || ''),
+    produit: String((s && s.produit) || ''), produitNom: String((s && s.produitNom) || '') || 'Studio virtuel', sku: String((s && s.produitSku) || ''), plie: corps.plie ? true : undefined,
     par: await GN.parQui(ctx),
     etat: 'cours', phase: 'studio', debut: ctx.maintenant(), cout: 0, palier: corps.palier || 'standard', etapeCourante: 0,
     dureeEstimee: corps.palier === 'ultra' ? 120 : (corps.palier === 'pro' ? 75 : 45),
-    etapes: FANT_ETAPES.map((l) => ({ lib: l, etat: 'att', t0: 0, t1: 0 })) };
+    etapes: FANT_ETAPES.map((l, i) => ({ lib: corps.plie && i === 1 ? 'Pliage du vêtement chez The New Black' : l, etat: 'att', t0: 0, t1: 0 })) };
   /* (2026-12-20, sa demande : « pas besoin de voir les 4 étapes passer dans le bas, juste un pourcentage sur la photo »)
      une génération DISCRÈTE (l'importation de photos) reste dans la file, mais le panneau des tâches ne la montre pas ;
      la fenêtre qui l'a lancée lit son avancement elle-même (photo). */
@@ -258,8 +263,8 @@ async function fantomeSuivi(ctx, image, corps, s) {
   if (r && r.ok) {
     g.etapes.forEach((e) => { if (e.etat !== 'fait') { e.etat = 'fait'; e.t0 = e.t0 || ctx.maintenant(); e.t1 = ctx.maintenant(); } });
     try { const v = await ctx.images.vignetteFile(await chargeable(ctx, r.image)); if (v && v.image) g.vignetteLocale = v.image; } catch (e) {}
-    await GN.finir(ctx, g, 'fini', 'Vêtement sans mannequin prêt dans le Studio (' + (r.largeur ? r.largeur + ' × ' + r.hauteur + ' px' : 'image') + ')'
-      + (r.couleurCorrigee ? ' · couleur réajustée sur l’original' : (r.couleurMotif ? ' · ⚠ COULEUR NON CORRIGÉE : ' + r.couleurMotif : '')) + ' — à enregistrer ou placer depuis le Studio.');
+    await GN.finir(ctx, g, 'fini', (corps.plie ? 'Vêtement plié prêt (' : 'Vêtement sans mannequin prêt dans le Studio (') + (r.largeur ? r.largeur + ' × ' + r.hauteur + ' px' : 'image') + ')'
+      + (r.couleurCorrigee ? ' · couleur réajustée sur l’original' : (r.couleurMotif ? ' · ⚠ COULEUR NON CORRIGÉE : ' + r.couleurMotif : '')) + (corps.plie ? ' — à encadrer dans la fiche.' : ' — à enregistrer ou placer depuis le Studio.'));
   } else if (r && r.motif === 'prix_change') {
     const l = GN.charger(ctx); l.splice(l.indexOf(g), 1); GN.sauver(ctx);
   } else {
@@ -283,7 +288,7 @@ async function fantomeParTnb(ctx, image, corps, suivi) {
   if (!relu) try { envoi = await GN.tnbPreparer(ctx, image); } catch (e) { return { ok: false, motif: 'photo_absente', detail: 'image illisible' }; }
   const lance = relu ? { ok: true, id: relu } : await tnbAppel(ctx, 'lancer', { image: envoi.image, ratio: envoi.ratio, palier,
     prixAnnonce: corps.prixAnnonce != null ? Number(corps.prixAnnonce) : undefined,
-    defroisser: corps.defroisser ? true : undefined, vue: corps.vue || undefined, vetement: corps.vetement || undefined, correction: corps.correction || undefined,
+    defroisser: corps.defroisser ? true : undefined, plie: corps.plie ? true : undefined, vue: corps.vue || undefined, vetement: corps.vetement || undefined, correction: corps.correction || undefined,
     photo: meta3.photo, photoCode: meta3.code, photoNom: meta3.nom, produit: String(corps.produit || '') });
   if (!lance.ok) return lance.motif === 'prix_change'
     ? { ok: false, motif: 'prix_change', prixReel: lance.prixReel, prixAnnonce: lance.prixAnnonce }
@@ -342,7 +347,7 @@ async function fantomeParTnb(ctx, image, corps, suivi) {
 }
 
 /* Le numéro de la dernière génération payée d'une photo (journal du serveur) : { ok, id }. */
-const dernierRendu = (ctx, photo) => tnbAppel(ctx, 'dernierRendu', { photo });
+const dernierRendu = (ctx, photo, plie) => tnbAppel(ctx, 'dernierRendu', plie ? { photo, plie: true } : { photo });
 
 module.exports = {
   'studio:presets': async (ctx) => {
@@ -559,7 +564,8 @@ module.exports = {
       apercu: !!s.apercu,
     };
     if (s.preset === 'transparent') s.fondTransparent = true;
-    else if (s.preset) corps.preset = String(s.preset);
+    // (2026-12-28, « le décor aussi professionnel ») « pro » : un décor de catalogue tiré par le relais (tnb-proxy.php TNB_DECORS_PRO)
+    else if (s.preset && !(s.preset === 'pro' && s.geste === 'humain')) corps.preset = String(s.preset);
     if (s.finition && typeof s.finition === 'object') corps.finition = s.finition;
     if (s.options && typeof s.options === 'object') corps.options = s.options;
     if (s.interieur) corps.interieur = String(s.interieur);
@@ -584,8 +590,11 @@ module.exports = {
        part avec la principale, dans la MÊME génération (product_images de The New Black). Données locales seulement. */
     if (corps.geste === 'humain' && Array.isArray(s.imagesEnsemble)) {
       const ie = s.imagesEnsemble.map(String).filter((x) => /^data:image\/[a-z0-9.+-]+;base64,/i.test(x)).slice(0, 2);
+      // (2026-12-28) une pièce perdue en route : rien ne part (la génération, payée, aurait inventé le bas)
+      if (ie.length !== Math.min(2, s.imagesEnsemble.length)) return non('ensemble_piece_illisible');
       if (ie.length) corps.imagesEnsemble = ie;
     }
+    if (corps.geste === 'humain' && Array.isArray(s.pieces) && s.pieces.length > 1) { corps.pieces = piecesEn(s.pieces); delete corps.vetement; }
     corps.palier = ['pro', 'ultra'].indexOf(String(s.palier || '')) >= 0 ? String(s.palier) : 'standard';
     if (s.prixAnnonce != null && isFinite(Number(s.prixAnnonce))) corps.prixAnnonce = Number(s.prixAnnonce);
     if (corps.geste === 'fantome') return fantomeSuivi(ctx, image, corps, s);
@@ -598,6 +607,20 @@ module.exports = {
       } catch (e) { /* l'image du relais reste */ }
     }
     return r;
+  },
+  /* (2026-12-28) LE RENDU D'UN ENSEMBLE, REGARDÉ : toutes les pièces y sont-elles, fidèles ? (≈ 1 ¢ ; un regard raté n'empêche rien) */
+  'studio:verifierEnsemble': async (ctx, x) => {
+    const d0 = await stuDroit(ctx); if (d0) return d0;
+    const s = x || {}, P = Array.isArray(s.pieces) ? s.pieces.slice(0, 3) : [];
+    if (!s.image || P.length < 2 || !Array.isArray(s.sources) || s.sources.length < 1) return non('photo_absente');
+    try {
+      const petites = []; for (const u of s.sources.slice(0, 3)) petites.push(await ctx.images.versJpeg(await chargeable(ctx, u)));
+      const apres = await ctx.images.versJpeg(await chargeable(ctx, s.image)), noms = P.map((q) => String(q.nom || q.type || ''));
+      const r = await require('./import-photos-studio').interne.regardHumain(ctx, petites, apres, { seule: '', total: P.length, noms });
+      if (!r.ok) return r;
+      const v = r.v, n = v.piecesPresentes == null ? P.length : Math.min(P.length, v.piecesPresentes);
+      return { ok: true, n, total: P.length, bon: n >= P.length && !v.partieManquante && !v.ajoutInvente && !v.anomalie && v.couleurFidele, resume: v.resume, ou: v.ou };
+    } catch (e) { return echec(e); }
   },
   /* La COULEUR du vêtement dans deux images et l'écart (ΔE en Lab ; écart de TEINTE en degrés, la lumière à part). La
      référence est mesurée SEULE, le résultat cherché autour d'elle. Une image déjà accordée : fidèle. */
@@ -728,4 +751,4 @@ module.exports = {
   },
 };
 // outils partagés (non énumérables : ce ne sont pas des opérations)
-Object.defineProperty(module.exports, 'interne', { value: { pieceEn, dernierRendu, tnbAppel }, enumerable: false });
+Object.defineProperty(module.exports, 'interne', { value: { pieceEn, piecesEn, dernierRendu, tnbAppel, fantomeSuivi, etiqueter }, enumerable: false });

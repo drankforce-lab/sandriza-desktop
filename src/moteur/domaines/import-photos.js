@@ -34,7 +34,7 @@ const CLES = require('../cles.json');
 const CLE = 'sz_import_photos', MAX_PHOTOS = 300, MODELE = 'claude-sonnet-5';
 const GENRES = ['vetement', 'bijou', 'accessoire', 'chaussure', 'etiquette', 'autre'];
 const ROLES = ['face', 'dos', 'detail', 'porte', 'etiquette', 'plat', 'ecarter'];
-const CATS = Object.keys(CLES.CAT_LABELS || {});
+const CATS = () => Object.keys(CLES.CAT_LABELS || {});   // vivante : les catégories ajoutées par la boutique y sont
 const TYPES = ['robe', 'haut', 'bas', 'collier', 'bracelet', 'boucles', 'bague', 'sac', 'ceinture', 'chapeau', 'foulard',
   'montre', 'lunettes', 'broche', 'cheveux', 'gants', 'accessoire', 'chaussure', 'manteau', 'autre'];
 
@@ -346,7 +346,7 @@ const CONSIGNE_ANALYSE = (n) => `Tu aides une boutique de mode québécoise à r
   + `Voici ${n} photo${n > 1 ? 's' : ''}, numérotée${n > 1 ? 's' : ''} de 1 à ${n} dans l'ordre reçu. Pour CHACUNE, décris ce que tu vois, `
   + `sans rien inventer. Champs :\n`
   + `- genre : ${GENRES.join(' | ')} (« etiquette » = la photo montre surtout une étiquette ou un carton de prix) ;\n`
-  + `- categorie : ${CATS.join(' | ')} (la catégorie de boutique de la pièce ; null pour une étiquette seule) ;\n`
+  + `- categorie : ${CATS().join(' | ')} (la catégorie de boutique de la pièce ; null pour une étiquette seule) ;\n`
   + `- type : ${TYPES.join(' | ')} (haut = chemisier, chandail, t-shirt, veste légère ; bas = pantalon, jean, jupe, short) ;\n`
   + `- piece : la pièce en 2 à 5 mots, en français (« robe midi portefeuille », « collier chaîne à pendentif ») ;\n`
   + `- role : ${ROLES.filter((r) => r !== 'ecarter').join(' | ')} (face = vue de devant entière ; dos = vue de derrière ; detail = gros plan `
@@ -379,7 +379,7 @@ function nettoyerAnalyse(a) {
     taille: txt(x.etiquette.taille, 12) || null, marque: txt(x.etiquette.marque, 40) || null } : null;
   const genre = un(x.genre, GENRES, 'autre');
   return {
-    genre, categorie: un(x.categorie, CATS, null), type: un(x.type, TYPES, 'autre'), piece: txt(x.piece, 60),
+    genre, categorie: un(x.categorie, CATS(), null), type: un(x.type, TYPES, 'autre'), piece: txt(x.piece, 60),
     role: genre === 'etiquette' ? 'etiquette' : un(x.role, ROLES, 'face'), mannequin: !!x.mannequin,
     vue: un(x.vue, ['face', 'trois_quarts', 'cote', 'dos'], (x.role === 'dos' ? 'dos' : 'face')),
     fond: un(x.fond, ['blanc', 'uni', 'encombre'], 'uni'),
@@ -444,7 +444,7 @@ function poserGroupes(lot, bruts) {
     const a0 = (parId[ph[0].id].analyse) || {};
     const genre = un(g.genre, GENRES, a0.genre || 'autre');
     groupes.push({ id, nom: maj(txt(g.nom || a0.piece, 70)), genre: genre === 'etiquette' ? 'autre' : genre,
-      categorie: un(g.categorie, CATS, a0.categorie || null), type: un(g.type, TYPES, a0.type || 'autre'),
+      categorie: (ens && require('../donnees').categorieEnsemble()) || un(g.categorie, CATS(), a0.categorie || null), type: un(g.type, TYPES, a0.type || 'autre'),
       couleur: txt(g.couleur || (a0.couleurs || [])[0], 30), confiance: Math.max(0, Math.min(100, Math.round(Number(g.confiance) || 0))),
       raison: txt(g.raison, 200), ensemble: ens });
   });
@@ -520,7 +520,7 @@ module.exports = {
   'importphotos:etat': (ctx, lotId) => garde(ctx, async () => {
     const o = lire(ctx);
     const lot = lotId ? trouver(o, lotId) : null;
-    return { ok: true, lots: o.lots.map(resume), lot, categories: CATS.map((c) => ({ cle: c, libelle: CLES.CAT_LABELS[c] })),
+    return { ok: true, lots: o.lots.map(resume), lot, categories: CATS().map((c) => ({ cle: c, libelle: CLES.CAT_LABELS[c] })),
       couleurs: COULEURS.map((c) => ({ cle: c, hex: CLES.COLOR_MAP[c] })) };
   }),
 
@@ -688,7 +688,7 @@ module.exports = {
       + `Deux articles de même type mais de couleur ou de détails différents sont DEUX pièces. Une photo d'étiquette rejoint la pièce `
       + `qu'elle décrit (souvent celle photographiée juste avant ou juste après). Une même pièce est le plus souvent photographiée `
       + `d'affilée. Donne à chaque pièce un NOM DE VENTE original et accrocheur en français (3 à 6 mots), qui donne envie de l'acheter et la distingue des autres, commençant par une majuscule — p. ex. « Veste Caramel Douceur à capuche » plutôt que « veste à capuche zippée » ; n'y mets ni matière ni détail qu'on ne voit pas sur les photos, ni marque. Puis son genre (${GENRES.filter((g) => g !== 'etiquette').join(' | ')}), `
-      + `sa catégorie (${CATS.join(' | ')}), son type (${TYPES.join(' | ')}), sa couleur principale, le rôle de chaque photo `
+      + `sa catégorie (${CATS().join(' | ')}), son type (${TYPES.join(' | ')}), sa couleur principale, le rôle de chaque photo `
       + `(${ROLES.join(' | ')} ; « ecarter » pour une photo ratée ou en double), une confiance de 0 à 100 dans le regroupement, et en `
       + `une phrase la raison s'il y a un doute.\n`
       + `LES ENSEMBLES : un ENSEMBLE COORDONNÉ (2 ou 3 pièces assorties, pensées pour être vendues ensemble) est UNE pièce vendue : `
@@ -746,7 +746,7 @@ module.exports = {
       const g = groupe(c.groupe); if (!g) return non('piece_introuvable');
       const v = c.champs || {};
       if (v.nom != null) g.nom = txt(v.nom, 70);
-      if (v.categorie !== undefined) g.categorie = un(v.categorie, CATS, null);
+      if (v.categorie !== undefined) g.categorie = un(v.categorie, CATS(), null);
       if (v.genre != null) g.genre = un(v.genre, GENRES, g.genre);
       if (v.type != null) g.type = un(v.type, TYPES, g.type);
       if (v.couleur != null) g.couleur = txt(v.couleur, 30);

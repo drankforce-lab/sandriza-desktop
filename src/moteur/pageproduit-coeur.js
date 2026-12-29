@@ -1781,7 +1781,7 @@ const Shop = (() => {
 const _visPalier = (p) => !(p && p.secondeMain)
     && !(typeof Lancement !== 'undefined' && Lancement.cache && Lancement.cache(p))   // (8.29.0) collection pas encore ouverte
     && ((typeof Paliers === 'undefined' || !Paliers.produitVisible) || Paliers.produitVisible(p));
-const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+const CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
 const _getCatLabel = (catKey, isEN) => {
     if (CAT_LABELS[catKey]) return t(CAT_LABELS[catKey]);
     const ic = (typeof DB !== 'undefined') ? DB.getInvCats().find(c=>c.catKey===catKey) : null;

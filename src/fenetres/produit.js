@@ -405,6 +405,10 @@ table.mesv tbody tr+tr th,table.mesv tbody tr+tr td{border-top:1px solid var(--v
 .mv-cm:focus-within{border-color:var(--or)}
 table.mesv .mv-cm input{width:4.2rem;height:auto;min-height:0;border:0;border-radius:0;background:transparent;text-align:right;padding:.34rem .3rem;box-shadow:none}
 .mv-cm i{font-style:normal;font-size:.72rem;color:var(--tx3,var(--tx2));padding:0 .55rem 0 .15rem}
+.plie-b{max-width:44rem!important}.plie-l{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.1rem;margin-top:.7rem}
+.plie-im{aspect-ratio:3/4;max-height:62vh;border-radius:12px;background:var(--v05);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:.8rem;color:var(--tx2)}
+.plie-im img{width:100%;height:100%;object-fit:contain}
+.plie-r{display:flex;flex-direction:column;gap:.55rem;font-size:.84rem;color:var(--tx)}.plie-r select{width:100%}.plie-o{display:flex;align-items:center;gap:.45rem}
 .stm-voile{z-index:60}
 .stm-boite{max-width:58rem!important;width:min(58rem,calc(100vw - 2rem))}
 .stm-tete{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
@@ -832,6 +836,10 @@ function pageProduit(id, importId) {
   MOTIFS.mannequin_incomplet = '${T("Mannequin : le prénom, la taille (120 à 220 cm) et la taille portée vont ensemble.")}';
   MOTIFS.ensemble_pieces = '${T("Ensemble : il faut 2 ou 3 pièces.")}';
   MOTIFS.ensemble_piece_incomplete = '${T("Ensemble : chaque pièce a besoin d’un nom et d’un type.")}';
+  MOTIFS.ensemble_piece_illisible = '${T("La photo d’une pièce de l’ensemble est illisible. Rien n’a été lancé.")}';
+  MOTIFS.rendu_introuvable = '${T("Le rendu déjà payé n’a pas été retrouvé.")}';
+  MOTIFS.fond_present = '${T("Le détourage a échoué.")}';
+  MOTIFS.decoupe_vide = '${T("Le détourage a échoué.")}';
   MOTIFS.ensemble_photo = '${T("Ensemble : chaque pièce a besoin de sa photo de face.")}';
   MOTIFS.mannequin_taille = '${T("Mannequin : la taille portée doit être une des tailles offertes.")}';
   MOTIFS.video_trop_lourde = '${T("Vidéo trop lourde (maximum 5,5 Mo).")}';
@@ -1007,6 +1015,8 @@ function pageProduit(id, importId) {
          génère TOUJOURS le rendu le plus précis (la macro professionnelle) — pas de choix à faire. La boutique
          la montre comme dernière PHOTO de la galerie (2026-12-27). Champ de la fiche : photoFibre. */
       + '<div class="pv-fibre" id="p-fibre-bloc"></div>'
+      /* LE VÊTEMENT PLIÉ (2026-12-28, sa demande) : une génération, puis un cadre vendeur composé au poste ; la photo prend une case libre. */
+      + '<div class="pv-fibre" id="p-plie-bloc"></div>'
       /* LES FICHES D'ENSEMBLE (2026-12-04, lot 1) : 2 ou 3 pièces vendues dans UNE fiche — stock propre, une taille pour
          tout l'ensemble, vendu en ensemble seulement. Chaque pièce : nom, type, photo de face (exigée), dos (facultatif). */
       + '<div class="pv-fibre pv-ens" id="p-ens-bloc"></div>'
@@ -1878,6 +1888,7 @@ function pageProduit(id, importId) {
     if (CAB && CAB.t && CAB.t.pret && CAB.calque.enCours) l.push(['${T("Cabine : calques")}', 'cal']);
     else if (CAB && (CAB.enCours || CAB.dosCours || ((CAB.t && CAB.t.angles) || []).some(function(a){ return a.etat === 'cours'; }))) l.push(['${T("Cabine : essayages")}', 'cab']);
     if (FIBRE_OCC) l.push(['${T("Gros plan de la fibre")}', 'fib']);
+    if (PLIE && PLIE.occ) l.push(['${T("Vêtement plié")}', '']);
     if (G3D && G3D.enCours) l.push(['${T("Aperçu 3D")}', '']);
     if (VIDIA && VIDIA.etat === 'en_cours') l.push(['${T("Vidéo")}', '']);
     return l;
@@ -1887,6 +1898,7 @@ function pageProduit(id, importId) {
   function occupee(){
     if (CAB && (CAB.enCours || CAB.dosCours || CAB.calque.enCours || ((CAB.t && CAB.t.angles) || []).some(function(a){ return a.etat === 'cours'; }))) return '${T("Cabine en préparation. Enregistrement disponible à la fin.")}';
     if (FIBRE_OCC) return '${T("Gros plan en cours. Enregistrement disponible à la fin.")}';
+    if (PLIE && PLIE.occ) return '${T("Vêtement plié en cours. Enregistrement disponible à la fin.")}';
     if (G3D && G3D.enCours) return '${T("L’aperçu 3D se génère : l’enregistrement s’ouvre dès qu’il est fini.")}';
     if (VIDIA && VIDIA.etat === 'en_cours') return '${T("La vidéo se génère : l’enregistrement s’ouvre dès qu’elle est finie.")}';
     return '';
@@ -2102,6 +2114,8 @@ function pageProduit(id, importId) {
       if (!ev.target.closest('.vmenu-l')) Array.prototype.forEach.call(document.querySelectorAll('#p-vues .vmenu-l'), function(x){ x.hidden = true; });
       if (ev.target.closest('#p-detourer')) { ouvrirDetourage(); return; }
       if (ev.target.closest('#p-fibre-gen')) { genererFibre(); return; }
+      if (ev.target.closest('#p-plie-gen')) { genererPlie(false); return; }
+      if (ev.target.closest('#p-plie-cadre')) { if (PLIE.decoupe) ouvrirPlie(); else genererPlie(true); return; }
       if (ev.target.closest('#p-fibre-x')) { FIBRE = ''; dessinerFibre(); return; }
       if (ev.target.closest('#p-ens-bloc') && gesteEns(ev)) return;
       if (ev.target.closest('#p-studio')) { ouvrirStudio(); return; }
@@ -2161,7 +2175,7 @@ function pageProduit(id, importId) {
         FIBRE = sf; delete VUES[kf];
         // (le dos envoyé en fibre perd sa marque : la ligne suivante s'en charge)
         if (DOS_SRC === sf) DOS_SRC = '';
-        dessinerVues(); dessinerFibre();
+        dessinerVues(); dessinerFibre(); dessinerPlie();
         dire(ancienne ? '${T("Photo placée dans « Fibre agrandie ».")}'
           : '${T("Photo placée dans « Fibre agrandie ».")}', 'bon');
         return;
@@ -3215,6 +3229,8 @@ function pageProduit(id, importId) {
     { cle: 'fantome', t: '${T("Vêtement sans mannequin")}', d: '${T("Mannequin retiré, col et volume reconstruits, fond transparent ou uni")}' },
     { cle: 'plat',    t: '${T("Produit à plat")}', d: '${T("Détourage + décor + ombre")}' }
   ];
+  var STM_POSES = [['hasard', '${T("Au hasard, vendeuse")}'], ['34turn', '${T("Trois-quarts")}'], ['standing', '${T("Debout, de face")}'], ['hanche', '${T("Main sur la hanche")}'],
+    ['appui', '${T("Décontractée")}'], ['walkingforward', '${T("En marche")}'], ['regardcote', '${T("Regard de côté")}'], ['powerstance', '${T("Posture affirmée")}']];
   var STM_MODELES = ['sophia', 'emma', 'ava', 'zoe', 'maya', 'lena', 'julia', 'fiona'];
   function stmNom(m){ return m.charAt(0).toUpperCase() + m.slice(1); }
   function stmPreset(){ return STM.preset === 'transparent' ? ((STM_PRESETS[0] || {}).cle || '') : STM.preset; }
@@ -3224,20 +3240,22 @@ function pageProduit(id, importId) {
     if (STM.voie === 'fantome') { s.palier = 'standard'; if (STM.preset === 'transparent') s.fondTransparent = true; if (STM.defroisser !== false) s.defroisser = true; }
     // LA DESCRIPTION LIBRE (2026-10-21, sa demande : « garde la possibilité de décrire ce que l on veut ») : scène, tenue,
     // accessoires — The New Black génère le mannequin d après ces mots (le sourire est demandé d office).
-    if (STM.voie === 'humain') s.options = { pose: STM.pose || 'standing', sourire: STM.sourire === false ? 0 : 1, extra: STM.desc || '' };
+    if (STM.voie === 'humain') s.options = { pose: STM.pose || 'hasard', sourire: STM.sourire === false ? 0 : 1, extra: STM.desc || '' };
     if (STM.prix != null) s.prixAnnonce = STM.prix;
     return s;
   }
   function stmEstimer(){
     STM.prix = null;
     P.appeler('studio:estimer', { geste: STM.voie, palier: STM.voie === 'fantome' ? 'standard' : '', preset: stmPreset(), nb: 1,
-      finition: {}, options: STM.voie === 'humain' ? { pose: STM.pose || 'standing', sourire: 1 } : {} }).then(function(r){
+      finition: {}, options: STM.voie === 'humain' ? { pose: STM.pose || 'hasard', sourire: 1 } : {} }).then(function(r){
       if (!STM) return;
       STM.prix = (r && r.ok && r.coutMax != null) ? r.coutMax : null;
       stmDessiner();
     });
   }
   function stmEnsemble(){ return !!(STM && STM.ens && STM.voie === 'humain' && ensFaces().length >= 2); }
+  // les pièces photographiées de l ensemble, nommées dans l ordre de leurs images
+  function ensNommees(){ return ENS ? ENS.pieces.filter(function(x){ return x.face; }).slice(0, 3).map(function(x){ return { nom: String(x.nom || '').trim(), type: x.type }; }) : []; }
   function stmChoisies(){
     // L'ENSEMBLE : UNE génération, la face de la 1re pièce en tête, les autres avec elle (imagesEnsemble).
     if (stmEnsemble()) return [{ role: 'devant', src: ensFaces()[0], on: true, ens: true }];
@@ -3303,7 +3321,9 @@ function pageProduit(id, importId) {
       // LE DÉFROISSAGE (7.70.8) : sans mannequin ET défroissé en un seul appel The New Black, au même prix ; coché par défaut
       + (STM.voie === 'fantome' ? '<label class="stm-sourire stm-defr"><input type="checkbox" id="stm-defroisser"' + (STM.defroisser === false ? '' : ' checked') + (occ ? ' disabled' : '') + '> ${T("Défroisser le vêtement")} <span class="aide">${T("(même prix)")}</span></label>' : '')
       + '<div class="stm-regl">'
-      + '<label>${T("Fond")} <select id="stm-fond"' + (occ ? ' disabled' : '') + '>'
+      + (STM.voie === 'humain' ? '<label>${T("Pose")} <select id="stm-pose"' + (occ ? ' disabled' : '') + '>'
+        + STM_POSES.map(function(p){ return '<option value="' + p[0] + '"' + ((STM.pose || 'hasard') === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label>' : '')
+      + '<label>' + (STM.voie === 'humain' ? '${T("Décor")}' : '${T("Fond")}') + ' <select id="stm-fond"' + (occ ? ' disabled' : '') + '>'
       + fonds.map(function(p){ return '<option value="' + esc(p.cle) + '"' + (p.cle === STM.preset ? ' selected' : '') + '>' + esc(p.label) + '</option>'; }).join('') + '</select></label></div>'
       + '<div class="pied2"><button type="button" id="stm-annuler"' + (occ ? ' disabled' : '') + '>${T("Fermer")}</button>'
       + '<button type="button" class="prim" id="stm-go"' + (occ || !n ? ' disabled' : '') + '>' + (occ ? '${T("Génération en cours…")}' : '${T("Générer et placer dans la fiche")}' + prix) + '</button></div>';
@@ -3315,6 +3335,7 @@ function pageProduit(id, importId) {
       if (STM.voie === 'fantome' && !STM.choisiFond) STM.preset = 'transparent';
       stmDessiner(); stmEstimer(); }; });
     if ($('stm-fond')) $('stm-fond').onchange = function(){ STM.preset = this.value; STM.choisiFond = true; stmEstimer(); };
+    if ($('stm-pose')) $('stm-pose').onchange = function(){ STM.pose = this.value; };
     if ($('stm-desc')) $('stm-desc').oninput = function(){ STM.desc = this.value; };
     if ($('stm-sourire')) $('stm-sourire').onchange = function(){ STM.sourire = this.checked; };
     if ($('stm-ens')) $('stm-ens').onchange = function(){ STM.ens = this.checked; stmDessiner(); };
@@ -3347,7 +3368,7 @@ function pageProduit(id, importId) {
        chargerAutres(0, function(){
         // (2026-12-22) la photo du DOS part avec son angle, et se porte de dos : sinon le générateur invente un devant
         var saisie = stmSaisie(img); saisie.role = p.role; if (p.role === 'dos' && saisie.options) saisie.options.pose = 'back';
-        if (locales.length) saisie.imagesEnsemble = locales;
+        if (locales.length) { saisie.imagesEnsemble = locales; saisie.pieces = ensNommees(); }
         P.appeler('studio:traiter', saisie).then(function(r){
           if (!STM) return;
           if (!r || !r.ok) { STM.etats[p.role] = '✗ ' + expliquer(r); echec = true; suite(liste.length); return; }
@@ -3360,7 +3381,7 @@ function pageProduit(id, importId) {
             STM.etats[p.role] = '${T("Rangement dans la photothèque…")}'; stmDessiner();
             var nom = (val('p-sku') || val('p-nom').trim() || 'studio') + '-' + (p.role === 'dos' ? 'dos' : 'devant');
             // parentTnb : l empreinte de l image rendue par The New Black — la photo finie lui est rattachée (cabine d essayage)
-            P.appeler('studio:enregistrer', { image: im, nom: nom, produit: ID ? String(ID) : '', produitNom: val('p-nom').trim(), role: p.role, parentTnb: r.empreinte || '' }).then(function(e){
+            P.appeler('studio:enregistrer', { image: im, nom: nom, cadrer: saisie.geste === 'humain' ? false : undefined, produit: ID ? String(ID) : '', produitNom: val('p-nom').trim(), role: p.role, parentTnb: r.empreinte || '' }).then(function(e){
               if (!STM) return;
               var ok = !!(e && e.ok && e.url);
               /* (2026-12-04) LE RENDU D'ENSEMBLE ne remplace JAMAIS une photo principale déjà posée : c'est elle (et le dos,
@@ -3376,7 +3397,23 @@ function pageProduit(id, importId) {
              mesuré contre SA photo d origine et ramené sur elle dès qu il s en écarte (ΔE > 6) ; le dos, contre le
              devant déjà accordé — les deux faces portent alors la même teinte. */
           // (lot 2) UN ENSEMBLE se pose tel quel : accorder ses couleurs sur la 1re pièce teindrait les autres.
-          if (p.ens) { poser(r.image); return; }
+          if (p.ens) {
+            /* (2026-12-28, sa demande : « un haut et un bas doivent bien se combiner ») LE RENDU EST REGARDÉ avant d entrer dans la fiche :
+               une pièce manquante ou changée est montrée, et la personne décide. */
+            STM.etats[p.role] = '${T("Vérification des pièces…")}'; stmDessiner();
+            P.appeler('studio:verifierEnsemble', { image: r.image, sources: [img].concat(locales), pieces: ensNommees() }).then(function(q){
+              if (!STM) return;
+              if (!q || !q.ok || q.bon) { poser(r.image); return; }
+              szConfirmer({ prudent: true, titre: '${T("Placer ce résultat ?")}',
+                texte: '${T("Pièces reconnues : {n} sur {t}.")}'.replace('{n}', q.n).replace('{t}', q.total) + (q.resume ? ' ' + q.resume : ''),
+                oui: '${T("Placer dans la fiche")}', non: '${T("Ne pas placer")}' }).then(function(ok){
+                  if (!STM) return;
+                  if (ok) { poser(r.image); return; }
+                  STM.etats[p.role] = '✗ ${T("Non placée")}'; echec = true; suite(liste.length);
+                });
+            });
+            return;
+          }
           var ref = p.role === 'dos' && refDevant ? refDevant : img;
           STM.etats[p.role] = '${T("Accord de la couleur sur l’original…")}'; stmDessiner();
           P.appeler('studio:teinte', { image: r.image, reference: ref }).then(function(t){
@@ -3568,6 +3605,87 @@ function pageProduit(id, importId) {
       + (!IMAGE ? '<span class="pv-etat">${T("Choisissez d’abord la photo principale.")}</span>' : '')
       + '</div></div>';
   }
+  /* ══ LE VÊTEMENT PLIÉ (2026-12-28, sa demande : « plié et dans un cadre vendeur en respectant les couleurs du vêtement ») ══
+     decoupe : la pièce pliée détourée, gardée le temps de la fiche ; url : la photo placée. Le rendu payé reste au serveur :
+     « Changer le cadre » ne coûte rien, même un autre jour. */
+  var PLIE = { decoupe: '', url: '', cadre: 'clair', past: true, fibre: false, occ: false, prix: null, vus: '', de: '', image: '' };
+  var PLIE_CADRES = [['clair', '${T("Clair")}'], ['teinte', '${T("Teinté à la couleur du vêtement")}'], ['sombre', '${T("Sombre")}']];
+  function plieRemettre(){ PLIE.decoupe = ''; PLIE.url = ''; PLIE.vus = ''; PLIE.image = ''; PLIE.occ = false; PLIE.de = cleStudio(); }
+  function plieEnFiche(){ return !!PLIE.url && Object.keys(VUES).some(function(k){ return VUES[k] === PLIE.url; }); }
+  function dessinerPlie(){
+    var z = document.getElementById('p-plie-bloc'); if (!z) return;
+    if (PLIE.de !== cleStudio()) plieRemettre();
+    var la = plieEnFiche();
+    z.innerHTML = '<div class="pv-t">${T("Vêtement plié")} <span class="pv-opt">${T("facultatif")}</span></div>'
+      + '<div class="pv-fibre-l"><div class="cadre-fibre' + (la ? ' pleine' : '') + '">' + (la ? '<img src="' + esc(PLIE.url) + '" alt="">' : '<span>${T("aucune")}</span>') + '</div>'
+      + '<div class="pv-fibre-g"><button type="button" id="p-plie-gen"' + (!IMAGE || PLIE.occ || PLIE.prix == null ? ' disabled' : '') + '>'
+      + (PLIE.occ ? '${T("Génération en cours…")}' : (la || PLIE.decoupe ? '${T("Regénérer")}' : '${T("Générer la photo pliée")}'))
+      + (PLIE.prix != null ? ' · ' + szArgentSymbole(szArgentNombre(PLIE.prix, 2)) + ' US' : '') + '</button>'
+      + (la || PLIE.decoupe ? '<button type="button" id="p-plie-cadre"' + (PLIE.occ ? ' disabled' : '') + '>${T("Changer le cadre")}</button>' : '') + '</div></div>';
+    if (PLIE.prix == null && !PLIE.demande && P && P.appeler) { PLIE.demande = true; pliePrix(); }
+    // la photo pliée de cette fiche, reconnue parmi ses photos (une seule question par jeu de photos)
+    var u = Object.keys(VUES).map(function(k){ return VUES[k]; }).filter(function(x){ return /^https:/.test(x); }), cle = u.join();
+    if (!la && u.length && cle !== PLIE.vus && P && P.appeler) {
+      PLIE.vus = cle;
+      P.appeler('produit:plierDe', u).then(function(r){ if (cle === PLIE.vus && r && r.ok && r.url) { PLIE.url = r.url; PLIE.cadre = r.cadre || 'clair'; dessinerPlie(); } });
+    }
+  }
+  function pliePrix(){
+    P.appeler('studio:estimer', { geste: 'fantome', palier: 'standard', defroisser: true, preset: '', nb: 1, finition: {}, options: {} }).then(function(r){
+      PLIE.prix = r && r.ok && r.coutMax != null ? Number(r.coutMax) : null; dessinerPlie();
+    });
+  }
+  function plieSaisie(){ return { image: IMAGE, produit: ID ? String(ID) : '', cle: cleStudio(), nom: val('p-nom').trim(), sku: val('p-sku'), categorie: val('p-cat') }; }
+  function genererPlie(gratuit){
+    if (!IMAGE || PLIE.occ) return;
+    var cle = cleStudio(), s = plieSaisie();
+    PLIE.occ = true; dessinerPlie(); dire('${T("Vêtement plié : préparation… (environ 45 s)")}');
+    var lancer = function(im){
+      s.image = im; if (!gratuit) s.prixAnnonce = PLIE.prix;
+      P.appeler(gratuit ? 'produit:plierReprendre' : 'produit:plier', s).then(function(r){
+        if (cle !== cleStudio()) return;
+        PLIE.occ = false;
+        if (r && r.motif === 'prix_change' && r.prixReel != null) PLIE.prix = Number(r.prixReel);
+        if (!r || !r.ok || !r.decoupe) { dessinerPlie(); dire((r && r.detail) || expliquer(r), r && r.motif === 'prix_change' ? 'att' : 'err'); return; }
+        PLIE.decoupe = r.decoupe; dessinerPlie(); if (!gratuit) chargerCouts(); dire(''); ouvrirPlie(r.couleurMotif);
+      });
+    };
+    stmSource(IMAGE, lancer);
+  }
+  function ouvrirPlie(alerte){
+    var v = document.createElement('div'), n = 0; v.className = 'voile';
+    v.innerHTML = '<div class="boite plie-b" role="dialog" aria-modal="true" aria-label="${T("Vêtement plié")}"><h3>${T("Vêtement plié")}</h3><div class="plie-l"><div class="plie-im" id="plie-im"></div><div class="plie-r">'
+      + '<label for="plie-c">${T("Cadre")}</label><select id="plie-c">' + PLIE_CADRES.map(function(c){ return '<option value="' + c[0] + '"' + (c[0] === PLIE.cadre ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>'
+      + '<label class="plie-o"><input type="checkbox" id="plie-p"' + (PLIE.past ? ' checked' : '') + '> ${T("Pastilles de couleur")}</label>'
+      + '<label class="plie-o"><input type="checkbox" id="plie-f"' + (PLIE.fibre && FIBRE ? ' checked' : '') + (FIBRE ? '' : ' disabled') + '> ${T("Fibre agrandie")}</label>'
+      + (alerte ? '<p class="aide">⚠ ${T("Couleur à vérifier")}</p>' : '') + '</div></div>'
+      + '<div class="pied2"><button type="button" id="plie-x">${T("Fermer")}</button><button type="button" class="prim" id="plie-ok" disabled>${T("Placer dans la fiche")}</button></div></div>';
+    document.body.appendChild(v);
+    var $ = function(id){ return document.getElementById(id); }, clore = function(){ document.removeEventListener('keydown', ech, true); v.remove(); };
+    var ech = function(ev){ if (ev.key === 'Escape' && !$('plie-x').disabled) { ev.stopPropagation(); clore(); } };
+    document.addEventListener('keydown', ech, true);
+    var refaire = function(){
+      var moi = ++n; PLIE.cadre = $('plie-c').value; PLIE.past = $('plie-p').checked; PLIE.fibre = $('plie-f').checked; $('plie-ok').disabled = true;
+      P.appeler('produit:plierCadre', { decoupe: PLIE.decoupe, cadre: PLIE.cadre, pastilles: PLIE.past, fibre: PLIE.fibre ? FIBRE : '' }).then(function(r){
+        if (moi !== n || !v.isConnected) return;
+        if (!r || !r.ok) { $('plie-im').textContent = expliquer(r); return; }
+        PLIE.image = r.image; $('plie-im').innerHTML = '<img src="' + r.image + '" alt="">'; $('plie-ok').disabled = false;
+      });
+    };
+    $('plie-c').onchange = $('plie-p').onchange = $('plie-f').onchange = refaire; $('plie-x').onclick = clore;
+    $('plie-ok').onclick = function(){
+      var place = plieEnFiche() ? Object.keys(VUES).filter(function(k){ return VUES[k] === PLIE.url; })[0] : caseLibre();
+      if (!place) { clore(); dire('${T("Aucune case libre. Retirez une photo, puis réessayez.")}', 'att'); return; }
+      var cle = cleStudio(); $('plie-ok').disabled = $('plie-x').disabled = true;
+      P.appeler('produit:plierPoser', { image: PLIE.image, cadre: PLIE.cadre, produit: ID ? String(ID) : '', nom: val('p-nom').trim(), sku: val('p-sku') }).then(function(r){
+        if (cle !== cleStudio()) { clore(); return; }
+        if (!r || !r.ok) { $('plie-ok').disabled = $('plie-x').disabled = false; dire(expliquer(r), 'err'); return; }
+        clore(); VUES[place] = r.url; PLIE.url = r.url; dessinerVues(); dessinerPlie(); majFicheBientot();
+        dire('${T("Photo pliée placée. Enregistrez la fiche.")}', 'bon');
+      });
+    };
+    refaire();
+  }
   /* L'ENSEMBLE (2026-12-04) : ENS = null (fiche ordinaire) ou { pieces: [{ nom, type, face, dos }] } (2 ou 3). */
   var ENS = null;
   var ENS_TYPES = [['haut', '${T("Haut")}'], ['bas', '${T("Bas")}'], ['robe', '${T("Robe")}'], ['jupe', '${T("Jupe")}'],
@@ -3664,6 +3782,7 @@ function pageProduit(id, importId) {
        photo sans le réévaluer. */
     majIa();
     dessinerFibre();
+    dessinerPlie();
     dessinerEns();
     var v = document.getElementById('p-vign'); if (!v) return;
     v.classList.toggle('pleine', !!src);

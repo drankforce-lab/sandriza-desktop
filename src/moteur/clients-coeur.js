@@ -66,7 +66,7 @@ const getStoreCredits       = () => { try { return JSON.parse(localStorage.getIt
 const getStoreCreditsByUser  = uid  => getStoreCredits().filter(c => c.customerId === uid);
 return Object.assign({}, env.db, { getUsers, saveUsers, getUserById, softDeleteUser, restoreUser, changeUserPassword, getOrders, getRefunds, getRefundsByUser, getStoreCredits, getStoreCreditsByUser });
 })();
-const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+const CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
 const _hp = (perm) => {
     if (typeof Staff === 'undefined') return true;
     const s = Staff.getCurrentStaff();

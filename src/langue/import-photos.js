@@ -850,4 +850,13 @@ module.exports = {
   "photo(s) : luminosité, couleur et franges corrigées, sans frais.": "photo(s): brightness, colour and fringes corrected, at no charge.",
   "fiche(s) à créer dans la boutique préparée. Publication requise ensuite.": "record(s) to create in the prepared store. Publication required afterwards.",
   "Ce nom est déjà utilisé par un autre article, ou presque identique. Choisissez-en un autre.": "This name is already used by another item, or is almost identical. Choose another one.",
+  "La photo d’une pièce de l’ensemble est illisible. Rien n’a été lancé.": "The photo of one piece of the set cannot be read. Nothing was started.",
+  "Au hasard, vendeuse": "Random, sales-oriented",
+  "Main sur la hanche": "Hand on hip",
+  "Décontractée": "Relaxed",
+  "Regard de côté": "Looking to the side",
+  "Fermer": "Close",
+  "Une pièce de l’ensemble n’a pas de photo de face. Ajoutez-la avant de lancer.": "One piece of the set has no front photo. Add it before starting.",
+  "Une pièce de l’ensemble n’a pas de photo de dos. Ajoutez-la ou choisissez un autre traitement.": "One piece of the set has no back photo. Add it or choose another process.",
+  "Professionnel, au hasard": "Professional, random",
 };

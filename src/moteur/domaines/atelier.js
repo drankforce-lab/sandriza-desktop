@@ -176,7 +176,7 @@ module.exports = {
   'atelier:donnees': async (ctx, f) => {
     const { g, A } = await garde(ctx); if (g) return g;
     const commun = {
-      categories: A.CATEGORIES, etats: A.ETATS, options: A.OPTIONS,
+      categories: require('../donnees').avecCategories(A.CATEGORIES), etats: A.ETATS, options: A.OPTIONS,
       mesures: A.MESURES, tailles: A.TAILLES, standard: A.tableauStandard(), aisances: A.AISANCES,
       tissus: A.TISSUS,
     };

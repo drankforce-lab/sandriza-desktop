@@ -937,4 +937,9 @@ module.exports = {
   "deux étapes : retrait du mannequin, puis décor": "two steps: mannequin removal, then setting",
   "Vêtement sans mannequin, The New Black ({1}, {2} crédit(s)) ≈ {0}": "Garment without mannequin, The New Black ({1}, {2} credit(s)) ≈ {0}",
   "Traitement payant.": "Paid processing.",
+  "Au hasard, vendeuse (défaut)": "Random, sales-oriented (default)",
+  "Trois-quarts": "Three-quarter",
+  "Main sur la hanche": "Hand on hip",
+  "Décontractée": "Relaxed",
+  "Regard de côté": "Looking to the side",
 };

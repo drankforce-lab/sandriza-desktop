@@ -1850,7 +1850,7 @@ const _putList = (lsKey, cfgKey, v, changed) => {
   };
 const putPromos   = (v, changed) => _putList(KEYS.promos, 'promos', v, changed);
 const now = () => new Date().toISOString();
-const _CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+const _CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
 const _discountLabel = (d, en) => {
     if (d.discountType === 'bogo') {
       const buy = Math.max(1, parseInt(d.bogoBuyQty)  || 2);
@@ -2789,7 +2789,7 @@ const _valider = (s) => {
     const d0 = _jour(s.debut), d1 = _jour(s.fin);
     if (!d0 || !d1 || d1 < d0) return { ok: false, motif: 'periode' };
     if (_nbJours(d0, d1) > 400) return { ok: false, motif: 'periode' };
-    const categorie = (s.mesure === 'articles' && CATEGORIES.some((c) => c.cle === s.categorie)) ? String(s.categorie || '') : '';
+    const categorie = (s.mesure === 'articles' && _objCategories().some((c) => c.cle === s.categorie)) ? String(s.categorie || '') : '';
     return { ok: true, e: { titre, mesure: s.mesure, cible: Math.round(cible * 100) / 100, debut: _iso(d0), fin: _iso(d1), categorie,
       genre: s.genre === 'defi' ? 'defi' : 'objectif', note: String(s.note || '').trim().slice(0, 300),
       epingle: !!s.epingle, actif: s.actif !== false } };
@@ -2847,7 +2847,8 @@ const propositions = (auj) => {
       { cle: 'accessoires', titre: '10 accessoires vendus', genre: 'defi', mesure: 'articles', categorie: 'accessoires', cible: 10, debut: _iso(lundi), fin: _iso(dimanche) },
     ];
   };
-return { CATEGORIES, GENRES, MESURES, _auj, _droit, donnees, ecrireCoeur, principal, propositions, supprimerCoeur };
+const _objCategories = () => require('./donnees').avecCategories(CATEGORIES);
+return { get CATEGORIES() { return _objCategories(); }, GENRES, MESURES, _auj, _droit, donnees, ecrireCoeur, principal, propositions, supprimerCoeur };
 })();
 const Fermeture = (() => {
 const LS = 'elg_fermetures';
@@ -3777,7 +3778,7 @@ return { _statementCorps, emailStatement, _statementPourPdf };
 })();
 const Admin = (() => {
 const fmt = n => `${parseFloat(n||0).toFixed(2)} $`;
-const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+const CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
 const _hp = (perm) => {
     if (typeof Staff === 'undefined') return true;
     const s = Staff.getCurrentStaff();

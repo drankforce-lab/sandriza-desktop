@@ -259,4 +259,5 @@ module.exports = {
   "The New Black": "The New Black",
   "h2 .cpt": "h2 .cpt",
   ". Aucun plafond de dépense défini.": ". No spending limit set.",
+  "Vêtement plié": "Folded garment",
 };

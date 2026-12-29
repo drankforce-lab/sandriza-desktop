@@ -63,6 +63,7 @@ async function executer0(nom, args, ctx) {
   const garder = ECR.garderVerdict(nom);
   const journal = [];
   const c = Object.assign(Object.create(ctx), { journalEcritures: journal });
+  try { if (ctx.magasin) require('./donnees').majCategories(ctx.magasin); } catch (e) { /* la liste d'avant reste */ }
   let r;
   try { r = await f(c, ...(Array.isArray(args) ? args : [])); }
   catch (e) { return non('erreur'); }

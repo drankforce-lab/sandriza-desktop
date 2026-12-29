@@ -221,14 +221,16 @@ img[data-zph]{cursor:zoom-in}
 .rg .ph.alerte .im{border-color:rgba(251,191,36,.6)}
 .rg .ph-n{top:.25rem;left:.25rem}
 .rg .ph-al{position:absolute;top:.25rem;right:.25rem;width:1.05rem;height:1.05rem;border-radius:50%;background:rgba(251,191,36,.92);color:#1a1208;font-size:.68rem;font-weight:800;display:flex;align-items:center;justify-content:center}
-.rg .ph-dep{opacity:0;width:1.5rem;height:1.5rem;top:auto;bottom:1.75rem;right:.25rem}
-.rg .ph:hover .ph-dep,.rg .ph-dep:focus-within{opacity:1}
+.rg .ph-dep{opacity:.88;width:1.5rem;height:1.5rem;top:auto;bottom:1.75rem;right:.25rem}
+.rg .ph-dep:hover,.rg .ph-dep:focus-within{opacity:1}
 .rg .ph select.ph-role{position:absolute;left:.3rem;right:.3rem;bottom:.3rem;width:auto;min-height:0;height:1.35rem;padding:0 .3rem;border:0;border-radius:6px;
   background:rgba(10,14,22,.8);color:#e8e6e1;font-size:.7rem;text-align:center;text-align-last:center;cursor:pointer;appearance:none;-webkit-appearance:none}
 .rg .ph select.ph-role:hover:not(:disabled),.rg .ph select.ph-role:focus{background:rgba(201,169,126,.95);color:#1a1208}
 .rg .ph select.ph-role:disabled{opacity:1;cursor:default}
 .rg .ph{flex:1 1 4.2rem;width:auto;min-width:0;max-width:5.6rem}
 .rg .ph select.ph-role.haut{bottom:1.75rem}
+/* (2026-12-28, sa capture) deux menus au bas de la photo d un ensemble : le rond de déplacement se pose AU-DESSUS d eux */
+.rg .ph .ph-dep.haut{bottom:3.3rem;z-index:2}
 .rg .ph select.ph-pc{color:#f3d9ae}
 .rg-d{display:flex;align-items:center}
 .rg .rg-ok{font-size:.82rem;padding:.25rem .9rem;border-color:rgba(251,191,36,.55);color:var(--tx-att);white-space:nowrap}
@@ -245,11 +247,11 @@ img[data-zph]{cursor:zoom-in}
 .rg-zone.cible{border-color:var(--or);color:var(--or);background:rgba(201,169,126,.08)}
 .rg-zone.ec.cible{border-color:var(--tx-err);color:var(--tx-err);background:rgba(248,113,113,.08)}
 /* les flèches de pages des pièces : nommées, et visibles (sa remarque : « pas évident ») */
-.sz-pages[data-pour="ip-pieces"]{gap:.4rem}
-.sz-pages[data-pour="ip-pieces"] button.pgf{font-size:.82rem;padding:.3rem .8rem;border-color:rgba(201,169,126,.55);color:var(--or);font-weight:600}
-.sz-pages[data-pour="ip-pieces"] button.pgf:disabled{border-color:var(--v10);color:var(--tx2)}
-.sz-pages[data-pour="ip-pieces"] button.pgf[data-szpg="-1"]::after{content:" ${T("Pièces précédentes")}"}
-.sz-pages[data-pour="ip-pieces"] button.pgf[data-szpg="1"]::before{content:"${T("Pièces suivantes")} "}
+.sz-pages[data-pour^="ip-pieces"]{gap:.4rem}
+.sz-pages[data-pour^="ip-pieces"] button.pgf{font-size:.82rem;padding:.3rem .8rem;border-color:rgba(201,169,126,.55);color:var(--or);font-weight:600}
+.sz-pages[data-pour^="ip-pieces"] button.pgf:disabled{border-color:var(--v10);color:var(--tx2)}
+.sz-pages[data-pour^="ip-pieces"] button.pgf[data-szpg="-1"]::after{content:" ${T("Pièces précédentes")}"}
+.sz-pages[data-pour^="ip-pieces"] button.pgf[data-szpg="1"]::before{content:"${T("Pièces suivantes")} "}
 /* le Studio (lot 2) */
 /* (2026-12-07, sa demande « plus épurée aussi ») : la même langue que le regroupement — une barre d options
    discrète, des cartes compactes, l état et la proposition POSÉS SUR la photo, la raison au survol. */
@@ -563,6 +565,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     tnb_injoignable:   '${T("Le Studio est injoignable.")}',
     interrompu:        '${T("Traitement interrompu.")}',
     photo_absente:     '${T("La photo d’origine est introuvable dans la Photothèque.")}',
+    ensemble_piece_photo: '${T("Une pièce de l’ensemble n’a pas de photo de face. Ajoutez-la avant de lancer.")}',
+    ensemble_piece_dos: '${T("Une pièce de l’ensemble n’a pas de photo de dos. Ajoutez-la ou choisissez un autre traitement.")}',
+    ensemble_piece_illisible: '${T("La photo d’une pièce de l’ensemble est illisible. Rien n’a été lancé.")}',
     photo_format:      '${T("La photo d’origine n’a pas pu être relue.")}',
     estimation:        '${T("Le coût n’a pas pu être estimé.")}',
     depot:             '${T("Le résultat n’a pas pu être rangé dans la Photothèque.")}',
@@ -820,7 +825,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     /* (2026-12-08, sa demande, avec la maquette « piste C ») : des RANGÉES — le nom, la catégorie et la confiance à
        gauche, les photos au centre avec leur rôle POSÉ sur la vignette, « C’est bon » à droite ; on GLISSE une photo
        d’une pièce à l’autre, sur « Nouvelle pièce » ou sur « Écarter ». Le menu de déplacement reste au survol (clavier). */
-    h += '<div class="pieces rg" data-pages="ip-pieces">';
+    h += '<div class="pieces rg" data-pages="ip-pieces-' + esc(LOT.id) + '" data-pages-garde>';
     G.forEach(function(g, i){
       var ph = parG[g.id] || [];
       var doute = g.confiance < 80;
@@ -874,7 +879,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
           + '<div class="ph-im" title="' + esc(tip) + '">' + imgDe(p) + '<span class="ph-n">' + p.ordre + '</span>'
           + (bd.length ? '<span class="ph-al" aria-label="' + esc(bd.join(', ')) + '">!</span>' : '');
         if (!fige) {
-          h += '<label class="ph-dep" title="${T("Déplacer vers une autre pièce")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg>'
+          h += '<label class="ph-dep' + (ens ? ' haut' : '') + '" title="${T("Déplacer vers une autre pièce")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg>'
             + '<select data-dep="' + esc(p.id) + '" aria-label="${T("Déplacer vers une autre pièce")}">'
             + G.map(function(x, j){ return '<option value="' + esc(x.id) + '"' + (x.id === g.id ? ' selected' : '') + '>' + esc(nomPiece(x, j)) + '</option>'; }).join('')
             + '<option value="nouveau">${T("+ Nouvelle pièce")}</option></select></label>';
@@ -912,14 +917,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     silhouette: [['mince', '${T("Mince")}'], ['moyenne', '${T("Moyenne")}'], ['ronde', '${T("Ronde")}'], ['athletique', '${T("Athlétique")}']],
     origine: [['hasard', '${T("Au choix du générateur")}'], ['caucasienne', '${T("Caucasienne")}'], ['africaine', '${T("Africaine")}'], ['asiatique', '${T("Asiatique")}'],
       ['latine', '${T("Latino-américaine")}'], ['moyen_orient', '${T("Moyen-Orient")}'], ['sud_asiatique', '${T("Sud-asiatique")}'], ['metissee', '${T("Métissée")}']],
-    pose: [['34turn', '${T("Trois-quarts")}'], ['standing', '${T("Debout, de face")}'], ['powerstance', '${T("Posture affirmée")}'], ['walkingforward', '${T("En marche")}'],
+    pose: [['hasard', '${T("Au hasard, vendeuse")}'], ['34turn', '${T("Trois-quarts")}'], ['hanche', '${T("Main sur la hanche")}'], ['appui', '${T("Décontractée")}'], ['regardcote', '${T("Regard de côté")}'], ['standing', '${T("Debout, de face")}'], ['powerstance', '${T("Posture affirmée")}'], ['walkingforward', '${T("En marche")}'],
       ['handinpocket', '${T("Main dans la poche")}'], ['crossedarms', '${T("Bras croisés")}'], ['overtheshoulder', '${T("Regard par-dessus l’épaule")}'],
       ['back', '${T("De dos")}'], ['seated', '${T("Assise")}'], ['adjustingclothing', '${T("Ajuste son vêtement")}']],
-    decor: [['studio_gris', '${T("Studio gris uni")}'], ['studio_blanc', '${T("Studio blanc")}'], ['studio_beige', '${T("Studio beige")}'], ['rue', '${T("Rue en ville")}'],
+    decor: [['pro', '${T("Professionnel, au hasard")}'], ['studio_gris', '${T("Studio gris uni")}'], ['studio_blanc', '${T("Studio blanc")}'], ['studio_beige', '${T("Studio beige")}'], ['rue', '${T("Rue en ville")}'],
       ['cafe', '${T("Café")}'], ['interieur', '${T("Intérieur chic")}'], ['nature', '${T("Parc, verdure")}'], ['plage', '${T("Plage")}'], ['hiver', '${T("Rue enneigée")}']],
     expression: [['sourire', '${T("Sourire naturel")}'], ['neutre', '${T("Expression neutre")}']]
   };
-  function mqDe(p){ return (p.studio && p.studio.mannequin) || { genre: 'femme', age: 30, silhouette: 'moyenne', origine: 'hasard', cheveux: '', pose: '34turn', decor: 'studio_gris', expression: 'sourire', extra: '' }; }
+  // les seuls âges et l ancien réglage d office, comme au moteur (mannequinDe)
+  var MQ_AGES = [20, 25, 30, 35, 40, 45, 50, 55, 60];
+  function mqAge(a){ return Math.max(20, Math.min(60, Math.round((Number(a) || 30) / 5) * 5)); }
+  function mqDe(p){ var m = p.studio && p.studio.mannequin; if (m && m.v !== 2 && m.pose === '34turn' && m.decor === 'studio_gris') m = Object.assign({}, m, { pose: 'hasard', decor: 'pro' }); return m || (p.studio && p.studio.mannequin) || { genre: 'femme', age: 30, silhouette: 'moyenne', origine: 'hasard', cheveux: '', pose: 'hasard', decor: 'pro', expression: 'sourire', extra: '' }; }
   function mqResume(m){ return libDe(MQ_L.genre, m.genre) + ', ' + m.age + ' ${T("ans")} · ' + libDe(MQ_L.decor, m.decor); }
   function mqHumains(){ return aFaire().filter(function(p){ return p.studio.geste === 'humain'; }); }
   function vueMannequin(){
@@ -935,7 +943,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         + '<div class="mq-d"><div class="mq-t"><span title="' + esc(nomPhoto(p)) + '">n° ' + p.ordre + ' · ' + esc(nomPhoto(p)) + '</span>'
         + (L.length > 1 ? '<button type="button" class="lien" data-a="mq-tous" data-mqtous="' + id + '"' + dis + '>${T("Copier sur toutes")}</button>' : '') + '</div>'
         + '<div class="mq-g">' + sel('genre', '${T("Genre")}')
-        + '<label>${T("Âge")}<input type="number" min="18" max="70" step="1" data-mq="' + id + '" data-k="age" value="' + esc(m.age) + '"' + dis + '></label>'
+        + '<label>${T("Âge")}<select data-mq="' + id + '" data-k="age"' + dis + '>' + opts(MQ_AGES.map(function(a){ return [a, a + ' ${T("ans")}']; }), mqAge(m.age)) + '</select></label>'
         + sel('silhouette', '${T("Silhouette")}') + sel('origine', '${T("Origine")}')
         + '<label>${T("Cheveux")}<input type="text" maxlength="80" data-mq="' + id + '" data-k="cheveux" value="' + esc(m.cheveux || '') + '" placeholder="${T("ex. : longs, châtains, ondulés")}"' + dis + '></label>'
         + sel('pose', '${T("Pose")}') + sel('decor', '${T("Décor")}') + sel('expression', '${T("Expression")}') + '</div>'

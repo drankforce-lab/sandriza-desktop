@@ -4482,7 +4482,7 @@ const OPS_PONT = new Set([
   'produit:teinter', 'produit:couleurDetecter',
   // La vue 360° générée (Product 360 de The New Black, 2026-10-18 — remplace l'aperçu 3D Hunyuan), les coûts par
   // article et le contrôle des marges (7.16.0).
-  'generations:etat', 'generations:lancer3d', 'generations:rattraper', 'generations:agir', 'generations:ouvrir', 'generations:refaireCouleur', 'produit:photosVerrou', 'produit:couts', 'produit:videoLancer', 'produit:videoEtat', 'produit:videoOublier', 'produit:videoReessayer', 'produit:grosPlanZone', 'produit:grosPlan', 'marges:analyser', 'marges:appliquer',
+  'generations:etat', 'generations:lancer3d', 'generations:rattraper', 'generations:agir', 'generations:ouvrir', 'generations:refaireCouleur', 'produit:photosVerrou', 'produit:couts', 'produit:videoLancer', 'produit:videoEtat', 'produit:videoOublier', 'produit:videoReessayer', 'produit:grosPlanZone', 'produit:grosPlan', 'produit:plier', 'produit:plierReprendre', 'produit:plierCadre', 'produit:plierPoser', 'produit:plierDe', 'studio:verifierEnsemble', 'marges:analyser', 'marges:appliquer',
   'commandes:preparer', 'commandes:expedier',
   // La file de préparation (2026-11-18) : la suivante choisie AU CLIC (prioritaires, verrous relus).
   'commandes:fileSuivante',
@@ -5103,6 +5103,7 @@ const LIMITES_PONT = {
   'generations:etat': 10000, 'generations:lancer3d': 120000, 'generations:rattraper': 30000, 'generations:agir': 20000, 'generations:ouvrir': 15000, 'generations:refaireCouleur': 30000, 'produit:photosVerrou': 15000, 'produit:couts': 30000, 'produit:videoLancer': 90000, 'produit:videoEtat': 10000, 'produit:videoOublier': 10000, 'produit:videoReessayer': 10000,
   /* le gros plan sur la fibre : la zone se trouve au poste (court) ; l agrandissement passe par fal.ai */
   'produit:grosPlanZone': 30000, 'produit:grosPlan': 120000,
+  'produit:plier': 320000, 'produit:plierReprendre': 120000, 'produit:plierCadre': 45000, 'produit:plierPoser': 90000, 'studio:verifierEnsemble': 60000,
   'marges:analyser': 60000, 'marges:appliquer': 90000,
   'stock:endommagesRapport': 30000, 'stock:rabaisComptoirRapport': 30000, 'facture:imprimer': 30000, 'expedition:comparer': 30000, 'expedition:vignettes': 30000, 'commande:bon': 30000,
   // La liste des retours RESYNCHRONISE les demandes avant de repondre (la
@@ -5841,7 +5842,7 @@ ipcMain.handle('image:locale', async (_e, url) => {
 const PAYANTS = new Set([
   'photos:isoler', 'studio:traiter', 'lot:traiter', 'photos:traiter', 'photos:lot', 'photos:fondAppliquer',
   'promo:lot', 'atelier:apercu3d', 'produit:mesureMasque', 'chaines:traiter', 'liquidation:lot',
-  'produit:grosPlanZone', 'produit:grosPlan', 'generations:lancer3d',
+  'produit:grosPlanZone', 'produit:grosPlan', 'produit:plier', 'generations:lancer3d',
   'atelier:modele3dLancer', 'atelier:renduTnb', 'atelier:rendrePhoto', 'produit:photoIa', 'fibres:analyser',
   'cabine:essayer', 'importphotos:analyser', 'importphotos:regrouper', 'importphotos:studioUn', 'importphotos:refaireFinition', 'importphotos:rediger', 'importphotos:cabinePiece',
 ]);

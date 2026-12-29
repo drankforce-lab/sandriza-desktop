@@ -294,7 +294,7 @@ const MOTS_FIBRES = [
 return { MOTS_FIBRES, resumeComposition };
 })();
 const Admin = (() => {
-const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+const CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
 return { CAT_LABELS };
 })();
 const ImportFournisseur = (() => {

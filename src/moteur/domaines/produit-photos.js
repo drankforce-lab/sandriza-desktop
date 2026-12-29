@@ -42,7 +42,52 @@ async function gpFal(ctx, corps) {
 }
 let gpRang = 0;
 
+/* ══ LE VÊTEMENT PLIÉ, DANS UN CADRE VENDEUR (2026-12-28) ══ 1. plier : UNE génération (1 crédit), couleur reprise de la photo principale,
+   détourée ; 2. encadrer : au poste, gratuit, autant de fois qu'on veut ; 3. poser : rangée, étiquetée (plie), dans les photos de la fiche —
+   donc dans la galerie de la boutique. Le rendu payé reste au serveur : rouvrir la fiche plus tard ne repaie rien. */
+const clePlie = (id) => 'plie:' + String(id || '').slice(0, 120);
+async function plier(ctx, x, tnbId) {
+  const ST = require('./studio').interne, s = x || {}, p = s.produit ? D.produit(ctx.magasin, String(s.produit)) : null;
+  let image; try { image = await imageDonnee(ctx, s.image); } catch (e) { return non(e.motif || 'photo_illisible'); }
+  const nom = String(s.nom || (p && p.name) || '').trim(), mv = p && p.mesuresVetement && p.mesuresVetement.type;
+  const en = ST.pieceEn(nom, mv === 'foulard' ? 'foulard' : '', (p && p.description) || s.description, s.categorie);
+  const r = await ST.fantomeSuivi(ctx, image, Object.assign({ geste: 'fantome', plie: true, defroisser: true, palier: 'standard', fondTransparent: true, photo: clePlie(s.cle || s.produit), photoNom: nom,
+    vetement: (en ? en + ' (' + (nom || en) + ')' : nom).slice(0, 260) }, s.correction ? { correction: String(s.correction).slice(0, 400) } : {}, tnbId ? { tnbId } : (s.prixAnnonce != null && isFinite(Number(s.prixAnnonce)) ? { prixAnnonce: Number(s.prixAnnonce) } : {})),
+    { produit: s.produit || '', produitNom: nom, produitSku: s.sku || '' });
+  if (!r || !r.ok) return r || non('echec');
+  return { ok: true, decoupe: r.image, tnbId: r.tnbId || '', couleurMotif: r.couleurMotif || '' };
+}
+const gardePlie = async (ctx) => (!(await ctx.session()) ? non('session') : (!(await droitPhotos(ctx)) || !(await ctx.droit('photos:edit')) ? non('droit') : null));
+
 module.exports = {
+  'produit:plier': async (ctx, x) => (await gardePlie(ctx)) || plier(ctx, x, ''),
+  // le dernier rendu payé de cette fiche, relu : aucun crédit
+  'produit:plierReprendre': async (ctx, x) => {
+    const g = await gardePlie(ctx); if (g) return g;
+    const l = await require('./studio').interne.dernierRendu(ctx, clePlie(x && (x.cle || x.produit)), true);
+    return l && l.ok ? plier(ctx, x, l.id) : (l || non('rendu_introuvable'));
+  },
+  'produit:plierCadre': async (ctx, x) => {
+    const g = await gardePlie(ctx); if (g) return g;
+    const s = x || {}; let fibre = '';
+    if (s.fibre) { try { fibre = await imageDonnee(ctx, s.fibre); } catch (e) { fibre = ''; } }
+    const r = await ctx.images.executer(require('../images-plie').CADRE_VENDEUR.toString(), String(s.decoupe || ''), { cadre: String(s.cadre || 'clair'), pastilles: !!s.pastilles, fibre });
+    return r && r.image ? Object.assign({ ok: true }, r) : non((r && r.motif) || 'photo_illisible');
+  },
+  'produit:plierPoser': async (ctx, x) => {
+    const g = await gardePlie(ctx); if (g) return g;
+    const s = x || {};
+    const r = await require('./studio')['studio:enregistrer'](ctx, { image: s.image, nom: String(s.sku || s.nom || 'article') + '-plie', cadrer: false, produit: String(s.produit || ''), produitNom: String(s.nom || ''), role: 'autre' });
+    if (!r || !r.ok || !r.url) return r && r.ok === false ? r : non('depot');
+    try { await require('./studio').interne.etiqueter(ctx, r.code, { plie: { cadre: String(s.cadre || 'clair') } }); } catch (e) { /* l'étiquette seule manque */ }
+    return { ok: true, url: r.url, code: r.code };
+  },
+  // les adresses des photos « pliées » connues : la fiche reconnaît la sienne parmi ses photos
+  'produit:plierDe': async (ctx, urls) => {
+    const g = await gardePlie(ctx); if (g) return g;
+    const l = (Array.isArray(urls) ? urls : []).map(String), it = require('../photos-donnees').lireAvecMemoire(ctx).items.find((q) => q && q.plie && l.indexOf(String(q.src)) >= 0);
+    return { ok: true, url: it ? String(it.src) : '', cadre: it ? it.plie.cadre : '' };
+  },
   /* pont.js produitPhotoIa (+ imagetools generateFashionPhoto) : essayage virtuel IDM-VTON — le vêtement porté par un
      modèle de la photothèque des modèles. ⚠ De l'argent sort : la fenêtre confirme par « Générer ». */
   'produit:photoIa': async (ctx, vetement, modeleId, categorie, description) => {

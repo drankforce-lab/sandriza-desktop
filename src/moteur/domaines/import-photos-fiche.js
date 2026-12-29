@@ -31,7 +31,7 @@ const IP = () => require('./import-photos').interne;
 const FC = () => require('./fibres').interne;
 
 const ETAPES_OK = ['studio_fini', 'fiches', 'fiches_pretes', 'rendu', 'verification', 'publication', 'termine'];
-const CATS = Object.keys(CLES.CAT_LABELS || {});
+const CATS = () => Object.keys(CLES.CAT_LABELS || {});   // vivante : les catégories ajoutées par la boutique y sont
 const ENTRETIEN = new Set((CLES.ENTRETIEN || []).map((c) => c.cle));
 const TONS = ['chaleureux', 'sobre', 'court'];
 const ORDRE_ROLES = ['face', 'plat', 'dos', 'detail', 'porte'];
@@ -59,7 +59,7 @@ function referentiel(ctx) {
     styles: (meta.styles || []).map((s) => ({ cle: String(s.key), libelle: String(s.label || s.key) })),
     genres: (meta.genres || []).map((g) => ({ cle: String(g.key), libelle: String(g.label || g.key) })),
     entrepots: (D.entrepots(mg) || []).map((w) => ({ id: String(w.id), nom: nomEntrepot(mg, w) })),
-    categories: CATS.map((c) => ({ cle: c, libelle: CLES.CAT_LABELS[c] })),
+    categories: CATS().map((c) => ({ cle: c, libelle: CLES.CAT_LABELS[c] })),
     entretien: (CLES.ENTRETIEN || []).map((c) => ({ cle: c.cle, fr: c.fr, en: c.en, groupe: c.groupe })),
   };
 }
@@ -624,7 +624,7 @@ module.exports = {
     const c = ch || {};
     const saisir = (k) => { f.saisi[k] = true; f.sources[k] = 'saisi'; };
     Object.keys(CHAMPS_TEXTE).forEach((k) => { if (c[k] != null) { f[k] = String(c[k]).replace(/\r/g, '').trim().slice(0, CHAMPS_TEXTE[k]); saisir(k); } });
-    if (c.categorie !== undefined) { f.categorie = CATS.indexOf(String(c.categorie)) >= 0 ? String(c.categorie) : null; saisir('categorie'); }
+    if (c.categorie !== undefined) { f.categorie = CATS().indexOf(String(c.categorie)) >= 0 ? String(c.categorie) : null; saisir('categorie'); }
     if (c.genre != null && ref.genres.some((g) => g.cle === String(c.genre))) { f.genre = String(c.genre); saisir('genre'); }
     if (c.style != null) { f.style = ref.styles.some((s) => s.cle === String(c.style)) ? String(c.style) : ''; saisir('style'); }
     if (c.couleur === '@photo') { delete f.saisi.couleurs; delete f.sources.couleurs; f.couleurPhoto = ''; }

@@ -1,0 +1,60 @@
+'use strict';
+/* LE MANNEQUIN VIRTUEL ET LES ENSEMBLES, LE VÊTEMENT PLIÉ (2026-12-28) — le vrai code, le Studio simulé : aucun réseau, aucun crédit.
+   Un haut et un bas partent ENSEMBLE et nommés ; une pièce sans photo se refuse avant de payer ; la pose varie, le décor non. */
+const ST = require('../src/moteur/domaines/studio'), IP = require('../src/moteur/domaines/import-photos'), IS = require('../src/moteur/domaines/import-photos-studio'), PP = require('../src/moteur/domaines/produit-photos');
+let ko = 0; const v = (n, c, d) => { console.log((c ? '  ✓ ' : '  ✗ ') + n + (c ? '' : ' → ' + JSON.stringify(d).slice(0, 700))); if (!c) ko++; };
+const U = (x) => 'data:image/png;base64,' + Buffer.from(x).toString('base64');
+const vrai = ST['studio:traiter']; let envois = [], ranges = [], teintes = 0, regards = [];
+ST['studio:traiter'] = async (c, s) => { envois.push(s); return { ok: true, image: U('rendu') }; };
+ST['studio:enregistrer'] = async (c, s) => { ranges.push(s); return { ok: true, url: 'https://x/p.webp', code: 'PH-1', photo: { id: 'r', code: 'R', apercu: U('r') } }; };
+ST['studio:teinte'] = async () => { teintes++; return { ok: true, teinte: 0, meme: true }; };
+const o = { lots: [] }; let presentes = 2;
+Object.assign(IP.interne, { garde: (c, f) => f(), lire: () => o, trouver: (x, id) => x.lots.find((l) => l.id === id), ecrire: () => {}, jpegDe: async (c, p) => U('jpeg-' + p.id),
+  demander: async (c, q) => { regards.push(q); return { ok: true, cout: 0.01, s: { piecesPresentes: presentes, natureChangee: false, motifFidele: true, couleurFidele: true, silhouetteChangee: false, formeConservee: 95, anomalie: false, boite: [10, 10, 90, 90] } }; } });
+const ctx = { etat: {}, droit: async () => true, session: async () => ({ id: 'x' }), maintenant: () => Date.now(), magasin: { get: () => null, set() {}, del() {} }, post: async (u, c) => { posts.push([u, c]); return { ok: true, json: { ok: true, image: U('R') }, status: 200 }; },
+  images: { finirFantome: async (d) => ({ image: d }), versJpeg: async (d) => d, normaliser: async (d) => d,
+    executer: async (src, a, b) => (/fond_present/.test(src) ? { image: 'data:image/jpeg;base64,AA', cadre: b.cadre, largeur: 1500, hauteur: 2000 } : { largeur: 1536, hauteur: 2048, transparent: false, fondUni: 60, hauteurRel: 90, largeurRel: 50, nettete: 9, netteteOrig: 9, oL: 2000, oH: 3000 }) } };
+const posts = [];
+const ph = (id, piece, role, vue, x) => Object.assign({ id, nom: id + '.jpg', groupe: 'g', piece, role, apercu: U(id), analyse: { vue }, studio: { geste: 'humain', propose: 'humain', palier: 'standard', etat: 'a_faire', essais: 0, prixUnite: 0.07 } }, x);
+const lot = (photos) => ({ id: 'L', etape: 'studio', studio: { fond: 'blanc' }, photos, groupes: [{ id: 'g', nom: 'Ensemble Luna', genre: 'vetement', ensemble: { pieces: [{ nom: 'Blouse Luna', type: 'haut' }, { nom: 'Pantalon Luna', type: 'pantalon' }] } }] });
+const lancer = async (photos, id) => { envois = []; ranges = []; regards = []; teintes = 0; o.lots = [lot(photos)]; return IS['importphotos:studioUn'](ctx, 'L', id, ''); };
+(async () => {
+  let r = await lancer([ph('haut', 1, 'face', 'face'), ph('bas', 2, 'face', 'face')], 'haut'), e = envois[0] || {};
+  v('photo du haut : le bas part avec, une génération', r.ok && envois.length === 1 && e.imagesEnsemble && e.imagesEnsemble.length === 1 && e.imagesEnsemble[0] !== e.image, { r, e });
+  v('les deux pièces sont nommées, dans l’ordre des images', e.pieces && e.pieces.map((x) => x.nom).join() === 'Blouse Luna,Pantalon Luna', e.pieces);
+  v('contrôle : les deux originales et le résultat, 2 pièces attendues', regards.length === 1 && regards[0].images.length === 3, regards.map((q) => q.images && q.images.length));
+  v('la scène n’est pas recadrée, ni sa couleur jugée sur une seule pièce', ranges[0] && ranges[0].cadrer === false && teintes === 0, { ranges, teintes });
+  r = await lancer([ph('haut', 1, 'face', 'face'), ph('bas', 2, 'face', 'face')], 'bas');
+  v('photo du bas : elle est en tête, le haut suit', envois[0] && envois[0].pieces.map((x) => x.nom).join() === 'Pantalon Luna,Blouse Luna', envois[0] && envois[0].pieces);
+  r = await lancer([ph('haut', 1, 'face', 'face')], 'haut'); v('le bas n’a pas de photo : refus AVANT de payer', envois.length === 0 && JSON.stringify(r).indexOf('ensemble_piece_photo') > 0, { r, n: envois.length });
+  r = await lancer([ph('hd', 1, 'dos', 'dos'), ph('bas', 2, 'face', 'face')], 'hd'); v('dos du haut sans dos du bas : refus nommé', envois.length === 0 && JSON.stringify(r).indexOf('ensemble_piece_dos') > 0, r);
+  r = await lancer([ph('tout', 0, 'face', 'face'), ph('haut', 1, 'face', 'face')], 'tout'); e = envois[0] || {};
+  v('photo de l’ensemble complet : seule, pièces nommées', envois.length === 1 && e.pieces && e.pieces.length === 2 && !(e.imagesEnsemble || []).length, e);
+  presentes = 1; r = await lancer([ph('haut', 1, 'face', 'face'), ph('bas', 2, 'face', 'face')], 'haut'); presentes = 2;
+  v('une pièce a disparu : refusé au contrôle, aucune seconde génération', envois.length === 1 && r.photo && r.photo.studio.qc.verdict === 'non', r.photo && r.photo.studio.qc);
+  const L = lot([ph('a', 0, 'face', 'face'), ph('b', 0, 'face', 'face'), ph('c', 0, 'face', 'face')]), T = L.photos.map((p) => IS.interne.tirageDe(L, p));
+  v('même article : même décor, trois poses', new Set(T.map((t) => t.tirageDecor)).size === 1 && new Set(T.map((t) => t.tirage % 6)).size === 3, T);
+  const q = IS.interne.mannequinDe ? IS.interne.mannequinDe({ genre: 'femme', age: 42, pose: '34turn', decor: 'studio_gris' }) : null;
+  if (q) { v('âge admis ; anciens réglages d’office → au hasard, professionnel', q.age % 5 === 0 && q.pose === 'hasard' && q.decor === 'pro', q); const z = IS.interne.mannequinDe(Object.assign({}, q, { pose: '34turn', decor: 'studio_gris' })); v('un choix fait à la main ne bouge plus', z.pose === '34turn' && z.decor === 'studio_gris', z); }
+  // LA FICHE : le vrai studio:traiter
+  posts.length = 0; r = await vrai(ctx, { geste: 'humain', image: U('h'), imagesEnsemble: [U('b')], pieces: [{ nom: 'Blouse Luna', type: 'haut' }, { nom: 'Pantalon Luna', type: 'pantalon' }], options: { pose: 'hasard' }, preset: 'pro' });
+  const c = (posts.find((x) => /photoroom/.test(x[0]) && x[1].image) || [])[1] || {};
+  v('fiche : pièces en anglais avec leur nom, image jointe, pas de pièce unique contradictoire', (c.pieces || []).length === 2 && /Blouse Luna/.test(c.pieces[0]) && /pants/i.test(c.pieces[1]) && c.imagesEnsemble.length === 1 && !c.vetement, c);
+  posts.length = 0; r = await vrai(ctx, { geste: 'humain', image: U('h'), imagesEnsemble: ['https://perdue/x.webp'], options: {} });
+  v('fiche : une pièce illisible arrête tout avant de payer', r.motif === 'ensemble_piece_illisible' && !posts.some((x) => /photoroom/.test(x[0])), r);
+  // LE VÊTEMENT PLIÉ
+  const F = ST.interne.fantomeSuivi; let plie = [];
+  ST.interne.fantomeSuivi = async (c2, im, corps) => { plie.push(corps); return { ok: true, image: U('decoupe'), tnbId: 'g1' }; };
+  if (ST.interne.fantomeSuivi !== F) {
+    r = await PP['produit:plier'](ctx, { image: U('a'), produit: 'p1', cle: 'p1', nom: 'Blouse Luna', prixAnnonce: 0.07 });
+    v('plier : une génération, au prix annoncé, hors cabine', r.ok && r.decoupe && plie.length === 1 && plie[0].plie && plie[0].photo === 'plie:p1' && plie[0].prixAnnonce === 0.07 && !plie[0].tnbId, { r, plie });
+    ctx.post = async (u, c3) => { posts.push([u, c3]); return { ok: true, status: 200, json: { ok: true, id: 'g1' } }; }; posts.length = 0; plie = [];
+    r = await PP['produit:plierReprendre'](ctx, { image: U('a'), produit: 'p1', cle: 'p1', nom: 'Blouse Luna' });
+    v('changer le cadre plus tard : le rendu payé est relu', r.ok && plie[0] && plie[0].tnbId === 'g1' && JSON.stringify(posts).indexOf('"plie":true') > 0, { r, posts });
+  } else v('fantomeSuivi remplaçable au banc', false, '');
+  r = await PP['produit:plierCadre'](ctx, { decoupe: U('d'), cadre: 'sombre', pastilles: true }); v('le cadre se compose au poste', r.ok && r.cadre === 'sombre' && /^data:image\/jpeg/.test(r.image), r);
+  ranges = []; r = await PP['produit:plierPoser'](ctx, { image: 'data:image/jpeg;base64,AA', produit: 'p1', nom: 'Blouse Luna', sku: 'BLO-1', cadre: 'clair' });
+  v('la photo pliée est rangée, liée à la fiche, sans recadrage', r.ok && r.url === 'https://x/p.webp' && ranges[0].produit === 'p1' && ranges[0].cadrer === false, { r, ranges });
+  ctx.droit = async () => false; r = await PP['produit:plier'](ctx, { image: U('a') }); v('sans droit : refusé', r.motif === 'droit', r);
+  console.log(ko ? '✗ ' + ko + ' faute(s)' : '✓ ENSEMBLES, MANNEQUIN ET PLIÉ : tout est juste'); process.exit(ko ? 1 : 0);
+})().catch((e) => { console.log('✗ ' + (e && e.stack)); process.exit(1); });

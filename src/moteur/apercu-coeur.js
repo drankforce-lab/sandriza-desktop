@@ -1406,7 +1406,7 @@ const getProductBadges = (product, stacked, inline) => {
 return { getQuantityPromo, getDiscountedPrice, getProductBadges };
 })();
 const Shop = (() => {
-const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+const CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
 const _getCatLabel = (catKey, isEN) => {
     if (CAT_LABELS[catKey]) return t(CAT_LABELS[catKey]);
     const ic = (typeof DB !== 'undefined') ? DB.getInvCats().find(c=>c.catKey===catKey) : null;
@@ -1630,7 +1630,7 @@ const couleurNom = (c) => {
 return { renderProductCard, adjustColor };
 })();
 const Admin = (() => {
-const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+const CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
 const _pfState = { sizes: [], colors: [] };
 const _pfEnsembleApercu = (data) => {
     if (!data || !data.ensemble || typeof window === 'undefined' || typeof window.szEnsembleVoletHtml !== 'function') return '';

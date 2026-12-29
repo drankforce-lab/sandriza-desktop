@@ -120,6 +120,8 @@ module.exports = {
   'Porté par un mannequin': 'Worn by a model',
   'Filigrane / logo': 'Watermark / logo',
   // Studio : les ambiances du relais (photoroom-proxy.php, label et desc)
+  'Professionnel': 'Professional',
+  'Décor de catalogue, varié à chaque photo.': 'Catalogue setting, varied for each photo.',
   'Studio épuré': 'Clean studio',
   'Fond neutre, lumière douce — l’article seul, net.': 'Neutral backdrop, soft light — the item alone, crisp.',
   'Fond blanc': 'White background',

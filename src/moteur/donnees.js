@@ -1,4 +1,5 @@
 'use strict';
+const CLES = require('./cles.json');
 /* ══ LES LECTURES DE DONNÉES DU MOTEUR (portées de ../Sandriza/assets/js/data.js, objet DB) ══
    Même logique, sur le magasin du moteur au lieu de localStorage. Chaque fonction cite son origine. */
 
@@ -38,6 +39,26 @@ const categoriesInventaire = (mg) => {
   mg.set('elg_inv_cats', JSON.stringify(INV_DEFAUTS));
   return INV_DEFAUTS.map((c) => Object.assign({}, c));
 };
+
+/* ══ LES CATÉGORIES, UNE SEULE LISTE (2026-12-28, sa demande : « j'ai ajouté une catégorie, elle n'apparaît pas… il faut que ça suive
+   partout ») ══ Les listes de l'application lisaient sept catégories écrites en dur. CLES.CAT_LABELS est maintenant VIVANTE : chaque
+   opération la remet d'accord avec les catégories de la boutique (ajout, nom changé, retrait), dans le MÊME objet que tous lisent. */
+const BASE_LABELS = Object.assign({}, CLES.CAT_LABELS);
+let _catVu = null;
+function majCategories(mg) {
+  let brut = ''; try { brut = String(mg.get('elg_inv_cats') || ''); } catch (e) { return; }
+  if (brut === _catVu) return;
+  _catVu = brut;
+  let l = []; try { l = JSON.parse(brut) || []; } catch (e) { l = []; }
+  const L = CLES.CAT_LABELS, neuf = Object.assign({}, BASE_LABELS);
+  (Array.isArray(l) ? l : []).forEach((c) => { if (c && c.catKey) neuf[String(c.catKey)] = String(c.name || BASE_LABELS[c.catKey] || c.catKey); });
+  Object.keys(L).forEach((k) => { delete L[k]; });
+  Object.assign(L, neuf);
+}
+// une liste fermée (Atelier, objectifs) augmentée des catégories ajoutées par la boutique
+const avecCategories = (liste) => liste.concat(Object.keys(CLES.CAT_LABELS).filter((k) => !(k in BASE_LABELS) && !liste.some((c) => c.cle === k)).map((k) => ({ cle: k, nom: CLES.CAT_LABELS[k] })));
+// la catégorie « Ensembles » de la boutique, si elle en a une
+const categorieEnsemble = () => Object.keys(CLES.CAT_LABELS).find((k) => !(k in BASE_LABELS) && /^(ensemble|coordonne|set)s?$/i.test(k)) || '';
 
 /* (2026-12-28, sa capture : « j'ai changé l'article de catégorie, le numéro n'a pas changé ») LES ANCIENS NUMÉROS d'un article
    (p.skuAnciens) restent À LUI : ses étiquettes déjà imprimées se lisent toujours, et aucun autre article ne les reçoit. */
@@ -80,7 +101,6 @@ const politiqueRetours = (mg) => {
 };
 
 // DB.getInvMeta (+ _invMetaDecoder, _INV_META_DEFAULTS tirés du site dans cles.json) : copie profonde, champ par champ.
-const CLES = require('./cles.json');
 const invMetaDefauts = () => JSON.parse(JSON.stringify(CLES.INV_META_DEFAUTS));
 const invMeta = (mg) => {
   let r = null; try { r = mg.get('elg_inv_meta'); } catch (e) { r = null; }
@@ -179,5 +199,5 @@ const poidsDefaut = (mg, p) => {
   return un(p && p.category);
 };
 
-module.exports = { estTU, sectionsTailles, groupesTailles, taillesParSection, trierTailles, poidsDefaut, piecesEnsemble, liste, stockPropre, produits, produit, categoriesInventaire, prochainSku, skuPour, skuAnciens, skusDe, politiqueRetours, INV_DEFAUTS, invMeta, guidesTailles,
+module.exports = { majCategories, avecCategories, categorieEnsemble, estTU, sectionsTailles, groupesTailles, taillesParSection, trierTailles, poidsDefaut, piecesEnsemble, liste, stockPropre, produits, produit, categoriesInventaire, prochainSku, skuPour, skuAnciens, skusDe, politiqueRetours, INV_DEFAUTS, invMeta, guidesTailles,
   entrepots, fournisseurs, seuilStockDefaut, nomsCouleurs, couleurHex };

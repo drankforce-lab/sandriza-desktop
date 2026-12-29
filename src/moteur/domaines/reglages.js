@@ -69,7 +69,10 @@ module.exports = {
   'config:automations:email': porte('configAutomationsEmail'),
   'config:automations:stats': porte('configAutomationsStats'),
   // l'accueil (blocs, bannières des saisons) : les saisons de départ d'index.html d'abord
-  'config:accueil:donnees': porteSaisons('configAccueilDonnees'),
+  'config:accueil:donnees': async (ctx, ...a) => {   // (2026-12-28) + les catégories ajoutées par la boutique, pour les liens
+    const r = await porteSaisons('configAccueilDonnees')(ctx, ...a);
+    return r && r.ok ? Object.assign({}, r, { categoriesPlus: require('../donnees').avecCategories([]).filter((c) => !/^(robes|hauts|pantalons|jupes|manteaux|chaussures|accessoires)$/.test(c.cle)) }) : r;
+  },
   'config:accueil:ecrire': porteSaisons('configAccueilEcrire'),
   'config:accueil:reinit': porteSaisons('configAccueilReinit'),
 };

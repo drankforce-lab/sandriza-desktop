@@ -761,7 +761,7 @@ const Admin = (() => {
 const _sendBackInStockEmails = env._sendBackInStockEmails;
 const _rafraichirSiSection = env._rafraichirSiSection;
 const _lockRenewStop = env._lockRenewStop;
-const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+const CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
 const _fournisseursDonnees = (f) => {
     f = f || {};
     const sups = DB.getSuppliers().sort((a, b) => (a.name || '').localeCompare(b.name || ''));

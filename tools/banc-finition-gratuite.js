@@ -73,6 +73,15 @@ PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe 
     expires.add('gen_connu_2'); delete garde['/seau/studio-rendus/gen_connu_2']; const a2 = P('p2').resultat.id; r = await op('p2');
     v('effacé partout : dit clairement, noté, luminosité corrigée', !r.ok && r.motif === 'rendu_expire' && P('p2').renduPerdu === true && P('p2').resultat.id !== a2, r);
     v('AUCUNE génération lancée : zéro crédit', lances === 0, lances);
+    // (2026-12-28) LE VÊTEMENT PLIÉ, par le vrai relais : relu sans crédit, puis UNE génération, à la bonne consigne
+    const PLI = require('../src/moteur/domaines/produit-photos'); await ev('plie:pr1', 'gen_plie_1', 1, 'plie'); await ev('plie:pr1', 'gen_fant_9', 1, 'fantome');
+    r = await PLI['produit:plierReprendre'](ctx, { image: IMG, produit: 'pr1', cle: 'pr1', nom: 'Blouse Luna' });
+    v('plié : son dernier rendu est relu (pas celui du fantôme), sans crédit', r.ok && r.decoupe && lus[lus.length - 1] === 'gen_plie_1' && lances === 0, { r, lus, lances });
+    v('plié : le rendu payé est gardé chez nous', !!garde['/seau/studio-rendus/gen_plie_1'], Object.keys(garde));
+    r = await PLI['produit:plier'](ctx, { image: IMG, produit: 'pr1', cle: 'pr1', nom: 'Blouse Luna' });
+    v('plié : UNE génération, consigne « plié », sans personne', lances === 1 && recu && /neatly FOLDED/.test(recu.prompt) && /Blouse Luna/.test(recu.prompt) && recu.ratio === '1:1', { r, recu });
+    lances = 0; r = await ST['studio:traiter'](ctx, { geste: 'humain', image: IMG, imagesEnsemble: [IMG], pieces: [{ nom: 'Blouse Luna', type: 'haut' }, { nom: 'Pantalon Luna', type: 'pantalon' }], options: { pose: 'hasard', age: 42, silhouette: 'ronde' }, preset: 'pro' });
+    v('ensemble : deux images, deux pièces nommées, valeurs admises', lances === 1 && recu.product_images.length === 2 && /image 1 = .*Blouse Luna.*image 2 = .*Pantalon Luna/.test(recu.fields.seg_features) && recu.fields.age === '40' && recu.fields.body_shape === 'Plus size' && !/^pro\b/.test(recu.fields.seg_scene), { r, recu });
   } catch (e) { v('déroulement', false, String((e && e.stack) || e)); }
   finally { ph.kill(); tu.kill(); tnb.close(); await attendre(300); try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {} }
   const f = jp.split('\n').filter((l) => /Fatal|Warning|Parse/.test(l)); if (f.length) { ko++; console.log(f.slice(0, 4).join('\n')); }

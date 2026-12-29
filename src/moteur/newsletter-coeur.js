@@ -46,7 +46,7 @@ const productRef = (p) => (p && (p.ref || p.id)) || '';
 return Object.assign({}, env.db, { productRef });
 })();
 const Admin = (() => {
-const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+const CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
 return { CAT_LABELS_PONT: () => CAT_LABELS };
 })();
 const Social = (() => {

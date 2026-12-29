@@ -151,7 +151,7 @@ const _segmentCoeur = ({ orderCount, totalSpent, daysSince }) =>
       : (totalSpent >= 500 || orderCount >= 5)   ? 'vip'
       : orderCount >= 2                          ? 'regulier'
       : 'nouveau';
-const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+const CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
 const _enrichOrders = () => {
     const orders = DB.getOrders().filter(o => o.status !== 'cancelled');
     const discPromos = (typeof Promo !== 'undefined') ? Promo.getPromos().filter(p => p.type === 'discount') : [];

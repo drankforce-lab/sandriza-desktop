@@ -1733,7 +1733,7 @@ return { _sqConfigDonnees, _sqConfigEcrireCoeur, _sqOptionsCoeur, _sqModeCoeur, 
 })();
 const Admin = (() => {
 const _applyThemes = env._applyThemes;
-const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+const CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
 const IC = {
     // Horloge et alerte : les seules manquantes pour retirer les émojis de couleur
     // des tuiles (« en attente », « en rupture »). Même facture que les autres —
@@ -3420,7 +3420,7 @@ const _cfgEcrireAttendu = async (lsKey, valeur) => {
 const _NAV_CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
 const _navDonnees = () => ({ ok: true,
     items: DB.getNavConfig(),
-    categories: Object.keys(_NAV_CAT_LABELS).map((k) => ({ key: k, label: _NAV_CAT_LABELS[k] })),
+    categories: Object.keys(CAT_LABELS).map((k) => ({ key: k, label: _NAV_CAT_LABELS[k] || CAT_LABELS[k] })),
     collections: DB.getCollections().filter((c) => c.active).map((c) => ({ id: c.id, name: c.name })),
     peutModifier: !!_hp('config-appearance:edit') });
 const _navVerdict = (v) => v && v.ok ? null : (v && v.stale ? { ok:false, motif:'perime', detail:'Modifié par un autre utilisateur. Enregistrez de nouveau pour remplacer sa version.' } : { ok:false, motif:'nuage', detail:String((v && v.error) || '') });

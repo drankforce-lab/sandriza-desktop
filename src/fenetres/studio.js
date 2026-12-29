@@ -938,7 +938,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
      tombe mieux qu une pose de face), mais il se change maintenant d un clic,
      et l apercu est gratuit : on juge sur piece sans depenser un credit. */
   var POSES = [
-    { cle: '34turn',           t: '${T("Trois-quarts (défaut)")}' },
+    { cle: 'random',           t: '${T("Au hasard, vendeuse (défaut)")}' },
+    { cle: '34turn',           t: '${T("Trois-quarts")}' },
+    { cle: 'hanche',           t: '${T("Main sur la hanche")}' },
+    { cle: 'appui',            t: '${T("Décontractée")}' },
+    { cle: 'regardcote',       t: '${T("Regard de côté")}' },
     { cle: 'standing',         t: '${T("Debout, de face")}' },
     { cle: 'powerstance',      t: '${T("Posture affirmée")}' },
     { cle: 'walkingforward',   t: '${T("En marche")}' },
@@ -948,10 +952,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     { cle: 'back',             t: '${T("De dos")}' },
     { cle: 'seated',           t: '${T("Assise")}' },
     { cle: 'adjustingclothing',t: '${T("Ajuste son vêtement")}' },
-    { cle: 'playfulspin',      t: '${T("Tourne sur elle-même")}' },
-    { cle: 'random',           t: '${T("Au hasard")}' }
+    { cle: 'playfulspin',      t: '${T("Tourne sur elle-même")}' }
   ];
-  var POSE_SEL = '34turn';
+  var POSE_SEL = 'random';
 
   /* ══ LES RÉGLAGES AVANCÉS (lot 1 du #29) ═══════════════════════════════════
      Le relais accepte HUIT capacités que cette fenêtre ne demandait jamais :
@@ -4180,6 +4183,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     // ÉTIQUETÉE pour sa fiche et son rôle quand le Studio est rattaché à un produit
     // parentTnb : la photo enregistrée descend de l image rendue par The New Black (cabine d essayage, 2026-10-30)
     var e0 = { image: RESULT.image, nom: nomRendu(), parentTnb: RESULT.empreinte || '' };
+    if (VOIE === 'humain') e0.cadrer = false;   // une scène complète, déjà en 3:4
     if (PROD) { e0.produit = PROD.id; e0.produitNom = PROD.nom; e0.role = ROLE; }
     appeler('studio:enregistrer', [e0]).then(function(r){
       occuper(false);

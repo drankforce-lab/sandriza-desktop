@@ -1614,7 +1614,7 @@ const _rafraichirSiSection = env._rafraichirSiSection;
 const _lockRenewStop = env._lockRenewStop;
 const fmt = n => `${parseFloat(n||0).toFixed(2)} $`;
 const fmtDate = d => d ? new Date(d).toLocaleDateString('fr-CA') : '—';
-const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+const CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
 const ORDER_STATUS = { pending:'En attente', confirmed:'Confirmée', preparing:'En préparation', verification:'Vérification', shipped:'En livraison', delivered:'Livrée', cancelled:'Annulée' };
 const _hp = (perm) => {
     if (typeof Staff === 'undefined') return true;

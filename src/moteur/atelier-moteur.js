@@ -2492,7 +2492,7 @@ module.exports = function creerAtelier(env) {
        d'avant ; envoyée vide = on l'efface (le studio du modèle, seul à l'éditer, l'envoie toujours). */
     const ref = ('ref' in s ? _txt(s.ref, 24) : String((avant && avant.ref) || '')).toUpperCase();
     if (ref && arr.some((m) => m.id !== id && String(m.ref || '').toUpperCase() === ref)) return { ok: false, motif: 'ref_prise' };
-    const categorie = CATEGORIES.some((c) => c.cle === s.categorie) ? s.categorie : (avant ? avant.categorie : BASE_MAP[base].categorie);
+    const categorie = require('./donnees').avecCategories(CATEGORIES).some((c) => c.cle === s.categorie) ? s.categorie : (avant ? avant.categorie : BASE_MAP[base].categorie);
     const etat = ETATS.some((e) => e.cle === s.etat) ? s.etat : (avant ? avant.etat : 'brouillon');
     const tailleBase = TAILLES.indexOf(s.tailleBase) >= 0 ? s.tailleBase : (avant ? avant.tailleBase : 'M');
     const tailles = Array.isArray(s.tailles) ? TAILLES.filter((t) => s.tailles.indexOf(t) >= 0) : (avant ? avant.tailles : TAILLES.slice());

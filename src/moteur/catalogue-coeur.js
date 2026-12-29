@@ -477,7 +477,7 @@ const Admin = (() => {
 const renderSection = env.renderSection;
 const _sendBackInStockEmails = env._sendBackInStockEmails;
 const fmt = n => `${parseFloat(n||0).toFixed(2)} $`;
-const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
+const CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
 const _PROD_HIST_FIELDS = [
     ['name','Nom'], ['category','Catégorie'], ['brand','Marque'], ['tag','Étiquette'],
     ['active','Visible en boutique'], ['price','Prix régulier'], ['salePrice','Prix soldé'],
