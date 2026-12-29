@@ -10218,6 +10218,13 @@ for (const c of CAS_REPRISE) {
         face: { reconnue: true }, dos: { reconnue: true }, calques: {},
         angles: [{ angle: 'a000', etat: 'reussi', exige: true, image: IMAGE }, { angle: 'a180', etat: 'reussi', exige: true, image: IMAGE }] },
     }) });
+    /* (2026-12-29) « Corriger les photos » : six photos différentes (deux pages), une correction gratuite prête, une photo de travers. */
+    const im = (c) => 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 30 40%22><rect width=%2230%22 height=%2240%22 fill=%22%23' + c + '%22/></svg>';
+    JEU['produit.js'].push({ nom: 'photos à corriger', id: 'p_0001', reponses: Object.assign({}, m.reponses, {
+      'produit:lire': Object.assign({}, m.reponses['produit:lire'], { fiche: Object.assign({}, fiche, { image: im('8a6f5a'), images: [im('8a6f5a')], photoDos: im('6f5a8a'),
+        additionalImages: { derriere: im('6f5a8a'), devant: im('5a8a6f'), coteG: im('8a5a6f'), coteD: im('5a6f8a'), autres: im('6f8a5a') } }) }),
+      'studio:estimer': { ok: true, coutMax: 0.069, credits: 1 }, 'produit:photoVerifier': { ok: true, genre: 'isolee', image: im('445566'), aRedresser: true },
+    }) });
   })();
 })();
 

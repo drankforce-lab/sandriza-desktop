@@ -82,6 +82,7 @@ enregistrer(require('./domaines/produit-enregistrer'));
 enregistrer(require('./domaines/apercu'));   // (2026-12-01) l'aperçu d'une fiche produit (carte et page, styles du site)
 enregistrer(require('./domaines/produit-decrire'));
 enregistrer(require('./domaines/produit-photos'));
+enregistrer(require('./domaines/produit-refaire'));   // (2026-12-29) les photos d'une fiche repassées aux contrôles de l'importation
 enregistrer(require('./domaines/stock'));
 enregistrer(require('./domaines/invmeta'));
 enregistrer(require('./domaines/transfert'));

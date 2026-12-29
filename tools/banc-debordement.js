@@ -83,6 +83,9 @@ mesurer = function(racine, contexte){
     [].slice.call(l.querySelectorAll('span')).forEach(function(s){ if (s.scrollWidth > s.clientWidth + 1 && getComputedStyle(s).textOverflow === 'ellipsis') hs.coupe1 = hs.coupe2 = 1; });
     if (Object.keys(hs).length > 1) dit('FORM|' + contexte + '|LIGNES|' + (l.textContent || '').trim().slice(0, 90));
   });
+  // (2026-12-29) un bouton de la fiche ou de « Corriger les photos » dont le texte est coupé par « … »
+  [].slice.call(document.querySelectorAll('.pf-gestes button,.rfx-b button')).filter(_visible).forEach(function(b){ if (b.scrollWidth > b.clientWidth + 1) dit('FORM|' + contexte + '|ROGNE|texte ' + b.textContent.trim() + ' ' + b.scrollWidth + '>' + b.clientWidth); });
+  var rfx = document.querySelector('.rfx-b'); if (rfx) { var rr = rfx.getBoundingClientRect(); dit('FORM|' + contexte + '|' + (rr.top < 0 || rr.bottom > innerHeight ? 'ROGNE' : 'boite') + '|corriger les photos ' + Math.round(rr.top) + ' a ' + Math.round(rr.bottom) + ' sur ' + innerHeight + ', ' + rfx.querySelectorAll('.rfx-c').length + ' cartes'); }
   var pas = document.getElementById('pas');
   if (pas && _visible(pas)) {
     // de vraies saisies dans cinq étapes : la fenêtre pose elle-même ses points de modification
@@ -259,7 +262,7 @@ const prologue = (jeu) =>
    dessiner, et remesure ; chaque onglet a son propre contexte (« fenetre/mode#2:Libellé »). */
 const ONGLETS = OPT('--onglets');
 const MARCHE_ONGLETS = "(function(){\n"
-  + "  var sel='.onglets button,.ls-onglets button,.ed-seg button,.rf-tb > .rf-jet[data-onglet],button[data-onglet],a[data-onglet],button[data-vue],button[data-per],#pas button[data-etape],.fpan .fbt,.pied button[data-a=\"qc\"]';\n"
+  + "  var sel='.onglets button,.ls-onglets button,.ed-seg button,.rf-tb > .rf-jet[data-onglet],button[data-onglet],a[data-onglet],button[data-vue],button[data-per],#pas button[data-etape],.fpan .fbt,.pied button[data-a=\"qc\"],#p-corr';\n"
   + "  var vus=[], tabs=[].slice.call(document.querySelectorAll(sel)).filter(function(b){ if(!b.offsetParent||b.disabled||vus.indexOf(b)>=0) return false; vus.push(b); return true; }).slice(0,10);\n"
   + "  var k=0;\n"
   + "  function suite(){\n"

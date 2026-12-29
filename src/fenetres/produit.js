@@ -405,6 +405,12 @@ table.mesv tbody tr+tr th,table.mesv tbody tr+tr td{border-top:1px solid var(--v
 .mv-cm:focus-within{border-color:var(--or)}
 table.mesv .mv-cm input{width:4.2rem;height:auto;min-height:0;border:0;border-radius:0;background:transparent;text-align:right;padding:.34rem .3rem;box-shadow:none}
 .mv-cm i{font-style:normal;font-size:.72rem;color:var(--tx3,var(--tx2));padding:0 .55rem 0 .15rem}
+.voile .boite.rfx-b{max-width:56rem}.rfx-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem}
+.rfx-c{display:flex;flex-direction:column;gap:.4rem;min-width:0;font-size:.82rem;color:var(--tx)}.rfx-c>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rfx-im{aspect-ratio:3/4;max-height:44vh;border:1px solid var(--v10);border-radius:10px;overflow:hidden;background:#fff}.rfx-im img{width:100%;height:100%;object-fit:contain}
+.rfx-ch{display:grid;grid-template-columns:1fr 1fr;gap:.3rem}.rfx-ch button{padding:.3rem .2rem;font-size:.76rem}.rfx-ch button.on{border-color:var(--or);background:rgba(var(--or-rgb),.14);font-weight:700}
+.rfx-e{height:2.7em;line-height:1.35;overflow:hidden;font-size:.78rem;color:var(--tx2)}.rfx-e.ok{color:var(--tx-ok)}.rfx-e.att{color:var(--tx-or)}.rfx-e.non{color:var(--tx-err2)}
+.rfx-c label{display:flex;align-items:center;gap:.4rem}.rfx-n{margin-top:.6rem;min-height:1.4em;font-size:.8rem;color:var(--tx2)}
 .plie-b{max-width:44rem!important}.plie-l{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.1rem;margin-top:.7rem}
 .plie-im{aspect-ratio:3/4;max-height:62vh;border-radius:12px;background:var(--v05);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:.8rem;color:var(--tx2)}
 .ens-l{display:flex;flex-direction:column;gap:.5rem;margin:.8rem 0}.ens-r{display:flex;align-items:center;gap:.7rem;padding:.45rem .6rem;border-radius:10px;background:var(--v05);font-size:.84rem;color:var(--tx)}.ens-r .v{width:44px;height:58px;flex:0 0 44px;border-radius:6px;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center}.ens-r .v img{width:100%;height:100%;object-fit:contain}.ens-r b{flex:1 1 auto;min-width:0}.ens-r label{display:flex;gap:.4rem;align-items:center;white-space:nowrap}.ens-r select{max-width:15rem}
@@ -695,7 +701,7 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
 .pf-outils .pf-med-l{margin-top:.45rem}
 .pf-outils .pf-med-l button{border-radius:9px}
 .pf-gestes{grid-template-columns:repeat(2,minmax(0,1fr))}
-.pf-gestes .mini-decor.pf-ia-photo{grid-column:1 / -1}
+.pf-gestes .mini-decor.pf-ia-photo{grid-column:auto}
 .pf-outils .pv-fibre .cadre-fibre{width:58px!important;height:58px;flex:0 0 58px;border-radius:10px;font-size:.68rem}
 .pf-outils .pv-fibre .pv-fibre-l{gap:.85rem}
 .pf-outils .pv-fibre-g{flex-direction:row!important;align-items:center!important;flex-wrap:wrap}
@@ -828,6 +834,11 @@ function pageProduit(id, importId) {
   MOTIFS.face_non_tnb = '${T("Photo « sans mannequin » du Studio requise.")}';
   MOTIFS.dos_non_tnb = '${T("Photo « sans mannequin » du Studio requise.")}';
   MOTIFS.mannequin_absente = '${T("Cabine non configurée.")}';
+  MOTIFS.photo_detail = '${T("Gros plan ou étiquette : cette photo ne se regénère pas ainsi. Rien n’a été payé.")}';
+  MOTIFS.angle_illisible = '${T("Angle de la photo illisible. Rien n’a été payé.")}';
+  MOTIFS.photo_portee = '${T("Mannequin virtuel : laissée telle quelle")}';
+  MOTIFS.photo_illisible = '${T("Photo illisible.")}';
+  MOTIFS.depot = '${T("La photo n’a pas pu être rangée. Réessayez : elle ne sera pas repayée.")}';
   MOTIFS.prix_change = '${T("Le prix a changé. Confirmez de nouveau.")}';
   MOTIFS.serveur_indisponible = '${T("Base injoignable : rien n’a été lancé.")}';
   MOTIFS.reprise_a_confirmer = '${T("Cet angle a été rejeté : sa reprise (payante) doit être demandée explicitement.")}';
@@ -980,6 +991,7 @@ function pageProduit(id, importId) {
       + '><span class="ic">✂</span> ${T("Décor")}</button>'
       + '<button type="button" id="p-studio" class="mini-decor" disabled '
       + '><span class="ic">📷</span> ${T("Créer au studio")}</button>'
+      + '<button type="button" id="p-corr" class="mini-decor" disabled>${T("Corriger les photos")}</button>'
       /* (2026-11-22, sa question : « où est le bouton pour lancer la création automatique par IA une fois l'image placée ? »)
          Il vivait seulement à l'étape 2, sous la description. Le même geste est offert ICI, là où la photo vient d'être posée :
          la proposition (nom + description) s'ouvre dans la boîte de révision, puis on passe à l'étape 2 pour la voir. */
@@ -2123,6 +2135,7 @@ function pageProduit(id, importId) {
       if (ev.target.closest('#p-fibre-x')) { FIBRE = ''; dessinerFibre(); return; }
       if (ev.target.closest('#p-ens-bloc') && gesteEns(ev)) return;
       if (ev.target.closest('#p-studio')) { ouvrirStudio(); return; }
+      if (ev.target.closest('#p-corr')) { ouvrirRefaire(); return; }
       if (ev.target.closest('#p-studio-placer')) { placerPrevues(); return; }
       if (ev.target.closest('#p-cv-gen')) { genererVariantes(); return; }
       if (ev.target.closest('#p-vign')) {
@@ -2944,6 +2957,7 @@ function pageProduit(id, importId) {
     majFicheBientot();   // la photo principale a pu changer (volet « Fiche »)
     var bs0 = document.getElementById('p-studio');
     if (bs0) bs0.disabled = !IMAGE && !photoDos();   // le Studio part d au moins une photo (2026-10-21)
+    majBoutonCorr();
     var t = document.getElementById('p-vues-titre');
     if (t) t.textContent = modeStandard()
       ? '${T("Photos — 1 principale +")} ' + MAX_PHOTOS + ' ${T("supplémentaires maximum")}'
@@ -3454,6 +3468,157 @@ function pageProduit(id, importId) {
     suite(0);
   }
   document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && STM && !STM.enCours) { ev.stopPropagation(); stmFermer(); } }, true);
+  /* ══ CORRIGER LES PHOTOS (2026-12-29, sa demande : « les mêmes contrôles que sur l importation, pour mes photos encore croches, en format
+     mannequin ou froissées ») ══ Chaque photo est d abord vérifiée et corrigée au poste, sans frais ; celles qui sont cochées sont ensuite
+     regénérées, une génération chacune, au prix du bouton. L ancienne et la nouvelle se comparent : rien n entre dans la fiche sans choix. */
+  var RFX = null, RFX_PAR = 4;
+  var RFX_DITS = { droit: '${T("encore de travers")}', plis: '${T("des plis restent")}', mannequin: '${T("reste du mannequin")}', forme: '${T("forme changée")}', silhouette: '${T("proportions changées")}',
+    vue: '${T("angle ou pièce changés")}', motif: '${T("motif redessiné")}', couleur: '${T("couleur différente")}', couleurVue: '${T("couleur à vérifier")}', vues: '${T("couleur accordée à la face")}',
+    cadrage: '${T("cadrage")}', fond: '${T("fond irrégulier")}', bords: '${T("contours")}', details: '${T("détails perdus")}', nettete: '${T("moins nette")}', resolution: '${T("petite image")}', regard: '${T("non vérifiée par l’IA")}', pixels: '${T("mesure impossible")}' };
+  function rfxListe(){
+    var L = [], vus = {};
+    var ajout = function(src, role, nom, piece){ if (!src || vus[src]) return; vus[src] = 1; L.push({ src: src, role: role, nom: nom, piece: piece || null, etat: 'attente', choix: 'avant' }); };
+    if (ENS && ENS.montage && IMAGE === ENS.montage) vus[IMAGE] = 1;   // l image composée a son propre bouton
+    if (ENS && ENS.portee) vus[ENS.portee] = 1;
+    ajout(IMAGE, 'devant', '${T("Devant")}'); ajout(photoDos(), 'dos', '${T("Dos")}');
+    clesGrille().forEach(function(k, i){ ajout(VUES[k], 'autre', 'Photo ' + (i + 1)); });
+    if (ENS) ENS.pieces.forEach(function(x){ var pc = { nom: String(x.nom || '').trim(), type: x.type }, n = pc.nom || '${T("Pièce")}'; ajout(x.face, 'devant', n, pc); ajout(x.dos, 'dos', n + ' · ${T("Dos")}', pc); });
+    return L;
+  }
+  function rfxSaisie(p){
+    var f = p.piece ? null : RFX.L.filter(function(q){ return q.role === 'devant' && !q.piece; })[0];
+    return { src: p.src, role: p.role, piece: p.piece, produit: ID ? String(ID) : '', cle: cleStudio(), nom: val('p-nom').trim(), sku: val('p-sku'), categorie: val('p-cat'), description: val('p-desc') || '',
+      couleurs: couleurs(), face: f && f !== p && f.genre === 'isolee' ? rfxImage(f) : '' };
+  }
+  function rfxImage(p){ return p.choix === 'apres' && p.apres ? (p.apres.url || p.apres.image) : p.src; }
+  function ouvrirRefaire(){
+    if (!P || !P.appeler || RFX) return;
+    var L = rfxListe(); if (!L.length) return;
+    var v = document.createElement('div'); v.className = 'voile'; v.innerHTML = '<div class="boite rfx-b" role="dialog" aria-modal="true" aria-label="${T("Corriger les photos")}"></div>';
+    document.body.appendChild(v);
+    RFX = { voile: v, L: L, page: 0, prix: null, occ: true, pay: false, dit: '' };
+    var moi = RFX; rfxDessiner();
+    P.appeler('studio:estimer', { geste: 'fantome', palier: 'standard', defroisser: true, preset: '', nb: 1, finition: {}, options: {} }).then(function(r){ if (RFX !== moi) return; moi.prix = r && r.ok && r.coutMax != null ? Number(r.coutMax) : null; if (moi.prix == null) moi.dit = expliquer(r); rfxDessiner(); });
+    var un = function(i){
+      if (RFX !== moi) return;
+      if (i >= L.length) { moi.occ = false; rfxDessiner(); return; }
+      var p = L[i]; p.etat = 'verif'; rfxDessiner();
+      P.appeler('produit:photoVerifier', rfxSaisie(p)).then(function(r){
+        if (RFX !== moi) return;
+        p.etat = 'pret';
+        if (!r || !r.ok) { p.genre = ''; p.erreur = expliquer(r); }
+        else { p.genre = r.genre; p.travers = !!r.aRedresser; p.on = p.travers;
+          if (r.image) { p.apres = { image: r.image, vues: r.vues }; p.choix = p.role === 'autre' ? 'apres' : 'avant'; } }
+        un(i + 1);
+      });
+    };
+    un(0);
+  }
+  function rfxPeut(p){ return p.etat === 'pret' && (p.genre === 'isolee' || p.genre === 'decor'); }
+  function rfxDit(p){
+    if (p.etat === 'attente') return ['', '${T("En attente")}'];
+    if (p.etat === 'verif') return ['', '${T("Vérification…")}'];
+    if (p.etat === 'cours') return ['', '${T("Génération en cours…")}'];
+    if (p.erreur) return ['non', p.erreur];
+    if (p.genre === 'portee') return ['', '${T("Mannequin virtuel : laissée telle quelle")}'];
+    if (p.genre === 'pliee') return ['', '${T("Vêtement plié : laissée telle quelle")}'];
+    if (p.apres && p.apres.qc) {
+      var q = p.apres.qc, m = (q.controles || []).filter(function(c){ return c.r === (q.verdict === 'non' ? 'non' : 'att'); }).map(function(c){ return RFX_DITS[c.cle] || c.cle; }).slice(0, 2).join(', ');
+      return q.verdict === 'ok' ? ['ok', '${T("Réussie")}'] : [q.verdict, (q.verdict === 'non' ? '${T("À refaire")}' : '${T("À regarder")}') + (m ? ' : ' + m : '')];
+    }
+    if (p.genre === 'decor') return ['att', '${T("Photo sur décor : le vêtement sera isolé")}'];
+    if (p.travers) return ['att', '${T("De travers ou pose du mannequin : à regénérer")}'];
+    if (p.apres) return ['ok', '${T("Correction sans frais prête")}'];
+    return ['ok', '${T("Aucun défaut mesuré")}'];
+  }
+  function rfxDessiner(){
+    if (!RFX) return;
+    var b = RFX.voile.firstChild, occ = RFX.occ, L = RFX.L, np = Math.ceil(L.length / RFX_PAR), coches = L.filter(function(p){ return p.on && rfxPeut(p); }), neufs = L.filter(function(p){ return p.apres && p.choix === 'apres'; });
+    RFX.page = Math.max(0, Math.min(np - 1, RFX.page));
+    var cartes = L.slice(RFX.page * RFX_PAR, RFX.page * RFX_PAR + RFX_PAR).map(function(p){
+      var i = L.indexOf(p), d = rfxDit(p), seg = function(c, t){ return '<button type="button" data-rfx-ch="' + i + ':' + c + '" aria-pressed="' + (p.choix === c) + '" class="' + (p.choix === c ? 'on' : '') + '"' + (occ ? ' disabled' : '') + '>' + t + '</button>'; };
+      return '<div class="rfx-c"><div class="rfx-im"><img src="' + esc(rfxImage(p)) + '" alt=""></div><b>' + esc(p.nom) + '</b>'
+        + '<div class="rfx-ch"' + (p.apres ? '' : ' style="visibility:hidden"') + '>' + seg('avant', '${T("Ancienne")}') + seg('apres', '${T("Nouvelle")}') + '</div>'
+        + '<div class="rfx-e ' + d[0] + '" title="' + esc(d[1]) + '">' + esc(d[1]) + '</div>'
+        + '<label' + (rfxPeut(p) ? '' : ' style="visibility:hidden"') + '><input type="checkbox" data-rfx-on="' + i + '"' + (p.on ? ' checked' : '') + (occ ? ' disabled' : '') + '> ${T("Regénérer")}</label></div>';
+    }).join('');
+    b.innerHTML = '<h3>${T("Corriger les photos")}</h3><p>${T("Cochez les photos croches, froissées ou qui gardent la forme du mannequin. Chaque photo cochée est regénérée une seule fois.")}</p>'
+      + '<div class="rfx-g">' + cartes + '</div>'
+      + (np > 1 ? '<div class="mesv-pages"><button type="button" data-rfx-p="-1"' + (RFX.page ? '' : ' disabled') + ' aria-label="${T("Photos précédentes")}">‹</button><span>' + (RFX.page + 1) + ' / ' + np + '</span><button type="button" data-rfx-p="1"' + (RFX.page < np - 1 ? '' : ' disabled') + ' aria-label="${T("Photos suivantes")}">›</button></div>' : '')
+      + '<div class="rfx-n" role="status">' + esc(RFX.dit || '${T("Remplacer le devant ou le dos demande de refaire la cabine et l’aperçu 3D, à leur prix habituel.")}') + '</div>'
+      + '<div class="pied2"><button type="button" id="rfx-x"' + (occ ? ' disabled' : '') + '>${T("Fermer")}</button>'
+      + '<button type="button" id="rfx-go"' + (occ || !coches.length || RFX.prix == null ? ' disabled' : '') + '>' + (RFX.pay ? '${T("Génération en cours…")}' : '${T("Regénérer les photos cochées")}' + (coches.length && RFX.prix != null ? ' (' + coches.length + ') · ≈ ' + szArgentSymbole(szArgentNombre(RFX.prix * coches.length, 2)) + ' US' : '')) + '</button>'
+      + '<button type="button" class="prim" id="rfx-ok"' + (occ || !neufs.length ? ' disabled' : '') + '>${T("Placer les nouvelles")}' + (neufs.length ? ' (' + neufs.length + ')' : '') + '</button></div>';
+    b.querySelectorAll('[data-rfx-on]').forEach(function(c){ c.onchange = function(){ L[+c.getAttribute('data-rfx-on')].on = c.checked; rfxDessiner(); }; });
+    b.querySelectorAll('[data-rfx-ch]').forEach(function(c){ c.onclick = function(){ var x = c.getAttribute('data-rfx-ch').split(':'); L[+x[0]].choix = x[1]; rfxDessiner(); }; });
+    b.querySelectorAll('[data-rfx-p]').forEach(function(c){ c.onclick = function(){ RFX.page += +c.getAttribute('data-rfx-p'); rfxDessiner(); }; });
+    document.getElementById('rfx-x').onclick = rfxFermer; document.getElementById('rfx-go').onclick = rfxGenerer; document.getElementById('rfx-ok').onclick = rfxPlacer;
+  }
+  function rfxGenerer(){
+    if (!RFX || RFX.occ || RFX.prix == null) return;
+    var moi = RFX, L = moi.L.filter(function(p){ return p.on && rfxPeut(p); }); if (!L.length) return;
+    moi.occ = moi.pay = true; moi.dit = '';
+    var fin = function(){ moi.occ = moi.pay = false; rfxDessiner(); chargerCouts(); };
+    var un = function(i){
+      if (RFX !== moi) return;
+      if (i >= L.length) { fin(); return; }
+      var p = L[i], s = rfxSaisie(p); p.etat = 'cours'; p.erreur = ''; moi.page = Math.floor(moi.L.indexOf(p) / RFX_PAR); rfxDessiner();
+      s.prixAnnonce = moi.prix; if (p.apres && p.apres.qc) s.qc = p.apres.qc;
+      P.appeler('produit:photoRefaire', s).then(function(r){
+        if (RFX !== moi) return;
+        p.etat = 'pret';
+        if (!r || !r.ok) {
+          if (r && r.motif === 'prix_change' && r.prixReel != null) moi.prix = Number(r.prixReel);
+          p.erreur = expliquer(r);
+          // une photo sans angle lisible n arrête pas les autres ; un refus du service ou du prix, oui : rien d autre ne part
+          if (r && ['photo_detail', 'angle_illisible', 'photo_portee', 'photo_illisible', 'photo_format'].indexOf(r.motif) >= 0) { p.on = false; un(i + 1); return; }
+          moi.dit = '${T("Arrêté : les photos suivantes n’ont pas été lancées.")}'; fin(); return;
+        }
+        if (p.apres && p.apres.id) P.appeler('produit:photoRefuser', p.apres.id);   // l essai précédent est remplacé
+        p.apres = { url: r.url, id: r.id, qc: r.qc }; p.on = false; p.choix = r.qc && r.qc.verdict === 'non' ? 'avant' : 'apres';
+        un(i + 1);
+      });
+    };
+    un(0);
+  }
+  function rfxClore(){ var v = RFX && RFX.voile; RFX = null; if (v) v.remove(); }
+  function rfxFermer(){
+    if (!RFX || RFX.occ) return;
+    var n = RFX.L.filter(function(p){ return p.apres && p.apres.id && p.choix === 'apres'; }).length;
+    if (!n) { rfxJeter(); rfxClore(); return; }
+    szConfirmer({ prudent: true, titre: '${T("Fermer sans placer les nouvelles photos ?")}', texte: '${T("Les photos déjà générées restent dans la photothèque.")}', oui: '${T("Fermer")}', non: '${T("Revenir")}' }).then(function(ok){ if (ok && RFX) { rfxJeter(); rfxClore(); } });
+  }
+  // un rendu écarté par choix quitte la photothèque ; l ancienne photo, elle, n a pas bougé
+  function rfxJeter(){ RFX.L.forEach(function(p){ if (p.apres && p.apres.id && p.choix === 'avant') P.appeler('produit:photoRefuser', p.apres.id); }); }
+  function rfxRemplacer(a, n){
+    if (IMAGE === a) IMAGE = n;
+    Object.keys(VUES).forEach(function(k){ if (VUES[k] === a) VUES[k] = n; });
+    if (DOS_SRC === a) DOS_SRC = n;
+    if (ENS) ENS.pieces.forEach(function(x){ if (x.face === a) x.face = n; if (x.dos === a) x.dos = n; });
+  }
+  function rfxPlacer(){
+    if (!RFX || RFX.occ) return;
+    var moi = RFX, L = moi.L.filter(function(p){ return p.apres && p.choix === 'apres'; }), poses = [], rates = 0; moi.occ = true; moi.dit = '${T("Rangement dans la photothèque…")}'; rfxDessiner();
+    var un = function(i){
+      if (RFX !== moi) return;
+      if (i >= L.length) {
+        moi.occ = false;
+        poses.forEach(function(x){ rfxRemplacer(x[0].src, x[1]); });
+        var piece = ENS && ENS.montage && poses.some(function(x){ return x[0].piece; });
+        poses.forEach(function(x){ x[0].src = x[1]; x[0].apres = null; x[0].choix = 'avant'; });
+        if (poses.length) { dessinerVues(); montrerImage(IMAGE); majIa(); dessiner3d(); majFicheBientot(); }
+        if (rates) { rfxDessiner(); return; }
+        rfxJeter(); rfxClore();
+        dire(piece ? '${T("Photos remplacées. Refaites l’image de l’ensemble, puis enregistrez la fiche.")}' : '${T("Photos remplacées. Enregistrez la fiche pour les garder.")}', 'bon');
+        return;
+      }
+      var p = L[i]; if (p.apres.url) { poses.push([p, p.apres.url]); un(i + 1); return; }
+      var s = rfxSaisie(p); s.image = p.apres.image;
+      P.appeler('produit:photoPoser', s).then(function(r){ if (r && r.ok && r.url) poses.push([p, r.url]); else { rates++; moi.dit = p.nom + ' : ' + expliquer(r); } un(i + 1); });
+    };
+    un(0);
+  }
+  document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && RFX && !RFX.occ && document.body.lastElementChild === RFX.voile) { ev.stopPropagation(); rfxFermer(); } }, true);
   function suivreStudio(){
     if (RET_T) return;
     var tour = function(){ if (!document.hidden) releverStudio(); };
@@ -3731,7 +3896,8 @@ function pageProduit(id, importId) {
   }
   // (2026-12-04, lot 2) les photos de FACE des pièces, dans l'ordre — le mannequin virtuel du Studio les porte toutes.
   function ensFaces(){ return ENS ? ENS.pieces.map(function(x){ return x.face; }).filter(Boolean) : []; }
-  function majBoutonStudio(){ var bs = document.getElementById('p-studio'); if (bs) bs.disabled = !IMAGE && !photoDos() && ensFaces().length < 2; }
+  function majBoutonCorr(){ var c = document.getElementById('p-corr'); if (c) c.disabled = !rfxListe().length; }
+  function majBoutonStudio(){ majBoutonCorr(); var bs = document.getElementById('p-studio'); if (bs) bs.disabled = !IMAGE && !photoDos() && ensFaces().length < 2; }
   function ensPourEnvoi(){
     if (!ENS) return null;
     return { pieces: ENS.pieces.map(function(x){ return { nom: String(x.nom || '').trim(), type: x.type, face: x.face, dos: x.dos || '' }; }), cabine: ENS.cabine || '', portee: ENS.portee || '', montage: ENS.montage || '' };

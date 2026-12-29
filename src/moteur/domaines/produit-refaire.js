@@ -1,0 +1,122 @@
+'use strict';
+/* ══ LES PHOTOS D'UNE FICHE REPASSÉES AUX CONTRÔLES DE L'IMPORTATION (2026-12-29, sa demande : « un bouton de regénération des photos
+   d'une fiche pour appliquer les mêmes contrôles que sur l'importation : encore croche, format mannequin, froissé ») ══
+   1. photoVerifier : au poste, SANS FRAIS — reflets, taches, luminosité, aplomb, couleur de la face ; dit si la pose du mannequin reste ;
+   2. photoRefaire : UNE génération (jamais relancée toute seule), droite et défroissée, puis LE MÊME contrôle de qualité (juger) ;
+   3. photoPoser / photoRefuser : la correction choisie est rangée ; un rendu refusé quitte la Photothèque.
+   Rien ici ne touche la fiche : la fenêtre place la photo, et la personne enregistre. */
+const { non } = require('../outils');
+const D = require('../donnees'), PE = require('../produits-ecriture'), PH = require('../photos-donnees'), IK = require('../images-controle');
+const IS = () => require('./import-photos-studio').interne, ST = () => require('./studio');
+const VUES = ['face', 'trois_quarts', 'cote', 'dos'];
+const garde = async (ctx) => (!(await ctx.session()) ? non('session')
+  : (!((await ctx.droit('products:edit')) || (await ctx.droit('inventory:edit')) || (await ctx.droit('inventory:add'))) || !(await ctx.droit('photos:edit')) ? non('droit') : null));
+async function donnee(ctx, src) {
+  let d = String(src || ''); if (/^https:\/\//i.test(d)) d = await PE.relireObjet(ctx, d);
+  if (!/^data:image\//i.test(d)) throw Object.assign(new Error('photo_format'), { motif: 'photo_format' });
+  return d;
+}
+/* La photo de la Photothèque derrière celle de la fiche, et sa photo de DÉPART si elle est encore là : on refait depuis elle, jamais
+   depuis une copie de copie. Une photo portée ou pliée ne passe pas ici. */
+function connue(ctx, src) {
+  const L = PH.lireAvecMemoire(ctx).items, it = /^https?:/i.test(String(src || '')) ? L.find((x) => x && PH.urlsDe(x).indexOf(String(src)) >= 0) : null;
+  if (!it) return { it: null, depart: null, genre: '' };
+  const genre = it.plie ? 'pliee' : (it.decor || (it.faits || []).indexOf('humain') >= 0 || it.humain ? 'portee' : (it.genre === 'rendu3d' ? 'portee' : ''));
+  const rendu = (x) => /-studio$/.test(String(x.name || '').replace(/[.][a-z0-9]+$/i, '')), d = rendu(it) ? PH.fratrie(L, it).filter((x) => !rendu(x)) : [];
+  return { it, depart: d.length === 1 ? d[0] : null, genre };
+}
+function pieceDe(ctx, s) {
+  const p = s.produit ? D.produit(ctx.magasin, String(s.produit)) : null, nom = String(s.nom || (p && p.name) || '').trim(), mv = p && p.mesuresVetement && p.mesuresVetement.type;
+  if (s.piece && (s.piece.nom || s.piece.type)) return ST().interne.piecesEn([s.piece])[0];
+  const en = ST().interne.pieceEn(nom, mv === 'foulard' ? 'foulard' : '', (p && p.description) || s.description, s.categorie);
+  return (en ? en + ' (' + (nom || en) + ')' : nom).slice(0, 240);
+}
+const accordDe = (s, vue, drape) => ({ uni: false, couleurs: (Array.isArray(s.couleurs) ? s.couleurs : []).map(String).filter(Boolean).slice(0, 12), droit: !drape && ['face', 'dos'].indexOf(vue) >= 0 });
+/* L'angle, lu AVANT de payer : sans lui, un côté reviendrait de face, inventé. Un gros plan ne se refait pas ainsi. */
+async function lireVue(ctx, image) {
+  const r = await require('./import-photos').interne.demander(ctx, { consigne: 'Voici une photo d’un vêtement ou accessoire. Donne l’ANGLE sous lequel la pièce est photographiée : face (de devant), '
+    + 'trois_quarts, cote (de profil), dos (de derrière) ; et detail (true si c’est un gros plan, une étiquette ou une partie seulement de la pièce). Réponds par {"vue": …, "detail": …}.',
+  images: [await ctx.images.versJpeg(image)], plafondJetons: 120, geste: 'import-photos:angle' });
+  if (!r.ok) return r;
+  if (r.s.detail === true) return non('photo_detail');
+  return VUES.indexOf(String(r.s.vue)) >= 0 ? { ok: true, vue: String(r.s.vue) } : non('angle_illisible');
+}
+// le fond de la photo remplacée : le neuf le garde ('' = transparent)
+const FOND = async (d) => {
+  const i = new Image(); i.src = d; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(i, 0, 0); const P = [[3, 3], [c.width - 4, 3], [3, c.height - 4], [c.width - 4, c.height - 4]].map((p) => [].slice.call(g.getImageData(p[0], p[1], 1, 1).data));
+  if (P.every((p) => p[3] < 12)) return { fond: '' };
+  const m = P[0], uni = P.every((p) => p[3] > 250 && [0, 1, 2].every((k) => Math.abs(p[k] - m[k]) < 8)) && Math.min(m[0], m[1], m[2]) > 200;
+  return { fond: uni ? '#' + m.slice(0, 3).map((x) => ('0' + x.toString(16)).slice(-2)).join('') : '#FFFFFF' };
+};
+async function ranger(ctx, image, s, parent) {
+  const e = await ST()['studio:enregistrer'](ctx, { image, nom: String(s.sku || s.nom || 'photo') + '-' + (['devant', 'dos'].indexOf(s.role) >= 0 ? s.role : 'photo') + '-refaite' });
+  if (!e || !e.ok || !e.url) return e && e.ok === false ? e : non('depot', { detail: (e && e.depotDetail) || '' });
+  // la cabine reconnaît la photo refaite par sa parente (gratuit ; refus sans gravité, la fiche le dit)
+  if (parent) try { await ST().interne.tnbAppel(ctx, 'cabineFiliation', { parent, image: e.url }); } catch (er) { /* la cabine le dira */ }
+  const id = (e.photo && e.photo.id) || '';
+  if (id && !e.doublon) (ctx.etat.refaites = ctx.etat.refaites || new Set()).add(id);
+  return { ok: true, url: e.url, id };
+}
+module.exports = {
+  'produit:photoVerifier': async (ctx, x) => {
+    const g = await garde(ctx); if (g) return g;
+    const s = x || {}, k = connue(ctx, s.src); if (k.genre) return { ok: true, genre: k.genre };
+    const drape = IK.estDrape(pieceDe(ctx, s)), droit = !drape && (s.role === 'devant' || s.role === 'dos');
+    try {
+      const base = await donnee(ctx, s.src), o = accordDe(s, droit ? 'face' : '', drape);
+      let a = await ctx.images.accorder(base, o), im = '', vues = false;
+      if (!a || a.err) return non('photo_illisible');
+      if (a.motif === 'decor') return { ok: true, genre: 'decor' };
+      const f = await ctx.images.eclaircir(base).catch(() => null);
+      if (f && f.image) { im = f.image; const b = await ctx.images.accorder(im, o); if (b && !b.err) a = b; }
+      if (a.image) im = a.image;
+      if (s.face && s.role !== 'devant') { const v = await ctx.images.accorderVues(im || base, await donnee(ctx, s.face)).catch(() => null); if (v && v.image) { im = v.image; vues = true; } }
+      return { ok: true, genre: 'isolee', image: im, vues, aRedresser: droit && a.symetrie != null && a.symetrie < IS().TORDU };
+    } catch (e) { return non((e && e.motif) || 'photo_illisible'); }
+  },
+  /* PAYANT : une génération au prix annoncé. */
+  'produit:photoRefaire': async (ctx, x) => {
+    const g = await garde(ctx); if (g) return g;
+    const s = x || {}; if (s.prixAnnonce == null || !isFinite(Number(s.prixAnnonce))) return non('prix_non_annonce');
+    const k = connue(ctx, s.src); if (k.genre) return non('photo_portee');
+    const piece = pieceDe(ctx, s), drape = IK.estDrape(piece), I = IS(), S = ST();
+    let actuelle, depart; try { actuelle = await donnee(ctx, s.src); } catch (e) { return non(e.motif || 'photo_illisible'); }
+    // la photo de départ d'un ensemble montre toutes ses pièces : pour UNE pièce, on part de sa photo isolée
+    depart = actuelle; if (k.depart && !s.piece) try { depart = await donnee(ctx, k.depart.src); } catch (e) { depart = actuelle; }
+    /* UN RENDU PAYÉ QUI N'A PAS PU ÊTRE RANGÉ attend ici : l'essai suivant le range, sans le repayer. */
+    const payees = ctx.etat.photosPayees || (ctx.etat.photosPayees = new Map()), cle = String(s.produit || s.cle || '') + '|' + PH.empreinte(actuelle);
+    let r = payees.get(cle), vue = r ? r.vue : 'dos';
+    if (!r) {
+      if (s.role !== 'dos') { const v = await lireVue(ctx, depart); if (!v.ok) return v; vue = v.vue; }
+      const corps = { geste: 'fantome', defroisser: true, palier: 'standard', fondTransparent: true, vetement: piece, photoNom: String(s.nom || ''), photo: 'fiche:' + String(s.produit || s.cle || '').slice(0, 80) + ':' + String(s.role || ''),
+        prixAnnonce: Number(s.prixAnnonce), accord: accordDe(s, vue, drape), correction: I.correctionDe(s.qc && Array.isArray(s.qc.controles) ? s.qc : null, !drape) };
+      if (vue !== 'face') corps.vue = vue;
+      r = await S.interne.fantomeSuivi(ctx, depart, corps, { produit: s.produit || '', produitNom: String(s.nom || ''), produitSku: s.sku || '', discret: true, photo: corps.photo });
+      if (!r || !r.ok || !r.image) return r && r.ok === false ? r : non('echec');
+      r = Object.assign({}, r, { vue }); payees.set(cle, r);
+    }
+    let fini = r.image, vues = false;
+    try { if (r.transparent) { const c = await ctx.images.executer(FOND.toString(), actuelle), fond = c && c.fond != null ? c.fond : '#FFFFFF'; if (fond) { const f = await ctx.images.finirFantome(fini, fond, true); if (f && f.image) fini = f.image; } } } catch (e) { /* le rendu reste */ }
+    if (s.face && vue !== 'face') try { const v = await ctx.images.accorderVues(fini, await donnee(ctx, s.face)); if (v && v.image) { fini = v.image; vues = true; } } catch (e) { /* la couleur de sa photo reste */ }
+    const en = await ranger(ctx, fini, s, r.empreinte); if (!en.ok) return en;   // reste dans « payees »
+    payees.delete(cle);
+    let px = null, teinte = null, vu = null;
+    try { px = await ctx.images.executer(I.QUALITE_PIXELS.toString(), fini, depart); } catch (e) { px = { err: 'executer' }; }
+    try { teinte = await S['studio:teinte'](ctx, { image: fini, reference: depart }); } catch (e) { teinte = null; }
+    try { vu = await I.regardIA(ctx, await ctx.images.versJpeg(depart), await ctx.images.versJpeg(fini), 'fantome', null, piece, false, '', !drape); } catch (e) { vu = { ok: false, motif: 'echec' }; }
+    const qc = I.juger(px, teinte, vu, null, 'fantome', !drape && ['face', 'dos'].indexOf(vue) >= 0 && r.accord ? r.accord.symetrie : null);
+    const voir = (c) => { qc.controles.push({ cle: c, r: 'att', v: {} }); if (qc.verdict === 'ok') qc.verdict = 'att'; };
+    if (r.couleurMotif && !qc.controles.some((c) => /^couleur/.test(c.cle) && c.r !== 'ok')) voir('couleurVue');
+    if (vues) voir('vues');
+    return { ok: true, url: en.url, id: en.id, qc, vue };
+  },
+  // la correction SANS FRAIS choisie par la personne : rangée, et reconnue par la cabine comme la retouche de l'ancienne
+  'produit:photoPoser': async (ctx, x) => { const g = await garde(ctx); if (g) return g; const s = x || {};
+    try { return await ranger(ctx, await donnee(ctx, s.image), s, /^https:/i.test(String(s.src || '')) ? String(s.src) : ''); } catch (e) { return non((e && e.motif) || 'echec'); } },
+  // seulement une photo rangée ICI, dans cette séance
+  'produit:photoRefuser': async (ctx, id) => { const g = await garde(ctx); if (g) return g; const R = ctx.etat.refaites;
+    if (!R || !R.has(String(id || ''))) return non('introuvable');
+    const r = await require('./photos')['photos:supprimer'](ctx, String(id), true); if (r && r.ok) R.delete(String(id)); return r || non('echec'); },
+};
+Object.defineProperty(module.exports, 'interne', { value: { connue, FOND }, enumerable: false });
