@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.4.74': { d: '2026-12-28', t: 'Mannequin virtuel : nouvelles poses', r: '👖 <strong>Main dans la poche</strong>, un pied devant l’autre et main près des cheveux : au choix dans les fiches et à l’importation.' },
     '9.4.73': { d: '2026-12-28', t: 'Mannequin virtuel : décor par vêtement ou par photo', r: '🏔️ <strong>Décor au choix</strong> : le même pour tout le vêtement, ou un autre pour une seule pose, avec la même personne. La copie vers les autres vêtements ne reprend que la personne.' },
     '9.4.72': { d: '2026-12-28', t: 'Mannequin virtuel et ensembles à l’importation', r: '👗 <strong>Ensembles décomposés à l’importation</strong> : chaque pièce est isolée, puis réunie avec la photo portée dans l’image principale. Le coût s’affiche avant. <strong>Poses de mode</strong>, couleur uniforme sur tout le vêtement et pourcentage de progression du mannequin virtuel.' },
     '9.4.71': { d: '2026-12-28', t: 'Ensembles : image principale composée', r: '🖼️ <strong>Image de l’ensemble</strong> : la personne dans son décor à gauche, chaque pièce isolée à droite dans un cadre blanc. Les pièces manquantes sont isolées depuis la photo de l’ensemble, au prix affiché. La cabine d’essayage reçoit les pièces seules.' },

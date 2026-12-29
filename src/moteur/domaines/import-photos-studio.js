@@ -39,7 +39,7 @@ const MQ = {
   genre: ['femme', 'homme'],
   silhouette: ['mince', 'moyenne', 'ronde', 'athletique'],
   origine: ['hasard', 'caucasienne', 'africaine', 'asiatique', 'latine', 'moyen_orient', 'sud_asiatique', 'metissee'],
-  pose: ['hasard', '34turn', 'hanche', 'appui', 'regardcote', 'standing', 'powerstance', 'walkingforward', 'handinpocket', 'crossedarms', 'overtheshoulder', 'back', 'seated', 'adjustingclothing'],
+  pose: ['hasard', '34turn', 'hanche', 'croisee', 'cheveux', 'appui', 'regardcote', 'standing', 'powerstance', 'walkingforward', 'handinpocket', 'crossedarms', 'overtheshoulder', 'back', 'seated', 'adjustingclothing'],
   decor: ['pro'].concat(require('../decors').SAISONS.map((x) => x + '_auto'), Object.keys(require('../decors').DECORS), ['studio_gris', 'studio_blanc', 'studio_beige', 'rue', 'cafe', 'interieur', 'nature', 'plage', 'hiver']),
   expression: ['sourire', 'neutre'],
 };

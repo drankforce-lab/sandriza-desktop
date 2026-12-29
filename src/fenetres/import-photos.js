@@ -929,7 +929,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     silhouette: [['mince', '${T("Mince")}'], ['moyenne', '${T("Moyenne")}'], ['ronde', '${T("Ronde")}'], ['athletique', '${T("Athlétique")}']],
     origine: [['hasard', '${T("Au choix du générateur")}'], ['caucasienne', '${T("Caucasienne")}'], ['africaine', '${T("Africaine")}'], ['asiatique', '${T("Asiatique")}'],
       ['latine', '${T("Latino-américaine")}'], ['moyen_orient', '${T("Moyen-Orient")}'], ['sud_asiatique', '${T("Sud-asiatique")}'], ['metissee', '${T("Métissée")}']],
-    pose: [['hasard', '${T("Au hasard, vendeuse")}'], ['34turn', '${T("Trois-quarts")}'], ['hanche', '${T("Main sur la hanche")}'], ['appui', '${T("Décontractée")}'], ['regardcote', '${T("Regard de côté")}'], ['standing', '${T("Debout, de face")}'], ['powerstance', '${T("Posture affirmée")}'], ['walkingforward', '${T("En marche")}'],
+    pose: [['hasard', '${T("Au hasard, vendeuse")}'], ['34turn', '${T("Trois-quarts")}'], ['hanche', '${T("Main sur la hanche")}'], ['croisee', '${T("Un pied devant l’autre")}'], ['cheveux', '${T("Main près des cheveux")}'], ['appui', '${T("Décontractée")}'], ['regardcote', '${T("Regard de côté")}'], ['standing', '${T("Debout, de face")}'], ['powerstance', '${T("Posture affirmée")}'], ['walkingforward', '${T("En marche")}'],
       ['handinpocket', '${T("Main dans la poche")}'], ['crossedarms', '${T("Bras croisés")}'], ['overtheshoulder', '${T("Regard par-dessus l’épaule")}'],
       ['back', '${T("De dos")}'], ['seated', '${T("Assise")}'], ['adjustingclothing', '${T("Ajuste son vêtement")}']],
     decor: szDecorsPlats().concat([['plage', '${T("Plage")}'], ['hiver', '${T("Rue enneigée")}']]),

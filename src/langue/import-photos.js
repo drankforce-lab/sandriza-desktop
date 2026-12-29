@@ -895,4 +895,6 @@ module.exports = {
   "Même personne sur tous les vêtements": "Same person on all garments",
   "Personne copiée ; décors et poses inchangés.": "Person copied; settings and poses unchanged.",
   "Même décor pour tout le vêtement": "Same setting for the whole garment",
+  "Un pied devant l’autre": "One foot in front of the other",
+  "Main près des cheveux": "Hand near the hair",
 };

@@ -3234,7 +3234,8 @@ function pageProduit(id, importId) {
     { cle: 'fantome', t: '${T("Vêtement sans mannequin")}', d: '${T("Mannequin retiré, col et volume reconstruits, fond transparent ou uni")}' },
     { cle: 'plat',    t: '${T("Produit à plat")}', d: '${T("Détourage + décor + ombre")}' }
   ];
-  var STM_POSES = [['hasard', '${T("Au hasard, vendeuse")}'], ['34turn', '${T("Trois-quarts")}'], ['standing', '${T("Debout, de face")}'], ['hanche', '${T("Main sur la hanche")}'],
+  var STM_POSES = [['hasard', '${T("Au hasard, vendeuse")}'], ['34turn', '${T("Trois-quarts")}'], ['standing', '${T("Debout, de face")}'], ['hanche', '${T("Main sur la hanche")}'], ['handinpocket', '${T("Main dans la poche")}'],
+    ['croisee', '${T("Un pied devant l’autre")}'], ['cheveux', '${T("Main près des cheveux")}'],
     ['appui', '${T("Décontractée")}'], ['walkingforward', '${T("En marche")}'], ['regardcote', '${T("Regard de côté")}'], ['powerstance', '${T("Posture affirmée")}']];
   var STM_MODELES = ['sophia', 'emma', 'ava', 'zoe', 'maya', 'lena', 'julia', 'fiona'];
   function stmNom(m){ return m.charAt(0).toUpperCase() + m.slice(1); }

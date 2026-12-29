@@ -1374,4 +1374,7 @@ module.exports = {
   "Aucune case libre : l’ancienne photo principale reste dans la Photothèque.": "No free slot: the previous main photo stays in the Photo library.",
   "Les pièces ont changé : refaites l’image de l’ensemble.": "The pieces have changed: redo the set image.",
   "Décor": "Setting",
+  "Main dans la poche": "Hand in pocket",
+  "Un pied devant l’autre": "One foot in front of the other",
+  "Main près des cheveux": "Hand near the hair",
 };
