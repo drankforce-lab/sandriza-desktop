@@ -96,4 +96,17 @@ async function accorderPorte(ctx, image, meta, opt, personne) {
   const u = await ctx.images.accorder(v.image, Object.assign({}, opt, { reflets: false, droit: false })); if (!u || !u.image) return { motif: (u && (u.motif || u.err)) || 'echec' };
   const f = await ctx.images.poserDessus(image, u.image); return f && f.image ? Object.assign({}, u, { image: f.image, symetrie: null }) : { motif: (f && f.motif) || 'echec' };
 }
-module.exports = { isoler, COUT_PIECE, AUTRES, SAISONS, graine, referenceProduit, dernierDecor, DECORS, famillesDe, decorPour, decorProduit, couleurMannequin, accorderPorte, COUT_COULEUR };
+/* (2026-12-29, sa capture) CHAQUE VÊTEMENT PORTÉ prend la couleur de SA pièce isolée. pieces : [{ quoi (anglais), image }]. Un masque pour la
+   personne, un par pièce ; un refus laisse ce vêtement tel quel. Rend { image, faites, cout, motif }. */
+async function teindreDesPieces(ctx, photo, pieces, meta) {
+  let image = photo, faites = 0, motif = '', cout = COUT_MASQUE, personne = '';
+  try { personne = await masqueDe(ctx, photo, PERSONNE, meta); } catch (e) { personne = ''; }
+  for (const p of pieces) try {
+    cout += COUT_MASQUE; const v = await isolerTout(ctx, image, p.quoi + ', without skin, hair, hands or shoes', meta, personne);
+    if (!v || !v.image) { motif = 'rendu_sans_vetement'; continue; } if (v.peauDouteuse) { motif = 'peau_touchee'; continue; }
+    const c = await ctx.images.teindre(v.image, p.image); if (!c || !c.image) { motif = (c && c.motif) || 'echec'; continue; }
+    const f = await ctx.images.poserDessus(image, c.image); if (f && f.image) { image = f.image; faites++; } else motif = (f && f.motif) || 'echec';
+  } catch (e) { motif = (e && e.motif) || 'echec'; }
+  return { image, faites, cout, motif };
+}
+module.exports = { teindreDesPieces, COUT_MASQUE, isoler, COUT_PIECE, AUTRES, SAISONS, graine, referenceProduit, dernierDecor, DECORS, famillesDe, decorPour, decorProduit, couleurMannequin, accorderPorte, COUT_COULEUR };

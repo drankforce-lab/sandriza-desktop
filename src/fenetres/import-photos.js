@@ -2257,30 +2257,34 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   /* ══ L ENSEMBLE DÉCOMPOSÉ (2026-12-28, sa question : « où est mon vêtement décomposé ? ») ══ */
   var DECOMPO = null;
   function dcActif(){ return !!(DECOMPO && DECOMPO.actif && !DECOMPO.erreur && DECOMPO.groupes.length); }
-  function dcPrix(){ return dcActif() ? { total: DECOMPO.total, credits: DECOMPO.credits } : { total: 0, credits: 0 }; }
+  function dcPrix(){ return dcActif() ? { total: DECOMPO.total + (DECOMPO.teinte || 0), credits: DECOMPO.credits } : { total: 0, credits: 0 }; }
   function dcPrets(){ return DECOMPO && !DECOMPO.erreur ? DECOMPO.groupes.filter(function(g){ return g.prete; }) : []; }
+  function dcTeinte(L){ return L.reduce(function(t, g){ return t + (g.teinte || 0); }, 0); }
   function btnDecompo(){
-    var L = dcPrets(), n = L.reduce(function(t, g){ return t + g.aIsoler.length; }, 0);
+    var L = dcPrets(), t0 = dcTeinte(L), n = L.reduce(function(t, g){ return t + g.aIsoler.length; }, 0);
     if (!L.length || aFaire().length) return '';
-    return '<button type="button" class="prim" data-a="st-decompo">' + (n ? '${T("Décomposer l’ensemble")} · ' + dollars(DECOMPO.unite * n) : '${T("Mettre à jour l’image de l’ensemble")}') + '</button>';
+    return '<button type="button" class="prim" data-a="st-decompo">' + (n ? '${T("Décomposer l’ensemble")} · ' + dollars(DECOMPO.unite * n + t0) : '${T("Mettre à jour l’image de l’ensemble")}' + (t0 ? ' · ' + dollars(t0) : '')) + '</button>';
   }
   function confirmerDecompo(){
     var L = dcPrets(), n = L.reduce(function(t, g){ return t + g.aIsoler.length; }, 0), prix = DECOMPO && DECOMPO.unite;
     if (!L.length || OCCUPE) return;
     var go = function(){ OCCUPE = true; ARRET = false; decomposerGroupes(L, prix, function(refus){ finDecompo(refus); }); };
-    if (!n) { go(); return; }
+    var t0 = dcTeinte(L);
+    if (!n && !t0) { go(); return; }
+    if (!n) { szConfirmer({ titre: '${T("Mettre à jour l’image de l’ensemble ?")}', texte: '${T("Les vêtements du mannequin prennent la couleur exacte de leurs pièces, puis l’image principale est recomposée.")}', liste: L.map(function(g){ return g.nom; }), listeTitre: '${T("Le détail")}', note: '${T("Coût estimé :")} ' + dollars(t0) + '. ${T("Aucun crédit The New Black.")}', oui: '${T("Mettre à jour")}' }).then(function(oui){ if (oui) go(); }); return; }
     szConfirmer({ titre: '${T("Décomposer l’ensemble ?")}', texte: '${T("Chaque pièce est isolée, puis réunie avec la photo portée dans l’image principale.")}',
       liste: L.map(function(g){ return g.nom + ' — ' + (g.noms.join(', ') || '${T("pièces déjà isolées")}'); }), listeTitre: '${T("Le détail")}',
-      note: '${T("Coût estimé :")} ' + dollars(prix * n) + ' (' + Math.round(DECOMPO.credits * n / Math.max(1, DECOMPO.n)) + ' ${T("crédit(s) The New Black")}).', oui: '${T("Décomposer")}' })
+      note: '${T("Coût estimé :")} ' + dollars(prix * n + t0) + ' (' + Math.round(DECOMPO.credits * n / Math.max(1, DECOMPO.n)) + ' ${T("crédit(s) The New Black")}).', oui: '${T("Décomposer")}' })
       .then(function(oui){ if (oui) go(); });
   }
+  var TEINTE_RATEE = 0;
   function finDecompo(refus){
     OCCUPE = false; PROG = null; clearInterval(T_PCT); VUE_ST = 'qualite';
-    charger(LOT.id).then(function(){ estimer(); if (refus) dire(expliquer(refus) + (refus.motif === 'depot' && refus.detail ? ' (' + refus.detail + ')' : ''), 'err'); else if (ARRET) dire('${T("Arrêté.")}', 'att'); else dire('${T("Image de l’ensemble prête.")}', 'bon'); });
+    charger(LOT.id).then(function(){ estimer(); if (refus) dire(expliquer(refus) + (refus.motif === 'depot' && refus.detail ? ' (' + refus.detail + ')' : ''), 'err'); else if (ARRET) dire('${T("Arrêté.")}', 'att'); else if (TEINTE_RATEE) dire('${T("Image de l’ensemble prête. La couleur d’un vêtement du mannequin n’a pas pu être accordée : regardez-le.")}', 'att'); else dire('${T("Image de l’ensemble prête.")}', 'bon'); });
   }
   function decomposerGroupes(L, prix, fin){
     var F = []; L.forEach(function(g){ g.aIsoler.forEach(function(i, k){ F.push({ g: g, i: i, nom: g.noms[k] }); }); F.push({ g: g, i: -1 }); });
-    PROG = { quoi: '', i: 0, n: F.length }; var RATE = null;   // un montage non rangé n arrête pas les autres ensembles : dit à la fin
+    PROG = { quoi: '', i: 0, n: F.length }; var RATE = null; TEINTE_RATEE = 0;   // un montage non rangé n arrête pas les autres ensembles : dit à la fin
     (function un(k){
       if (k >= F.length || ARRET) { clearInterval(T_PCT); fin(RATE); return; }
       var x = F[k];
@@ -2291,7 +2295,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       dessiner();
       appeler(x.i < 0 ? 'importphotos:decomposerMontage' : 'importphotos:decomposerPiece', x.i < 0 ? [LOT.id, x.g.id] : [LOT.id, x.g.id, x.i, prix]).then(function(r){
         if (!r.ok && !(x.i < 0 && r.motif === 'depot')) { clearInterval(T_PCT); fin(r); return; }
-        if (!r.ok) RATE = r;
+        if (!r.ok) RATE = r; TEINTE_RATEE += r.teinteRatee || 0;
         if (r.lot) LOT = r.lot;
         un(k + 1);
       });

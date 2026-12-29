@@ -24,13 +24,13 @@ const essai = async function () {
   const P = [{ image: A.image, type: 'haut' }, { image: B.image, type: 'pantalon' }], r = await MONTAGE(portee, P, { cx: 0.5 }); I.montage = r.image || ''; I.planche = r.planche || '';
   if (!r.image) v('montage', false, r); else {
     const m = await lire(r.image), q = await lire(r.planche);
-    v('montage 1500 × 2000', m.L === 1500 && m.H === 2000, [m.L, m.H]); v('la personne à gauche, centrée', pres(m.px(440, 1000), [204, 51, 68], 8) && pres(m.px(60, 1000), [136, 170, 204], 8), [m.px(440, 1000), m.px(60, 1000)]);
-    v('panneau blanc à droite', pres(m.px(945, 80), [255, 255, 255], 3), m.px(945, 80));
+    v('montage 1500 × 2000', m.L === 1500 && m.H === 2000, [m.L, m.H]); v('la photo ENTIÈRE : la personne complète, de haut en bas', pres(m.px(650, 1000), [204, 51, 68], 8) && pres(m.px(650, 460), [204, 51, 68], 8) && pres(m.px(650, 1855), [204, 51, 68], 8) && pres(m.px(540, 1000), [204, 51, 68], 10) && pres(m.px(60, 1000), [136, 170, 204], 8), [m.px(650, 460), m.px(650, 1855), m.px(540, 1000), m.px(60, 1000)]);
+    v('le décor se prolonge jusqu’aux bords, sans cadre blanc', [[750, 20], [1490, 20], [1490, 1980], [5, 5]].every((c) => { const q1 = m.px(c[0], c[1]); return q1[2] > q1[0] + 15; }), [m.px(750, 20), m.px(1490, 20), m.px(1490, 1980)]);
     let h0 = 0, b0 = 0, meles = 0, dernierHaut = 0, premierBas = 2000; for (let y = 60; y < 1940; y += 6) for (let x = 940; x < 1460; x += 6) { const p = m.px(x, y); if (pres(p, [160, 140, 120], 8)) { h0++; dernierHaut = Math.max(dernierHaut, y); } else if (pres(p, [122, 90, 64], 8)) { b0++; premierBas = Math.min(premierBas, y); } }
     v('les deux pièces, le haut au-dessus du bas, sans se toucher', h0 > 400 && b0 > 400 && premierBas > dernierHaut + 20, [h0, b0, dernierHaut, premierBas]);
-    let hors = 0; for (let y = 50; y < 1950; y += 10) if (!pres(m.px(1480, y), [255, 255, 255], 3)) hors++; v('rien ne dépasse du cadre', !hors, hors);
+    let hors = 0; for (let y = 50; y < 1950; y += 10) if (pres(m.px(1488, y), [160, 140, 120], 8) || pres(m.px(1488, y), [122, 90, 64], 8)) hors++; v('les pièces restent dans l’image', !hors, hors);
     v('planche de la cabine : pièces seules sur blanc', pres(q.px(20, 20), [255, 255, 255], 3) && pres(q.px(20, 1000), [255, 255, 255], 3) && q.L === 1500, '');
-    const dec = await lire((await MONTAGE(portee, P, { cx: 0.35 })).image); v('le cadrage se règle', !pres(dec.px(440, 1000), [204, 51, 68], 8) && pres(dec.px(700, 1000), [204, 51, 68], 8), [dec.px(440, 1000), dec.px(700, 1000)]);
+    const dec = await lire((await MONTAGE(portee, P, { cx: 0.9 })).image); v('le cadrage se règle', pres(dec.px(490, 1000), [204, 51, 68], 10) && !pres(m.px(490, 1000), [204, 51, 68], 10), [dec.px(490, 1000), m.px(490, 1000)]);
     const trois = await MONTAGE(portee, P.concat([{ image: A.image, type: 'veste' }]), {}); I.trois = trois.image || ''; v('trois pièces', !!trois.image, trois);
   }
   v('image illisible : dite', (await PIECE('data:image/png;base64,AAAA')).motif === 'photo_illisible', '');

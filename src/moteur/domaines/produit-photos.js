@@ -60,6 +60,7 @@ async function plier(ctx, x, tnbId) {
 const ENS_IM = require('../images-ensemble');
 const gardePlie = async (ctx) => (!(await ctx.session()) ? non('session') : (!(await droitPhotos(ctx)) || !(await ctx.droit('photos:edit')) ? non('droit') : null));
 
+const pieceNette = async (ctx, d) => { const r = await ctx.images.executer(ENS_IM.PIECE_NETTE.toString(), await imageDonnee(ctx, d)); return (r && r.image) || ''; };
 module.exports = {
   'produit:plier': async (ctx, x) => (await gardePlie(ctx)) || plier(ctx, x, ''),
   // le dernier rendu payé de cette fiche, relu : aucun crédit
@@ -332,3 +333,4 @@ module.exports = {
     }
   },
 };
+Object.defineProperty(module.exports, 'interne', { value: { pieceNette }, enumerable: false });

@@ -174,19 +174,23 @@ const lancer = async (photos, id) => { envois = []; ranges = []; regards = []; t
     ctx.images.executer = async (src) => (/planche/.test(src) ? { image: U('montage'), planche: U('planche') } : { image: U('nette') });
     const FI = require('../src/moteur/domaines/import-photos-fiche').interne;
     const p = ph('ens', 0, 'porte', 'face'); p.studio = Object.assign(p.studio, { etat: 'fait', choix: 'resultat', resultat: { id: 'R1', apercu: U('portee') }, qc: { verdict: 'ok' } });
+    const DCT = require('../src/moteur/decors'), t0 = DCT.teindreDesPieces; let teint = []; DCT.teindreDesPieces = async (c, im, P5) => { teint.push(P5.map((x) => x.quoi).join()); return { image: U('teint'), faites: P5.length, cout: 0.015, motif: '' }; };
     const L = lot([p]); o.lots = [L];
-    let q = await IS['importphotos:decompoPlan'](ctx, 'L'); v('décomposer : deux pièces à isoler, 2 crédits annoncés', q.ok && q.decompo.n === 2 && q.decompo.credits === 2 && q.decompo.total === 0.14 && q.decompo.groupes[0].prete, q);
+    let q = await IS['importphotos:decompoPlan'](ctx, 'L'); v('décomposer : deux pièces à isoler, 2 crédits annoncés', q.ok && q.decompo.n === 2 && q.decompo.credits === 2 && q.decompo.total === 0.14 && q.decompo.teinte === 0.015 && q.decompo.groupes[0].prete, q);
     q = await IS['importphotos:decomposerPiece'](ctx, 'L', 'g', 0); v('sans prix annoncé : rien ne part', !q.ok && gen.length === 0, q);
     q = await IS['importphotos:decomposerMontage'](ctx, 'L', 'g'); v('montage refusé tant qu’une pièce manque', q.motif === 'ensemble_a_isoler', q);
     for (const i of [0, 1]) { q = await IS['importphotos:decomposerPiece'](ctx, 'L', 'g', i, 0.07); if (!q.ok) v('pièce ' + i, false, q); }
     v('une génération par pièce, chacune la sienne, au prix annoncé', gen.length === 2 && /ONLY the top|ONLY the blouse/i.test(gen[0].correction) && /ONLY the pants/i.test(gen[1].correction) && gen.every((x) => x.prixAnnonce === 0.07), gen);
-    q = await IS['importphotos:decomposerMontage'](ctx, 'L', 'g'); const d = L.groupes[0].decompo; v('montage rangé, planche pour la cabine', q.ok && d.montage.url && d.cabine.url && d.portee === 'R1', q);
+    q = await IS['importphotos:decomposerMontage'](ctx, 'L', 'g'); const d = L.groupes[0].decompo; v('montage rangé, planche pour la cabine', q.ok && d.montage.url && d.cabine.url && d.portee === p.studio.resultat.id, q);
+    v('le mannequin prend la couleur de chaque pièce, une fois', teint.length === 1 && /pants/.test(teint[0]) && teint[0].split(',').length === 2 && p.studio.resultat.id !== 'R1' && !q.teinteRatee, [teint, p.studio.resultat]);
+    L.groupes[0].decompo.compo = 1; q = await IS['importphotos:decompoPlan'](ctx, 'L'); v('ancienne mise en page : à recomposer, sans frais', q.decompo.groupes.length === 1 && q.decompo.n === 0 && q.decompo.teinte === 0, q); L.groupes[0].decompo.compo = 2;
     q = await IS['importphotos:decompoPlan'](ctx, 'L'); v('à jour : plus rien à payer ni à refaire', q.decompo.groupes.length === 0 && gen.length === 2, q);
     const f = { groupe: 'g', stock: {}, tailles: [], couleurs: [] }, s1 = FI.versSaisie(L, f);
     v('la fiche : montage en principale, pièces seules, cabine sur la planche', s1.image === d.montage.url && s1.ensemble && s1.ensemble.cabine === d.cabine.url && s1.ensemble.montage === d.montage.url && s1.ensemble.pieces[0].face === d.faces[0] && s1.ensemble.pieces[1].face === d.faces[1] && s1.additionalImages.length === 1, s1);
-    v('le montage écarté : la photo portée redevient principale', FI.versSaisie(L, Object.assign({}, f, { exclues: [d.montage.id] })).image === U('portee'));
-    v('vendu en pièce simple : aucun montage', FI.versSaisie(L, Object.assign({}, f, { sansEnsemble: true })).image === U('portee'));
+    v('le montage écarté : la photo portée redevient principale', FI.versSaisie(L, Object.assign({}, f, { exclues: [d.montage.id] })).image === p.studio.resultat.apercu);
+    v('vendu en pièce simple : aucun montage', FI.versSaisie(L, Object.assign({}, f, { sansEnsemble: true })).image === p.studio.resultat.apercu);
     p.studio.resultat = { id: 'R2', apercu: U('portee2') }; q = await IS['importphotos:decompoPlan'](ctx, 'L'); v('photo portée refaite : montage à refaire, sans crédit', q.decompo.groupes.length === 1 && q.decompo.n === 0, q);
+    DCT.teindreDesPieces = async () => ({ image: U('x'), faites: 0, cout: 0.015, motif: 'peau_touchee' }); p.studio.teintePieces = 'vieux'; q = await IS['importphotos:decomposerMontage'](ctx, 'L', 'g'); v('couleur refusée : la photo reste, dite, jamais refacturée', q.ok && q.teinteRatee === 1 && p.studio.resultat.id === 'R2' && (await IS['importphotos:decompoPlan'](ctx, 'L')).decompo.groupes.length === 0, q); DCT.teindreDesPieces = t0;
     // le pourcentage du mannequin virtuel
     let vu = []; const vr = ST['studio:traiter']; ST['studio:traiter'] = async (c, s) => { vu.push(await IS['importphotos:avancement'](ctx, 'L', 'x1')); c.etat.avanceMq.x1 = { phase: 'generation', t0: Date.now() - 30000 }; vu.push(await IS['importphotos:avancement'](ctx, 'L', 'x1')); return { ok: true, image: U('rendu') }; };
     await lancer([ph('x1', 0, 'porte', 'face')], 'x1'); ST['studio:traiter'] = vr;

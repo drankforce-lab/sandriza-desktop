@@ -145,9 +145,55 @@ const ACCORDER = `async (donnee, opt) => {
     return Object.assign(dit, { image: S.toDataURL('image/png'), motif: '' });
   } catch (e) { return { err: String((e && e.message) || e) }; }
 }`;
+/* ══ LE VÊTEMENT PORTÉ, DE LA COULEUR DE SA PIÈCE (2026-12-29, sa capture : « les couleurs de l'article décomposé sont bonnes, mais pas sur
+   le mannequin ») ══ La photo d'origine, à l'éclairage inégal, était un mauvais modèle ; la pièce isolée est éclairée également. d : le
+   vêtement porté, seul (détouré) ; r : la pièce, seule. La teinte LENTE devient celle de la pièce, la clarté s'en approche ; plis, grain et
+   métal restent. Une pièce à plusieurs couleurs, ou un vêtement trop loin d'elle (masque trompé) : rien ne change. */
+function teindrePixels(d, W, H, r, RW, RH) {
+  const LIN = new Float64Array(256); for (let i = 0; i < 256; i++) { const v = i / 255; LIN[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  const f = (u) => (u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116), fi = (t) => (t > 0.206893 ? t * t * t : (t - 16 / 116) / 7.787);
+  const enc = (u) => { u = u <= 0 ? 0 : (u >= 1 ? 1 : u); return 255 * (u <= 0.0031308 ? 12.92 * u : 1.055 * Math.pow(u, 1 / 2.4) - 0.055); };
+  const lab = (R, G, B) => { const x = f((R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047), y = f(R * 0.2126 + G * 0.7152 + B * 0.0722), z = f((R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+  const med = (l, p) => { const s = Float64Array.from(l).sort(); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * (p == null ? 0.5 : p)))] : 0; };
+  // une image réduite : clarté, et teinte rapportée à la clarté
+  const petite = (px, W0, H0, cote) => { const k = Math.min(1, cote / Math.max(W0, H0)), w = Math.max(8, Math.round(W0 * k)), h = Math.max(8, Math.round(H0 * k)), T = new Float64Array(w * h * 4);
+    for (let y = 0; y < H0; y++) { const Y = Math.min(h - 1, Math.floor(y * h / H0)); for (let x = 0; x < W0; x++) { const p = (y * W0 + x) * 4; if (px[p + 3] < 200) continue; const q = (Y * w + Math.min(w - 1, Math.floor(x * w / W0))) * 4; T[q] += LIN[px[p]]; T[q + 1] += LIN[px[p + 1]]; T[q + 2] += LIN[px[p + 2]]; T[q + 3]++; } }
+    const plein = (W0 / w) * (H0 / h), l = [], L = new Float32Array(w * h), A = new Float32Array(w * h), B = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) { const c = T[i * 4 + 3]; if (c < plein * 0.6) continue; const q = lab(T[i * 4] / c, T[i * 4 + 1] / c, T[i * 4 + 2] / c), z = 70 / (q[0] + 20); L[i] = q[0]; A[i] = q[1] * z; B[i] = q[2] * z; l.push(i); }
+    return { w, h, l, L, A, B }; };
+  const P = petite(r, RW, RH, 220), V = petite(d, W, H, 300); if (P.l.length < 300 || V.l.length < 300) return { change: false, motif: 'vetement_introuvable' };
+  const at = (X, l) => l.map((i) => X[i]), a0 = med(at(P.A, P.l)), b0 = med(at(P.B, P.l)), L0 = med(at(P.L, P.l));
+  let autre = 0; for (const i of P.l) if (Math.hypot(P.A[i] - a0, P.B[i] - b0) > 11 || Math.abs(P.L[i] - L0) > 27) autre++;
+  if (autre > P.l.length * 0.14) return { change: false, motif: 'plusieurs_couleurs', autre: Math.round(100 * autre / P.l.length) };
+  const a1 = med(at(V.A, V.l)), b1 = med(at(V.B, V.l)), sur = V.l.filter((i) => Math.hypot(V.A[i] - a1, V.B[i] - b1) < 15);   // un bijou, un bouton doré n'en sont pas
+  const L1 = med(at(V.L, sur)), ec = Math.hypot(a1 - a0, b1 - b0);
+  if (ec > 26 || Math.abs(L1 - L0) > 32 || sur.length < V.l.length * 0.6) return { change: false, motif: 'trop_loin', ecart: Math.round(ec) };
+  const { w, h } = V, N = w * h, F = new Float32Array(N); for (const i of sur) F[i] = 1;
+  const flou = (X, R) => { const pas = (Y, hz) => { const Z = new Float64Array(N), a = hz ? h : w, b = hz ? w : h; for (let u = 0; u < a; u++) { const q = (t) => (hz ? u * w + t : t * w + u); let s = 0; for (let t = 0; t < Math.min(b, R); t++) s += Y[q(t)]; for (let t = 0; t < b; t++) { if (t + R < b) s += Y[q(t + R)]; if (t - R - 1 >= 0) s -= Y[q(t - R - 1)]; Z[q(t)] = s; } } return Z; };
+    let n = new Float64Array(N), p = new Float64Array(N); for (let i = 0; i < N; i++) { n[i] = X[i] * F[i]; p[i] = F[i]; } for (let z = 0; z < 2; z++) { n = pas(pas(n, true), false); p = pas(pas(p, true), false); }
+    const Z = new Float32Array(N); for (let i = 0; i < N; i++) Z[i] = p[i] > 1e-6 ? n[i] / p[i] : NaN; return Z; };
+  const R1 = Math.max(3, Math.round(h * 0.012)), A2 = flou(V.A, R1), B2 = flou(V.B, R1), L2 = flou(V.L, Math.max(6, Math.round(h * 0.05)));
+  const gl = Math.max(-24, Math.min(24, (L0 - L1) * 0.9)), out = new Uint8ClampedArray(d);
+  const lire = (X, gx, gy, repli) => { const x0 = Math.max(0, Math.min(w - 2, Math.floor(gx))), y0 = Math.max(0, Math.min(h - 2, Math.floor(gy))), tx = Math.max(0, Math.min(1, gx - x0)), ty = Math.max(0, Math.min(1, gy - y0)); let s = 0, p = 0;
+    for (const [i, q] of [[y0 * w + x0, (1 - tx) * (1 - ty)], [y0 * w + x0 + 1, tx * (1 - ty)], [(y0 + 1) * w + x0, (1 - tx) * ty], [(y0 + 1) * w + x0 + 1, tx * ty]]) if (X[i] === X[i]) { s += X[i] * q; p += q; } return p > 1e-4 ? s / p : repli; };
+  for (let y = 0; y < H; y++) { const gy = (y + 0.5) * h / H - 0.5; for (let x = 0; x < W; x++) { const p = (y * W + x) * 4; if (d[p + 3] < 4) continue; const gx = (x + 0.5) * w / W - 0.5;
+    const q = lab(LIN[d[p]], LIN[d[p + 1]], LIN[d[p + 2]]), z = 70 / (q[0] + 20), qa = q[1] * z, qb = q[2] * z, sa = lire(A2, gx, gy, a1), sb = lire(B2, gx, gy, b1), sl = lire(L2, gx, gy, L1);
+    const e = Math.hypot(qa - sa, qb - sb), k = e < 13 ? 1 : Math.max(0, 1 - (e - 13) / 9);
+    const Ln = Math.max(0, Math.min(100, q[0] + k * (gl * Math.min(1, q[0] / 12) + (L1 - sl) * 0.4))), zn = (Ln + 20) / 70, a = (qa + (a0 - sa) * k * 0.97) * zn, b = (qb + (b0 - sb) * k * 0.97) * zn, fy = (Ln + 16) / 116, X = fi(fy + a / 500) * 0.95047, Y = fi(fy), Z = fi(fy - b / 200) * 1.08883;
+    out[p] = Math.round(enc(X * 3.2406 - Y * 1.5372 - Z * 0.4986)); out[p + 1] = Math.round(enc(-X * 0.9689 + Y * 1.8758 + Z * 0.0415)); out[p + 2] = Math.round(enc(X * 0.0557 - Y * 0.2040 + Z * 1.0570)); } }
+  return { change: true, data: out, ecart: Math.round(ec * 10) / 10, clarte: Math.round(L0 - L1) };
+}
+const TEINDRE = `async (porte, piece) => { const teindrePixels = ${teindrePixels.toString()};
+  try {
+    const lire = async (s) => { const im = new Image(); im.src = s; await im.decode(); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); return { c, g, id: g.getImageData(0, 0, c.width, c.height) }; };
+    const v = await lire(porte), p = await lire(piece), r = teindrePixels(v.id.data, v.c.width, v.c.height, p.id.data, p.c.width, p.c.height);
+    if (!r.change) return r;
+    v.id.data.set(r.data); v.g.putImageData(v.id, 0, 0); return { image: v.c.toDataURL('image/png'), ecart: r.ecart, clarte: r.clarte };
+  } catch (e) { return { motif: 'photo_illisible' }; }
+}`;
 // une pièce DRAPÉE garde la pose de sa photo (tnb-proxy.php tnb_est_drape, le même)
 function estDrape(v) {
   let s = String(v || ''); const m = /^([a-z]+) \(/.exec(s); if (m) s = m[1]; else if (s.indexOf('set of') === 0) return false;
   return /shawl|poncho|cape\b|stole|scarf|wrap\b|ch[âa]le|[ée]tole|foulard|[ée]char?p+es?(?![a-zé])|pashmina/i.test(s);
 }
-module.exports = { accorderPixels, aplombPixels, ACCORDER, estDrape };
+module.exports = { teindrePixels, TEINDRE, accorderPixels, aplombPixels, ACCORDER, estDrape };

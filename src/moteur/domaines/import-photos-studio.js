@@ -654,7 +654,7 @@ function decompoDe(lot, g) {
   const P = g && g.ensemble && Array.isArray(g.ensemble.pieces) ? g.ensemble.pieces.slice(0, 3) : [];
   if (P.length < 2) return null;
   const ph = lot.photos.filter((p) => p.groupe === g.id && p.role !== 'ecarter' && p.role !== 'etiquette' && p.studio), d = g.decompo || {};
-  const portees = ph.filter((p) => p.studio.geste === 'humain' && vueDe(p) !== 'dos'), faites = portees.filter(estFaite);
+  const portees = ph.filter((p) => p.studio.geste === 'humain'), faites = portees.filter((p) => estFaite(p) && vueDe(p) !== 'dos');
   const portee = faites.find((p) => !(p.studio.qc && p.studio.qc.verdict === 'non')) || faites[0] || null;
   const devant = (l) => ['face', 'plat', 'porte'].map((r) => l.find((p) => p.role === r)).find(Boolean) || l.find((p) => p.role !== 'dos' && p.role !== 'detail') || null;
   const entier = devant(ph.filter((p) => !(p.piece > 0)));
@@ -663,22 +663,46 @@ function decompoDe(lot, g) {
     const deja = d.pieces && d.pieces[i] && d.pieces[i].url && d.pieces[i].nom === x.nom ? d.pieces[i] : null;
     return { i, nom: x.nom, type: x.type, deja, nette, source: devant(l) || entier, seule: !!devant(l) };
   });
-  return { g, P, portee, prevue: portees.some((p) => p.studio.etat === 'a_faire' || p.studio.etat === 'cours'), pieces, d,
+  return { g, P, portee, portees, prevue: portees.some((p) => vueDe(p) !== 'dos' && p.studio.etat === 'a_faire' || p.studio.etat === 'cours'), pieces, d,
     aIsoler: pieces.filter((x) => !x.deja && !x.nette).map((x) => x.i), possible: pieces.every((x) => x.deja || x.nette || x.source) };
 }
 const srcResultat = (ctx, p) => { const it = PH.lireAvecMemoire(ctx).items.find((x) => x.id === p.studio.resultat.id); return String((it && it.src) || p.studio.resultat.apercu || ''); };
-const aJour = (D) => !!(D.d.montage && D.portee && D.d.portee === D.portee.studio.resultat.id && !D.aIsoler.length && D.d.signe === signePieces(D));
+const COMPO = 2;   // la mise en page du montage : un montage d'avant se recompose, sans frais
+const aJour = (D) => !!(D.d.compo === COMPO && !aTeindre(D).length && D.d.montage && D.portee && D.d.portee === D.portee.studio.resultat.id && !D.aIsoler.length && D.d.signe === signePieces(D));
 const signePieces = (D) => D.pieces.map((x) => (x.deja ? x.deja.id || x.deja.url : (x.nette && x.nette.studio.resultat ? x.nette.studio.resultat.id : ''))).join('|');
+/* (2026-12-29, sa capture) les photos PORTÉES dont les vêtements n'ont pas encore la couleur de leurs pièces (une fois par jeu de pièces) */
+const aTeindre = (D) => D.portees.filter((p) => estFaite(p) && p.studio.teintePieces !== signePieces(D));
+const coutTeinte = (n, k) => Math.round(k * (n + 1) * require('../decors').COUT_MASQUE * 10000) / 10000;
 async function planDecompo(ctx, lot, prix) {
   const L = (lot.groupes || []).map((g) => decompoDe(lot, g)).filter((D) => D && D.possible && (D.portee || D.prevue) && !(lot.fiches && lot.fiches[D.g.id] && lot.fiches[D.g.id].produitId));
-  const groupes = L.filter((D) => !aJour(D)).map((D) => ({ id: D.g.id, nom: D.g.nom || '', aIsoler: D.aIsoler, noms: D.aIsoler.map((i) => D.P[i].nom), prete: !!D.portee }));
-  const n = groupes.reduce((t, x) => t + x.aIsoler.length, 0), r = { groupes, n, unite: 0, credits: 0, total: 0, actif: !(lot.studio && lot.studio.sansDecompo) };
+  const groupes = L.filter((D) => !aJour(D)).map((D) => ({ id: D.g.id, nom: D.g.nom || '', aIsoler: D.aIsoler, noms: D.aIsoler.map((i) => D.P[i].nom), prete: !!D.portee,
+    teinte: coutTeinte(D.P.length, D.aIsoler.length ? D.portees.filter((p) => p.studio.choix !== 'original').length : aTeindre(D).length) }));
+  const n = groupes.reduce((t, x) => t + x.aIsoler.length, 0), r = { groupes, n, unite: 0, credits: 0, total: 0, teinte: Math.round(groupes.reduce((t, x) => t + x.teinte, 0) * 10000) / 10000, actif: !(lot.studio && lot.studio.sansDecompo) };
   if (groupes.length || prix) {
     const e = await require('./studio')['studio:estimer'](ctx, { geste: 'fantome', palier: 'standard', nb: 1, defroisser: true });
     if (!e || !e.ok) return Object.assign(r, { erreur: (e && e.motif) || 'estimation' });
     r.unite = Number(e.coutMax) || 0; r.credits = n * (Number(e.credits) || 0); r.total = Math.round(r.unite * n * 10000) / 10000;
   }
   return r;
+}
+
+/* UNE photo portée, ses vêtements à la couleur de leurs pièces : quelques masques (½ ¢ chacun), aucun crédit. Essayée une fois par jeu de
+   pièces, réussie ou non : jamais refacturée en boucle. */
+async function teindreUne(ctx, lotId, gid, id) {
+  const { lot } = relire(ctx, lotId), D = decompoDe(lot, lot.groupes.find((x) => x.id === String(gid))), p = lot.photos.find((x) => x.id === id), ancien = p.studio.resultat, signe = signePieces(D);
+  const en = require('./studio').interne.piecesEn(D.P).map((n) => String(n || '').replace(/ \(.*$/, '')), pieces = [];
+  let r = { faites: 0, cout: 0 }, neuf = null;
+  try {
+    for (const x of D.pieces) { const im = await require('./produit-photos').interne.pieceNette(ctx, x.deja ? x.deja.url : srcResultat(ctx, x.nette)); if (im) pieces.push({ quoi: 'the ' + en[x.i], image: im }); }
+    if (pieces.length) r = await require('../decors').teindreDesPieces(ctx, await chargeable(ctx, srcResultat(ctx, p)), pieces, { photo: p.id, photoNom: p.nom });
+    if (r.faites) { const e = await ranger(ctx, lot, p, r.image, true); if (e && e.ok && e.photo && e.url) neuf = { id: e.photo.id, code: e.photo.code, apercu: e.photo.apercu || e.url }; }
+  } catch (e) { neuf = null; }
+  const { o, lot: l2 } = relire(ctx, lotId), q = l2 && l2.photos.find((x) => x.id === id);
+  if (!q || !q.studio || !q.studio.resultat || q.studio.resultat.id !== ancien.id) { if (neuf) await retirerResultat(ctx, neuf); return { ratee: true }; }
+  q.studio.teintePieces = signe; if (neuf) q.studio.resultat = neuf;
+  l2.coutStudio = Math.round(((l2.coutStudio || 0) + r.cout) * 10000) / 10000; IP().ecrire(ctx, o);
+  if (neuf && neuf.id !== ancien.id) await retirerResultat(ctx, ancien);
+  return { ratee: !neuf || r.faites < D.pieces.length };
 }
 
 function relire(ctx, lotId) {
@@ -966,13 +990,18 @@ module.exports = {
   /* LE MONTAGE : au poste, sans frais ; refait quand la photo portée ou une pièce change. */
   'importphotos:decomposerMontage': (ctx, lotId, gid) => IP().garde(ctx, async () => {
     if (!(await ctx.droit('photos:edit'))) return non('droit_photos');
-    const { lot } = relire(ctx, lotId);
+    let { lot } = relire(ctx, lotId);
     if (!lot) return non('lot_introuvable');
     if (lot.etape !== 'studio') return non('studio_ferme');
-    const D = decompoDe(lot, lot.groupes.find((x) => x.id === String(gid)));
+    let D = decompoDe(lot, lot.groupes.find((x) => x.id === String(gid)));
     if (!D || !D.portee) return non('ensemble_sans_portee');
     if (D.pieces.some((x) => !x.deja && !(x.nette && estFaite(x.nette)))) return non('ensemble_a_isoler');
     if (aJour(D)) return { ok: true, lot };
+    let teinteRatee = 0;
+    for (const id of aTeindre(D).map((p) => p.id)) {
+      const t = await teindreUne(ctx, lotId, gid, id); if (t.ratee) teinteRatee++;
+      lot = relire(ctx, lotId).lot; D = lot && decompoDe(lot, lot.groupes.find((x) => x.id === String(gid))); if (!D || !D.portee) return non('lot_modifie');
+    }
     const PP = require('./produit-photos'), url = srcResultat(ctx, D.portee), faces = D.pieces.map((x) => (x.deja ? x.deja.url : srcResultat(ctx, x.nette)));
     const m = await PP['produit:ensMontage'](ctx, { portee: url, pieces: D.pieces.map((x, k) => ({ face: faces[k], type: x.type })) });
     if (!m.ok) return m;
@@ -983,10 +1012,10 @@ module.exports = {
     const { o: o2, lot: l2 } = relire(ctx, lotId), g2 = l2 && l2.groupes.find((y) => y.id === String(gid));
     if (!g2) return non('lot_modifie');
     const d = g2.decompo = g2.decompo || {}, vieux = [d.montage, d.cabine];
-    Object.assign(d, { montage: { url: r.url, id: r.id || '' }, cabine: { url: r.cabine, id: r.cabineId || '' }, portee: D.portee.studio.resultat.id, porteeUrl: url, faces, signe: signePieces(D) });
+    Object.assign(d, { compo: COMPO, montage: { url: r.url, id: r.id || '' }, cabine: { url: r.cabine, id: r.cabineId || '' }, portee: D.portee.studio.resultat.id, porteeUrl: url, faces, signe: signePieces(D) });
     IP().ecrire(ctx, o2);
     for (const v of vieux) if (v && v.id && v.id !== r.id && v.id !== r.cabineId) await retirerResultat(ctx, v);
-    return { ok: true, lot: l2 };
+    return teinteRatee ? { ok: true, lot: l2, teinteRatee } : { ok: true, lot: l2 };
   }),
 
   /* (2026-12-27, sa demande : « un bouton pour accepter tout en un clic ») les photos ENCORE à décider qui ont un résultat ;

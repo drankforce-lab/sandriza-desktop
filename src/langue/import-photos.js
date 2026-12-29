@@ -916,4 +916,9 @@ module.exports = {
   'Une seule génération par photo. Pour essayer d’abord sur une seule : « Refaire », au contrôle de qualité.': 'Only one generation per photo. To try on a single one first: “Redo”, in quality control.',
   'encore de travers, « Refaire droites » les reprend. Photos n°': 'still crooked, “Redo straight” redoes them. Photos no.',
   'Couleur, luminosité et contours corrigés, sans crédit The New Black. Un bras plié demande « Refaire droites ».': 'Colour, brightness and edges fixed, no The New Black credit. A bent sleeve needs “Redo straight”.',
+  'Mettre à jour l’image de l’ensemble ?': 'Update the set image?',
+  'Les vêtements du mannequin prennent la couleur exacte de leurs pièces, puis l’image principale est recomposée.': 'The model’s garments take the exact colour of their pieces, then the main image is composed again.',
+  'Aucun crédit The New Black.': 'No The New Black credit.',
+  'Mettre à jour': 'Update',
+  'Image de l’ensemble prête. La couleur d’un vêtement du mannequin n’a pas pu être accordée : regardez-le.': 'Set image ready. The colour of one of the model’s garments could not be matched: check it.',
 };
