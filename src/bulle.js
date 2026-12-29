@@ -134,4 +134,4 @@ function montrer(parent, type, message, sombre) {
   } catch { return false; }
 }
 
-module.exports = { montrer, texte };
+module.exports = { montrer, texte, journal };

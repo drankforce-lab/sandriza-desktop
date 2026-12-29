@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.0': { d: '2026-12-29', t: 'Avis dans la barre d’état', r: '🔕 <strong>Plus de bulles Windows</strong> pour les erreurs : elles s’affichent dans la barre d’état. Plus de fausse alerte de sauvegarde quand la session a expiré à l’ouverture. 📦 <strong>Occupation du stockage</strong> : les deux comptes Cloudflare R2, avec leur détail.' },
     '9.4.75': { d: '2026-12-28', t: 'Mannequin virtuel : cadrage au choix', r: '📐 <strong>En entier ou rapproché</strong> : la personne de la tête aux pieds, ou coupée sous les genoux. Au choix à l’importation, dans les fiches et au Studio.' },
     '9.4.74': { d: '2026-12-28', t: 'Mannequin virtuel : nouvelles poses', r: '👖 <strong>Main dans la poche</strong>, un pied devant l’autre et main près des cheveux : au choix dans les fiches et à l’importation.' },
     '9.4.73': { d: '2026-12-28', t: 'Mannequin virtuel : décor par vêtement ou par photo', r: '🏔️ <strong>Décor au choix</strong> : le même pour tout le vêtement, ou un autre pour une seule pose, avec la même personne. La copie vers les autres vêtements ne reprend que la personne.' },

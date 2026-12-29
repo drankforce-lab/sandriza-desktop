@@ -3116,7 +3116,7 @@ const _bdStockageCoeur = async () => {
       const r = await fetch('storage-stats.php', { credentials: 'include' });
       const d = await r.json().catch(() => null);
       if (!d || !d.ok) return { ok: false, motif: 'echec' };
-      return { ok: true, turso: d.turso || null, r2: d.r2 || null };   // r2.dossiers : le détail par dossier (2026-11-24)
+      return { ok: true, turso: d.turso || null, r2: d.r2 || null, r2secours: d.r2secours || null };   // r2.dossiers : le détail par dossier (2026-11-24) ; r2secours : le second compte (2026-12-29)
     } catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const _vipMotif = (e) => {

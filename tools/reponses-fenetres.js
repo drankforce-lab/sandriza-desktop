@@ -2960,7 +2960,8 @@ const JEU = {
   'bd.js': [
     { nom: 'modifiable + occupation', reponses: { identite: IDENTITE,
       'config:bd:donnees': { ok: true, peutModifier: true, cles: ['ship_cfg', 'nav_cfg', 'tax_rules', 'phone_cfg', 'logo_library'] },
-      'config:bd:stockage': { ok: true, turso: { bytes: 89 * 1024, limit: 5 * 1024 * 1024 * 1024 }, r2: { bytes: 240 * 1024 * 1024, limit: 10 * 1024 * 1024 * 1024 } } } },
+      'config:bd:stockage': { ok: true, turso: { bytes: 89 * 1024, limit: 5 * 1024 * 1024 * 1024 }, r2: { bytes: 240 * 1024 * 1024, limit: 10 * 1024 * 1024 * 1024 },
+        r2secours: { bytes: 610 * 1024 * 1024, limit: 10 * 1024 * 1024 * 1024, complet: true, dossiers: [{ nom: 'fichiers', bytes: 420 * 1024 * 1024, n: 1100 }, { nom: 'code', bytes: 60 * 1024 * 1024, n: 2 }] } } } },
     { nom: 'lecture seule', reponses: { identite: IDENTITE,
       'config:bd:donnees': { ok: true, peutModifier: false, cles: ['ship_cfg', 'nav_cfg'] },
       'config:bd:stockage': { ok: true, turso: { bytes: 89 * 1024, limit: 5 * 1024 * 1024 * 1024 }, r2: null } } },

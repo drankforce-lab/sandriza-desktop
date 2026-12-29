@@ -52,9 +52,7 @@ module.exports = {
   'Chargement des écrans…': 'Loading the screens…',
   // (2026-11-30) LE SECOURS : la sonde du serveur au lancement, et les deux avis de bascule (src/secours.js).
   'Vérification du serveur…': 'Checking the server…',
-  'Serveur de secours': 'Backup server',
   "Bascule vers le serveur de secours. Une reconnexion peut être requise.": "Switching to the backup server. You may need to sign in again.",
-  'Serveur principal rétabli': 'Main server restored',
   "Retour au serveur principal. Une reconnexion peut être requise.": "Back to the main server. You may need to sign in again.",
 
   /* ── LA VERIFICATION ────────────────────────────────────────────────────── */

@@ -187,7 +187,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   var R2NOMS = { 'sauvegardes-nuit': '${T("Sauvegardes de nuit (chiffrées)")}', products: '${T("Photos des produits")}', produits: '${T("Photos des produits")}',
     vignettes: '${T("Vignettes (miniatures)")}', cabine: '${T("Cabine d’essayage")}', videos: '${T("Vidéos")}', receipts: '${T("Reçus")}',
-    'rh-coffre': '${T("Talons de paie (RH, chiffrés)")}', corbeille: '${T("Corbeille")}', tnb: '${T("Photos détourées")}', '(racine)': '${T("Hors dossier")}' };
+    'rh-coffre': '${T("Talons de paie (RH, chiffrés)")}', corbeille: '${T("Corbeille")}', fichiers: '${T("Copie des fichiers")}', code: '${T("Code (chiffré)")}', media: '${T("Vidéos")}', outil: '${T("Outil de reconstruction")}', tnb: '${T("Photos détourées")}', '(racine)': '${T("Hors dossier")}' };
+  // Le détail d'un compte R2 par dossier, du plus lourd au plus léger (2026-11-24, sa question : « 1,2 Go, ça se compose de quoi ? »)
+  function detailR2(titre, r2){
+    var ds = (r2 && r2.dossiers) || []; if (!ds.length) return '';
+    var max = ds[0].bytes || 1;
+    return '<div class="r2d"><div class="t">' + titre + '</div><div class="l">' + ds.map(function(d){
+      return '<span class="n" title="' + esc(d.nom) + '/">' + esc(R2NOMS[d.nom] || d.nom) + '<small>' + d.n + ' ' + szPl(d.n, '${T("fichier")}', '${T("fichiers")}') + '</small></span>'
+        + '<span class="b"><i style="width:' + Math.max(1, Math.round(d.bytes / max * 100)) + '%"></i></span><span class="o">' + octets(d.bytes) + '</span>';
+    }).join('') + '</div></div>';
+  }
   function stockHtml(){
     if (STOCK === null) return '<div class="vide charge">${T("Lecture de l’occupation…")}</div>';
     if (STOCK.erreur) return '<div class="vide">' + esc(STOCK.erreur) + '</div>';
@@ -196,16 +205,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     // (audit H2-m18) une liste R2 interrompue donne un MINIMUM : on le dit plutôt que d'afficher un chiffre faux
     if (STOCK.r2 && STOCK.r2.bytes != null) h += jauge('${T("Cloudflare R2 (fichiers)")}', '${T("Reçus, photos, logos, documents, sauvegardes…")}' + (STOCK.r2.complet === false ? ' ${T("— au moins : l’inventaire s’est arrêté avant la fin.")}' : ''), STOCK.r2.bytes, STOCK.r2.limit);
     else h += '<div class="jauge"><div class="sous"><span class="ic">📦</span>${T(" Cloudflare R2 : en attente de connexion.")}</div></div>';
+    // (2026-12-29, sa demande : « vérifie les espaces dans les 2 R2 ») le SECOND compte, celui de la sauvegarde de nuit
+    var r2s = STOCK.r2secours;
+    if (r2s && r2s.bytes != null) h += jauge('${T("Cloudflare R2, second compte (sauvegarde)")}', '${T("Sauvegardes de nuit, copie des fichiers, code")}' + (r2s.complet === false ? ' ${T("— au moins : l’inventaire s’est arrêté avant la fin.")}' : ''), r2s.bytes, r2s.limit);
+    else if (r2s) h += '<div class="jauge"><div class="sous">${T("Second compte R2 : mesure impossible pour le moment.")}</div></div>';
     h += '</div>';
-    /* (2026-11-24, sa question : « 1,2 Go, ça se compose de quoi ? ») Le détail par dossier, du plus lourd au plus léger. */
-    var ds = (STOCK.r2 && STOCK.r2.dossiers) || [];
-    if (ds.length) {
-      var max = ds[0].bytes || 1;
-      h += '<div class="r2d"><div class="t">${T("Ce qui occupe Cloudflare R2")}</div><div class="l">' + ds.map(function(d){
-        return '<span class="n" title="' + esc(d.nom) + '/">' + esc(R2NOMS[d.nom] || d.nom) + '<small>' + d.n + ' ' + szPl(d.n, '${T("fichier")}', '${T("fichiers")}') + '</small></span>'
-          + '<span class="b"><i style="width:' + Math.max(1, Math.round(d.bytes / max * 100)) + '%"></i></span><span class="o">' + octets(d.bytes) + '</span>';
-      }).join('') + '</div></div>';
-    }
+    h += detailR2('${T("Ce qui occupe Cloudflare R2")}', STOCK.r2) + detailR2('${T("Ce qui occupe le second compte R2")}', r2s);
     return h;
   }
 

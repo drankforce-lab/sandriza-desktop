@@ -1251,6 +1251,14 @@ ipcMain.handle('deconnexion:demander', (_e, nom, role) => new Promise((resolve) 
    Synchrone : `Toast.show` (app.js) doit savoir s'il dessine lui-même. On ne prend que si le SITE
    est sous le cadre (alors invisible) ; sans cadre, le site reste son propre afficheur. */
 const BULLE = require('./bulle');
+// (2026-12-29) erreurs et mises en garde : dans la barre d'état, plus de bulle ni de notification Windows — voir src/avis-etat.js
+const avisEtat = require('./avis-etat').creer({
+  cadre: () => { const v = _vivant(vueCadre); return v || null; },
+  connexion: () => !!(vueConnexion && vueConnexion.webContents && !vueConnexion.webContents.isDestroyed()),
+  journal: BULLE.journal, nettoyer: BULLE.texte, fermer: () => require('./langue').tr('cadre')('Fermer'),
+  attirer: () => { if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isFocused()) mainWindow.flashFrame(true); },
+  dialogue: (t, genre) => require('electron').dialog.showMessageBox({ type: genre, title: 'Sandriza', message: t, buttons: ['OK'], noLink: true }),
+});
 ipcMain.on('bulle:native', (e, type, msg) => {
   let pris = false;
   try {
@@ -1259,7 +1267,7 @@ ipcMain.on('bulle:native', (e, type, msg) => {
     if (duSite && _vivant(vueCadre)) {
       const t = String(type || '');
       // Les confirmations n'ont jamais été vues sous le cadre : elles restent muettes (même rendu qu'avant).
-      if (t === 'error' || t === 'warning') BULLE.montrer(mainWindow, t, msg, !!reglages.get('sombre'));
+      if (t === 'error' || t === 'warning') avisEtat(msg, t).catch(() => {});
       pris = true;
     }
   } catch (er) {}
@@ -1695,9 +1703,13 @@ let _fermetureNatifEnCours = false;
 const _jetonPosteNatif = () => {
   try { const x = JSON.parse(memoireNative().get('elg_staff_session') || 'null'); return (x && x.token) || ''; } catch (e) { return ''; }
 };
-const fermerSessionNatif = async (raison) => {
+/* ⚠ (2026-12-29, sa capture à l'ouverture : « Sauvegarde dans le nuage échouée (liste : audit_logs) ») `morte` : le SERVEUR a déjà
+   fermé cette session. La fermer passait par « Déconnexion », qui écrivait au journal d'audit avec le jeton mort — refusé (401),
+   repris, refusé, puis l'alerte, alors que rien n'était perdu. Le drapeau est lu par moteur/ecritures.js. */
+const fermerSessionNatif = async (raison, morte) => {
   if (_fermetureNatifEnCours) return { ok: true };
   _fermetureNatifEnCours = true;
+  try { ctxMoteur().etat.__szFermeture = morte ? 'morte' : 'voulue'; } catch (e) {}
   try {
     const tok = _jetonPosteNatif();
     try { await Promise.race([executerOpSite0('session:fermer', [], null), new Promise((ok) => setTimeout(ok, 6000))]); } catch (e) {}
@@ -1719,7 +1731,7 @@ const fermerSessionNatif = async (raison) => {
     }
     try { fermerDecompte(); } catch (e) {}
     return { ok: true };
-  } finally { _fermetureNatifEnCours = false; }
+  } finally { _fermetureNatifEnCours = false; try { ctxMoteur().etat.__szFermeture = ''; } catch (e) {} }
 };
 /* ══ UNE GÉNÉRATION EN COURS, C'EST DE L'ACTIVITÉ (2026-12-22, sa demande : « pendant la génération l'application doit considérer
    l'activité et ne pas se déconnecter ») ══ Seuls la souris et le clavier comptaient : un lot du Studio qui tourne sans qu'on y
@@ -1800,7 +1812,7 @@ const sessionNative = () => (_sessionNative || (_sessionNative = require('./sess
   aviser: (min) => { try { effetsNatifs().avis(TF('Votre session se termine dans {n} min. Enregistrez votre travail, puis reconnectez-vous.').replace('{n}', min), 'warning'); } catch (e) {} },
   fermer: async (raison, f, jetonLa) => {
     noterFinSession(raison, f && f.le);
-    if (jetonLa) { try { await fermerSessionNatif('refusée par le serveur'); return; } catch (e) {} }
+    if (jetonLa) { try { await fermerSessionNatif('refusée par le serveur', true); return; } catch (e) {} }
     try { await temoinNatif('elg_adm=; Max-Age=0'); } catch (e) {}
     try { fermerDecompte(); } catch (e) {}
     try { effetsNatifs().sessionFermee(); } catch (e) {}
@@ -6114,15 +6126,12 @@ const effetsNatifs = () => ({
   },
   // ── redessiner la PAGE après un geste : sans page, rien à redessiner (les fenêtres natives relisent elles-mêmes) ──
   rafraichirSections: _rien, offreRafraichir: _rien, bandeauRafraichir: _rien,
-  /* l'avis (Toast.show du site) : en attendant une bulle dans les fenêtres natives, une notification du système — un avis
-     perdu en silence serait pire (une impression échouée, une sauvegarde refusée). */
   /* l'avis (Toast.show du site) en mode natif. ÉPURÉ (sa règle du 2026-12-01) : seules une ERREUR ou une MISE EN GARDE
-     deviennent une notification du système — un succès ou une information (« bordereau imprimé ») n'en fait pas : la
-     fenêtre native qui a demandé le geste affiche déjà son verdict. Titre = la marque ; corps = le texte du site. */
+     s'affichent, dans la barre d'état — un succès ou une information (« bordereau imprimé ») n'en fait pas : la
+     fenêtre native qui a demandé le geste affiche déjà son verdict. */
   avis: (message, genre) => {
     if (genre !== 'error' && genre !== 'warning') return;
-    try { const t = String(message || '').trim(); if (!t) return;
-      new Notification({ title: 'Sandriza', body: t.slice(0, 240), silent: genre !== 'error', urgency: genre === 'error' ? 'critical' : 'normal' }).show(); } catch (e) {}
+    avisEtat(message, genre).catch(() => {});   // (2026-12-29) plus de notification Windows : la barre d'état (src/avis-etat.js)
   },
 
   voeuFal: async () => '', voeuInventaire: async () => '',
@@ -6320,7 +6329,7 @@ async function moteurSessionNative() {
       cnxDire('session : expirée au serveur avant l’ouverture — retour à la connexion, rien n’est ouvert');
       _natifSessionChargee = '';
       clearTimeout(_tLent); clearTimeout(_tTres); if (_lent) attenteCadre('');
-      try { await fermerSessionNatif('expirée à l’ouverture'); } catch (e) {}
+      try { await fermerSessionNatif('expirée à l’ouverture', true); } catch (e) {}
       return;
     }
   }
@@ -8712,10 +8721,8 @@ const ouvrirAdmin = () => {
 let _serveurMinuteur = null, _serveurSuiveur = null, _serveurAction = null;
 const _avisSecours = (sens) => {
   try {
-    if (!Notification.isSupported()) return;
-    new Notification(sens === 'partir'
-      ? { title: TP('Serveur de secours'), body: TP('Bascule vers le serveur de secours. Une reconnexion peut être requise.') }
-      : { title: TP('Serveur principal rétabli'), body: TP('Retour au serveur principal. Une reconnexion peut être requise.') }).show();
+    avisEtat(sens === 'partir' ? TP('Bascule vers le serveur de secours. Une reconnexion peut être requise.')
+      : TP('Retour au serveur principal. Une reconnexion peut être requise.'), 'warning').catch(() => {});
   } catch {}
 };
 const _surveillerServeur = () => {

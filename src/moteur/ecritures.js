@@ -68,7 +68,12 @@ function signalerEchec(ctx, libelle, motif) {
   const e = { message: String(motif || '') };
   if (estDroit(e)) avisDroit(ctx, libelle); else if (!estVerrou(e)) avisPanne(ctx, libelle);
 }
+// (2026-12-29) main.js fermerSessionNatif : pendant la fermeture, l'entrée d'audit ne part pas si le serveur a déjà fermé la
+// session ('morte'), et son échec n'alerte jamais : la personne s'en va, aucune donnée n'est en jeu.
+const auditFermeture = (ctx, op, params) => (op === 'config_list_upsert' && params && params.key === 'audit_logs' && ctx.etat && ctx.etat.__szFermeture) || '';
 async function fiable0(ctx, op, params, libelle) {
+  const fin = auditFermeture(ctx, op, params);
+  if (fin === 'morte') return { ok: true, ignore: true };
   try { return await ctx.turso(op, params); }
   catch (e1) {
     if (estDroit(e1)) { avisDroit(ctx, libelle); throw e1; }
@@ -78,7 +83,7 @@ async function fiable0(ctx, op, params, libelle) {
     try { return await ctx.turso(op, params); }
     catch (e2) {
       if (estVerrou(e2) || estRefus(e2)) throw e2;
-      avisPanne(ctx, libelle); throw e2;
+      if (!fin) avisPanne(ctx, libelle); throw e2;
     }
   }
 }
