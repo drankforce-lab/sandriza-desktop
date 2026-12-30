@@ -35,6 +35,7 @@ const CIBLES = {
     reappro: ['Réapprovisionnement', 'reappro'], rentabilite: ['Rentabilité par produit', 'rentabilite'], tresorerie: ['Trésorerie', 'tresorerie'],
     relance: ['Relance des clients endormis', 'relance'], objectifs: ['Objectifs et défis', 'objectifs'], retours: ['Retours', 'retours'],
     promotions: ['Offres et annonces', 'promotions'], depenses: ['Dépenses', 'depenses'], tableau: ['Tableau de bord', 'tableau'],
+    traitements: ['Traitements d’image', 'fal-suivi'],
   };
 return { _droit, CIBLES };
 })();
@@ -120,6 +121,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.21': { d: '2026-12-29', t: 'Assistante : le lien « Traitements d’image » s’ouvre', r: '🖼 <strong>Demande à ta boutique</strong> : le bouton « Traitements d’image » sous une réponse ouvre bien l’écran, au lieu de « Cet écran n’a pas pu s’ouvrir ».' },
     '9.5.20': { d: '2026-12-29', t: 'Photothèque : effet barillet', r: '🎡 <strong>Photothèque</strong> : dans le choix d’une photo, les rangées roulent en continu avec la roulette, comme dans l’inventaire.' },
     '9.5.19': { d: '2026-12-29', t: 'Cabine prête : la fiche s’enregistre', r: '🖱 <strong>Photothèque</strong> : dans le choix d’une photo, la roulette tourne les pages, sans barre de défilement. Après une photo regénérée, la fiche refusait de s’enregistrer (« Cabine d’essayage requise ») même si la cabine était prête. Corrigé. L’étape Photos tient de nouveau à l’écran : Décor, Studio et Corriger sont sur une seule ligne.' },
     '9.5.18': { d: '2026-12-29', t: 'La cabine d’essayage est conservée quand une photo est regénérée', r: '« Corriger les photos » : la nouvelle photo est rattachée à l’ancienne. La cabine d’essayage déjà payée reste en place, rien n’est à repayer ; seule la couleur se recale, sans frais.' },

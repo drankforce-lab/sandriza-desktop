@@ -150,6 +150,22 @@ for (const nom of modules) {
       + (!natif && !hote ? 'AUCUN DES DEUX — le bouton serait MUET' : ''));
 }
 
+/* ── LES LIENS DE L'ASSISTANTE (2026-12-29) ── « Traitements d'image → » répondait « Cet écran n'a pas pu s'ouvrir » : la liste
+   CIBLES vit dans assistante.js (site) et dans DEUX cœurs copiés (divers = la réponse, petits = l'ouverture), et le lien n'avait été
+   ajouté qu'au premier. Les trois listes doivent être les mêmes, et chaque écran exister dans PAGES_ANCRABLES. */
+const ciblesDe = (f) => { const m = fs.readFileSync(f, 'utf8').match(/const CIBLES = (\{[\s\S]*?\n\s*\});/); return m ? new Function('return ' + m[1])() : null; };
+const cSite = ciblesDe(path.join(site, 'assets', 'js', 'assistante.js'));
+dit(!!cSite && Object.keys(cSite).length > 5, 'assistante : liste des liens lue côté site');
+for (const f of ['divers-coeur.js', 'petits-coeur.js']) {
+  const c = ciblesDe(path.join(racine, 'src', 'moteur', f)) || {};
+  const manque = Object.keys(cSite || {}).filter((k) => JSON.stringify(c[k]) !== JSON.stringify(cSite[k]));
+  dit(!manque.length, 'assistante, ' + f + ' : ' + (manque.length ? 'lien(s) absent(s) ou différent(s) — ' + manque.join(', ') : 'mêmes liens que le site'));
+}
+for (const k of Object.keys(cSite || {})) {
+  const v = cSite[k][1];
+  if (!new RegExp("\\n  (?:'" + v + "'|" + v.replace(/-/g, '_') + "): \\[").test(main)) dit(false, 'assistante : « ' + k + ' » mène à « ' + v + ' », sans écran ancrable');
+}
+
 /* ⚠ TÉMOIN. Un banc qui n'affirme que des choses vraies ne prouve pas qu'il sait
    distinguer : on lui donne un nom qui n'existe nulle part et l'on exige qu'il
    le refuse. Sans lui, un `ouvreEnNatif` cassé qui rendrait toujours `true`
