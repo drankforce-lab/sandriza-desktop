@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.20': { d: '2026-12-29', t: 'Photothèque : effet barillet', r: '🎡 <strong>Photothèque</strong> : dans le choix d’une photo, les rangées roulent en continu avec la roulette, comme dans l’inventaire.' },
     '9.5.19': { d: '2026-12-29', t: 'Cabine prête : la fiche s’enregistre', r: '🖱 <strong>Photothèque</strong> : dans le choix d’une photo, la roulette tourne les pages, sans barre de défilement. Après une photo regénérée, la fiche refusait de s’enregistrer (« Cabine d’essayage requise ») même si la cabine était prête. Corrigé. L’étape Photos tient de nouveau à l’écran : Décor, Studio et Corriger sont sur une seule ligne.' },
     '9.5.18': { d: '2026-12-29', t: 'La cabine d’essayage est conservée quand une photo est regénérée', r: '« Corriger les photos » : la nouvelle photo est rattachée à l’ancienne. La cabine d’essayage déjà payée reste en place, rien n’est à repayer ; seule la couleur se recale, sans frais.' },
     '9.5.17': { d: '2026-12-29', t: 'Corriger les photos : capes, ponchos et châles', r: 'Une pièce drapée regénérée par « Corriger les photos » revenait presque identique : la demande disait de garder sa pose. Elle demande maintenant une pièce droite, égale des deux côtés, bords verticaux et sans la forme du mannequin.' },

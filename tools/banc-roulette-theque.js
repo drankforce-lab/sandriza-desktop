@@ -11,25 +11,30 @@ process.on('exit', fermer);
 const essai = async function () {
   const R = [], v = (n, c, d) => R.push([n, !!c, d]), att = (ms) => new Promise((k) => setTimeout(k, ms));
   await att(900); document.querySelectorAll('.voile').forEach((x) => x.remove());
-  const b0 = document.getElementById('p-vign'); b0.click(); await att(700);
-  if (!document.querySelector('.theque')) { [].slice.call(document.querySelectorAll('[data-remplacer],[data-photo],#p-vign *')).some((e) => { e.click(); return document.querySelector('.theque'); }); await att(700); }
-  const g = () => document.querySelector('#th-corps .theque'), ids = () => [...g().querySelectorAll('.ph')].map((x) => +x.dataset.id), bt = () => document.querySelector('.voile .boite');
+  document.getElementById('p-vign').click(); await att(1200);
+  const g = () => document.querySelector('#th-corps .theque'), bt = () => document.querySelector('.voile .boite');
   if (!g()) { v('le sélecteur s’ouvre', false, document.body.innerText.slice(0, 400)); return R; }
-  const roue = (d) => g().querySelector('.ph').dispatchEvent(new WheelEvent('wheel', { deltaY: d, bubbles: true, cancelable: true }));
-  const juste = () => { const q = g().getBoundingClientRect(), B = bt().getBoundingClientRect(), p = [...g().children].map((x) => x.getBoundingClientRect());
-    return { ok: g().scrollHeight <= g().clientHeight + 1 && p.every((r) => r.bottom <= q.bottom + 1) && B.top >= 0 && B.bottom <= innerHeight + 1 && bt().scrollHeight <= bt().clientHeight + 1, n: p.length, h: Math.round(q.height), boite: [Math.round(B.top), Math.round(B.bottom), innerHeight, bt().scrollHeight, bt().clientHeight] }; };
-  let j = juste(), n = j.n; v('des rangées entières, sans défilement, la boîte tient', j.ok && n >= 10, j);
-  v('la grille est pleine', (() => { const p = [...g().children].map((x) => Math.round(x.getBoundingClientRect().top)); return p.filter((t) => t === p[0]).length === p.filter((t) => t === p[p.length - 1]).length; })(), n);
-  roue(100); await att(1100); v('un cran : la page suivante', ids()[0] === n && juste().ok, [ids()[0], juste()]);
-  roue(-100); await att(1100); v('un cran vers le haut : on revient', ids()[0] === 0, ids()[0]);
-  roue(-100); await att(900); v('au début, rien ne bouge', ids()[0] === 0, ids()[0]);
-  for (let i = 0; i < 40 && ids()[ids().length - 1] !== 251; i++) { roue(100); await att(650); }
-  j = juste(); v('la dernière page garde la même hauteur', ids().pop() === 251 && j.ok && Math.abs(j.h - H0()) <= 1, j);
-  function H0() { return parseFloat(g().style.height); }
-  const q = document.getElementById('th-q'); q.value = 'PH-00001'; q.oninput(); await att(900); v('la recherche marche', ids().length === 10 && ids()[0] === 10, ids());
-  q.value = ''; q.oninput(); await att(900);
-  const pl = bt().querySelector('.sz-btnplein'); if (pl) { pl.click(); await att(900); j = juste(); v('plein écran : plus de photos, toujours entières', j.ok && j.n > n, [n, j]); } else v('bouton plein écran', false);
-  roue(100); await att(1100); v('et la roulette y tourne aussi', ids()[0] === j.n, [ids()[0], j.n]);
+  const vis = () => [...g().children].filter((x) => x.getClientRects().length), ids = () => vis().map((x) => +x.dataset.id);
+  const roue = (d) => vis()[0].dispatchEvent(new WheelEvent('wheel', { deltaY: d, bubbles: true, cancelable: true }));
+  const juste = () => { const q = g().getBoundingClientRect(), B = bt().getBoundingClientRect(), p = vis().map((x) => x.getBoundingClientRect());
+    return { ok: p.every((r) => r.top >= q.top - 1 && r.bottom <= q.bottom + 1) && vis().every((x) => !x.style.transform) && B.top >= 0 && B.bottom <= innerHeight + 1 && bt().scrollHeight <= bt().clientHeight + 1, n: p.length, vide: Math.round(q.bottom - Math.max(...p.map((r) => r.bottom))), boite: [Math.round(B.top), Math.round(B.bottom), innerHeight] }; };
+  let j = juste(); const n = j.n; v('ouverture : rangées entières, aucun vide, la boîte tient', j.ok && n >= 15 && j.vide <= 2, j);
+  v('toutes les photos sont là', g().children.length === 252, g().children.length);
+  // un cran : UNE rangée, dans un mouvement continu où la rangée du bord bascule
+  let S = [], bascule = 0, tourne = true, pire = 0, av = 0;
+  requestAnimationFrame(function f(t) { if (av) pire = Math.max(pire, t - av); av = t; const x = [...g().children][7]; if (x.getClientRects().length) S.push(Math.round(x.getBoundingClientRect().top)); if (vis().some((e) => /rotateX\((?!0)/.test(e.style.transform))) bascule++; if (tourne) requestAnimationFrame(f); });
+  roue(100); await att(1000); tourne = false;
+  v('un cran = une rangée, posée droite', ids()[0] === 5 && juste().ok && ids().length === n, [ids()[0], juste()]);
+  v('le mouvement est continu et la rangée du bord bascule', bascule >= 5 && new Set(S).size >= 6, [bascule, [...new Set(S)].length]);
+  roue(-100); await att(1000); v('retour', ids()[0] === 0, ids()[0]);
+  for (let i = 0; i < 70; i++) { roue(100); await att(12); } await att(1800);
+  j = juste(); v('d’un trait jusqu’à la dernière photo', ids().pop() === 251 && j.ok, [ids().pop(), j]);
+  v('les photos visibles et voisines sont demandées d’avance', vis().every((x) => x.querySelector('img').loading === 'eager'));
+  document.querySelector('.voile .sz-pages [data-szpg="-1"]').click(); await att(600); v('les flèches marchent encore', ids().pop() < 251 && juste().ok, ids());
+  const q = document.getElementById('th-q'); q.value = 'PH-00001'; q.oninput(); await att(900); v('la recherche part du début', ids().length === 10 && ids()[0] === 10, ids());
+  q.value = ''; q.oninput(); await att(1200); v('recherche vidée : tout revient', ids()[0] === 0 && g().children.length === 252, [ids()[0], g().children.length]);
+  bt().querySelector('.sz-btnplein').click(); await att(900); j = juste(); v('plein écran : plus de photos, toujours entières', j.ok && j.n > n, [n, j]);
+  const col = vis().filter((x) => x.getBoundingClientRect().top === vis()[0].getBoundingClientRect().top).length; roue(100); await att(1000); v('et le barillet y roule', ids()[0] === col && juste().ok, [ids()[0], col, juste()]);
   return R;
 };
 const REP = (() => { const l = JEU['produit.js'], s = l.scenarios || l; return (Array.isArray(s) ? s[0] : l).reponses || {}; })();

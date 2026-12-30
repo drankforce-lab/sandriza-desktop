@@ -3130,25 +3130,31 @@ function pageProduit(id, importId) {
        faisaient des centaines de Mo sur le pont. On demande { page, parPage: 24, q } ; le pont rend la
        page, le vrai total et une VIGNETTE reduite par photo. La photo ENTIERE se demande au choix
        (photos:source). Un site plus ancien (sans « pagine ») rend tout : l ancienne grille, en lazy. */
-    var TH = { page: 0, q: '', minu: null, v: null, par: 0, no: 0 };
-    /* (2026-12-29, sa demande : << ajoute la roulette ici aussi >>) LA PAGE TIENT A L ECRAN : autant de rangees entieres que la
-       boite en contient, plus de barre de defilement ; la roulette du socle tourne la page (data-thpg), comme dans Photos. */
-    function tenir(){
-      var z = document.getElementById('th-corps'), g = z && z.querySelector('.theque'), p = g && g.querySelector('.ph');
-      var W = z ? z.clientWidth : Math.min(620, window.innerWidth - 40) - 44, rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      var ec = rem * .5, hp = p ? p.getBoundingClientRect().height : rem * 8.4, b = z && z.closest('.boite');
-      var reste = rem * 17, cs = b && getComputedStyle(b), nb = function(x){ return parseFloat(x) || 0; };
-      if (b) {   // ce qui entoure la grille : titre, recherche, pied, boutons de page
-        reste = nb(cs.paddingTop) + nb(cs.paddingBottom) + nb(cs.borderTopWidth) + nb(cs.borderBottomWidth) + (g ? z.offsetHeight - g.offsetHeight : 0);
-        [].forEach.call(b.children, function(e){ var c = getComputedStyle(e); if (e !== z && c.position !== 'absolute') reste += e.offsetHeight + nb(c.marginTop) + nb(c.marginBottom); });
-      }
-      var col = Math.max(1, Math.floor((W + ec) / (96 + ec))), rg = Math.max(1, Math.floor((window.innerHeight * .94 - reste + ec) / (hp + ec)));
-      return { n: Math.min(60, col * rg), h: Math.ceil(rg * (hp + ec) - ec) };
+    var TH = { q: '', minu: null, v: null, no: 0 };
+    /* (2026-12-29, sa demande : << tu n as pas mis l effet barillet >>) TOUTES LES PHOTOS A LA SUITE, comme l Inventaire : le socle
+       (data-pages) les fait rouler rangee par rangee. Lues par tranches de 60, la suite s ajoute pendant qu on regarde le debut. */
+    function grille(){ var z = document.getElementById('th-corps'); return z && z.querySelector('.theque'); }
+    function hauteur(g){
+      var z = document.getElementById('th-corps'), b = z.closest('.boite'), p = g.querySelector('.ph:not([style*="none"])'), nb = function(x){ return parseFloat(x) || 0; };
+      var ec = nb(getComputedStyle(g).rowGap), hp = p ? p.getBoundingClientRect().height : 134, cs = getComputedStyle(b);
+      // ce qui entoure la grille : titre, recherche, pied, boutons de page
+      var reste = nb(cs.paddingTop) + nb(cs.paddingBottom) + nb(cs.borderTopWidth) + nb(cs.borderBottomWidth) + z.offsetHeight - g.offsetHeight;
+      [].forEach.call(b.children, function(e){ var c = getComputedStyle(e); if (e !== z && c.position !== 'absolute') reste += e.offsetHeight + nb(c.marginTop) + nb(c.marginBottom); });
+      return Math.ceil(Math.max(1, Math.floor((window.innerHeight * .94 - reste + ec) / (hp + ec))) * (hp + ec) - ec);
     }
     function ajuster(){
-      var z = document.getElementById('th-corps'), g = z && z.querySelector('.theque'); if (!g || !TH.pagine) return;
-      var t = tenir(); g.style.height = t.h + 'px';
-      if (t.n !== TH.par) { TH.page = Math.floor(TH.page * TH.par / t.n); TH.par = t.n; charger(false); }
+      var g = grille(); if (!g || g.__rl) return;
+      for (var k = 0; k < 2; k++) {   // le pied de pages prend sa place au premier passage
+        var h = hauteur(g) + 'px'; if (g.style.height === h) break;
+        g.style.height = h; szPagesAjuster(g);
+      }
+      avance();
+    }
+    // les photos des rangees voisines se chargent avant d entrer
+    function avance(){
+      var g = grille(); if (!g) return;
+      var l = [].slice.call(g.children), vus = l.map(function(e, i){ return e.style.display === 'none' ? -1 : i; }).filter(function(i){ return i >= 0; });
+      l.slice(Math.max(0, (vus[0] || 0) - 20), (vus[vus.length - 1] || 0) + 41).forEach(function(e){ var m = e.querySelector('img[loading=lazy]'); if (m) m.loading = 'eager'; });
     }
     function bulleDe(x){
       var sku = x.codeProduit || '';
@@ -3167,6 +3173,12 @@ function pageProduit(id, importId) {
             : '<div class="lg libre">${T("libre")}</div>')
         + '</div>';
     }
+    function casesDe(r){
+      return (r.pagine ? (r.lignes || []) : (r.photos || [])).map(function(x){
+        if (r.pagine) return caseDe(x, x.vignette || '', !!x.entiere);
+        return caseDe(x, x.src, false);
+      }).join('');
+    }
     function corpsDe(r){
       if (!r || !r.ok) {
         // ⚠ « INDISPONIBLE » N EST PAS « VIDE » : le motif du refus s affiche.
@@ -3180,29 +3192,28 @@ function pageProduit(id, importId) {
           + '${T("Elle se remplit par ")}<strong>${T("Catalogue → Photos")}</strong>${T(", dans la fenêtre principale, ")}'
           + '${T("et repart à zéro à chaque démarrage de l’application.")}</p>';
       }
-      var h = '<div class="theque">' + l.map(function(x){
-        if (r.pagine) return caseDe(x, x.vignette || '', !!x.entiere);
-        return caseDe(x, x.src, false);
-      }).join('') + '</div>';
-      if (r.pagine && r.pages > 1) {
-        h += '<div class="pied2" style="justify-content:center;gap:.5rem;margin-top:.4rem">'
-          + '<button type="button" data-thpg="-1"' + (r.page <= 0 ? ' disabled' : '') + ' aria-label="${T("Page précédente")}">‹</button>'
-          + '<span style="font-size:.8rem;color:var(--tx2)">' + (r.page * r.parPage + 1) + '–' + Math.min(r.total, (r.page + 1) * r.parPage)
-          + ' ${T("sur")} ' + r.total + '</span>'
-          + '<button type="button" data-thpg="1"' + (r.page >= r.pages - 1 ? ' disabled' : '') + ' aria-label="${T("Page suivante")}">›</button></div>';
-      }
-      return h;
+      return '<div class="theque" data-pages="theque" data-pages-garde data-densite-fixe>' + casesDe(r) + '</div>';
     }
     function charger(premier){
-      if (!TH.par) TH.par = tenir().n;
       var no = ++TH.no;
-      P.appeler('photos:liste', { page: TH.page, parPage: TH.par, q: TH.q }).then(function(r){
-        if (no !== TH.no) return;   // une page plus recente est demandee
-        TH.pagine = !!(r && r.ok && r.pagine);
-        if (TH.pagine) TH.page = r.page;
+      var lire = function(p){ return P.appeler('photos:liste', { page: p, parPage: 60, q: TH.q }); };
+      lire(0).then(function(r){
+        if (no !== TH.no) return;   // une recherche plus recente est partie
+        delete _szPg.pages.theque;
         if (premier) monter(r);
         else { var z = document.getElementById('th-corps'); if (z) z.innerHTML = corpsDe(r); }
         ajuster();
+        if (r && r.ok && r.pagine) suite(1, r.pages);
+        function suite(p, n){
+          if (p >= n) return;
+          lire(p).then(function(x){
+            (function poser(){
+              var g = grille(); if (no !== TH.no || !g || !x || !x.ok) return;
+              if (g.__rl) { setTimeout(poser, 120); return; }   // jamais pendant que la liste roule
+              g.insertAdjacentHTML('beforeend', casesDe(x)); szPagesAjuster(g); avance(); suite(p + 1, x.pages);
+            })();
+          });
+        }
       });
     }
     function monter(r){
@@ -3225,12 +3236,12 @@ function pageProduit(id, importId) {
       var q = document.getElementById('th-q');
       if (q) q.oninput = function(){
         clearTimeout(TH.minu);
-        TH.minu = setTimeout(function(){ TH.q = q.value.trim(); TH.page = 0; charger(false); }, 250);
+        TH.minu = setTimeout(function(){ TH.q = q.value.trim(); charger(false); }, 250);
       };
+      v.addEventListener('wheel', avance, { passive: true });
       v.addEventListener('click', function(ev){
         if (ev.target === v) return;   // le voile ne ferme plus (2026-10-07) : seulement Fermer
-        var pg = ev.target.closest('[data-thpg]');
-        if (pg) { if (pg.disabled) return; TH.page = Math.max(0, TH.page + parseInt(pg.getAttribute('data-thpg'), 10)); charger(false); return; }
+        if (ev.target.closest('.sz-pages')) { avance(); return; }
         var p2 = ev.target.closest('.ph'); if (!p2) return;
         if (p2.getAttribute('data-entiere') === '1') {
           // La photo ENTIERE se demande maintenant, une seule.
