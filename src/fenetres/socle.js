@@ -1484,7 +1484,7 @@ function _szRlMolette(ev){
     if (g.length < 2 || q.disabled || Date.now() - _szRlFrein < 420) return;
     _szRlFrein = Date.now();
     var zone = function(){
-      var x = [].slice.call(document.querySelectorAll('table,.vgrille,.lignes')).filter(function(y){ return racine.contains(y) || !racine.isConnected; }).filter(_szRlVisible);
+      var x = [].slice.call(document.querySelectorAll('table,.vgrille,.lignes,.theque')).filter(function(y){ return racine.contains(y) || !racine.isConnected; }).filter(_szRlVisible);
       return x.sort(function(u, v){ return v.offsetHeight * v.offsetWidth - u.offsetHeight * u.offsetWidth; })[0] || null;
     };
     szTourner(zone, delta > 0 ? 1 : -1, function(){ q.click(); });

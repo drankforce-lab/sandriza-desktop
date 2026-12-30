@@ -284,12 +284,22 @@ async function sauvegarderFiche(ctx, id, data, opts, histFmt) {
       }
       return deposerSiDonnee(ctx, v, 'products');
     };
-    if (data.image) data.image = await up(data.image);
+    /* (2026-12-29, sa capture : cabine « prête », puis « cabine requise » à l'enregistrement) LA COPIE DÉPOSÉE EST RECOMPRESSÉE : ses octets changent, et le
+       serveur, qui reconnaît la photo à son empreinte, ne la connaissait plus. Elle est déclarée comme la suite de l'originale AVANT d'écrire la fiche. */
+    const suite = async (avant, apres) => {
+      if (apres === avant || typeof avant !== 'string' || !/^https:/.test(String(apres || ''))) return;
+      try {
+        let parent = avant; const m = /^data:image\/[a-z+]+;base64,/.exec(avant);
+        if (m) parent = require('crypto').createHash('sha256').update(Buffer.from(avant.slice(m[0].length), 'base64')).digest('hex');
+        await ctx.post('tnb-proxy.php?action=cabineFiliation', { action: 'cabineFiliation', parent, image: String(apres) });
+      } catch (e) { /* au mieux : le serveur dira si la cabine manque */ }
+    };
+    if (data.image) { const avant = data.image; data.image = await up(avant); await suite(avant, data.image); }
     if (data.photoFibre) data.photoFibre = await up(data.photoFibre);
     if (data.additionalImages) for (const k of Object.keys(data.additionalImages)) {
       const avant = data.additionalImages[k];
       data.additionalImages[k] = await up(avant);
-      if (data.photoDos && data.photoDos === avant) data.photoDos = data.additionalImages[k];
+      if (data.photoDos ? data.photoDos === avant : k === 'derriere') { if (data.photoDos) data.photoDos = data.additionalImages[k]; await suite(avant, data.additionalImages[k]); }
     }
     if (data.colorVariants) for (const c of Object.keys(data.colorVariants)) {
       const slots = data.colorVariants[c];
@@ -299,7 +309,7 @@ async function sauvegarderFiche(ctx, id, data, opts, histFmt) {
     if (data.modele3d) data.modele3d = await up(data.modele3d);
     if (Array.isArray(data.vue360)) for (let i = 0; i < data.vue360.length; i++) data.vue360[i] = await up(data.vue360[i]);
     if (data.ensemble && Array.isArray(data.ensemble.pieces)) for (const pc of data.ensemble.pieces) { if (pc.face) pc.face = await up(pc.face); if (pc.dos) pc.dos = await up(pc.dos); }   // (2026-12-04) fiches d'ensemble
-    if (data.ensemble) for (const k of ['cabine', 'portee', 'montage']) if (data.ensemble[k]) data.ensemble[k] = await up(data.ensemble[k]);
+    if (data.ensemble) for (const k of ['cabine', 'portee', 'montage']) if (data.ensemble[k]) { const avant = data.ensemble[k]; data.ensemble[k] = await up(avant); if (k === 'cabine') await suite(avant, data.ensemble[k]); }
   } catch (e) { ctx.avis('Échec du téléversement d\'une image vers R2 : ' + e.message, 'error', 7000); return { ok: false, motif: 'televersement', detail: e.message }; }
 
   const orphelines = [];

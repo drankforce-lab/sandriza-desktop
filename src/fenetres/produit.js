@@ -562,11 +562,11 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
    chercher. */
 .lgstk select.manque{border-color:#f87171}
 .theque{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:.5rem;
-  max-height:46vh;overflow-y:auto;padding-right:.2rem}
-.theque .ph{cursor:pointer;border-radius:8px;overflow:hidden;border:1px solid var(--v12);
+  align-content:start;overflow:hidden}
+.theque .ph{height:8.4rem;cursor:pointer;border-radius:8px;overflow:hidden;border:1px solid var(--v12);
   background:var(--f-0f1826)}
 .theque .ph:hover{border-color:var(--or)}
-.theque .ph img{width:100%;height:88px;object-fit:cover;display:block}
+.theque .ph img{width:100%;height:calc(100% - 2.8rem);object-fit:cover;display:block}
 .theque .ph .lg{font-size:.6875rem;color:var(--tx2);padding:.16rem .25rem;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
 /* Le code de l article qui se sert deja de la photo — en couleur d accent, pour
@@ -702,8 +702,7 @@ html.jour .lgstk.enstock .c1,html.jour .lgstk.enstock .c2{color:#166534}
   background:color-mix(in srgb,var(--oc,var(--vv-1,#5fd4a4)) 20%,var(--f-carte));color:color-mix(in srgb,var(--oc,var(--vv-1,#5fd4a4)) 45%,var(--tx))}
 .pf-outils .pf-med-l{margin-top:.45rem}
 .pf-outils .pf-med-l button{border-radius:9px}
-.pf-gestes{grid-template-columns:repeat(2,minmax(0,1fr))}
-.pf-gestes .mini-decor.pf-ia-photo{grid-column:auto}
+.pf-gestes .mini-decor.pf-ia-photo{grid-column:1/-1}
 .pf-outils .pv-fibre .cadre-fibre{width:58px!important;height:58px;flex:0 0 58px;border-radius:10px;font-size:.68rem}
 .pf-outils .pv-fibre .pv-fibre-l{gap:.85rem}
 .pf-outils .pv-fibre-g{flex-direction:row!important;align-items:center!important;flex-wrap:wrap}
@@ -991,9 +990,9 @@ function pageProduit(id, importId) {
       + '<div class="pf-gestes">'
       + '<button type="button" id="p-detourer" class="mini-decor" disabled '
       + '><span class="ic">✂</span> ${T("Décor")}</button>'
-      + '<button type="button" id="p-studio" class="mini-decor" disabled '
-      + '><span class="ic">📷</span> ${T("Créer au studio")}</button>'
-      + '<button type="button" id="p-corr" class="mini-decor" disabled>${T("Corriger les photos")}</button>'
+      + '<button type="button" id="p-studio" class="mini-decor" disabled title="${T("Créer au studio")}" '
+      + '><span class="ic">📷</span> ${T("Studio")}</button>'
+      + '<button type="button" id="p-corr" class="mini-decor" disabled title="${T("Corriger les photos")}">${T("Corriger")}</button>'
       /* (2026-11-22, sa question : « où est le bouton pour lancer la création automatique par IA une fois l'image placée ? »)
          Il vivait seulement à l'étape 2, sous la description. Le même geste est offert ICI, là où la photo vient d'être posée :
          la proposition (nom + description) s'ouvre dans la boîte de révision, puis on passe à l'étape 2 pour la voir. */
@@ -1833,7 +1832,7 @@ function pageProduit(id, importId) {
     var refus = (r && r.refus) || [];
     if (refus.some(function(x){ return x.motif === 'silhouette_absente'; })) return '<div class="cab-l">${T("Calques en attente de configuration.")}</div>';
     if (r && (!r.ok || refus.length)) return '<div class="cab-l">' + '${T("Calques : {0} faits, {1} en attente.")}'.split('{0}').join(String(n)).split('{1}').join(String(refus.length || 1)) + '</div>';
-    return n ? '<div class="cab-l">' + '${T("✓ Calques prêts : {0} (couleur prise sur la photo de chaque couleur)")}'.split('{0}').join(String(n)) + '</div>' : '';
+    return '';   // tout est prêt : la carte le dit déjà en tête
   }
   // (étape 3) Les angles exigés REJETÉS — par le serveur (image double, décalée) ou à la main.
   function cabRates(){ return ((CAB.t && CAB.t.angles) || []).filter(function(a){ return a.exige && a.etat === 'rejete'; }); }
@@ -3131,7 +3130,26 @@ function pageProduit(id, importId) {
        faisaient des centaines de Mo sur le pont. On demande { page, parPage: 24, q } ; le pont rend la
        page, le vrai total et une VIGNETTE reduite par photo. La photo ENTIERE se demande au choix
        (photos:source). Un site plus ancien (sans « pagine ») rend tout : l ancienne grille, en lazy. */
-    var TH = { page: 0, q: '', minu: null, v: null };
+    var TH = { page: 0, q: '', minu: null, v: null, par: 0, no: 0 };
+    /* (2026-12-29, sa demande : << ajoute la roulette ici aussi >>) LA PAGE TIENT A L ECRAN : autant de rangees entieres que la
+       boite en contient, plus de barre de defilement ; la roulette du socle tourne la page (data-thpg), comme dans Photos. */
+    function tenir(){
+      var z = document.getElementById('th-corps'), g = z && z.querySelector('.theque'), p = g && g.querySelector('.ph');
+      var W = z ? z.clientWidth : Math.min(620, window.innerWidth - 40) - 44, rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      var ec = rem * .5, hp = p ? p.getBoundingClientRect().height : rem * 8.4, b = z && z.closest('.boite');
+      var reste = rem * 17, cs = b && getComputedStyle(b), nb = function(x){ return parseFloat(x) || 0; };
+      if (b) {   // ce qui entoure la grille : titre, recherche, pied, boutons de page
+        reste = nb(cs.paddingTop) + nb(cs.paddingBottom) + nb(cs.borderTopWidth) + nb(cs.borderBottomWidth) + (g ? z.offsetHeight - g.offsetHeight : 0);
+        [].forEach.call(b.children, function(e){ var c = getComputedStyle(e); if (e !== z && c.position !== 'absolute') reste += e.offsetHeight + nb(c.marginTop) + nb(c.marginBottom); });
+      }
+      var col = Math.max(1, Math.floor((W + ec) / (96 + ec))), rg = Math.max(1, Math.floor((window.innerHeight * .94 - reste + ec) / (hp + ec)));
+      return { n: Math.min(60, col * rg), h: Math.ceil(rg * (hp + ec) - ec) };
+    }
+    function ajuster(){
+      var z = document.getElementById('th-corps'), g = z && z.querySelector('.theque'); if (!g || !TH.pagine) return;
+      var t = tenir(); g.style.height = t.h + 'px';
+      if (t.n !== TH.par) { TH.page = Math.floor(TH.page * TH.par / t.n); TH.par = t.n; charger(false); }
+    }
     function bulleDe(x){
       var sku = x.codeProduit || '';
       // ⚠ DOUBLE ANTISLASH VOULU (le script vit dans un litteral de gabarit).
@@ -3176,10 +3194,15 @@ function pageProduit(id, importId) {
       return h;
     }
     function charger(premier){
-      P.appeler('photos:liste', { page: TH.page, parPage: 24, q: TH.q }).then(function(r){
+      if (!TH.par) TH.par = tenir().n;
+      var no = ++TH.no;
+      P.appeler('photos:liste', { page: TH.page, parPage: TH.par, q: TH.q }).then(function(r){
+        if (no !== TH.no) return;   // une page plus recente est demandee
+        TH.pagine = !!(r && r.ok && r.pagine);
+        if (TH.pagine) TH.page = r.page;
         if (premier) monter(r);
         else { var z = document.getElementById('th-corps'); if (z) z.innerHTML = corpsDe(r); }
-        if (r && r.ok && r.pagine) TH.page = r.page;
+        ajuster();
       });
     }
     function monter(r){
@@ -3195,6 +3218,7 @@ function pageProduit(id, importId) {
         + '<button type="button" id="th-non">${T("Annuler")}</button></div></div>';
       document.body.appendChild(v);
       document.getElementById('th-non').onclick = function(){ v.remove(); };
+      if (window.ResizeObserver) { var ro = new ResizeObserver(function(){ if (!v.isConnected) { ro.disconnect(); return; } clearTimeout(TH.aj); TH.aj = setTimeout(ajuster, 120); }); ro.observe(v.querySelector('.boite')); ro.observe(document.documentElement); }
       document.getElementById('th-fich').onclick = function(){
         v.remove(); choisirFichier(surChoix, multiple);
       };

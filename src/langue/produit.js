@@ -1053,7 +1053,6 @@ module.exports = {
   "Calques : découpe et couleur en cours, au poste…": "Layers: cutting and colouring in progress, on this computer…",
   "Calques en attente de configuration.": "Layers awaiting configuration.",
   "Calques : {0} faits, {1} en attente.": "Layers: {0} done, {1} pending.",
-  "✓ Calques prêts : {0} (couleur prise sur la photo de chaque couleur)": "✓ Layers ready: {0} (colour taken from each colour’s photo)",
   // Le type de haut pour la cabine (2026-10-30)
   "Déduit du nom": "Guessed from the name",
   // La précommande (8.27.0)
@@ -1381,6 +1380,7 @@ module.exports = {
   "En entier": "Full length",
   "Rapproché": "Close-up",
   "Corriger les photos": "Fix the photos",
+  "Corriger": "Fix",
   "encore de travers": "still crooked",
   "des plis restent": "creases remain",
   "reste du mannequin": "mannequin still visible",
