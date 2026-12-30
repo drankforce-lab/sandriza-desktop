@@ -1420,7 +1420,7 @@ module.exports = {
   "Cochez les photos croches, froissées ou qui gardent la forme du mannequin. Chaque photo cochée est regénérée une seule fois.": "Check the photos that are crooked, wrinkled or still shaped like the mannequin. Each checked photo is regenerated only once.",
   "Photos précédentes": "Previous photos",
   "Photos suivantes": "Next photos",
-  "Remplacer le devant ou le dos demande de refaire la cabine et l’aperçu 3D, à leur prix habituel.": "Replacing the front or back means redoing the fitting room and the 3D preview, at their usual price.",
+  "La cabine d’essayage déjà préparée est conservée. L’aperçu 3D garde les anciennes photos tant qu’il n’est pas refait.": "The fitting room already prepared is kept. The 3D preview keeps the old photos until it is redone.",
   "Regénérer les photos cochées": "Regenerate checked photos",
   "Placer les nouvelles": "Use the new ones",
   "Arrêté : les photos suivantes n’ont pas été lancées.": "Stopped: the next photos were not started.",

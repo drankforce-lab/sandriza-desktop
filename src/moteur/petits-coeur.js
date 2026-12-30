@@ -120,6 +120,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.18': { d: '2026-12-29', t: 'La cabine d’essayage est conservée quand une photo est regénérée', r: '« Corriger les photos » : la nouvelle photo est rattachée à l’ancienne. La cabine d’essayage déjà payée reste en place, rien n’est à repayer ; seule la couleur se recale, sans frais.' },
     '9.5.17': { d: '2026-12-29', t: 'Corriger les photos : capes, ponchos et châles', r: 'Une pièce drapée regénérée par « Corriger les photos » revenait presque identique : la demande disait de garder sa pose. Elle demande maintenant une pièce droite, égale des deux côtés, bords verticaux et sans la forme du mannequin.' },
     '9.5.16': { d: '2026-12-29', t: 'Ensembles : la cabine d’essayage devient facultative', r: 'Une fiche qui vend un ensemble s’enregistre sans préparer la cabine d’essayage. La cabine reste offerte dans la fiche, si vous la voulez. L’importation de photos ne la demande plus pour les ensembles. « Corriger les photos » affiche le pourcentage sur la photo en cours, et les suivantes « En attente ».' },
     '9.5.15': { d: '2026-12-29', t: 'Corriger les photos d’une fiche', r: 'Fiche produit › Photo : « Corriger les photos » vérifie chaque photo sans frais (couleur, reflets, aplomb), puis regénère au prix affiché celles que vous cochez, droites et défroissées, avec le contrôle de qualité de l’importation. Vous comparez l’ancienne et la nouvelle avant de placer.' },

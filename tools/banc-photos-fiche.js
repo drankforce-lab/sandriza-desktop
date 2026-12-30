@@ -7,9 +7,9 @@ const img = (c) => 'data:image/png;base64,' + Buffer.alloc(60, c).toString('base
 const nuage = { [U('face')]: img(1), [U('dos')]: img(2), [U('cote')]: img(3), [U('porte')]: img(4), [U('orig')]: img(5) };
 const items = [{ id: 'o', name: 'IMG_1.jpg', lotId: 'L', src: U('orig') }, { id: 'r', name: 'IMG_1-studio', lotId: 'L', src: U('x'), produitUrl: U('face') }, { id: 'p', name: 'z', src: U('porte'), decor: 'paris' }];
 PH.lireAvecMemoire = () => ({ items }); PE.relireObjet = async (c, u) => { if (!nuage[u]) throw new Error('404'); return nuage[u]; };
-let gen = [], ia = [], ranges = 0, supprimes = [], filiation = [], angle = { vue: 'cote', detail: false }, depot = true, regard = {};
+let inconnues = [], gen = [], ia = [], ranges = 0, supprimes = [], filiation = [], angle = { vue: 'cote', detail: false }, depot = true, regard = {};
 ST.interne.fantomeSuivi = async (c, image, corps, s) => { gen.push({ image, corps, s }); return { ok: true, image: img(9), transparent: true, empreinte: 'a'.repeat(64), accord: { symetrie: 0.97 } }; };
-ST.interne.tnbAppel = async (c, a, x) => { filiation.push([a, x.parent]); return { ok: true }; };
+ST.interne.tnbAppel = async (c, a, x) => { filiation.push([a, x.parent]); return inconnues.indexOf(x.parent) >= 0 ? { ok: false, motif: 'parent_inconnu' } : { ok: true }; };
 ST['studio:enregistrer'] = async () => (depot ? { ok: true, url: U('neuf' + (++ranges)), photo: { id: 'n' + ranges } } : { ok: true, depotDetail: 'nuage' });
 ST['studio:teinte'] = async () => ({ ok: true, meme: true, teinte: 0 });
 IP.demander = async (c, x) => { ia.push(x.geste); return /angle/.test(x.geste) ? { ok: true, s: angle } : { ok: true, s: Object.assign({ formeConservee: 97, plis: 'aucun', boite: [0, 0, 100, 100] }, regard) }; };
@@ -42,7 +42,7 @@ const ctx = { maintenant: () => Date.now(), session: async () => ({}), droit: as
   v('refaire : une seule génération, depuis la photo de départ', r.ok && gen.length === 1 && gen[0].image === img(5), [r, gen.length]);
   v('la consigne demande un vêtement droit', /show it straight/.test(gen[0].corps.correction) && gen[0].corps.defroisser === true && gen[0].corps.prixAnnonce === 0.069, gen[0].corps);
   v('contrôle : réussie, droite et sans plis', r.qc && r.qc.verdict === 'ok' && r.qc.controles.some((c) => c.cle === 'droit' && c.r === 'ok') && r.qc.controles.some((c) => c.cle === 'plis'), r.qc);
-  v('la cabine reçoit la parente du rendu', filiation.length === 1 && filiation[0][1] === 'a'.repeat(64), filiation);
+  v('la cabine déjà payée est conservée : la photo neuve est la suite de l’ANCIENNE', filiation.length === 1 && /^https:/.test(filiation[0][1]), filiation);
   regard = { deTravers: true, plis: 'marques' }; r = await refaire({ src: U('dos'), role: 'dos' });
   v('encore croche ou froissée : refusée, jamais relancée seule', r.ok && r.qc.verdict === 'non' && gen.length === 2 && gen[1].corps.vue === 'dos', [r.qc, gen.length]);
   const qc = r.qc, id = r.id; regard = {}; r = await refaire({ src: U('dos'), role: 'dos', qc }); v('l’essai suivant dit ce qui a été refusé', /wrinkled/.test(gen[2].corps.correction), gen[2].corps.correction);
@@ -53,5 +53,6 @@ const ctx = { maintenant: () => Date.now(), session: async () => ({}), droit: as
   r = await R['produit:photoPoser'](ctx, Object.assign({ src: U('face'), image: img(7), role: 'devant' }, base)); v('la correction gratuite garde la filiation', r.ok && filiation[filiation.length - 1][1] === U('face') && gen.length === 4, filiation);
   r = await refaire({ src: U('face'), role: 'devant', nom: 'Poncho frangé' }); v('un poncho ne reçoit pas la consigne « droit »', !/sleeves/.test(gen[4].corps.correction), gen[4].corps.correction);
   droits = false; r = await refaire({ src: U('face'), role: 'devant' }); v('sans droit : refusé', r.motif === 'droit' && gen.length === 5, r);
+  droits = true; filiation = []; inconnues = [U('dos')]; r = await refaire({ src: U('dos'), role: 'dos' }); v('ancienne photo inconnue de la cabine : rattachée au rendu neuf', r.ok && filiation.map((x) => x[1]).join() === U('dos') + ',' + 'a'.repeat(64), [r, filiation]);
   console.log(ko ? '✗ ' + ko + ' / ' + n : '✓ ' + n + ' contrôles : les photos d’une fiche repassées aux contrôles de l’importation'); process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('✗ ' + e.stack); process.exit(1); });

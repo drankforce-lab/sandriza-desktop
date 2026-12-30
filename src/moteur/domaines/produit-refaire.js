@@ -55,8 +55,11 @@ const FOND = async (d) => {
 async function ranger(ctx, image, s, parent) {
   const e = await ST()['studio:enregistrer'](ctx, { image, nom: String(s.sku || s.nom || 'photo') + '-' + (['devant', 'dos'].indexOf(s.role) >= 0 ? s.role : 'photo') + '-refaite' });
   if (!e || !e.ok || !e.url) return e && e.ok === false ? e : non('depot', { detail: (e && e.depotDetail) || '' });
-  // la cabine reconnaît la photo refaite par sa parente (gratuit ; refus sans gravité, la fiche le dit)
-  if (parent) try { await ST().interne.tnbAppel(ctx, 'cabineFiliation', { parent, image: e.url }); } catch (er) { /* la cabine le dira */ }
+  /* (2026-12-29, sa demande : « que la cabine conserve ses photos même après avoir régénéré ») LA NOUVELLE PHOTO EST LA SUITE DE L'ANCIENNE : ses essayages payés
+     lui restent, seul le calque se recale sur la nouvelle photo (gratuit). Ancienne photo inconnue de la cabine : le rendu neuf. La première acceptée fait foi. */
+  for (const p of [/^https:/i.test(String(s.src || '')) ? String(s.src) : '', parent].filter(Boolean)) {
+    try { const f = await ST().interne.tnbAppel(ctx, 'cabineFiliation', { parent: p, image: e.url }); if (f && f.ok) break; } catch (er) { /* la suivante ; sinon la cabine le dira */ }
+  }
   const id = (e.photo && e.photo.id) || '';
   if (id && !e.doublon) (ctx.etat.refaites = ctx.etat.refaites || new Set()).add(id);
   return { ok: true, url: e.url, id };
@@ -131,7 +134,7 @@ module.exports = {
   },
   // la correction SANS FRAIS choisie par la personne : rangée, et reconnue par la cabine comme la retouche de l'ancienne
   'produit:photoPoser': async (ctx, x) => { const g = await garde(ctx); if (g) return g; const s = x || {};
-    try { return await ranger(ctx, await donnee(ctx, s.image), s, /^https:/i.test(String(s.src || '')) ? String(s.src) : ''); } catch (e) { return non((e && e.motif) || 'echec'); } },
+    try { return await ranger(ctx, await donnee(ctx, s.image), s, ''); } catch (e) { return non((e && e.motif) || 'echec'); } },
   // seulement une photo rangée ICI, dans cette séance
   'produit:photoRefuser': async (ctx, id) => { const g = await garde(ctx); if (g) return g; const R = ctx.etat.refaites;
     if (!R || !R.has(String(id || ''))) return non('introuvable');

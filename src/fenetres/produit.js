@@ -3566,7 +3566,7 @@ function pageProduit(id, importId) {
     b.innerHTML = '<h3>${T("Corriger les photos")}</h3><p>${T("Cochez les photos croches, froissées ou qui gardent la forme du mannequin. Chaque photo cochée est regénérée une seule fois.")}</p>'
       + '<div class="rfx-g">' + cartes + '</div>'
       + (np > 1 ? '<div class="mesv-pages"><button type="button" data-rfx-p="-1"' + (RFX.page ? '' : ' disabled') + ' aria-label="${T("Photos précédentes")}">‹</button><span>' + (RFX.page + 1) + ' / ' + np + '</span><button type="button" data-rfx-p="1"' + (RFX.page < np - 1 ? '' : ' disabled') + ' aria-label="${T("Photos suivantes")}">›</button></div>' : '')
-      + '<div class="rfx-n" role="status">' + esc(RFX.dit || '${T("Remplacer le devant ou le dos demande de refaire la cabine et l’aperçu 3D, à leur prix habituel.")}') + '</div>'
+      + '<div class="rfx-n" role="status">' + esc(RFX.dit || '${T("La cabine d’essayage déjà préparée est conservée. L’aperçu 3D garde les anciennes photos tant qu’il n’est pas refait.")}') + '</div>'
       + '<div class="pied2"><button type="button" id="rfx-x"' + (occ ? ' disabled' : '') + '>${T("Fermer")}</button>'
       + '<button type="button" id="rfx-go"' + (occ || !coches.length || RFX.prix == null ? ' disabled' : '') + '>' + (RFX.pay ? '${T("Génération en cours…")}' : '${T("Regénérer les photos cochées")}' + (coches.length && RFX.prix != null ? ' (' + coches.length + ') · ≈ ' + szArgentSymbole(szArgentNombre(RFX.prix * coches.length, 2)) + ' US' : '')) + '</button>'
       + '<button type="button" class="prim" id="rfx-ok"' + (occ || !neufs.length ? ' disabled' : '') + '>${T("Placer les nouvelles")}' + (neufs.length ? ' (' + neufs.length + ')' : '') + '</button></div>';
