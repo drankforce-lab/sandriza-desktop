@@ -548,4 +548,5 @@ module.exports = {
   "Vérification faite : la recherche reprend.": "Verification done: the search is resuming.",
   "Vérification ouverte : faites glisser le curseur dans la fenêtre d’Alibaba.": "Verification open: drag the slider in the Alibaba window.",
   "Ce nom est déjà utilisé par un autre article, ou presque identique. Choisissez-en un autre.": "This name is already used by another item, or is almost identical. Choose another one.",
+  "{0} fiches du fournisseur lues sur {1} : elles ne seront pas relues.": "{0} of the supplier's {1} listings read: they will not be read again.",
 };

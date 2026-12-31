@@ -2381,11 +2381,25 @@ async function verifierAlibaba(o, opts) {
  * Trouver une RÉFÉRENCE du fichier chez un fournisseur Alibaba : `o` = { site, ref, mots[] }. Rend { ok, trouve, url,
  * titre, image, prix, variante, lues } ; trouve:false si la référence n'est dans aucune fiche lue (lues = combien).
  */
+/* (2026-12-31, sa capture : 144 lignes, 2 trouvées, puis la vérification d'Alibaba) LES RÉFÉRENCES DÉJÀ CONNUES, sans rien demander à Alibaba : la
+   fenêtre les passe en premier, et chaque fiche lue pour une ligne sert ainsi à toutes les autres. */
+function refsConnues(o) {
+  const d = o || {}, origine = origineDe(d.site);
+  if (!origine) return { ok: false, motif: 'site_invalide' };
+  _chargerRefs();
+  const e = _refs.get(origine), c = _catalogues.get(origine);
+  return { ok: true, connues: e ? (Array.isArray(d.refs) ? d.refs : []).slice(0, 2000).map((r) => String(r)).filter((r) => e.idx.has(_cleRef(r))) : [],
+    lues: e ? e.vus.size : 0, total: c ? c.produits.length : 0 };
+}
 async function chercherRef(o) {
   const d = o || {};
+  if (Array.isArray(d.refs)) return refsConnues(d);
   const cle = _cleRef(d.ref);
   if (cle.length < 4) return { ok: false, motif: 'ref_courte' };
-  const cat = await catalogue({ site: d.site });
+  // une référence connue ne relit pas la vitrine (une quarantaine de pages après chaque démarrage)
+  _chargerRefs();
+  const og = origineDe(d.site), dejaLa = og && _refs.has(og) && _refs.get(og).idx.has(cle);
+  const cat = dejaLa ? { ok: true, origine: og, produits: [] } : await catalogue({ site: d.site });
   if (!cat.ok) return cat;
   if (!/\.alibaba\.com$/i.test(new URL(cat.origine).hostname)) return { ok: false, motif: 'non_alibaba' };
   _chargerRefs();
@@ -2399,7 +2413,7 @@ async function chercherRef(o) {
     if (!e.carac.has(x.url)) { try { const r = await lireFicheAlibaba(x.url); if (r.ok && variantesAlibaba(r.texte).length) { e.carac.set(x.url, caracteristiquesAlibaba(r.texte)); _garderRefs(); } } catch (er) {} }
     return rendre(x);
   }
-  if (e.bloque) return { ok: false, motif: 'verification', url: e.bloqueUrl || '' };
+  if (e.bloque) return { ok: false, motif: 'verification', url: e.bloqueUrl || '', lues: e.vus.size, total: cat.produits.length };
   const mots = (Array.isArray(d.mots) ? d.mots : []).map((m) => normal(m)).filter((m) => m.length >= 3);
   const duType = (p) => { const t = ' ' + normal(p.titre) + ' '; return mots.some((m) => t.indexOf(' ' + m) >= 0); };
   const l = cat.produits.filter((p) => !e.vus.has(p.url));
@@ -2429,7 +2443,7 @@ async function chercherRef(o) {
   await ouvrier();
   _garderRefs();
   if (trouve) return rendre(trouve);
-  if (e.bloque) { _garderRefs(); return { ok: false, motif: 'verification', url: e.bloqueUrl || '' }; }
+  if (e.bloque) { _garderRefs(); return { ok: false, motif: 'verification', url: e.bloqueUrl || '', lues: e.vus.size, total: cat.produits.length }; }
   return { ok: true, trouve: false, lues: e.vus.size, total: cat.produits.length };
 }
 

@@ -2230,7 +2230,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       pRef = appeler('import:chercherRef', [{ site: src.site, ref: String(x.ref), mots: motsType(x) }]).then(function(r){
         if (r && r.ok && r.trouve) return r;
         // (2026-12-20, « même si Alibaba bloque, tu n arrêtes pas ») Une vérification demandée : PAUSE, jamais de repli.
-        if (r && r.motif === 'verification') { FI.pause = { motif: 'verification', url: r.url || '' }; return 'pause'; }
+        if (r && r.motif === 'verification') { FI.pause = { motif: 'verification', url: r.url || '', lues: r.lues || 0, total: r.total || 0 }; return 'pause'; }
         return null;
       }, function(){ return null; });
     }
@@ -2308,8 +2308,21 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var a = []; FI.lignes.forEach(function(x, i){ if (x.sel && (reprise ? (!x.etat || x.etat === 'cherche') : x.etat !== 'trouve')) a.push(i); });
     if (!a.length) { dire('${T("Toutes les lignes cochées sont déjà trouvées.")}', 'bon'); return; }
     var gen = ++FI.gen; FI.enCours = true; FI.arret = false; dessiner();
-    var k = 0;
-    function suivant(){
+    var k = 0, src = FI.src ? fournisseur(FI.src) : null, ali = !!(src && src.site && /(^|[.])alibaba[.]com$/.test(domaine(src.site)));
+    /* (2026-12-31, sa capture : 2 trouvées sur 144, puis la vérification) LES RÉFÉRENCES DÉJÀ CONNUES D ABORD, sans rien demander à Alibaba ;
+       relu après chaque ligne : une fiche lue pour l une porte souvent les références de plusieurs autres. */
+    function connues(){
+      var reste = a.slice(k), refs = reste.map(function(i){ return String(FI.lignes[i].ref || ''); }).filter(Boolean);
+      if (!ali || refs.length < 2) return Promise.resolve();
+      return appeler('import:chercherRef', [{ site: src.site, refs: refs }]).then(function(r){
+        if (!r || !r.ok || !r.connues || !r.connues.length) return;
+        var la = {}; r.connues.forEach(function(x){ la[x] = 1; });
+        var oui = function(i){ return !!la[String(FI.lignes[i].ref || '')]; };
+        a = a.slice(0, k).concat(reste.filter(oui), reste.filter(function(i){ return !oui(i); }));
+      }, function(){});
+    }
+    function suivant(){ if (gen === FI.gen) connues().then(une); }
+    function une(){
       if (gen !== FI.gen) return;
       if (k >= a.length || FI.arret) {
         FI.enCours = false; FI.arret = false; FI.etat = ''; dessiner();
@@ -2333,7 +2346,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (FI.pause && FI.pause.motif === 'photos') {
       dire('${T("Recherche suspendue par Alibaba ({0} lignes). Reprise dans 3 minutes.")}'.replace('{0}', String(nR)), 'att');
       PAUSE_T = setTimeout(function(){ PAUSE_T = null; if (FI.pause && !FI.enCours) fiChercher(true); }, 3 * 60000);
-    } else dire('${T("Vérification Alibaba requise ({0} lignes restantes).")}'.replace('{0}', String(nR)), 'att');
+    } else dire('${T("Vérification Alibaba requise ({0} lignes restantes).")}'.replace('{0}', String(nR)) + (FI.pause && FI.pause.total ? ' ' + '${T("{0} fiches du fournisseur lues sur {1} : elles ne seront pas relues.")}'.replace('{0}', String(FI.pause.lues)).replace('{1}', String(FI.pause.total)) : ''), 'att');
   }
   function fiVerifier(){
     if (!FI.pause || FI.pause.enCours) return;

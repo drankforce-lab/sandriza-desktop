@@ -5689,6 +5689,8 @@ ipcMain.handle('pont:appeler', (e, op, args) => {
   if (String(op || '') === 'import:chercherRef') {
     if (_deVitrine(e)) return { ok: false, motif: 'droit' };
     const d = _imp((args || [])[0]);
+    // seulement les références déjà connues au poste : aucune page n'est lue
+    if (Array.isArray(d.refs)) return Collecteur.chercherRef({ site: String(d.site || '').slice(0, 300), refs: d.refs.slice(0, 2000).map((r) => String(r || '').slice(0, 60)) }).catch(() => ({ ok: false, motif: 'echec' }));
     return Collecteur.chercherRef({ site: String(d.site || '').slice(0, 300), ref: String(d.ref || '').slice(0, 60),
       mots: (Array.isArray(d.mots) ? d.mots : []).slice(0, 16).map((m) => String(m || '').slice(0, 30)) }).catch(() => ({ ok: false, motif: 'echec' }));
   }
