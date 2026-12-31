@@ -443,6 +443,10 @@ html[data-sz-theme="epure"] .inv-dr{padding-right:0}
 .gp.detail tbody td{padding-top:.35rem!important;padding-bottom:.35rem!important}
 .gp.detail td.pr{width:46%;max-width:0}
 .gp.detail .prod>div{flex:1 1 auto;overflow:hidden}
+/* (2026-12-31, sa demande : « grossir un peu mes vignettes en réajustant le tableau ») Coins arrondis plutôt qu'un rond : le vêtement se
+   voit en entier. La hauteur des deux lignes de texte ; le barillet remesure ses rangées. */
+.gp.detail tbody td .prod .rf-av{width:2.75rem;height:2.75rem;border-radius:9px;font-size:.95rem}
+.gp.detail tbody td .prod .sz-vig>img{object-fit:contain}
 .gp.detail .l1{flex-wrap:nowrap;min-width:0}
 .gp.detail .l1 .nom{font-size:.84rem;font-weight:600;min-width:0;max-width:24rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gp.detail .l1 .badge{flex:0 0 auto;white-space:nowrap}

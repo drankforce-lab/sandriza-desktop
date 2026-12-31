@@ -371,7 +371,13 @@ html.jour .et.nouveau{color:#226b3c}html.jour .et.modifie{color:#2a5794}html.jou
 .feuille p{margin:0;font-size:.8rem;color:var(--tx2);line-height:1.6}
 .prog{height:6px;border-radius:99px;background:var(--v06);overflow:hidden;margin:1rem 0 0}
 .prog i{display:block;height:100%;width:0;background:var(--or);border-radius:99px;transition:width .35s ease}
-.suivi{overflow-y:auto;padding:.2rem 1.4rem 1rem;border-top:1px solid var(--v06)}
+/* (2026-12-31, sa capture : « tu dois retirer le scroll ici ») Dix lignes au plus, qui montent d elles-memes avec l article en cours. */
+.suivi{position:relative;flex:0 0 auto;overflow:hidden;max-height:288px;margin:.35rem 1.4rem .9rem}
+.fh:has(+ .suivi){border-bottom:1px solid var(--v06)}
+.suivi[hidden]{display:none}
+.suivi:not(.bilan)>div{height:28px;box-sizing:border-box;white-space:nowrap}
+.suivi:not(.bilan)>div>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.suivi.bilan{max-height:none}
 .suivi div{display:flex;gap:.6rem;align-items:center;font-size:.78rem;padding:.35rem 0;color:var(--tx2)}
 .suivi .st{width:16px;flex:0 0 auto;display:grid;place-items:center}
 .suivi .ok .st{color:var(--tx-ok)}.suivi .ko .st{color:var(--tx-err)}.suivi .ko{color:var(--tx-err2)}
@@ -1274,7 +1280,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     });
   }
   function publier(l, nom){
-    var lot = 'p' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), i = 0, err = 0, faits = [];
+    var lot = 'p' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), i = 0, err = 0, faits = [], rates = [];
     feuille.innerHTML = '<div class="fh"><h3 id="ph">' + '${T("Publication en cours…")}' + '</h3><p id="pc">0 / ' + l.length + '</p><div class="prog"><i id="pg"></i></div></div>'
       + '<div class="suivi" id="suivi">' + l.map(function(e, j){ return '<div id="s' + j + '"><span class="st"></span><span>' + esc(nomDe(e)) + '</span></div>'; }).join('') + '</div>'
       + '<div class="ff" id="pf" hidden></div>';
@@ -1283,10 +1289,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       if (i >= l.length) return fin();
       var e = l[i], ligne = document.getElementById('s' + i);
       ligne.className = 'en'; ligne.firstChild.innerHTML = '<i></i>';
-      try { ligne.scrollIntoView({ block: 'nearest' }); } catch (x) {}
+      var sv = document.getElementById('suivi'); sv.scrollTop = Math.max(0, ligne.offsetTop - 4 * 28);   // l article en cours reste au milieu, sans glissiere
       appeler('config:bt:sync', ['appliquer', { tbl: e.tbl, cle: e.cle, choix: choixEl(e), jeton: e.jeton, lot: lot }]).then(function(r){
         if (r && r.ok) { ligne.className = 'ok'; ligne.firstChild.innerHTML = SVG_OK; faits.push(e); }
-        else { err++; ligne.className = 'ko'; ligne.firstChild.innerHTML = '✕'; ligne.lastChild.textContent = nomDe(e) + ' — ' + motif(r).replace(/<[^>]+>/g, ''); }
+        else { err++; rates.push(ligne); ligne.className = 'ko'; ligne.firstChild.innerHTML = '✕'; ligne.lastChild.textContent = nomDe(e) + ' — ' + motif(r).replace(/<[^>]+>/g, ''); }
         i++;
         document.getElementById('pg').style.width = Math.round(i * 100 / l.length) + '%';
         document.getElementById('pc').textContent = i + ' / ' + l.length;
@@ -1300,6 +1306,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       appeler('config:bt:sync', ['fin', { n: l.length, erreurs: err }]);
       document.getElementById('ph').textContent = err ? ('${T("Publication terminée avec")}' + ' ' + err + ' ' + '${T("échec(s)")}') : (nom ? '« ' + nom + ' » ' + '${T("est en ligne")}' : '${T("La publication est en ligne")}');
       document.getElementById('pc').textContent = (l.length - err) + ' ' + '${T("changement(s) en ligne.")}' + (err ? ' ' + '${T("Les éléments en échec restent dans « À publier ».")}' : '');
+      /* La fin : les echecs seulement, avec leur raison (six au plus, le reste est compte) ; rien a relire si tout est parti. */
+      var sv = document.getElementById('suivi'); sv.className = 'suivi bilan'; sv.scrollTop = 0; sv.hidden = !rates.length; sv.innerHTML = '';
+      rates.slice(0, 6).forEach(function(d){ sv.appendChild(d); });
+      if (rates.length > 6) { var pl = document.createElement('div'); pl.textContent = '+ ' + (rates.length - 6); sv.appendChild(pl); }
       var pf = document.getElementById('pf'); pf.hidden = false;
       /* (2026-11-25) L'ÉCRAN DE FIN : « Annuler cette publication » tout de suite, sans aller chercher dans l'historique. */
       pf.innerHTML = (faits.length ? '<button type="button" class="btn dgr" id="annl">' + '${T("Annuler cette publication")}' + '</button><span style="flex:1"></span>' : '')

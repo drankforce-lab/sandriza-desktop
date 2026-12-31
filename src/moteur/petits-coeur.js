@@ -121,6 +121,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.22': { d: '2026-12-31', t: 'Publication sans barre de défilement, vignettes plus grandes', r: '📤 <strong>Publication</strong> : la fenêtre « Publication en cours » reste courte ; la liste avance seule avec l’élément en cours, et seuls les échecs restent affichés à la fin. 🖼 <strong>Inventaire</strong> : les vignettes de la vue détaillée sont plus grandes et montrent le vêtement en entier.' },
     '9.5.21': { d: '2026-12-29', t: 'Assistante : le lien « Traitements d’image » s’ouvre', r: '🖼 <strong>Demande à ta boutique</strong> : le bouton « Traitements d’image » sous une réponse ouvre bien l’écran, au lieu de « Cet écran n’a pas pu s’ouvrir ».' },
     '9.5.20': { d: '2026-12-29', t: 'Photothèque : effet barillet', r: '🎡 <strong>Photothèque</strong> : dans le choix d’une photo, les rangées roulent en continu avec la roulette, comme dans l’inventaire.' },
     '9.5.19': { d: '2026-12-29', t: 'Cabine prête : la fiche s’enregistre', r: '🖱 <strong>Photothèque</strong> : dans le choix d’une photo, la roulette tourne les pages, sans barre de défilement. Après une photo regénérée, la fiche refusait de s’enregistrer (« Cabine d’essayage requise ») même si la cabine était prête. Corrigé. L’étape Photos tient de nouveau à l’écran : Décor, Studio et Corriger sont sur une seule ligne.' },
