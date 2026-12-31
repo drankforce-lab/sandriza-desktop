@@ -261,6 +261,10 @@ async function produitEnregistrer(ctx, id, saisie) {
   // (2026-12-07) la photo de chaque couleur, telle qu'envoyée : elle aussi entre dans la photothèque (pont.js, même règle)
   const impCouleurs = impAvant ? (() => { const o = {}, cv = (fiche.colorVariants && typeof fiche.colorVariants === 'object') ? fiche.colorVariants : {};
       Object.keys(cv).forEach((k) => { const m = cv[k] && (cv[k].main || cv[k].principale); if (typeof m === 'string' && m.indexOf('data:image/') === 0) o[k] = m; }); return o; })() : null;
+  /* (2026-12-31, sa capture : la pastille « OR » gardait l'ancienne photo) LA 1re COULEUR N'A PAS DE PHOTO À ELLE : ses photos sont celles du
+     produit. L'import lui en rangeait une, sans case pour la voir ni la changer, et la boutique et le panier la montraient d'abord.
+     Après impCouleurs : la photo du fournisseur entre quand même dans la photothèque. */
+  if (fiche.image && fiche.colors.length) delete fiche.colorVariants[fiche.colors[0]];
   if (modif && fiche.active === false) {
     try { const av = D.produit(mg, String(id)); if (av && av.active !== false && !av.misEnVenteLe && av.createdAt) fiche.misEnVenteLe = av.createdAt; } catch (e) {}
   }

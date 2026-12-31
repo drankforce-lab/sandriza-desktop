@@ -121,6 +121,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.25': { d: '2026-12-31', t: 'La pastille de couleur suit la photo principale', r: '🎨 <strong>Produit</strong> : la pastille de la première couleur montre maintenant la photo principale. Une photo du fournisseur, rangée par l’import, restait affichée à sa place. Pour une fiche déjà créée : ouvrez-la et enregistrez-la.' },
     '9.5.24': { d: '2026-12-31', t: 'Bijou HD dans le Studio', r: '💍 <strong>Studio</strong> : la présentation « Bijou HD » refait une petite photo de bijou en photo de catalogue, sur fond blanc, avec la couleur du métal ramenée à l’original. Le prix s’affiche avant de lancer ; ensuite, vous pouvez écrire ce qu’il faut corriger.' },
     '9.5.23': { d: '2026-12-31', t: 'Inventaire : la photo remplit sa vignette', r: '🖼 <strong>Inventaire</strong> : la photo prend maintenant toute la vignette agrandie, au lieu de rester petite dans le coin.' },
     '9.5.22': { d: '2026-12-31', t: 'Publication sans barre de défilement, vignettes plus grandes', r: '📤 <strong>Publication</strong> : la fenêtre « Publication en cours » reste courte ; la liste avance seule avec l’élément en cours, et seuls les échecs restent affichés à la fin. 🖼 <strong>Inventaire</strong> : les vignettes de la vue détaillée sont plus grandes et montrent le vêtement en entier.' },
