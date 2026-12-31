@@ -24,6 +24,10 @@ const essai = async function () {
   await att(1200); if (!G()) throw new Error('liste absente : ' + document.body.innerText.slice(0, 400));
   v('les 63 articles sont dans le barillet, plusieurs entiers à l’écran', L().length === 63 && cadre().length >= 5, [L().length, cadre().length, pos()]);
   const dg = () => [innerHeight, G().clientHeight, L()[0].offsetHeight, G().getAttribute('data-densite'), matchMedia('(prefers-reduced-motion: reduce)').matches, cadre().length, pos().slice(0,14)]; R.push(['mesures ' + JSON.stringify(dg()), true]);
+  /* (2026-12-31, sa capture : le cadre avait grandi, pas la photo) la photo REMPLIT son cadre, à la densité réelle de la liste */
+  const vg = L()[1].querySelector('.sz-vig'), ph = new Image(); vg.querySelectorAll('img').forEach((x) => x.remove()); vg.classList.add('a-photo'); vg.prepend(ph);
+  ph.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200"><rect width="900" height="1200"/></svg>'); await att(150);
+  v('la photo remplit sa vignette', vg.clientWidth >= 36 && Math.abs(ph.offsetWidth - vg.clientWidth) <= 1 && Math.abs(ph.offsetHeight - vg.clientHeight) <= 1, [vg.clientWidth, vg.clientHeight, ph.offsetWidth, ph.offsetHeight]);
   const pp = cadre().length; v('le pied dit ce qui se voit', pos().startsWith('1–' + pp + ' '), [pos(), pp]);
   const S = []; let tourne = true, bascule = 0; const t0 = performance.now();
   requestAnimationFrame(function f() { S.push([performance.now() - t0, G().scrollTop]); bascule = Math.max(bascule, L().filter((x) => x.style.transform).length); if (tourne) requestAnimationFrame(f); });

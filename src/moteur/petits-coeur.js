@@ -121,6 +121,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.23': { d: '2026-12-31', t: 'Inventaire : la photo remplit sa vignette', r: '🖼 <strong>Inventaire</strong> : la photo prend maintenant toute la vignette agrandie, au lieu de rester petite dans le coin.' },
     '9.5.22': { d: '2026-12-31', t: 'Publication sans barre de défilement, vignettes plus grandes', r: '📤 <strong>Publication</strong> : la fenêtre « Publication en cours » reste courte ; la liste avance seule avec l’élément en cours, et seuls les échecs restent affichés à la fin. 🖼 <strong>Inventaire</strong> : les vignettes de la vue détaillée sont plus grandes et montrent le vêtement en entier.' },
     '9.5.21': { d: '2026-12-29', t: 'Assistante : le lien « Traitements d’image » s’ouvre', r: '🖼 <strong>Demande à ta boutique</strong> : le bouton « Traitements d’image » sous une réponse ouvre bien l’écran, au lieu de « Cet écran n’a pas pu s’ouvrir ».' },
     '9.5.20': { d: '2026-12-29', t: 'Photothèque : effet barillet', r: '🎡 <strong>Photothèque</strong> : dans le choix d’une photo, les rangées roulent en continu avec la roulette, comme dans l’inventaire.' },
