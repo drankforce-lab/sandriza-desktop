@@ -2002,10 +2002,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var L = FI.lignes, n = function(e){ return L.filter(function(x){ return x.sel && x.etat === e; }).length; };
     var nSel = L.filter(function(x){ return x.sel; }).length;
     var nPret = L.filter(function(x){ return (x.sel && x.choix != null && x.cands[x.choix] && !PREP[x.cands[x.choix].url]) || parFichier(x); }).length;
+    var nDbl = L.filter(function(x){ return x.doublon && !x.sel; }).length, nDispo = L.filter(function(x){ return !x.doublon || x.sel; }).length;
     var nBas = L.filter(function(x){ return x.image && x.photoPx && x.photoPx < 400; }).length;
     h += '<div class="fi-t"><b>' + '${T("Résumé : {0} produits lus")}'.replace('{0}', String(L.length)) + '</b>'
       + '<span>' + '${T("{0} cochés · {1} trouvés · {2} à choisir · {3} introuvables")}'.replace('{0}', String(nSel)).replace('{1}', String(n('trouve')))
         .replace('{2}', String(n('choisir'))).replace('{3}', String(n('introuvable'))) + '</span>'
+      + (nDbl ? '<span class="fi-ok">' + (nDbl === 1 ? '${T("1 ignorée (déjà créée)")}' : '${T("{0} ignorées (déjà créées)")}'.replace('{0}', String(nDbl))) + '</span>' : '')
       + (nBas ? '<span class="fi-non" title="${T("Photo du fichier de faible résolution.")}">' + '${T("{0} photos en basse résolution")}'.replace('{0}', String(nBas)) + '</span>' : '')
       + '<span class="avance" id="fi-avance">' + esc(FI.etat) + '</span><span class="esp"></span>'
       + (!FI.enCours && FI.pause ? '<span class="fi-non">' + (FI.pause.motif === 'photos' ? '${T("En pause : Alibaba refuse les photos (reprise automatique dans 3 minutes).")}'
@@ -2016,7 +2018,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         : '<button type="button" data-a="fiChercher"' + (nSel ? '' : ' disabled') + '>${T("Chercher chez les fournisseurs")}</button>'
           + '<button type="button" class="prim" data-a="fiGenerer"' + (nPret && !PREP_LOT && !OCCUPE ? '' : ' disabled') + '>'
           + (nPret === 1 ? '${T("Générer 1 fiche")}' : '${T("Générer les {0} fiches")}'.replace('{0}', String(nPret))) + '</button>') + '</div>';
-    return h + '<div class="fi-tb" data-pages="import-fichier" data-densite-fixe><table class="fi-tab"><thead><tr><th><input type="checkbox" data-a="fiTout"' + (nSel === L.length ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Tout cocher")}"></th>'
+    return h + '<div class="fi-tb" data-pages="import-fichier" data-densite-fixe><table class="fi-tab"><thead><tr><th><input type="checkbox" data-a="fiTout"' + (nSel && nSel === nDispo ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Tout cocher")}"></th>'
       + '<th></th><th>${T("Produit dans le fichier")}</th><th>${T("Prix")}</th><th>${T("Qté")}</th><th>${T("Catégorie")}</th><th>${T("Trouvé chez le fournisseur")}</th></tr></thead><tbody>'
       + L.map(ligneFichier).join('') + '</tbody></table></div>';
   }
@@ -2032,6 +2034,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function ligneFichier(x, i){
     var res = '', ch = x.choix != null ? x.cands[x.choix] : null;
     if (x.prepId) res = '<span class="fi-ok">${T("✓ Fiche préparée avec le fichier")}</span> <button type="button" class="lien" data-bl="' + esc(x.prepId) + '">${T("voir")}</button>';
+    else if (x.doublon && !x.sel) res = '<span class="fi-ok">' + (x.doublon.type === 'attente' ? '${T("Ignorée : fiche déjà en attente")}' : '${T("Ignorée : fiche déjà créée")}') + '</span> <small>' + esc([x.doublon.sku, x.doublon.nom].filter(Boolean).join(' · ')) + '</small>'
+      + (x.doublon.type === 'attente' ? ' <button type="button" class="lien" data-bl="' + esc(x.doublon.id) + '">${T("voir")}</button>' : '');
     else if (parFichier(x)) res = '<span class="fi-ok">${T("Sera faite avec les données du fichier")}</span>';
     else if (ch && PREP[ch.url]) res = '<span class="fi-ok">${T("✓ Fiche préparée")}</span> <button type="button" class="lien" data-bl="' + esc(PREP[ch.url]) + '">${T("voir")}</button>';
     else if (x.etat === 'cherche') res = '<span class="lec">${T("Recherche…")}</span>';
@@ -2063,6 +2067,29 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<td class="fi-r">' + res + '</td></tr>';
   }
   function fiEtat(t){ FI.etat = t || ''; var a = document.getElementById('fi-avance'); if (a) a.textContent = FI.etat; }
+  /* LES DOUBLONS (2026-12-31, sa demande) : une ligne dont la fiche existe déjà est IGNORÉE (décochée, et dite). Revu quand le fournisseur du fichier
+     change, avant de chercher et avant de générer. Une ligne recochée à la main (force) reste retenue : c est son choix. */
+  function fiDoublons(){
+    var L = FI.lignes.filter(function(x){ return !x.prepId; }), gen = FI.gen;
+    if (!L.length) return Promise.resolve(0);
+    return appeler('import:doublons', [{ fournisseurId: FI.src || '', lignes: L.map(function(x){ var c = x.choix != null ? x.cands[x.choix] : null; return { ref: x.ref || '', url: c && !c.parRef ? c.url : (x.url || '') }; }) }]).then(function(r){
+      if (gen !== FI.gen) return 0;
+      if (!r || !r.ok) { FI.dbl = 'non'; return 0; }
+      FI.dbl = r.incomplet ? 'partiel' : 'ok';
+      var n = 0;
+      L.forEach(function(x, i){
+        var d = r.lignes[i] || null, avant = x.doublon; x.doublon = d;
+        if (d && !x.force) { if (x.sel) n++; x.sel = false; }
+        else if (!d && avant && !x.force) x.sel = true;   // plus un doublon (fournisseur changé, article supprimé)
+      });
+      return n;
+    }, function(){ FI.dbl = 'non'; return 0; });
+  }
+  function fiDitDoublons(){
+    var n = FI.lignes.filter(function(x){ return x.doublon && !x.sel; }).length;
+    return (n ? ' ' + (n === 1 ? '${T("1 ligne ignorée : sa fiche existe déjà.")}' : '${T("{0} lignes ignorées : leur fiche existe déjà.")}'.replace('{0}', String(n))) : '')
+      + (FI.dbl === 'non' || FI.dbl === 'partiel' ? ' ${T("Les doublons n’ont pas pu être tous vérifiés.")}' : '');
+  }
   function fiLire(fichier){
     if (!fichier || FI.enCours || FI.lecture) return;
     var nom = String(fichier.name || '');
@@ -2083,9 +2110,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         l.cands = [{ url: l.url, titre: l.nom || l.ref || l.url, image: l.imageUrl || '', prix: null, score: 1, final: 1, fid: f.id }];
         l.choix = 0; l.etat = 'trouve';
       });
+      return fiDoublons().then(function(){
+      if (gen !== FI.gen) return;
       dessiner();
       dire('${T("{0} produits lus dans « {1} » ({2} avec photo). Vérifiez le résumé, puis cherchez-les chez vos fournisseurs.")}'.replace('{0}', String(FI.lignes.length))
-        .replace('{1}', nom).replace('{2}', String(r.avecPhotos || 0)), FI.lignes.length ? 'bon' : 'att');
+        .replace('{1}', nom).replace('{2}', String(r.avecPhotos || 0)) + fiDitDoublons(), FI.lignes.length && FI.dbl !== 'non' ? 'bon' : 'att');
+      });
     }, function(e){ if (gen !== FI.gen) return; FI.lecture = false; FI.etat = ''; dessiner(); dire(expliquer({ motif: (e && e.motif) || 'fichier_illisible' }), 'err'); });
   }
   /* LE PDF, lu ici par pdf.js (le même que la lecture des factures) : par page, les textes avec leur position, et les
@@ -3080,7 +3110,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var dvb = t.closest('[data-dv]'); if (dvb) { DVUE = dvb.getAttribute('data-dv') === 'qte' ? 'qte' : 'fiche'; garderNom(fiche(SEL)); dessiner(); return; }
     var pmq = t.closest('[data-pmq]'); if (pmq) { if (!pmq.disabled) marquerPhoto(parseInt(pmq.getAttribute('data-pmq'), 10) || 0, !!pmq.checked); return; }
     var phf = t.closest('[data-phf]'); if (phf) { if (PH.fids) PH.fids[phf.getAttribute('data-phf')] = phf.checked ? 1 : 0; dessiner(); return; }
-    var fsel = t.closest('[data-fsel]'); if (fsel) { var fx = FI.lignes[parseInt(fsel.getAttribute('data-fsel'), 10)]; if (fx) { fx.sel = !!fsel.checked; dessiner(); } return; }
+    var fsel = t.closest('[data-fsel]'); if (fsel) { var fx = FI.lignes[parseInt(fsel.getAttribute('data-fsel'), 10)]; if (fx) { fx.sel = !!fsel.checked; fx.force = fx.sel && !!fx.doublon; dessiner(); } return; }
     var fchg = t.closest('[data-fchg]'); if (fchg) { var fg = FI.lignes[parseInt(fchg.getAttribute('data-fchg'), 10)]; if (fg) { fg.choix = null; fg.etat = 'choisir'; dessiner(); } return; }
     var fzo = t.closest('[data-fzoom]'); if (fzo) { ev.preventDefault(); ev.stopPropagation(); var zp = fzo.getAttribute('data-fzoom').split(':'); zoomOuvrir(parseInt(zp[0], 10), zp[1]); return; }
     var fim = t.closest('[data-fimg]'); if (fim) { if (!fim.disabled) fiImage(parseInt(fim.getAttribute('data-fimg'), 10)); return; }
@@ -3102,12 +3132,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (k === 'phChercher') phChercher();
     else if (k === 'phArret') { PH.gen++; PH.enCours = false; PH.fait = true; PH.etat = ''; dessiner(); }
     else if (k === 'phVider') { PH.gen++; PH.image = ''; PH.desc = null; PH.mots = ''; PH.res = []; PH.etat = ''; PH.fait = false; dessiner(); }
-    else if (k === 'fiChercher') fiChercher();
+    else if (k === 'fiChercher') { if (!FI.enCours && !FI.verif) { FI.verif = true; fiDoublons().then(function(){ FI.verif = false; fiChercher(); }); } }
     else if (k === 'fiVerifier') fiVerifier();
     else if (k === 'fiReprendre') fiChercher(true);
     else if (k === 'fiArret') { FI.arret = true; dessiner(); }
-    else if (k === 'fiGenerer') fiGenerer();
-    else if (k === 'fiTout') { var tf = !!a.checked; FI.lignes.forEach(function(x){ x.sel = tf; }); dessiner(); }
+    else if (k === 'fiGenerer') { if (!FI.enCours && !FI.verif) { FI.verif = true; fiDoublons().then(function(n){ FI.verif = false; dessiner(); if (n) { dire(fiDitDoublons().trim() + ' ${T("Vérifiez, puis générez de nouveau.")}', 'att'); return; } fiGenerer(); }); } }
+    else if (k === 'fiTout') { var tf = !!a.checked; FI.lignes.forEach(function(x){ x.sel = tf && (!x.doublon || !!x.force); if (!tf) x.force = false; }); dessiner(); }
     else if (k === 'multi') { MULTI = !MULTI; dessiner(); }
     else if (k === 'arreter') { ARRET = true; dire('${T("Arrêt après le produit en cours…")}', 'att'); }
     else if (k === 'rechercher') rechercher();
@@ -3169,9 +3199,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (t.id === 'fi-fic') { var ff0 = t.files && t.files[0]; if (ff0 && t.__szPris !== ff0) { t.__szPris = ff0; t.value = ''; fiLire(ff0); } return; }
     if (t.id === 'ph-mots') { PH.mots = String(t.value || '').trim(); return; }
     if (t.id === 'ph-cat') { PH.cat = t.value; return; }
-    if (t.id === 'fi-four') { FI.fid = t.value; if (t.value && !FI.src) FI.src = t.value; dessiner(); return; }
+    if (t.id === 'fi-four') { FI.fid = t.value; if (t.value && !FI.src) { FI.src = t.value; if (FI.lignes.length) fiDoublons().then(function(){ dessiner(); }); } dessiner(); return; }
     if (t.id === 'fi-cat') { FI.cat = t.value; dessiner(); return; }
-    if (t.id === 'fi-src') { FI.src = t.value; dessiner(); return; }
+    if (t.id === 'fi-src') { FI.src = t.value; dessiner(); if (FI.lignes.length) fiDoublons().then(function(){ dessiner(); dire(fiDitDoublons().trim(), 'att'); }); return; }
     if (t.id === 'fi-seul') { FI.seul = !!t.checked; dessiner(); return; }
     if (t.hasAttribute && t.hasAttribute('data-fcat')) { var fz = FI.lignes[parseInt(t.getAttribute('data-fcat'), 10)]; if (fz) fz.cat = t.value; return; }
     if (t.hasAttribute && t.hasAttribute('data-fnom')) {

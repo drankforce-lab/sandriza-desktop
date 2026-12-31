@@ -36,7 +36,24 @@ const porte = (nom) => async (ctx, ...a) => {
   return (await E.preparer(ctx, inst(ctx))).Pont[nom](...a);
 };
 
+/* (2026-12-31, sa demande : « un système de vérification de doublons dans la lecture du fichier ; si la fiche existe déjà, tu mets la ligne à ignorée »)
+   Une ligne existe déjà si SA RÉFÉRENCE est celle d'un article (refFournisseur, privé) ou d'une fiche d'import en attente, chez le MÊME fournisseur.
+   L'adresse ne sert que lorsque la fenêtre la dit sûre : chez Alibaba, douze bagues partagent la même. Un article supprimé ne compte plus. */
+const cleRef = (r) => { const c = String(r == null ? '' : r).toLowerCase().replace(/[^a-z0-9]/g, ''); return c.length >= 3 ? c : ''; };
+const cleUrl = (u) => { const m = /^https?:\/\/([^\s"'<>?#]+)/i.exec(String(u || '')); return m ? m[1].toLowerCase().replace(/^www\./, '').replace(/\/+$/, '') : ''; };
+async function doublons(ctx, o) {
+  const d = o || {}, fid = String(d.fournisseurId || ''), att = await porte('importFiches')(ctx, '');
+  if (!att || !att.ok) return att || non('indisponible');
+  const refs = new Map(), urls = new Map();
+  const noter = (f, ref, url, x) => { if (fid && f && String(f) !== fid) return; const r = cleRef(ref), u = cleUrl(url); if (r && !refs.has(r)) refs.set(r, x); if (u && !urls.has(u)) urls.set(u, x); };
+  require('../donnees').produits(ctx.magasin).forEach((p) => { if (p) noter(p.supplierId, p.refFournisseur, p.sourceFournisseur, { type: 'produit', id: String(p.id), nom: String(p.name || ''), sku: String(p.sku || '') }); });
+  (att.fiches || []).forEach((e) => { if (e && e.statut !== 'creee' && e.fiche) noter(e.fournisseurId, e.fiche.ref, e.fiche.url, { type: 'attente', id: String(e.id), nom: String(e.fiche.nom || ''), sku: '' }); });
+  return { ok: true, incomplet: !!(ctx.etat && ctx.etat.__prodPrives === false),
+    lignes: (Array.isArray(d.lignes) ? d.lignes : []).slice(0, 3000).map((l) => (l && (refs.get(cleRef(l.ref)) || urls.get(cleUrl(l.url)))) || null) };
+}
+
 module.exports = {
+  'import:doublons': doublons,
   'import:contexte': porte('importContexte'),
   'import:fiches': porte('importFiches'),
   'import:preparer': porte('importPreparer'),

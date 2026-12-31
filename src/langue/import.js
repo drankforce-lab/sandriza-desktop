@@ -549,4 +549,12 @@ module.exports = {
   "Vérification ouverte : faites glisser le curseur dans la fenêtre d’Alibaba.": "Verification open: drag the slider in the Alibaba window.",
   "Ce nom est déjà utilisé par un autre article, ou presque identique. Choisissez-en un autre.": "This name is already used by another item, or is almost identical. Choose another one.",
   "{0} fiches du fournisseur lues sur {1} : elles ne seront pas relues.": "{0} of the supplier's {1} listings read: they will not be read again.",
+  "1 ligne ignorée : sa fiche existe déjà.": "1 row ignored: its product already exists.",
+  "{0} lignes ignorées : leur fiche existe déjà.": "{0} rows ignored: their products already exist.",
+  "Les doublons n’ont pas pu être tous vérifiés.": "Not all duplicates could be checked.",
+  "Vérifiez, puis générez de nouveau.": "Check, then generate again.",
+  "1 ignorée (déjà créée)": "1 ignored (already created)",
+  "{0} ignorées (déjà créées)": "{0} ignored (already created)",
+  "Ignorée : fiche déjà en attente": "Ignored: already waiting",
+  "Ignorée : fiche déjà créée": "Ignored: product already created",
 };

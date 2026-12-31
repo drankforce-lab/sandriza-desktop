@@ -3771,7 +3771,7 @@ const OPS_PONT = new Set([
   'fournisseur:contexte', 'fournisseur:lire', 'fournisseur:enregistrer',
   // (8.33.0) L'import de produits depuis le site d'un fournisseur (la lecture du site passe par import:* de la coquille).
   'import:contexte', 'import:fiches', 'import:preparer', 'import:modifier', 'import:retirer', 'import:prefill',
-  'import:ouvrir', 'import:ouvrirFournisseur', 'import:estimer', 'import:traduire', 'import:promos', 'import:decrirePhoto', 'import:depuisFichier',
+  'import:doublons', 'import:ouvrir', 'import:ouvrirFournisseur', 'import:estimer', 'import:traduire', 'import:promos', 'import:decrirePhoto', 'import:depuisFichier',
   'collection:contexte', 'collection:decrire', 'collection:lire', 'collection:enregistrer',
   'produit:contexte', 'produit:sku', 'produit:nip', 'produit:nipExige',
   // Le contour du vêtement pour les mesures (fal, evf-sam ; payant, journalisé au relais).
