@@ -926,4 +926,8 @@ module.exports = {
   'accordées, à vérifier :': 'matched, please check:',
   'couleur accordée à la vue de face, à vérifier. Photos n°': 'colour matched to the front view, please check. Photos no.',
   'Image de l’ensemble prête. La couleur d’un vêtement du mannequin n’a pas pu être accordée : regardez-le.': 'Set image ready. The colour of one of the model’s garments could not be matched: check it.',
+  "Bijou HD": "HD jewelry",
+  "Bijou ou accessoire : photo refaite en HD": "Jewelry or accessory: photo remade in HD",
+  "Fidélité du bijou": "Faithfulness of the piece",
+  "Comparez avec l’original : pierres, contacts, espacements": "Compare with the original: stones, contacts, spacing",
 };

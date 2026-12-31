@@ -930,7 +930,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   }
 
   // ══ LOT 2 : LE STUDIO, À SA DEMANDE, ET LE CONTRÔLE DE QUALITÉ ══
-  var GESTES = [['aucun', '${T("Aucun traitement")}'], ['detourage', '${T("Fond uni")}'], ['fantome', '${T("Isoler du mannequin")}'], ['plat', '${T("Mise à plat")}'], ['humain', '${T("Mannequin virtuel")}']];
+  var GESTES = [['aucun', '${T("Aucun traitement")}'], ['detourage', '${T("Fond uni")}'], ['fantome', '${T("Isoler du mannequin")}'], ['plat', '${T("Mise à plat")}'], ['humain', '${T("Mannequin virtuel")}'], ['bijou', '${T("Bijou HD")}']];
   /* (2026-12-20) LE MANNEQUIN VIRTUEL — ses détails, une photo à la fois (les codes du moteur, import-photos-studio.js MQ). */
   ${JS_DECORS()}
   var MQ_L = {
@@ -986,7 +986,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var RAISONS = {
     mannequin: '${T("Sur mannequin : isoler le vêtement")}', fond_charge: '${T("Fond chargé : le rendre uni")}',
     deja_fond_blanc: '${T("Déjà sur fond blanc")}', fond_uni: '${T("Fond déjà uni")}', deja_plat: '${T("Déjà à plat")}',
-    objet_fond: '${T("Fond à uniformiser")}', role_detail: '${T("Photo de détail : gardée telle quelle")}',
+    objet_fond: '${T("Fond à uniformiser")}', bijou_hd: '${T("Bijou ou accessoire : photo refaite en HD")}', role_detail: '${T("Photo de détail : gardée telle quelle")}',
     role_porte: '${T("Photo portée : gardée telle quelle")}', role_etiquette: '${T("Étiquette : gardée telle quelle")}',
     role_ecarter: '${T("Écartée")}',
     ensemble_mannequin: '${T("Ensemble sur mannequin : isoler toutes ses pièces")}', ensemble_fond: '${T("Ensemble, fond chargé : le rendre uni")}'
@@ -994,7 +994,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   var CTRL = { resolution: '${T("Résolution")}', fond: '${T("Fond")}', cadrage: '${T("Cadrage")}', nettete: '${T("Netteté")}',
     couleur: '${T("Couleur fidèle")}', mannequin: '${T("Restes du mannequin")}', forme: '${T("Forme conservée")}', silhouette: '${T("Silhouette et proportions")}', bords: '${T("Bords")}',
     details: '${T("Détails")}', couleurVue: '${T("Couleur, au regard")}', vues: '${T("Couleur, d’après la vue de face")}', regard: '${T("Regard de l’IA")}', pixels: '${T("Mesure de l’image")}',
-    ensemble: '${T("Pièces de l’ensemble")}', vue: '${T("Angle et nature de la pièce")}', motif: '${T("Motif fidèle")}', droit: '${T("Vêtement droit")}', plis: '${T("Repassage")}', anomalie: '${T("Personne crédible")}' };
+    ensemble: '${T("Pièces de l’ensemble")}', vue: '${T("Angle et nature de la pièce")}', motif: '${T("Motif fidèle")}', droit: '${T("Vêtement droit")}', plis: '${T("Repassage")}', anomalie: '${T("Personne crédible")}', integrite: '${T("Fidélité du bijou")}' };
   var SIGNE = { ok: '✓', att: '!', non: '✕' };
   function libDe(liste, v){ var l = v; liste.forEach(function(x){ if (x[0] === v) l = x[1]; }); return l; }
   function nb(n){ return String(n).replace('.', '${SEP_DEC()}'); }
@@ -1020,6 +1020,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
       case 'details': return c.r === 'ok' ? '${T("Détails conservés")}' : '${T("Des détails ont disparu ou sont flous")}';
       case 'vues': return '${T("Accordée à la photo de face : vérifiez que c’est la bonne couleur")}';
       case 'couleurVue': return '${T("La couleur ou le motif paraît changé")}';
+      case 'integrite': return '${T("Comparez avec l’original : pierres, contacts, espacements")}';
       case 'regard': return '${T("Non vérifié : l’IA n’a pas répondu")}';
       default: return '${T("Image illisible pour la mesure")}';
     }

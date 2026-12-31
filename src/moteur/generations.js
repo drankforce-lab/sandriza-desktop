@@ -127,18 +127,22 @@ async function tnbPreparer(ctx, image, cote) {
   if (!r || r.err != null) throw new Error((r && r.err) || 'photo_illisible');
   return r;
 }
+/* (2026-12-31, sa demande : « pour les bijoux et accessoires la génération 3D doit être fonctionnelle aussi sans dos ») La photo du dos ne part jamais chez
+   The New Black : elle sert à la PROJECTION au poste. Un accessoire sans dos saute la projection et garde le modèle tel que construit, allégé et tourné de face. */
+const sansDos = (ctx, produit, dos) => { if (dos) return false; const p = D.produit(ctx.magasin, String(produit || '')); return !!p && p.category === 'accessoires'; };
 async function tnb3dLancer(ctx, image, produit, forcer, dos, prix) {
   const src = String(image || ''), srcDos = String(dos || '');
   const forme = (v) => /^https:\/\//i.test(v) || /^data:image\/[\w.+-]+;base64,/i.test(v);
   if (!src) return non('photo_absente');
   if (!forme(src)) return non('photo_format');
-  if (!srcDos) return non('photo_dos_absente');
-  if (!forme(srcDos)) return non('photo_dos_format');
+  const seul = sansDos(ctx, produit, srcDos);
+  if (!srcDos && !seul) return non('photo_dos_absente');
+  if (!seul && !forme(srcDos)) return non('photo_dos_format');
   if (srcDos === src) return non('photo_dos_identique');
   let a, b;
   try { a = await tnbPreparer(ctx, src, 2048); } catch (e) { return non('photo_format'); }
-  try { b = await tnbPreparer(ctx, srcDos, 1024); } catch (e) { return non('photo_dos_format'); }
-  const j = await C.tnbAppel(ctx, 'lancer3d', Object.assign({ devant: a.image, dos: b.image, produit: String(produit || ''), forcer: !!forcer },
+  if (!seul) try { b = await tnbPreparer(ctx, srcDos, 1024); } catch (e) { return non('photo_dos_format'); }
+  const j = await C.tnbAppel(ctx, 'lancer3d', Object.assign(seul ? { sansDos: true } : { dos: b.image }, { devant: a.image, produit: String(produit || ''), forcer: !!forcer },
     (prix != null && isFinite(Number(prix))) ? { prixAnnonce: Number(prix) } : {}));
   if (j.ok) return { ok: true, id: String(j.id || ''), cout: j.cout };
   if (j.motif === 'avertir') return { ok: false, motif: 'avertir', deja: j.deja || 0, dejaCout: j.deja_cout || 0, detail: String(j.error || '') };
@@ -234,8 +238,27 @@ async function rendu3dAjouter(ctx, x) {
     return { ok: true, id: it.id, code: it.code, modele, vignette };
   } catch (e) { return { ok: false, motif: 'depot', detail: msg(e) }; }
 }
+// Un accessoire sans photo du dos : le modèle est allégé, tourné de face et mesuré d'un coup (modele3d.js, étape « atelier »).
+async function posteSansDos(ctx, g) {
+  let devant = '';
+  try { devant = await photoPourPoste(ctx, g.image); } catch (e) { await finir(ctx, g, 'echec', 'Photo principale illisible.'); return; }
+  const r = await pas(ctx, g, 2, 'atelier', g.glbSource, devant); if (!r) return;
+  if (!r.glb) { await finir(ctx, g, 'echec', 'Le modèle 3D est vide.'); return; }
+  for (let i = 3; i < E_DEPOT; i++) { g.etapes[i].lib = ETAPES[i] + ' — sans objet (une seule photo)'; etape(ctx, g, i, 'fait'); }
+  g.poids = r.octets; g.conformite = { devant: null, dos: null, sansDos: true, poids: r.octets };
+  etape(ctx, g, E_DEPOT, 'cours');
+  try {
+    g.modele = await PE.deposerSiDonnee(ctx, r.glb, 'products');
+    const ph = await rendu3dAjouter(ctx, { produit: g.produit, produitNom: g.produitNom, sku: g.sku, glb: r.glb, vignette: r.vignette, conformite: g.conformite, poids: r.octets });
+    if (ph && ph.ok) { g.photo = ph.code; g.photoId = ph.id; g.vignette = ph.vignette || ''; }
+  } catch (e) { await finir(ctx, g, 'echec', 'Dépôt impossible : ' + msg(e)); return; }
+  if (arret(g)) return;
+  etape(ctx, g, E_DEPOT, 'fait');
+  await poser(ctx, g);
+}
 // Le travail au poste (étapes 3 à 10) — une génération à la fois.
 async function poste(ctx, g) {
+  if (sansDos(ctx, g.produit, g.dos)) return posteSansDos(ctx, g);
   if (!(await pas(ctx, g, 2, 'telecharger', g.glbSource, g.glbRepli || ''))) return;
   let devant, dos;
   try { devant = await photoPourPoste(ctx, g.image); dos = await photoPourPoste(ctx, g.dos); }
@@ -312,8 +335,8 @@ async function poser(ctx, g) {
     const B = ctx.etat.basesProduits; if (B && B[g.produit]) B[g.produit].modele3d = g.modele; } catch (e) {}
   if (/^https?:/.test(avant) && avant !== g.modele) { try { PE.effacerObjet(ctx, avant).catch(() => {}); } catch (e) {} }
   etape(ctx, g, E_POSE, 'fait');
-  await finir(ctx, g, 'fini', 'Aperçu 3D posé sur la fiche (' + Math.round((g.poids || 0) / 1024) + ' Ko) · conforme au devant : '
-    + g.conformite.devant + ' %, au dos : ' + g.conformite.dos + ' %'
+  await finir(ctx, g, 'fini', 'Aperçu 3D posé sur la fiche (' + Math.round((g.poids || 0) / 1024) + ' Ko)' + (g.conformite.sansDos ? ' · dos déduit par l’IA, à vérifier'
+    : ' · conforme au devant : ' + g.conformite.devant + ' %, au dos : ' + g.conformite.dos + ' %')
     + (g.conformite.reliefEfface != null ? ' · relief inventé effacé à ' + g.conformite.reliefEfface + ' %' : '')
     + (g.conformite.teinteUniformite != null ? ' · teinte uniforme à ΔE ' + g.conformite.teinteUniformite + ' (face/photo ΔE ' + g.conformite.teinteEcartPhoto + ')' : '')
     + (g.conformite.structureDos != null ? ' · structure du dos ' + String(g.conformite.structureDos).replace('.', ',') : '')

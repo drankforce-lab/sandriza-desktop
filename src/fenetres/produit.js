@@ -3514,31 +3514,36 @@ function pageProduit(id, importId) {
   var RFX = null, RFX_PAR = 4;
   var RFX_DITS = { droit: '${T("encore de travers")}', plis: '${T("des plis restent")}', mannequin: '${T("reste du mannequin")}', forme: '${T("forme changée")}', silhouette: '${T("proportions changées")}',
     vue: '${T("angle ou pièce changés")}', motif: '${T("motif redessiné")}', couleur: '${T("couleur différente")}', couleurVue: '${T("couleur à vérifier")}', vues: '${T("couleur accordée à la face")}',
-    cadrage: '${T("cadrage")}', fond: '${T("fond irrégulier")}', bords: '${T("contours")}', details: '${T("détails perdus")}', nettete: '${T("moins nette")}', resolution: '${T("petite image")}', regard: '${T("non vérifiée par l’IA")}', pixels: '${T("mesure impossible")}' };
+    cadrage: '${T("cadrage")}', fond: '${T("fond irrégulier")}', bords: '${T("contours")}', details: '${T("détails perdus")}', nettete: '${T("moins nette")}', resolution: '${T("petite image")}', regard: '${T("non vérifiée par l’IA")}', integrite: '${T("comparez avec l’ancienne")}', pixels: '${T("mesure impossible")}' };
+  /* UN BIJOU OU UN ACCESSOIRE (2026-12-31, sa demande) : la photo du fournisseur est refaite en HD, pas « défroissée ». Un accessoire en tissu
+     garde le traitement des vêtements : son imprimé serait redessiné. */
+  function ficheAcc(){ return val('p-cat') === 'accessoires'; }
+  function ficheBijou(){ return ficheAcc() && !ENS && !/foulard|écharpe|echarpe|châle|étole|chapeau|tuque|bonnet|casquette|béret|gants|mitaines|scarf|shawl|gloves/i.test(val('p-nom')); }
   function rfxListe(){
     var L = [], vus = {};
     var ajout = function(src, role, nom, piece){ if (!src || vus[src]) return; vus[src] = 1; L.push({ src: src, role: role, nom: nom, piece: piece || null, etat: 'attente', choix: 'avant' }); };
     if (ENS && ENS.montage && IMAGE === ENS.montage) vus[IMAGE] = 1;   // l image composée a son propre bouton
     if (ENS && ENS.portee) vus[ENS.portee] = 1;
     ajout(IMAGE, 'devant', '${T("Devant")}'); ajout(photoDos(), 'dos', '${T("Dos")}');
+    if (ficheBijou()) couleurs().slice(1).forEach(function(c){ var v = PARCOUL[c] || {}; ajout(v.main || v.principale, 'couleur', c); });
     clesGrille().forEach(function(k, i){ ajout(VUES[k], 'autre', 'Photo ' + (i + 1)); });
     if (ENS) ENS.pieces.forEach(function(x){ var pc = { nom: String(x.nom || '').trim(), type: x.type }, n = pc.nom || '${T("Pièce")}'; ajout(x.face, 'devant', n, pc); ajout(x.dos, 'dos', n + ' · ${T("Dos")}', pc); });
     return L;
   }
   function rfxSaisie(p){
     var f = p.piece ? null : RFX.L.filter(function(q){ return q.role === 'devant' && !q.piece; })[0];
-    return { src: p.src, role: p.role, piece: p.piece, produit: ID ? String(ID) : '', cle: cleStudio(), nom: val('p-nom').trim(), sku: val('p-sku'), categorie: val('p-cat'), description: val('p-desc') || '',
+    return { src: p.src, role: p.role, piece: p.piece, bijou: !!RFX.bijou, produit: ID ? String(ID) : '', cle: cleStudio(), nom: val('p-nom').trim(), sku: val('p-sku'), categorie: val('p-cat'), description: val('p-desc') || '',
       couleurs: couleurs(), face: f && f !== p && f.genre === 'isolee' ? rfxImage(f) : '' };
   }
   function rfxImage(p){ return p.choix === 'apres' && p.apres ? (p.apres.url || p.apres.image) : p.src; }
   function ouvrirRefaire(){
     if (!P || !P.appeler || RFX) return;
-    var L = rfxListe(); if (!L.length) return;
+    var L = rfxListe(), bij = ficheBijou(); if (!L.length) return;
     var v = document.createElement('div'); v.className = 'voile'; v.innerHTML = '<div class="boite rfx-b" role="dialog" aria-modal="true" aria-label="${T("Corriger les photos")}"></div>';
     document.body.appendChild(v);
-    RFX = { voile: v, L: L, page: 0, prix: null, occ: true, pay: false, dit: '' };
+    RFX = { voile: v, L: L, page: 0, prix: null, occ: true, pay: false, dit: '', bijou: bij };
     var moi = RFX; rfxDessiner();
-    P.appeler('studio:estimer', { geste: 'fantome', palier: 'standard', defroisser: true, preset: '', nb: 1, finition: {}, options: {} }).then(function(r){ if (RFX !== moi) return; moi.prix = r && r.ok && r.coutMax != null ? Number(r.coutMax) : null; if (moi.prix == null) moi.dit = expliquer(r); rfxDessiner(); });
+    P.appeler('studio:estimer', bij ? { geste: 'bijou', nb: 1 } : { geste: 'fantome', palier: 'standard', defroisser: true, preset: '', nb: 1, finition: {}, options: {} }).then(function(r){ if (r && r.ok && bij && r.geste !== 'bijou') r = { ok: false, motif: 'estimation' }; if (RFX !== moi) return; moi.prix = r && r.ok && r.coutMax != null ? Number(r.coutMax) : null; if (moi.prix == null) moi.dit = expliquer(r); rfxDessiner(); });
     var un = function(i){
       if (RFX !== moi) return;
       if (i >= L.length) { moi.occ = false; rfxDessiner(); return; }
@@ -3547,7 +3552,7 @@ function pageProduit(id, importId) {
         if (RFX !== moi) return;
         p.etat = 'pret';
         if (!r || !r.ok) { p.genre = ''; p.erreur = expliquer(r); }
-        else { p.genre = r.genre; p.drape = !!r.drape; p.travers = !!r.aRedresser; p.on = p.travers;
+        else { p.genre = r.genre; p.drape = !!r.drape; p.travers = !!r.aRedresser; p.on = bij ? !!IMPORT && (p.role === 'devant' || p.role === 'couleur') : p.travers;
           if (r.image) { p.apres = { image: r.image, vues: r.vues }; p.choix = p.role === 'autre' ? 'apres' : 'avant'; } }
         un(i + 1);
       });
@@ -3581,6 +3586,7 @@ function pageProduit(id, importId) {
       var q = p.apres.qc, m = (q.controles || []).filter(function(c){ return c.r === (q.verdict === 'non' ? 'non' : 'att'); }).map(function(c){ return RFX_DITS[c.cle] || c.cle; }).slice(0, 2).join(', ');
       return q.verdict === 'ok' ? ['ok', '${T("Réussie")}'] : [q.verdict, (q.verdict === 'non' ? '${T("À refaire")}' : '${T("À regarder")}') + (m ? ' : ' + m : '')];
     }
+    if (RFX && RFX.bijou) return ['', '${T("Photo du fournisseur")}'];
     if (p.genre === 'decor') return ['att', '${T("Photo sur décor : le vêtement sera isolé")}'];
     if (p.travers) return ['att', '${T("De travers ou pose du mannequin : à regénérer")}'];
     if (p.apres) return ['ok', '${T("Correction sans frais prête")}'];
@@ -3598,8 +3604,9 @@ function pageProduit(id, importId) {
         + '<div class="rfx-e ' + d[0] + '" title="' + esc(d[1]) + '">' + esc(d[1]) + '</div>'
         + '<label' + (rfxPeut(p) ? '' : ' style="visibility:hidden"') + '><input type="checkbox" data-rfx-on="' + i + '"' + (p.on ? ' checked' : '') + (occ ? ' disabled' : '') + '> ${T("Regénérer")}</label></div>';
     }).join('');
-    b.innerHTML = '<h3>${T("Corriger les photos")}</h3><p>${T("Cochez les photos croches, froissées ou qui gardent la forme du mannequin. Chaque photo cochée est regénérée une seule fois.")}</p>'
-      + '<div class="rfx-g">' + cartes + '</div>'
+    b.innerHTML = RFX.bijou ? '<h3>${T("Bijou HD")}</h3><p>${T("Chaque photo cochée est refaite en photo de catalogue, une seule fois : fond blanc, métal net, parties cachées complétées. Comparez l’ancienne et la nouvelle avant de placer.")}</p>'
+      : '<h3>${T("Corriger les photos")}</h3><p>${T("Cochez les photos croches, froissées ou qui gardent la forme du mannequin. Chaque photo cochée est regénérée une seule fois.")}</p>';
+    b.innerHTML += '<div class="rfx-g">' + cartes + '</div>'
       + (np > 1 ? '<div class="mesv-pages"><button type="button" data-rfx-p="-1"' + (RFX.page ? '' : ' disabled') + ' aria-label="${T("Photos précédentes")}">‹</button><span>' + (RFX.page + 1) + ' / ' + np + '</span><button type="button" data-rfx-p="1"' + (RFX.page < np - 1 ? '' : ' disabled') + ' aria-label="${T("Photos suivantes")}">›</button></div>' : '')
       + '<div class="rfx-n" role="status">' + esc(RFX.dit || '${T("La cabine d’essayage déjà préparée est conservée. L’aperçu 3D garde les anciennes photos tant qu’il n’est pas refait.")}') + '</div>'
       + '<div class="pied2"><button type="button" id="rfx-x"' + (occ ? ' disabled' : '') + '>${T("Fermer")}</button>'
@@ -3650,6 +3657,7 @@ function pageProduit(id, importId) {
     if (IMAGE === a) IMAGE = n;
     Object.keys(VUES).forEach(function(k){ if (VUES[k] === a) VUES[k] = n; });
     if (DOS_SRC === a) DOS_SRC = n;
+    Object.keys(PARCOUL).forEach(function(c){ var v = PARCOUL[c] || {}; if (v.main === a) v.main = n; if (v.principale === a) v.principale = n; });
     if (ENS) ENS.pieces.forEach(function(x){ if (x.face === a) x.face = n; if (x.dos === a) x.dos = n; });
   }
   function rfxPlacer(){
@@ -4442,6 +4450,7 @@ function pageProduit(id, importId) {
     if (G3D.verrou && !G3D.enCours) return '${T("En cours")}';
     if (G3D.attente) return '${T("À confirmer")}';
     if (!IMAGE) return '${T("Photo requise")}';
+    if (ficheAcc() && !photoDos()) return '';
     return photoDos() ? '${T("Dos à changer")}' : '${T("Dos requis")}';
   }
   function raison3d(){
@@ -4450,6 +4459,7 @@ function pageProduit(id, importId) {
     if (G3D.attente) return '${T("Un modèle 3D attend votre confirmation pour cet article.")}';
     if (!IMAGE) return '${T("Choisissez d’abord la photo principale.")}';
     var d = photoDos();
+    if (!d && ficheAcc()) return '';   // (2026-12-31) un bijou ou un accessoire n a pas besoin de dos
     if (!d) return '${T("Ajoutez une photo du dos pour générer l’aperçu 3D.")}' + ' '
       + (modeStandard() ? '${T("Marquez-la « Dos » parmi les photos.")}' : '${T("Déposez-la dans la case « Derrière ».")}');
     if (d === IMAGE) return '${T("La photo du dos est la même que celle du devant : choisissez une vraie photo du dos.")}';
@@ -4479,7 +4489,7 @@ function pageProduit(id, importId) {
     var pu = document.getElementById('p-3d-puce');
     if (pu) { var enL = MOD3D && !G3D.enCours; pu.textContent = enL ? '✓' : ''; pu.title = enL ? '${T("en ligne")}' : ''; pu.className = 'pf3-puce' + (enL ? ' ok' : ''); }
     // Ce qui sert, dit en clair : le devant part chez The New Black, le dos est projeté au poste.
-    if (pv) pv.textContent = '${T("Devant")} ' + (IMAGE ? '✓' : '—') + ' · ${T("Dos")} ' + (photoDos() ? '✓' : '—');
+    if (pv) pv.textContent = '${T("Devant")} ' + (IMAGE ? '✓' : '—') + (ficheAcc() && !photoDos() ? '' : ' · ${T("Dos")} ' + (photoDos() ? '✓' : '—'));
     if (e && !G3D.enCours && !G3D.attente) e.textContent = '';
     b.onclick = lancer3d;
     // un modèle en attente de confirmation : Publier quand même / Rejeter
@@ -4566,7 +4576,7 @@ function pageProduit(id, importId) {
         titre: (MOD3D || G3D.forcer) ? '${T("Regénérer l’aperçu 3D")}' : '${T("Générer l’aperçu 3D")}',
         texte: '${T("Modèle 3D construit par The New Black à partir des photos. Traitement facturé.")}'
           + ((MOD3D || G3D.forcer) ? ' ${T("Il remplacera l’aperçu 3D actuel.")}' : ''),
-        details: [['${T("Coût estimé")}', prix3d()], ['${T("Photos")}', '${T("devant (envoyée) + dos (projetée au poste)")}'],
+        details: [['${T("Coût estimé")}', prix3d()], ['${T("Photos")}', photoDos() ? '${T("devant (envoyée) + dos (projetée au poste)")}' : '${T("devant seulement : le dos est déduit par l’IA, à vérifier")}'],
           ['${T("Durée")}', '${T("environ 2 minutes 30 chez The New Black, puis 15 secondes au poste")}'],
           ['${T("Poids en boutique")}', '${T("environ 1 à 2 Mo, chargés seulement si le client ouvre l’aperçu 3D")}']],
         oui: (MOD3D || G3D.forcer) ? '${T("Regénérer l’aperçu 3D")}' : '${T("Générer l’aperçu 3D")}' }).then(function(ok){ if (ok) { G3D.conf = true; lancer3d(); } });
@@ -5967,6 +5977,12 @@ function pageProduit(id, importId) {
         try { majStock(); } catch (e) {}
         if (typeof majFicheBientot === 'function') { try { majFicheBientot(); } catch (e) {} }
         montrerAvisImport(p.avis || [], photos.length - ok.length);
+        /* (2026-12-31, sa demande : « l automatisation lors de l importation des bijoux et accessoires ») la photo HD est PROPOSÉE d elle-même, prix
+           affiché ; rien ne part sans le bouton. Une boîte déjà ouverte passe d abord. */
+        if (IMAGE && ficheBijou()) { var essais = 0, att = setInterval(function(){
+          if (++essais > 600 || RFX) { clearInterval(att); return; }
+          if (document.querySelector('.voile')) return;
+          clearInterval(att); ouvrirRefaire(); }, 500); }
       };
       if (!tout.length) { suite([]); return; }
       if (!P.importFournisseur) { suite([]); dire('${T("Mise à jour de l’application requise.")}', 'err'); return; }

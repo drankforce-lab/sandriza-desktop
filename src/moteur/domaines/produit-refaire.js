@@ -75,30 +75,33 @@ async function refairePhoto(ctx, x, pas) {
   const payees = ctx.etat.photosPayees || (ctx.etat.photosPayees = new Map()), cle = String(s.produit || s.cle || '') + '|' + PH.empreinte(actuelle);
   let r = payees.get(cle), vue = r ? r.vue : 'dos';
   if (!r) {
-    if (s.role !== 'dos') { const v = await lireVue(ctx, depart); if (!v.ok) return v; vue = v.vue; }
+    if (s.bijou) vue = s.role === 'dos' ? 'dos' : 'face';
+    else if (s.role !== 'dos') { const v = await lireVue(ctx, depart); if (!v.ok) return v; vue = v.vue; }
     const corps = { geste: 'fantome', defroisser: true, palier: 'standard', fondTransparent: true, vetement: piece, photoNom: String(s.nom || ''), photo: 'fiche:' + String(s.produit || s.cle || '').slice(0, 80) + ':' + String(s.role || ''),
       prixAnnonce: Number(s.prixAnnonce), accord: accordDe(s, vue, false), correction: I.correctionDe(s.qc && Array.isArray(s.qc.controles) ? s.qc : null, drape ? DRAPEE : true) };
     if (drape) corps.droit = true;
     if (vue !== 'face') corps.vue = vue;
     pas('generation'); const t0 = ctx.maintenant();
-    r = await S.interne.fantomeSuivi(ctx, depart, corps, { produit: s.produit || '', produitNom: String(s.nom || ''), produitSku: s.sku || '', discret: true, photo: corps.photo });
+    // (2026-12-31) un bijou ou un accessoire : la photo refaite en HD, ce qu'on avait refusé nommé
+    r = s.bijou ? await S['studio:traiter'](ctx, { geste: 'bijou', image: depart, produit: String(s.produit || ''), produitNom: String(s.nom || ''), photo: corps.photo, photoNom: corps.photoNom, prixAnnonce: corps.prixAnnonce,
+      correction: s.qc && Array.isArray(s.qc.controles) ? I.correctionDe(s.qc) : '' }) : await S.interne.fantomeSuivi(ctx, depart, corps, { produit: s.produit || '', produitNom: String(s.nom || ''), produitSku: s.sku || '', discret: true, photo: corps.photo });
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : non('echec');
     ctx.etat.refaireDuree = Math.max(15000, ctx.maintenant() - t0);
     r = Object.assign({}, r, { vue }); payees.set(cle, r);
   }
   pas('controle');
   let fini = r.image, vues = false;
-  try { if (r.transparent) { const c = await ctx.images.executer(FOND.toString(), actuelle), fond = c && c.fond != null ? c.fond : '#FFFFFF'; if (fond) { const f = await ctx.images.finirFantome(fini, fond, true); if (f && f.image) fini = f.image; } } } catch (e) { /* le rendu reste */ }
-  if (s.face && vue !== 'face') try { const v = await ctx.images.accorderVues(fini, await donnee(ctx, s.face)); if (v && v.image) { fini = v.image; vues = true; } } catch (e) { /* la couleur de sa photo reste */ }
+  try { if (r.transparent && !s.bijou) { const c = await ctx.images.executer(FOND.toString(), actuelle), fond = c && c.fond != null ? c.fond : '#FFFFFF'; if (fond) { const f = await ctx.images.finirFantome(fini, fond, true); if (f && f.image) fini = f.image; } } } catch (e) { /* le rendu reste */ }
+  if (s.face && vue !== 'face' && !s.bijou) try { const v = await ctx.images.accorderVues(fini, await donnee(ctx, s.face)); if (v && v.image) { fini = v.image; vues = true; } } catch (e) { /* la couleur de sa photo reste */ }
   const en = await ranger(ctx, fini, s, r.empreinte); if (!en.ok) return en;   // reste dans « payees »
   payees.delete(cle);
   let px = null, teinte = null, vu = null;
   try { px = await ctx.images.executer(I.QUALITE_PIXELS.toString(), fini, depart); } catch (e) { px = { err: 'executer' }; }
   try { teinte = await S['studio:teinte'](ctx, { image: fini, reference: depart }); } catch (e) { teinte = null; }
-  try { vu = await I.regardIA(ctx, await ctx.images.versJpeg(depart), await ctx.images.versJpeg(fini), 'fantome', null, piece, false, '', true); } catch (e) { vu = { ok: false, motif: 'echec' }; }
-  const qc = I.juger(px, teinte, vu, null, 'fantome', ['face', 'dos'].indexOf(vue) >= 0 && r.accord ? r.accord.symetrie : null);
+  try { vu = await I.regardIA(ctx, await ctx.images.versJpeg(depart), await ctx.images.versJpeg(fini), s.bijou ? 'bijou' : 'fantome', null, piece, false, '', !s.bijou); } catch (e) { vu = { ok: false, motif: 'echec' }; }
+  const qc = I.juger(px, teinte, vu, null, s.bijou ? 'bijou' : 'fantome', ['face', 'dos'].indexOf(vue) >= 0 && r.accord ? r.accord.symetrie : null);
   const voir = (c) => { qc.controles.push({ cle: c, r: 'att', v: {} }); if (qc.verdict === 'ok') qc.verdict = 'att'; };
-  if (r.couleurMotif && !qc.controles.some((c) => /^couleur/.test(c.cle) && c.r !== 'ok')) voir('couleurVue');
+  if ((r.couleurMotif || (s.bijou && r.upNote)) && !qc.controles.some((c) => /^couleur/.test(c.cle) && c.r !== 'ok')) voir('couleurVue');
   if (vues) voir('vues');
   return { ok: true, url: en.url, id: en.id, qc, vue };
 }
@@ -106,6 +109,7 @@ module.exports = {
   'produit:photoVerifier': async (ctx, x) => {
     const g = await garde(ctx); if (g) return g;
     const s = x || {}, k = connue(ctx, s.src); if (k.genre) return { ok: true, genre: k.genre };
+    if (s.bijou) return { ok: true, genre: 'isolee', bijou: true };   // les corrections de vêtement (aplomb, plis) n'ont rien à y faire
     const drape = IK.estDrape(pieceDe(ctx, s)), droit = !drape && (s.role === 'devant' || s.role === 'dos');
     try {
       const base = await donnee(ctx, s.src), o = accordDe(s, droit ? 'face' : '', drape);

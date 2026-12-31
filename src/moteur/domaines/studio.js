@@ -289,13 +289,14 @@ async function fantomeSuivi(ctx, image, corps, s) {
 /* ══ LE BIJOU EN HD (2026-12-31, sa demande : « un travail digne des grandes IA ») ══ Une petite photo de fournisseur refaite en photo de
    catalogue par Nano Banana Pro. La photo d'origine est la seule vérité ; une correction repart d'elle ET de l'essai précédent, en
    nommant ce qui cloche. Le prix est vérifié AVANT le premier appel ; la couleur du métal est ramenée au poste (images-bijou.js). */
-const BIJOU_CONSIGNE = `Professional high-end jewelry catalogue photograph of the exact same piece shown in the reference photo. The reference is a small, compressed supplier photo: re-photograph this same piece in sharp high resolution. Do not redesign it.
+const BIJOU_CONSIGNE = `Professional high-end jewelry and accessory catalogue photograph of the exact same piece shown in the reference photo. The reference is a small, compressed supplier photo: re-photograph this same piece in sharp high resolution. Do not redesign it.
 Keep exactly: the type of piece, its outline, proportions, thickness, camera angle and tilt; the number, shape, size, cut, colour and position of every stone, pearl, link, engraving and clasp; the exact metal colour, neither paler nor whiter than in the reference. Add nothing and remove nothing.
 Contacts and gaps: parts that touch or overlap in the reference must still touch or overlap; parts that are separate stay separate, with the same spacing. Joints stay as discreet as in the reference: no new notch, collar, bead or seam.
 If a part is hidden by a holder, a fabric, a hand or the edge of the picture, complete it as the natural continuation of what is visible, with the same thickness, curve and finish.
-Finish: clean continuous studio softbox reflections, crisp edges, realistic metal and stones. No pixelation, no compression blocks, no blotchy patches. Remove the support, fabric, box, hand, text and watermark, and the colours they reflect on the metal.
+Finish: clean continuous studio softbox reflections, crisp edges, realistic metal, stones, leather or other material exactly as in the reference. No pixelation, no compression blocks, no blotchy patches. Remove the support, fabric, box, hand, text and watermark, and the colours they reflect on the metal.
 Pure white background (#FFFFFF), one soft contact shadow, the piece centred and filling about 75% of a square frame. No props, no text, no person.`;
-const bijouConsigne = (nom, correction) => (correction ? `Two reference images of the same piece. IMAGE 1 is the real product photo: the only truth for shape, spacing, proportions and colour. IMAGE 2 is a previous retouch: use it only for its sharpness, polish and white background, and correct its errors.
+const bijouConsigne = (nom, correction, deux) => (correction && !deux ? `A previous attempt was refused. Do not repeat this error: « ${correction} »
+` : correction ? `Two reference images of the same piece. IMAGE 1 is the real product photo: the only truth for shape, spacing, proportions and colour. IMAGE 2 is a previous retouch: use it only for its sharpness, polish and white background, and correct its errors.
 Errors to correct, reported by the owner of the piece (in French): « ${correction} »
 ` : '') + BIJOU_CONSIGNE + (nom ? '\nThe piece is sold as (French name): ' + nom : '');
 async function bijouHD(ctx, image, s) {
@@ -319,7 +320,7 @@ async function bijouHD(ctx, image, s) {
   let j;
   try {
     const r = await ctx.post('fal-proxy.php', { modele: 'fal-ai/nano-banana-pro/edit', geste: 'bijou', rapatrier: true, produit: String(s.produit || ''), prixAnnonce: Math.round((Number(est.coutMax) - 0.002) * 1000) / 1000,
-      photo: meta.photo, photoCode: meta.code, photoNom: meta.nom, entree: { image_urls: envoi, prompt: bijouConsigne(nom, envoi.length > 1 ? correction : '') } });
+      photo: meta.photo, photoCode: meta.code, photoNom: meta.nom, entree: { image_urls: envoi, prompt: bijouConsigne(nom, correction, envoi.length > 1) } });
     j = r.illisible ? null : r.json;
     if (!j || !j.ok) return { ok: false, motif: (j && j.motif) || 'fal', detail: (j && j.error) || ('HTTP ' + r.status), prixReel: j && j.prixReel, prixAnnonce: j && j.prixAnnonce, budget: j && j.budget };
   } catch (e) { return { ok: false, motif: 'fal', detail: msg(e) }; }

@@ -29,7 +29,10 @@ const IP = () => require('./import-photos').interne;
 const PH = require('../photos-donnees');
 const PE = require('../produits-ecriture');
 
-const GESTES = ['aucun', 'detourage', 'fantome', 'plat', 'humain'];
+const GESTES = ['aucun', 'detourage', 'fantome', 'plat', 'humain', 'bijou'];
+/* (2026-12-31, sa demande : « l'automatisation lors de l'importation des bijoux et accessoires ») un accessoire en TISSU garde le détourage : le modèle
+   redessinerait son imprimé. */
+const ACC_TISSU = ['foulard', 'chapeau', 'gants'];
 /* (2026-12-20) LE MANNEQUIN VIRTUEL — sa demande : « nous donner le choix de prendre un mannequin virtuel dans la liste ;
    si tu en as au moins un de sélectionné, tu ajoutes une autre étape pour définir les détails du mannequin pour chacun
    avant la génération ». Les détails sont rangés en CODES (la fenêtre les écrit dans sa langue) ; le relais
@@ -215,7 +218,7 @@ const vueDe = (p) => (p.studio && VUES.indexOf(p.studio.vue) >= 0 ? p.studio.vue
    Claude, 4 à la fois, avant l'estimation. Un angle choisi à la main (vueSure) n'est jamais remplacé. Une seule
    détection à la fois par lot (l'estimation est relancée à chaque changement). */
 const aDetecter = (lot) => lot.photos.filter((p) => p.role !== 'ecarter' && p.studio && p.studio.etat === 'a_faire'
-  && p.studio.geste !== 'aucun' && p.studio.geste !== 'detourage' && !p.studio.vueSure && !(p.analyse && 'vue' in p.analyse));
+  && p.studio.geste !== 'aucun' && p.studio.geste !== 'detourage' && p.studio.geste !== 'bijou' && !p.studio.vueSure && !(p.analyse && 'vue' in p.analyse));
 async function detecterVues(ctx, lotId) {
   const en = ctx.etat.__ipVues || (ctx.etat.__ipVues = {});
   if (en[lotId]) return en[lotId];
@@ -282,6 +285,7 @@ function proposer(p, g) {
     return { geste: 'aucun', raison: a.fond === 'blanc' ? 'deja_fond_blanc' : 'fond_uni' };
   }
   if (a.fond === 'blanc') return { geste: 'aucun', raison: 'deja_fond_blanc' };
+  if (genre === 'bijou' || (genre === 'accessoire' && ACC_TISSU.indexOf((g && g.type) || a.type) < 0)) return { geste: 'bijou', raison: 'bijou_hd' };
   return { geste: 'detourage', raison: a.fond === 'encombre' ? 'fond_charge' : 'objet_fond' };
 }
 
@@ -396,6 +400,8 @@ const BUTS = {
   humain: 'faire PORTER exactement ce vêtement par un mannequin virtuel (une personne générée), dans une scène',
   fantome: 'retirer le mannequin et montrer le vêtement seul, comme porté par un mannequin invisible, sur un fond uni',
   plat: 'présenter le vêtement à plat, propre et défroissé, sur un fond uni',
+  bijou: 'refaire en haute définition la photo de ce bijou ou accessoire, sur fond blanc avec une ombre douce, SANS le redessiner. Le présentoir, la main ou le tissu retirés, la netteté et des '
+    + 'reflets plus propres sont VOULUS, comme la partie cachée complétée dans la continuité ; mais compte les pierres, les maillons et les gravures : un nombre, une forme, un espacement ou un contact changé = ajoutInvente true',
   detourage: 'garder la pièce TELLE QUELLE et remplacer seulement le fond par un fond uni',
 };
 /* (2026-12-07) Ce que la photo doit montrer quand elle appartient à un ENSEMBLE : toutes ses pièces (photo de l'ensemble)
@@ -566,6 +572,8 @@ function juger(px, teinte, vu, ens, geste, symetrie) {
     if (!v.humain && v.motifFidele === false) pose('motif', 'non', { ou: v.ou });
     if (!v.couleurFidele && !C.some((c) => c.cle === 'couleur' && c.r !== 'ok')) pose('couleurVue', 'att', {});
   } else pose('regard', 'att', { motif: (vu && vu.motif) || 'echec' });
+  // un bijou REDESSINÉ par une IA ne s'accepte jamais tout seul : la personne compare
+  if (geste === 'bijou') pose('integrite', 'att', {});
   const verdict = C.some((c) => c.r === 'non') ? 'non' : (C.some((c) => c.r === 'att') ? 'att' : 'ok');
   return { verdict, controles: C, resume: (vu && vu.ok && vu.v.resume) || '' };
 }
@@ -610,9 +618,10 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
       { vetement: vetementDe(lot, p), vue: vueDe(p), correction: (s.resultat && redresse(lot, p) ? correctionDe(s.qc, true) : s.correction) || '', accord }, tnbId ? { tnbId, prixAnnonce: undefined } : {},
       geste === 'humain' ? Object.assign({ options: optionsMannequin(s.mannequin, tirageDe(lot, p)), modeleRef: modeleRef || undefined, modeleLieu: mod && !memeLieu ? false : undefined, memeModele: false, autresVues: autresVues.length ? autresVues : undefined }, tenue ? { pieces: tenue.pieces, imagesEnsemble: sources.slice(1) } : {}) : { fondTransparent: true },
       // (2026-12-20) ce qu'est la pièce, et son angle : la voie Free Prompt quand il le faut (même barème que l'estimation)
-      geste === 'fantome' ? { defroisser: libreDe(lot, p) } : {}));
+      geste === 'fantome' ? { defroisser: libreDe(lot, p) } : {},
+      geste === 'bijou' ? { produitNom: String((p.analyse && p.analyse.piece) || ''), prixAnnonce: s.prixAnnonce, vetement: '' } : {}));
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : { ok: false, motif: 'echec' };
-    png = await chargeable(ctx, r.image); decor = r.decor || ''; if (geste === 'humain') couleurMotif = r.couleurMotif || '';
+    png = await chargeable(ctx, r.image); decor = r.decor || ''; if (geste === 'humain') couleurMotif = r.couleurMotif || ''; if (geste === 'bijou') couleurMotif = r.upNote || '';
     if (accord.droit && r.accord) symetrie = r.accord.symetrie;
     contourFait = geste === 'fantome' && !!r.transparent; idRendu = r.tnbId || '';
     cout = tnbId ? (geste === 'humain' ? r.coutCouleur || 0 : 0.004) : (Number(s.prixUnite) || 0) + Math.max(0, (r.coutCouleur || 0) - require('../decors').COUT_COULEUR);   // l'isolement d'une pièce est dans le prix ; les suivantes s'ajoutent
@@ -622,7 +631,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   }
   // la finition du Studio (îlots, contour, cadrage serré) et le fond choisi
   let fini = png;
-  if (geste !== 'humain') { try { const f = await ctx.images.finirFantome(png, fond, contourFait); if (f && f.image) fini = f.image; } catch (e) {} }
+  if (geste !== 'humain' && geste !== 'bijou') { try { const f = await ctx.images.finirFantome(png, fond, contourFait); if (f && f.image) fini = f.image; } catch (e) {} }
   const etape = (phase) => { const A = ctx.etat.avanceMq; if (A && A[p.id]) A[p.id] = { phase, t0: ctx.maintenant() }; };
   etape('rangement');
   // rangé dans la Photothèque, sous le lot de l'import (cadré 3:4 par studio:enregistrer)
@@ -663,7 +672,7 @@ const MQ_COULEUR = 3;
    pièce est isolée (1 crédit, sauf celle qui a déjà sa photo détourée), puis l'image principale est composée au poste, sans frais. Le tout
    est rangé sur le groupe (g.decompo) : la fiche et la cabine s'en servent. */
 const estFaite = (p) => p.studio && p.studio.resultat && p.studio.etat === 'fait' && p.studio.choix !== 'original';
-const NETS = ['fantome', 'plat', 'detourage'];
+const NETS = ['fantome', 'plat', 'detourage', 'bijou'];
 function decompoDe(lot, g) {
   const P = g && g.ensemble && Array.isArray(g.ensemble.pieces) ? g.ensemble.pieces.slice(0, 3) : [];
   if (P.length < 2) return null;
@@ -833,7 +842,7 @@ module.exports = {
       const r = await ST['studio:estimer'](ctx, { geste, palier: palier || 'standard', nb: 1, defroisser: !!libre });
       if (!r || !r.ok) return Object.assign({ ok: false, motif: (r && r.motif) || 'estimation' }, r && r.detail ? { detail: r.detail } : {});
       const unite = Number(r.coutMax) || 0;
-      groupes[k].forEach((p) => { p.studio.prixUnite = unite; p.studio.prixAnnonce = geste === 'fantome' ? unite : undefined; });
+      groupes[k].forEach((p) => { p.studio.prixUnite = unite; p.studio.prixAnnonce = geste === 'fantome' || geste === 'bijou' ? unite : undefined; });
       const n = groupes[k].length;
       total += unite * n;
       max += unite * n;

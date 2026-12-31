@@ -121,6 +121,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.26': { d: '2026-12-31', t: 'Bijoux et accessoires : photo HD à l’importation, 3D sans dos', r: '💍 <strong>Importation de photos</strong> : un bijou ou un accessoire sur un fond est proposé en « Bijou HD ». <strong>Import fournisseur</strong> : à l’ouverture de la fiche, la photo HD est proposée avec son prix ; rien ne part sans votre accord. <strong>Aperçu 3D</strong> : une fiche de la catégorie Accessoires n’exige plus de photo du dos.' },
     '9.5.25': { d: '2026-12-31', t: 'La pastille de couleur suit la photo principale', r: '🎨 <strong>Produit</strong> : la pastille de la première couleur montre maintenant la photo principale. Une photo du fournisseur, rangée par l’import, restait affichée à sa place. Pour une fiche déjà créée : ouvrez-la et enregistrez-la.' },
     '9.5.24': { d: '2026-12-31', t: 'Bijou HD dans le Studio', r: '💍 <strong>Studio</strong> : la présentation « Bijou HD » refait une petite photo de bijou en photo de catalogue, sur fond blanc, avec la couleur du métal ramenée à l’original. Le prix s’affiche avant de lancer ; ensuite, vous pouvez écrire ce qu’il faut corriger.' },
     '9.5.23': { d: '2026-12-31', t: 'Inventaire : la photo remplit sa vignette', r: '🖼 <strong>Inventaire</strong> : la photo prend maintenant toute la vignette agrandie, au lieu de rester petite dans le coin.' },

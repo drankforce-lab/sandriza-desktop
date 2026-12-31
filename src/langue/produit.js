@@ -1433,4 +1433,9 @@ module.exports = {
   "Angle de la photo illisible. Rien n’a été payé.": "The photo angle could not be read. Nothing was charged.",
   "Photo illisible.": "Unreadable photo.",
   "La photo n’a pas pu être rangée. Réessayez : elle ne sera pas repayée.": "The photo could not be stored. Try again: it will not be charged twice.",
+  "Bijou HD": "HD jewelry",
+  "Photo du fournisseur": "Supplier photo",
+  "comparez avec l’ancienne": "compare with the old one",
+  "Chaque photo cochée est refaite en photo de catalogue, une seule fois : fond blanc, métal net, parties cachées complétées. Comparez l’ancienne et la nouvelle avant de placer.": "Each checked photo is remade as a catalogue photo, once only: white background, crisp metal, hidden parts completed. Compare the old and the new before placing.",
+  "devant seulement : le dos est déduit par l’IA, à vérifier": "front only: the back is inferred by AI, please check it",
 };
