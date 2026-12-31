@@ -557,4 +557,5 @@ module.exports = {
   "{0} ignorées (déjà créées)": "{0} ignored (already created)",
   "Ignorée : fiche déjà en attente": "Ignored: already waiting",
   "Ignorée : fiche déjà créée": "Ignored: product already created",
+  "Réf. {0} : recherche chez {1}, {2} fiches lues.": "Ref. {0}: searching {1}, {2} listings read.",
 };

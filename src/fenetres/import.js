@@ -2257,22 +2257,28 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var pRef = Promise.resolve(null);
     if (src && src.site && x.ref && String(x.ref).replace(/[^A-Za-z0-9]/g, '').length >= 4 && /(^|[.])alibaba[.]com$/.test(domaine(src.site))) {
       fiEtat('${T("Réf. {0} : recherche chez {1} en cours.")}'.replace('{0}', x.ref).replace('{1}', src.nom));
+      /* L avancement, relu toutes les 4 s dans la mémoire du poste (aucune page demandée à Alibaba). */
+      var suivi = setInterval(function(){ appeler('import:chercherRef', [{ site: src.site, refs: [] }]).then(function(s){
+        if (gen === FI.gen && suivi && s && s.ok && s.lues) fiEtat('${T("Réf. {0} : recherche chez {1}, {2} fiches lues.")}'.replace('{0}', x.ref).replace('{1}', src.nom).replace('{2}', String(s.lues))); }, function(){}); }, 4000);
+      var finSuivi = function(){ clearInterval(suivi); suivi = null; };
       pRef = appeler('import:chercherRef', [{ site: src.site, ref: String(x.ref), mots: motsType(x) }]).then(function(r){
+        finSuivi();
+        if (r && r.ok && r.suite) return 'suite';
         if (r && r.ok && r.trouve) return r;
         // (2026-12-20, « même si Alibaba bloque, tu n arrêtes pas ») Une vérification demandée : PAUSE, jamais de repli.
         if (r && r.motif === 'verification') { FI.pause = { motif: 'verification', url: r.url || '', lues: r.lues || 0, total: r.total || 0 }; return 'pause'; }
         return null;
-      }, function(){ return null; });
+      }, function(){ finSuivi(); return null; });
     }
     var pCat = pRef.then(function(r){
-      if (r === 'pause') return 'pause';
+      if (r === 'pause' || r === 'suite') return r;
       if (!r) return 'photo';
       tous = [{ url: r.url, titre: r.titre + (r.variante ? ' — ' + r.variante : ''), image: r.photo || r.image, photo: r.photo || '', prix: r.prix, vis: null, score: 1, final: 1, fid: src.id, parRef: true, variante: r.variante || '',
         titreF: r.titre, carac: r.carac || null }];
       trier(); return 'ref';
     });
     pCat = pCat.then(function(quoi){
-    if (quoi === 'ref' || quoi === 'pause') return;
+    if (quoi === 'ref' || quoi === 'pause' || quoi === 'suite') return quoi;
     if (src && src.site && x.image) {
       fiEtat(CAT_LUS[src.id] ? '${T("{0} — comparée au catalogue de {1}…")}'.replace('{0}', x.nom || x.ref).replace('{1}', src.nom)
         : '${T("Lecture du catalogue de {0} — la première fois prend quelques minutes…")}'.replace('{0}', src.nom));
@@ -2288,8 +2294,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       }, function(){});
     }
     });
-    return pCat.then(function(){
+    return pCat.then(function(quoi){
       if (gen !== FI.gen || FI.pause) return;
+      if (quoi === 'suite') return quoi;
       if (x.cands && x.cands[0] && x.cands[0].parRef) return;   // trouvée par sa référence
       if (x.cands && x.cands[0] && x.cands[0].cat && x.cands[0].final >= 0.85) return;   // sûr dans son catalogue
       var fs = fiFournisseurs(x).filter(function(f){ return !(parCat && f.id === src.id); }), i = 0;
@@ -2362,8 +2369,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       }
       var x = FI.lignes[a[k++]];
       x.etat = 'cherche'; x.cands = []; x.choix = null; dessiner();
-      chercherLigne(x, gen).then(function(){
+      chercherLigne(x, gen).then(function(quoi){
         if (gen !== FI.gen) return;
+        /* Pas fini de lire : la ligne garde sa place, après celles que cette lecture vient de trouver. */
+        if (quoi === 'suite' && !FI.pause) { x.etat = ''; k--; suivant(); return; }
         if (FI.pause) { x.etat = ''; x.cands = []; x.choix = null; mettreEnPause(); return; }
         deciderLigne(x); dessiner(); suivant(); },
         function(){ x.etat = 'erreur'; x.motif = '${T("La recherche a échoué.")}'; dessiner(); suivant(); });

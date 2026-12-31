@@ -2391,6 +2391,25 @@ function refsConnues(o) {
   return { ok: true, connues: e ? (Array.isArray(d.refs) ? d.refs : []).slice(0, 2000).map((r) => String(r)).filter((r) => e.idx.has(_cleRef(r))) : [],
     lues: e ? e.vus.size : 0, total: c ? c.produits.length : 0 };
 }
+/* (2026-12-31, sa capture : « encore en recherche depuis 3 minutes sur la première fiche ») QUELLES FICHES LIRE, ET DANS QUEL ORDRE. Une bague était
+   cherchée jusque dans les colliers. Mesuré sur 134 fiches de Liberty Gifts : les 13 qui portent des numéros comme les siens ont été mises en ligne à la même
+   période (numéros de fiche Alibaba voisins), et aucune des 67 « Dazgirl / Liberty » n'en porte. Donc : seulement son type (et les titres qui ne disent pas
+   leur type), les voisines des bonnes d'abord, puis les autres ; et 40 fiches de suite sans un seul numéro de cette forme : on n'insiste pas. PURE. */
+const TYPES_BIJOU = ['ring', 'rings', 'bague', 'bagues', 'earring', 'earrings', 'hoop', 'hoops', 'stud', 'studs', 'necklace', 'necklaces', 'pendant', 'pendants', 'bracelet', 'bracelets', 'bangle', 'bangles',
+  'anklet', 'anklets', 'brooch', 'brooches', 'chain', 'chains', 'keychain', 'watch', 'watches', 'collier', 'boucle', 'pendientes', 'collana'];
+const formeRef = (c) => String(c).replace(/[0-9]/g, '9').replace(/[a-z]/g, 'a');
+const numFiche = (u) => { const m = /[_/](\d{6,})\.html/.exec(String(u || '')); return m ? Number(m[1]) : 0; };
+function ordreFiches(produits, e, cle, mots) {
+  const forme = formeRef(cle), bonnes = new Set();
+  e.idx.forEach((v, c) => { if (formeRef(c) === forme) bonnes.add(v.url); });
+  const nums = [...bonnes].map(numFiche).filter(Boolean);
+  const loin = (p) => { const n = numFiche(p.url); return n && nums.length ? Math.min(...nums.map((x) => Math.abs(x - n))) : Infinity; };
+  const a = (p, l) => { const t = ' ' + normal(p.titre) + ' '; return l.some((m) => t.indexOf(' ' + m) >= 0); };
+  const rang = (p) => (!mots.length || a(p, mots) ? 0 : a(p, TYPES_BIJOU) ? 2 : 1);
+  const file = produits.filter((p) => !e.vus.has(p.url)).map((p, i) => ({ p, i, r: rang(p), d: loin(p) })).filter((x) => x.r < 2)
+    .sort((x, y) => x.r - y.r || (x.d === y.d ? 0 : x.d - y.d) || x.i - y.i).map((x) => x.p);
+  return { file, forme, appris: bonnes.size >= 5 };
+}
 async function chercherRef(o) {
   const d = o || {};
   if (Array.isArray(d.refs)) return refsConnues(d);
@@ -2415,16 +2434,16 @@ async function chercherRef(o) {
   }
   if (e.bloque) return { ok: false, motif: 'verification', url: e.bloqueUrl || '', lues: e.vus.size, total: cat.produits.length };
   const mots = (Array.isArray(d.mots) ? d.mots : []).map((m) => normal(m)).filter((m) => m.length >= 3);
-  const duType = (p) => { const t = ' ' + normal(p.titre) + ' '; return mots.some((m) => t.indexOf(' ' + m) >= 0); };
-  const l = cat.produits.filter((p) => !e.vus.has(p.url));
-  const file = mots.length ? l.filter(duType).concat(l.filter((p) => !duType(p))) : l;
-  const fin = Date.now() + 240000;   // sous le plafond de l'opération (300 s) : la suite au prochain appel
-  let k = 0, trouve = null, n = 0;
+  const { file, forme, appris } = ordreFiches(cat.produits, e, cle, mots), type = forme + '|' + mots.join();
+  e.secs = e.secs || {}; e.n = e.n || 0;
+  // une tranche de 45 s, puis la fenêtre reprend la main : les lignes trouvées en chemin s'affichent, et celle-ci continue
+  const fin = Date.now() + 45000, assez = () => appris && (e.secs[type] || 0) >= 40;
+  let k = 0, trouve = null;
   // UNE fiche à la fois, 1,5 s entre deux : lire comme une personne pressée, pas comme un robot (voir plus haut).
   const ouvrier = async () => {
-    while (!trouve && !e.bloque && k < file.length && Date.now() < fin) {
+    while (!trouve && !e.bloque && k < file.length && !assez() && Date.now() < fin) {
       const p = file[k++];
-      if (n++) await new Promise((r) => setTimeout(r, n % 20 === 0 ? 20000 : 2000));   // une pause toutes les 20 fiches
+      if (e.n++) await new Promise((r) => setTimeout(r, e.n % 20 === 0 ? 20000 : 2000));   // une pause toutes les 20 fiches, comptées d'un appel à l'autre
       let h = '';
       try { const r = await lireFicheAlibaba(p.url); h = String((r && r.texte) || ''); if (r && !r.ok && !_PUNIT.test(h)) h = ''; } catch (er) { h = ''; }
       const vs = variantesAlibaba(h);
@@ -2432,7 +2451,8 @@ async function chercherRef(o) {
       e.vus.add(p.url);
       if (h) e.carac.set(p.url, caracteristiquesAlibaba(h));
       vs.forEach((v) => { const c = _cleRef(v.nom); if (c.length >= 4 && !e.idx.has(c)) e.idx.set(c, { url: p.url, titre: p.titre, prix: p.prix, image: v.image, variante: v.nom }); });
-      if (n % 10 === 0) _garderRefs();
+      e.secs[type] = vs.some((v) => formeRef(_cleRef(v.nom)) === forme) ? 0 : (e.secs[type] || 0) + 1;
+      if (e.n % 10 === 0) _garderRefs();
       if (e.idx.has(cle)) { trouve = e.idx.get(cle); return; }
       // La référence écrite ailleurs dans la fiche (modèle, description) : le produit, avec sa photo principale.
       if (h && new RegExp('(^|[^0-9A-Za-z])' + String(d.ref).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^0-9A-Za-z]|$)').test(texteDeHtml(h).slice(0, 400000))) {
@@ -2444,7 +2464,7 @@ async function chercherRef(o) {
   _garderRefs();
   if (trouve) return rendre(trouve);
   if (e.bloque) { _garderRefs(); return { ok: false, motif: 'verification', url: e.bloqueUrl || '', lues: e.vus.size, total: cat.produits.length }; }
-  return { ok: true, trouve: false, lues: e.vus.size, total: cat.produits.length };
+  return { ok: true, trouve: false, suite: k < file.length && !assez(), reste: file.length - k, lues: e.vus.size, total: cat.produits.length };
 }
 
 /* ══ LES CARACTÉRISTIQUES D'UNE FICHE ALIBABA → DESCRIPTION ET COMPOSITION (2026-12-20) ════════════════════════════════
@@ -2497,7 +2517,7 @@ function caracteristiquesAlibaba(html) {
   return { lignes: lignes.slice(0, 20), composition: (c.charAt(0).toUpperCase() + c.slice(1)).slice(0, 200), compositionSure: !!compo.length && sur };
 }
 
-module.exports = {
+module.exports = { ordreFiches,
   chercher, extraire, telechargerImages, detecter, rendre, promotions, liensPanier, remplirPanierRobot, logo,
   // (2026-12-13) la recherche par photo et la lecture des fichiers de produits
   comparerPhotos, lireFichier,
