@@ -31,6 +31,7 @@
  * ⚠ LE COIN DROIT DE L'EN-TÊTE EST RÉSERVÉ AU VERROU, et à rien d'autre.
  */
 
+const { REGLE_JS } = require('./taches');   // l'avancement d'une génération : une seule règle, la carte et la fiche
 const { JS_DECORS, CSS_SOCLE, CSS_JOUR, CSS_FICHE, JS_SOCLE, ICO, TETE, LIEU, JS_BORNER, SEP_DEC } = require('./socle');
 /* ⚠ LES DEUX LANGUES. Résolu À LA GÉNÉRATION : la page naît dans la
    langue du poste. ⚠⚠ On ne traduit QUE ce qui se lit — jamais une valeur
@@ -217,6 +218,12 @@ html.jour .pf-med-l video{background:#1d2433}
 .p-verrou-photos{display:none;margin:0 0 .6rem;padding:.45rem .7rem;border-radius:9px;font-size:.8rem;
   border:1px solid rgba(var(--or-rgb),.55);background:rgba(var(--or-rgb),.10);color:var(--tx)}
 html.photos-verrou .p-verrou-photos{display:block}
+.b3d-l{display:flex;align-items:center;gap:.6rem;white-space:nowrap}
+.b3d-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.b3d-l button{flex:0 0 auto;min-height:0;padding:.25rem .7rem;font-size:.78rem}
+.b3d-j{height:5px;margin-top:.4rem;border-radius:99px;background:var(--v12);overflow:hidden}
+.b3d-j i{display:block;height:100%;width:0;border-radius:99px;background:var(--or);transition:width .6s linear}
+#p-3dg-etat{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.photos-verrou .ligne-photos,html.photos-verrou #p-parcoul,html.photos-verrou #p-cv-gen,
 html.photos-verrou #p-360-choisir,html.photos-verrou #p-360-retirer,html.photos-verrou #p-360-bande{pointer-events:none;opacity:.55}
 #p-360-bande{display:flex;gap:4px;flex-wrap:wrap;margin-top:.4rem}
@@ -4350,25 +4357,57 @@ function pageProduit(id, importId) {
      fenêtre à part, en bas à droite de l écran) et la fenêtre Générations. La fiche garde UNE ligne d état discrète. */
   function dessinerEtapes3d(){
     var z = document.getElementById('p-3dg-etapes'); if (!z) return;
-    if (!G3D.etapes) { z.style.display = 'none'; z.innerHTML = ''; return; }
-    var e = G3D.etapes, n = e.length || 1, fait = 0, ic = -1;
-    e.forEach(function(x, i){ if (x.etat === 'fait') fait++; if (x.etat === 'cours' && ic < 0) ic = i; });
-    var att = e.some(function(x){ return x.etat === 'attente'; }), err = e.some(function(x){ return x.etat === 'err'; });
-    var frac = 0;
-    if (ic >= 0 && e[ic].t0) frac = Math.min(0.95, (Date.now() - e[ic].t0) / 1000 / (ic === 1 ? (G3D.duree || 150) : 6));
-    var pct = Math.round(Math.min(99, (fait + frac) / n * 100));
-    var t = att ? '${T("Aperçu 3D en attente de votre confirmation")}' : (err ? '${T("Aperçu 3D : échec")}'
-      : (ic >= 0 ? '${T("Aperçu 3D en cours — {0} %")}'.replace('{0}', String(pct)) : ''));
+    var e = G3D.etapes || [], att = e.some(function(x){ return x.etat === 'attente'; }), err = e.some(function(x){ return x.etat === 'err'; });
+    // En cours : tout est dans la bande du haut (bande3d) ; ici, seulement ce qui demande un geste.
+    var t = att ? '${T("Aperçu 3D en attente de votre confirmation")}' : (err ? '${T("Aperçu 3D : échec")}' : '');
     z.style.display = t ? '' : 'none';
-    z.innerHTML = t ? '<li class="' + (att ? 'attente' : (err ? 'err' : 'cours')) + '">' + esc(t) + '</li>' : '';
+    z.innerHTML = t ? '<li class="' + (att ? 'attente' : 'err') + '">' + esc(t) + '</li>' : '';
+  }
+  /* LA GÉNÉRATION SE SUIT DANS LA FICHE (2026-12-31, sa capture : « la génération doit être dans la fiche et non externe ») : étape, temps restant, montant
+     engagé, « Tout le détail » et « Annuler », sur UNE ligne, dans la bande au-dessus des photos (les outils, eux, sont grisés pendant ce temps). La carte
+     en bas de l écran se tait tant que cette fiche est visible (fiche, plus bas ; src/taches.js) et reprend dès qu on la ferme ou la réduit.
+     L avancement est calculé par la même règle que la carte (REGLE_JS). */
+  var avancement3d = (function(){ ${REGLE_JS}
+    return avancement; })();
+  function duree3d(s){ s = Math.max(0, Math.round(s)); var m = Math.floor(s / 60), r = s % 60;
+    return m ? '${T("{m} min {s} s")}'.replace('{m}', String(m)).replace('{s}', (r < 10 ? '0' : '') + r) : '${T("{s} s")}'.replace('{s}', String(s)); }
+  function etat3d(garder){ return P.appeler('generations:etat', ID && document.visibilityState === 'visible' ? { fiche: String(ID), garder: garder || 0 } : {}); }
+  function bande3d(g){
+    var b = document.querySelector('.pf-photos > .p-verrou-photos'); if (!b) return;
+    if (!g) { b.classList.remove('b3d'); b.removeAttribute('data-g'); return; }
+    if (b.getAttribute('data-g') !== g.id) {   // bâtie une fois par génération : un clic n est jamais perdu entre deux lectures
+      b.setAttribute('data-g', g.id); b.classList.add('b3d');
+      b.innerHTML = '<div class="b3d-l"><span class="b3d-t"></span><button type="button" class="b3d-d">${T("Tout le détail")}</button><button type="button" class="b3d-a">${T("Annuler")}</button></div><div class="b3d-j"><i></i></div>';
+      b.querySelector('.b3d-d').onclick = function(){
+        var repli = function(){ P.appeler('generations:ouvrir'); };
+        try { var r = P.ouvrirModule ? P.ouvrirModule('generations') : null; if (r && r.then) r.then(function(ok){ if (!ok) repli(); }, repli); else repli(); } catch (e) { repli(); }
+      };
+      b.querySelector('.b3d-a').onclick = function(){
+        var x = G3D.g || g, ici = this;
+        szConfirmer({ prudent: true, danger: true, titre: '${T("Arrêter la génération")}',
+          texte: x.cout ? '${T("{m} engagés, non remboursables. Arrêter la génération ?")}'.replace('{m}', prixUS(x.cout).replace('≈ ', '')) : '${T("Arrêter la génération ?")}',
+          oui: '${T("Arrêter la génération")}', non: '${T("Continuer")}' }).then(function(ok){
+          if (!ok) return; ici.disabled = true;
+          P.appeler('generations:agir', x.id, 'interrompre').then(function(r){ if (!r || !r.ok) { ici.disabled = false; dire(expliquer(r), 'err'); } });
+        });
+      };
+    }
+    G3D.g = g;
+    var a = avancement3d(g, Date.now()), n = (g.etapeCourante || 0) + 1;
+    var t = ['${T("Aperçu 3D")} ' + a.pct + ' %', '${T("étape {n}/{N}")}'.replace('{n}', String(n)).replace('{N}', String(g.etapes.length)) + ' : ' + (ETAPES_3D[g.etapeCourante] || '')];
+    if (a.reste) t.push('${T("environ {t} restantes")}'.replace('{t}', duree3d(a.reste)));
+    if (g.cout) t.push('${T("{m} engagés")}'.replace('{m}', prixUS(g.cout).replace('≈ ', '')));
+    var z = b.querySelector('.b3d-t'); z.textContent = t.join(' · '); z.title = z.textContent + '. ${T("Photos verrouillées.")}';
+    b.querySelector('.b3d-j i').style.width = a.pct + '%';
   }
   // Le verrou des photos : posé par une génération de CE produit (ici ou sur un autre poste), levé à sa fin.
-  function verrouPhotos(v){
+  function verrouPhotos(v, g){
     G3D.verrou = v || null;
     document.documentElement.classList.toggle('photos-verrou', !!v);
     var txt = v ? ('${T("Aperçu 3D en cours ({p}, étape {e}). Photos verrouillées.")}'
       .replace('{p}', v.par || '—').replace('{e}', v.etape || '…')) : '';
-    Array.prototype.forEach.call(document.querySelectorAll('.p-verrou-photos'), function(b){ b.textContent = txt; });
+    Array.prototype.forEach.call(document.querySelectorAll('.p-verrou-photos'), function(b){ if (g && b.parentNode.classList.contains('pf-photos')) return; b.textContent = txt; });
+    bande3d(g || null);
   }
   // La conformité, dite en clair : « Conforme au devant : 98 % · au dos : 93 % ».
   function texteConformite(c){
@@ -4384,7 +4423,7 @@ function pageProduit(id, importId) {
     clearInterval(G3D.minuterie);
     var tour = function(){
       if (!ID) return;
-      P.appeler('generations:etat').then(function(r){
+      etat3d().then(function(r){
         var l = (r && r.ok && r.liste) ? r.liste.filter(function(x){ return x.produit === String(ID) && x.genre === '3d'; }) : [];
         var g = l.filter(function(x){ return x.id === G3D.genId; })[0]
           || l.filter(function(x){ return x.etat === 'cours' || x.etat === 'attente'; })[0]
@@ -4404,13 +4443,15 @@ function pageProduit(id, importId) {
         var e = document.getElementById('p-3dg-etat');
         if (g.etat === 'cours') {
           G3D.enCours = true;
-          verrouPhotos({ par: g.par, etape: (g.etapeCourante + 1) + '/' + g.etapes.length + ' · ' + (ETAPES_3D[g.etapeCourante] || '') });
-          if (e) e.textContent = '${T("Génération lancée. Suivi : Générations.")}';
+          verrouPhotos({ par: g.par, etape: (g.etapeCourante + 1) + '/' + g.etapes.length + ' · ' + (ETAPES_3D[g.etapeCourante] || '') }, g);
+          if (e) e.textContent = '';
         } else {
           G3D.enCours = false; verrouPhotos(null);
           if (g.etat !== 'attente') clearInterval(G3D.minuterie);
           if (G3D.vu !== g.id + g.etat) {
             G3D.vu = g.id + g.etat;
+            etat3d(12);   // la fin est dite ici : la carte ne la redit pas
+            if (g.etat === 'echec' && document.visibilityState === 'visible') P.appeler('generations:agir', g.id, 'vu');
             if (g.etat === 'fini' && g.modele3d) {
               MOD3D = g.modele3d; MOD3D0 = g.modele3d; dessinerMedias();
               dire('${T("Aperçu 3D posé sur la fiche.")} ' + texteConformite(g.conformite), 'bon');
@@ -4582,7 +4623,7 @@ function pageProduit(id, importId) {
         oui: (MOD3D || G3D.forcer) ? '${T("Regénérer l’aperçu 3D")}' : '${T("Générer l’aperçu 3D")}' }).then(function(ok){ if (ok) { G3D.conf = true; lancer3d(); } });
       return;
     }
-    G3D.conf = false; G3D.enCours = true; dessiner3d();
+    G3D.conf = false; G3D.enCours = true; dessiner3d(); etat3d(60);   // la carte se tait dès le départ
     var e = document.getElementById('p-3dg-etat'); if (e) e.textContent = '${T("Envoi de la photo à The New Black…")}';
     P.appeler('generations:lancer3d', { produit: String(ID), image: photoVetement(), dos: photoDos(), forcer: G3D.forcer, prix: PRIX_3D }).then(function(r){
       if (!r || !r.ok) {
@@ -4609,7 +4650,7 @@ function pageProduit(id, importId) {
         dessiner3d(); dire(expliquer(r), 'err'); return;
       }
       G3D.forcer = false; G3D.genId = r.id; chargerCouts();
-      dire('${T("Génération lancée. Suivi : Générations.")}', 'bon');
+      dire('${T("Génération lancée.")}', 'bon');
       suivre3d();
     });
   }

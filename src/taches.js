@@ -38,6 +38,18 @@ const { REGLE_JS } = require('./fenetres/taches');
 const R = new Function(REGLE_JS + '\nreturn { avancement: avancement, lignes: lignes, aMontrer: aMontrer, TERMINE_MS: TERMINE_MS };')();
 const { avancement, lignes, aMontrer, TERMINE_MS } = R;
 
+/* (2026-12-31, sa demande : « la génération doit être dans la fiche et non externe ») LES FICHES QUI MONTRENT ELLES-MÊMES LEUR APERÇU 3D : la fenêtre produit
+   visible le redit toutes les 2 s (generations:etat, { fiche }) ; sans nouvelles depuis 6 s (fermée, réduite), la carte reprend. PURE hors de sa table. */
+const FICHES = new Map();
+function ficheSuit(produit, garderS, maintenant){
+  const p = String(produit || ''); if (!p) return;
+  const t = maintenant || Date.now(), fin = t + Math.max(6, Math.min(90, Number(garderS) || 0)) * 1000;
+  FICHES.set(p, Number(garderS) > 0 ? Math.max(fin, FICHES.get(p) || 0) : fin);
+  if (FICHES.size > 50) FICHES.forEach((f, k) => { if (f < t) FICHES.delete(k); });
+}
+function horsFiche(liste, maintenant){
+  return (Array.isArray(liste) ? liste : []).filter((g) => !(g && g.genre === '3d' && (FICHES.get(String(g.produit || '')) || 0) > maintenant));
+}
 let fenetre = null, minuterie = null, opts = null, enCours = false, pret = false;
 
 function poser(h){
@@ -75,7 +87,7 @@ async function tic(){
     let r = null;
     try { r = await opts.appeler('generations:etat', []); } catch (e) { r = null; }
     if (!r || !r.ok) return;              // pas de session, page principale absente : on ne dit rien
-    const liste = aMontrer(r.liste, maintenant);
+    const liste = aMontrer(horsFiche(r.liste, maintenant), maintenant);
     const visible = fenetre && !fenetre.isDestroyed() && fenetre.isVisible();
     if (!liste.length && !visible) return;
     const w = fenetreTaches();
@@ -106,4 +118,4 @@ function refaire(){
   w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(pageTaches()));
 }
 
-module.exports = { demarrer, arreter, fenetreCourante, refaire, avancement, lignes, aMontrer, TERMINE_MS, LARGEUR };
+module.exports = { ficheSuit, horsFiche, demarrer, arreter, fenetreCourante, refaire, avancement, lignes, aMontrer, TERMINE_MS, LARGEUR };

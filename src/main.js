@@ -5739,6 +5739,8 @@ ipcMain.handle('pont:appeler', (e, op, args) => {
       return Promise.resolve().then(() => executerOpSite(opN, args, e.sender))
         .finally(() => { _opsCritiquesEnVol = Math.max(0, _opsCritiquesEnVol - 1); });
     }
+    // la fiche produit ouverte montre elle-même son aperçu 3D : la carte flottante se tait pour ce produit
+    if (opN === 'generations:etat' && args && args[0] && args[0].fiche) { try { taches.ficheSuit(String(args[0].fiche).slice(0, 80), args[0].garder); } catch (er) {} args = []; }
     return executerOpSite(opN, args, e.sender);
   };
   if (_estEcriture(opN)) return _ecrireUneFois(opN, args, lancer);
