@@ -1,0 +1,79 @@
+'use strict';
+/* ══ LE BIJOU EN HD, AU POSTE (2026-12-31) ══
+   Deux gestes gratuits autour de la génération payante (domaines/studio.js, bijouHD) :
+   1. PREPARER : le bijou recadré de près d'après son détourage — sur une photo de fournisseur il occupe souvent le tiers du cadre ;
+   2. ACCORDER : la couleur du métal ramenée à celle de la photo d'origine. Le modèle rend l'or trop pâle (mesuré sur ACC-000002 :
+      b* 38 au lieu de 46) ; on décale a* et b* par tranche de clarté, sur les seuls pixels de la teinte du métal. */
+
+/* PURE (éprouvée hors navigateur par tools/banc-bijou-hd.js) : modifie R en place. S = original détouré, R = rendu, en RGBA. */
+function accorderMetal(S, R) {
+  const LN = new Float64Array(256); for (let i = 0; i < 256; i++) { const v = i / 255; LN[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  const f = (u) => (u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116), g = (u) => (u > 0.2068966 ? u * u * u : (u - 16 / 116) / 7.787);
+  const lab = (p, i, o) => { const r = LN[p[i]], v = LN[p[i + 1]], b = LN[p[i + 2]];
+    const X = f((r * 0.4124 + v * 0.3576 + b * 0.1805) / 0.95047), Y = f(r * 0.2126 + v * 0.7152 + b * 0.0722), Z = f((r * 0.0193 + v * 0.1192 + b * 0.9505) / 1.08883);
+    o[0] = 116 * Y - 16; o[1] = 500 * (X - Y); o[2] = 200 * (Y - Z); };
+  const gam = (u) => { const v = u <= 0.0031308 ? 12.92 * u : 1.055 * Math.pow(u, 1 / 2.4) - 0.055; return v <= 0 ? 0 : (v >= 1 ? 255 : Math.round(v * 255)); };
+  const ecart = (h, t) => { const d = Math.abs(h - t); return d > 180 ? 360 - d : d; }, deg = (a, b) => (Math.atan2(b, a) * 180 / Math.PI + 360) % 360;
+  const o = [0, 0, 0], H = new Float64Array(36); let opaques = 0;
+  const pasS = Math.max(1, Math.floor(S.length / 4 / 400000)) * 4, pasR = Math.max(1, Math.floor(R.length / 4 / 400000)) * 4;
+  for (let i = 0; i < S.length; i += pasS) { if (S[i + 3] < 200) continue; opaques++; lab(S, i, o); if (Math.hypot(o[1], o[2]) > 18) H[Math.floor(deg(o[1], o[2]) / 10) % 36]++; }
+  if (opaques < 200) return { motif: 'original_illisible' };
+  let pic = 0, val = -1; for (let k = 0; k < 36; k++) { const v = H[(k + 35) % 36] + H[k] + H[(k + 1) % 36]; if (v > val) { val = v; pic = k; } }
+  // argent, acier, perles, ou plusieurs couleurs : aucune teinte ne domine, on ne touche à rien
+  if (val / opaques < 0.35) return { motif: 'sans_teinte_dominante' };
+  const teinte = pic * 10 + 5, N = 12, L0 = 35, L1 = 92, pasL = (L1 - L0) / (N - 1), med = (l) => { l.sort((x, y) => x - y); return l[l.length >> 1]; };
+  const courbe = (P, pas, alpha) => {
+    const A = [], B = [], ga = [], gb = []; for (let k = 0; k < N; k++) { A.push([]); B.push([]); }
+    for (let i = 0; i < P.length; i += pas) {
+      if (alpha && P[i + 3] < 200) continue; lab(P, i, o);
+      if (Math.hypot(o[1], o[2]) < 18 || ecart(deg(o[1], o[2]), teinte) > 30) continue;
+      ga.push(o[1]); gb.push(o[2]);
+      const k = Math.round((o[0] - L0) / pasL); if (k >= 0 && k < N) { A[k].push(o[1]); B[k].push(o[2]); }
+    }
+    return { n: ga.length, a: A.map((l) => (l.length > 60 ? med(l) : null)), b: B.map((l) => (l.length > 60 ? med(l) : null)), ma: ga.length ? med(ga) : 0, mb: gb.length ? med(gb) : 0 };
+  };
+  const cs = courbe(S, pasS, true), cr = courbe(R, pasR, false);
+  if (cs.n < 200 || cr.n < 200) return { motif: 'metal_introuvable' };
+  // le décalage par tranche ; une tranche vide prend la plus proche ; jamais plus de 14
+  const dec = (x, y) => { const d = x.map((v, k) => (v == null || y[k] == null ? null : Math.max(-14, Math.min(14, v - y[k]))));
+    return d.map((v, k) => { if (v != null) return v; for (let q = 1; q < N; q++) { const u = d[k - q], w = d[k + q]; if (u != null) return u; if (w != null) return w; } return 0; }); };
+  const da = dec(cs.a, cr.a), db = dec(cs.b, cr.b), lisse = (x) => (x <= 0 ? 0 : (x >= 1 ? 1 : x * x * (3 - 2 * x)));
+  for (let i = 0; i < R.length; i += 4) {
+    lab(R, i, o); const c = Math.hypot(o[1], o[2]); if (c < 14) continue;   // le fond blanc et l'ombre au sol
+    const w = lisse((c - 14) / 12) * lisse((48 - ecart(deg(o[1], o[2]), teinte)) / 16); if (!w) continue;
+    const t = Math.max(0, Math.min(N - 1.0001, (o[0] - L0) / pasL)), k = Math.floor(t), r = t - k;
+    const a = o[1] + w * (da[k] * (1 - r) + da[k + 1] * r), b = o[2] + w * (db[k] * (1 - r) + db[k + 1] * r);
+    const fy = (o[0] + 16) / 116, X = g(fy + a / 500) * 0.95047, Y = g(fy), Z = g(fy - b / 200) * 1.08883;
+    R[i] = gam(3.2406 * X - 1.5372 * Y - 0.4986 * Z); R[i + 1] = gam(-0.9689 * X + 1.8758 * Y + 0.0415 * Z); R[i + 2] = gam(0.0557 * X - 0.2040 * Y + 1.0570 * Z);
+  }
+  const fin = courbe(R, pasR, false), dist = (x) => Math.round(Math.hypot(x.ma - cs.ma, x.mb - cs.mb) * 10) / 10;
+  return { avant: dist(cr), apres: dist(fin) };
+}
+
+/* PURE : le carré à garder autour du bijou (alpha du détourage), avec 14 % d'air ; null = rien de net, ou déjà cadré de près. */
+function carreBijou(P, W, H) {
+  const X = new Uint32Array(W), Y = new Uint32Array(H); let n = 0;
+  for (let y = 0, i = 3; y < H; y++) for (let x = 0; x < W; x++, i += 4) if (P[i] > 128) { X[x]++; Y[y]++; n++; }
+  if (n < 400) return null;
+  const min = 2, b = (l) => { let a = 0, z = l.length - 1; while (a < z && l[a] < min) a++; while (z > a && l[z] < min) z--; return [a, z]; };
+  const [x0, x1] = b(X), [y0, y1] = b(Y), c = Math.round(Math.max(x1 - x0, y1 - y0) * 1.28);
+  if (c >= Math.min(W, H) * 0.94) return null;
+  const pose = (m, L) => Math.max(0, Math.min(L - c, Math.round(m - c / 2)));
+  return { x: pose((x0 + x1) / 2, W), y: pose((y0 + y1) / 2, H), c };
+}
+
+const LIRE = "const lire = (s) => new Promise((ok, non) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => non(new Error('image illisible')); i.src = s; });"
+  + ' const toile = (w, h) => { const t = document.createElement("canvas"); t.width = w; t.height = h; return t; };';
+const PREPARER = `async (source, detouree) => { try { ${LIRE} ${carreBijou.toString()}
+  const a = await lire(source), W = a.naturalWidth, H = a.naturalHeight; let z = null;
+  if (detouree) { const d = await lire(detouree), t = toile(W, H), g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(d, 0, 0, W, H); z = carreBijou(g.getImageData(0, 0, W, H).data, W, H); }
+  const x = z ? z.x : 0, y = z ? z.y : 0, w = z ? z.c : W, h = z ? z.c : H, k = Math.min(2048 / Math.max(w, h), Math.max(1, 1080 / Math.max(w, h)));
+  const s = toile(Math.round(w * k), Math.round(h * k)), c = s.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, s.width, s.height); c.imageSmoothingQuality = 'high';
+  c.drawImage(a, x, y, w, h, 0, 0, s.width, s.height);
+  return { image: s.toDataURL('image/jpeg', 0.95), recadre: !!z }; } catch (e) { return { err: String((e && e.message) || e) }; } }`;
+const ACCORDER = `async (detouree, rendu) => { try { ${LIRE} ${accorderMetal.toString()}
+  const px = async (s, max) => { const i = await lire(s), k = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight)), t = toile(Math.round(i.naturalWidth * k), Math.round(i.naturalHeight * k)), g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, t.width, t.height); return { t, g, d: g.getImageData(0, 0, t.width, t.height) }; };
+  const b = await px(rendu, 4096); let m = { motif: 'original_illisible' };
+  if (detouree) { const a = await px(detouree, 1600); m = accorderMetal(a.d.data, b.d.data); if (!m.motif) b.g.putImageData(b.d, 0, 0); }
+  return Object.assign(m, { image: b.t.toDataURL('image/jpeg', 0.95), largeur: b.t.width, hauteur: b.t.height }); } catch (e) { return { err: String((e && e.message) || e) }; } }`;
+module.exports = { PREPARER, ACCORDER, accorderMetal, carreBijou };

@@ -192,6 +192,7 @@ module.exports = {
   'Vue 360° (The New Black)': '360° view (The New Black)',
   'Gros plan de la fibre': 'Fabric close-up',
   'Gros plan de la fibre (rendu IA)': 'Fabric close-up (AI render)',
+  'Bijou HD': 'HD jewelry',
   'Tous les fournisseurs': 'All providers',
   'Aucun appel n’a encore été fait.': 'No call has been made yet.',
   'Aucun traitement ces trente derniers jours.': 'No treatment in the last thirty days.',

@@ -1528,7 +1528,7 @@ const instantane = () => {
       produits: lignes, produitsAuCatalogue: prods.length, clients, promotionsActives: promos };
   };
 const GESTES = { fantome: 'Sans mannequin', cabine_essai: 'Cabine d’essayage', apercu3d: 'Aperçu 3D', apercu3d_tnb: 'Aperçu 3D', vue360: 'Vue 360°',
-    detourage: 'Détourage', plat: 'Mise à plat', gros_plan: 'Gros plan de la fibre', assistante: 'Demande à ta boutique', 'recherche-photo': 'Recherche par photo', conseillere: 'Conseillère' };
+    detourage: 'Détourage', plat: 'Mise à plat', gros_plan: 'Gros plan de la fibre', bijou: 'Bijou HD', assistante: 'Demande à ta boutique', 'recherche-photo': 'Recherche par photo', conseillere: 'Conseillère' };
 const _journal = async (url, action) => {
     try {
       const f = fetch(url + '?action=' + action, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })

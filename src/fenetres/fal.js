@@ -236,7 +236,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_TUILES('fal')}
     fantome: '${T("Mannequin retiré")}',
     humain: '${T("Porté par un mannequin")}', essayage: '${T("Essayage virtuel")}',
     plat: '${T("Mise à plat")}', plie: '${T("Vêtement plié")}', apercu3d: '${T("Aperçu 3D")}', apercu3d_tnb: '${T("Aperçu 3D (The New Black)")}', vue360: '${T("Vue 360° (The New Black)")}',
-    gros_plan: '${T("Gros plan de la fibre")}', gros_plan_pro: '${T("Gros plan de la fibre (rendu IA)")}'
+    gros_plan: '${T("Gros plan de la fibre")}', gros_plan_pro: '${T("Gros plan de la fibre (rendu IA)")}', bijou: '${T("Bijou HD")}'
   };
   // Un mot que la fenêtre ne connaît pas encore se lit au moins sans ses soulignés.
   function lisible(k){ var s = String(k || '').split('_').join(' ').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : '—'; }

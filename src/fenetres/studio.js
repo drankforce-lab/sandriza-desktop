@@ -713,7 +713,7 @@ function pageStudio(mode) {
 .fs-bas{display:flex;align-items:center;justify-content:space-between;gap:.4rem}
 .fs-bas label{display:flex;align-items:center;gap:.35rem;cursor:pointer}
 .fs-etat{font-size:.78rem;color:var(--tx2)}
-.fs-voies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.fs-voies{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}
 .fs-voie{display:flex;flex-direction:column;align-items:flex-start;gap:.2rem;text-align:left;padding:.6rem .75rem;border-radius:11px;white-space:normal}
 .fs-voie span{font-size:.76rem;color:var(--tx2);font-weight:400}
 .fs-voie.on{border-color:var(--or);background:rgba(var(--or-rgb),.14)}
@@ -857,6 +857,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
      regle ? >>. C est le seul onglet du rail dont l etat n est pas vide au
      depart : tous les autres partent de rien, donc leur libelle suffit. */
   var VOIE_CHOISIE = false;
+  /* LE BIJOU EN HD (2026-12-31) : ni ambiance, ni décor, ni agrandissement — fond blanc et 2K d office. Après un essai, ce qui
+     cloche s écrit en mots : la photo d origine et l essai repartent ensemble. */
+  var BIJ_CORR = '';
+  function sansAmbiance(){ return VOIE === 'bijou'; }
   var PRESET = '';       // cle d ambiance
   var PRESETS = [];      // [{cle,label,emoji,desc}]
   var RESULT = null;     // { image, essai, decorErreur, upNote, largeur, hauteur }
@@ -919,7 +923,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     { cle: 'humain',  t: '${T("Mannequin virtuel")}', d: '${T("Porté par un modèle, décor intégré")}' },
     // (2026-10-17, sa demande : « renomme mannequin fantôme par vêtement sans mannequin, sinon ça porte à confusion »)
     { cle: 'fantome', t: '${T("Vêtement sans mannequin")}', d: '${T("Par The New Black : mannequin retiré, col et volume reconstruits, fond transparent ou uni")}' },
-    { cle: 'plat',    t: '${T("Produit à plat")}',    d: '${T("Détourage + décor + ombre")}' }
+    { cle: 'plat',    t: '${T("Produit à plat")}',    d: '${T("Détourage + décor + ombre")}' },
+    { cle: 'bijou',   t: '${T("Bijou HD")}',          d: '${T("Petite photo refaite en photo de catalogue : fond blanc, métal net, parties cachées complétées")}' }
   ];
   /* Les 16 modeles REELS de Photoroom (virtualModel.model.preset.name, verifies
      dans la doc 2026-08-11). Sophia en tete = choix par defaut.
@@ -1089,6 +1094,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     tnb_injoignable:      '${T("The New Black est injoignable. Rien n’a été lancé.")}',
     tnb_erreur:           '${T("The New Black a refusé la demande.")}',
     detourage:            '${T("Le détourage du vêtement généré a échoué.")}',
+    fal:                  '${T("Le service d’image n’a pas répondu comme prévu.")}',
+    estimation:           '${T("Le prix n’a pas pu être vérifié. Rien n’a été lancé.")}',
+    bijou_indisponible:   '${T("Le bijou HD n’est pas encore disponible sur le serveur. Rien n’a été lancé.")}',
     plafond:              '${T("Plafond mensuel de dépense atteint.")}',
     // (2026-10-25, audit) s affichait « Erreur inattendue (prix_change). » en mode fiche
     prix_change:          '${T("Le prix a changé. Vérifiez-le avant de relancer.")}',
@@ -1134,7 +1142,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
      occupe tout l ecran, le volet du resultat n existe plus, et une image
      generee la n aurait nulle part ou s afficher. */
   function pretALancer(){
-    return aUnePhoto() && !!PRESET && !RO && !LOTS_VUE;
+    return aUnePhoto() && (!!PRESET || sansAmbiance()) && !RO && !LOTS_VUE;
   }
 
   /* LE FOND TRANSPARENT EST UNE AMBIANCE (2026-10-18, sa demande : « ajoute un fond transparent aussi ici », sur la
@@ -1611,6 +1619,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     ARME = true; bFinal.onclick();
   }
 
+  // Après un essai seulement : la correction n a de sens que devant une image
+  function bijouHtml(){
+    if (VOIE !== 'bijou' || !RESULT || RESULT.voie !== 'bijou') return '';
+    return '<div class="ch avun"><label for="bij-corr">${T("Quelque chose à corriger ?")}</label>'
+      + '<textarea id="bij-corr" rows="3" maxlength="400"' + (RO ? ' disabled' : '') + ' placeholder="${T("Ex. : les deux gouttes se touchent, l’or est plus jaune")}">' + esc(BIJ_CORR) + '</textarea>'
+      + '<div class="aidep">${T("Écrivez-le, puis générez de nouveau : une génération de plus est facturée.")}</div></div>';
+  }
   function nomModele(m){ return m.charAt(0).toUpperCase() + m.slice(1); }
   function nomPose(p){
     var x = POSES.filter(function(o){ return o.cle === p; })[0];
@@ -1667,10 +1682,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
      choisit son traitement dans son propre sélecteur : il peut demander un
      fantôme alors que l écran montre un mannequin virtuel, et l on n emporte
      alors que ce qui s applique là-bas. */
-  function estVoie(v){ return v === 'humain' || v === 'fantome' || v === 'plat'; }
+  function estVoie(v){ return v === 'humain' || v === 'fantome' || v === 'plat' || v === 'bijou'; }
 
   function finitionPour(voie){
-    if (!estVoie(voie)) return null;
+    if (!estVoie(voie) || voie === 'bijou') return null;
     var f = {};
     if (voie === 'fantome' || voie === 'plat') {
       var p = String(AV.fondPrompt || '').trim();
@@ -1721,7 +1736,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   }
   /* Résumé court des réglages avancés RÉELLEMENT emportés par une voie donnée. */
   function resumeAvance(voie){
-    if (!estVoie(voie)) return '';
+    if (!estVoie(voie) || voie === 'bijou') return '';
     var b = [];
     if (voie === 'humain') {
       if (AV.decor) b.push('${T("décor")} ' + nomDecor(AV.decor));
@@ -2081,12 +2096,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   var ONGLETS = [
     { cle: 'photo',     t: 'Photo',          voies: '*' },
     { cle: 'valeur',    t: '${T("Mise en valeur")}', voies: '*' },
-    { cle: 'ambiance',  t: '${T("Ambiance")}',       voies: '*' },
-    { cle: 'decor',     t: '${T("Décor")}',          voies: '*' },
+    { cle: 'ambiance',  t: '${T("Ambiance")}',       voies: 'humain,fantome,plat' },
+    { cle: 'decor',     t: '${T("Décor")}',          voies: 'humain,fantome,plat' },
     { cle: 'ombres',    t: '${T("Ombres")}',         voies: 'fantome,plat' },
     { cle: 'lumiere',   t: '${T("Lumière")}',        voies: 'fantome,plat' },
     { cle: 'interieur', t: '${T("Intérieur")}',      voies: 'fantome' },
-    { cle: 'agrandir',  t: '${T("Agrandissement")}', voies: '*' },
+    { cle: 'agrandir',  t: '${T("Agrandissement")}', voies: 'humain,fantome,plat' },
     { cle: 'filigrane', t: '${T("Filigrane")}',      voies: '*' }
   ];
   function ongletsDispo(){
@@ -2218,7 +2233,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     var o = ongletSur();
     var corpsG = '';
     if (o.cle === 'photo')     corpsG = photoHtml();
-    else if (o.cle === 'valeur') corpsG = '<div class="tuiles">' + voiesHtml() + '</div>' + modeleHtml();
+    else if (o.cle === 'valeur') corpsG = '<div class="tuiles">' + voiesHtml() + '</div>' + modeleHtml() + bijouHtml();
     else if (o.cle === 'ambiance')  corpsG = ambiancesHtml();
     else if (o.cle === 'decor')     corpsG = avDecorHtml();
     else if (o.cle === 'ombres')    corpsG = avOmbresHtml();
@@ -2262,6 +2277,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     return h + '</div>';
   }
   function brancherPnav(){
+    var bc = document.getElementById('bij-corr'); if (bc) bc.oninput = function(){ BIJ_CORR = this.value; };
     corps.querySelectorAll('[data-pnav]').forEach(function(el){
       el.onclick = function(){
         if (OCCUPE || el.disabled) return;
@@ -2273,7 +2289,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   }
   function panneauSousHtml(cle){
     if (cle === 'photo')     return '${T("Celle de départ, prise en studio sur fond blanc.")}';
-    if (cle === 'valeur')    return '${T("Comment le vêtement est présenté.")}';
+    if (cle === 'valeur')    return '${T("Comment l’article est présenté.")}';
     if (cle === 'ambiance')  return '${T("Un clic règle décor, ombre ancrée et lumière.")}';
     if (cle === 'decor')     return '${T("Ce qu’il y a derrière le vêtement. Facultatif : l’ambiance en pose déjà un.")}';
     if (cle === 'ombres')    return '${T("Facultatif : sans réglage, c’est l’ombre de l’ambiance qui s’applique.")}';
@@ -2592,7 +2608,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     var modele = '';   // (2026-10-21) plus de nom de mannequin : The New Black décrit la personne
     var defr = VOIE === 'fantome' ? '<label class="fs-ch"><input type="checkbox" id="fs-defroisser"' + (DEFROISSER ? ' checked' : '') + (FS.enCours ? ' disabled' : '') + '> ${T("Défroisser le vêtement")} (' + '${T("même prix")}' + ')</label>' : '';
     var fonds = (VOIE === 'fantome' ? [AMB_TRANSP] : []).concat(PRESETS);
-    var fond = '<label class="fs-ch">${T("Fond")} <select id="fs-fond"' + (FS.enCours ? ' disabled' : '') + '>'
+    var fond = VOIE === 'bijou' ? '' : '<label class="fs-ch">${T("Fond")} <select id="fs-fond"' + (FS.enCours ? ' disabled' : '') + '>'
       + fonds.map(function(p){ return '<option value="' + esc(p.cle) + '"' + (p.cle === PRESET ? ' selected' : '') + '>' + esc(p.label) + '</option>'; }).join('') + '</select></label>';
     var n = ficheChoisies().length;
     var prix = FS.prix != null && n ? ' — ≈ ' + szArgentSymbole(argent(FS.prix * n)) : '';
@@ -3118,7 +3134,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     }
   }
 
-  function nomRendu(){ return 'studio-' + ((RESULT && RESULT.voie) || VOIE) + '-' + ((RESULT && RESULT.preset) || PRESET); }
+  function nomRendu(){ return 'studio-' + ((RESULT && RESULT.voie) || VOIE) + (((RESULT && RESULT.voie) || VOIE) === 'bijou' ? '-hd' : '-' + ((RESULT && RESULT.preset) || PRESET)); }
   function nomFormat(f){ return nomRendu() + '-' + f.cle; }
 
   function formatsHtml(){
@@ -3288,7 +3304,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
      << Generer en pleine qualite >> sans pouvoir relire sa commande. */
   function recapHtml(){
     var j = ['<span class="jt">' + esc(nomVoie(VOIE)) + '</span>'];
-    j.push(PRESET ? '<span class="jt">' + esc(nomPreset(PRESET)) + '</span>'
+    if (!sansAmbiance()) j.push(PRESET ? '<span class="jt">' + esc(nomPreset(PRESET)) + '</span>'
                   : '<span class="jt gris">${T("ambiance à choisir")}</span>');
     if (VOIE === 'humain') {
       // (2026-10-25, audit) plus de nom de mannequin : le choix est retiré (The New Black décrit la personne)
@@ -4171,6 +4187,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     if (VOIE === 'humain') {
       s.options = optionsPour('humain');
     }
+    if (VOIE === 'bijou') {
+      s.preset = ''; if (PRIX_ANNONCE != null) s.prixAnnonce = PRIX_ANNONCE;
+      if (!MODE_FICHE && RESULT && RESULT.voie === 'bijou' && BIJ_CORR.trim()) { s.correction = BIJ_CORR.trim(); s.precedent = RESULT.brut || RESULT.image; }
+      return s;
+    }
     /* ⚠ « finition » VA À LA RACINE DU CORPS, jamais dans « options » : le relais ne
        la lit que là. Enfouie ailleurs, elle serait reçue et ignorée en silence —
        c est la faute qui a fait partir les lots en réglages d usine. */
@@ -4209,11 +4230,11 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     var apercu = false;
     if (RO || OCCUPE) return;
     if (!aUnePhoto()) { dire('${T("Importez d’abord une photo.")}', 'err'); return; }
-    if (!PRESET) { dire('${T("Choisissez une ambiance.")}', 'err'); return; }
+    if (!PRESET && !sansAmbiance()) { dire('${T("Choisissez une ambiance.")}', 'err'); return; }
     occuper(true);
     var bT = bFinal;
     boutonAttente(bT, '${T("Génération en cours…")}');
-    dire(VOIE === 'fantome' ? '${T("Retrait du mannequin par The New Black…")}' : '${T("Génération en pleine qualité…")}');
+    dire(VOIE === 'fantome' ? '${T("Retrait du mannequin par The New Black…")}' : VOIE === 'bijou' ? '${T("Le bijou est refait en HD — environ une minute…")}' : '${T("Génération en pleine qualité…")}');
     appeler('studio:traiter', [saisie(apercu)]).then(function(r){
       boutonAttente(bT, '');
       occuper(false);
@@ -4243,7 +4264,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
         ENREG_CODE = ''; TEINTE = null;
         peindreResultat();
         verifierTeinte();
-        dire('${T("Image générée.")}', 'bon');
+        if (VOIE === 'bijou') { BIJ_CORR = ''; majPanneau(); dire('${T("Bijou prêt : comparez-le à l’original avant de l’enregistrer.")}', 'bon'); }
+        else dire('${T("Image générée.")}', 'bon');
         chargerCredits();
         // Le filigrane pose avant ce rendu se repose sur la nouvelle image.
         if (FIL_POSE && logoChoisi()) appliquerFiligrane();
