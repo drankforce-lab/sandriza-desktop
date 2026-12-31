@@ -2242,11 +2242,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     [['broche', 'brooch'], ['brooch']],
     [['cheville', 'anklet'], ['anklet']]
   ];
+  /* La COLONNE du fichier (« Boucles ») tranche ; le nom ne sert que si elle ne dit rien : « Anneaux dorés », en boucles, n est pas une bague. */
   function motsType(x){
-    var n = ' ' + String((x.categorie || '') + ' ' + (x.nom || '')).toLowerCase().normalize('NFD').split('').filter(function(ch){ var c = ch.charCodeAt(0); return c < 768 || c > 879; }).join('').replace(/[^a-z0-9]+/g, ' ') + ' ';
-    var out = [];
-    MOTS_TYPE.forEach(function(m){ if (m[0].some(function(w){ return n.indexOf(' ' + w) >= 0; })) out = out.concat(m[1]); });
-    return out;
+    function lire(t){
+      var n = ' ' + String(t || '').toLowerCase().normalize('NFD').split('').filter(function(ch){ var c = ch.charCodeAt(0); return c < 768 || c > 879; }).join('').replace(/[^a-z0-9]+/g, ' ') + ' ';
+      var out = [];
+      MOTS_TYPE.forEach(function(m){ if (m[0].some(function(w){ return n.indexOf(' ' + w) >= 0; })) out = out.concat(m[1]); });
+      return out;
+    }
+    var cat = lire(x.categorie);
+    return cat.length ? cat : lire(x.nom);
   }
   function chercherLigne(x, gen){
     var tous = [], src = FI.src ? fournisseur(FI.src) : null, parCat = false;
