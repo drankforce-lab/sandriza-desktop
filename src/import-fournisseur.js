@@ -2180,7 +2180,43 @@ async function comparerCatalogue(o) {
    photo du fichier DÉPOSÉE si la page le permet (champ de fichier trouvé), sinon COPIÉE (Ctrl+V sur l'appareil photo).
    Elle reconnaît le bon produit à l'œil, l'ouvre, et clique « C'est celui-ci » dans le bandeau : la fenêtre d'import
    reçoit le lien (import:rechercheImageChoix). Le volet ne clique jamais rien d'autre que l'appareil photo. */
-let _imgWin = null, _imgChoix = null, _imgTextes = null;
+let _imgWin = null, _imgChoix = null, _imgTextes = null, _imgEnCours = 0;
+/* (2026-12-31, sa capture : « quand je sélectionne un produit la photo reste blanche ») Le choix ne lisait que og:image, que
+   les fiches d'Alibaba n'ont pas toujours : adresse vide, carré blanc. On relève donc aussi les données de la fiche et les
+   photos AFFICHÉES (la plus grande du haut de page d'abord). S'exécute DANS la page : aucune dépendance. */
+function photosDeLaPage() {
+  const out = [], prendre = (u) => { if (u && typeof u === 'object') u = u.url || u.contentUrl; if (typeof u === 'string' && u.trim()) out.push(u.trim()); };
+  document.querySelectorAll('meta[property="og:image"],meta[name="og:image"],meta[name="twitter:image"]').forEach((e) => prendre(e.content));
+  document.querySelectorAll('script[type="application/ld+json"]').forEach((e) => {
+    try { [].concat(JSON.parse(e.textContent)).forEach((p) => { if (p && /Product/.test(String(p['@type']))) [].concat(p.image || []).forEach(prendre); }); } catch (x) { /* illisible */ }
+  });
+  [].slice.call(document.images).map((e) => { const b = e.getBoundingClientRect(); return { u: e.currentSrc || e.src, a: b.width * b.height, l: b.width, y: b.top + window.scrollY }; })
+    .filter((x) => x.l >= 40 && x.y < 1400 && /alicdn[.]com[/].*kf[/]/i.test(x.u)).sort((x, y) => y.a - x.a).slice(0, 8).forEach((x) => prendre(x.u));
+  return out.slice(0, 20);
+}
+/** Les adresses relevées, en pleine taille (sans « _80x80.jpg » ni « _.webp »), sans doublon ; les photos de produit (/kf/) d'abord. */
+function photosPropres(l) {
+  const vus = {}, out = [];
+  (Array.isArray(l) ? l : []).forEach((x) => {
+    const u = urlSure(_abs(x)); if (!u) return;
+    const h = /(^|\.)alicdn\.com$/i.test(u.hostname) ? u.href.replace(/(\.(?:jpe?g|png|webp))_.*$/i, '$1') : u.href;
+    if (!vus[h]) { vus[h] = 1; out.push(h); }
+  });
+  const kf = (h) => (/\/kf\//i.test(h) ? 0 : 1);
+  return out.sort((a, b) => kf(a) - kf(b));
+}
+/** La première qui se télécharge vraiment (« No Photo » fait ~1 Ko) ; 12 s au plus en tout, sinon la première relevée. */
+async function photoQuiRepond(l) {
+  const fin = Date.now() + 12000;
+  for (const a of l.slice(0, 5)) {
+    const reste = fin - Date.now(); if (reste < 500) break;
+    try {
+      const r = await fetch(a, { redirect: 'follow', signal: AbortSignal.timeout(Math.min(5000, reste)), headers: { 'User-Agent': AGENT, Referer: 'https://www.alibaba.com/', Accept: 'image/jpeg,image/png,image/webp;q=0.9' } });
+      if (r.ok && /^image\//i.test(r.headers.get('content-type') || '') && (await r.arrayBuffer()).byteLength >= 4000) return a;
+    } catch (e) { /* la suivante */ }
+  }
+  return l[0] || '';
+}
 function _imgBandeau(texte, boutons) {
   const w = _imgWin;
   if (!w || w.isDestroyed()) return Promise.resolve(null);
@@ -2239,12 +2275,13 @@ async function rechercheImage(o, opts) {
       if (!x || x.action !== 'retenir') return;
       const u = urlSure(w.webContents.getURL());
       if (!u || !/\/product-detail\/|\/product\/|\/item\//i.test(u.pathname)) { _imgBandeau(_imgTextes.pasProduit, [{ id: 'retenir', lib: _imgTextes.bouton }]); return; }
+      _imgEnCours++;
       w.webContents.executeJavaScript('(function(){var m=function(p){var e=document.querySelector(\'meta[property="\'+p+\'"]\');return e?e.content:""};'
-        + 'return {t:m("og:title")||document.title||"",i:m("og:image")||""}})()', true).catch(() => ({})).then((r) => {
-        const im = urlSure(_abs(r && r.i));
-        _imgChoix = { url: u.href.replace(/[?#].*$/, ''), titre: texteDeHtml(String((r && r.t) || '')).slice(0, 200), image: im ? im.href : '', t: Date.now() };
+        + 'return {t:m("og:title")||document.title||"",i:(' + photosDeLaPage.toString() + ')()}})()', true).catch(() => ({})).then(async (r) => {
+        const image = await photoQuiRepond(photosPropres(r && r.i));
+        _imgChoix = { url: u.href.replace(/[?#].*$/, ''), titre: texteDeHtml(String((r && r.t) || '')).slice(0, 200), image, t: Date.now() };
         _imgBandeau(_imgTextes.retenu.replace('{0}', _imgChoix.titre.slice(0, 80)), [{ id: 'retenir', lib: _imgTextes.bouton }]);
-      });
+      }).finally(() => { _imgEnCours--; });
     });
     w.on('closed', () => { if (_imgWin === w) _imgWin = null; });
   }
@@ -2260,7 +2297,8 @@ async function rechercheImage(o, opts) {
 /** Ce qu'elle a retenu dans le volet (une fois : le choix est rendu puis oublié). */
 function rechercheImageChoix() {
   const c = _imgChoix; _imgChoix = null;
-  return { ok: true, ouvert: !!(_imgWin && !_imgWin.isDestroyed()), choix: c };
+  // Volet refermé pendant que la photo se vérifie : le choix arrive encore, la fenêtre d'import continue de le demander.
+  return { ok: true, ouvert: _imgEnCours > 0 || !!(_imgWin && !_imgWin.isDestroyed()), choix: c };
 }
 
 /* ══ LA RÉFÉRENCE DU FICHIER = UNE VARIANTE CHEZ LE FOURNISSEUR (2026-12-20) ══════════════════════════════════════════
@@ -2522,7 +2560,7 @@ module.exports = { ordreFiches,
   // (2026-12-13) la recherche par photo et la lecture des fichiers de produits
   comparerPhotos, lireFichier,
   // (2026-12-20) le catalogue d'un fournisseur, et la recherche par image d'Alibaba dans un volet
-  catalogue, comparerCatalogue, rechercheImage, rechercheImageChoix, chercherRef, verifierAlibaba,
+  catalogue, comparerCatalogue, rechercheImage, rechercheImageChoix, photosDeLaPage, photosPropres, photoQuiRepond, chercherRef, verifierAlibaba,
   // Les pièces pures, pour le banc.
   _purs: { texteDeHtml, decoder, attributs, urlSure, memeSite, domaineDe, similarite, imageGrande, imagesUniques, jsonLd,
     analyserProduitHtml, shopifyVersFiche, wooVersFiche, liensProduits, adresseRecherche, prixNombre, composition, origineDe, paliersDe, seuilsLivraison, codesPromo, phrasesOffres, liensPanier, valeurCorrespond, scoreBoutonAjout, selecteurSage, _scriptRobot, iconesDe,

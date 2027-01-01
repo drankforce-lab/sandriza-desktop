@@ -2048,7 +2048,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (x.cands && x.cands.length) res = '<div class="fi-cands">' + x.cands.slice(0, 4).map(function(c, k){ return optionF(x, i, c, k); }).join('') + '</div>';
     else res = '<span class="lec">—</span>';
     /* (2026-12-20) Une ligne incertaine : la recherche par image d Alibaba, dans un volet (elle choisit à l œil). */
-    if (!x.prepId && x.image && !FI.enCours && (x.etat === 'choisir' || x.etat === 'introuvable' || x.etat === 'erreur')) {
+    if (!x.prepId && x.image && !FI.enCours && (x.etat === 'choisir' || x.etat === 'introuvable' || x.etat === 'erreur' || (ch && ch.manuel && !PREP[ch.url]))) {
       res += '<div class="fi-img">' + (FI.imgLigne === i ? '<span class="lec">${T("Volet Alibaba ouvert : ouvrez le bon produit, puis « C’est celui-ci ».")}</span>'
         : '<button type="button" class="lien" data-fimg="' + i + '">${T("Chercher par image sur Alibaba")}</button>') + '</div>';
     }
