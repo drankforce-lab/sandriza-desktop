@@ -76,9 +76,9 @@ PH.lireAvecMemoire = () => ({ items: [{ id: 'p1', src: IMG }] }); PH.ligneListe 
     { const F = require('../src/moteur/fal'), fa = F.falAppel, I0 = Object.assign({}, ctx.images); let mq = 0; F.falAppel = async () => { mq++; return { image: IMG }; };
       Object.assign(ctx.images, { isolerMasque: async (d) => ({ image: d, part: 0.3 }), assortirCouleur: async () => ({ image: IMG, avant: 9, apres: 2 }), poserDessus: async (a) => ({ image: a }) });
       await ev('p5', 'gen_porte_5', 1, 'humain'); await ev('p5', 'gen_fant_5', 1, 'fantome'); const c0 = o.lots[0].coutStudio; r = await op('p5');
-      v('mannequin virtuel : couleur refaite sur SON rendu payé, au prix des masques', r.ok && lus[lus.length - 1] === 'gen_porte_5' && mq === 3 && P('p5').mqCouleur === 3 && P('p5').resultat.id !== 'vieux-p5' && Math.abs(o.lots[0].coutStudio - c0 - 0.015) < 1e-9, { r, lus, mq, c: o.lots[0].coutStudio - c0 });
+      v('mannequin virtuel : couleur refaite sur SON rendu payé, au prix des masques', r.ok && lus[lus.length - 1] === 'gen_porte_5' && mq === 3 && P('p5').mqCouleur === 4 && P('p5').resultat.id !== 'vieux-p5' && Math.abs(o.lots[0].coutStudio - c0 - 0.015) < 1e-9, { r, lus, mq, c: o.lots[0].coutStudio - c0 });
       v('mannequin virtuel : le rendu payé est gardé chez nous', !!garde['/seau/studio-rendus/gen_porte_5'], Object.keys(garde));
-      r = await op('p6'); v('mannequin virtuel sans rendu retrouvé : la photo reste telle quelle, notée', !r.ok && P('p6').resultat.id === 'vieux-p6' && P('p6').mqCouleur === 3, r);
+      r = await op('p6'); v('mannequin virtuel sans rendu retrouvé : la photo reste telle quelle, notée', !r.ok && P('p6').resultat.id === 'vieux-p6' && P('p6').mqCouleur === 4, r);
       F.falAppel = fa; ctx.images.isolerMasque = I0.isolerMasque; ctx.images.assortirCouleur = I0.assortirCouleur; ctx.images.poserDessus = I0.poserDessus; }
     // (2026-12-29, ses captures : corrigées, toujours de travers, et « acceptées ») LE BRAS PLIÉ : redevient à décider, proposé avec son prix
     { const L = o.lots[0], est0 = ST['studio:estimer'], g = L.groupes; L.groupes = [{ id: 'g1', nom: 'Veste en maille', genre: 'vetement' }];

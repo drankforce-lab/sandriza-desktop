@@ -185,8 +185,14 @@ async function etiqueter(ctx, code, e) {
 async function rangerEncore(ctx, r) {
   const it = PH.lireAvecMemoire(ctx).items.find((x) => x && x.code === r.code);
   if (!it || !/^data:/.test(String(it.src || '')) || it.transparent || it.result) return;
+  /* (2027-01-01, sa capture : « Ensemble non décomposé : le résultat n'a pas pu être rangé ») deux essais de suite ne couvrent pas un serveur qui
+     redémarre (une mise en ligne) : on attend un peu plus à chaque fois. Un refus sans appel (droit, session, poids) ne se réessaie pas. */
   let u = '';
-  try { u = await PE.deposer(ctx, it.src, 'phototheque'); } catch (e) { r.depotDetail = String((e && e.message) || e).slice(0, 160); return; }
+  for (const ms of [0, 2000, 6000, 15000, 25000]) {
+    if (ms) await (ctx.patienter || attendre)(ms);
+    try { u = await PE.deposer(ctx, it.src, 'phototheque'); delete r.depotDetail; break; }
+    catch (e) { r.depotDetail = String((e && e.message) || e).slice(0, 160); if (/volumineu|invalide|accept|reconnue|droit|session|non autoris/i.test(r.depotDetail)) return; }
+  }
   if (!/^https?:/.test(String(u))) return;
   it.src = u; it.status = 'importée'; r.rangee = true;
   await PH.persister(ctx, it);
@@ -235,7 +241,7 @@ async function studioSource(ctx, photoId) {
    sondée toutes les 3 s ; 3. la COULEUR reprise de l'original DÉTOURÉ (transfert en CIELAB) — la raison d'un refus est dite ;
    4. le détourage du rendu et la finition au poste. Suivi dans la file des Générations (quatre étapes, son coût). */
 const FANT_ETAPES = ['Contrôle du prix', 'Retrait du mannequin chez The New Black', 'Couleur fidèle', 'Détourage et finition'];
-const COULEUR_REFUS = { source_decor_non_uni: 'décor de la photo d’origine trop chargé', source_sans_vetement: 'vêtement introuvable sur la photo d’origine', rendu_sans_vetement: 'vêtement introuvable sur le rendu', couleur_partielle: 'correction partielle refusée', peau_touchee: 'correction refusée : elle aurait teinté la peau' };
+const COULEUR_REFUS = { source_decor_non_uni: 'décor de la photo d’origine trop chargé', source_sans_vetement: 'vêtement introuvable sur la photo d’origine', rendu_sans_vetement: 'vêtement introuvable sur le rendu', couleur_partielle: 'correction partielle refusée', couleur_ecart: 'le vêtement reste d’une autre teinte ou clarté que sur l’original', peau_touchee: 'correction refusée : elle aurait teinté la peau' };
 /* CE QU'EST LA PIÈCE, en anglais, d'après un ou plusieurs textes (nom de vente, puis description) : le mot trouvé le PLUS TÔT
    dans le premier texte parlant — « Robe à manches cape » est une robe, « Nuit de velours » passe à la description. */
 const MOTS_EN = [[/ch[âa]le|[ée]tole|pashmina/i, 'shawl'], [/poncho/i, 'poncho'], [/\bcape\b/i, 'cape'], [/foulard|[ée]char?p+es?(?![a-zà-ÿ])/i, 'scarf'],

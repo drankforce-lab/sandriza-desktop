@@ -2160,7 +2160,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     if (!p.groupe || !bon(p) || vueStP(p) === 'face') return false;
     var f = LOT.photos.filter(function(q){ return q.id !== p.id && q.groupe === p.groupe && (q.piece || 0) === (p.piece || 0) && bon(q) && vueStP(q) === 'face'; })[0];
     return !!f && p.studio.vuesDe !== f.studio.resultat.id + ':2'; }
-  function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.etat === 'fait' && s.resultat && (s.geste === 'fantome' ? s.finition !== 6 || aAccorder(p) : s.geste === 'humain' && s.mqCouleur !== 3); }) : []; }
+  function aFinir(){ return LOT ? LOT.photos.filter(function(p){ var s = p.studio || {}; return p.role !== 'ecarter' && s.etat === 'fait' && s.resultat && (s.geste === 'fantome' ? s.finition !== 6 || aAccorder(p) : s.geste === 'humain' && s.mqCouleur !== 4); }) : []; }
   function btnFinition(){ var n = aFinir().length; return n ? '<button type="button" data-a="st-finition" title="${T("Couleur, luminosité et contours corrigés, sans crédit The New Black. Un bras plié demande « Refaire droites ».")}">${T("Corriger les photos")} (' + n + ')</button>' : ''; }
   /* (2026-12-29, ses captures : « les vêtements sont toujours croches ») un bras plié demande une NOUVELLE génération : proposée d un coup, avec
      son prix, jamais lancée sans son accord. */
@@ -2253,7 +2253,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
         finPct();
         charger(LOT.id).then(function(){ if (!OCCUPE) estimer(); });
         if (arret) dire(expliquer(arret), 'err'); else if (ARRET) dire('${T("Arrêté : les photos restantes attendent.")}', 'att');
-        else if (dcRefus) dire('${T("Ensemble non décomposé :")} ' + expliquer(dcRefus), 'err');
+        else if (dcRefus) dire('${T("Ensemble non décomposé :")} ' + expliquer(dcRefus) + (dcRefus.motif === 'depot' && dcRefus.detail ? ' (' + dcRefus.detail + ')' : ''), 'err');
         else dire('${T("Studio terminé : regardez le contrôle de qualité.")}', 'bon');
         return;
       }

@@ -267,4 +267,36 @@ function estDrape(v) {
   let s = String(v || ''); const m = /^([a-z]+) \(/.exec(s); if (m) s = m[1]; else if (s.indexOf('set of') === 0) return false;
   return /shawl|poncho|cape\b|stole|scarf|wrap\b|ch[âa]le|[ée]tole|foulard|[ée]char?p+es?(?![a-zé])|pashmina/i.test(s);
 }
-module.exports = { accorderVuesPixels, ACCORDER_VUES, teindrePixels, TEINDRE, accorderPixels, aplombPixels, ACCORDER, estDrape };
+/* LE DERNIER MOT EST À L'ORIGINAL (2027-01-01, sa capture : un satin champagne rendu pâle et mat, « les couleurs ne sont pas fidèles »).
+   L'accord haut/bas d'un ensemble « d'une seule couleur » prenait les reflets et les ombres du satin pour deux pièces : plus clair, lustre
+   écrasé, APRÈS la correction de couleur. Ici un SEUL réglage pour tout le vêtement (clarté, contraste, teinte) : haut et bas restent accordés
+   entre eux. Un vêtement à plusieurs couleurs n'est pas calé ainsi (plusieurs_couleurs). reste : l'écart final (clarté, teinte). */
+function calerPixels(s, d) {
+  const LIN = new Float64Array(256); for (let i = 0; i < 256; i++) { const v = i / 255; LIN[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  const f = (u) => (u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116), fi = (t) => (t > 0.206893 ? t * t * t : (t - 16 / 116) / 7.787);
+  const enc = (u) => { u = u <= 0 ? 0 : (u >= 1 ? 1 : u); return 255 * (u <= 0.0031308 ? 12.92 * u : 1.055 * Math.pow(u, 1 / 2.4) - 0.055); };
+  const lab = (r, g, b) => { const R = LIN[r], G = LIN[g], B = LIN[b], x = f((R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047), y = f(R * 0.2126 + G * 0.7152 + B * 0.0722), z = f((R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+  const mesure = (px) => { const n = px.length / 4, pas = Math.max(1, Math.floor(n / 90000)), T = [[], [], []]; for (let i = 0; i < n; i += pas) { if (px[i * 4 + 3] < 230) continue; const q = lab(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]); for (let c = 0; c < 3; c++) T[c].push(q[c]); }
+    if (T[0].length < 300) return null; T.forEach((t) => t.sort((a, b) => a - b)); const r = (c, p) => T[c][Math.min(T[c].length - 1, Math.floor(T[c].length * p))];
+    return { L: r(0, 0.5), a: r(1, 0.5), b: r(2, 0.5), large: r(0, 0.9) - r(0, 0.1), teintes: Math.max(r(1, 0.9) - r(1, 0.1), r(2, 0.9) - r(2, 0.1)) }; };
+  const S = mesure(s), R = mesure(d); if (!S || !R) return { change: false, motif: 'vetement_introuvable' };
+  const ecart = (x) => ({ clarte: Math.round(Math.abs(x.L - S.L) * 10) / 10, teinte: Math.round(Math.hypot(x.a - S.a, x.b - S.b) * 10) / 10 }), avant = ecart(R);
+  if (S.teintes > 22 || R.teintes > 22) return { change: false, motif: 'plusieurs_couleurs' };
+  const k = Math.max(0.85, Math.min(1.45, S.large / Math.max(4, R.large))), dL = Math.max(-22, Math.min(22, S.L - R.L)), da = S.a - R.a, db = S.b - R.b;
+  // une teinte franchement autre : ce n'est pas un réglage, c'est une autre couleur (ou un mauvais masque) — dit, jamais forcé
+  if (Math.hypot(da, db) > 28) return { change: false, motif: 'teinte_trop_loin', avant, reste: avant };
+  if (Math.abs(dL) < 1.5 && Math.hypot(da, db) < 1.5 && Math.abs(k - 1) < 0.08) return { change: false, motif: 'deja_fidele', avant, reste: avant };
+  const out = new Uint8ClampedArray(d), vus = new Map();
+  for (let p = 0; p < d.length; p += 4) { if (d[p + 3] < 8) continue; const cle = d[p] << 16 | d[p + 1] << 8 | d[p + 2]; let z = vus.get(cle);
+    if (!z) { const q = lab(d[p], d[p + 1], d[p + 2]), L = Math.max(0, Math.min(100, R.L + dL + (q[0] - R.L) * k)), w = Math.min(1, L / Math.max(1, S.L)), fy = (L + 16) / 116, X = fi(fy + (q[1] + da * w) / 500) * 0.95047, Y = fi(fy), Z = fi(fy - (q[2] + db * w) / 200) * 1.08883;
+      z = [Math.round(enc(X * 3.2406 - Y * 1.5372 - Z * 0.4986)), Math.round(enc(-X * 0.9689 + Y * 1.8758 + Z * 0.0415)), Math.round(enc(X * 0.0557 - Y * 0.2040 + Z * 1.0570))]; vus.set(cle, z); }
+    out[p] = z[0]; out[p + 1] = z[1]; out[p + 2] = z[2]; }
+  return { change: true, data: out, avant, reste: ecart(mesure(out)) };
+}
+const CALER = `async (source, rendu) => { const calerPixels = ${calerPixels.toString()};
+  try { const lire = async (u) => { const im = new Image(); im.src = u; await im.decode(); const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); return { c, g, id: g.getImageData(0, 0, c.width, c.height) }; };
+    const s = await lire(source), d = await lire(rendu), r = calerPixels(s.id.data, d.id.data), dit = { motif: r.motif || '', avant: r.avant || null, reste: r.reste || null };
+    if (r.change) { d.id.data.set(r.data); d.g.putImageData(d.id, 0, 0); dit.image = d.c.toDataURL('image/png'); } return dit;
+  } catch (e) { return { err: String((e && e.message) || e) }; } }`;
+
+module.exports = { calerPixels, CALER, accorderVuesPixels, ACCORDER_VUES, teindrePixels, TEINDRE, accorderPixels, aplombPixels, ACCORDER, estDrape };

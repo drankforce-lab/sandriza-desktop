@@ -666,7 +666,8 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
 const FINITION = 6;
 // la couleur du mannequin virtuel (2026-12-29) : 2 = la peau, les cheveux et le métal ne changent plus
 // 3 = le haut et le bas d'une même couleur ont la même teinte
-const MQ_COULEUR = 3;
+// 4 = l'original a le dernier mot sur la clarté, le lustre et la teinte (2027-01-01)
+const MQ_COULEUR = 4;
 
 /* ══ L'ENSEMBLE DÉCOMPOSÉ, À L'IMPORTATION (2026-12-28, sa question : « où est mon vêtement décomposé ? ») ══ Une fois l'ensemble porté, chaque
    pièce est isolée (1 crédit, sauf celle qui a déjà sa photo détourée), puis l'image principale est composée au poste, sans frais. Le tout

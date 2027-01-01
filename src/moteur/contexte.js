@@ -114,6 +114,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     teinter: (d, hex) => appel(IP.TEINTER, d, hex),
     normaliser: (d, fidele) => appel(IP.NORMALISER, d, !!fidele),
     eclaircir: (d) => appel(IS.ECLAIRCIR, d),
+    caler: (s, d) => appel(ICT.CALER, s, d),
     accorder: (d, o) => appel(ICT.ACCORDER, d, o || null),
     teindre: (d, piece) => appel(ICT.TEINDRE, d, piece),
     accorderVues: (d, face) => appel(ICT.ACCORDER_VUES, d, face),

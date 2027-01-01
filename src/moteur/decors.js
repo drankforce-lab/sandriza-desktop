@@ -76,6 +76,11 @@ async function couleurMannequin(ctx, sources, rendu, noms, meta, accord) {
       /* (2026-12-29, sa capture : le pantalon d'une autre teinte que le haut) la même couleur PARTOUT : l'ombre de la photo d'origine
          n'est pas la couleur du tissu */
       const u = ctx.images.accorder && (sources.length < 2 || !(accord && accord.uni)) ? await ctx.images.accorder((c && c.image) || b, { reflets: false, uni: !!(accord && accord.uni) }).catch(() => null) : null;
+      /* (2027-01-01, sa capture : un satin rendu pâle et mat) l'original a le DERNIER mot, après l'accord haut/bas */
+      const base = (u && u.image) || (c && c.image) || b, z = ctx.images.caler ? await ctx.images.caler(a, base).catch(() => null) : null;
+      const loin = z && z.reste && (z.reste.clarte > 6 || z.reste.teinte > 6) ? 'couleur_ecart' : '';
+      if (z && z.image) { const f = await ctx.images.poserDessus(image, z.image); if (f && f.image) { image = f.image; accorde = !!(u && u.image); corrigee = c && c.image ? { avant: c.avant, apres: c.apres } : { avant: z.avant.clarte + z.avant.teinte, apres: z.reste.clarte + z.reste.teinte }; if (loin) motif = loin; continue; } }
+      if (loin) motif = loin;
       if (u && u.image) { const f = await ctx.images.poserDessus(image, u.image); if (f && f.image) { image = f.image; accorde = true; if (c && c.image) corrigee = { avant: c.avant, apres: c.apres }; continue; } }
       if (c && c.image) { const f = await ctx.images.poserDessus(image, c.image); if (f && f.image) { image = f.image; corrigee = { avant: c.avant, apres: c.apres }; } else motif = (f && f.motif) || 'echec'; }
       else if (c && (c.err || c.motif) && c.motif !== 'deja_fidele') motif = c.motif || 'echec';
