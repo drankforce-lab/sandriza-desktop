@@ -636,6 +636,10 @@ table.fi-tab tr.off td{opacity:.5}
 .fi-im img,.fi-im .vide-img{width:3rem;height:3rem;border-radius:8px;object-fit:cover;background:var(--v08);display:block}
 .fi-n input{width:100%;min-width:12rem;padding:.3rem .45rem}
 .fi-n small{display:block;margin-top:.2rem;color:var(--tx2);font-size:.68rem}
+.fi-enr{margin:.2rem 0 .9rem;font-size:.8rem}
+.fi-er{display:flex;align-items:center;gap:.6rem;padding:.5rem .1rem;border-bottom:1px solid var(--v08)}
+.fi-en{flex:1;min-width:0}
+.fi-en small{display:block;color:var(--tx2);font-size:.72rem;margin-top:.15rem}
 .fi-p{white-space:nowrap;font-variant-numeric:tabular-nums}
 .fi-r{min-width:16rem}
 .fi-cands{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
@@ -871,6 +875,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     document.getElementById('sous').textContent = '${T("{0} fiches en attente")}'.replace('{0}', String(att));
     ajusterPromos();
     var fc = fournisseur(); if (fc && fc.configure) setTimeout(function(){ chargerPromos(fc, false); }, 0);
+    fiGarder();
   }
   function garderSaisies(){
     var on = document.getElementById('o-nom'); if (on) NOM = on.value;
@@ -1994,13 +1999,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (FI.lecture) return h + '<div class="avance" id="fi-avance">' + esc(FI.etat || '${T("Lecture du fichier…")}') + '</div>';
     if (!FI.lignes.length) {
       if (FI.nom) return h + '<div class="vide">${T("Aucun produit reconnu. Colonne de noms ou de références requise ; PDF numérisés non pris en charge.")}</div>';
-      return h + '<div class="etapes">'
+      return h + vueRecherches() + '<div class="etapes">'
         + '<div><span class="num">1</span><b>${T("Choisissez le fichier")}</b><span>${T("La liste de prix ou le catalogue reçu du fournisseur : Excel, CSV ou PDF, avec ou sans photos.")}</span></div>'
         + '<div><span class="num">2</span><b>${T("Vérifiez le résumé")}</b><span>${T("Recherche par référence, nom et photo.")}</span></div>'
         + '<div><span class="num">3</span><b>${T("Générez les fiches")}</b><span>${T("Création automatique, avec résumé.")}</span></div></div>';
     }
     var L = FI.lignes, n = function(e){ return L.filter(function(x){ return x.sel && x.etat === e; }).length; };
-    var nSel = L.filter(function(x){ return x.sel; }).length;
+    var nSel = L.filter(function(x){ return x.sel; }).length, nReste = L.filter(function(x){ return x.sel && !x.etat && !x.prepId; }).length;
     var nPret = L.filter(function(x){ return (x.sel && x.choix != null && x.cands[x.choix] && !PREP[x.cands[x.choix].url]) || parFichier(x); }).length;
     var nDbl = L.filter(function(x){ return x.doublon && !x.sel; }).length, nDispo = L.filter(function(x){ return !x.doublon || x.sel; }).length;
     var nBas = L.filter(function(x){ return x.image && x.photoPx && x.photoPx < 400; }).length;
@@ -2015,7 +2020,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           + (FI.pause.motif === 'verification' && !FI.pause.enCours ? '<button type="button" class="prim" data-a="fiVerifier">${T("Faire la vérification")}</button>' : '')
           + (FI.pause.motif === 'photos' ? '<button type="button" data-a="fiReprendre">${T("Reprendre maintenant")}</button>' : '') : '')
       + (FI.enCours ? '<button type="button" data-a="fiArret"' + (FI.arret ? ' disabled' : '') + '>${T("Arrêter après celui-ci")}</button>'
-        : '<button type="button" data-a="fiChercher"' + (nSel ? '' : ' disabled') + '>${T("Chercher chez les fournisseurs")}</button>'
+        : '<button type="button" data-a="fiFermer">${T("Autres recherches")}</button>'
+          + (!FI.pause && nReste && L.some(function(x){ return x.etat; }) ? '<button type="button" data-a="fiReprendre">' + '${T("Continuer la recherche ({0} restants)")}'.replace('{0}', String(nReste)) + '</button>' : '')
+          + '<button type="button" data-a="fiChercher"' + (nSel ? '' : ' disabled') + '>${T("Chercher chez les fournisseurs")}</button>'
           + '<button type="button" class="prim" data-a="fiGenerer"' + (nPret && !PREP_LOT && !OCCUPE ? '' : ' disabled') + '>'
           + (nPret === 1 ? '${T("Générer 1 fiche")}' : '${T("Générer les {0} fiches")}'.replace('{0}', String(nPret))) + '</button>') + '</div>';
     return h + '<div class="fi-tb" data-pages="import-fichier" data-densite-fixe><table class="fi-tab"><thead><tr><th><input type="checkbox" data-a="fiTout"' + (nSel && nSel === nDispo ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Tout cocher")}"></th>'
@@ -2090,12 +2097,169 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     return (n ? ' ' + (n === 1 ? '${T("1 ligne ignorée : sa fiche existe déjà.")}' : '${T("{0} lignes ignorées : leur fiche existe déjà.")}'.replace('{0}', String(n))) : '')
       + (FI.dbl === 'non' || FI.dbl === 'partiel' ? ' ${T("Les doublons n’ont pas pu être tous vérifiés.")}' : '');
   }
+  /* LA RECHERCHE EST ENREGISTRÉE (2027-01-01, « pour ne pas avoir à les relancer à chaque fois ») — toute seule, au serveur, dès
+     qu une ligne a été cherchée : lignes, propositions, choix, photos. FI.g = { id, version, photos (data: → adresse), dernier }. */
+  var G_T = null, G_EN = false, G_LISTE = null, G_LIT = null, G_ERR = false;
+  function gData(v){ return typeof v === 'string' && v.slice(0, 11) === 'data:image/'; }
+  function gParcourir(v, f){
+    if (Array.isArray(v)) return v.map(function(y){ return gParcourir(y, f); });
+    if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function(k){ o[k] = gParcourir(v[k], f); }); return o; }
+    return f(v);
+  }
+  function gPropre(x){
+    var o = Object.assign({}, x); delete o.doublon;
+    if (o.etat === 'cherche') { o.etat = ''; o.cands = []; o.choix = null; }
+    return o;
+  }
+  function fiGarder(attente){
+    if (G_T || G_EN || FI.lecture || !FI.lignes.length || (FI.g && FI.g.stop)) return;
+    if (!FI.g && !FI.lignes.some(function(x){ return (x.etat && x.etat !== 'cherche') && !x.url || x.prepId; })) return;
+    var F = FI; G_T = setTimeout(function(){ G_T = null; if (FI === F) fiEnvoyer(); else fiGarder(); }, attente || 2500);
+  }
+  function fiEnvoyer(){
+    if (G_EN || FI.lecture || !FI.lignes.length) return Promise.resolve(false);
+    if (!FI.g) FI.g = { id: 'if_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), version: 0, photos: new Map(), dernier: '' };
+    var g = FI.g, F = FI;
+    if (g.stop) return Promise.resolve(false);
+    G_EN = true;
+    var manque = [], vu = new Set();
+    gParcourir(F.lignes, function(v){ if (gData(v) && !g.photos.has(v) && !vu.has(v)) { vu.add(v); manque.push(v); } return v; });
+    function deposer(){
+      if (!manque.length) return Promise.resolve();
+      var lot = manque.splice(0, 4);
+      return appeler('import:recherchePhotos', [lot]).then(function(r){
+        if (!r || !r.ok) throw r || {};
+        lot.forEach(function(v, i){ g.photos.set(v, r.photos[i] || ''); });
+        return deposer();
+      });
+    }
+    return deposer().then(function(){
+      var L = F.lignes.map(gPropre);
+      var don = JSON.stringify({ nom: F.nom, src: F.src, fid: F.fid, cat: F.cat, seul: F.seul,
+        lignes: gParcourir(L, function(v){ if (!gData(v)) return v; var u = g.photos.get(v); return u ? '@@' + u : ''; }) });
+      if (don === g.dernier) return true;
+      var n = function(e){ return L.filter(function(x){ return x.etat === e; }).length; };
+      var res = JSON.stringify({ nom: String(F.nom).slice(0, 200), taille: F.taille || 0, n: L.length, trouves: n('trouve'), choisir: n('choisir'),
+        reste: L.filter(function(x){ return x.sel && !x.etat && !x.prepId; }).length, faites: L.filter(function(x){ return x.prepId; }).length });
+      return appeler('import:rechercheGarder', [{ id: g.id, version: g.version, resume: res, donnees: don }]).then(function(r){
+        if (!r || !r.ok) throw r || {};
+        if (r.conflit) { g.stop = true; dire('${T("Cette recherche a changé sur un autre poste ou a été retirée : vos derniers changements ne sont pas enregistrés.")}', 'err'); return false; }
+        g.version = r.version; g.dernier = don; g.echec = false; G_LISTE = null;
+        return true;
+      });
+    }).then(function(ok){ G_EN = false; return ok; }, function(r){
+      G_EN = false;
+      if (!g.echec) { g.echec = true; dire('${T("La recherche n’est pas encore enregistrée au serveur ; nouvel essai dans 30 secondes.")}', 'att'); }
+      if (FI === F) fiGarder(30000);
+      return false;
+    });
+  }
+  /* Tout est au serveur (true), ou pas (false : c est déjà dit). Un envoi en route est attendu, puis le reste part. */
+  function fiSauver(){
+    if (!FI.g || FI.g.stop) return Promise.resolve(true);
+    if (G_EN) return new Promise(function(ok){ setTimeout(ok, 400); }).then(fiSauver);
+    var g = FI.g; return fiEnvoyer().then(function(fait){ return fait || !!g.stop; });
+  }
+  function fiListe(){
+    if (G_LISTE) return Promise.resolve(G_LISTE);
+    if (G_LIT) return G_LIT;
+    G_LIT = appeler('import:recherches').then(function(r){
+      G_LIT = null; G_ERR = !(r && r.ok);
+      G_LISTE = (r && r.ok && r.recherches || []).map(function(x){ var o = {}; try { o = JSON.parse(x.resume) || {}; } catch (e) { o = {}; } return Object.assign(o, { id: x.id, maj: x.maj }); });
+      return r && r.ok ? G_LISTE : null;
+    }, function(){ G_LIT = null; G_ERR = true; G_LISTE = []; return null; });
+    return G_LIT;
+  }
+  function vueRecherches(){
+    if (!G_LISTE) { fiListe().then(function(){ if (ONGLET === 'fichier' && !FI.nom) dessiner(); }); return ''; }
+    if (G_ERR) return '<div class="fi-enr"><span class="fi-non">${T("Les recherches enregistrées n’ont pas pu être lues.")}</span> <button type="button" class="lien" data-a="fiRelire">${T("Réessayer")}</button></div>';
+    if (!G_LISTE.length) return '';
+    return '<div class="fi-enr"><b>${T("Recherches enregistrées")}</b>' + G_LISTE.map(function(x){
+      return '<div class="fi-er"><span class="fi-en"><b>' + esc(x.nom || '') + '</b><small>' + esc(quandH(x.maj)) + ' · '
+        + '${T("{0} produits · {1} trouvés · {2} à choisir")}'.replace('{0}', String(x.n || 0)).replace('{1}', String(x.trouves || 0)).replace('{2}', String(x.choisir || 0))
+        + (x.reste ? ' · ' + '${T("{0} pas encore cherchés")}'.replace('{0}', String(x.reste)) : '') + (x.faites ? ' · ' + '${T("{0} fiches préparées")}'.replace('{0}', String(x.faites)) : '') + '</small></span>'
+        + '<button type="button" class="prim" data-frep="' + esc(x.id) + '">${T("Reprendre")}</button><button type="button" class="lien" data-fret="' + esc(x.id) + '">${T("Retirer")}</button></div>';
+    }).join('') + '</div>';
+  }
+  function fiVide(){
+    return Object.assign({}, FI, { nom: '', taille: 0, lignes: [], etat: '', enCours: false, arret: false, lecture: false, gen: FI.gen + 1, pause: null, imgLigne: null, verif: false, dbl: '', g: null });
+  }
+  /* Revenir à la liste : seulement une fois la recherche vraiment au serveur. */
+  function fiFermer(){
+    if (FI.enCours || FI.lecture || FI.verif) return;
+    if (PAUSE_T) { clearTimeout(PAUSE_T); PAUSE_T = null; }
+    var F = FI, ok = function(){ if (FI !== F) return; FI = fiVide(); G_LISTE = null; dessiner(); };
+    if (G_EN) dire('${T("Enregistrement en cours…")}', 'att');
+    F.verif = true;
+    fiSauver().then(function(fait){ F.verif = false; if (fait) ok(); });
+  }
+  function fiRetirer(id){
+    var x = (G_LISTE || []).filter(function(y){ return y.id === id; })[0]; if (!x) return;
+    szConfirmer({ titre: '${T("Retirer la recherche")}', texte: '${T("« {0} » quitte la liste. Les fiches déjà préparées ne bougent pas.")}'.replace('{0}', x.nom || ''), oui: '${T("Retirer")}' }).then(function(ok){
+      if (!ok) return;
+      appeler('import:rechercheRetirer', [id]).then(function(r){
+        if (!r || !r.ok) { dire(expliquer(r), 'err'); return; }
+        G_LISTE = (G_LISTE || []).filter(function(y){ return y.id !== id; }); dessiner();
+      });
+    });
+  }
+  function fiReprise(id, taille){
+    if (FI.enCours || FI.lecture) return;
+    if (PAUSE_T) { clearTimeout(PAUSE_T); PAUSE_T = null; }
+    FI = fiVide(); FI.lecture = true; FI.etat = '${T("Reprise de la recherche…")}'; ONGLET = 'fichier';
+    var F = FI, g = { id: id, version: 0, photos: new Map(), dernier: '' };
+    dessiner();
+    function echec(r){ if (FI !== F) return; FI = fiVide(); dessiner(); dire(expliquer(r), 'err'); }
+    appeler('import:rechercheLire', [id]).then(function(r){
+      if (FI !== F) return;
+      if (!r || !r.ok || r.retire) { G_LISTE = null; echec(r && r.ok ? { motif: 'introuvable' } : r); return; }
+      var d = JSON.parse(r.donnees), urls = [], lu = {}, total = 0;
+      gParcourir(d.lignes, function(v){ if (typeof v === 'string' && v.slice(0, 2) === '@@' && !lu[v]) { lu[v] = 'x'; urls.push(v); } return v; });
+      total = urls.length;
+      function photos(essai){
+        if (!urls.length || FI !== F) return Promise.resolve();
+        var lot = urls.slice(0, 6);
+        return appeler('import:recherchePhotos', [lot.map(function(u){ return u.slice(2); })]).then(function(q){
+          var ok = q && q.ok;
+          if (!ok && essai < 2) return photos(essai + 1);
+          // Sans réponse du serveur, on n ouvre pas une recherche amputée de ses photos : elle se réenregistrerait ainsi.
+          if (!ok) throw q || {};
+          lot.forEach(function(u, i){ lu[u] = q.photos[i] || ''; if (q.photos[i]) g.photos.set(q.photos[i], u.slice(2)); });
+          urls.splice(0, 6); fiEtat('${T("Reprise de la recherche…")} ' + (total - urls.length) + ' / ' + total);
+          return photos(0);
+        });
+      }
+      return photos(0).then(function(){
+        if (FI !== F) return;
+        F.lignes = gParcourir(d.lignes, function(v){ return (typeof v === 'string' && v.slice(0, 2) === '@@') ? lu[v] : v; });
+        F.nom = d.nom || ''; F.src = d.src || ''; F.fid = d.fid || ''; F.cat = d.cat || ''; F.seul = !!d.seul;
+        F.taille = taille || (((G_LISTE || []).filter(function(y){ return y.id === id; })[0]) || {}).taille || 0;
+        g.version = r.version; F.g = g; F.lecture = false; F.etat = '';
+        return fiDoublons().then(function(){
+          if (FI !== F) return;
+          dessiner();
+          dire('${T("Recherche reprise : {0} produits, {1} déjà trouvés.")}'.replace('{0}', String(F.lignes.length)).replace('{1}', String(F.lignes.filter(function(x){ return x.etat === 'trouve'; }).length)) + fiDitDoublons(), 'bon');
+        });
+      });
+    }).catch(echec);
+  }
+  /* Le MÊME fichier déposé de nouveau : sa recherche enregistrée reprend, rien n est relancé. */
   function fiLire(fichier){
+    if (!fichier || FI.enCours || FI.lecture || FI.verif) return;
+    FI.verif = true;
+    var F = FI;
+    fiSauver().then(function(fait){ if (!fait) return false; G_LISTE = null; return fiListe(); }).then(function(l){
+      F.verif = false; if (l === false) return;
+      var x = (l || []).filter(function(y){ return y.nom === String(fichier.name || '') && y.taille === fichier.size; })[0];
+      if (x) fiReprise(x.id, fichier.size); else { FI = fiVide(); fiLireNeuf(fichier); }
+    });
+  }
+  function fiLireNeuf(fichier){
     if (!fichier || FI.enCours || FI.lecture) return;
     var nom = String(fichier.name || '');
     if (fichier.size > 25 * 1024 * 1024) { dire(MOTIFS.fichier_trop_lourd, 'err'); return; }
     var gen = ++FI.gen;
-    FI.nom = nom; FI.lignes = []; FI.lecture = true; FI.etat = ''; FI.pause = null; if (PAUSE_T) { clearTimeout(PAUSE_T); PAUSE_T = null; } ONGLET = 'fichier'; dessiner();
+    FI.nom = nom; FI.taille = fichier.size; FI.lignes = []; FI.lecture = true; FI.etat = ''; FI.pause = null; if (PAUSE_T) { clearTimeout(PAUSE_T); PAUSE_T = null; } ONGLET = 'fichier'; dessiner();
     var pdf = /[.]pdf$/i.test(nom) || fichier.type === 'application/pdf';
     var p = pdf ? lirePdf(fichier).then(function(pages){ fiEtat('${T("Regroupement des produits…")}'); return appeler('import:lireFichier', [{ nom: nom, pages: pages }]); })
       : lireDataUrl(fichier).then(function(d){ return appeler('import:lireFichier', [{ nom: nom, data: d }]); });
@@ -3127,6 +3291,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var fsel = t.closest('[data-fsel]'); if (fsel) { var fx = FI.lignes[parseInt(fsel.getAttribute('data-fsel'), 10)]; if (fx) { fx.sel = !!fsel.checked; fx.force = fx.sel && !!fx.doublon; dessiner(); } return; }
     var fchg = t.closest('[data-fchg]'); if (fchg) { var fg = FI.lignes[parseInt(fchg.getAttribute('data-fchg'), 10)]; if (fg) { fg.choix = null; fg.etat = 'choisir'; dessiner(); } return; }
     var fzo = t.closest('[data-fzoom]'); if (fzo) { ev.preventDefault(); ev.stopPropagation(); var zp = fzo.getAttribute('data-fzoom').split(':'); zoomOuvrir(parseInt(zp[0], 10), zp[1]); return; }
+    var fre = t.closest('[data-frep]'); if (fre) { fiReprise(fre.getAttribute('data-frep')); return; }
+    var frt = t.closest('[data-fret]'); if (frt) { fiRetirer(frt.getAttribute('data-fret')); return; }
     var fim = t.closest('[data-fimg]'); if (fim) { if (!fim.disabled) fiImage(parseInt(fim.getAttribute('data-fimg'), 10)); return; }
     var fpi = t.closest('[data-fpist]'); if (fpi) { var fx = FI.lignes[parseInt(fpi.getAttribute('data-fpist'), 10)]; if (fx) { fx.voirF = !fx.voirF; dessiner(); } return; }
     var fch0 = t.closest('[data-fch]'); if (fch0 && /:f[0-9]+$/.test(fch0.getAttribute('data-fch'))) {
@@ -3149,6 +3315,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (k === 'fiChercher') { if (!FI.enCours && !FI.verif) { FI.verif = true; fiDoublons().then(function(){ FI.verif = false; fiChercher(); }); } }
     else if (k === 'fiVerifier') fiVerifier();
     else if (k === 'fiReprendre') fiChercher(true);
+    else if (k === 'fiFermer') fiFermer();
+    else if (k === 'fiRelire') { G_LISTE = null; dessiner(); }
     else if (k === 'fiArret') { FI.arret = true; dessiner(); }
     else if (k === 'fiGenerer') { if (!FI.enCours && !FI.verif) { FI.verif = true; fiDoublons().then(function(n){ FI.verif = false; dessiner(); if (n) { dire(fiDitDoublons().trim() + ' ${T("Vérifiez, puis générez de nouveau.")}', 'att'); return; } fiGenerer(); }); } }
     else if (k === 'fiTout') { var tf = !!a.checked; FI.lignes.forEach(function(x){ x.sel = tf && (!x.doublon || !!x.force); if (!tf) x.force = false; }); dessiner(); }

@@ -176,15 +176,28 @@ async function lire(url, init) {
   try {
     const r = await f(url, Object.assign({ redirect: 'manual', signal: (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(20000) : undefined }, init || {}));
     const texte = (init && init.method === 'HEAD') ? '' : await r.text();
-    return { status: r.status, texte };
+    return { status: r.status, texte, vers: r.headers && r.headers.get ? r.headers.get('location') || '' : '' };
   } catch (e) { return { status: 0, texte: '', erreur: String((e && e.message) || e).slice(0, 120) }; }
+}
+/* (2027-01-01, sa capture : « ✕ test.sandriza.com (page 301) » alors que la page répond) /produit/<identifiant> REDIRIGE vers
+   l'adresse à référence publique (product-og.php) : on suit, mais seulement sur le site démo — jamais vers la boutique publique. */
+async function lirePage(url, init) {
+  let r, u = url;
+  for (let n = 0; n < 4; n++) {
+    r = await lire(u, init);
+    if ([301, 302, 307, 308].indexOf(r.status) < 0 || !r.vers) return r;
+    let v; try { v = new URL(r.vers, u); } catch (e) { return r; }
+    if (v.hostname !== new URL(DEMO).hostname) return r;
+    v.protocol = 'https:'; u = v.href;
+  }
+  return r;
 }
 async function verifierEnLigne(ctx, p) {
   const prix = Number(p.price) || 0;
   const formes = [prix.toFixed(2), prix.toFixed(2).replace('.', ','), String(prix)];
   const res = { le: ctx.maintenant(), demo: true, domaines: {}, photos: null };
   const urls = [p.image].concat(Array.isArray(p.additionalImages) ? p.additionalImages : Object.values(p.additionalImages || {})).filter((u) => /^https:\/\//.test(String(u || '')));
-  const [r, ...tetes] = await Promise.all([lire(DEMO + '/produit/' + encodeURIComponent(p.id), { headers: { 'User-Agent': UA_ROBOT, 'Accept': 'text/html' } })]
+  const [r, ...tetes] = await Promise.all([lirePage(DEMO + '/produit/' + encodeURIComponent(p.id), { headers: { 'User-Agent': UA_ROBOT, 'Accept': 'text/html' } })]
     .concat(urls.map((u) => lire(u, { method: 'HEAD' }))));
   const t = html2txt(r.texte);
   const og = /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i.exec(r.texte) || /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i.exec(r.texte);

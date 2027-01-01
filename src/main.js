@@ -3771,6 +3771,7 @@ const OPS_PONT = new Set([
   'fournisseur:contexte', 'fournisseur:lire', 'fournisseur:enregistrer',
   // (8.33.0) L'import de produits depuis le site d'un fournisseur (la lecture du site passe par import:* de la coquille).
   'import:contexte', 'import:fiches', 'import:preparer', 'import:modifier', 'import:retirer', 'import:prefill',
+  'import:recherches', 'import:rechercheLire', 'import:rechercheGarder', 'import:rechercheRetirer', 'import:recherchePhotos',
   'import:doublons', 'import:ouvrir', 'import:ouvrirFournisseur', 'import:estimer', 'import:traduire', 'import:promos', 'import:decrirePhoto', 'import:depuisFichier',
   'collection:contexte', 'collection:decrire', 'collection:lire', 'collection:enregistrer',
   'produit:contexte', 'produit:sku', 'produit:nip', 'produit:nipExige',
@@ -5255,6 +5256,7 @@ const LIMITES_PONT = {
   'import:contexte': 15000, 'import:fiches': 15000, 'import:preparer': 30000, 'import:modifier': 30000,
   'import:retirer': 30000, 'import:prefill': 15000, 'import:ouvrir': 15000, 'import:ouvrirFournisseur': 15000,
   /* (8.33.2) le taux de la Banque du Canada et la traduction attendent le réseau. */
+  'import:recherches': 30000, 'import:rechercheLire': 60000, 'import:rechercheGarder': 60000, 'import:rechercheRetirer': 30000, 'import:recherchePhotos': 120000,
   'import:estimer': 30000, 'import:traduire': 45000, 'import:promos': 45000, 'import:decrirePhoto': 60000, 'import:depuisFichier': 90000,
   /* (2026-12-20, « marche pas ») La PREMIÈRE comparaison au catalogue lit toute la vitrine (≈ 20 s pour 700 produits) puis
      télécharge les photos du même type : au plafond par défaut de 25 s, la fenêtre recevait « délai » et retombait en

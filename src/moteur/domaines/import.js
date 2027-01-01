@@ -52,7 +52,43 @@ async function doublons(ctx, o) {
     lignes: (Array.isArray(d.lignes) ? d.lignes : []).slice(0, 3000).map((l) => (l && (refs.get(cleRef(l.ref)) || urls.get(cleUrl(l.url)))) || null) };
 }
 
+/* (2027-01-01, sa demande : « que mes recherches soient enregistrées aussi, pour ne pas avoir à les relancer à chaque fois »)
+   La recherche d'un fichier vit au SERVEUR (turso-proxy.php, import_recherche), versionnée ; ses photos au stockage (import-attente),
+   marquées « @@adresse » dans les données. Rien n'est gardé au poste. */
+const MARQUE = /@@(https:\/\/[^"\\]+)/g;
+const auServeur = async (ctx, p) => {
+  if (!(await ctx.session())) return non('session');
+  try { const r = await ctx.turso('import_recherche', p); return r && r.ok ? r : non('serveur_injoignable'); }
+  catch (e) { return non(/droit_insuffisant|lecture_seule/.test(String((e && e.message) || e)) ? 'droit' : 'serveur_injoignable'); }
+};
+const recherches = {
+  'import:recherches': (ctx) => auServeur(ctx, { geste: 'liste' }),
+  'import:rechercheLire': (ctx, id) => auServeur(ctx, { geste: 'lire', id: String(id || '') }),
+  'import:rechercheGarder': (ctx, o) => { const d = o || {}; return auServeur(ctx, { geste: 'ecrire', id: String(d.id || ''), version: Number(d.version) || 0, resume: String(d.resume || ''), donnees: String(d.donnees || '') }); },
+  'import:rechercheRetirer': async (ctx, id) => {
+    const l = await auServeur(ctx, { geste: 'lire', id: String(id || '') });
+    const r = await auServeur(ctx, { geste: 'retirer', id: String(id || '') });
+    // ses photos en attente partent à la corbeille du stockage (30 jours), sans faire attendre
+    if (r.ok && l.ok) (async () => { for (const u of new Set([...String(l.donnees || '').matchAll(MARQUE)].map((m) => m[1]))) { if (/\/import-attente\//.test(u)) await require('../produits-ecriture').effacerObjet(ctx, u); } })().catch(() => {});
+    return r;
+  },
+  // deux sens, par petits lots : des photos (data:) → leurs adresses ; des adresses → les photos. '' = celle-là n'a pas passé.
+  'import:recherchePhotos': async (ctx, l) => {
+    if (!(await ctx.session())) return non('session');
+    const un = async (v) => {
+      const s = String(v || '');
+      if (/^data:image\//.test(s)) return require('../produits-ecriture').deposer(ctx, s, 'import-attente');
+      if (!/^https:\/\/[^/]+\/(?:.*\/)?import-attente\//.test(s)) return '';
+      const j = (await ctx.post('r2-upload.php', { session: (await ctx.jeton()) || null, action: 'fetch', url: s })).json;
+      return (j && j.ok && j.dataUrl) || '';
+    };
+    const L = (Array.isArray(l) ? l : []).slice(0, 6), r = await Promise.all(L.map((v) => un(v).catch(() => '')));
+    return L.length && !r.some(Boolean) ? non('serveur_injoignable') : { ok: true, photos: r };
+  },
+};
+
 module.exports = {
+  ...recherches,
   'import:doublons': doublons,
   'import:contexte': porte('importContexte'),
   'import:fiches': porte('importFiches'),
