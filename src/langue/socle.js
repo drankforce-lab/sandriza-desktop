@@ -24,6 +24,7 @@ module.exports = {
   "Socle travertin beige": "Beige travertine plinth",
   "Socle marbre veiné": "Veined marble plinth",
   "Socle gris béton": "Grey concrete plinth",
+  "Coussin de velours crème (bracelets)": "Cream velvet cushion (bracelets)",
   "Buste de velours crème (colliers)": "Cream velvet bust (necklaces)",
   /* ══ LES MOTS DE FORMULAIRE, ECRITS UNE FOIS (2026-09-13) ═════════════════
    * ⚠⚠ TROUVES PAR `banc-libelle-argument`, LE 36e BANC. Ils etaient passes en

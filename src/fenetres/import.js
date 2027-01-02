@@ -1790,7 +1790,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           if (g.length) return poser(x0.id, { photos: g, photosSeules: true }).then(function(m){ if (!m || !m.ok) return rate; remplacer(m.fiche); return { x: m.fiche, note: '' }; });
           if (duFichier && t.propre && !reg.iso) return rien;
           etape(!reg.iso ? '${T("photo de votre fichier reprise…")}' : '${T("bijou refait sur son présentoir…")}');
-          return appeler('import:photoFichier', [x0.id, { image: ref, propre: !!t.propre, isoler: !!reg.iso, prixAnnonce: reg.prix || 0, fond: reg.fond || 'auto', collier: !!t.collier }]).then(function(p){
+          return appeler('import:photoFichier', [x0.id, { image: ref, propre: !!t.propre, isoler: !!reg.iso, prixAnnonce: reg.prix || 0, fond: reg.fond || 'auto', collier: !!t.collier, bracelet: !!t.bracelet }]).then(function(p){
             if (!p || !p.ok) return { x: x0, note: '${T("Aucune photo du fournisseur ne montre ce produit seul, et celle du fichier n’a pas pu être reprise.")} ' + expliquer(p) };
             remplacer(p.fiche);
             return { x: p.fiche, note: !p.refaite && p.propre && !(p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0) ? '' : p.iso === 'fond_non_pose' ? '${T("Bijou refait, mais resté sur fond blanc : choisissez son fond dans le Studio.")}' : p.refaite ? '${T("Photo de votre fichier refaite, numéro retiré : comparez-la avant la mise en vente.")}' : '${T("Photo de votre fichier reprise telle quelle : numéro à retirer avant la mise en vente.")}' + (p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0 ? ' ' + expliquer({ motif: p.iso }) : '') };

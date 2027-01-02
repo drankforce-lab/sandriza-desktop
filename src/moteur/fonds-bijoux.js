@@ -7,8 +7,9 @@
      de studio en cinq finitions, même angle et même lumière ; noir d'office (le meilleur des trois bijoux mesurés), le vert retiré.
    · COLLIERS ET PARURES : « le bijou doit être en angle dans un beau présentoir de velours », crème (son choix). La chaîne doit tomber autour du cou : là, c'est
      l'IA qui place le bijou, sur NOTRE buste vide envoyé en image 2 — vide, donc rien d'autre à copier. Essai réel fidèle (parure 5601060).
+   · BRACELETS ET CHAÎNES DE CHEVILLE : photographiés couchés, ils tenaient debout comme un cerceau sur le socle ⇒ même méthode, sur un coussin de velours crème.
    · fondDe : le fond des autres photos du même produit passe avant celui demandé, sauf fondForce. Noms affichés : fenetres/socle.js (JS_FONDS_BIJOU). */
-const SOCLES = ['noir', 'ivoire', 'beige', 'marbre', 'gris'], FONDS = SOCLES.concat('buste');
+const SOCLES = ['noir', 'ivoire', 'beige', 'marbre', 'gris'], VELOURS = ['buste', 'coussin'], FONDS = SOCLES.concat(VELOURS);
 // les fonds plats de la 9.5.43, remplacés le jour même : leurs photos mènent au socle le plus proche
 const ANCIENS = { pierre: 'ivoire', satin: 'ivoire', ardoise: 'noir' };
 const decor = (f) => require('./decors-bijoux/' + valide(f) + '.js');
@@ -49,12 +50,21 @@ The necklace is worn by the bust: the chain goes around the neck, disappears beh
 Faithful copy, not a new design: same outline, same number, path and width of every line, stone, pearl and enamel area, same bail and links, same chain type and thickness, same size ratio between the pieces, same number of pieces. Do not simplify, regularise, mirror, add or remove anything. Same metal colour, neither paler nor whiter; same stone and enamel colours.
 The whole outline of every piece must be closed and readable: the metal rim is visible all the way around, including the side in shadow, and never melts into the velvet; a thin soft contact shadow separates each piece from it.
 Remove the support card, fabric, box, hand, text, reference number, watermark and any red or coloured marker blob of IMAGE 1, and complete what they hide as the natural continuation of the piece. No other props, no text, no person, no skin. Photorealistic.`;
+/* Un bracelet ou une chaîne de cheville, sans collier. */
+const estBracelet = (s) => !!s && (s.bracelet === true || /\b(bracelets?|joncs?|gourmettes?|chevilles?|chevilleres?|anklets?|bangles?)\b/.test(String(s.produitNom || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
+const presentoir = (s) => (estCollier(s) ? 'buste' : estBracelet(s) ? 'coussin' : DEFAUT);
+const COUSSIN = `Two images. IMAGE 1 is the real supplier photo of a bracelet or anklet: the only truth for the jewellery. IMAGE 2 is our empty velvet bracelet cushion: keep this exact scene — same cushion, velvet colour, three-quarter angle, camera, framing, backdrop and light.
+Place the jewellery of IMAGE 1 on the cushion of IMAGE 2, as one professional jewellery-house product photograph in sharp high resolution.
+The bracelet is closed and wrapped around the middle of the cushion, as around a wrist: it follows the rounded velvet with gravity and contact, its front part with the centre piece or charms faces the camera, large and perfectly sharp, and its back part disappears behind the cushion. The clasp and the extender chain are behind, hidden, unless they are the decorative part of the piece. A rigid bangle keeps its rigid oval shape around the cushion. Never show the bracelet standing upright by itself or floating.
+Faithful copy, not a new design: same outline, same number of strands, same size, shape and spacing of beads, links, stones and charms, same centre piece, same chain type and thickness, same size ratio between the parts. Do not simplify, regularise, add or remove anything. Same metal colour, neither paler nor whiter; same stone and enamel colours.
+The whole outline of every visible part must be closed and readable: the metal never melts into the velvet; a thin soft contact shadow separates it from the cushion.
+Remove the support, box, fabric, hand, skin, text, reference number, watermark and any red or coloured marker blob of IMAGE 1. No other props, no text, no person. Photorealistic.`;
 /* precedent : l'image 2 est l'essai à corriger, déjà sur le buste. */
-const consigneBuste = (nom, correction, precedent) => (precedent ? BUSTE.replace('IMAGE 2 is our empty velvet jeweller\'s display: keep this exact scene', 'IMAGE 2 is a previous attempt on our velvet jeweller\'s display: correct its jewellery, and keep this exact scene') : BUSTE)
+const consigneVelours = (scene, nom, correction, precedent) => ((t) => (precedent ? t.replace(/IMAGE 2 is our empty ([^:]+): keep this exact scene/, 'IMAGE 2 is a previous attempt on our $1: correct its jewellery, and keep this exact display') : t))(scene === 'coussin' ? COUSSIN : BUSTE)
   + (correction ? `\nErrors to correct, reported by the owner of the piece (in French): « ${correction} »` : '') + (nom ? '\nThe piece is sold as (French name): ' + nom : '');
 function fondDe(ctx, s) {
   const voulu = valide(s && s.fond), k = valide(s && s.fondGroupe) || connu(ctx, cleDe(s));
-  if (!k || (s.fondForce && voulu)) return { fond: voulu || k || (estCollier(s) ? 'buste' : DEFAUT), garde: false, auto: !voulu && !k };
+  if (!k || (s.fondForce && voulu)) return { fond: voulu || k || presentoir(s), garde: false, auto: !voulu && !k };
   return { fond: k, garde: !!voulu && voulu !== k };
 }
 function retenir(ctx, s, fond) {
@@ -77,4 +87,4 @@ async function lier(ctx, fond, produit, etiqueter) {
   let n = 0; for (const i of require('./photos-donnees').lireAvecMemoire(ctx).items.filter((x) => x && x.linkedId === id && !x.decor)) { const r = await etiqueter(ctx, i.id || i.code, { decor: 'bijou_' + f }); if (r && r.ok) n++; }
   return { ok: true, fond: f, photos: n };
 }
-module.exports = { FONDS, SOCLES, DEFAUT, estCollier, consigneBuste, decor, garderRendu, renduDe, valide, duDecor, habiller, connu, fondDe, retenir, enFile, lier };
+module.exports = { FONDS, SOCLES, DEFAUT, VELOURS, estCollier, estBracelet, consigneVelours, decor, garderRendu, renduDe, valide, duDecor, habiller, connu, fondDe, retenir, enFile, lier };

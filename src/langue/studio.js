@@ -29,7 +29,7 @@
  */
 
 module.exports = {
-  "Passer du socle au buste, ou l’inverse, demande une nouvelle génération : ce choix servira à la prochaine.": "Switching between plinth and bust needs a new generation: this choice will be used for the next one.",
+  "Passer du socle au velours, ou l’inverse, demande une nouvelle génération : ce choix servira à la prochaine.": "Switching between plinth and velvet needs a new generation: this choice will be used for the next one.",
   "Fond changé, mais cette couleur fait peu ressortir le bijou.": "Background changed, but this colour does not show off the jewel well.",
   "Le bijou passe sur ce fond…": "Placing the jewel on this background…",
   "Ce bijou n’est plus en mémoire : le nouveau fond servira à la prochaine génération.": "This jewel is no longer in memory: the new background will be used for the next generation.",

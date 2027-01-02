@@ -121,6 +121,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.45': { d: '2027-01-02', t: 'Bracelets sur coussin de velours', r: '💍 <strong>Photos de bijoux</strong> : les <strong>bracelets et chaînes de cheville</strong> sont présentés sur un coussin de velours crème, assorti au buste. Un <strong>collier seul</strong> est cadré de plus près.' },
     '9.5.44': { d: '2027-01-02', t: 'Bijoux : de vrais présentoirs', r: '💍 <strong>Photos de bijoux</strong> : les <strong>colliers et parures</strong> sont portés par un buste de velours crème, les autres bijoux posés sur un <strong>socle de studio</strong> (noir, ivoire, travertin, marbre ou gris). L’application vous avertit si la couleur ne met pas le bijou en valeur.' },
     '9.5.43': { d: '2027-01-02', t: 'Bijoux : le même fond, exactement', r: '💍 <strong>Photos de bijoux</strong> : cinq fonds fixes, sans fond blanc, <strong>exactement les mêmes d’une photo à l’autre</strong>. Dans le Studio, changer de fond ne coûte rien. Les taches dorées sur l’argent sont retirées.' },
     '9.5.42': { d: '2027-01-02', t: 'Bijoux : six fonds au choix', r: '💍 <strong>Photos de bijoux</strong> : six fonds au choix (pierre claire, blanc, marbre, satin, beige, ardoise), <strong>le même pour toutes les photos d’un produit</strong>. Bijou plus fidèle à votre photo, or et argent mieux séparés, marques rouges effacées.' },

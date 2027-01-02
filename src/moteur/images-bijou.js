@@ -65,6 +65,18 @@ function contrasteBijou(P, D, W, H) {
   return pire === 999 ? null : Math.round(pire);
 }
 
+/* PURE : le cadre serré d'une photo sur présentoir de velours, en parts du côté. P = le rendu, V = le présentoir VIDE, tous deux en N × N (256).
+   Coussin : toujours le même cadre. Buste : seulement si rien n'est posé sur le petit socle — des boucles assorties ne se coupent jamais. null = tel quel. */
+function cadreVelours(P, V, N, scene) {
+  if (scene === 'coussin') return { x: 0.17, y: 0.27, c: 0.7 };
+  const dif = (x, y) => { const i = (y * N + x) * 4; return Math.abs(P[i] - V[i]) + Math.abs(P[i + 1] - V[i + 1]) + Math.abs(P[i + 2] - V[i + 2]) > 105; };
+  let socle = 0, bas = 0; for (let y = Math.round(0.6 * N); y < 0.84 * N; y++) for (let x = Math.round(0.64 * N); x < 0.985 * N; x++) if (dif(x, y)) socle++;
+  if (socle > N * N * 0.0012) return null;
+  for (let y = Math.round(0.2 * N); y < 0.9 * N; y++) { let n = 0; for (let x = Math.round(0.16 * N); x < 0.6 * N; x++) if (dif(x, y)) n++; if (n >= 2) bas = y; }
+  const b = Math.max(0.74, bas / N + 0.035); if (!bas || b > 0.84) return null;
+  return { x: 0.07, y: b - 0.67, c: 0.67, socle: 0.742 };
+}
+
 /* PURE : la boîte du bijou dans sa découpe ; les poussières (moins de 3 pixels par ligne ou colonne) ne comptent pas. */
 function boiteBijou(P, W, H) {
   const X = new Uint32Array(W), Y = new Uint32Array(H); let n = 0;
@@ -163,4 +175,12 @@ const POSER = `async (rendu, decoupe, decor) => { try { ${LIRE} ${nettoyerReflet
   const p = poserBijou(R2.d.data, M2.d.data, d.d.data, W, H);
   if (p.motif) return { motif: p.motif, part: p.part };
   R2.g.putImageData(R2.d, 0, 0); return { image: R2.t.toDataURL('image/jpeg', 0.95), largeur: W, hauteur: H, taches: n.taches, contraste }; } catch (e) { return { err: String((e && e.message) || e) }; } }`;
-module.exports = { PREPARER, ACCORDER, POSER, accorderMetal, carreBijou, nettoyerReflets, boiteBijou, contrasteBijou, poserBijou };
+const CADRER = `async (rendu, vide, scene) => { try { ${LIRE} ${cadreVelours.toString()}
+  const a = await lire(rendu), v = await lire(vide), N = 256, W = a.naturalWidth, H = a.naturalHeight, px = (i) => { const t = toile(N, N), g = t.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, N, N); return g.getImageData(0, 0, N, N).data; };
+  const z = cadreVelours(px(a), px(v), N, scene); if (!z) return { image: rendu, largeur: W, hauteur: H, serre: false };
+  const t = toile(W, H), g = t.getContext('2d'); g.drawImage(a, 0, 0);
+  // le coin du petit socle vide qui entrerait dans le cadre : le fond juste au-dessus le recouvre
+  if (z.socle && z.y + z.c > z.socle) { const x = Math.round(0.605 * W), y = Math.round(z.socle * H), h = Math.ceil((z.y + z.c) * H) - y; const f = toile(16, 1), q = f.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(a, x, y - Math.round(H * 0.02), W - x, Math.round(H * 0.02), 0, 0, 16, 1); g.imageSmoothingQuality = 'high'; g.drawImage(f, 0, 0, 16, 1, x, y, W - x, h); }
+  const s = toile(2048, 2048), c = s.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(t, z.x * W, z.y * H, z.c * W, z.c * H, 0, 0, 2048, 2048);
+  return { image: s.toDataURL('image/jpeg', 0.95), largeur: 2048, hauteur: 2048, serre: true }; } catch (e) { return { err: String((e && e.message) || e) }; } }`;
+module.exports = { PREPARER, ACCORDER, CADRER, cadreVelours, POSER, accorderMetal, carreBijou, nettoyerReflets, boiteBijou, contrasteBijou, poserBijou };

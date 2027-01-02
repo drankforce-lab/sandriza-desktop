@@ -876,7 +876,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     var res = RESULT; BIJ_POSE = true; majPanneau(); dire('${T("Le bijou passe sur ce fond…")}');
     appeler('studio:fondBijou', [{ image: res.image, fond: v, produit: PROD && !PROD.provisoire ? String(PROD.id) : '' }]).then(function(r){
       BIJ_POSE = false; if (RESULT !== res) return;
-      if (!r || !r.ok) { majPanneau(); dire(r && r.motif === 'buste' ? '${T("Passer du socle au buste, ou l’inverse, demande une nouvelle génération : ce choix servira à la prochaine.")}' : r && r.motif === 'rendu_oublie' ? '${T("Ce bijou n’est plus en mémoire : le nouveau fond servira à la prochaine génération.")}' : '${T("Le fond n’a pas pu être posé. Réessayez.")}', 'mal'); return; }
+      if (!r || !r.ok) { majPanneau(); dire(r && r.motif === 'buste' ? '${T("Passer du socle au velours, ou l’inverse, demande une nouvelle génération : ce choix servira à la prochaine.")}' : r && r.motif === 'rendu_oublie' ? '${T("Ce bijou n’est plus en mémoire : le nouveau fond servira à la prochaine génération.")}' : '${T("Le fond n’a pas pu être posé. Réessayez.")}', 'mal'); return; }
       res.image = r.image; res.decor = r.decor; res.largeur = r.largeur; res.hauteur = r.hauteur; res.upNote = ''; FORMATS = []; ENREG = false;
       majPanneau(); peindreResultat(); dire(r.faible ? '${T("Fond changé, mais cette couleur fait peu ressortir le bijou.")}' : '${T("Fond changé, sans frais.")}', r.faible ? 'mal' : 'bon');
     });

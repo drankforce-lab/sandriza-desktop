@@ -400,7 +400,7 @@ const BUTS = {
   humain: 'faire PORTER exactement ce vêtement par un mannequin virtuel (une personne générée), dans une scène',
   fantome: 'retirer le mannequin et montrer le vêtement seul, comme porté par un mannequin invisible, sur un fond uni',
   plat: 'présenter le vêtement à plat, propre et défroissé, sur un fond uni',
-  bijou: 'refaire en haute définition la photo de ce bijou ou accessoire, posé sur un décor sobre de studio (socle, buste de velours) avec une ombre douce, SANS le redessiner. Le présentoir, la main ou le tissu retirés, la netteté et des '
+  bijou: 'refaire en haute définition la photo de ce bijou ou accessoire, posé sur un décor sobre de studio (socle, buste ou coussin de velours) avec une ombre douce, SANS le redessiner. Le présentoir, la main ou le tissu retirés, la netteté et des '
     + 'reflets plus propres sont VOULUS, comme la partie cachée complétée dans la continuité ; mais compte les pierres, les maillons et les gravures : un nombre, une forme, un espacement ou un contact changé = ajoutInvente true',
   detourage: 'garder la pièce TELLE QUELLE et remplacer seulement le fond par un fond uni',
 };
@@ -627,7 +627,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
       geste === 'humain' ? Object.assign({ options: optionsMannequin(s.mannequin, tirageDe(lot, p)), modeleRef: modeleRef || undefined, modeleLieu: mod && !memeLieu ? false : undefined, memeModele: false, autresVues: autresVues.length ? autresVues : undefined }, tenue ? { pieces: tenue.pieces, imagesEnsemble: sources.slice(1) } : {}) : { fondTransparent: true },
       // (2026-12-20) ce qu'est la pièce, et son angle : la voie Free Prompt quand il le faut (même barème que l'estimation)
       geste === 'fantome' ? { defroisser: libreDe(lot, p) } : {},
-      geste === 'bijou' ? { produitNom: String((p.analyse && p.analyse.piece) || ''), prixAnnonce: s.prixAnnonce, vetement: '', fond: FB.valide(lot.studio && lot.studio.fondBijou), collier: !!p.analyse && p.analyse.type === 'collier', fondGroupe: fondDuGroupe(ctx, lot, p) } : {}));
+      geste === 'bijou' ? { produitNom: String((p.analyse && p.analyse.piece) || ''), prixAnnonce: s.prixAnnonce, vetement: '', fond: FB.valide(lot.studio && lot.studio.fondBijou), collier: !!p.analyse && p.analyse.type === 'collier', bracelet: !!p.analyse && p.analyse.type === 'bracelet', fondGroupe: fondDuGroupe(ctx, lot, p) } : {}));
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : { ok: false, motif: 'echec' };
     png = await chargeable(ctx, r.image); decor = r.decor || ''; if (geste === 'humain') couleurMotif = r.couleurMotif || ''; if (geste === 'bijou') couleurMotif = r.upNote || '';
     if (accord.droit && r.accord) symetrie = r.accord.symetrie;
