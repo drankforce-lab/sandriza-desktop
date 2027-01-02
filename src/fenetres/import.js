@@ -706,7 +706,11 @@ img[data-fzoom]{cursor:zoom-in}
 function pageImport() {
   return `${TETE()}
 <title>${T("Import de produits fournisseurs — Administration Sandriza")}</title>
-<style>${CSS}${CSS_JOUR}</style></head><body>
+<style>${CSS}${CSS_JOUR}
+/* (2027-01-02) la place du bandeau de message (plat, bord à bord : sa décision du 2026-12-29) reste libre en bas : posé par-dessus,
+   il recouvrait « page précédente / suivante ». Réservée en permanence : rien ne bouge quand un message passe. */
+.corps{padding-bottom:2.35rem!important}
+</style></head><body>
 <div class="tete"><span class="ico">${ICO.suppliers}</span><h1>${T("Import de produits fournisseurs")}</h1>
   <span class="sous" id="sous"></span></div>
 <div class="corps" id="corps"><div class="sz-squel" role="status" aria-label="${T("Chargement en cours")}"><i></i><i></i><i></i></div></div>
@@ -2093,14 +2097,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (FI.nom) return h + '<div class="vide">${T("Aucun produit reconnu. Colonne de noms ou de références requise ; PDF numérisés non pris en charge.")}</div>';
       return h + vueRecherches();
     }
+    var nb = function(k, un, pl){ return (k < 2 ? un : pl).replace('{0}', String(k)); };
     var L = FI.lignes, n = function(e){ return L.filter(function(x){ return x.sel && x.etat === e; }).length; };
     var nSel = L.filter(function(x){ return x.sel; }).length, nReste = L.filter(function(x){ return x.sel && !x.etat && !x.prepId; }).length;
     var nPret = L.filter(function(x){ return (x.sel && x.choix != null && x.cands[x.choix] && !PREP[x.cands[x.choix].url]) || parFichier(x); }).length;
     var nDbl = L.filter(function(x){ return x.doublon && !x.sel; }).length, nDispo = L.filter(function(x){ return !x.doublon || x.sel; }).length;
     var nBas = L.filter(function(x){ return x.image && x.photoPx && x.photoPx < 400; }).length;
-    h += '<div class="fi-t"><b>' + '${T("Résumé : {0} produits lus")}'.replace('{0}', String(L.length)) + '</b>'
-      + '<span>' + '${T("{0} cochés · {1} trouvés · {2} à choisir · {3} introuvables")}'.replace('{0}', String(nSel)).replace('{1}', String(n('trouve')))
-        .replace('{2}', String(n('choisir'))).replace('{3}', String(n('introuvable'))) + '</span>'
+    h += '<div class="fi-t"><b>' + (L.length === 1 ? '${T("Résumé : 1 produit lu")}' : '${T("Résumé : {0} produits lus")}'.replace('{0}', String(L.length))) + '</b>'
+      + '<span>' + [nb(nSel, '${T("{0} coché")}', '${T("{0} cochés")}'), nb(n('trouve'), '${T("{0} trouvé")}', '${T("{0} trouvés")}'), nb(n('choisir'), '${T("{0} à choisir")}', '${T("{0} à choisir")}'),
+        nb(n('introuvable'), '${T("{0} introuvable")}', '${T("{0} introuvables")}')].join(' · ') + '</span>'
       + (nDbl ? '<span class="fi-ok">' + (nDbl === 1 ? '${T("1 ignorée (déjà créée)")}' : '${T("{0} ignorées (déjà créées)")}'.replace('{0}', String(nDbl))) + '</span>' : '')
       + (nBas ? '<span class="fi-non" title="${T("Photo du fichier de faible résolution.")}">' + '${T("{0} photos en basse résolution")}'.replace('{0}', String(nBas)) + '</span>' : '')
       + '<span class="avance" id="fi-avance">' + esc(FI.etat) + '</span><span class="esp"></span>'
@@ -2112,7 +2117,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         : '<button type="button" data-a="fiFermer">${T("Autres recherches")}</button>'
           + (!FI.pause && nReste && L.some(function(x){ return x.etat; }) ? '<button type="button" data-a="fiReprendre">' + '${T("Continuer la recherche ({0} restants)")}'.replace('{0}', String(nReste)) + '</button>' : '')
           + '<button type="button" data-a="fiChercher"' + (nSel ? '' : ' disabled') + '>${T("Chercher chez les fournisseurs")}</button>'
-          + '<button type="button" class="prim" data-a="fiGenerer"' + (nPret && !PREP_LOT && !OCCUPE ? '' : ' disabled') + '>'
+          + '<button type="button"' + (LOT_DEM ? '' : ' class="prim"') + ' data-a="fiGenerer"' + (nPret && !PREP_LOT && !OCCUPE && !LOT_DEM ? '' : ' disabled') + '>'
           + (nPret === 1 ? '${T("Générer 1 fiche")}' : '${T("Générer les {0} fiches")}'.replace('{0}', String(nPret))) + '</button>') + '</div>';
     return h + '<div class="fi-tb" data-pages="import-fichier" data-densite-fixe><table class="fi-tab"><thead><tr><th><input type="checkbox" data-a="fiTout"' + (nSel && nSel === nDispo ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Tout cocher")}"></th>'
       + '<th></th><th>${T("Produit dans le fichier")}</th><th>${T("Prix")}</th><th>${T("Qté")}</th><th>${T("Catégorie")}</th><th>${T("Trouvé chez le fournisseur")}</th></tr></thead><tbody>'
