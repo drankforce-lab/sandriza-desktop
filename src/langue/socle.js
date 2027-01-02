@@ -18,6 +18,12 @@
  */
 
 module.exports = {
+  "Pierre claire": "Pale stone",
+  "Blanc pur": "Pure white",
+  "Marbre blanc": "White marble",
+  "Satin ivoire": "Ivory satin",
+  "Beige dégradé": "Beige gradient",
+  "Ardoise foncée": "Dark slate",
   /* ══ LES MOTS DE FORMULAIRE, ECRITS UNE FOIS (2026-09-13) ═════════════════
    * ⚠⚠ TROUVES PAR `banc-libelle-argument`, LE 36e BANC. Ils etaient passes en
    * ARGUMENT a la fonction qui fabrique le champ — `ch('f-ville', 'Ville')` —

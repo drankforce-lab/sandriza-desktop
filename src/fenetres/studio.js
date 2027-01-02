@@ -37,7 +37,7 @@
  * COMPRIS : le script vit dans un littéral de gabarit.
  */
 
-const { JS_DECORS, JS_ACTIVITE, JS_DIRE, JS_BROUILLON, CSS_JOUR, ICO, TETE, SEP_DEC } = require('./socle.js');
+const { JS_DECORS, JS_FONDS_BIJOU, JS_ACTIVITE, JS_DIRE, JS_BROUILLON, CSS_JOUR, ICO, TETE, SEP_DEC } = require('./socle.js');
 /* ⚠ LES DEUX LANGUES. Résolu À LA GÉNÉRATION : la page naît dans la
    langue du poste. ⚠⚠ On ne traduit QUE ce qui se lit — jamais une valeur
    enregistrable (voir src/langue/index.js). */
@@ -860,6 +860,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   /* LE BIJOU EN HD (2026-12-31) : ni ambiance, ni décor, ni agrandissement — fond blanc et 2K d office. Après un essai, ce qui
      cloche s écrit en mots : la photo d origine et l essai repartent ensemble. */
   var BIJ_CORR = '';
+  // (2027-01-02) le fond du bijou ; BIJ_FOND_P = celui des photos déjà faites de ce produit (un produit = un fond), BIJ_FORCE = changé exprès
+  var BIJ_FOND = 'pierre', BIJ_FOND_P = '', BIJ_FORCE = false, BIJ_LU = '';
+  function bijFondLire(){
+    var k = PROD && !PROD.provisoire ? String(PROD.id) : ''; if (k === BIJ_LU) return;
+    BIJ_LU = k; BIJ_FOND_P = ''; BIJ_FORCE = false; if (!k) return;
+    appeler('studio:fondBijou', [k]).then(function(r){ if (BIJ_LU !== k || !r || !r.ok || !r.fond) return; BIJ_FOND_P = BIJ_FOND = r.fond; if (VOIE === 'bijou') { if (MODE_FICHE) dessiner(); else majPanneau(); } });
+  }
+  function bijFondChange(v){ BIJ_FOND = v; BIJ_FORCE = !!BIJ_FOND_P && v !== BIJ_FOND_P; if (MODE_FICHE) dessiner(); else majPanneau(); }
+  function bijFondDit(){ return BIJ_FORCE ? '${T("Ses autres photos ont un fond différent : refaites-les aussi.")}' : BIJ_FOND_P ? '${T("Le fond des autres photos de ce produit.")}' : '${T("Le même fond servira à toutes les photos de ce produit.")}'; }
   function sansAmbiance(){ return VOIE === 'bijou'; }
   var PRESET = '';       // cle d ambiance
   var PRESETS = [];      // [{cle,label,emoji,desc}]
@@ -924,7 +933,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     // (2026-10-17, sa demande : « renomme mannequin fantôme par vêtement sans mannequin, sinon ça porte à confusion »)
     { cle: 'fantome', t: '${T("Vêtement sans mannequin")}', d: '${T("Par The New Black : mannequin retiré, col et volume reconstruits, fond transparent ou uni")}' },
     { cle: 'plat',    t: '${T("Produit à plat")}',    d: '${T("Détourage + décor + ombre")}' },
-    { cle: 'bijou',   t: '${T("Bijou HD")}',          d: '${T("Petite photo refaite en photo de catalogue : fond blanc, métal net, parties cachées complétées")}' }
+    { cle: 'bijou',   t: '${T("Bijou HD")}',          d: '${T("Petite photo refaite en photo de catalogue : fond au choix, métal net, parties cachées complétées")}' }
   ];
   /* Les 16 modeles REELS de Photoroom (virtualModel.model.preset.name, verifies
      dans la doc 2026-08-11). Sophia en tete = choix par defaut.
@@ -1004,7 +1013,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   /* Les 23 décors réels du mannequin virtuel (virtualModel.scene.preset.name,
      liste fermée côté Photoroom). ⚠ Un nom hors liste est refusé par le service :
      on ne propose que ceux-là, jamais un champ libre. */
-  ${JS_DECORS()}
+  ${JS_DECORS()}${JS_FONDS_BIJOU()}
   var DECORS = szDecorsPlats().map(function(d){ return { cle: d[0], t: d[1] }; }).concat([
     { cle: 'studio',           t: '${T("Studio")}' },
     { cle: 'coloredstudio',    t: '${T("Studio coloré")}' },
@@ -1621,8 +1630,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
 
   // Après un essai seulement : la correction n a de sens que devant une image
   function bijouHtml(){
-    if (VOIE !== 'bijou' || !RESULT || RESULT.voie !== 'bijou') return '';
-    return '<div class="ch avun"><label for="bij-corr">${T("Quelque chose à corriger ?")}</label>'
+    if (VOIE !== 'bijou') return '';
+    bijFondLire();
+    var h = '<div class="ch avun"><label for="bij-fond">${T("Fond")}</label><select id="bij-fond"' + (RO ? ' disabled' : '') + '>' + szFondsBijou(BIJ_FOND) + '</select>'
+      + (PROD ? '<div class="aidep">' + bijFondDit() + '</div>' : '') + '</div>';
+    if (!RESULT || RESULT.voie !== 'bijou') return h;
+    return h + '<div class="ch avun"><label for="bij-corr">${T("Quelque chose à corriger ?")}</label>'
       + '<textarea id="bij-corr" rows="3" maxlength="400"' + (RO ? ' disabled' : '') + ' placeholder="${T("Ex. : les deux gouttes se touchent, l’or est plus jaune")}">' + esc(BIJ_CORR) + '</textarea>'
       + '<div class="aidep">${T("Écrivez-le, puis générez de nouveau : une génération de plus est facturée.")}</div></div>';
   }
@@ -2277,6 +2290,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     return h + '</div>';
   }
   function brancherPnav(){
+    var bf = document.getElementById('bij-fond'); if (bf) bf.onchange = function(){ bijFondChange(this.value); };
     var bc = document.getElementById('bij-corr'); if (bc) bc.oninput = function(){ BIJ_CORR = this.value; };
     corps.querySelectorAll('[data-pnav]').forEach(function(el){
       el.onclick = function(){
@@ -2496,6 +2510,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     var img = RESULT.image, src = rf.src;
     appeler('studio:teinte', [{ image: img, reference: src }]).then(function(r){
       if (!RESULT || RESULT.image !== img) return;
+      // un bijou sur son décor : sans couleur ramenée à l original, c est la pierre qu on mesurerait
+      if (RESULT.voie === 'bijou' && RESULT.decor && RESULT.decor !== 'bijou_blanc' && !(r && r.dejaAccordee)) { TEINTE = null; peindreResultat(); return; }
       TEINTE = r.ok ? { deltaE: r.deltaE, teinte: r.teinte, meme: r.meme, lib: rf.lib } : { erreur: true, lib: rf.lib };
       peindreResultat();
     });
@@ -2608,7 +2624,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     var modele = '';   // (2026-10-21) plus de nom de mannequin : The New Black décrit la personne
     var defr = VOIE === 'fantome' ? '<label class="fs-ch"><input type="checkbox" id="fs-defroisser"' + (DEFROISSER ? ' checked' : '') + (FS.enCours ? ' disabled' : '') + '> ${T("Défroisser le vêtement")} (' + '${T("même prix")}' + ')</label>' : '';
     var fonds = (VOIE === 'fantome' ? [AMB_TRANSP] : []).concat(PRESETS);
-    var fond = VOIE === 'bijou' ? '' : '<label class="fs-ch">${T("Fond")} <select id="fs-fond"' + (FS.enCours ? ' disabled' : '') + '>'
+    if (VOIE === 'bijou') bijFondLire();
+    var fond = VOIE === 'bijou' ? '<label class="fs-ch" title="' + bijFondDit() + '">${T("Fond")} <select id="fs-bij"' + (FS.enCours ? ' disabled' : '') + '>' + szFondsBijou(BIJ_FOND) + '</select></label>' : '<label class="fs-ch">${T("Fond")} <select id="fs-fond"' + (FS.enCours ? ' disabled' : '') + '>'
       + fonds.map(function(p){ return '<option value="' + esc(p.cle) + '"' + (p.cle === PRESET ? ' selected' : '') + '>' + esc(p.label) + '</option>'; }).join('') + '</select></label>';
     var n = ficheChoisies().length;
     var prix = FS.prix != null && n ? ' — ≈ ' + szArgentSymbole(argent(FS.prix * n)) : '';
@@ -2635,6 +2652,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
       VOIE = b.getAttribute('data-fs-voie'); VOIE_CHOISIE = true;
       if (VOIE !== 'fantome' && PRESET === 'transparent') PRESET = (PRESETS[0] || {}).cle || '';
       ficheEstimer(); dessiner(); }; });
+    if ($('fs-bij')) $('fs-bij').onchange = function(){ bijFondChange(this.value); };
     if ($('fs-fond')) $('fs-fond').onchange = function(){ PRESET = this.value; ficheEstimer(); };
     if ($('fs-defroisser')) $('fs-defroisser').onchange = function(){ DEFROISSER = this.checked; ficheEstimer(); };
     if ($('fs-complet')) $('fs-complet').onclick = function(){ MODE_FICHE = false; dessiner(); };
@@ -2679,7 +2697,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
           var placer = function(im){
             FS.etats[p.role] = '${T("Placement dans la fiche…")}'; dessiner();
             appeler('studio:placer', [{ image: im, code: '', produit: PROD.id, produitNom: PROD.nom, role: p.role,
-              nom: (PROD.sku || 'studio') + '-' + p.role, simple: true }]).then(function(r2){
+              nom: (PROD.sku || 'studio') + '-' + p.role, simple: true, decor: VOIE === 'bijou' ? (r.decor || '') : '' }]).then(function(r2){
               if (!r2 || !r2.ok) { FS.etats[p.role] = '✗ ' + expliquer(r2); FS.enCours = false; dessiner(); return; }
               if (p.role === 'devant') refDevant = im;
               FS.places[p.role] = true;
@@ -2688,7 +2706,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
           };
           // Le dos prend la couleur du devant : harmonisé d office quand la teinte s écarte.
           var ref = p.role === 'dos' ? (refDevant || (FS.photos[0].src || '')) : '';
-          if (!ref) { placer(image); return; }
+          if (!ref || VOIE === 'bijou') { placer(image); return; }   // le bijou a déjà sa couleur ; harmoniser teindrait son fond
           appeler('studio:teinte', [{ image: image, reference: ref }]).then(function(t){
             if (t && t.ok && t.meme && t.deltaE <= 12) { placer(image); return; }
             FS.etats[p.role] = '${T("Harmonisation de la couleur sur le devant…")}'; dessiner();
@@ -4188,6 +4206,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
       s.options = optionsPour('humain');
     }
     if (VOIE === 'bijou') {
+      s.fond = BIJ_FOND; if (BIJ_FORCE) s.fondForce = true;
+      if (RESULT && RESULT.voie === 'bijou' && RESULT.decor && RESULT.decor !== 'bijou_' + BIJ_FOND) s.fondChange = true;
       s.preset = ''; if (PRIX_ANNONCE != null) s.prixAnnonce = PRIX_ANNONCE;
       if (!MODE_FICHE && RESULT && RESULT.voie === 'bijou' && BIJ_CORR.trim()) { s.correction = BIJ_CORR.trim(); s.precedent = RESULT.brut || RESULT.image; }
       return s;
@@ -4211,6 +4231,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     // parentTnb : la photo enregistrée descend de l image rendue par The New Black (cabine d essayage, 2026-10-30)
     var e0 = { image: RESULT.image, nom: nomRendu(), parentTnb: RESULT.empreinte || '' };
     if (VOIE === 'humain') { e0.cadrer = false; e0.decor = RESULT.decor || ''; }   // une scène complète, déjà en 3:4
+    if (VOIE === 'bijou' && RESULT.decor) { e0.decor = RESULT.decor; if (RESULT.decor !== 'bijou_blanc') e0.cadrer = false; }
     if (PROD) { e0.produit = PROD.id; e0.produitNom = PROD.nom; e0.role = ROLE; }
     appeler('studio:enregistrer', [e0]).then(function(r){
       occuper(false);
@@ -4264,7 +4285,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
         ENREG_CODE = ''; TEINTE = null;
         peindreResultat();
         verifierTeinte();
-        if (VOIE === 'bijou') { BIJ_CORR = ''; majPanneau(); dire('${T("Bijou prêt : comparez-le à l’original avant de l’enregistrer.")}', 'bon'); }
+        if (VOIE === 'bijou') { BIJ_CORR = ''; if (r.fond) { BIJ_FOND = r.fond; if (PROD) BIJ_FOND_P = r.fond; BIJ_FORCE = false; } majPanneau(); dire('${T("Bijou prêt : comparez-le à l’original avant de l’enregistrer.")}', 'bon'); }
         else dire('${T("Image générée.")}', 'bon');
         chargerCredits();
         // Le filigrane pose avant ce rendu se repose sur la nouvelle image.

@@ -301,15 +301,15 @@ Contacts and gaps: parts that touch or overlap in the reference must still touch
 If a part is hidden by a holder, a fabric, a hand or the edge of the picture, complete it as the natural continuation of what is visible, with the same thickness, curve and finish.
 Finish: clean continuous studio softbox reflections, crisp edges, realistic metal, stones, leather or other material exactly as in the reference. No pixelation, no compression blocks, no blotchy patches. Remove the support, fabric, box, hand, text and watermark, and the colours they reflect on the metal.
 Pure white background (#FFFFFF), one soft contact shadow, the piece centred and filling about 75% of a square frame. No props, no text, no person.`;
-/* (2027-01-02, sa décision : « Pierre claire, chaleureux ») le fond vendeur des bijoux importés depuis un fichier : le MÊME pour tous. Une pierre
-   presque neutre : trop chaude, elle se confondrait avec l'or quand la couleur du métal est ramenée à l'original. */
-const FONDS_BIJOU = { pierre: 'Background: the piece rests on a smooth matte slab of pale limestone, very light and almost neutral beige (low saturation, much paler than gold), same stone softly out of focus behind it. Warm soft daylight from the upper left, one natural soft contact shadow. The stone does not tint or hide any part of the metal. The piece is centred and fills about 70% of a square frame. No props, no plants, no fabric, no text, no person.' };
-const bijouFond = (c, fond) => (FONDS_BIJOU[fond] ? c.replace(/Pure white background \(#FFFFFF\)[^\n]*/, () => FONDS_BIJOU[fond]) : c);
+const FB = require('../fonds-bijoux');
 const bijouConsigne = (nom, correction, deux) => (correction && !deux ? `A previous attempt was refused. Do not repeat this error: « ${correction} »
 ` : correction ? `Two reference images of the same piece. IMAGE 1 is the real product photo: the only truth for shape, spacing, proportions and colour. IMAGE 2 is a previous retouch: use it only for its sharpness, polish and white background, and correct its errors.
 Errors to correct, reported by the owner of the piece (in French): « ${correction} »
 ` : '') + BIJOU_CONSIGNE + (nom ? '\nThe piece is sold as (French name): ' + nom : '');
-async function bijouHD(ctx, image, s) {
+// un produit = un fond : ses photos se font l'une après l'autre (fonds-bijoux.js)
+const bijouHD = (ctx, image, s) => FB.enFile(ctx, s, () => bijouUn(ctx, image, s));
+async function bijouUn(ctx, image, s) {
+  const F = FB.fondDe(ctx, s);
   const est = await appel(ctx, { action: 'estimer', geste: 'bijou', nb: 1 });
   if (!est || !est.ok) return { ok: false, motif: (est && est.motif) || 'estimation', detail: (est && est.detail) || '' };
   // un relais plus ancien ne connaît pas ce geste et chiffrerait autre chose : rien ne part
@@ -325,12 +325,14 @@ async function bijouHD(ctx, image, s) {
     try { detouree = await chargeable(ctx, await PH.detourerIA(ctx, image, meta)); } catch (e) { if (e && e.motif === 'plafond') throw e; detouree = ''; }
     pret = leve(await ctx.images.bijouPreparer(image, detouree)); envoi.push(pret.image);
     if (correction && s.precedent) envoi.push(await ctx.images.versJpeg(await chargeable(ctx, s.precedent)));
+    // la photo déjà faite de ce produit montre le fond à reprendre ; illisible, les mots suffisent et on le dit
+    else if (F.ref) { try { envoi.push(await ctx.images.versJpeg(await chargeable(ctx, F.ref))); F.vu = true; } catch (e) { F.perdu = true; } }
   } catch (e) { return { ok: false, motif: e && e.motif === 'plafond' ? 'plafond' : 'photo_absente', detail: msg(e), budget: e && e.budget }; }
   const nom = String(s.produitNom || '').trim().slice(0, 120);
   let j;
   try {
     const r = await ctx.post('fal-proxy.php', { modele: 'fal-ai/nano-banana-pro/edit', geste: 'bijou', rapatrier: true, produit: String(s.produit || ''), prixAnnonce: Math.round((Number(est.coutMax) - 0.002) * 1000) / 1000,
-      photo: meta.photo, photoCode: meta.code, photoNom: meta.nom, entree: { image_urls: envoi, prompt: bijouFond(bijouConsigne(nom, correction, envoi.length > 1), s.fond) } });
+      photo: meta.photo, photoCode: meta.code, photoNom: meta.nom, entree: { image_urls: envoi, prompt: FB.habiller(bijouConsigne(nom, correction, !!(correction && s.precedent)), F.fond, { reference: !!F.vu, change: !!F.change || !!s.fondChange }) } });
     j = r.illisible ? null : r.json;
     if (!j || !j.ok) return { ok: false, motif: (j && j.motif) || 'fal', detail: (j && j.error) || ('HTTP ' + r.status), prixReel: j && j.prixReel, prixAnnonce: j && j.prixAnnonce, budget: j && j.budget };
   } catch (e) { return { ok: false, motif: 'fal', detail: msg(e) }; }
@@ -339,11 +341,13 @@ async function bijouHD(ctx, image, s) {
   if (!res.image) return { ok: false, motif: 'fal', detail: 'aucune image reçue' };
   try {
     res.image = await chargeable(ctx, res.image);
-    const c = leve(await ctx.images.bijouAccorder(detouree, res.image, FONDS_BIJOU[s.fond] ? 24 : 0));
+    const c = leve(await ctx.images.bijouAccorder(detouree, res.image, F.fond && F.fond !== 'blanc' ? 24 : 0));
     res.image = c.image; res.largeur = c.largeur; res.hauteur = c.hauteur;
     if (c.motif) res.upNote = c.motif === 'sans_teinte_dominante' ? 'Bijou argenté ou de plusieurs couleurs : comparez la couleur à l’original.' : 'La couleur n’a pas pu être comparée à l’original : à vérifier.';
     else { res.couleurCorrigee = { avant: c.avant, apres: c.apres }; if (c.apres <= 5) marquerAccordee(ctx, res.image); }
   } catch (e) { res.upNote = 'La couleur n’a pas pu être comparée à l’original : à vérifier.'; }
+  if (F.fond) { res.fond = F.fond; res.decor = 'bijou_' + F.fond; res.fondGarde = !!F.garde; FB.retenir(ctx, s, F.fond, res.image); }
+  if (F.perdu) res.upNote = [res.upNote, 'Fond à comparer aux autres photos du produit.'].filter(Boolean).join(' ');
   return res;
 }
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -437,6 +441,9 @@ async function relireRendu(ctx, id) {
 }
 
 module.exports = {
+  // le fond des photos de bijou déjà faites pour ce produit ('' : aucune) ; et son passage de la fiche d'import au produit créé
+  'studio:fondBijou': async (ctx, cle) => { const g = await garde(ctx, 'photos'); if (g) return g; return { ok: true, fond: FB.connu(ctx, String(cle || '')).fond, defaut: FB.DEFAUT }; },
+  'studio:fondLier': async (ctx, x) => { const g = await garde(ctx, 'photos'); if (g) return g; return FB.lier(ctx, x && x.fond, x && x.produit, etiqueter); },
   // le décor des photos portées déjà faites pour cet article (la fiche le propose d'office)
   'studio:decorDe': async (ctx, id) => {
     const g = await garde(ctx, 'photos'); if (g) return g;
@@ -793,10 +800,10 @@ module.exports = {
     const d0 = await stuDroit(ctx); if (d0) return d0;
     const c = x || {}, produit = String(c.produit || ''), role = ['devant', 'dos', 'autre'].indexOf(String(c.role)) >= 0 ? String(c.role) : 'autre';
     if (!produit) return non('produit_absent');
-    const etq = { produit, produitNom: String(c.produitNom || ''), role };
+    const etq = { produit, produitNom: String(c.produitNom || ''), role, decor: FB.duDecor(c.decor) ? String(c.decor) : '' };
     let code = String(c.code || '');
     if (!code) {
-      const r = await enregistrer(ctx, { image: c.image, nom: c.nom || ('studio-' + role), produit, produitNom: etq.produitNom, role });
+      const r = await enregistrer(ctx, { image: c.image, nom: c.nom || ('studio-' + role), produit, produitNom: etq.produitNom, role, decor: etq.decor, cadrer: etq.decor && etq.decor !== 'bijou_blanc' ? false : undefined });
       if (!r || !r.ok) return r || non('echec');
       code = r.code;
     }

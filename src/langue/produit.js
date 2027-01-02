@@ -21,6 +21,9 @@
  */
 
 module.exports = {
+  "Ses autres photos ont un fond différent : refaites-les aussi.": "Its other photos have a different background: redo them too.",
+  "Le même fond sert à toutes les photos de ce produit.": "The same background is used for all photos of this product.",
+  "Chaque photo cochée est refaite en photo de catalogue, une seule fois : métal net, parties cachées complétées. Comparez l’ancienne et la nouvelle avant de placer.": "Each checked photo is remade as a catalogue photo, once only: crisp metal, hidden parts completed. Compare the old and new before placing.",
   'Générer une vidéo': 'Generate a video',
   'Regénérer la vidéo': 'Regenerate the video',
   'Enregistrez d’abord la fiche.': 'Save the product first.',

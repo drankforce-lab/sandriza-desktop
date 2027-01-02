@@ -821,6 +821,8 @@ const borner = (e) => {
       precommande: !!x.precommande,
       // (2026-12-03, la page « Vérifier et créer ») l'emplacement d'entrepôt où ranger le stock créé
       emplacement: _txt(x.emplacement, 60),
+      // (2027-01-02) le fond de la photo de bijou refaite : les photos suivantes du produit le reprennent
+      fondBijou: /^[a-z]{3,12}$/.test(String(x.fondBijou || '')) ? String(x.fondBijou) : '',
       // (2026-12-03) les tailles et couleurs de la fiche retirées avant la création
       sansTailles: (Array.isArray(x.sansTailles) ? x.sansTailles : []).map((t) => _txt(t, 40)).filter((t) => t && f && (f.tailles || []).indexOf(t) >= 0).slice(0, 40),
       sansCouleurs: (Array.isArray(x.sansCouleurs) ? x.sansCouleurs : []).map((t) => _txt(t, 40)).filter((t) => t && f && ((f.couleurs || []).indexOf(t) >= 0 || Object.values(couleursAssoc).indexOf(t) >= 0)).slice(0, 40),
@@ -1575,6 +1577,7 @@ const importModifier = async (id, ch) => {
     if (n.fiche && 'cout' in c) { const v = nb(c.cout); if (!v) return _non('cout_requis'); n.fiche.cout = v; }
     if (n.fiche && 'poidsG' in c) { const v = nb(c.poidsG); if (!v) return _non('poids_requis'); n.fiche.poidsG = v; n.fiche.poidsSource = 'saisi'; }
     if (n.fiche && 'description' in c) n.fiche.description = String(c.description || '').slice(0, 4000);
+    if ('fondBijou' in c) n.fondBijou = String(c.fondBijou || '');
     if ('emplacement' in c) n.emplacement = String(c.emplacement || '').slice(0, 60);
     const r = await ImportFournisseur.ecrireCoeur(n);
     return r.ok ? { ok: true, fiche: _impLigne(r.fiche) } : r;

@@ -35,7 +35,7 @@
  * ⚠ AUCUN CARACTÈRE accent grave NI ANTISLASH dans la portion de script.
  */
 
-const { JS_DECORS, JS_ACTIVITE, JS_DIRE, JS_MESURES, CSS_JOUR, ICO, TETE, SEP_DEC, LIEU } = require('./socle.js');
+const { JS_DECORS, JS_FONDS_BIJOU, JS_ACTIVITE, JS_DIRE, JS_MESURES, CSS_JOUR, ICO, TETE, SEP_DEC, LIEU } = require('./socle.js');
 const T = require('../langue').tr('import-photos');
 
 const CSS = `
@@ -932,7 +932,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
   // ══ LOT 2 : LE STUDIO, À SA DEMANDE, ET LE CONTRÔLE DE QUALITÉ ══
   var GESTES = [['aucun', '${T("Aucun traitement")}'], ['detourage', '${T("Fond uni")}'], ['fantome', '${T("Isoler du mannequin")}'], ['plat', '${T("Mise à plat")}'], ['humain', '${T("Mannequin virtuel")}'], ['bijou', '${T("Bijou HD")}']];
   /* (2026-12-20) LE MANNEQUIN VIRTUEL — ses détails, une photo à la fois (les codes du moteur, import-photos-studio.js MQ). */
-  ${JS_DECORS()}
+  ${JS_DECORS()}${JS_FONDS_BIJOU()}
   var MQ_L = {
     genre: [['femme', '${T("Femme")}'], ['homme', '${T("Homme")}']],
     silhouette: [['mince', '${T("Mince")}'], ['moyenne', '${T("Moyenne")}'], ['ronde', '${T("Ronde")}'], ['athletique', '${T("Athlétique")}']],
@@ -1072,6 +1072,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     var co = OCCUPE ? '' : corrections();
     h += '<div class="st-opts">' + (co ? '<span class="corr">' + co + '</span>' : '<span style="flex:1;min-width:16rem">${T("Choisissez le traitement de chaque photo : le coût s’affiche avant.")}</span>')
       + '<label>${T("Fond :")} <select class="fant" id="st-fond"' + dis + '>' + opts([['blanc', '${T("Blanc")}'], ['clair', '${T("Clair, comme le Studio")}']], st.fond || 'blanc') + '</select></label>'
+      + (LOT.photos.some(function(p){ return p.role !== 'ecarter' && p.studio && p.studio.geste === 'bijou'; }) ? '<label title="${T("Les photos d’une même pièce gardent toujours le même fond.")}">${T("Fond des bijoux :")} <select class="fant" id="st-fondbij"' + dis + '>' + szFondsBijou(st.fondBijou) + '</select></label>' : '')
       + ((ESTIME && ESTIME.decompo && ESTIME.decompo.groupes.length) || st.sansDecompo ? '<label title="${T("Chaque pièce isolée, puis réunie avec la photo portée dans l’image principale")}"><input type="checkbox" id="st-decompo"' + (st.sansDecompo ? '' : ' checked') + dis + '> ${T("Décomposer les ensembles")}</label>' : '')
       + '<button type="button" class="lien" data-a="st-propose"' + dis + '>${T("Reprendre les propositions")}</button>'
       + '<button type="button" class="lien" data-a="st-aucun"' + dis + '>${T("Aucun traitement")}</button></div>';
@@ -2856,6 +2857,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_MESURES()}
     }
     if (t.id === 'v-double') { appeler('importphotos:verifReglage', [LOT.id, { double: !!t.checked }]).then(function(r){ recevoirP(r); }); return; }
     if (t.id === 'st-decompo') { studioChoisir({ decomposer: t.checked }); return; }
+    if (t.id === 'st-fondbij') { studioChoisir({ fondBijou: t.value }); return; }
     if (t.id === 'st-fond') { studioChoisir({ fond: t.value }); return; }
     if ((id = t.getAttribute('data-stg'))) { studioChoisir({ photo: id, geste: t.value }); return; }
     if ((id = t.getAttribute('data-mqlib'))) { studioChoisir({ photo: id, mannequin: { decorLibre: !t.checked } }); return; }

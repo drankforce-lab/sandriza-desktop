@@ -10,6 +10,8 @@
  */
 
 module.exports = {
+  "Fond des bijoux :": "Jewellery background:",
+  "Les photos d’une même pièce gardent toujours le même fond.": "Photos of the same piece always keep the same background.",
   "Importation de photos — Administration Sandriza": "Photo import — Sandriza Administration",
   "Importation de photos": "Photo import",
   "Chargement en cours": "Loading",

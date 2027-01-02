@@ -400,7 +400,7 @@ const BUTS = {
   humain: 'faire PORTER exactement ce vêtement par un mannequin virtuel (une personne générée), dans une scène',
   fantome: 'retirer le mannequin et montrer le vêtement seul, comme porté par un mannequin invisible, sur un fond uni',
   plat: 'présenter le vêtement à plat, propre et défroissé, sur un fond uni',
-  bijou: 'refaire en haute définition la photo de ce bijou ou accessoire, sur fond blanc avec une ombre douce, SANS le redessiner. Le présentoir, la main ou le tissu retirés, la netteté et des '
+  bijou: 'refaire en haute définition la photo de ce bijou ou accessoire, sur fond blanc ou posé sur un décor sobre de studio (pierre, marbre, satin, ardoise) avec une ombre douce, SANS le redessiner. Le présentoir, la main ou le tissu retirés, la netteté et des '
     + 'reflets plus propres sont VOULUS, comme la partie cachée complétée dans la continuité ; mais compte les pierres, les maillons et les gravures : un nombre, une forme, un espacement ou un contact changé = ajoutInvente true',
   detourage: 'garder la pièce TELLE QUELLE et remplacer seulement le fond par un fond uni',
 };
@@ -517,8 +517,9 @@ async function regardHumain(ctx, avant, apres, ens, pres, nv, memes) {
 }
 
 /* Les contrôles, en chiffres. r : ok | att | non. */
-function juger(px, teinte, vu, ens, geste, symetrie) {
-  const hum = geste === 'humain';   // (2026-12-20) une scène : ni fond uni, ni cadrage serré, ni netteté comparable à mesurer
+function juger(px, teinte, vu, ens, geste, symetrie, scene) {
+  // scene : un bijou posé sur une pierre, un marbre… — comme pour le mannequin, ni fond uni, ni cadrage, ni netteté à mesurer au pixel
+  const hum = geste === 'humain' || !!scene;   // (2026-12-20) une scène : ni fond uni, ni cadrage serré, ni netteté comparable à mesurer
   const C = [];
   const pose = (cle, r, v) => C.push({ cle, r, v: v || {} });
   if (px && !px.err) {
@@ -590,6 +591,13 @@ async function ranger(ctx, lot, p, image, tel) {
   finally { ctx.etat.lotCourant = avant; }
 }
 
+/* (2027-01-02, sa règle : « si un produit a plusieurs photos il faut qu'il ait un fond identique ») le fond d'une AUTRE photo déjà faite de la même pièce. */
+const FB = require('../fonds-bijoux');
+function fondDuGroupe(ctx, lot, p) {
+  const f = p.groupe ? lot.photos.filter((q) => q !== p && q.groupe === p.groupe && q.role !== 'ecarter' && q.studio && q.studio.geste === 'bijou' && q.studio.etat === 'fait' && q.studio.resultat) : [];
+  for (const q of f) { const it = PH.lireAvecMemoire(ctx).items.find((x) => x.id === q.studio.resultat.id), fond = it && FB.duDecor(it.decor); if (fond) return { fond, ref: String(it.src || '') }; }
+  return null;
+}
 /* ── UNE photo : le traitement, le rangement, le contrôle ── */
 // tnbId : la FINITION seule est refaite, sur le rendu déjà payé (aucun crédit) ; le contrôle de qualité d'avant reste
 async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
@@ -619,7 +627,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
       geste === 'humain' ? Object.assign({ options: optionsMannequin(s.mannequin, tirageDe(lot, p)), modeleRef: modeleRef || undefined, modeleLieu: mod && !memeLieu ? false : undefined, memeModele: false, autresVues: autresVues.length ? autresVues : undefined }, tenue ? { pieces: tenue.pieces, imagesEnsemble: sources.slice(1) } : {}) : { fondTransparent: true },
       // (2026-12-20) ce qu'est la pièce, et son angle : la voie Free Prompt quand il le faut (même barème que l'estimation)
       geste === 'fantome' ? { defroisser: libreDe(lot, p) } : {},
-      geste === 'bijou' ? { produitNom: String((p.analyse && p.analyse.piece) || ''), prixAnnonce: s.prixAnnonce, vetement: '' } : {}));
+      geste === 'bijou' ? { produitNom: String((p.analyse && p.analyse.piece) || ''), prixAnnonce: s.prixAnnonce, vetement: '', fond: FB.valide(lot.studio && lot.studio.fondBijou) || FB.DEFAUT, fondGroupe: fondDuGroupe(ctx, lot, p) } : {}));
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : { ok: false, motif: 'echec' };
     png = await chargeable(ctx, r.image); decor = r.decor || ''; if (geste === 'humain') couleurMotif = r.couleurMotif || ''; if (geste === 'bijou') couleurMotif = r.upNote || '';
     if (accord.droit && r.accord) symetrie = r.accord.symetrie;
@@ -635,7 +643,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
   const etape = (phase) => { const A = ctx.etat.avanceMq; if (A && A[p.id]) A[p.id] = { phase, t0: ctx.maintenant() }; };
   etape('rangement');
   // rangé dans la Photothèque, sous le lot de l'import (cadré 3:4 par studio:enregistrer)
-  const en = await ranger(ctx, lot, p, fini, geste === 'humain');   // une scène est déjà au format 3:4 : la recadrer laisserait une couture dans son décor
+  const en = await ranger(ctx, lot, p, fini, geste === 'humain' || (geste === 'bijou' && !!decor && decor !== 'bijou_blanc'));   // une scène est déjà au format 3:4 : la recadrer laisserait une couture dans son décor
   if (!en || !en.ok || !en.photo) return en || non('echec');
   if (decor) try { await ST.interne.etiqueter(ctx, en.photo.code || en.photo.id, { decor }); } catch (e) { /* le décor se retrouve aussi sur le groupe */ }
   const resultat = { id: en.photo.id, code: en.photo.code, apercu: en.photo.apercu || en.url || '' };
@@ -653,7 +661,8 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
     if ((tenue || vues.length) && a1 && a2) { const L = [a1]; let nv = 0; for (const q of (tenue ? tenue.autres : [])) { const j = await IP().jpegDe(ctx, q); if (j) L.push(j); } for (const q of vues) { const j = await IP().jpegDe(ctx, q); if (j) { L.push(j); nv++; } } vu = await regardHumain(ctx, L, a2, ens, pres, nv, memes); }
     else vu = (a1 && a2) ? await regardIA(ctx, a1, a2, geste, ens, vetementDe(lot, p), pres, memes, redresse(lot, p)) : { ok: false, motif: 'photo_illisible' };
   } catch (e) { vu = { ok: false, motif: 'echec' }; }
-  const qc = juger(px, teinte, vu, ens, geste, symetrie);
+  const scene = geste === 'bijou' && !!decor && decor !== 'bijou_blanc'; if (scene && teinte && !teinte.dejaAccordee) teinte = null;
+  const qc = juger(px, teinte, vu, ens, geste, symetrie, scene);
   // la couleur n'a pas pu être ramenée à l'original : à regarder, jamais acceptée d'office
   if (couleurMotif) { if (!qc.controles.some((c) => /^couleur/.test(c.cle) && c.r !== 'ok')) qc.controles.push({ cle: 'couleurVue', r: 'att', v: {} }); if (qc.verdict === 'ok') qc.verdict = 'att'; }
   return { ok: true, resultat, qc, palier, cout, decor, sigMq: geste === 'humain' ? sigMq(s.mannequin) : undefined, tnbId: idRendu, coutIA: (vu && vu.ok && vu.cout) || 0, vignette: '',
@@ -822,6 +831,7 @@ module.exports = {
     else if (c.mannequinTous) lot.photos.forEach((p) => { if (p.studio.geste === 'humain' && p.studio.etat === 'a_faire') { const m0 = mannequinDe(p.studio.mannequin), t = mannequinDe(c.mannequinTous); p.studio.mannequin = mannequinDe(Object.assign({}, t, { pose: m0.pose, decor: m0.decor, expression: m0.expression, cadrage: m0.cadrage, decorLibre: m0.decorLibre })); } });
     else if (c.tous === 'aucun') lot.photos.forEach((p) => { if (p.studio.etat !== 'fait' && p.studio.etat !== 'cours') { p.studio.geste = 'aucun'; p.studio.etat = 'sans'; } });
     if (c.decomposer != null) lot.studio.sansDecompo = !c.decomposer;
+    if (FB.valide(c.fondBijou)) lot.studio.fondBijou = c.fondBijou;
     if (c.fond != null) lot.studio.fond = FONDS[c.fond] ? c.fond : lot.studio.fond;
     IP().ecrire(ctx, o);
     return { ok: true, lot, resume: resumeStudio(lot) };

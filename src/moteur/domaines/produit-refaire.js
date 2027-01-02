@@ -21,7 +21,7 @@ async function donnee(ctx, src) {
 function connue(ctx, src) {
   const L = PH.lireAvecMemoire(ctx).items, it = /^https?:/i.test(String(src || '')) ? L.find((x) => x && PH.urlsDe(x).indexOf(String(src)) >= 0) : null;
   if (!it) return { it: null, depart: null, genre: '' };
-  const genre = it.plie ? 'pliee' : (it.decor || (it.faits || []).indexOf('humain') >= 0 || it.humain ? 'portee' : (it.genre === 'rendu3d' ? 'portee' : ''));
+  const genre = it.plie ? 'pliee' : ((it.decor && !/^bijou_/.test(it.decor)) || (it.faits || []).indexOf('humain') >= 0 || it.humain ? 'portee' : (it.genre === 'rendu3d' ? 'portee' : ''));
   const rendu = (x) => /-studio$/.test(String(x.name || '').replace(/[.][a-z0-9]+$/i, '')), d = rendu(it) ? PH.fratrie(L, it).filter((x) => !rendu(x)) : [];
   return { it, depart: d.length === 1 ? d[0] : null, genre };
 }
@@ -52,8 +52,9 @@ const FOND = async (d) => {
   const m = P[0], uni = P.every((p) => p[3] > 250 && [0, 1, 2].every((k) => Math.abs(p[k] - m[k]) < 8)) && Math.min(m[0], m[1], m[2]) > 200;
   return { fond: uni ? '#' + m.slice(0, 3).map((x) => ('0' + x.toString(16)).slice(-2)).join('') : '#FFFFFF' };
 };
-async function ranger(ctx, image, s, parent) {
-  const e = await ST()['studio:enregistrer'](ctx, { image, nom: String(s.sku || s.nom || 'photo') + '-' + (['devant', 'dos'].indexOf(s.role) >= 0 ? s.role : 'photo') + '-refaite' });
+const FB = require('../fonds-bijoux');
+async function ranger(ctx, image, s, parent, decor) {
+  const e = await ST()['studio:enregistrer'](ctx, { image, nom: String(s.sku || s.nom || 'photo') + '-' + (['devant', 'dos'].indexOf(s.role) >= 0 ? s.role : 'photo') + '-refaite', cadrer: decor && decor !== 'bijou_blanc' ? false : undefined });
   if (!e || !e.ok || !e.url) return e && e.ok === false ? e : non('depot', { detail: (e && e.depotDetail) || '' });
   /* (2026-12-29, sa demande : « que la cabine conserve ses photos même après avoir régénéré ») LA NOUVELLE PHOTO EST LA SUITE DE L'ANCIENNE : ses essayages payés
      lui restent, seul le calque se recale sur la nouvelle photo (gratuit). Ancienne photo inconnue de la cabine : le rendu neuf. La première acceptée fait foi. */
@@ -61,6 +62,7 @@ async function ranger(ctx, image, s, parent) {
     try { const f = await ST().interne.tnbAppel(ctx, 'cabineFiliation', { parent: p, image: e.url }); if (f && f.ok) break; } catch (er) { /* la suivante ; sinon la cabine le dira */ }
   }
   const id = (e.photo && e.photo.id) || '';
+  if (id && decor) try { await ST().interne.etiqueter(ctx, id, Object.assign({ decor }, s.produit ? { produit: String(s.produit), produitNom: String(s.nom || '') } : {})); } catch (er) { /* la mémoire de la séance garde le fond */ }
   if (id && !e.doublon) (ctx.etat.refaites = ctx.etat.refaites || new Set()).add(id);
   return { ok: true, url: e.url, id };
 }
@@ -83,7 +85,7 @@ async function refairePhoto(ctx, x, pas) {
     if (vue !== 'face') corps.vue = vue;
     pas('generation'); const t0 = ctx.maintenant();
     // (2026-12-31) un bijou ou un accessoire : la photo refaite en HD, ce qu'on avait refusé nommé
-    r = s.bijou ? await S['studio:traiter'](ctx, { geste: 'bijou', image: depart, produit: String(s.produit || ''), produitNom: String(s.nom || ''), photo: corps.photo, photoNom: corps.photoNom, prixAnnonce: corps.prixAnnonce,
+    r = s.bijou ? await S['studio:traiter'](ctx, { geste: 'bijou', fond: FB.valide(s.fond) || FB.DEFAUT, fondForce: !!s.fondForce, cle: String(s.cle || ''), image: depart, produit: String(s.produit || ''), produitNom: String(s.nom || ''), photo: corps.photo, photoNom: corps.photoNom, prixAnnonce: corps.prixAnnonce,
       correction: s.qc && Array.isArray(s.qc.controles) ? I.correctionDe(s.qc) : '' }) : await S.interne.fantomeSuivi(ctx, depart, corps, { produit: s.produit || '', produitNom: String(s.nom || ''), produitSku: s.sku || '', discret: true, photo: corps.photo });
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : non('echec');
     ctx.etat.refaireDuree = Math.max(15000, ctx.maintenant() - t0);
@@ -93,17 +95,18 @@ async function refairePhoto(ctx, x, pas) {
   let fini = r.image, vues = false;
   try { if (r.transparent && !s.bijou) { const c = await ctx.images.executer(FOND.toString(), actuelle), fond = c && c.fond != null ? c.fond : '#FFFFFF'; if (fond) { const f = await ctx.images.finirFantome(fini, fond, true); if (f && f.image) fini = f.image; } } } catch (e) { /* le rendu reste */ }
   if (s.face && vue !== 'face' && !s.bijou) try { const v = await ctx.images.accorderVues(fini, await donnee(ctx, s.face)); if (v && v.image) { fini = v.image; vues = true; } } catch (e) { /* la couleur de sa photo reste */ }
-  const en = await ranger(ctx, fini, s, r.empreinte); if (!en.ok) return en;   // reste dans « payees »
+  const en = await ranger(ctx, fini, s, r.empreinte, s.bijou ? r.decor : ''); if (!en.ok) return en;   // reste dans « payees »
   payees.delete(cle);
   let px = null, teinte = null, vu = null;
   try { px = await ctx.images.executer(I.QUALITE_PIXELS.toString(), fini, depart); } catch (e) { px = { err: 'executer' }; }
   try { teinte = await S['studio:teinte'](ctx, { image: fini, reference: depart }); } catch (e) { teinte = null; }
   try { vu = await I.regardIA(ctx, await ctx.images.versJpeg(depart), await ctx.images.versJpeg(fini), s.bijou ? 'bijou' : 'fantome', null, piece, false, '', !s.bijou); } catch (e) { vu = { ok: false, motif: 'echec' }; }
-  const qc = I.juger(px, teinte, vu, null, s.bijou ? 'bijou' : 'fantome', ['face', 'dos'].indexOf(vue) >= 0 && r.accord ? r.accord.symetrie : null);
+  const scene = !!s.bijou && !!r.fond && r.fond !== 'blanc'; if (scene && teinte && !teinte.dejaAccordee) teinte = null;
+  const qc = I.juger(px, teinte, vu, null, s.bijou ? 'bijou' : 'fantome', ['face', 'dos'].indexOf(vue) >= 0 && r.accord ? r.accord.symetrie : null, scene);
   const voir = (c) => { qc.controles.push({ cle: c, r: 'att', v: {} }); if (qc.verdict === 'ok') qc.verdict = 'att'; };
   if ((r.couleurMotif || (s.bijou && r.upNote)) && !qc.controles.some((c) => /^couleur/.test(c.cle) && c.r !== 'ok')) voir('couleurVue');
   if (vues) voir('vues');
-  return { ok: true, url: en.url, id: en.id, qc, vue };
+  return { ok: true, url: en.url, id: en.id, qc, vue, fond: r.fond || '', fondGarde: !!r.fondGarde };
 }
 module.exports = {
   'produit:photoVerifier': async (ctx, x) => {

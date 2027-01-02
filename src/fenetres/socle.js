@@ -3012,6 +3012,11 @@ function szDecorsOptions(v){
   return SZ_DECORS.map(function(g, i){ return '<optgroup label="' + g[0] + '">' + g[1].map(function(d){ return '<option value="' + d[0] + '"' + (d[0] === v || (!connu && d[0] === 'pro') ? ' selected' : '') + '>' + d[1] + '</option>'; }).join('') + '</optgroup>'; }).join('');
 }
 `;
+/* (2027-01-02, sa demande : « 5 ou 6 fonds présélectionnés pour les bijoux et accessoires ») les clés de src/moteur/fonds-bijoux.js. */
+const JS_FONDS_BIJOU = () => `
+var SZ_FONDS_BIJOU = [['pierre', '${T("Pierre claire")}'], ['blanc', '${T("Blanc pur")}'], ['marbre', '${T("Marbre blanc")}'], ['satin', '${T("Satin ivoire")}'], ['beige', '${T("Beige dégradé")}'], ['ardoise', '${T("Ardoise foncée")}']];
+function szFondsBijou(v){ return SZ_FONDS_BIJOU.map(function(f){ return '<option value="' + f[0] + '"' + (f[0] === (v || 'pierre') ? ' selected' : '') + '>' + f[1] + '</option>'; }).join(''); }
+`;
 /* ══ LES CASES À COCHER DES LISTES (2026-10-29, sa demande) ══════════════════════════════════════════
    « Tu m'avais donné des optimisations pour des cases à cocher, ça ne semble pas fait pour le traitement plus
    rapide des commandes, factures, remboursements… » — puis : TOUJOURS VISIBLES, partout où ça fait gagner du
@@ -6694,7 +6699,7 @@ html[data-sz-theme="epure"] .ls-rang .gestes button.danger,html[data-sz-theme="e
 const CSS_TEINTES = require('../teintes').css();
 module.exports = { CSS_SOCLE: CSS_SOCLE + CSS_JOUR + CSS_PLEIN + CSS_VERROUS + CSS_LOTS + CSS_THEMES + CSS_JOUR_TEXTES + CSS_ETATS + CSS_TUILES + CSS_FINITIONS + CSS_PIED + CSS_HAUTEUR + CSS_TRANSITIONS + CSS_REFONTE + CSS_AIR + CSS_RESPIRE + CSS_COMPTA + CSS_CARBONE + CSS_CTX + CSS_COCHES + CSS_EPURE + CSS_DENSE + CSS_TEINTES,
   CSS_JOUR: CSS_JOUR + CSS_PLEIN + CSS_VERROUS + CSS_LOTS + CSS_THEMES + CSS_JOUR_TEXTES + CSS_ETATS + CSS_TUILES + CSS_FINITIONS + CSS_PIED + CSS_HAUTEUR + CSS_TRANSITIONS + CSS_REFONTE + CSS_AIR + CSS_RESPIRE + CSS_COMPTA + CSS_CARBONE + CSS_CTX + CSS_COCHES + CSS_EPURE + CSS_DENSE + CSS_TEINTES,
-  JS_DECORS, JS_SOCLE, JS_ACTIVITE, JS_DIRE, JS_CHAMPS, JS_MESURES, JS_BROUILLON, JS_TUILES, JS_BORNER, CSS_THEMES, CSS_FICHE, ICO,
+  JS_DECORS, JS_FONDS_BIJOU, JS_SOCLE, JS_ACTIVITE, JS_DIRE, JS_CHAMPS, JS_MESURES, JS_BROUILLON, JS_TUILES, JS_BORNER, CSS_THEMES, CSS_FICHE, ICO,
   /* La page, pas son texte : voir l en-tete de ce fichier. */
   TETE, LIEU, SEP_DEC, CSS_SUIVI, fournirThemeDepart, themeDepart: () => { try { return _themeDepart ? _themeDepart() : null; } catch (e) { return null; } } };
 /* Le garde des tableaux (JS_CEDER) : sa feuille en DERNIER dans les deux feuilles que chargent les fenêtres. */

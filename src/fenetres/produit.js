@@ -32,7 +32,7 @@
  */
 
 const { REGLE_JS } = require('./taches');   // l'avancement d'une génération : une seule règle, la carte et la fiche
-const { JS_DECORS, CSS_SOCLE, CSS_JOUR, CSS_FICHE, JS_SOCLE, ICO, TETE, LIEU, JS_BORNER, SEP_DEC } = require('./socle');
+const { JS_DECORS, JS_FONDS_BIJOU, CSS_SOCLE, CSS_JOUR, CSS_FICHE, JS_SOCLE, ICO, TETE, LIEU, JS_BORNER, SEP_DEC } = require('./socle');
 /* ⚠ LES DEUX LANGUES. Résolu À LA GÉNÉRATION : la page naît dans la
    langue du poste. ⚠⚠ On ne traduit QUE ce qui se lit — jamais une valeur
    enregistrable (voir src/langue/index.js). */
@@ -3288,7 +3288,7 @@ function pageProduit(id, importId) {
      simple s ouvre donc ICI, en voile par-dessus la fiche. Les photos traitées se posent directement dans leurs
      cases (les originales passent en case libre ; l enregistrement proposera de les effacer). Pendant un
      traitement, le voile ne se ferme pas ; sinon « Fermer » (ou Échap) le quitte sans rien changer. */
-  ${JS_DECORS()}
+  ${JS_DECORS()}${JS_FONDS_BIJOU()}
   var STM = null, STM_PRESETS = null;
   var STM_VOIES = [
     { cle: 'humain',  t: '${T("Mannequin virtuel")}', d: '${T("Porté par un modèle, décor intégré")}' },
@@ -3539,7 +3539,7 @@ function pageProduit(id, importId) {
   }
   function rfxSaisie(p){
     var f = p.piece ? null : RFX.L.filter(function(q){ return q.role === 'devant' && !q.piece; })[0];
-    return { src: p.src, role: p.role, piece: p.piece, bijou: !!RFX.bijou, produit: ID ? String(ID) : '', cle: cleStudio(), nom: val('p-nom').trim(), sku: val('p-sku'), categorie: val('p-cat'), description: val('p-desc') || '',
+    return { src: p.src, role: p.role, piece: p.piece, bijou: !!RFX.bijou, fond: RFX.fond || '', fondForce: !!RFX.fondP && RFX.fond !== RFX.fondP, produit: ID ? String(ID) : '', cle: cleStudio(), nom: val('p-nom').trim(), sku: val('p-sku'), categorie: val('p-cat'), description: val('p-desc') || '',
       couleurs: couleurs(), face: f && f !== p && f.genre === 'isolee' ? rfxImage(f) : '' };
   }
   function rfxImage(p){ return p.choix === 'apres' && p.apres ? (p.apres.url || p.apres.image) : p.src; }
@@ -3548,8 +3548,10 @@ function pageProduit(id, importId) {
     var L = rfxListe(), bij = ficheBijou(); if (!L.length) return;
     var v = document.createElement('div'); v.className = 'voile'; v.innerHTML = '<div class="boite rfx-b" role="dialog" aria-modal="true" aria-label="${T("Corriger les photos")}"></div>';
     document.body.appendChild(v);
-    RFX = { voile: v, L: L, page: 0, prix: null, occ: true, pay: false, dit: '', bijou: bij };
+    RFX = { voile: v, L: L, page: 0, prix: null, occ: true, pay: false, dit: '', bijou: bij, fond: 'pierre', fondP: '' };
     var moi = RFX; rfxDessiner();
+    // le fond de ses photos déjà faites : un produit = un fond
+    if (bij) P.appeler('studio:fondBijou', ID ? String(ID) : cleStudio()).then(function(r){ if (RFX !== moi || !r || !r.ok || !r.fond) return; moi.fond = moi.fondP = r.fond; rfxDessiner(); });
     P.appeler('studio:estimer', bij ? { geste: 'bijou', nb: 1 } : { geste: 'fantome', palier: 'standard', defroisser: true, preset: '', nb: 1, finition: {}, options: {} }).then(function(r){ if (r && r.ok && bij && r.geste !== 'bijou') r = { ok: false, motif: 'estimation' }; if (RFX !== moi) return; moi.prix = r && r.ok && r.coutMax != null ? Number(r.coutMax) : null; if (moi.prix == null) moi.dit = expliquer(r); rfxDessiner(); });
     var un = function(i){
       if (RFX !== moi) return;
@@ -3611,7 +3613,8 @@ function pageProduit(id, importId) {
         + '<div class="rfx-e ' + d[0] + '" title="' + esc(d[1]) + '">' + esc(d[1]) + '</div>'
         + '<label' + (rfxPeut(p) ? '' : ' style="visibility:hidden"') + '><input type="checkbox" data-rfx-on="' + i + '"' + (p.on ? ' checked' : '') + (occ ? ' disabled' : '') + '> ${T("Regénérer")}</label></div>';
     }).join('');
-    b.innerHTML = RFX.bijou ? '<h3>${T("Bijou HD")}</h3><p>${T("Chaque photo cochée est refaite en photo de catalogue, une seule fois : fond blanc, métal net, parties cachées complétées. Comparez l’ancienne et la nouvelle avant de placer.")}</p>'
+    b.innerHTML = RFX.bijou ? '<h3>${T("Bijou HD")}</h3><p>${T("Chaque photo cochée est refaite en photo de catalogue, une seule fois : métal net, parties cachées complétées. Comparez l’ancienne et la nouvelle avant de placer.")}</p>'
+      + '<p><label>${T("Fond")} <select id="rfx-fond"' + (occ ? ' disabled' : '') + '>' + szFondsBijou(RFX.fond) + '</select></label> ' + (RFX.fondP && RFX.fond !== RFX.fondP ? '${T("Ses autres photos ont un fond différent : refaites-les aussi.")}' : '${T("Le même fond sert à toutes les photos de ce produit.")}') + '</p>'
       : '<h3>${T("Corriger les photos")}</h3><p>${T("Cochez les photos croches, froissées ou qui gardent la forme du mannequin. Chaque photo cochée est regénérée une seule fois.")}</p>';
     b.innerHTML += '<div class="rfx-g">' + cartes + '</div>'
       + (np > 1 ? '<div class="mesv-pages"><button type="button" data-rfx-p="-1"' + (RFX.page ? '' : ' disabled') + ' aria-label="${T("Photos précédentes")}">‹</button><span>' + (RFX.page + 1) + ' / ' + np + '</span><button type="button" data-rfx-p="1"' + (RFX.page < np - 1 ? '' : ' disabled') + ' aria-label="${T("Photos suivantes")}">›</button></div>' : '')
@@ -3622,6 +3625,7 @@ function pageProduit(id, importId) {
     b.querySelectorAll('[data-rfx-on]').forEach(function(c){ c.onchange = function(){ L[+c.getAttribute('data-rfx-on')].on = c.checked; rfxDessiner(); }; });
     b.querySelectorAll('[data-rfx-ch]').forEach(function(c){ c.onclick = function(){ var x = c.getAttribute('data-rfx-ch').split(':'); L[+x[0]].choix = x[1]; rfxDessiner(); }; });
     b.querySelectorAll('[data-rfx-p]').forEach(function(c){ c.onclick = function(){ RFX.page += +c.getAttribute('data-rfx-p'); rfxDessiner(); }; });
+    var rf = document.getElementById('rfx-fond'); if (rf) rf.onchange = function(){ RFX.fond = rf.value; rfxDessiner(); };
     document.getElementById('rfx-x').onclick = rfxFermer; document.getElementById('rfx-go').onclick = rfxGenerer; document.getElementById('rfx-ok').onclick = rfxPlacer;
   }
   function rfxGenerer(){
@@ -3645,6 +3649,7 @@ function pageProduit(id, importId) {
           moi.dit = '${T("Arrêté : les photos suivantes n’ont pas été lancées.")}'; fin(); return;
         }
         if (p.apres && p.apres.id) P.appeler('produit:photoRefuser', p.apres.id);   // l essai précédent est remplacé
+        if (moi.bijou && r.fond) moi.fond = moi.fondP = r.fond;   // les suivantes reprennent ce fond
         p.apres = { url: r.url, id: r.id, qc: r.qc }; p.on = false; p.choix = r.qc && r.qc.verdict === 'non' ? 'avant' : 'apres';
         un(i + 1);
       });

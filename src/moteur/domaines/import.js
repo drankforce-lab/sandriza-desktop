@@ -130,19 +130,20 @@ async function trierPhotos(ctx, o) {
 /* photoFichier : la photo du fichier devient LA photo de la fiche. Propre : telle quelle. Sinon « Bijou HD » (payant, prix annoncé avant) la
    refait sans le numéro ni le support. Refus, plafond, autre chose qu'un bijou : la photo brute est posée, et on le DIT. */
 const TISSU = /foulard|echarpe|scarf|chale|ceinture|belt|chapeau|tuque|beanie|\bhat\b|gant|glove|\bbas\b|chaussette/;
+const FB = require('../fonds-bijoux');
 async function photoFichier(ctx, id, o) {
   const g = await ecrit(ctx); if (g) return g;
   const d = o || {}, l = await porte('importFiches')(ctx, ''), x = ((l && l.fiches) || []).find((y) => y && y.id === String(id || ''));
   if (!x || !x.fiche) return non('introuvable');
-  let image = String(d.image || ''), refaite = false, motif = '';
+  let image = String(d.image || ''), refaite = false, motif = '', fond = '';
   if (!DONNEE.test(image)) return non('photo_invalide');
   const nom = String(x.fiche.nom || ''), plat = nom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (d.propre !== true || d.isoler === true) {
     if (d.isoler !== true || !(Number(d.prixAnnonce) > 0)) motif = 'non_demande';
     else if (x.categorie !== 'accessoires' || TISSU.test(plat)) motif = 'pas_un_bijou';
     else {
-      const r = await require('./studio')['studio:traiter'](ctx, { geste: 'bijou', fond: 'pierre', image, produitNom: nom, photoNom: nom, prixAnnonce: Number(d.prixAnnonce) });
-      if (r && r.ok && r.image) { image = r.image; refaite = true; } else motif = (r && r.motif) || 'fal';
+      const r = await require('./studio')['studio:traiter'](ctx, { geste: 'bijou', fond: FB.valide(d.fond) || FB.DEFAUT, image, produitNom: nom, photoNom: nom, prixAnnonce: Number(d.prixAnnonce) });
+      if (r && r.ok && r.image) { image = r.image; refaite = true; fond = r.fond || ''; } else motif = (r && r.motif) || 'fal';
     }
   }
   const PE = require('../produits-ecriture'); let url = '';
@@ -150,7 +151,7 @@ async function photoFichier(ctx, id, o) {
   if (/^https:/.test(image)) { try { image = String((await PE.relireObjet(ctx, image)) || image); } catch (e) {} }
   for (let k = 0; k < 3 && !url; k++) { try { url = String((await PE.deposer(ctx, image, 'products')) || ''); } catch (e) { url = ''; } }
   if (!/^https:/.test(url)) return non('photo_envoi');
-  const r = await porte('importModifier')(ctx, x.id, { photoFichier: url, photosSeules: true });
+  const r = await porte('importModifier')(ctx, x.id, { photoFichier: url, photosSeules: true, fondBijou: fond });
   return r && r.ok ? { ok: true, fiche: r.fiche, refaite, propre: d.propre === true, iso: motif } : r;
 }
 

@@ -29,7 +29,7 @@
  *   (referrerpolicy=no-referrer) ; ses TEXTES passent tous par esc().
  */
 
-const { JS_ACTIVITE, JS_DIRE, CSS_JOUR, ICO, TETE, LIEU, SEP_DEC } = require('./socle.js');
+const { JS_ACTIVITE, JS_DIRE, CSS_JOUR, ICO, TETE, LIEU, SEP_DEC, JS_FONDS_BIJOU } = require('./socle.js');
 const T = require('../langue').tr('import');
 
 const CSS = `
@@ -375,6 +375,8 @@ html.jour .mk{background:rgba(255,255,255,.9)}
 .marques b{font-weight:700}
 .marques .qui{color:var(--tx2);font-size:.76rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}
 .marques .avm{color:var(--tx2);font-size:.76rem}
+.lot-dem #lot-iso-z:not(:empty){flex:1 1 100%;display:flex;flex-wrap:wrap;gap:.4rem 1rem}
+.lot-dem .qui{flex:1 1 12rem}
 .lot-dem .ld-ch{display:inline-flex;align-items:center;gap:.4rem;font-size:.8rem;white-space:nowrap}
 .lot-dem #lot-q{width:5.5rem}
 .bilan{flex:0 0 auto;display:flex;flex-direction:column;gap:.4rem;padding:.55rem .75rem;border:1px solid var(--v16);border-radius:12px;background:var(--f-carte);font-size:.8rem}
@@ -1666,7 +1668,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function vueIso(){
     if (!LOT_DEM || !LOT_DEM.prix) return '';
     return '<label class="ld-ch"><input type="checkbox" id="lot-iso"' + (LOT_DEM.iso ? ' checked' : '') + '> '
-      + '${T("Sans photo exacte, isoler le bijou de votre photo sur une pierre claire ({0} chacune, {1} au plus : {2})")}'.replace('{0}', esc(montant(LOT_DEM.prix, 'USD'))).replace('{1}', String(nIso())).replace('{2}', esc(montant(Math.round(LOT_DEM.prix * nIso() * 100) / 100, 'USD'))) + '</label>';
+      + '${T("Sans photo exacte, isoler le bijou de votre photo sur le fond choisi ({0} chacune, {1} au plus : {2})")}'.replace('{0}', esc(montant(LOT_DEM.prix, 'USD'))).replace('{1}', String(nIso())).replace('{2}', esc(montant(Math.round(LOT_DEM.prix * nIso() * 100) / 100, 'USD'))) + '</label>'
+      + ' <label class="ld-ch">${T("Fond des bijoux")} <select id="lot-fond"' + (LOT_DEM.iso ? '' : ' disabled') + '>' + szFondsBijou(lu('sz-import-fond', 'pierre')) + '</select></label>';
   }
   function qtesFichier(){
     var l = Object.keys(MARQ).map(function(u){ return MARQ[u].q; }).concat(Object.keys(MARQ_F).map(function(u){ return MARQ_F[u].q; }));
@@ -1689,7 +1692,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (qi) ecrit('sz-import-lot-q', String(q)); if (loc) ecrit('sz-import-lot-loc', loc);
     var iso = !!(LOT_DEM && LOT_DEM.iso && LOT_DEM.prix), prix = iso ? LOT_DEM.prix : 0;
     LOT_DEM = null;
-    preparerMarques({ q: q, loc: loc, iso: iso, prix: prix });
+    preparerMarques({ q: q, loc: loc, iso: iso, prix: prix, fond: lu('sz-import-fond', 'pierre') });
   }
   function preparerMarques(reg){
     if (OCCUPE || PREP_LOT) return;
@@ -1761,6 +1764,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      chaque photo est comparée à celle de la LIGNE du fichier, et seules restent celles où la pièce est seule. Aucune ? La photo du
      fichier, refaite sans son numéro. Une photo refaite, ou une comparaison impossible, laisse la fiche « À compléter » : on regarde
      avant de vendre. REFS : adresse → la ligne du fichier (en mémoire seulement : ses photos ne vont jamais dans localStorage). */
+  ${JS_FONDS_BIJOU()}
   var REFS = {}, METAL_VU = {};   // METAL_VU : id de la fiche → la ligne « Métal », rédigée par le moteur (contenu de boutique, toujours en français)
   function lireRef(l){
     if (/^data:/.test(l.image || '')) return Promise.resolve(l.image);
@@ -1785,8 +1789,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           var g = (t.gardees || []).map(function(i){ return l[i] && l[i].u; }).filter(Boolean).slice(0, 6);
           if (g.length) return poser(x0.id, { photos: g, photosSeules: true }).then(function(m){ if (!m || !m.ok) return rate; remplacer(m.fiche); return { x: m.fiche, note: '' }; });
           if (duFichier && t.propre && !reg.iso) return rien;
-          etape(!reg.iso ? '${T("photo de votre fichier reprise…")}' : '${T("bijou isolé, fond de pierre claire…")}');
-          return appeler('import:photoFichier', [x0.id, { image: ref, propre: !!t.propre, isoler: !!reg.iso, prixAnnonce: reg.prix || 0 }]).then(function(p){
+          etape(!reg.iso ? '${T("photo de votre fichier reprise…")}' : '${T("bijou isolé sur le fond choisi…")}');
+          return appeler('import:photoFichier', [x0.id, { image: ref, propre: !!t.propre, isoler: !!reg.iso, prixAnnonce: reg.prix || 0, fond: reg.fond || 'pierre' }]).then(function(p){
             if (!p || !p.ok) return { x: x0, note: '${T("Aucune photo du fournisseur ne montre ce produit seul, et celle du fichier n’a pas pu être reprise.")} ' + expliquer(p) };
             remplacer(p.fiche);
             return { x: p.fiche, note: !p.refaite && p.propre && !(p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0) ? '' : p.refaite ? '${T("Photo de votre fichier refaite, numéro retiré : comparez-la avant la mise en vente.")}' : '${T("Photo de votre fichier reprise telle quelle : numéro à retirer avant la mise en vente.")}' + (p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0 ? ' ' + expliquer({ motif: p.iso }) : '') };
@@ -3411,6 +3415,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
                 m += ' ${T("Ce produit demande la fiche complète : cliquez « Ouvrir la fiche complète ».")}';
               return { m: m, ton: 'err', complete: true };
             }
+            // ses photos gardent le fond de la fiche : les suivantes le reprendront
+            if (x.fondBijou && rr.id) appeler('studio:fondLier', [{ fond: x.fondBijou, produit: rr.id }]);
             var im = rr.import || {};
             var ok = !im.photosVoulues || im.photosCopiees === im.photosVoulues;
             return { ok: true, ton: ok ? 'bon' : 'att', pid: rr.id || '',
@@ -3604,7 +3610,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   corps.addEventListener('change', function(ev){
     var t = ev.target; if (!t) return;
     if (t.hasAttribute && t.hasAttribute('data-champ')) { var ch = {}; ch[t.getAttribute('data-champ')] = chiffre(t.value); modifierId(t.getAttribute('data-fid'), ch); return; }
-    if (t.id === 'lot-iso') { if (LOT_DEM) LOT_DEM.iso = !!t.checked; return; }
+    if (t.id === 'lot-iso') { if (LOT_DEM) LOT_DEM.iso = !!t.checked; var lf = document.getElementById('lot-fond'); if (lf) lf.disabled = !t.checked; return; }
+    if (t.id === 'lot-fond') { ecrit('sz-import-fond', t.value); return; }
     if (t.id === 'o-four') { if (t.value === '+neuf') { t.value = FID; nouveauFournisseur(); } else choisirFournisseur(t.value); return; }
     if (t.id === 'ph-fic') { var pf0 = t.files && t.files[0]; if (pf0 && t.__szPris !== pf0) { t.__szPris = pf0; t.value = ''; phPoser(pf0); } return; }
     if (t.id === 'fi-fic') { var ff0 = t.files && t.files[0]; if (ff0 && t.__szPris !== ff0) { t.__szPris = ff0; t.value = ''; fiLire(ff0); } return; }

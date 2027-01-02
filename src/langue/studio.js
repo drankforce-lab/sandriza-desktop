@@ -29,6 +29,10 @@
  */
 
 module.exports = {
+  "Ses autres photos ont un fond différent : refaites-les aussi.": "Its other photos have a different background: redo them too.",
+  "Le fond des autres photos de ce produit.": "The background of this product’s other photos.",
+  "Le même fond servira à toutes les photos de ce produit.": "The same background will be used for all photos of this product.",
+  "Petite photo refaite en photo de catalogue : fond au choix, métal net, parties cachées complétées": "Small photo remade as a catalogue photo: choice of background, crisp metal, hidden parts completed",
   /* ⚠ Les deux reglages a curseur — trouves par banc-libelle-argument. */
   'Douceur': 'Softness',
   'Marge': 'Margin',
