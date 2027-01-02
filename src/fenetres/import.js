@@ -643,7 +643,17 @@ html .c-tete .b-reg{width:2.3rem;height:2.1rem;padding:0;display:flex;align-item
 @media (max-width:980px){.fi-haut:not(.vierge){grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fi-t{flex:0 0 auto;display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;font-size:.8rem;color:var(--tx2)}
 .fi-t b{color:var(--tx)}
-.fi-t .esp{flex:1 1 auto}
+.fi-inf{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;min-width:0;flex:1 1 0}
+.fi-act{display:flex;align-items:center;justify-content:flex-end;gap:.55rem;flex:0 0 auto;max-width:100%}
+.fi-t.pause .fi-act{flex-wrap:wrap;flex:1 1 100%}
+.fi-t.pause .fi-inf{flex:1 1 calc(100% - 3rem)}
+.fi-t.plie:not(.pause){flex-wrap:nowrap}
+.fi-t.plie .fi-inf{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+.fi-t.plie .fi-inf>*{flex:0 0 auto}
+.fi-t.plie .fi-inf>.avance{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fi-t .fi-nomf{max-width:13rem;overflow:hidden;text-overflow:ellipsis;font-size:.9rem}
+.fi-ret{flex:0 0 auto;width:2.1rem;height:2.1rem;padding:0;display:flex;align-items:center;justify-content:center}
+.fi-ret svg{width:17px;height:17px}
 .fi-tb{flex:1 1 0;min-height:0;overflow:hidden}
 /* ⚠ (2026-12-20) PAS « .fi » : c est la carte de fiche (display:grid, 4 colonnes) — le tableau devenait une grille,
    l en-tête tombait au milieu des lignes. */
@@ -989,7 +999,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (imp) {
       var plein = ONGLET === 'fichier' ? !!FI.nom : ONGLET === 'photo' ? !!PH.res.length : !!RES[f.id];
       var voie = function(cle, ico, lib, aide){ return '<button type="button" data-onglet="' + cle + '" class="' + (ONGLET === cle ? 'actif' : '') + '" aria-pressed="' + (ONGLET === cle) + '">' + ico + '<span><b>' + lib + '</b><small>' + aide + '</small></span></button>'; };
-      h = '<div class="i-tete"><button type="button" data-onglet="attente" title="${T("Retour aux fiches")}" aria-label="${T("Retour aux fiches")}">' + I_RET + '</button><h2>${T("Importer des produits")}</h2></div>'
+      h = ONGLET === 'fichier' && fiPlie() ? '' : '<div class="i-tete"><button type="button" data-onglet="attente" title="${T("Retour aux fiches")}" aria-label="${T("Retour aux fiches")}">' + I_RET + '</button><h2>${T("Importer des produits")}</h2></div>'
         + '<div class="i-voies' + (plein ? ' mince' : '') + '" role="group" aria-label="${T("Façon d’importer")}">'
         + voie('chercher', LOUPE, '${T("Par nom")}', '${T("Un nom ou une référence")}')
         + voie('photo', I_PHO, '${T("Par photo")}', '${T("Une image à retrouver")}')
@@ -1217,7 +1227,12 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* ══ LES PROMOTIONS DU FOURNISSEUR (2026-12-03) ═════════════════════════════════════════════════════════
      Lues une fois par fournisseur et gardées 6 h : la coquille lit sa page d accueil, le pont en tire des chiffres
      (seuil de livraison gratuite, codes, soldes). La bande se redessine SEULE : la saisie en cours ne bouge pas. */
-  function promosDe(fid){ var p = PROMOS[fid]; return (p && p.r && Date.now() - p.t < 6 * 3600000) ? p.r : null; }
+  // une phrase n est pas un code (pont.js importPromos) : les promotions déjà retenues au poste sont triées ici aussi
+  function estCode(s){ s = String(s || ''); return /^[A-Za-z0-9][A-Za-z0-9_-]{2,24}$/.test(s) && (/[0-9]/.test(s) || s === s.toUpperCase()); }
+  function promosDe(fid){
+    var p = PROMOS[fid]; if (!p || !p.r || Date.now() - p.t >= 6 * 3600000) return null;
+    return p.r.codes ? Object.assign({}, p.r, { codes: p.r.codes.filter(function(c){ return c && estCode(c.code); }) }) : p.r;
+  }
   function devF(fid){ var d = ''; FICHES.forEach(function(x){ if (!d && x.fournisseurId === fid && x.fiche && x.fiche.devise) d = x.fiche.devise; }); return d || 'CAD'; }
   function chargerPromos(f, force){
     if (!f || !f.configure) return;
@@ -2085,7 +2100,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
 
   /* ── DEPUIS UN FICHIER ── */
+  /* (2027-01-02, sa demande : « réduire la zone du haut pour une meilleure vue de la liste quand on est dans une recherche ») Dès qu une
+     recherche a commencé, le titre, les trois façons et les réglages se replient en UNE ligne ; « Réglages » les rend. Le choix fait
+     à la main tient pour ce fichier. */
+  var FI_REG = null;
+  function fiPlie(){
+    if (!FI.nom || FI.lecture || !FI.lignes.length) return false;
+    return FI_REG && FI_REG.nom === FI.nom ? !FI_REG.ouvert : FI.lignes.some(function(x){ return !!x.etat; });
+  }
   function vueFichier(){
+    var plie = fiPlie();
     var fs = configures(), cats = (CTX && CTX.categories) || [];
     var aide = '${T("Excel (.xlsx), CSV ou PDF : le nom, la référence, le prix, la quantité et la photo de chaque produit")}';
     var ext = (/[.]([a-z0-9]{2,4})$/i.exec(FI.nom || '') || [])[1];
@@ -2112,22 +2136,25 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var nPret = L.filter(function(x){ return (x.sel && x.choix != null && x.cands[x.choix] && !PREP[x.cands[x.choix].url]) || parFichier(x); }).length;
     var nDbl = L.filter(function(x){ return x.doublon && !x.sel; }).length, nDispo = L.filter(function(x){ return !x.doublon || x.sel; }).length;
     var nBas = L.filter(function(x){ return x.image && x.photoPx && x.photoPx < 400; }).length;
-    h += '<div class="fi-t"><b>' + (L.length === 1 ? '${T("Résumé : 1 produit lu")}' : '${T("Résumé : {0} produits lus")}'.replace('{0}', String(L.length))) + '</b>'
+    if (plie) h = '';
+    h += '<div class="fi-t' + (plie ? ' plie' : '') + (FI.pause ? ' pause' : '') + '">' + (plie ? '<button type="button" class="fi-ret" data-onglet="attente" title="${T("Retour aux fiches")}" aria-label="${T("Retour aux fiches")}">' + I_RET + '</button>' : '')
+      + '<span class="fi-inf">' + (plie ? (ext ? '<span class="fi-ext">' + esc(ext.toUpperCase()) + '</span>' : '') + '<b class="fi-nomf" title="' + esc(FI.nom) + '">' + esc(FI.nom) + '</b>' : '') + '<b>' + (plie ? nb(L.length, '${T("{0} produit")}', '${T("{0} produits")}') : L.length === 1 ? '${T("Résumé : 1 produit lu")}' : '${T("Résumé : {0} produits lus")}'.replace('{0}', String(L.length))) + '</b>'
       + '<span>' + [nb(nSel, '${T("{0} coché")}', '${T("{0} cochés")}'), nb(n('trouve'), '${T("{0} trouvé")}', '${T("{0} trouvés")}'), nb(n('choisir'), '${T("{0} à choisir")}', '${T("{0} à choisir")}'),
-        nb(n('introuvable'), '${T("{0} introuvable")}', '${T("{0} introuvables")}')].join(' · ') + '</span>'
+        nb(n('introuvable'), '${T("{0} introuvable")}', '${T("{0} introuvables")}')].filter(function(t, i){ return !plie || !i || t.charAt(0) !== '0'; }).join(' · ') + '</span>'
       + (nDbl ? '<span class="fi-ok">' + (nDbl === 1 ? '${T("1 ignorée (déjà créée)")}' : '${T("{0} ignorées (déjà créées)")}'.replace('{0}', String(nDbl))) + '</span>' : '')
-      + (nBas ? '<span class="fi-non" title="${T("Photo du fichier de faible résolution.")}">' + '${T("{0} photos en basse résolution")}'.replace('{0}', String(nBas)) + '</span>' : '')
-      + '<span class="avance" id="fi-avance">' + esc(FI.etat) + '</span><span class="esp"></span>'
+      + (nBas && !plie ? '<span class="fi-non" title="${T("Photo du fichier de faible résolution.")}">' + '${T("{0} photos en basse résolution")}'.replace('{0}', String(nBas)) + '</span>' : '')
+      + '<span class="avance" id="fi-avance">' + esc(FI.etat) + '</span></span><span class="fi-act">'
       + (!FI.enCours && FI.pause ? '<span class="fi-non">' + (FI.pause.motif === 'photos' ? '${T("En pause : Alibaba refuse les photos (reprise automatique dans 3 minutes).")}'
           : FI.pause.enCours ? '${T("Vérification ouverte : faites glisser le curseur dans la fenêtre d’Alibaba.")}' : '${T("En pause : Alibaba demande une vérification.")}') + '</span>'
           + (FI.pause.motif === 'verification' && !FI.pause.enCours ? '<button type="button" class="prim" data-a="fiVerifier">${T("Faire la vérification")}</button>' : '')
           + (FI.pause.motif === 'photos' ? '<button type="button" data-a="fiReprendre">${T("Reprendre maintenant")}</button>' : '') : '')
+      + '<button type="button" data-a="fiReglages" aria-expanded="' + !plie + '" title="${T("Fichier, fournisseurs, catégorie et façon d’importer")}">' + (plie ? '${T("Réglages")}' : '${T("Réduire")}') + '</button>'
       + (FI.enCours ? '<button type="button" data-a="fiArret"' + (FI.arret ? ' disabled' : '') + '>${T("Arrêter après celui-ci")}</button>'
         : '<button type="button" data-a="fiFermer">${T("Autres recherches")}</button>'
           + (!FI.pause && nReste && L.some(function(x){ return x.etat; }) ? '<button type="button" data-a="fiReprendre">' + '${T("Continuer la recherche ({0} restants)")}'.replace('{0}', String(nReste)) + '</button>' : '')
-          + '<button type="button" data-a="fiChercher"' + (nSel ? '' : ' disabled') + '>${T("Chercher chez les fournisseurs")}</button>'
+          + '<button type="button" data-a="fiChercher"' + (nSel ? '' : ' disabled') + ' title="${T("Chercher chez les fournisseurs")}">' + (plie ? '${T("Chercher")}' : '${T("Chercher chez les fournisseurs")}') + '</button>'
           + '<button type="button"' + (LOT_DEM ? '' : ' class="prim"') + ' data-a="fiGenerer"' + (nPret && !PREP_LOT && !OCCUPE && !LOT_DEM ? '' : ' disabled') + '>'
-          + (nPret === 1 ? '${T("Générer 1 fiche")}' : '${T("Générer les {0} fiches")}'.replace('{0}', String(nPret))) + '</button>') + '</div>';
+          + (nPret === 1 ? '${T("Générer 1 fiche")}' : '${T("Générer les {0} fiches")}'.replace('{0}', String(nPret))) + '</button>') + '</span></div>';
     return h + '<div class="fi-tb" data-pages="import-fichier" data-densite-fixe><table class="fi-tab"><thead><tr><th><input type="checkbox" data-a="fiTout"' + (nSel && nSel === nDispo ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Tout cocher")}"></th>'
       + '<th></th><th>${T("Produit dans le fichier")}</th><th>${T("Prix")}</th><th>${T("Qté")}</th><th>${T("Catégorie")}</th><th>${T("Trouvé chez le fournisseur")}</th></tr></thead><tbody>'
       + L.map(ligneFichier).join('') + '</tbody></table></div>';
@@ -2789,7 +2816,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       nAj++;
     });
     var nF = 0, ffs = FI.src ? fournisseur(FI.src) : null;
-    if (FI.seul && !ffs && FI.lignes.some(function(x){ return x.sel && x.choix == null; })) dire('${T("Choisissez le fournisseur de ce fichier pour créer les lignes introuvables.")}', 'att');
+    if (FI.seul && !ffs && FI.lignes.some(function(x){ return x.sel && x.choix == null; })) { FI_REG = { nom: FI.nom, ouvert: true }; dessiner(); dire('${T("Choisissez le fournisseur de ce fichier pour créer les lignes introuvables.")}', 'att'); }
     FI.lignes.forEach(function(x){
       if (!ffs || !parFichier(x)) return;
       var cat = catFichier(ffs, x.cat || FI.cat || '');
@@ -3453,6 +3480,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (k === 'fiChercher') { if (!FI.enCours && !FI.verif) { FI.verif = true; fiDoublons().then(function(){ FI.verif = false; fiChercher(); }); } }
     else if (k === 'fiVerifier') fiVerifier();
     else if (k === 'fiReprendre') fiChercher(true);
+    else if (k === 'fiReglages') { FI_REG = { nom: FI.nom, ouvert: fiPlie() }; dessiner(); var br = document.querySelector('[data-a="fiReglages"]'); if (br) br.focus(); }
     else if (k === 'fiFermer') fiFermer();
     else if (k === 'fiRelire') { G_LISTE = null; dessiner(); }
     else if (k === 'fiArret') { FI.arret = true; dessiner(); }

@@ -121,6 +121,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.39': { d: '2027-01-02', t: 'Import : plus de place pour la liste', r: '📋 <strong>Import depuis un fichier</strong> : dès qu’une recherche commence, le haut se replie en une seule ligne ; « Réglages » le rouvre. Les phrases publicitaires du fournisseur ne sont plus prises pour des codes promo.' },
     '9.5.38': { d: '2027-01-02', t: 'Import : vider le panier', r: '🛒 <strong>Import de produits</strong> : le panier du fournisseur se vide d’un clic. Les quantités restent dans les fiches.' },
     '9.5.37': { d: '2027-01-02', t: 'Import : retouches d’affichage', r: '🎨 <strong>Import de produits</strong> : les messages ne cachent plus les boutons de page, un seul bouton principal pendant la confirmation de l’import, et le résumé s’accorde au singulier.' },
     '9.5.36': { d: '2027-01-02', t: 'Import : catégories à jour', r: '🏷️ <strong>Import de produits</strong> : les catégories ajoutées dans vos réglages sont de nouveau reconnues (effet de bord de la 9.5.35).' },

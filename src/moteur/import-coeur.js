@@ -1275,10 +1275,13 @@ const importPromos = async (o) => {
     const phrases = (Array.isArray(b.phrases) ? b.phrases : []).slice(0, 30).map((x) => String(x || '').slice(0, 220)).filter(Boolean);
     const tout = phrases.join(' ');
     const num = (v) => (Number(v) > 0 && Number(v) < 100000) ? Math.round(Number(v) * 100) / 100 : null;
+    /* (2027-01-02, sa capture : « retire cela » — « Code Join now, Get 10% off your fir ») un code est UN mot, en capitales ou avec un chiffre ;
+       une phrase prise pour un code affichait une fausse offre et retranchait un rabais inexistant du panier. */
+    const estCode = (s) => /^[A-Za-z0-9][A-Za-z0-9_-]{2,24}$/.test(s) && (/\d/.test(s) || s === s.toUpperCase());
     let livraison = null;
     (Array.isArray(b.livraison) ? b.livraison : []).forEach((x) => { const n = num(x && x.seuil); if (n && (!livraison || n < livraison.seuil)) livraison = { seuil: n, devise: String((x && x.devise) || ''), texte: String((x && x.texte) || '').slice(0, 160) }; });
     let codes = (Array.isArray(b.codes) ? b.codes : []).slice(0, 10).map((c) => ({ code: String((c && c.code) || '').slice(0, 30), pct: num(c && c.pct), montant: num(c && c.montant),
-      minimum: num(c && c.minimum), texte: String((c && c.texte) || '').slice(0, 200), premiere: /first|premi[eè]re|welcome|bienvenue|new customer|nouveau client/i.test(String((c && c.texte) || '')) })).filter((c) => c.code);
+      minimum: num(c && c.minimum), texte: String((c && c.texte) || '').slice(0, 200), premiere: /first|premi[eè]re|welcome|bienvenue|new customer|nouveau client/i.test(String((c && c.texte) || '')) })).filter((c) => estCode(c.code));
     let offres = [];
     if (phrases.length && typeof TursoDB !== 'undefined' && TursoDB.groqChat) {
       const consigne = 'Tu lis les phrases d’offres affichées sur le site d’un grossiste (bijoux, vêtements, accessoires). Réponds UNIQUEMENT par un objet JSON : '
@@ -1297,8 +1300,8 @@ const importPromos = async (o) => {
           if (!livraison) livraison = { seuil: lg, devise: String(j.livraisonGratuite.devise || '').slice(0, 3), texte: '' };
         }
         (Array.isArray(j.codes) ? j.codes : []).slice(0, 10).forEach((c) => {
-          const code = String((c && c.code) || '').trim().slice(0, 30);
-          if (!code || tout.indexOf(code) < 0) return;   // un code absent des phrases est une invention : écarté
+          const code = String((c && c.code) || '').trim();
+          if (!estCode(code) || tout.indexOf(code) < 0) return;   // un code absent des phrases est une invention : écarté
           const ex = codes.find((x) => x.code === code);
           const n = { code, pct: num(c.pct), montant: num(c.montant), minimum: num(c.minimum), premiere: !!c.premiereCommande, texte: ex ? ex.texte : '' };
           if (ex) Object.assign(ex, { pct: ex.pct || n.pct, montant: ex.montant || n.montant, minimum: n.minimum != null ? n.minimum : ex.minimum, premiere: ex.premiere || n.premiere });
