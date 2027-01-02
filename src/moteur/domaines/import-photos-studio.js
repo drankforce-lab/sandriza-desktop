@@ -400,7 +400,7 @@ const BUTS = {
   humain: 'faire PORTER exactement ce vêtement par un mannequin virtuel (une personne générée), dans une scène',
   fantome: 'retirer le mannequin et montrer le vêtement seul, comme porté par un mannequin invisible, sur un fond uni',
   plat: 'présenter le vêtement à plat, propre et défroissé, sur un fond uni',
-  bijou: 'refaire en haute définition la photo de ce bijou ou accessoire, posé sur un décor sobre de studio (pierre, marbre, satin, ardoise) avec une ombre douce, SANS le redessiner. Le présentoir, la main ou le tissu retirés, la netteté et des '
+  bijou: 'refaire en haute définition la photo de ce bijou ou accessoire, posé sur un décor sobre de studio (socle, buste de velours) avec une ombre douce, SANS le redessiner. Le présentoir, la main ou le tissu retirés, la netteté et des '
     + 'reflets plus propres sont VOULUS, comme la partie cachée complétée dans la continuité ; mais compte les pierres, les maillons et les gravures : un nombre, une forme, un espacement ou un contact changé = ajoutInvente true',
   detourage: 'garder la pièce TELLE QUELLE et remplacer seulement le fond par un fond uni',
 };
@@ -627,7 +627,7 @@ async function traiterPhoto(ctx, lot, p, palierForce, tnbId) {
       geste === 'humain' ? Object.assign({ options: optionsMannequin(s.mannequin, tirageDe(lot, p)), modeleRef: modeleRef || undefined, modeleLieu: mod && !memeLieu ? false : undefined, memeModele: false, autresVues: autresVues.length ? autresVues : undefined }, tenue ? { pieces: tenue.pieces, imagesEnsemble: sources.slice(1) } : {}) : { fondTransparent: true },
       // (2026-12-20) ce qu'est la pièce, et son angle : la voie Free Prompt quand il le faut (même barème que l'estimation)
       geste === 'fantome' ? { defroisser: libreDe(lot, p) } : {},
-      geste === 'bijou' ? { produitNom: String((p.analyse && p.analyse.piece) || ''), prixAnnonce: s.prixAnnonce, vetement: '', fond: FB.valide(lot.studio && lot.studio.fondBijou) || FB.DEFAUT, fondGroupe: fondDuGroupe(ctx, lot, p) } : {}));
+      geste === 'bijou' ? { produitNom: String((p.analyse && p.analyse.piece) || ''), prixAnnonce: s.prixAnnonce, vetement: '', fond: FB.valide(lot.studio && lot.studio.fondBijou), collier: !!p.analyse && p.analyse.type === 'collier', fondGroupe: fondDuGroupe(ctx, lot, p) } : {}));
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : { ok: false, motif: 'echec' };
     png = await chargeable(ctx, r.image); decor = r.decor || ''; if (geste === 'humain') couleurMotif = r.couleurMotif || ''; if (geste === 'bijou') couleurMotif = r.upNote || '';
     if (accord.droit && r.accord) symetrie = r.accord.symetrie;
@@ -831,7 +831,7 @@ module.exports = {
     else if (c.mannequinTous) lot.photos.forEach((p) => { if (p.studio.geste === 'humain' && p.studio.etat === 'a_faire') { const m0 = mannequinDe(p.studio.mannequin), t = mannequinDe(c.mannequinTous); p.studio.mannequin = mannequinDe(Object.assign({}, t, { pose: m0.pose, decor: m0.decor, expression: m0.expression, cadrage: m0.cadrage, decorLibre: m0.decorLibre })); } });
     else if (c.tous === 'aucun') lot.photos.forEach((p) => { if (p.studio.etat !== 'fait' && p.studio.etat !== 'cours') { p.studio.geste = 'aucun'; p.studio.etat = 'sans'; } });
     if (c.decomposer != null) lot.studio.sansDecompo = !c.decomposer;
-    if (FB.valide(c.fondBijou)) lot.studio.fondBijou = c.fondBijou;
+    if (c.fondBijou != null) lot.studio.fondBijou = FB.valide(c.fondBijou);
     if (c.fond != null) lot.studio.fond = FONDS[c.fond] ? c.fond : lot.studio.fond;
     IP().ecrire(ctx, o);
     return { ok: true, lot, resume: resumeStudio(lot) };

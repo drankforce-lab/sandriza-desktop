@@ -10,6 +10,9 @@
  */
 
 module.exports = {
+  "Présentoir": "Display",
+  "bijou refait sur son présentoir…": "remaking the jewel on its display…",
+  "Sans photo exacte, refaire le bijou de votre photo sur son présentoir ({0} chacune, {1} au plus : {2})": "Without an exact photo, remake the jewel in your photo on its display ({0} each, {1} at most: {2})",
   "Bijou refait, mais resté sur fond blanc : choisissez son fond dans le Studio.": "Jewel remade, but still on a white background: choose its background in the Studio.",
   "Fond des bijoux": "Jewellery background",
   "bijou isolé sur le fond choisi…": "isolating the jewel on the chosen background…",

@@ -96,7 +96,7 @@ const REDUIRE = async (src) => { const i = new Image(); await new Promise((ok, n
   const g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, t.width, t.height); g.drawImage(i, 0, 0, t.width, t.height); return { image: t.toDataURL('image/jpeg', 0.88) }; };
 const consigneTri = (n, nom) => `Image 1 : la photo de RÉFÉRENCE d'un produit${nom ? ' (« ' + nom + ' »)' : ''}, tirée du fichier d'un fournisseur. `
   + (n ? `Images 2 à ${n + 1} : des photos de la page du fournisseur, qui regroupe souvent PLUSIEURS modèles différents. Pour chacune, dis si elle montre le produit de l'image 1. ` : '')
-  + `Réponds en JSON : {"reference": {"propre": true seulement si le fond est blanc ou uni ET qu'aucun numéro, texte, logo ni support (présentoir, tissu, main) n'est visible, "bijou": true si c'est un bijou, "or": true si une partie du métal est dorée (jaune ou rosée), même si le reste est argenté, "vue": "une phrase en français qui décrit SEULEMENT ce qui se voit : type de pièce, forme, motif, pierres, couleurs ; ni matière du métal, ni marque, ni numéro, ni fond"}`
+  + `Réponds en JSON : {"reference": {"propre": true seulement si le fond est blanc ou uni ET qu'aucun numéro, texte, logo ni support (présentoir, tissu, main) n'est visible, "bijou": true si c'est un bijou, "collier": true si c'est un collier, un pendentif sur sa chaîne, ou une parure qui en contient un, "or": true si une partie du métal est dorée (jaune ou rosée), même si le reste est argenté, "vue": "une phrase en français qui décrit SEULEMENT ce qui se voit : type de pièce, forme, motif, pierres, couleurs ; ni matière du métal, ni marque, ni numéro, ni fond"}`
   + (n ? `, "photos": [{"n": numéro de l'image, "piece": "seule" | "avec_autres" | "autre", "confiance": 0 à 100, "texte": true si un numéro, un texte ou un logo est ajouté sur la photo}]}. `
     + `"seule" = EXACTEMENT le même modèle (même forme, même nombre de brins, mêmes pierres, mêmes couleurs de métal) et AUCUN autre modèle visible ; portée par une personne ou vue d'un autre angle, elle reste "seule". `
     + `"avec_autres" = le modèle est là, mais d'autres modèles aussi. "autre" = un modèle différent, même ressemblant, ou si tu hésites. Une entrée par image.` : '}.');
@@ -122,7 +122,7 @@ async function trierPhotos(ctx, o) {
     lot.forEach((x, j) => { const a = L.find((y) => y && Number(y.n) === j + 2); if (a && a.piece === 'seule' && Number(a.confiance) >= 75) garde.push({ i: x.i, texte: a.texte === true }); });
   }
   // une photo avec un numéro ou un texte ajouté ne se garde pas
-  return { ok: true, gardees: garde.filter((x) => !x.texte).map((x) => x.i), propre, cout,
+  return { ok: true, collier: vu.collier === true, gardees: garde.filter((x) => !x.texte).map((x) => x.i), propre, cout,
     // (sa règle) de l'or se voit : « plaqué or » ; sinon acier inoxydable ; rien pour ce qui n'est pas un bijou
     metal: vu.bijou === true && typeof vu.or === 'boolean' ? (vu.or ? 'or' : 'acier') : '',
     metalLigne: vu.bijou === true && typeof vu.or === 'boolean' ? 'Métal : Acier inoxydable' + (vu.or ? ' plaqué or' : '') : '', vue: typeof vu.vue === 'string' ? vu.vue.replace(/\s+/g, ' ').trim().slice(0, 300) : '' };
@@ -142,7 +142,7 @@ async function photoFichier(ctx, id, o) {
     if (d.isoler !== true || !(Number(d.prixAnnonce) > 0)) motif = 'non_demande';
     else if (x.categorie !== 'accessoires' || TISSU.test(plat)) motif = 'pas_un_bijou';
     else {
-      const r = await require('./studio')['studio:traiter'](ctx, { geste: 'bijou', fond: FB.valide(d.fond) || FB.DEFAUT, image, produitNom: nom, photoNom: nom, prixAnnonce: Number(d.prixAnnonce) });
+      const r = await require('./studio')['studio:traiter'](ctx, { geste: 'bijou', fond: FB.valide(d.fond), collier: d.collier === true, image, produitNom: nom, photoNom: nom, prixAnnonce: Number(d.prixAnnonce) });
       if (r && r.ok && r.image) { image = r.image; refaite = true; fond = r.fond || ''; if (r.sansDecor) motif = 'fond_non_pose'; } else motif = (r && r.motif) || 'fal';
     }
   }

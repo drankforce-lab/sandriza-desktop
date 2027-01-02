@@ -861,7 +861,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
      cloche s écrit en mots : la photo d origine et l essai repartent ensemble. */
   var BIJ_CORR = '';
   // (2027-01-02) le fond du bijou ; BIJ_FOND_P = celui des photos déjà faites de ce produit (un produit = un fond), BIJ_FORCE = changé exprès
-  var BIJ_FOND = 'pierre', BIJ_FOND_P = '', BIJ_FORCE = false, BIJ_LU = '';
+  var BIJ_FOND = 'auto', BIJ_FOND_P = '', BIJ_FORCE = false, BIJ_LU = '';
   function bijFondLire(){
     var k = PROD && !PROD.provisoire ? String(PROD.id) : ''; if (k === BIJ_LU) return;
     BIJ_LU = k; BIJ_FOND_P = ''; BIJ_FORCE = false; if (!k) return;
@@ -869,16 +869,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   }
   var BIJ_POSE = false;
   function bijFondChange(v){
-    BIJ_FOND = v; BIJ_FORCE = !!BIJ_FOND_P && v !== BIJ_FOND_P;
+    BIJ_FOND = v; BIJ_FORCE = !!BIJ_FOND_P && v !== 'auto' && v !== BIJ_FOND_P;
     if (MODE_FICHE) { dessiner(); return; }
     // le bijou déjà généré passe sur ce fond tout de suite, sans frais
-    if (!RESULT || RESULT.voie !== 'bijou' || BIJ_POSE || RESULT.decor === 'bijou_' + v) { majPanneau(); return; }
+    if (!RESULT || RESULT.voie !== 'bijou' || BIJ_POSE || v === 'auto' || RESULT.decor === 'bijou_' + v) { majPanneau(); return; }
     var res = RESULT; BIJ_POSE = true; majPanneau(); dire('${T("Le bijou passe sur ce fond…")}');
     appeler('studio:fondBijou', [{ image: res.image, fond: v, produit: PROD && !PROD.provisoire ? String(PROD.id) : '' }]).then(function(r){
       BIJ_POSE = false; if (RESULT !== res) return;
-      if (!r || !r.ok) { majPanneau(); dire(r && r.motif === 'rendu_oublie' ? '${T("Ce bijou n’est plus en mémoire : le nouveau fond servira à la prochaine génération.")}' : '${T("Le fond n’a pas pu être posé. Réessayez.")}', 'mal'); return; }
+      if (!r || !r.ok) { majPanneau(); dire(r && r.motif === 'buste' ? '${T("Passer du socle au buste, ou l’inverse, demande une nouvelle génération : ce choix servira à la prochaine.")}' : r && r.motif === 'rendu_oublie' ? '${T("Ce bijou n’est plus en mémoire : le nouveau fond servira à la prochaine génération.")}' : '${T("Le fond n’a pas pu être posé. Réessayez.")}', 'mal'); return; }
       res.image = r.image; res.decor = r.decor; res.largeur = r.largeur; res.hauteur = r.hauteur; res.upNote = ''; FORMATS = []; ENREG = false;
-      majPanneau(); peindreResultat(); dire('${T("Fond changé, sans frais.")}', 'bon');
+      majPanneau(); peindreResultat(); dire(r.faible ? '${T("Fond changé, mais cette couleur fait peu ressortir le bijou.")}' : '${T("Fond changé, sans frais.")}', r.faible ? 'mal' : 'bon');
     });
   }
   function bijFondDit(){ return BIJ_FORCE ? '${T("Ses autres photos ont un fond différent : refaites-les aussi.")}' : BIJ_FOND_P ? '${T("Le fond des autres photos de ce produit.")}' : '${T("Le même fond servira à toutes les photos de ce produit.")}'; }

@@ -85,7 +85,7 @@ async function refairePhoto(ctx, x, pas) {
     if (vue !== 'face') corps.vue = vue;
     pas('generation'); const t0 = ctx.maintenant();
     // (2026-12-31) un bijou ou un accessoire : la photo refaite en HD, ce qu'on avait refusé nommé
-    r = s.bijou ? await S['studio:traiter'](ctx, { geste: 'bijou', fond: FB.valide(s.fond) || FB.DEFAUT, fondForce: !!s.fondForce, cle: String(s.cle || ''), image: depart, produit: String(s.produit || ''), produitNom: String(s.nom || ''), photo: corps.photo, photoNom: corps.photoNom, prixAnnonce: corps.prixAnnonce,
+    r = s.bijou ? await S['studio:traiter'](ctx, { geste: 'bijou', fond: FB.valide(s.fond), fondForce: !!s.fondForce, cle: String(s.cle || ''), image: depart, produit: String(s.produit || ''), produitNom: String(s.nom || ''), photo: corps.photo, photoNom: corps.photoNom, prixAnnonce: corps.prixAnnonce,
       correction: s.qc && Array.isArray(s.qc.controles) ? I.correctionDe(s.qc) : '' }) : await S.interne.fantomeSuivi(ctx, depart, corps, { produit: s.produit || '', produitNom: String(s.nom || ''), produitSku: s.sku || '', discret: true, photo: corps.photo });
     if (!r || !r.ok || !r.image) return r && r.ok === false ? r : non('echec');
     ctx.etat.refaireDuree = Math.max(15000, ctx.maintenant() - t0);

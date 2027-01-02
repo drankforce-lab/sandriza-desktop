@@ -311,7 +311,7 @@ Errors to correct, reported by the owner of the piece (in French): « ${correcti
 // un produit = un fond : ses photos se font l'une après l'autre (fonds-bijoux.js)
 const bijouHD = (ctx, image, s) => FB.enFile(ctx, s, () => bijouUn(ctx, image, s));
 async function bijouUn(ctx, image, s) {
-  const F = FB.fondDe(ctx, s);
+  const F = FB.fondDe(ctx, s), buste = F.fond === 'buste';
   const est = await appel(ctx, { action: 'estimer', geste: 'bijou', nb: 1 });
   if (!est || !est.ok) return { ok: false, motif: (est && est.motif) || 'estimation', detail: (est && est.detail) || '' };
   // un relais plus ancien ne connaît pas ce geste et chiffrerait autre chose : rien ne part
@@ -326,13 +326,14 @@ async function bijouUn(ctx, image, s) {
     // le détourage cadre le bijou et dit sa couleur ; sans lui, la photo part entière et la couleur reste celle du modèle
     try { detouree = await chargeable(ctx, await PH.detourerIA(ctx, image, meta)); } catch (e) { if (e && e.motif === 'plafond') throw e; detouree = ''; }
     pret = leve(await ctx.images.bijouPreparer(image, detouree)); envoi.push(pret.image);
+    if (buste && !(correction && s.precedent)) envoi.push(FB.decor('buste'));
     if (correction && s.precedent) envoi.push(await ctx.images.versJpeg(await chargeable(ctx, s.precedent)));
   } catch (e) { return { ok: false, motif: e && e.motif === 'plafond' ? 'plafond' : 'photo_absente', detail: msg(e), budget: e && e.budget }; }
   const nom = String(s.produitNom || '').trim().slice(0, 120);
   let j;
   try {
     const r = await ctx.post('fal-proxy.php', { modele: 'fal-ai/nano-banana-pro/edit', geste: 'bijou', rapatrier: true, produit: String(s.produit || ''), prixAnnonce: est.coutModele != null ? Number(est.coutModele) : Math.round((Number(est.coutMax) - 0.002) * 1000) / 1000,
-      photo: meta.photo, photoCode: meta.code, photoNom: meta.nom, entree: { image_urls: envoi, prompt: FB.habiller(bijouConsigne(nom, correction, !!(correction && s.precedent))) } });
+      photo: meta.photo, photoCode: meta.code, photoNom: meta.nom, entree: { image_urls: envoi, prompt: buste ? FB.consigneBuste(nom, correction, !!(correction && s.precedent)) : FB.habiller(bijouConsigne(nom, correction, !!(correction && s.precedent))) } });
     j = r.illisible ? null : r.json;
     if (!j || !j.ok) return { ok: false, motif: (j && j.motif) || 'fal', detail: (j && j.error) || ('HTTP ' + r.status), prixReel: j && j.prixReel, prixAnnonce: j && j.prixAnnonce, budget: j && j.budget };
   } catch (e) { return { ok: false, motif: 'fal', detail: msg(e) }; }
@@ -342,18 +343,27 @@ async function bijouUn(ctx, image, s) {
   if (!res.image) return { ok: false, motif: 'fal', detail: 'aucune image reçue' };
   try {
     res.image = await chargeable(ctx, res.image);
-    const c = leve(await ctx.images.bijouAccorder(detouree, res.image, 0));
+    const c = leve(await ctx.images.bijouAccorder(detouree, res.image, buste ? 24 : 0));
     res.image = c.image; res.largeur = c.largeur; res.hauteur = c.hauteur;
     if (c.motif) res.upNote = c.motif === 'sans_teinte_dominante' ? 'Bijou argenté ou de plusieurs couleurs : comparez la couleur à l’original.' : 'La couleur n’a pas pu être comparée à l’original : à vérifier.';
     else { res.couleurCorrigee = { avant: c.avant, apres: c.apres }; accordee = c.apres <= 5; }
   } catch (e) { res.upNote = 'La couleur n’a pas pu être comparée à l’original : à vérifier.'; }
-  const p = await bijouPoser(ctx, { rendu: res.image, decoupe: '', meta, accordee }, F.fond);
+  // le buste porte déjà le bijou : rien à découper ni à poser
+  if (buste) {
+    if (accordee) marquerAccordee(ctx, res.image);
+    FB.retenir(ctx, s, 'buste'); Object.assign(res, { fond: 'buste', decor: 'bijou_buste', fondGarde: F.garde });
+    res.upNote = [res.upNote, 'Collier placé par l’IA sur le buste : comparez le pendentif et la chaîne à votre photo.'].filter(Boolean).join(' '); return res;
+  }
+  const rendu = { rendu: res.image, decoupe: '', meta, accordee }; let p = await bijouPoser(ctx, rendu, F.fond);
+  // au choix automatique, un bijou que le noir avale (onyx, acier noirci) passe sur l'ivoire s'il y ressort mieux
+  if (p.ok && F.auto && p.contraste != null && p.contraste < FAIBLE) { const q = await bijouPoser(ctx, rendu, 'ivoire'); if (q.ok && q.contraste > p.contraste) { p = q; F.fond = 'ivoire'; } }
   if (p.ok) { Object.assign(res, { image: p.image, largeur: p.largeur, hauteur: p.hauteur, fond: F.fond, decor: 'bijou_' + F.fond, fondGarde: F.garde }); FB.retenir(ctx, s, F.fond); }
   else { res.sansDecor = true; }
-  const avis = !p.ok ? 'Le fond n’a pas pu être posé : la photo est restée sur blanc. Rechoisissez un fond pour réessayer, sans refaire le bijou.' : p.taches ? 'Reflets dorés retirés des parties argentées : vérifiez-les.' : '';
+  const avis = !p.ok ? 'Le fond n’a pas pu être posé : la photo est restée sur blanc. Rechoisissez un fond pour réessayer, sans refaire le bijou.' : [p.taches ? 'Reflets dorés retirés des parties argentées : vérifiez-les.' : '', p.contraste != null && p.contraste < FAIBLE ? 'Cette couleur fait peu ressortir le bijou : essayez-en une autre.' : ''].filter(Boolean).join(' ');
   if (avis) res.upNote = [res.upNote, avis].filter(Boolean).join(' ');
   return res;
 }
+const FAIBLE = 20;
 /* Le bijou rendu sur blanc, posé sur le décor. La découpe est gardée avec le rendu : un autre fond se repose sans frais. */
 async function bijouPoser(ctx, r, fond) {
   const essai = async (f) => { const d = await chargeable(ctx, await f()), p = leve(await ctx.images.bijouPoser(r.rendu, d, FB.decor(fond))); if (p.motif) throw new Error(p.motif); r.decoupe = d; return p; };
@@ -362,7 +372,7 @@ async function bijouPoser(ctx, r, fond) {
   for (const f of voies) { try { p = await essai(f); break; } catch (e) { detail = msg(e); } }
   const image = p ? p.image : r.rendu;
   FB.garderRendu(ctx, image, r); if (r.accordee) marquerAccordee(ctx, image);
-  return p ? { ok: true, image, largeur: p.largeur, hauteur: p.hauteur, taches: p.taches || 0 } : { ok: false, motif: 'fond_non_pose', detail };
+  return p ? { ok: true, image, largeur: p.largeur, hauteur: p.hauteur, taches: p.taches || 0, contraste: p.contraste } : { ok: false, motif: 'fond_non_pose', detail };
 }
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 async function fantomeParTnb(ctx, image, corps, suivi) {
@@ -460,8 +470,8 @@ module.exports = {
     const g = await garde(ctx, 'photos'); if (g) return g;
     // { image, fond, produit } : le bijou déjà payé, reposé sur un autre fond — aucune génération
     if (cle && typeof cle === 'object') {
-      const r = FB.renduDe(ctx, cle.image), f = FB.valide(cle.fond); if (!r || !f) return non('rendu_oublie');
-      const p = await bijouPoser(ctx, r, f); if (p.ok) { FB.retenir(ctx, { produit: cle.produit }, f); p.fond = f; p.decor = 'bijou_' + f; } return p;
+      const r = FB.renduDe(ctx, cle.image), f = FB.valide(cle.fond); if (f === 'buste' || FB.connu(ctx, String(cle.produit || '')) === 'buste') return non('buste'); if (!r || !f) return non('rendu_oublie');
+      const p = await bijouPoser(ctx, r, f); if (p.ok) { FB.retenir(ctx, { produit: cle.produit }, f); p.fond = f; p.decor = 'bijou_' + f; p.faible = p.contraste != null && p.contraste < FAIBLE; } return p;
     }
     return { ok: true, fond: FB.connu(ctx, String(cle || '')), defaut: FB.DEFAUT };
   },

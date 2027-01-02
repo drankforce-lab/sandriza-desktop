@@ -1668,8 +1668,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function vueIso(){
     if (!LOT_DEM || !LOT_DEM.prix) return '';
     return '<label class="ld-ch"><input type="checkbox" id="lot-iso"' + (LOT_DEM.iso ? ' checked' : '') + '> '
-      + '${T("Sans photo exacte, isoler le bijou de votre photo sur le fond choisi ({0} chacune, {1} au plus : {2})")}'.replace('{0}', esc(montant(LOT_DEM.prix, 'USD'))).replace('{1}', String(nIso())).replace('{2}', esc(montant(Math.round(LOT_DEM.prix * nIso() * 100) / 100, 'USD'))) + '</label>'
-      + ' <label class="ld-ch">${T("Fond des bijoux")} <select id="lot-fond"' + (LOT_DEM.iso ? '' : ' disabled') + '>' + szFondsBijou(lu('sz-import-fond', 'pierre')) + '</select></label>';
+      + '${T("Sans photo exacte, refaire le bijou de votre photo sur son présentoir ({0} chacune, {1} au plus : {2})")}'.replace('{0}', esc(montant(LOT_DEM.prix, 'USD'))).replace('{1}', String(nIso())).replace('{2}', esc(montant(Math.round(LOT_DEM.prix * nIso() * 100) / 100, 'USD'))) + '</label>'
+      + ' <label class="ld-ch">${T("Présentoir")} <select id="lot-fond"' + (LOT_DEM.iso ? '' : ' disabled') + '>' + szFondsBijou(lu('sz-import-fond', 'auto')) + '</select></label>';
   }
   function qtesFichier(){
     var l = Object.keys(MARQ).map(function(u){ return MARQ[u].q; }).concat(Object.keys(MARQ_F).map(function(u){ return MARQ_F[u].q; }));
@@ -1692,7 +1692,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (qi) ecrit('sz-import-lot-q', String(q)); if (loc) ecrit('sz-import-lot-loc', loc);
     var iso = !!(LOT_DEM && LOT_DEM.iso && LOT_DEM.prix), prix = iso ? LOT_DEM.prix : 0;
     LOT_DEM = null;
-    preparerMarques({ q: q, loc: loc, iso: iso, prix: prix, fond: lu('sz-import-fond', 'pierre') });
+    preparerMarques({ q: q, loc: loc, iso: iso, prix: prix, fond: lu('sz-import-fond', 'auto') });
   }
   function preparerMarques(reg){
     if (OCCUPE || PREP_LOT) return;
@@ -1789,8 +1789,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           var g = (t.gardees || []).map(function(i){ return l[i] && l[i].u; }).filter(Boolean).slice(0, 6);
           if (g.length) return poser(x0.id, { photos: g, photosSeules: true }).then(function(m){ if (!m || !m.ok) return rate; remplacer(m.fiche); return { x: m.fiche, note: '' }; });
           if (duFichier && t.propre && !reg.iso) return rien;
-          etape(!reg.iso ? '${T("photo de votre fichier reprise…")}' : '${T("bijou isolé sur le fond choisi…")}');
-          return appeler('import:photoFichier', [x0.id, { image: ref, propre: !!t.propre, isoler: !!reg.iso, prixAnnonce: reg.prix || 0, fond: reg.fond || 'pierre' }]).then(function(p){
+          etape(!reg.iso ? '${T("photo de votre fichier reprise…")}' : '${T("bijou refait sur son présentoir…")}');
+          return appeler('import:photoFichier', [x0.id, { image: ref, propre: !!t.propre, isoler: !!reg.iso, prixAnnonce: reg.prix || 0, fond: reg.fond || 'auto', collier: !!t.collier }]).then(function(p){
             if (!p || !p.ok) return { x: x0, note: '${T("Aucune photo du fournisseur ne montre ce produit seul, et celle du fichier n’a pas pu être reprise.")} ' + expliquer(p) };
             remplacer(p.fiche);
             return { x: p.fiche, note: !p.refaite && p.propre && !(p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0) ? '' : p.iso === 'fond_non_pose' ? '${T("Bijou refait, mais resté sur fond blanc : choisissez son fond dans le Studio.")}' : p.refaite ? '${T("Photo de votre fichier refaite, numéro retiré : comparez-la avant la mise en vente.")}' : '${T("Photo de votre fichier reprise telle quelle : numéro à retirer avant la mise en vente.")}' + (p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0 ? ' ' + expliquer({ motif: p.iso }) : '') };

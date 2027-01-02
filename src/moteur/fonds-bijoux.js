@@ -3,12 +3,18 @@
    ait un fond identique », puis « je ne veux pas de fond blanc pour les bijoux ».
    · L'IA refait le bijou sur BLANC (jamais livré tel quel), puis images-bijou.js le pose sur un décor fixe (decors-bijoux/) : le fond est le MÊME fichier
      pour toutes les photos. Essai réel : montrer à l'IA une photo déjà faite « pour le fond » lui fait REDESSINER le bijou — ne pas y revenir.
+   · (même jour, « plus un style de présentoir, de quoi de vraiment professionnel », « les couleurs doivent obligatoirement mettre en valeur le bijou ») un socle
+     de studio en cinq finitions, même angle et même lumière ; noir d'office (le meilleur des trois bijoux mesurés), le vert retiré.
+   · COLLIERS ET PARURES : « le bijou doit être en angle dans un beau présentoir de velours », crème (son choix). La chaîne doit tomber autour du cou : là, c'est
+     l'IA qui place le bijou, sur NOTRE buste vide envoyé en image 2 — vide, donc rien d'autre à copier. Essai réel fidèle (parure 5601060).
    · fondDe : le fond des autres photos du même produit passe avant celui demandé, sauf fondForce. Noms affichés : fenetres/socle.js (JS_FONDS_BIJOU). */
-const FONDS = ['pierre', 'marbre', 'satin', 'beige', 'ardoise'];
+const SOCLES = ['noir', 'ivoire', 'beige', 'marbre', 'gris'], FONDS = SOCLES.concat('buste');
+// les fonds plats de la 9.5.43, remplacés le jour même : leurs photos mènent au socle le plus proche
+const ANCIENS = { pierre: 'ivoire', satin: 'ivoire', ardoise: 'noir' };
 const decor = (f) => require('./decors-bijoux/' + valide(f) + '.js');
-const DEFAUT = 'pierre';
+const DEFAUT = 'noir';
 const valide = (f) => (FONDS.indexOf(f) >= 0 ? f : '');
-const duDecor = (d) => (/^bijou_/.test(String(d || '')) ? valide(String(d).slice(6)) : '');
+const duDecor = (d) => (/^bijou_/.test(String(d || '')) ? valide(String(d).slice(6)) || ANCIENS[String(d).slice(6)] || '' : '');
 
 /* FIDÉLITÉ, fil pour fil (essai réel approuvé) ; ses marques rouges sont des annotations ; et sa capture du même jour (« les couleurs se mélangent ») : un
    reflet doré sur un fil argenté n'est pas du placage. */
@@ -35,9 +41,20 @@ function connu(ctx, cle) {
   if (!cle) return '';
   const i = memoire(ctx).get(cle) || duDecor((photosDe(ctx, cle).pop() || {}).decor); return i || '';
 }
+/* Un collier ou une parure : dit par l'IA de vision ou le type (s.collier), sinon par le nom. */
+const estCollier = (s) => !!s && (s.collier === true || /\b(colliers?|parures?|pendentifs?|sautoirs?|ras[- ]de[- ]cou|necklaces?)\b/.test(String(s.produitNom || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
+const BUSTE = `Two images. IMAGE 1 is the real supplier photo of a necklace or jewellery set: the only truth for the jewellery. IMAGE 2 is our empty velvet jeweller's display: keep this exact scene — same bust, velvet colour, three-quarter angle, camera, framing, backdrop and light.
+Place the jewellery of IMAGE 1 on the display of IMAGE 2, as one professional jewellery-house product photograph in sharp high resolution.
+The necklace is worn by the bust: the chain goes around the neck, disappears behind it on both sides, falls naturally with gravity in a clean V on the velvet, and the pendant or centre piece lies on the chest, following its angle. Show the pendant large, at least one fifth of the frame width, perfectly sharp. If, and only if, IMAGE 1 shows matching earrings, stand them on the small round plinth at a slight angle, entirely visible; otherwise leave the plinth empty.
+Faithful copy, not a new design: same outline, same number, path and width of every line, stone, pearl and enamel area, same bail and links, same chain type and thickness, same size ratio between the pieces, same number of pieces. Do not simplify, regularise, mirror, add or remove anything. Same metal colour, neither paler nor whiter; same stone and enamel colours.
+The whole outline of every piece must be closed and readable: the metal rim is visible all the way around, including the side in shadow, and never melts into the velvet; a thin soft contact shadow separates each piece from it.
+Remove the support card, fabric, box, hand, text, reference number, watermark and any red or coloured marker blob of IMAGE 1, and complete what they hide as the natural continuation of the piece. No other props, no text, no person, no skin. Photorealistic.`;
+/* precedent : l'image 2 est l'essai à corriger, déjà sur le buste. */
+const consigneBuste = (nom, correction, precedent) => (precedent ? BUSTE.replace('IMAGE 2 is our empty velvet jeweller\'s display: keep this exact scene', 'IMAGE 2 is a previous attempt on our velvet jeweller\'s display: correct its jewellery, and keep this exact scene') : BUSTE)
+  + (correction ? `\nErrors to correct, reported by the owner of the piece (in French): « ${correction} »` : '') + (nom ? '\nThe piece is sold as (French name): ' + nom : '');
 function fondDe(ctx, s) {
   const voulu = valide(s && s.fond), k = valide(s && s.fondGroupe) || connu(ctx, cleDe(s));
-  if (!k || (s.fondForce && voulu)) return { fond: voulu || k || DEFAUT, garde: false };
+  if (!k || (s.fondForce && voulu)) return { fond: voulu || k || (estCollier(s) ? 'buste' : DEFAUT), garde: false, auto: !voulu && !k };
   return { fond: k, garde: !!voulu && voulu !== k };
 }
 function retenir(ctx, s, fond) {
@@ -60,4 +77,4 @@ async function lier(ctx, fond, produit, etiqueter) {
   let n = 0; for (const i of require('./photos-donnees').lireAvecMemoire(ctx).items.filter((x) => x && x.linkedId === id && !x.decor)) { const r = await etiqueter(ctx, i.id || i.code, { decor: 'bijou_' + f }); if (r && r.ok) n++; }
   return { ok: true, fond: f, photos: n };
 }
-module.exports = { FONDS, DEFAUT, decor, garderRendu, renduDe, valide, duDecor, habiller, connu, fondDe, retenir, enFile, lier };
+module.exports = { FONDS, SOCLES, DEFAUT, estCollier, consigneBuste, decor, garderRendu, renduDe, valide, duDecor, habiller, connu, fondDe, retenir, enFile, lier };

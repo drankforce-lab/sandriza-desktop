@@ -18,11 +18,13 @@
  */
 
 module.exports = {
-  "Pierre claire": "Pale stone",
-  "Marbre blanc": "White marble",
-  "Satin ivoire": "Ivory satin",
-  "Beige dégradé": "Beige gradient",
-  "Ardoise foncée": "Dark slate",
+  "Automatique, selon le bijou": "Automatic, by jewel",
+  "Socle noir laqué": "Black lacquer plinth",
+  "Socle ivoire": "Ivory plinth",
+  "Socle travertin beige": "Beige travertine plinth",
+  "Socle marbre veiné": "Veined marble plinth",
+  "Socle gris béton": "Grey concrete plinth",
+  "Buste de velours crème (colliers)": "Cream velvet bust (necklaces)",
   /* ══ LES MOTS DE FORMULAIRE, ECRITS UNE FOIS (2026-09-13) ═════════════════
    * ⚠⚠ TROUVES PAR `banc-libelle-argument`, LE 36e BANC. Ils etaient passes en
    * ARGUMENT a la fonction qui fabrique le champ — `ch('f-ville', 'Ville')` —

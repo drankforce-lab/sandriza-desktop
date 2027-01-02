@@ -3539,7 +3539,7 @@ function pageProduit(id, importId) {
   }
   function rfxSaisie(p){
     var f = p.piece ? null : RFX.L.filter(function(q){ return q.role === 'devant' && !q.piece; })[0];
-    return { src: p.src, role: p.role, piece: p.piece, bijou: !!RFX.bijou, fond: RFX.fond || '', fondForce: !!RFX.fondP && RFX.fond !== RFX.fondP, produit: ID ? String(ID) : '', cle: cleStudio(), nom: val('p-nom').trim(), sku: val('p-sku'), categorie: val('p-cat'), description: val('p-desc') || '',
+    return { src: p.src, role: p.role, piece: p.piece, bijou: !!RFX.bijou, fond: RFX.fond || '', fondForce: !!RFX.fondP && RFX.fond !== 'auto' && RFX.fond !== RFX.fondP, produit: ID ? String(ID) : '', cle: cleStudio(), nom: val('p-nom').trim(), sku: val('p-sku'), categorie: val('p-cat'), description: val('p-desc') || '',
       couleurs: couleurs(), face: f && f !== p && f.genre === 'isolee' ? rfxImage(f) : '' };
   }
   function rfxImage(p){ return p.choix === 'apres' && p.apres ? (p.apres.url || p.apres.image) : p.src; }
@@ -3548,7 +3548,7 @@ function pageProduit(id, importId) {
     var L = rfxListe(), bij = ficheBijou(); if (!L.length) return;
     var v = document.createElement('div'); v.className = 'voile'; v.innerHTML = '<div class="boite rfx-b" role="dialog" aria-modal="true" aria-label="${T("Corriger les photos")}"></div>';
     document.body.appendChild(v);
-    RFX = { voile: v, L: L, page: 0, prix: null, occ: true, pay: false, dit: '', bijou: bij, fond: 'pierre', fondP: '' };
+    RFX = { voile: v, L: L, page: 0, prix: null, occ: true, pay: false, dit: '', bijou: bij, fond: 'auto', fondP: '' };
     var moi = RFX; rfxDessiner();
     // le fond de ses photos déjà faites : un produit = un fond
     if (bij) P.appeler('studio:fondBijou', ID ? String(ID) : cleStudio()).then(function(r){ if (RFX !== moi || !r || !r.ok || !r.fond) return; moi.fond = moi.fondP = r.fond; rfxDessiner(); });
