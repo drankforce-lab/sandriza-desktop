@@ -294,7 +294,7 @@ const MOTS_FIBRES = [
 return { MOTS_FIBRES, resumeComposition };
 })();
 const Admin = (() => {
-const CAT_LABELS = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)
+const CAT_LABELS = { robes:'Robes', hauts:'Hauts & Blouses', pantalons:'Pantalons & Jeans', jupes:'Jupes', manteaux:'Manteaux & Vestes', chaussures:'Chaussures', accessoires:'Accessoires' };
 return { CAT_LABELS };
 })();
 const ImportFournisseur = (() => {
@@ -1524,10 +1524,23 @@ const importModifier = async (id, ch) => {
         n.photoCouleur = p;
       }
     }
+    /* (2027-01-02, sa demande : « récupérer que la photo de notre produit parmi les autres ; si pas possible, reprends la photo de
+       notre fichier ») la photo du fichier, déposée dans NOTRE stockage, passe devant et reste seule retenue. */
+    if (n.fiche && c.photoFichier) {
+      const u = String(c.photoFichier);
+      if (!/^https:\/\/[^\s"'<>]+\/products\/[^\s"'<>]+$/.test(u)) return _non('photo_invalide');
+      n.fiche.images = [u].concat((n.fiche.images || []).filter((x) => x !== u)).slice(0, 12);
+      n.fiche.photos = [u];
+    }
     if (n.fiche && Array.isArray(c.photos)) {
       const ok = c.photos.map(String).filter((u) => n.fiche.images.indexOf(u) >= 0);
       if (ok.length > 6) return _non('photos_trop');   // 1 principale + 5, la règle de la boutique
       n.fiche.photos = ok;
+    }
+    // … et une photo de couleur qui montre d'autres pièces ne revient pas par la porte des couleurs
+    if (n.fiche && c.photosSeules) {
+      const seules = (o) => { const r = {}; Object.keys(o || {}).forEach((k) => { if (n.fiche.photos.indexOf(o[k]) >= 0) r[k] = o[k]; }); return r; };
+      n.fiche.photosCouleur = seules(n.fiche.photosCouleur); n.fiche.photosCouleurF = seules(n.fiche.photosCouleurF); n.photoCouleur = seules(n.photoCouleur);
     }
     if (n.fiche && 'nom' in c) n.fiche.nom = String(c.nom || '').trim().slice(0, 160) || n.fiche.nom;
     /* (2026-12-03, sa demande : « plus simple, une seule page à vérifier puis Enregistrer ») ce que la page de l'import

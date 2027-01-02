@@ -1,0 +1,75 @@
+'use strict';
+/* LA PHOTO DE NOTRE PIÈCE, ET ELLE SEULE (2027-01-02) — vrais modules et vraies fonctions de la fenêtre, services simulés : aucun crédit, aucun navigateur. */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+let ko = 0; const v = (n, c, d) => { console.log((c ? '  ✓ ' : '  ✗ ') + n + (c ? '' : ' → ' + String(JSON.stringify(d)).slice(0, 500))); if (!c) ko++; };
+const D = 'data:image/jpeg;base64,', REF = D + 'UkVG', IMP = require('../src/moteur/domaines/import'), ST = require('../src/moteur/domaines/studio');
+const ctxDe = (rep, droit) => { const envois = []; return { envois, etat: {}, session: async () => ({ id: 'x' }), droit: async () => droit !== false,
+  images: { executer: async (f, s) => ({ image: s }) }, post: async (ch, c) => { envois.push([ch, c]); const k = envois.length - 1; return { json: typeof rep === 'function' ? rep(k, c) : rep }; } }; };
+const ph = (n) => Array.from({ length: n }, (_, i) => D + Buffer.from('P' + i).toString('base64'));
+(async () => {
+  let c = ctxDe({ ok: true, structure: { reference: { propre: false }, photos: [{ n: 2, piece: 'avec_autres', confiance: 99 }, { n: 3, piece: 'seule', confiance: 92 }, { n: 4, piece: 'autre', confiance: 90 }] } });
+  let r = await IMP['import:trierPhotos'](c, { reference: REF, photos: ph(3), nom: 'Bague' });
+  v('photo de groupe écartée, pièce seule gardée', r.ok && r.gardees.join() === '1' && r.propre === false, r);
+  v('la référence part en image 1', c.envois[0][1].images[0] === REF && c.envois[0][1].images.length === 4, c.envois[0]);
+  c = ctxDe((k, q) => ({ ok: true, structure: { reference: { propre: true }, photos: q.images.slice(1).map((x, i) => ({ n: i + 2, piece: i === 0 ? 'seule' : 'autre', confiance: 90 })) } }));
+  r = await IMP['import:trierPhotos'](c, { reference: REF, photos: ph(7) });
+  v('sept photos : trois appels, positions justes', c.envois.length === 3 && r.gardees.join() === '0,3,6', r);
+  c = ctxDe({ ok: true, structure: { reference: {}, photos: [{ n: 2, piece: 'seule', confiance: 50 }, { n: 3, piece: 'seule', confiance: 95, texte: true }] } });
+  r = await IMP['import:trierPhotos'](c, { reference: REF, photos: ph(2) });
+  v('hésitation ou numéro imprimé : pas gardée', r.ok && !r.gardees.length, r);
+  c = ctxDe((k) => (k ? { ok: false, motif: 'budget' } : { ok: true, structure: { reference: {}, photos: [{ n: 2, piece: 'autre', confiance: 99 }] } }));
+  r = await IMP['import:trierPhotos'](c, { reference: REF, photos: ph(5) });
+  v('un lot en échec : échec dit, jamais « aucune »', !r.ok && r.motif === 'budget', r);
+  r = await IMP['import:trierPhotos'](ctxDe({}, false), { reference: REF, photos: [] }); v('sans droit : refusé', r.motif === 'droit', r);
+
+  // la règle du cœur : importModifier, tel que généré
+  const coeur = fs.readFileSync(path.join(__dirname, '../src/moteur/import-coeur.js'), 'utf8'), i0 = coeur.indexOf('const importModifier = '), i1 = coeur.indexOf('\n  };', i0) + 5;
+  const G = 'https://f.test/groupe.jpg', A = 'https://f.test/seule.jpg', N = 'https://r2.test/products/n.jpg';
+  const fiche = () => ({ id: 'F1', statut: 'attente', categorie: 'accessoires', photoCouleur: { Or: G }, fiche: { nom: 'Bague', images: [G, A], photos: [G, A], photosCouleur: { Or: G, Argent: A }, photosCouleurF: { gold: G } } });
+  let garde = null;
+  const modifier = vm.runInNewContext('(() => {' + coeur.slice(i0, i1) + '; return importModifier; })()', { _impGarde: () => null, _non: (m) => ({ ok: false, motif: m }), _impLigne: (x) => x, _impQui: () => '', _impFournisseur: () => null,
+    ImportFournisseur: { getFiche: fiche, variantesDe: () => [], ecrireCoeur: async (x) => { garde = x; return { ok: true, fiche: x }; } } });
+  r = await modifier('F1', { photos: [A], photosSeules: true });
+  v('la photo de groupe ne revient pas par les couleurs', r.ok && garde.fiche.photos.join() === A && JSON.stringify(garde.fiche.photosCouleur) === JSON.stringify({ Argent: A }) && !Object.keys(garde.fiche.photosCouleurF).length && !Object.keys(garde.photoCouleur).length, r);
+  r = await modifier('F1', { photoFichier: N, photosSeules: true });
+  v('la photo du fichier devient la seule retenue', r.ok && garde.fiche.photos.join() === N && garde.fiche.images[0] === N && garde.fiche.images.length === 3, r);
+  r = await modifier('F1', { photoFichier: 'https://f.test/x.jpg' }); v('une adresse hors de notre stockage est refusée', r.motif === 'photo_invalide', r);
+
+  // l'enchaînement de la fenêtre
+  const page = fs.readFileSync(path.join(__dirname, '../src/fenetres/import.js'), 'utf8'), p0 = page.indexOf('  function photosJustes('), p1 = page.indexOf('\n  }\n', p0) + 5;
+  const code = page.slice(p0, p1).replace(/\$\{T\("([^"]*)"\)\}/g, '$1');
+  const jouer = async (tri, pose, ligne, reg, duF, telecharge) => { const appels = [];
+    const f = vm.runInNewContext('(' + code.trim() + ')', { Promise, remplacer() {}, expliquer: (x) => 'motif:' + (x && x.motif), P: { importFournisseur: { images: async (u) => ({ ok: true, images: u.map((x) => (telecharge === false ? { ok: false } : { ok: true, data: D + 'QQ==' })) }) } },
+      appeler: async (op, a) => { appels.push([op, a]); return op === 'import:trierPhotos' ? tri : op === 'import:modifier' ? { ok: true, fiche: { id: 'F1', m: 1 } } : pose; } });
+    return { r: await f(fiche(), ligne, reg, () => {}, duF), appels }; };
+  const L = { image: REF, nom: 'Bague' }, R = { iso: true, prix: 0.152 };
+  let j = await jouer({ ok: true, gardees: [1], propre: false }, null, L, R, false);
+  v('une bonne photo : gardée, rien de payant', j.appels.length === 2 && j.appels[1][1][1].photos.join() === A && !j.r.note, j);
+  j = await jouer({ ok: true, gardees: [], propre: false }, { ok: true, fiche: { id: 'F1' }, refaite: true, iso: '' }, L, R, false);
+  v('aucune : photo du fichier refaite au prix annoncé, à comparer', j.appels[1][0] === 'import:photoFichier' && j.appels[1][1][1].isoler && j.appels[1][1][1].prixAnnonce === 0.152 && /comparez/.test(j.r.note), j);
+  j = await jouer({ ok: true, gardees: [], propre: false }, { ok: true, fiche: { id: 'F1' }, refaite: false, iso: 'non_demande' }, L, {}, false);
+  v('case décochée : rien de payant, numéro signalé', j.appels[1][1][1].isoler === false && /à retirer/.test(j.r.note), j);
+  j = await jouer({ ok: false, motif: 'ia_injoignable' }, null, L, R, false); v('IA muette : rien de payant, à vérifier', j.appels.length === 1 && /à vérifier/.test(j.r.note), j);
+  j = await jouer(null, null, L, R, false, false); v('photos du fournisseur illisibles : à vérifier', !j.appels.length && /à vérifier/.test(j.r.note), j);
+  j = await jouer({ ok: true, gardees: [], propre: true }, null, L, R, true); v('fiche du fichier déjà propre : rien', j.appels.length === 1 && !j.r.note, j);
+  j = await jouer(null, null, null, R, false); v('produit choisi hors fichier : rien ne change', !j.appels.length && !j.r.note, j);
+  j = await jouer(null, null, 'perdue', R, false); v('fenêtre rouverte depuis : dit, pas tu', /à vérifier/.test(j.r.note), j);
+
+  // photoFichier, avec la vraie porte du cœur
+  const { Magasin } = require('../src/moteur/magasin');
+  const essai = async (cat, o, stu) => { const m = new Magasin(), f = Object.assign(fiche(), { categorie: cat, fournisseurId: 'S1', cree: '2027-01-01' }); let stuN = 0;
+    m.set('elg_import_fiches', JSON.stringify([f]));
+    ST['studio:traiter'] = async () => { stuN++; return stu; };
+    const x = Object.assign(ctxDe({}), { magasin: m, maintenant: () => Date.now(), aleatoire: () => 0.5, turso: async () => ({ ok: true }) }); let r2;
+    try { r2 = await IMP['import:photoFichier'](x, 'F1', o); } catch (e) { r2 = { leve: String(e && e.stack || e) }; } return { r: r2, stuN }; };
+  const PE = require('../src/moteur/produits-ecriture'), poses = []; PE.deposer = async (c2, d) => { poses.push(d); return N; };
+  const HD = D + 'SEQ=', bon = { ok: true, image: HD }, O = { image: REF, isoler: true, prixAnnonce: 0.152 };
+  let t = await essai('accessoires', O, bon);
+  v('bijou : UNE génération, rangée, seule photo de la fiche', t.r.ok && t.r.refaite && t.stuN === 1 && poses.pop() === HD && t.r.fiche.fiche.photos.join() === N, t);
+  t = await essai('accessoires', Object.assign({}, O, { propre: true }), bon); v('déjà propre : telle quelle, rien de payant', t.r.ok && !t.r.refaite && !t.stuN && poses.pop() === REF, t);
+  t = await essai('robes', O, bon); v('pas un bijou : rien de payant, dit', t.r.ok && !t.stuN && t.r.iso === 'pas_un_bijou', t);
+  t = await essai('accessoires', { image: REF, isoler: true }, bon); v('sans prix annoncé : rien de payant', t.r.ok && !t.stuN && t.r.iso === 'non_demande', t);
+  t = await essai('accessoires', O, { ok: false, motif: 'plafond' }); v('plafond : photo brute posée, motif dit', t.r.ok && !t.r.refaite && t.r.iso === 'plafond', t);
+  t = await essai('accessoires', { image: 'https://x.test/a.jpg', isoler: true, prixAnnonce: 1 }, bon); v('image invalide : refusée', t.r.motif === 'photo_invalide' && !t.stuN, t);
+  console.log(ko ? '\n' + ko + ' ÉCHEC(S)' : '\nTOUT EST BON'); process.exit(ko ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

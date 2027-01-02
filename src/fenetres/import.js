@@ -807,6 +807,16 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     ia_illisible:      '${T("L’analyse de la photo n’a rien donné d’utilisable.")}',
     fichier_illisible: '${T("Ce fichier n’a pas pu être lu : Excel (.xlsx), CSV ou PDF.")}',
     fichier_trop_lourd:'${T("Fichier trop lourd : 25 Mo au plus.")}',
+    ia: '${T("Le service d’analyse des photos a refusé la demande.")}',
+    ia_injoignable: '${T("Le service d’analyse des photos ne répond pas.")}',
+    budget: '${T("Budget mensuel de l’IA atteint.")}',
+    cle_absente: '${T("La clé du service d’IA n’est pas configurée.")}',
+    plafond: '${T("Plafond de dépense des images atteint.")}',
+    prix_change: '${T("Le prix a changé : rien n’a été dépensé.")}',
+    fal: '${T("Le service d’images n’a pas rendu la photo.")}',
+    photo_absente: '${T("Cette photo n’a pas pu être lue.")}',
+    bijou_indisponible: '${T("Le serveur ne propose pas encore ce traitement.")}',
+    estimation: '${T("Le prix n’a pas pu être lu : rien n’a été dépensé.")}',
     fichier_vide:      '${T("Ce classeur ne contient aucune feuille.")}',
     xls_ancien:        '${T("Ancien format Excel (.xls) : ouvrez-le dans Excel et enregistrez-le en .xlsx.")}',
     pdf_indisponible:  '${T("Le lecteur de PDF n’a pas pu se charger : une connexion Internet est nécessaire.")}'
@@ -1566,6 +1576,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
            sinon « Maison », sinon le seul qui existe. On l ajuste ensuite dans les fiches au besoin. */
         + (ents.length ? '<label class="ld-ch">${T("Emplacement")} <select id="lot-loc"><option value="">${T("Choisir…")}</option>'
           + ents.map(function(w){ return '<option value="' + esc(w.id) + '"' + (locD === w.id ? ' selected' : '') + '>' + esc(w.nom) + '</option>'; }).join('') + '</select></label>' : '')
+        + '<span id="lot-iso-z">' + vueIso() + '</span>'
         + '<span class="qui">${T("Création automatique, avec résumé.")}'
         + (Object.keys(MARQ).some(function(u){ return MARQ[u].q > 0; }) || Object.keys(MARQ_F).some(function(u){ return MARQ_F[u].q > 0; }) ? ' ${T("Les quantités lues dans le fichier sont gardées pour leurs produits.")}' : '') + '</span>'
         + '<button type="button" data-a="lotAnnuler">${T("Annuler")}</button>'
@@ -1601,10 +1612,25 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function demanderLot(){
     if (OCCUPE || PREP_LOT || !nMarq()) return;
     chargerEntrepots();
-    LOT_DEM = { q: lu('sz-import-lot-q', ''), loc: lu('sz-import-lot-loc', '') };
+    var LD = LOT_DEM = { q: lu('sz-import-lot-q', ''), loc: lu('sz-import-lot-loc', ''), iso: true, prix: 0 };
     dessiner();
+    // le prix d une photo refaite, annoncé AVANT de lancer ; sans prix, rien de payant ne part
+    if (nIso()) appeler('studio:estimer', [{ geste: 'bijou', nb: 1 }]).then(function(r){
+      if (LOT_DEM !== LD || !r || !r.ok || r.geste !== 'bijou' || r.depasse || !(r.coutMax > 0)) return;
+      LD.prix = r.coutMax; var z = document.getElementById('lot-iso-z'); if (z) z.innerHTML = vueIso();
+    });
     var q = document.getElementById('lot-q'); if (q) { q.focus(); q.select(); }
     else { var bl = document.querySelector('[data-a="lotLancer"]'); if (bl) bl.focus(); }
+  }
+  // les bijoux du fichier qui pourraient avoir besoin de leur photo refaite
+  function nIso(){
+    return Object.keys(MARQ).filter(function(u){ return REFS[u] && MARQ[u].cat === 'accessoires'; }).length
+      + Object.keys(MARQ_F).filter(function(u){ var m = MARQ_F[u]; return m.cat === 'accessoires' && m.x && (m.x.image || m.x.imageUrl); }).length;
+  }
+  function vueIso(){
+    if (!LOT_DEM || !LOT_DEM.prix) return '';
+    return '<label class="ld-ch"><input type="checkbox" id="lot-iso"' + (LOT_DEM.iso ? ' checked' : '') + '> '
+      + '${T("Si aucune photo ne montre le bijou seul, refaire celle du fichier sans son numéro ({0} chacune, {1} au plus)")}'.replace('{0}', esc(montant(LOT_DEM.prix, 'USD'))).replace('{1}', String(nIso())) + '</label>';
   }
   function qtesFichier(){
     var l = Object.keys(MARQ).map(function(u){ return MARQ[u].q; }).concat(Object.keys(MARQ_F).map(function(u){ return MARQ_F[u].q; }));
@@ -1624,8 +1650,9 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!(q > 0)) { dire('${T("Indiquez la quantité à commander par variante avant de lancer l’import.")}', 'att'); if (qi) qi.focus(); return; }
     if (li && !loc) { dire('${T("Choisissez l’emplacement des produits avant de lancer l’import.")}', 'att'); li.focus(); return; }
     if (qi) ecrit('sz-import-lot-q', String(q)); if (loc) ecrit('sz-import-lot-loc', loc);
+    var iso = !!(LOT_DEM && LOT_DEM.iso && LOT_DEM.prix), prix = iso ? LOT_DEM.prix : 0;
     LOT_DEM = null;
-    preparerMarques({ q: q, loc: loc });
+    preparerMarques({ q: q, loc: loc, iso: iso, prix: prix });
   }
   function preparerMarques(reg){
     if (OCCUPE || PREP_LOT) return;
@@ -1656,7 +1683,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         appeler('import:depuisFichier', [{ fournisseurId: mf.fid, categorie: mf.cat, enLigne: EN_LIGNE, precommande: PRECO, ligne: mf.ligne, fichier: mf.fichier }]).then(function(pf){
           if (!pf || !pf.ok) { PREP_LOT.rates++; bil.push({ etat: 'echec', nom: nmf, four: ff ? ff.nom : '', texte: expliquer(pf) }); suivant(); return; }
           remplacer(pf.fiche); delete MARQ_F[u]; if (mf.x) mf.x.prepId = pf.fiche.id; PREP_LOT.faits++;
-          return completerEtCreer(pf.fiche, (mf.q > 0 ? Object.assign({}, reg, { q: mf.q }) : reg), etf).then(function(b){
+          return photosJustes(pf.fiche, mf.x, reg, etf, !mf.ligne.image || mf.ligne.image === (mf.x && mf.x.image)).then(function(pj){ return completerEtCreer(pj.x, (mf.q > 0 ? Object.assign({}, reg, { q: mf.q }) : reg), etf, pj.note); }).then(function(b){
             b.four = (ff ? ff.nom : '') + ' · ${T("depuis le fichier")}'; bil.push(b); suivant();
           });
         }, function(){ PREP_LOT.rates++; bil.push({ etat: 'echec', nom: nmf, four: ff ? ff.nom : '', texte: '${T("La préparation a échoué.")}' }); suivant(); });
@@ -1675,14 +1702,47 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         return appeler('import:preparer', [{ fournisseurId: f.id, recherche: m.nom, categorie: m.cat || CAT[f.id] || '', enLigne: EN_LIGNE, precommande: PRECO, brut: e.fiche, candidats: cands }]).then(function(p){
           if (!p || !p.ok) { echec(m, f, u, expliquer(p)); suivant(); return; }
           remplacer(p.fiche); PREP[u] = p.fiche.id; delete MARQ[u]; PREP_LOT.faits++; garderMarques();
-          return completerEtCreer(p.fiche, (m.q > 0 ? Object.assign({}, reg, { q: m.q }) : reg), etape).then(function(b){ b.four = f.nom; b.url = u; bil.push(b); suivant(); });
+          var lx = REFS[u] || (m.fic ? 'perdue' : null); delete REFS[u];
+          return photosJustes(p.fiche, lx, reg, etape, false).then(function(pj){ return completerEtCreer(pj.x, (m.q > 0 ? Object.assign({}, reg, { q: m.q }) : reg), etape, pj.note); }).then(function(b){ b.four = f.nom; b.url = u; bil.push(b); suivant(); });
         });
       }, function(){ echec(m, f, u, '${T("La lecture a échoué.")}'); suivant(); });
     }
     suivant();
   }
+  /* ══ LA PHOTO DE NOTRE PIÈCE, ET ELLE SEULE (2027-01-02, sa demande) ══ La page d un fournisseur regroupe souvent plusieurs modèles :
+     chaque photo est comparée à celle de la LIGNE du fichier, et seules restent celles où la pièce est seule. Aucune ? La photo du
+     fichier, refaite sans son numéro. Une photo refaite, ou une comparaison impossible, laisse la fiche « À compléter » : on regarde
+     avant de vendre. REFS : adresse → la ligne du fichier (en mémoire seulement : ses photos ne vont jamais dans localStorage). */
+  var REFS = {};
+  function photosJustes(x0, ligne, reg, etape, duFichier){
+    var rien = { x: x0, note: '' }, fi = x0.fiche || {}, urls = duFichier ? [] : (fi.images || []).slice(0, 12), ref = '';
+    var rate = { x: x0, note: '${T("Photos à vérifier : la comparaison avec votre fichier n’a pas pu se faire.")}' };
+    // marqué depuis un fichier, mais la fenêtre a été rouverte depuis : sa photo n est plus en mémoire
+    if (ligne === 'perdue') return Promise.resolve(rate);
+    if (!ligne || !(ligne.image || ligne.imageUrl)) return Promise.resolve(rien);
+    etape('${T("photos comparées à celle de votre fichier…")}');
+    return (/^data:/.test(ligne.image || '') ? Promise.resolve(ligne.image) : P.importFournisseur.images([ligne.image || ligne.imageUrl]).then(function(r){ var y = r && r.ok && (r.images || [])[0]; return (y && y.ok && y.data) || ''; })).then(function(d){
+      ref = d; if (!ref) return rate;
+      return (urls.length ? P.importFournisseur.images(urls) : Promise.resolve({ ok: true, images: [] })).then(function(r){
+        var l = []; ((r && r.ok && r.images) || []).forEach(function(y, i){ if (y && y.ok && y.data) l.push({ u: urls[i], d: y.data }); });
+        if (urls.length && !l.length) return rate;
+        return appeler('import:trierPhotos', [{ reference: ref, photos: l.map(function(y){ return y.d; }), nom: ligne.nom || fi.nom || '' }]).then(function(t){
+          if (!t || !t.ok) return { x: x0, note: rate.note + (t && t.motif ? ' ' + expliquer(t) : '') };
+          var g = (t.gardees || []).map(function(i){ return l[i] && l[i].u; }).filter(Boolean).slice(0, 6);
+          if (g.length) return appeler('import:modifier', [x0.id, { photos: g, photosSeules: true }]).then(function(m){ if (!m || !m.ok) return rate; remplacer(m.fiche); return { x: m.fiche, note: '' }; });
+          if (duFichier && t.propre) return rien;
+          etape(t.propre || !reg.iso ? '${T("photo de votre fichier reprise…")}' : '${T("photo de votre fichier refaite, numéro retiré…")}');
+          return appeler('import:photoFichier', [x0.id, { image: ref, propre: !!t.propre, isoler: !!reg.iso, prixAnnonce: reg.prix || 0 }]).then(function(p){
+            if (!p || !p.ok) return { x: x0, note: '${T("Aucune photo du fournisseur ne montre ce produit seul, et celle du fichier n’a pas pu être reprise.")} ' + expliquer(p) };
+            remplacer(p.fiche);
+            return { x: p.fiche, note: p.propre ? '' : p.refaite ? '${T("Photo de votre fichier refaite, numéro retiré : comparez-la avant de créer.")}' : '${T("Photo de votre fichier reprise telle quelle : numéro à retirer avant de créer.")}' + (p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0 ? ' ' + expliquer({ motif: p.iso }) : '') };
+          });
+        });
+      });
+    }).then(null, function(){ return rate; });
+  }
   /* Une fiche préparée : quantités et emplacement posés, puis créée si rien ne manque. Rend la ligne du résumé. */
-  function completerEtCreer(x0, reg, etape){
+  function completerEtCreer(x0, reg, etape, note){
     var V = ((x0.fiche || {}).variantes) || [], c = {};
     V.forEach(function(v){ if (v.dispo) c[v.id] = reg.q; });   // comme « Partout (disponibles) »
     var ch = { commande: c }; if (reg.loc) ch.emplacement = reg.loc;
@@ -1691,7 +1751,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       var x = fiche(x0.id) || x0, k = calculQte(x), nom = (x.fiche && x.fiche.nom) || '';
       var manque = aRegler(x, k);
       if (!V.length) manque = manque.filter(function(t){ return t !== '${T("les quantités (le stock)")}'; }).concat(['${T("les quantités (ce fournisseur ne publie pas ses variantes)")}']);
-      if (manque.length) return { etat: 'completer', nom: nom, id: x.id, texte: '${T("Il manque :")} ' + manque.join(', ') + '.' };
+      if (manque.length || note) return { etat: 'completer', nom: nom, id: x.id, texte: [note || '', manque.length ? '${T("Il manque :")} ' + manque.join(', ') + '.' : ''].filter(Boolean).join(' ') };
       if (!CTX.peutCreer) return { etat: 'completer', nom: nom, id: x.id, texte: '${T("Fiche prête. Droit de création requis.")}' };
       etape('${T("création du produit…")}');
       return creerProduit(x, etape).then(function(o){
@@ -2708,9 +2768,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         nAj++; return;
       }
       if (PREP[c.url]) return;
+      if (x.image || x.imageUrl) REFS[c.url] = x;
       var cat = catPour(f, x.cat || FI.cat || '');
       if (!cat) { sansCat++; return; }
-      MARQ[c.url] = { fid: f.id, nom: x.nom || x.ref, cat: cat, q: x.qte || 0, c: { url: c.url, titre: c.titre, image: c.image, prix: c.prix, score: c.score } };
+      MARQ[c.url] = { fid: f.id, nom: x.nom || x.ref, cat: cat, q: x.qte || 0, fic: !!(x.image || x.imageUrl), c: { url: c.url, titre: c.titre, image: c.image, prix: c.prix, score: c.score } };
       nAj++;
     });
     var nF = 0, ffs = FI.src ? fournisseur(FI.src) : null;
@@ -3440,6 +3501,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   corps.addEventListener('change', function(ev){
     var t = ev.target; if (!t) return;
     if (t.hasAttribute && t.hasAttribute('data-champ')) { var ch = {}; ch[t.getAttribute('data-champ')] = chiffre(t.value); modifierId(t.getAttribute('data-fid'), ch); return; }
+    if (t.id === 'lot-iso') { if (LOT_DEM) LOT_DEM.iso = !!t.checked; return; }
     if (t.id === 'o-four') { if (t.value === '+neuf') { t.value = FID; nouveauFournisseur(); } else choisirFournisseur(t.value); return; }
     if (t.id === 'ph-fic') { var pf0 = t.files && t.files[0]; if (pf0 && t.__szPris !== pf0) { t.__szPris = pf0; t.value = ''; phPoser(pf0); } return; }
     if (t.id === 'fi-fic') { var ff0 = t.files && t.files[0]; if (ff0 && t.__szPris !== ff0) { t.__szPris = ff0; t.value = ''; fiLire(ff0); } return; }
