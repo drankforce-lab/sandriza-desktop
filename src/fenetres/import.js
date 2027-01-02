@@ -1406,8 +1406,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       ? '<span class="att">' + '${T("Encore {0} pour la livraison gratuite (dès {1})")}'.replace('{0}', esc(montant(k.manque, k.dv))).replace('{1}', esc(montant(k.liv.seuil, k.liv.devise || k.dv))) + '</span>'
       : '<span class="ok">${T("Livraison gratuite atteinte")}</span>';
     if (k.sans) h += '<span class="att">' + '${T("{0} fiche(s) cochée(s) sans quantité")}'.replace('{0}', String(k.sans)) + '</span>';
-    h += '<button type="button" class="prim" data-a="ouvrirPanier"' + (k.lignes.length ? '' : ' disabled') + '>' + '${T("Ouvrir le panier chez {0}")}'.replace('{0}', esc(f.nom)) + '</button></div>';
+    h += '<button type="button" class="prim" data-a="ouvrirPanier"' + (k.lignes.length ? '' : ' disabled') + '>' + '${T("Ouvrir le panier chez {0}")}'.replace('{0}', esc(f.nom)) + '</button>'
+      + '<button type="button" data-a="viderPanier" title="${T("Décoche toutes les fiches ; leurs quantités sont gardées.")}">${T("Vider le panier")}</button></div>';
     return h + '</span>';
+  }
+  /* (2027-01-02, sa demande) VIDER : toutes les fiches de CE fournisseur sont décochées. Les quantités restent dans les fiches : elles
+     servent aussi de stock à la création. Recocher une fiche la remet au panier telle quelle. */
+  function viderPanier(){
+    var f = fournisseur(); if (!f) return;
+    FICHES.forEach(function(x){ if (x.fournisseurId === f.id) delete SELC[x.id]; });
+    PAN_OUV = false; dessiner();
+    dire('${T("Panier vidé. Les quantités restent dans les fiches.")}', 'bon');
   }
   function ouvrirPanier(){
     var f = fournisseur(); if (!f) return;
@@ -3471,6 +3480,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (k === 'creerLot') creerLot();
     else if (k === 'supLot') supprimerLot();
     else if (k === 'promosTout') { PROMO_OUV = !PROMO_OUV; redessinerBandes(); }
+    else if (k === 'viderPanier') viderPanier();
     else if (k === 'panTog') { PAN_OUV = !PAN_OUV; redessinerBandes(); var pb = document.querySelector('[data-a="panTog"]'); if (pb) pb.focus(); }
     else if (k === 'hTous') { H_TOUS = !!a.checked; dessiner(); }
     else if (k === 'hVerifier') verifierHist();
