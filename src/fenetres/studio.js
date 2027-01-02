@@ -867,7 +867,20 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     BIJ_LU = k; BIJ_FOND_P = ''; BIJ_FORCE = false; if (!k) return;
     appeler('studio:fondBijou', [k]).then(function(r){ if (BIJ_LU !== k || !r || !r.ok || !r.fond) return; BIJ_FOND_P = BIJ_FOND = r.fond; if (VOIE === 'bijou') { if (MODE_FICHE) dessiner(); else majPanneau(); } });
   }
-  function bijFondChange(v){ BIJ_FOND = v; BIJ_FORCE = !!BIJ_FOND_P && v !== BIJ_FOND_P; if (MODE_FICHE) dessiner(); else majPanneau(); }
+  var BIJ_POSE = false;
+  function bijFondChange(v){
+    BIJ_FOND = v; BIJ_FORCE = !!BIJ_FOND_P && v !== BIJ_FOND_P;
+    if (MODE_FICHE) { dessiner(); return; }
+    // le bijou déjà généré passe sur ce fond tout de suite, sans frais
+    if (!RESULT || RESULT.voie !== 'bijou' || BIJ_POSE || RESULT.decor === 'bijou_' + v) { majPanneau(); return; }
+    var res = RESULT; BIJ_POSE = true; majPanneau(); dire('${T("Le bijou passe sur ce fond…")}');
+    appeler('studio:fondBijou', [{ image: res.image, fond: v, produit: PROD && !PROD.provisoire ? String(PROD.id) : '' }]).then(function(r){
+      BIJ_POSE = false; if (RESULT !== res) return;
+      if (!r || !r.ok) { majPanneau(); dire(r && r.motif === 'rendu_oublie' ? '${T("Ce bijou n’est plus en mémoire : le nouveau fond servira à la prochaine génération.")}' : '${T("Le fond n’a pas pu être posé. Réessayez.")}', 'mal'); return; }
+      res.image = r.image; res.decor = r.decor; res.largeur = r.largeur; res.hauteur = r.hauteur; res.upNote = ''; FORMATS = []; ENREG = false;
+      majPanneau(); peindreResultat(); dire('${T("Fond changé, sans frais.")}', 'bon');
+    });
+  }
   function bijFondDit(){ return BIJ_FORCE ? '${T("Ses autres photos ont un fond différent : refaites-les aussi.")}' : BIJ_FOND_P ? '${T("Le fond des autres photos de ce produit.")}' : '${T("Le même fond servira à toutes les photos de ce produit.")}'; }
   function sansAmbiance(){ return VOIE === 'bijou'; }
   var PRESET = '';       // cle d ambiance
@@ -1632,7 +1645,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
   function bijouHtml(){
     if (VOIE !== 'bijou') return '';
     bijFondLire();
-    var h = '<div class="ch avun"><label for="bij-fond">${T("Fond")}</label><select id="bij-fond"' + (RO ? ' disabled' : '') + '>' + szFondsBijou(BIJ_FOND) + '</select>'
+    var h = '<div class="ch avun"><label for="bij-fond">${T("Fond")}</label><select id="bij-fond"' + (RO || BIJ_POSE ? ' disabled' : '') + '>' + szFondsBijou(BIJ_FOND) + '</select>'
       + (PROD ? '<div class="aidep">' + bijFondDit() + '</div>' : '') + '</div>';
     if (!RESULT || RESULT.voie !== 'bijou') return h;
     return h + '<div class="ch avun"><label for="bij-corr">${T("Quelque chose à corriger ?")}</label>'
@@ -4207,7 +4220,6 @@ ${JS_ACTIVITE()}${JS_DIRE()}${JS_BROUILLON()}
     }
     if (VOIE === 'bijou') {
       s.fond = BIJ_FOND; if (BIJ_FORCE) s.fondForce = true;
-      if (RESULT && RESULT.voie === 'bijou' && RESULT.decor && RESULT.decor !== 'bijou_' + BIJ_FOND) s.fondChange = true;
       s.preset = ''; if (PRIX_ANNONCE != null) s.prixAnnonce = PRIX_ANNONCE;
       if (!MODE_FICHE && RESULT && RESULT.voie === 'bijou' && BIJ_CORR.trim()) { s.correction = BIJ_CORR.trim(); s.precedent = RESULT.brut || RESULT.image; }
       return s;

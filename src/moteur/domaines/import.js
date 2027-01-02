@@ -143,7 +143,7 @@ async function photoFichier(ctx, id, o) {
     else if (x.categorie !== 'accessoires' || TISSU.test(plat)) motif = 'pas_un_bijou';
     else {
       const r = await require('./studio')['studio:traiter'](ctx, { geste: 'bijou', fond: FB.valide(d.fond) || FB.DEFAUT, image, produitNom: nom, photoNom: nom, prixAnnonce: Number(d.prixAnnonce) });
-      if (r && r.ok && r.image) { image = r.image; refaite = true; fond = r.fond || ''; } else motif = (r && r.motif) || 'fal';
+      if (r && r.ok && r.image) { image = r.image; refaite = true; fond = r.fond || ''; if (r.sansDecor) motif = 'fond_non_pose'; } else motif = (r && r.motif) || 'fal';
     }
   }
   const PE = require('../produits-ecriture'); let url = '';

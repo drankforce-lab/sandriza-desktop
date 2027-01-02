@@ -1793,7 +1793,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           return appeler('import:photoFichier', [x0.id, { image: ref, propre: !!t.propre, isoler: !!reg.iso, prixAnnonce: reg.prix || 0, fond: reg.fond || 'pierre' }]).then(function(p){
             if (!p || !p.ok) return { x: x0, note: '${T("Aucune photo du fournisseur ne montre ce produit seul, et celle du fichier n’a pas pu être reprise.")} ' + expliquer(p) };
             remplacer(p.fiche);
-            return { x: p.fiche, note: !p.refaite && p.propre && !(p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0) ? '' : p.refaite ? '${T("Photo de votre fichier refaite, numéro retiré : comparez-la avant la mise en vente.")}' : '${T("Photo de votre fichier reprise telle quelle : numéro à retirer avant la mise en vente.")}' + (p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0 ? ' ' + expliquer({ motif: p.iso }) : '') };
+            return { x: p.fiche, note: !p.refaite && p.propre && !(p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0) ? '' : p.iso === 'fond_non_pose' ? '${T("Bijou refait, mais resté sur fond blanc : choisissez son fond dans le Studio.")}' : p.refaite ? '${T("Photo de votre fichier refaite, numéro retiré : comparez-la avant la mise en vente.")}' : '${T("Photo de votre fichier reprise telle quelle : numéro à retirer avant la mise en vente.")}' + (p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0 ? ' ' + expliquer({ motif: p.iso }) : '') };
           });
         });
       });

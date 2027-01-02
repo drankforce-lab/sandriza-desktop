@@ -124,6 +124,7 @@ function creer({ siteWC, appUrl, BrowserWindow, natif }) {
     isolerMasque: (d, m, p) => appel(IC.ISOLER_MASQUE, d, m, p || ''),
     poserDessus: (a, b) => appel(IC.POSER_DESSUS, a, b),
     bijouPreparer: (d, detouree) => appel(IBJ.PREPARER, d, detouree || ''),
+    bijouPoser: (rendu, decoupe, decor) => appel(IBJ.POSER, rendu, decoupe, decor),
     bijouAccorder: (detouree, rendu, seuil) => appel(IBJ.ACCORDER, detouree || '', rendu, seuil || 0),
     couleursLues: (d) => appel(IC.COULEURS_LUES, d),
     filigraner: (d, logo, o) => appel(IC.FILIGRANER, d, logo, o || {}),

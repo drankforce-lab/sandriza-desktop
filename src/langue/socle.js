@@ -19,7 +19,6 @@
 
 module.exports = {
   "Pierre claire": "Pale stone",
-  "Blanc pur": "Pure white",
   "Marbre blanc": "White marble",
   "Satin ivoire": "Ivory satin",
   "Beige dégradé": "Beige gradient",

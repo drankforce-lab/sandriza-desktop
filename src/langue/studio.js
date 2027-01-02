@@ -29,6 +29,10 @@
  */
 
 module.exports = {
+  "Le bijou passe sur ce fond…": "Placing the jewel on this background…",
+  "Ce bijou n’est plus en mémoire : le nouveau fond servira à la prochaine génération.": "This jewel is no longer in memory: the new background will be used for the next generation.",
+  "Le fond n’a pas pu être posé. Réessayez.": "The background could not be applied. Try again.",
+  "Fond changé, sans frais.": "Background changed, at no cost.",
   "Ses autres photos ont un fond différent : refaites-les aussi.": "Its other photos have a different background: redo them too.",
   "Le fond des autres photos de ce produit.": "The background of this product’s other photos.",
   "Le même fond servira à toutes les photos de ce produit.": "The same background will be used for all photos of this product.",

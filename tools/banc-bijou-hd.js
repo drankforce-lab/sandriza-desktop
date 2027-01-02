@@ -19,7 +19,7 @@ const D = 'data:image/png;base64,', ORIG = D + 'T1JJRw==', RENDU = D + 'UkVORFU=
 function monter(o) {
   const envois = [];
   const ctx = { etat: {}, session: async () => true, droit: async () => true, maintenant: () => Date.now(), magasin: { get: () => null, set() {} },
-    images: { bijouPreparer: async (a, d) => ({ image: D + 'UFJFVA==', recadre: !!d, vu: d }), versJpeg: async (x) => x, bijouAccorder: async (d, r) => (o.accord ? o.accord(d, r) : { image: D + 'RklOSQ==', largeur: 2048, hauteur: 2048, avant: 8.5, apres: 1.8 }) },
+    images: { bijouPreparer: async (a, d) => ({ image: D + 'UFJFVA==', recadre: !!d, vu: d }), versJpeg: async (x) => x, bijouPoser: async (r) => ({ image: r, largeur: 2048, hauteur: 2048, taches: 0 }), bijouAccorder: async (d, r) => (o.accord ? o.accord(d, r) : { image: D + 'RklOSQ==', largeur: 2048, hauteur: 2048, avant: 8.5, apres: 1.8 }) },
     post: async (chemin, c) => { envois.push([chemin, c]); const j = chemin === 'photoroom-proxy.php' ? (o.est || { ok: true, geste: 'bijou', coutMin: 0.152, coutMax: 0.152 })
       : c.modele === 'fal-ai/nano-banana-pro/edit' ? (o.gen || { ok: true, image: RENDU }) : (o.det || { ok: true, image: DET }); return { json: j, httpOk: j.ok !== false, status: j.ok === false ? 502 : 200 }; } };
   return { ctx, envois, gen: () => envois.filter((e) => e[1].modele === 'fal-ai/nano-banana-pro/edit') };

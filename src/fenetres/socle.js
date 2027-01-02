@@ -3014,7 +3014,7 @@ function szDecorsOptions(v){
 `;
 /* (2027-01-02, sa demande : « 5 ou 6 fonds présélectionnés pour les bijoux et accessoires ») les clés de src/moteur/fonds-bijoux.js. */
 const JS_FONDS_BIJOU = () => `
-var SZ_FONDS_BIJOU = [['pierre', '${T("Pierre claire")}'], ['blanc', '${T("Blanc pur")}'], ['marbre', '${T("Marbre blanc")}'], ['satin', '${T("Satin ivoire")}'], ['beige', '${T("Beige dégradé")}'], ['ardoise', '${T("Ardoise foncée")}']];
+var SZ_FONDS_BIJOU = [['pierre', '${T("Pierre claire")}'], ['marbre', '${T("Marbre blanc")}'], ['satin', '${T("Satin ivoire")}'], ['beige', '${T("Beige dégradé")}'], ['ardoise', '${T("Ardoise foncée")}']];
 function szFondsBijou(v){ return SZ_FONDS_BIJOU.map(function(f){ return '<option value="' + f[0] + '"' + (f[0] === (v || 'pierre') ? ' selected' : '') + '>' + f[1] + '</option>'; }).join(''); }
 `;
 /* ══ LES CASES À COCHER DES LISTES (2026-10-29, sa demande) ══════════════════════════════════════════

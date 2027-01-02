@@ -64,6 +64,51 @@ function carreBijou(P, W, H) {
   return { x: pose((x0 + x1) / 2, W), y: pose((y0 + y1) / 2, H), c };
 }
 
+/* PURE : sur un bijou VRAIMENT bicolore, une petite tache dorée isolée au milieu de l'argent est le reflet du fil voisin. Tout l'argent revient
+   à une même teinte neutre, sa clarté reste. Trois taches ou plus de même taille : un motif voulu, on ne touche à rien. R modifié en place, A = son détourage. */
+function nettoyerReflets(R, A, W, H) {
+  const pas = Math.max(1, Math.round(W / 640)), w = Math.floor(W / pas), h = Math.floor(H / pas), C = new Uint8Array(w * h); let or = 0, ar = 0, fonce = 0;
+  const sat = (i) => { const r = R[i], v = R[i + 1], b = R[i + 2], M = Math.max(r, v, b), m = Math.min(r, v, b); return M > 90 && r >= v && v > b && (r - v) < 0.75 * (M - m) ? (M - m) / M : 0; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * pas * W + x * pas) * 4; if (A[i + 3] < 200) continue; const s = sat(i); if (s > 0.42) { C[y * w + x] = 2; or++; } else { C[y * w + x] = 1; ar++; if (R[i] + R[i + 1] + R[i + 2] < 360 && Math.max(R[i], R[i + 1], R[i + 2]) - Math.min(R[i], R[i + 1], R[i + 2]) < 45) fonce++; } }
+  // sans gris foncé, ce n'est pas de l'argent poli : perle, nacre, émail clair
+  const t = or + ar; if (t < 400 || or / t < 0.15 || ar / t < 0.15 || fonce < ar * 0.04) return { taches: 0 };
+  const E = new Int32Array(w * h), L = [[]], P = [];
+  const autour = (q, d, f) => { const x = q % w, y = (q / w) | 0; for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h) f(Y * w + X, Math.hypot(dx, dy)); } };
+  for (let s = 0; s < w * h; s++) { if (C[s] !== 2 || E[s]) continue; const n = L.length, l = []; P.push(s); E[s] = n; while (P.length) { const q = P.pop(); l.push(q); autour(q, 1, (k) => { if (C[k] === 2 && !E[k]) { E[k] = n; P.push(k); } }); } L.push(l); }
+  if (Math.max(...L.map((l) => l.length)) < or * 0.3) return { taches: 0 };
+  const T = [];
+  for (let n = 1; n < L.length; n++) { const l = L[n]; if (l.length < 12 || l.length >= or * 0.05) continue;
+    let a = 0, o = 0; for (const q of l) autour(q, 2, (k) => { if (C[k] === 1) a++; else if (C[k] === 2 && E[k] !== n && L[E[k]].length >= or * 0.05) o++; });
+    if (a && o <= a * 0.1) T.push(l); }
+  const gr = T.filter((l) => l.length > or * 0.006); if (gr.length > 2) return { taches: 0, motif: 'motif_voulu' };
+  if (!T.length) return { taches: 0 };
+  // la distance à l'or gardé : ses bords ombrés restent à lui
+  const garde = new Set(T.map((l) => E[l[0]])), dist = new Float32Array(w * h).fill(9);
+  for (let k = 0; k < w * h; k++) if (C[k] === 2 && !garde.has(E[k]) && L[E[k]].length >= 12) autour(k, 6, (j, d) => { if (d < dist[j]) dist[j] = d; });
+  for (let y = 0; y < h * pas; y++) for (let x = 0; x < w * pas; x++) { const k = ((y / pas) | 0) * w + ((x / pas) | 0), i = (y * W + x) * 4; if (A[i + 3] < 20) continue;
+    const r = R[i], v = R[i + 1], b = R[i + 2]; if (!(r >= v - 3 && v >= b - 3)) continue;   // une pierre bleue, verte ou rose garde sa couleur
+    const q = 0.98 * Math.max(0, Math.min(1, (dist[k] - 1.5) / 4)); if (!q) continue;
+    const g = 0.299 * r + 0.587 * v + 0.114 * b; R[i] += q * (g * 1.006 - r); R[i + 1] += q * (g - v); R[i + 2] += q * (g * 0.985 - b); }
+  return { taches: T.length, grosses: gr.length };
+}
+/* PURE : le bijou rendu sur blanc (R), son détourage (A), posé sur le décor (D), même taille. L'ombre du rendu assombrit le décor ; le contour prend la
+   couleur du métal juste à l'intérieur, sans quoi un liseré blanc l'entoure sur un décor foncé. Rend la part du cadre que le bijou occupe. */
+function poserBijou(R, A, D, W, H) {
+  const N = W * H, a = new Float32Array(N), src = new Int32Array(N).fill(-1); let plein = 0;
+  for (let p = 0; p < N; p++) { a[p] = Math.max(0, Math.min(1, (A[p * 4 + 3] / 255 - 0.12) / 0.8)); if (a[p] >= 0.99) { src[p] = p; plein++; } }
+  const part = plein / N; if (part < 0.004 || part > 0.9) return { part, motif: 'decoupe_illisible' };
+  // deux pixels vers l'intérieur : le bord franc porte encore un peu de blanc
+  const bord = new Uint8Array(N); for (let t = 0; t < 2; t++) { const f = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const p = y * W + x; if (src[p] >= 0 && (src[p - 1] < 0 || src[p + 1] < 0 || src[p - W] < 0 || src[p + W] < 0)) f.push(p); } for (const p of f) { src[p] = -1; bord[p] = 1; } }
+  for (let t = 0; t < 7; t++) { const f = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const p = y * W + x; if (src[p] >= 0 || (a[p] <= 0 && !bord[p])) continue; const s = Math.max(src[p - 1], src[p + 1], src[p - W], src[p + W]); if (s >= 0) f.push(p, s); } for (let i = 0; i < f.length; i += 2) src[f[i]] = f[i + 1]; }
+  const X = new Uint8ClampedArray(R.length);
+  for (let p = 0; p < N; p++) { const i = p * 4, s = src[p] >= 0 ? src[p] * 4 : i, al = a[p];
+    const om = al > 0 ? 1 : Math.min(1, Math.min(R[i], R[i + 1], R[i + 2]) / 250);
+    // un détail plus sombre que l'intérieur (rainure, chaton) reste lui-même
+    const sombre = bord[p] && R[i] + R[i + 1] + R[i + 2] < R[s] + R[s + 1] + R[s + 2];
+    for (let c = 0; c < 3; c++) X[i + c] = al * (sombre ? R[i + c] : R[s + c]) + (1 - al) * D[i + c] * om; X[i + 3] = 255; }
+  R.set(X); return { part };
+}
+
 const LIRE = "const lire = (s) => new Promise((ok, non) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => non(new Error('image illisible')); i.src = s; });"
   + ' const toile = (w, h) => { const t = document.createElement("canvas"); t.width = w; t.height = h; return t; };';
 const PREPARER = `async (source, detouree) => { try { ${LIRE} ${carreBijou.toString()}
@@ -78,4 +123,13 @@ const ACCORDER = `async (detouree, rendu, seuil) => { try { ${LIRE} ${accorderMe
   const b = await px(rendu, 4096); let m = { motif: 'original_illisible' };
   if (detouree) { const a = await px(detouree, 1600); m = accorderMetal(a.d.data, b.d.data, seuil); if (!m.motif) b.g.putImageData(b.d, 0, 0); }
   return Object.assign(m, { image: b.t.toDataURL('image/jpeg', 0.95), largeur: b.t.width, hauteur: b.t.height }); } catch (e) { return { err: String((e && e.message) || e) }; } }`;
-module.exports = { PREPARER, ACCORDER, accorderMetal, carreBijou };
+/* 3. POSER (2027-01-02) : le rendu sur blanc, sa découpe, et le décor commun à toutes les photos du produit. */
+const POSER = `async (rendu, decoupe, decor) => { try { ${LIRE} ${nettoyerReflets.toString()} ${poserBijou.toString()}
+  const a = await lire(rendu), k = Math.min(1, 2048 / Math.max(a.naturalWidth, a.naturalHeight)), W = Math.round(a.naturalWidth * k), H = Math.round(a.naturalHeight * k);
+  const px = async (s, couvre) => { const i = typeof s === 'string' ? await lire(s) : s, t = toile(W, H), g = t.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
+    if (couvre) { const q = Math.max(W / i.naturalWidth, H / i.naturalHeight); g.drawImage(i, (W - i.naturalWidth * q) / 2, (H - i.naturalHeight * q) / 2, i.naturalWidth * q, i.naturalHeight * q); } else g.drawImage(i, 0, 0, W, H);
+    return { t, g, d: g.getImageData(0, 0, W, H) }; };
+  const r = await px(a), m = await px(decoupe), d = await px(decor, true), n = nettoyerReflets(r.d.data, m.d.data, W, H), p = poserBijou(r.d.data, m.d.data, d.d.data, W, H);
+  if (p.motif) return { motif: p.motif, part: p.part };
+  r.g.putImageData(r.d, 0, 0); return { image: r.t.toDataURL('image/jpeg', 0.95), largeur: W, hauteur: H, taches: n.taches }; } catch (e) { return { err: String((e && e.message) || e) }; } }`;
+module.exports = { PREPARER, ACCORDER, POSER, accorderMetal, carreBijou, nettoyerReflets, poserBijou };

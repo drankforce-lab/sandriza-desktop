@@ -1,21 +1,13 @@
 'use strict';
-/* ══ LES FONDS DES BIJOUX ET ACCESSOIRES (2027-01-02) ══ Sa demande : « parmi 5 ou 6 fonds présélectionnés », et « si un produit a plusieurs
-   photos il faut qu'il ait un fond identique ».
-   · FONDS : ce que la génération reçoit en mots ; les noms affichés sont dans fenetres/socle.js (JS_FONDS_BIJOU) ;
-   · fondDe : le fond des autres photos du MÊME produit passe avant celui demandé (sauf fondForce), et la dernière photo faite part en
-     image de RÉFÉRENCE : des mots seuls donneraient deux pierres différentes. */
-const SURFACE = ' One natural soft contact shadow. The surface does not tint or hide any part of the metal. The piece is centred and fills about 70% of a square frame. No props, no plants, no text, no person.';
-const FONDS = {
-  blanc: 'Pure white background (#FFFFFF), one soft contact shadow, the piece centred and filling about 75% of a square frame. No props, no text, no person.',
-  // approuvé sur un essai réel (bague 4603214, gouttes 1611014, parure 5601060) : ne pas retoucher sans un nouvel essai
-  pierre: 'Background: the piece rests on a smooth matte slab of pale limestone, very light and almost neutral beige (low saturation, much paler than gold), same stone softly out of focus behind it. Warm soft daylight from the upper left, one natural soft contact shadow. The stone does not tint or hide any part of the metal. The piece is centred and fills about 70% of a square frame. No props, no plants, no fabric, no text, no person.',
-  marbre: 'Background: the piece rests on a honed white marble slab with a few thin, very pale grey veins, same marble softly out of focus behind it. Clear soft daylight from the upper left.' + SURFACE,
-  satin: 'Background: the piece rests on ivory satin with two or three wide, soft, low folds, almost neutral cream (low saturation, much paler than gold), softly out of focus towards the back. Soft daylight from the upper left.' + SURFACE,
-  beige: 'Background: a seamless plain studio backdrop, smooth gradient from very pale warm beige to off-white, no texture, no horizon line. Soft studio light from the upper left.' + SURFACE,
-  ardoise: 'Background: the piece rests on a smooth matte slab of dark charcoal slate, neutral grey-black, same slate softly out of focus behind it. Soft studio light from the upper left that keeps every edge of the metal bright and readable.' + SURFACE,
-};
+/* ══ LES FONDS DES BIJOUX ET ACCESSOIRES (2027-01-02) ══ Sa demande : « 5 ou 6 fonds présélectionnés », « si un produit a plusieurs photos il faut qu'il
+   ait un fond identique », puis « je ne veux pas de fond blanc pour les bijoux ».
+   · L'IA refait le bijou sur BLANC (jamais livré tel quel), puis images-bijou.js le pose sur un décor fixe (decors-bijoux/) : le fond est le MÊME fichier
+     pour toutes les photos. Essai réel : montrer à l'IA une photo déjà faite « pour le fond » lui fait REDESSINER le bijou — ne pas y revenir.
+   · fondDe : le fond des autres photos du même produit passe avant celui demandé, sauf fondForce. Noms affichés : fenetres/socle.js (JS_FONDS_BIJOU). */
+const FONDS = ['pierre', 'marbre', 'satin', 'beige', 'ardoise'];
+const decor = (f) => require('./decors-bijoux/' + valide(f) + '.js');
 const DEFAUT = 'pierre';
-const valide = (f) => (Object.prototype.hasOwnProperty.call(FONDS, f) ? f : '');
+const valide = (f) => (FONDS.indexOf(f) >= 0 ? f : '');
 const duDecor = (d) => (/^bijou_/.test(String(d || '')) ? valide(String(d).slice(6)) : '');
 
 /* FIDÉLITÉ, fil pour fil (essai réel approuvé) ; ses marques rouges sont des annotations ; et sa capture du même jour (« les couleurs se mélangent ») : un
@@ -30,36 +22,32 @@ const FIDELITE = [
   ['neither paler nor whiter than in the reference.',
     'neither paler nor whiter than in the reference. On a two-tone piece each wire, band or part is ONE metal colour along its whole length, with a clean boundary only where two parts meet: a yellow spot on a silver wire (or a silver spot on a gold one) in the reference is the reflection of its neighbour, never plating. Do not reproduce these coloured spots or the reflections of the fabric; silver stays neutral silver.'],
 ];
-/* consigne : celle de studio.js, sur fond blanc. o.reference : l'image 2 montre le fond à reprendre ; o.change : l'essai corrigé était sur un autre fond. */
-function habiller(consigne, fond, o) {
-  const f = valide(fond); if (!f) return consigne;
-  let c = FIDELITE.reduce((t, [a, b]) => t.replace(a, () => b), consigne).replace(/Pure white background \(#FFFFFF\)[^\n]*/, () => FONDS[f]);
-  if (f !== 'pierre') c = c.replace('lean on the stone', 'lean on the surface');
-  c = c.replace('polish and white background', o && o.change ? 'and polish' : 'polish and background');
-  if (o && o.reference) c = 'Two images. IMAGE 1 is the piece to restore: the only reference for the jewellery. IMAGE 2 is another finished photo of the same product: reproduce ONLY its background, so that both photos look taken in one session — the same surface, texture, colour, light direction, blur and shadow softness. Take no jewellery, shape or part from IMAGE 2.\n' + c + '\nThe background of IMAGE 2 prevails over the background described above.';
-  return c;
+/* consigne : celle de studio.js, sur fond blanc. */
+function habiller(consigne) {
+  return FIDELITE.reduce((t, [a, b]) => t.replace(a, () => b), consigne).replace('lean on the stone', 'lean on the surface').replace('polish and white background', 'and polish');
 }
 
 const memoire = (ctx) => (ctx.etat.fondsBijou = ctx.etat.fondsBijou || new Map());
 const cleDe = (s) => String((s && (s.produit || s.cle)) || '');
 const photosDe = (ctx, id) => { if (!id) return []; try { return require('./photos-donnees').lire(ctx.magasin).items.filter((i) => i && (i.linkedId === id || i.produitPrevu === id) && duDecor(i.decor) && i.src); } catch (e) { return []; } };
-/* { fond, ref } des photos déjà faites pour ce produit ; fond vide = aucune. */
+/* Le fond des photos déjà faites pour ce produit ; '' = aucune. */
 function connu(ctx, cle) {
-  if (!cle) return { fond: '', ref: '' };
-  const m = memoire(ctx).get(cle); if (m) return m;
-  const i = photosDe(ctx, cle).pop(); if (i) return { fond: duDecor(i.decor), ref: String(i.src) };
-  return { fond: '', ref: '' };
+  if (!cle) return '';
+  const i = memoire(ctx).get(cle) || duDecor((photosDe(ctx, cle).pop() || {}).decor); return i || '';
 }
 function fondDe(ctx, s) {
-  const voulu = valide(s && s.fond), k = s && s.fondGroupe && valide(s.fondGroupe.fond) ? s.fondGroupe : connu(ctx, cleDe(s));
-  if (!k.fond) return { fond: voulu, ref: '', garde: false };
-  if (s.fondForce && voulu && voulu !== k.fond) return { fond: voulu, ref: '', garde: false, change: true };
-  return { fond: k.fond, ref: k.fond === 'blanc' ? '' : String(k.ref || ''), garde: !!voulu && voulu !== k.fond };
+  const voulu = valide(s && s.fond), k = valide(s && s.fondGroupe) || connu(ctx, cleDe(s));
+  if (!k || (s.fondForce && voulu)) return { fond: voulu || k || DEFAUT, garde: false };
+  return { fond: k, garde: !!voulu && voulu !== k };
 }
-function retenir(ctx, s, fond, image) {
+function retenir(ctx, s, fond) {
   const cle = cleDe(s); if (!cle || !valide(fond)) return;
-  const M = memoire(ctx); M.delete(cle); M.set(cle, { fond, ref: String(image || '') }); while (M.size > 12) M.delete(M.keys().next().value);
+  const M = memoire(ctx); M.delete(cle); M.set(cle, fond); while (M.size > 40) M.delete(M.keys().next().value);
 }
+/* Le rendu payé, gardé pour la séance : changer de fond le repose sans rien régénérer. */
+const RENDUS = 4, rendus = (ctx) => (ctx.etat.bijouRendus = ctx.etat.bijouRendus || []);
+const garderRendu = (ctx, image, r) => { const l = rendus(ctx); l.push({ image: String(image), r }); while (l.length > RENDUS) l.shift(); };
+const renduDe = (ctx, image) => { const x = rendus(ctx).filter((y) => y.image === String(image)).pop(); return x ? x.r : null; };
 /* Deux photos du même produit lancées ensemble : l'une après l'autre, sinon la seconde ne verrait pas le fond de la première. */
 async function enFile(ctx, s, faire) {
   const cle = cleDe(s); if (!cle) return faire();
@@ -72,4 +60,4 @@ async function lier(ctx, fond, produit, etiqueter) {
   let n = 0; for (const i of require('./photos-donnees').lireAvecMemoire(ctx).items.filter((x) => x && x.linkedId === id && !x.decor)) { const r = await etiqueter(ctx, i.id || i.code, { decor: 'bijou_' + f }); if (r && r.ok) n++; }
   return { ok: true, fond: f, photos: n };
 }
-module.exports = { FONDS, DEFAUT, valide, duDecor, habiller, connu, fondDe, retenir, enFile, lier };
+module.exports = { FONDS, DEFAUT, decor, garderRendu, renduDe, valide, duDecor, habiller, connu, fondDe, retenir, enFile, lier };

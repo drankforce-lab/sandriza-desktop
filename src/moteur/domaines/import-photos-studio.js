@@ -400,7 +400,7 @@ const BUTS = {
   humain: 'faire PORTER exactement ce vêtement par un mannequin virtuel (une personne générée), dans une scène',
   fantome: 'retirer le mannequin et montrer le vêtement seul, comme porté par un mannequin invisible, sur un fond uni',
   plat: 'présenter le vêtement à plat, propre et défroissé, sur un fond uni',
-  bijou: 'refaire en haute définition la photo de ce bijou ou accessoire, sur fond blanc ou posé sur un décor sobre de studio (pierre, marbre, satin, ardoise) avec une ombre douce, SANS le redessiner. Le présentoir, la main ou le tissu retirés, la netteté et des '
+  bijou: 'refaire en haute définition la photo de ce bijou ou accessoire, posé sur un décor sobre de studio (pierre, marbre, satin, ardoise) avec une ombre douce, SANS le redessiner. Le présentoir, la main ou le tissu retirés, la netteté et des '
     + 'reflets plus propres sont VOULUS, comme la partie cachée complétée dans la continuité ; mais compte les pierres, les maillons et les gravures : un nombre, une forme, un espacement ou un contact changé = ajoutInvente true',
   detourage: 'garder la pièce TELLE QUELLE et remplacer seulement le fond par un fond uni',
 };
@@ -595,8 +595,8 @@ async function ranger(ctx, lot, p, image, tel) {
 const FB = require('../fonds-bijoux');
 function fondDuGroupe(ctx, lot, p) {
   const f = p.groupe ? lot.photos.filter((q) => q !== p && q.groupe === p.groupe && q.role !== 'ecarter' && q.studio && q.studio.geste === 'bijou' && q.studio.etat === 'fait' && q.studio.resultat) : [];
-  for (const q of f) { const it = PH.lireAvecMemoire(ctx).items.find((x) => x.id === q.studio.resultat.id), fond = it && FB.duDecor(it.decor); if (fond) return { fond, ref: String(it.src || '') }; }
-  return null;
+  for (const q of f) { const it = PH.lireAvecMemoire(ctx).items.find((x) => x.id === q.studio.resultat.id), fond = it && FB.duDecor(it.decor); if (fond) return fond; }
+  return '';
 }
 /* ── UNE photo : le traitement, le rangement, le contrôle ── */
 // tnbId : la FINITION seule est refaite, sur le rendu déjà payé (aucun crédit) ; le contrôle de qualité d'avant reste
