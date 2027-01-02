@@ -124,6 +124,9 @@ function generer(nom, site) {
     // droit passé en argument à une enveloppe)
     .concat((src.match(/'[a-z][a-z-]*(?::[a-z]+)?'/g) || []).map((x) => x.slice(1, -1)).filter((x) => DROITS_CONNUS.has(x))))].sort();
   src += 'return { ' + desc.modules.map((m) => m.global + ', ').join('') + 'TursoDB, DB, Staff: (typeof Staff !== "undefined" ? Staff : env.Staff), __droits: ' + JSON.stringify(droitsNommes) + ' };\n};\n';
+  /* (2027-01-02) LES CATÉGORIES VIVANTES : la liste figée du site devient celle que le moteur tient à jour. C'était une retouche à la
+     main de chaque cœur généré : régénérer « import » l'a effacée, et le correctif n° 253 est parti avec la liste figée. */
+  src = src.replace(/^const (_?CAT_LABELS) = \{[^{}\n]*\};.*$/gm, "const $1 = require('./cles.json').CAT_LABELS;   // la liste vivante (donnees.js majCategories)");
   // Un « Promo.getCoupons() » vers un nom que le module généré n'exporte pas lèverait à l'usage (ou se tairait derrière
   // un typeof) : on refuse ici, au lieu de le découvrir au banc.
   // SZ_BROUILLON=chemin : le source tel qu'assemblé, AVANT les contrôles (l'outil qui complète une description le lit)

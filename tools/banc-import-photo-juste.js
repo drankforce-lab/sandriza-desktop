@@ -24,6 +24,8 @@ const ph = (n) => Array.from({ length: n }, (_, i) => D + Buffer.from('P' + i).t
 
   // la règle du cœur : importModifier, tel que généré
   const coeur = fs.readFileSync(path.join(__dirname, '../src/moteur/import-coeur.js'), 'utf8'), i0 = coeur.indexOf('const importModifier = '), i1 = coeur.indexOf('\n  };', i0) + 5;
+  const mo = path.join(__dirname, '../src/moteur'), figes = fs.readdirSync(mo).filter((f) => /-coeur\.js$/.test(f) && /^const _?CAT_LABELS = \{/m.test(fs.readFileSync(path.join(mo, f), 'utf8')));
+  v('aucun cœur ne fige la liste des catégories', !figes.length, figes);
   const G = 'https://f.test/groupe.jpg', A = 'https://f.test/seule.jpg', N = 'https://r2.test/products/n.jpg';
   const fiche = () => ({ id: 'F1', statut: 'attente', categorie: 'accessoires', photoCouleur: { Or: G }, fiche: { nom: 'Bague', images: [G, A], photos: [G, A], photosCouleur: { Or: G, Argent: A }, photosCouleurF: { gold: G } } });
   let garde = null;
