@@ -1358,6 +1358,15 @@ const importFiches = (fournisseurId) => {
       .sort((a, b) => String(b.maj || b.cree || '').localeCompare(String(a.maj || a.cree || '')));
     return { ok: true, fiches: l.map(_impLigne), total: ImportFournisseur.getFiches().length };
   };
+const _impCouleurDefaut = (f, nom, texte) => {
+    const t = ' ' + String(texte || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' ';
+    const choix = /or rose|rose gold/.test(t) ? ['Or rose', 'Rose gold', 'Doré rose']
+      : /plaque or|\bor [0-9]+ carats|\bgold\b|\bdore(e|s)?\b|\bor jaune\b/.test(t) ? ['Or', 'Doré', 'Gold', 'Or jaune']
+        : /\bargent|\bsilver|rhodium|\bacier\b|stainless|\btitane?\b/.test(t) ? ['Argent', 'Argenté', 'Silver', 'Acier'] : [];
+    const ctxC = _impCtx(f).couleurs;
+    for (const c of choix) { const m = ImportFournisseur.mapperCouleurs([c], ctxC).couleurs[0]; if (m) return m; }
+    return ImportFournisseur.mapperCouleurs([nom], ctxC).couleurs[0] || '';
+  };
 const importPreparer = async (o) => {
     const g = _impGarde(true); if (g) return g;
     const d = (o && typeof o === 'object') ? o : {};
@@ -1377,7 +1386,16 @@ const importPreparer = async (o) => {
       const ctx = _impCtx(f);
       const dv = String(d.brut.devise || '').toUpperCase();
       if (dv && dv !== 'CAD') ctx.taux = await _impTaux(dv);
-      fiche = ImportFournisseur.normaliser(d.brut, ctx);
+      /* (2027-01-02, ses captures : titres d'Alibaba de 150 lettres ; « les fiches n'apparaissent même pas dans mon inventaire ») Un produit
+         retenu depuis SON fichier garde le nom de sa ligne, et un bijou sans couleur déclarée prend celle de son métal : sans couleur, rien ne se crée. */
+      const nomLigne = String((d.ligne && d.ligne.nom) || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+      const brut = Object.assign({}, d.brut, { titre: String(d.brut.titre || '').replace(/\s*[-–|]\s*Buy\b.*$/i, '').trim() || d.brut.titre });
+      const sansC = !(Array.isArray(brut.couleurs) && brut.couleurs.length) && !(Array.isArray(brut.variantes) ? brut.variantes : []).some((v) => v && v.couleur);
+      if (d.ligne && sansC && ImportFournisseur.familleDe(cat) === 'accessoires') {
+        const m = _impCouleurDefaut(f, nomLigne, [nomLigne, brut.compositionMatiere, brut.titre, String(brut.description || '').slice(0, 800)].join(' '));
+        if (m) { brut.couleurs = [m]; brut.variantes = (Array.isArray(brut.variantes) ? brut.variantes : []).map((v) => Object.assign({}, v, { couleur: m })); }
+      }
+      fiche = ImportFournisseur.normaliser(brut, ctx);
       /* (8.33.2) UN TEXTE QUI N'EST PAS EN FRANÇAIS SE TRADUIT ICI (chinois, anglais…) : la fiche ne garde que le
          français — l'anglais de la boutique se fait ensuite tout seul à la première visite anglaise (nameEN).
          L'original reste dans la fiche (nomOriginal, descriptionOriginal), pour relire. Un échec ne bloque rien :
@@ -1389,7 +1407,9 @@ const importPreparer = async (o) => {
           if (tr[1]) { fiche.descriptionOriginal = fiche.description; fiche.description = tr[1]; }
         }
       }
+      if (nomLigne) { if (!fiche.nomOriginal) fiche.nomOriginal = fiche.nom; fiche.nom = nomLigne; }
       await _impRediger(fiche, cat);
+      if (nomLigne) fiche.nom = nomLigne;
       _impCreerTailles(fiche);
     } else if (avant) fiche = avant.fiche;
     // Les photos retenues par défaut : les six premières (1 principale + 5, la règle de la boutique).
@@ -1436,14 +1456,7 @@ const importDepuisFichier = async (o) => {
        produit sans couleur ne se crée pas. Sa couleur est celle de son MÉTAL, lue dans sa composition (« plaqué or 18
        carats »), puis son nom et sa description — et seulement un nom qui existe dans les couleurs de la boutique. */
     if (!couleurs.length) {
-      const t = ' ' + (txt(l.composition, 200) + ' ' + nom + ' ' + txt(l.description, 800)).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' ';
-      const choix = /or rose|rose gold/.test(t) ? ['Or rose', 'Rose gold', 'Doré rose']
-        : /plaque or|\bor [0-9]+ carats|\bgold\b|\bdore(e|s)?\b|\bor jaune\b/.test(t) ? ['Or', 'Doré', 'Gold', 'Or jaune']
-          : /\bargent|\bsilver|rhodium|\bacier\b|stainless|\btitane?\b/.test(t) ? ['Argent', 'Argenté', 'Silver', 'Acier'] : [];
-      const ctxC = _impCtx(f).couleurs;
-      for (const c of choix) { const m = ImportFournisseur.mapperCouleurs([c], ctxC).couleurs[0]; if (m) { couleurs.push(m); break; } }
-      // Sinon, une couleur écrite dans son NOM (« Ovale noir », « Créole crème ») — si la boutique la connaît.
-      if (!couleurs.length) { const m = ImportFournisseur.mapperCouleurs([nom], ctxC).couleurs[0]; if (m) couleurs.push(m); }
+      const m = _impCouleurDefaut(f, nom, txt(l.composition, 200) + ' ' + nom + ' ' + txt(l.description, 800)); if (m) couleurs.push(m);
     }
     const prix = Number(l.prix) > 0 && Number(l.prix) < 100000 ? Math.round(Number(l.prix) * 100) / 100 : null;
     const dv = (txt(l.devise, 3).toUpperCase() || 'CAD').replace(/[^A-Z]/g, '') || 'CAD';

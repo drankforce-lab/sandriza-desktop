@@ -381,12 +381,15 @@ html.jour .mk{background:rgba(255,255,255,.9)}
 .bilan .bl-t{display:flex;align-items:center;gap:.8rem}
 .bilan .bl-t span{color:var(--tx2)}
 .bilan .esp{flex:1 1 auto}
-.bilan .bl-c{max-height:38vh;overflow:auto}
-.bilan table.bl{width:100%;border-collapse:collapse}
+.bilan .bl-c{overflow:hidden}
+.bilan table.bl{width:100%;table-layout:fixed;border-collapse:collapse}
 .bilan .bl th{text-align:left;font-weight:600;color:var(--tx2);padding:.3rem .5rem;border-bottom:1px solid var(--v16);position:sticky;top:0;background:var(--f-carte)}
 .bilan .bl td{padding:.35rem .5rem;border-bottom:1px solid var(--v16);vertical-align:top}
-.bilan .bl-n{max-width:22rem}
-.bilan .bl-d{color:var(--tx2)}
+.bilan .bl th:nth-child(1){width:25%}.bilan .bl th:nth-child(2){width:17%}.bilan .bl th:nth-child(3){width:8.5rem}
+.bilan .bl td{overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.bilan .bl-n,.bilan .bl td:nth-child(2){white-space:nowrap}
+.bilan .bl-n button{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:0;text-align:left}
+.bilan .bl td.bl-d{color:var(--tx2);white-space:normal;overflow-wrap:anywhere}
 .bilan .bl-e{display:inline-block;padding:.05rem .5rem;border-radius:999px;font-weight:600;white-space:nowrap}
 .bilan .bl-e{background:var(--v05);border:1px solid var(--v10)}
 .bilan .bl-e.bon{color:var(--tx-ok)}
@@ -759,7 +762,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* (2026-12-07, sa demande : « un résumé de tout ce qui a été fait par fiche à la fin, mais que tout soit automatisé »)
      LOT_DEM : le petit formulaire posé AVANT l import (sa règle : « tu dois me demander de le spécifier avant l import »)
      — la quantité par variante et, s il y a des entrepôts, l emplacement. BILAN : une ligne par produit, à la fin. */
-  var LOT_DEM = null, BILAN = null;
+  var LOT_DEM = null, BILAN = null, BIL_P = 0;
   function garderMarques(){ ecrit('sz-import-marques', JSON.stringify(MARQ)); }
   /* (2026-12-03, sa demande) DVUE : le volet du détail (fiche | quantités). SELC : les fiches cochées pour le panier
      chez le fournisseur. PROMOS : ce que son site affiche (lu par la coquille, chiffré par le pont), gardé 6 h. */
@@ -1693,7 +1696,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       var lot = PREP_LOT; OCCUPE = false; PREP_LOT = null; garderMarques();
       var reste = l.length - bil.length;
       if (reste > 0) bil.push({ etat: 'arret', nom: szPl(reste, '${T("{0} produit")}', '${T("{0} produits")}').split('{0}').join(reste), four: '', texte: '${T("Pas importés : l’import a été arrêté. Ils restent marqués.")}' });
-      BILAN = bil; dessiner(); charger();
+      BILAN = bil; BIL_P = 0; dessiner(); charger();
       var nC = bil.filter(function(b){ return b.etat === 'cree'; }).length, nA = bil.filter(function(b){ return b.etat === 'completer'; }).length,
         nE = bil.filter(function(b){ return b.etat === 'echec'; }).length;
       dire('${T("Import terminé : {0} créés, {1} à compléter, {2} non importés.")}'.replace('{0}', String(nC)).replace('{1}', String(nA)).replace('{2}', String(nE)), (nA || nE) ? 'att' : 'bon');
@@ -1723,15 +1726,19 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (!m || !f || !f.configure) { echec(m, f, u, '${T("Le site du fournisseur n’est pas configuré.")}'); suivant(); return; }
       var r = RES[f.id], cands = (r && r.nom === m.nom) ? liste(r.candidats) : [m.c];
       var etape = function(t){ PREP_LOT.texte = (f.nom + ' — ') + ((m.c && m.c.titre) || '') + ' · ' + t; var e = document.getElementById('mq-avance'); if (e) e.textContent = PREP_LOT.texte; };
+      // la ligne du fichier : en mémoire, sinon retrouvée dans la recherche ouverte (même adresse retenue)
+      var lx = REFS[u] || (m.fic ? FI.lignes.filter(function(y){ var k = y.choix != null && y.cands[y.choix]; return k && k.url === u; })[0] : null) || null;
       etape('${T("lecture chez le fournisseur…")}');
       lireFiche(f, m.c).then(function(e){
         if (!e || !e.ok) { echec(m, f, u, expliquer(e)); suivant(); return; }
         etape('${T("préparation de la fiche…")}');
-        return appeler('import:preparer', [{ fournisseurId: f.id, recherche: m.nom, categorie: m.cat || CAT[f.id] || '', enLigne: EN_LIGNE, precommande: PRECO, brut: e.fiche, candidats: cands }]).then(function(p){
+        return appeler('import:preparer', [{ fournisseurId: f.id, recherche: m.nom, categorie: m.cat || CAT[f.id] || '', enLigne: EN_LIGNE, precommande: PRECO, brut: e.fiche, candidats: cands, ligne: lx ? { nom: lx.nom || '' } : m.fic ? { nom: m.nom } : null }]).then(function(p){
           if (!p || !p.ok) { echec(m, f, u, expliquer(p)); suivant(); return; }
           remplacer(p.fiche); PREP[u] = p.fiche.id; delete MARQ[u]; PREP_LOT.faits++; garderMarques();
-          var lx = REFS[u] || (m.fic ? 'perdue' : null); delete REFS[u];
-          return photosJustes(p.fiche, lx, reg, etape, false).then(function(pj){ return completerEtCreer(pj.x, (m.q > 0 ? Object.assign({}, reg, { q: m.q }) : reg), etape, pj.note); }).then(function(b){ b.four = f.nom; b.url = u; bil.push(b); suivant(); });
+          delete REFS[u]; if (!lx && m.fic) lx = 'perdue';
+          var rg = m.q > 0 ? Object.assign({}, reg, { q: m.q, fic: !!m.fic }) : reg, cf = ((p.fiche.fiche || {}).couleurs || [])[0];
+          if (cf && !((e.fiche || {}).couleurs || []).length) rg = Object.assign({}, rg, { info: '${T("Couleur déduite : {0}.")}'.replace('{0}', cf) });
+          return photosJustes(p.fiche, lx, reg, etape, false).then(function(pj){ return completerEtCreer(pj.x, rg, etape, pj.note); }).then(function(b){ b.four = f.nom; b.url = u; bil.push(b); suivant(); });
         });
       }, function(){ echec(m, f, u, '${T("La lecture a échoué.")}'); suivant(); });
     }
@@ -1753,7 +1760,6 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       ref = d; if (!ref) return rate;
       return (urls.length ? P.importFournisseur.images(urls) : Promise.resolve({ ok: true, images: [] })).then(function(r){
         var l = []; ((r && r.ok && r.images) || []).forEach(function(y, i){ if (y && y.ok && y.data) l.push({ u: urls[i], d: y.data }); });
-        if (urls.length && !l.length) return rate;
         return appeler('import:trierPhotos', [{ reference: ref, photos: l.map(function(y){ return y.d; }), nom: ligne.nom || fi.nom || '' }]).then(function(t){
           if (!t || !t.ok) return { x: x0, note: rate.note + (t && t.motif ? ' ' + expliquer(t) : '') };
           var g = (t.gardees || []).map(function(i){ return l[i] && l[i].u; }).filter(Boolean).slice(0, 6);
@@ -1763,7 +1769,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           return appeler('import:photoFichier', [x0.id, { image: ref, propre: !!t.propre, isoler: !!reg.iso, prixAnnonce: reg.prix || 0 }]).then(function(p){
             if (!p || !p.ok) return { x: x0, note: '${T("Aucune photo du fournisseur ne montre ce produit seul, et celle du fichier n’a pas pu être reprise.")} ' + expliquer(p) };
             remplacer(p.fiche);
-            return { x: p.fiche, note: p.propre ? '' : p.refaite ? '${T("Photo de votre fichier refaite, numéro retiré : comparez-la avant de créer.")}' : '${T("Photo de votre fichier reprise telle quelle : numéro à retirer avant de créer.")}' + (p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0 ? ' ' + expliquer({ motif: p.iso }) : '') };
+            return { x: p.fiche, note: p.propre ? '' : p.refaite ? '${T("Photo de votre fichier refaite, numéro retiré : comparez-la avant la mise en vente.")}' : '${T("Photo de votre fichier reprise telle quelle : numéro à retirer avant la mise en vente.")}' + (p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0 ? ' ' + expliquer({ motif: p.iso }) : '') };
           });
         });
       });
@@ -1773,19 +1779,24 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function completerEtCreer(x0, reg, etape, note){
     var V = ((x0.fiche || {}).variantes) || [], c = {};
     V.forEach(function(v){ if (v.dispo) c[v.id] = reg.q; });   // comme « Partout (disponibles) »
-    var ch = { commande: c }; if (reg.loc) ch.emplacement = reg.loc;
+    // une seule variante, dite épuisée chez lui : la quantité du fichier est celle qu on a commandée
+    if (reg.fic && V.length === 1) c[V[0].id] = reg.q;
+    /* (2027-01-02) Une photo à comparer ne retient plus le produit hors de l inventaire : il est créé, mais PAS en vente. */
+    var ch = { commande: c }; if (note) ch.enLigne = false; if (reg.loc) ch.emplacement = reg.loc;
     return appeler('import:modifier', [x0.id, ch]).then(function(rr){
-      if (rr && rr.ok) remplacer(rr.fiche);
+      // un réglage refusé se dit ; et sans lui, rien ne se crée (le produit pourrait partir en vente)
+      if (!rr || !rr.ok) return { etat: 'completer', nom: (x0.fiche && x0.fiche.nom) || '', id: x0.id, texte: [note || '', expliquer(rr)].filter(Boolean).join(' ') };
+      remplacer(rr.fiche);
       var x = fiche(x0.id) || x0, k = calculQte(x), nom = (x.fiche && x.fiche.nom) || '';
       var manque = aRegler(x, k);
       if (!V.length) manque = manque.filter(function(t){ return t !== '${T("les quantités (le stock)")}'; }).concat(['${T("les quantités (ce fournisseur ne publie pas ses variantes)")}']);
-      if (manque.length || note) return { etat: 'completer', nom: nom, id: x.id, texte: [note || '', manque.length ? '${T("Il manque :")} ' + manque.join(', ') + '.' : ''].filter(Boolean).join(' ') };
+      if (manque.length) return { etat: 'completer', nom: nom, id: x.id, texte: [note || '', manque.length ? '${T("Il manque :")} ' + manque.join(', ') + '.' : ''].filter(Boolean).join(' ') };
       if (!CTX.peutCreer) return { etat: 'completer', nom: nom, id: x.id, texte: '${T("Fiche prête. Droit de création requis.")}' };
       etape('${T("création du produit…")}');
       return creerProduit(x, etape).then(function(o){
         if (!o.ok) return { etat: o.complete ? 'completer' : 'echec', nom: nom, id: x.id, texte: o.m };
         delete SELC[x.id];
-        return { etat: 'cree', nom: nom, id: x.id, pid: o.pid, texte: o.d ? detailCree(o.d, k) : o.m, att: o.ton === 'att' };
+        return { etat: 'cree', nom: nom, id: x.id, pid: o.pid, texte: [note ? '${T("Hors ligne.")} ' + note : '', reg.info || '', o.d ? detailCree(o.d, k) : o.m].filter(Boolean).join(' '), att: o.ton === 'att' || !!note };
       });
     }).then(null, function(){ return { etat: 'echec', nom: (x0.fiche && x0.fiche.nom) || '', id: x0.id, texte: '${T("La création a échoué.")}' }; });
   }
@@ -1803,17 +1814,22 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function vueBilan(){
     if (!BILAN || !BILAN.length) return '';
     var n = function(e){ return BILAN.filter(function(b){ return b.etat === e; }).length; };
+    var mot = function(k, un, pl){ return (k < 2 ? un : pl).replace('{0}', String(k)); };
+    // cinq par page : la liste du dessous garde sa place, et rien ne défile
+    var PAR = 5, np = Math.ceil(BILAN.length / PAR); BIL_P = Math.max(0, Math.min(BIL_P, np - 1));
     var LIB = { cree: '${T("Créé")}', completer: '${T("À compléter")}', echec: '${T("Non importé")}', arret: '${T("Arrêté")}' };
     var TON = { cree: 'bon', completer: 'att', echec: 'err', arret: 'att' };
     return '<div class="bilan" role="region" aria-label="${T("Résumé de l’import")}"><div class="bl-t"><b>${T("Résumé de l’import")}</b>'
-      + '<span>' + '${T("{0} créés · {1} à compléter · {2} non importés")}'.replace('{0}', String(n('cree'))).replace('{1}', String(n('completer'))).replace('{2}', String(n('echec'))) + '</span>'
-      + '<span class="esp"></span><button type="button" data-a="bilanFermer">${T("Fermer")}</button></div>'
+      + '<span>' + [mot(n('cree'), '${T("{0} créé")}', '${T("{0} créés")}'), mot(n('completer'), '${T("{0} à compléter")}', '${T("{0} à compléter")}'), mot(n('echec'), '${T("{0} non importé")}', '${T("{0} non importés")}')].join(' · ') + '</span>'
+      + (n('completer') ? '<span>${T("Une fiche à compléter n’est pas encore dans l’inventaire.")}</span>' : '') + '<span class="esp"></span>'
+      + (np > 1 ? '<button type="button" data-a="bilPrec"' + (BIL_P ? '' : ' disabled') + ' aria-label="${T("Page précédente")}">‹</button><span>' + (BIL_P + 1) + ' / ' + np + '</span><button type="button" data-a="bilSuiv"' + (BIL_P < np - 1 ? '' : ' disabled') + ' aria-label="${T("Page suivante")}">›</button>' : '')
+      + '<button type="button" data-a="bilanFermer">${T("Fermer")}</button></div>'
       + '<div class="bl-c"><table class="bl"><thead><tr><th>${T("Produit")}</th><th>${T("Fournisseur")}</th><th>${T("Résultat")}</th><th>${T("Détail")}</th></tr></thead><tbody>'
-      + BILAN.map(function(b){
+      + BILAN.slice(BIL_P * PAR, (BIL_P + 1) * PAR).map(function(b){
           var x = b.id ? fiche(b.id) : null;
           var lien = (b.etat === 'completer' && x) ? '<button type="button" class="lien" data-bl="' + esc(b.id) + '">' + esc(b.nom || '—') + '</button>'
             : (b.etat === 'cree' && b.pid) ? '<button type="button" class="lien" data-blp="' + esc(b.pid) + '">' + esc(b.nom || '—') + '</button>' : esc(b.nom || '—');
-          return '<tr><td class="bl-n">' + lien + '</td><td>' + esc(b.four || '') + '</td><td><span class="bl-e ' + TON[b.etat] + (b.att ? ' att' : '') + '">' + LIB[b.etat] + '</span></td><td class="bl-d">' + esc(b.texte || '') + '</td></tr>';
+          return '<tr><td class="bl-n" title="' + esc(b.nom || '') + '">' + lien + '</td><td>' + esc(b.four || '') + '</td><td><span class="bl-e ' + TON[b.etat] + (b.att ? ' att' : '') + '">' + LIB[b.etat] + '</span></td><td class="bl-d">' + esc(b.texte || '') + '</td></tr>';
         }).join('') + '</tbody></table></div></div>';
   }
   /* (2026-12-03) La même carte, en RANGÉE : photo, titre, ressemblance (et l alerte de quantité), puis les trois
@@ -2154,7 +2170,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
           + (!FI.pause && nReste && L.some(function(x){ return x.etat; }) ? '<button type="button" data-a="fiReprendre">' + '${T("Continuer la recherche ({0} restants)")}'.replace('{0}', String(nReste)) + '</button>' : '')
           + '<button type="button" data-a="fiChercher"' + (nSel ? '' : ' disabled') + ' title="${T("Chercher chez les fournisseurs")}">' + (plie ? '${T("Chercher")}' : '${T("Chercher chez les fournisseurs")}') + '</button>'
           + '<button type="button"' + (LOT_DEM ? '' : ' class="prim"') + ' data-a="fiGenerer"' + (nPret && !PREP_LOT && !OCCUPE && !LOT_DEM ? '' : ' disabled') + '>'
-          + (nPret === 1 ? '${T("Générer 1 fiche")}' : '${T("Générer les {0} fiches")}'.replace('{0}', String(nPret))) + '</button>') + '</span></div>';
+          + (!nPret ? '${T("Générer les fiches")}' : nPret === 1 ? '${T("Générer 1 fiche")}' : '${T("Générer les {0} fiches")}'.replace('{0}', String(nPret))) + '</button>') + '</span></div>';
     return h + '<div class="fi-tb" data-pages="import-fichier" data-densite-fixe><table class="fi-tab"><thead><tr><th><input type="checkbox" data-a="fiTout"' + (nSel && nSel === nDispo ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + ' aria-label="${T("Tout cocher")}"></th>'
       + '<th></th><th>${T("Produit dans le fichier")}</th><th>${T("Prix")}</th><th>${T("Qté")}</th><th>${T("Catégorie")}</th><th>${T("Trouvé chez le fournisseur")}</th></tr></thead><tbody>'
       + L.map(ligneFichier).join('') + '</tbody></table></div>';
@@ -3381,7 +3397,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var i = 0, faits = 0, rates = 0, bil = [];
     var suivant = function(){
       if (i >= l.length) {
-        CREE_EN = false; BILAN = bil;
+        CREE_EN = false; BILAN = bil; BIL_P = 0;
         dire('${T("Produits créés : {0}. Non créés : {1}.")}'.replace('{0}', String(faits)).replace('{1}', String(rates)), rates ? 'att' : 'bon');
         charger(); return;
       }
@@ -3503,6 +3519,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     else if (k === 'preparerMarques') preparerMarques();
     else if (k === 'lotLancer') lancerLot();
     else if (k === 'lotAnnuler') { LOT_DEM = null; dessiner(); }
+    else if (k === 'bilPrec' || k === 'bilSuiv') { BIL_P += k === 'bilSuiv' ? 1 : -1; dessiner(); }
     else if (k === 'bilanFermer') { BILAN = null; dessiner(); }
     else if (k === 'creerDirect') creerDirect();
     else if (k === 'creerLot') creerLot();
