@@ -301,6 +301,10 @@ Contacts and gaps: parts that touch or overlap in the reference must still touch
 If a part is hidden by a holder, a fabric, a hand or the edge of the picture, complete it as the natural continuation of what is visible, with the same thickness, curve and finish.
 Finish: clean continuous studio softbox reflections, crisp edges, realistic metal, stones, leather or other material exactly as in the reference. No pixelation, no compression blocks, no blotchy patches. Remove the support, fabric, box, hand, text and watermark, and the colours they reflect on the metal.
 Pure white background (#FFFFFF), one soft contact shadow, the piece centred and filling about 75% of a square frame. No props, no text, no person.`;
+/* (2027-01-02, sa décision : « Pierre claire, chaleureux ») le fond vendeur des bijoux importés depuis un fichier : le MÊME pour tous. Une pierre
+   presque neutre : trop chaude, elle se confondrait avec l'or quand la couleur du métal est ramenée à l'original. */
+const FONDS_BIJOU = { pierre: 'Background: the piece rests on a smooth matte slab of pale limestone, very light and almost neutral beige (low saturation, much paler than gold), same stone softly out of focus behind it. Warm soft daylight from the upper left, one natural soft contact shadow. The stone does not tint or hide any part of the metal. The piece is centred and fills about 70% of a square frame. No props, no plants, no fabric, no text, no person.' };
+const bijouFond = (c, fond) => (FONDS_BIJOU[fond] ? c.replace(/Pure white background \(#FFFFFF\)[^\n]*/, () => FONDS_BIJOU[fond]) : c);
 const bijouConsigne = (nom, correction, deux) => (correction && !deux ? `A previous attempt was refused. Do not repeat this error: « ${correction} »
 ` : correction ? `Two reference images of the same piece. IMAGE 1 is the real product photo: the only truth for shape, spacing, proportions and colour. IMAGE 2 is a previous retouch: use it only for its sharpness, polish and white background, and correct its errors.
 Errors to correct, reported by the owner of the piece (in French): « ${correction} »
@@ -326,7 +330,7 @@ async function bijouHD(ctx, image, s) {
   let j;
   try {
     const r = await ctx.post('fal-proxy.php', { modele: 'fal-ai/nano-banana-pro/edit', geste: 'bijou', rapatrier: true, produit: String(s.produit || ''), prixAnnonce: Math.round((Number(est.coutMax) - 0.002) * 1000) / 1000,
-      photo: meta.photo, photoCode: meta.code, photoNom: meta.nom, entree: { image_urls: envoi, prompt: bijouConsigne(nom, correction, envoi.length > 1) } });
+      photo: meta.photo, photoCode: meta.code, photoNom: meta.nom, entree: { image_urls: envoi, prompt: bijouFond(bijouConsigne(nom, correction, envoi.length > 1), s.fond) } });
     j = r.illisible ? null : r.json;
     if (!j || !j.ok) return { ok: false, motif: (j && j.motif) || 'fal', detail: (j && j.error) || ('HTTP ' + r.status), prixReel: j && j.prixReel, prixAnnonce: j && j.prixAnnonce, budget: j && j.budget };
   } catch (e) { return { ok: false, motif: 'fal', detail: msg(e) }; }
@@ -335,7 +339,7 @@ async function bijouHD(ctx, image, s) {
   if (!res.image) return { ok: false, motif: 'fal', detail: 'aucune image reçue' };
   try {
     res.image = await chargeable(ctx, res.image);
-    const c = leve(await ctx.images.bijouAccorder(detouree, res.image));
+    const c = leve(await ctx.images.bijouAccorder(detouree, res.image, FONDS_BIJOU[s.fond] ? 24 : 0));
     res.image = c.image; res.largeur = c.largeur; res.hauteur = c.hauteur;
     if (c.motif) res.upNote = c.motif === 'sans_teinte_dominante' ? 'Bijou argenté ou de plusieurs couleurs : comparez la couleur à l’original.' : 'La couleur n’a pas pu être comparée à l’original : à vérifier.';
     else { res.couleurCorrigee = { avant: c.avant, apres: c.apres }; if (c.apres <= 5) marquerAccordee(ctx, res.image); }

@@ -121,6 +121,7 @@ const maintenanceOuvrirOp = async () => {
     catch (e) { return { ok: false, motif: 'echec', detail: String((e && e.message) || e) }; }
   };
 const NOTES = {
+    '9.5.41': { d: '2027-01-02', t: 'Import : sans correspondance exacte, votre photo', r: '💍 <strong>Import depuis un fichier</strong> : un produit qui n’est pas trouvé exactement se fait avec <strong>votre photo</strong> — bijou isolé sur une pierre claire, description rédigée, métal indiqué (plaqué or ou acier inoxydable). L’emplacement et les quantités ne se perdent plus, et la fiche ouverte est plus aérée.' },
     '9.5.40': { d: '2027-01-02', t: 'Import : les produits arrivent dans l’inventaire', r: '📦 <strong>Import depuis un fichier</strong> : vos produits gardent le nom de votre fichier, un bijou sans couleur prend celle de son métal, et une photo à comparer n’empêche plus la création (le produit est créé hors ligne). Le résumé de l’import est redevenu lisible.' },
     '9.5.39': { d: '2027-01-02', t: 'Import : plus de place pour la liste', r: '📋 <strong>Import depuis un fichier</strong> : dès qu’une recherche commence, le haut se replie en une seule ligne ; « Réglages » le rouvre. Les phrases publicitaires du fournisseur ne sont plus prises pour des codes promo.' },
     '9.5.38': { d: '2027-01-02', t: 'Import : vider le panier', r: '🛒 <strong>Import de produits</strong> : le panier du fournisseur se vide d’un clic. Les quantités restent dans les fiches.' },

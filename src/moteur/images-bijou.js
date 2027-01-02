@@ -6,7 +6,9 @@
       b* 38 au lieu de 46) ; on décale a* et b* par tranche de clarté, sur les seuls pixels de la teinte du métal. */
 
 /* PURE (éprouvée hors navigateur par tools/banc-bijou-hd.js) : modifie R en place. S = original détouré, R = rendu, en RGBA. */
-function accorderMetal(S, R) {
+function accorderMetal(S, R, seuil) {
+  // seuil : la saturation à partir de laquelle un pixel est du métal — plus haute sur un fond de pierre, qu'on ne doit ni mesurer ni teinter
+  const mini = seuil > 18 ? seuil : 18, bas = seuil > 18 ? seuil : 14;
   const LN = new Float64Array(256); for (let i = 0; i < 256; i++) { const v = i / 255; LN[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
   const f = (u) => (u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116), g = (u) => (u > 0.2068966 ? u * u * u : (u - 16 / 116) / 7.787);
   const lab = (p, i, o) => { const r = LN[p[i]], v = LN[p[i + 1]], b = LN[p[i + 2]];
@@ -26,7 +28,7 @@ function accorderMetal(S, R) {
     const A = [], B = [], ga = [], gb = []; for (let k = 0; k < N; k++) { A.push([]); B.push([]); }
     for (let i = 0; i < P.length; i += pas) {
       if (alpha && P[i + 3] < 200) continue; lab(P, i, o);
-      if (Math.hypot(o[1], o[2]) < 18 || ecart(deg(o[1], o[2]), teinte) > 30) continue;
+      if (Math.hypot(o[1], o[2]) < mini || ecart(deg(o[1], o[2]), teinte) > 30) continue;
       ga.push(o[1]); gb.push(o[2]);
       const k = Math.round((o[0] - L0) / pasL); if (k >= 0 && k < N) { A[k].push(o[1]); B[k].push(o[2]); }
     }
@@ -39,8 +41,8 @@ function accorderMetal(S, R) {
     return d.map((v, k) => { if (v != null) return v; for (let q = 1; q < N; q++) { const u = d[k - q], w = d[k + q]; if (u != null) return u; if (w != null) return w; } return 0; }); };
   const da = dec(cs.a, cr.a), db = dec(cs.b, cr.b), lisse = (x) => (x <= 0 ? 0 : (x >= 1 ? 1 : x * x * (3 - 2 * x)));
   for (let i = 0; i < R.length; i += 4) {
-    lab(R, i, o); const c = Math.hypot(o[1], o[2]); if (c < 14) continue;   // le fond blanc et l'ombre au sol
-    const w = lisse((c - 14) / 12) * lisse((48 - ecart(deg(o[1], o[2]), teinte)) / 16); if (!w) continue;
+    lab(R, i, o); const c = Math.hypot(o[1], o[2]); if (c < bas) continue;   // le fond blanc et l'ombre au sol
+    const w = lisse((c - bas) / 12) * lisse((48 - ecart(deg(o[1], o[2]), teinte)) / 16); if (!w) continue;
     const t = Math.max(0, Math.min(N - 1.0001, (o[0] - L0) / pasL)), k = Math.floor(t), r = t - k;
     const a = o[1] + w * (da[k] * (1 - r) + da[k + 1] * r), b = o[2] + w * (db[k] * (1 - r) + db[k + 1] * r);
     const fy = (o[0] + 16) / 116, X = g(fy + a / 500) * 0.95047, Y = g(fy), Z = g(fy - b / 200) * 1.08883;
@@ -71,9 +73,9 @@ const PREPARER = `async (source, detouree) => { try { ${LIRE} ${carreBijou.toStr
   const s = toile(Math.round(w * k), Math.round(h * k)), c = s.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, s.width, s.height); c.imageSmoothingQuality = 'high';
   c.drawImage(a, x, y, w, h, 0, 0, s.width, s.height);
   return { image: s.toDataURL('image/jpeg', 0.95), recadre: !!z }; } catch (e) { return { err: String((e && e.message) || e) }; } }`;
-const ACCORDER = `async (detouree, rendu) => { try { ${LIRE} ${accorderMetal.toString()}
+const ACCORDER = `async (detouree, rendu, seuil) => { try { ${LIRE} ${accorderMetal.toString()}
   const px = async (s, max) => { const i = await lire(s), k = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight)), t = toile(Math.round(i.naturalWidth * k), Math.round(i.naturalHeight * k)), g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0, t.width, t.height); return { t, g, d: g.getImageData(0, 0, t.width, t.height) }; };
   const b = await px(rendu, 4096); let m = { motif: 'original_illisible' };
-  if (detouree) { const a = await px(detouree, 1600); m = accorderMetal(a.d.data, b.d.data); if (!m.motif) b.g.putImageData(b.d, 0, 0); }
+  if (detouree) { const a = await px(detouree, 1600); m = accorderMetal(a.d.data, b.d.data, seuil); if (!m.motif) b.g.putImageData(b.d, 0, 0); }
   return Object.assign(m, { image: b.t.toDataURL('image/jpeg', 0.95), largeur: b.t.width, hauteur: b.t.height }); } catch (e) { return { err: String((e && e.message) || e) }; } }`;
 module.exports = { PREPARER, ACCORDER, accorderMetal, carreBijou };

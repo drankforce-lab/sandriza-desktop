@@ -545,11 +545,13 @@ html[data-sz-theme="epure"] .pan-pop .ok{color:var(--tx)}
 html.jour .pill.points{color:#7a5a00}
 html[data-sz-theme="epure"] .pill.pret{background:var(--ep-neutre-f);color:var(--ep-neutre-t)}
 .tr-x{padding:.8rem .9rem .9rem 2.9rem;display:flex;flex-direction:column;gap:.7rem}
-.x-trois{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);gap:1.2rem}
+.x-trois{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1.15fr) minmax(0,.8fr);gap:1.6rem}
 .x-col{display:flex;flex-direction:column;gap:.5rem;min-width:0}
-.x-k{font-size:.72rem;color:var(--tx2)}
+.x-k{font-size:.74rem;font-weight:650;color:var(--tx2)}
 .x-col .galerie{grid-template-columns:repeat(6,minmax(0,1fr));gap:.35rem}
-.x-col #d-nom{width:100%;font-weight:650}
+.x-nom{grid-column:1/-1;min-width:0}
+.x-nom #d-nom{width:100%;font-weight:650;font-size:.95rem}
+.x-nom .d-src{margin-top:.3rem}
 .x-col #d-desc{min-height:4.6rem;max-height:9rem;resize:vertical}
 .x-col select{max-width:100%}
 .x-st{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;font-size:.82rem}
@@ -558,8 +560,11 @@ html[data-sz-theme="epure"] .pill.pret{background:var(--ep-neutre-f);color:var(-
 .tr-x .q-cartes{flex:none;height:15rem}
 .tb.seul .tr{flex:1 1 0;min-height:0;display:flex;flex-direction:column;border-bottom:0}
 .tb.seul .tr-x{flex:1 1 0;min-height:0}
-.tb.seul .x-trois{flex:1 1 0;min-height:0}
+.tb.seul .x-trois{flex:1 1 0;min-height:0;grid-template-rows:auto minmax(0,1fr);row-gap:.9rem}
 .tb.seul .x-col{min-height:0;overflow:hidden}
+.x-col #d-desc{scrollbar-width:none}
+.x-col #d-desc::-webkit-scrollbar{display:none}
+.tb.seul .x-col{gap:.7rem}
 .tb.seul .x-col #d-desc{flex:1 1 0;max-height:none;resize:none}
 .tb.seul .tr-x .detail{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
 .tb.seul .tr-x .q-cartes{flex:1 1 0;height:auto;min-height:0}
@@ -1135,13 +1140,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       fi.traduit ? '<span title="' + esc(fi.nomOriginal || '') + '">' + '${T("traduit {0}")}'.replace('{0}', LG_TRAD[fi.traduit] || '') + '</span>' : ''].filter(Boolean).join(' · ');
     var acc = x.categorie === 'accessoires', me = fi.mesures;
     // 1. les photos
-    var h = '<div class="x-trois"><div class="x-col"><span class="x-k">${T("Photos")}</span><div class="galerie">' + (fi.images || []).slice(0, 12).map(function(u){
+    var h = '<div class="x-trois"><div class="x-nom"><input id="d-nom" maxlength="160" value="' + esc(fi.nom) + '" aria-label="${T("Nom du produit")}"><div class="d-src">' + src + '</div></div><div class="x-col"><span class="x-k">${T("Photos")}</span><div class="galerie">' + (fi.images || []).slice(0, 12).map(function(u){
         var n = photos.indexOf(u);
         return '<button type="button" class="ph' + (n >= 0 ? ' on' : '') + '" data-ph="' + esc(u) + '" aria-pressed="' + (n >= 0) + '">' + img(u) + (n >= 0 ? '<span class="n">' + (n + 1) + '</span>' : '') + '</button>';
-      }).join('') + '</div><div class="aide">${T("Cliquez les photos à garder, dans l’ordre (1 = principale, 6 au plus).")}</div></div>';
+      }).join('') + '</div><div class="aide">${T("Cliquez les photos à garder, dans l’ordre (1 = principale, 6 au plus).")}</div>'
+      + '<span class="x-k">${T("Description")}</span><textarea id="d-desc" maxlength="4000" aria-label="${T("Description")}">' + esc(fi.description || '') + '</textarea></div>';
     // 2. le nom, la catégorie, les tailles et couleurs
-    h += '<div class="x-col"><input id="d-nom" maxlength="160" value="' + esc(fi.nom) + '" aria-label="${T("Nom du produit")}"><div class="d-src">' + src + '</div>'
-      + '<div class="a-puces"><select id="d-cat" aria-label="${T("Catégorie")}"><option value="">${T("Catégorie…")}</option>'
+    h += '<div class="x-col"><div class="a-puces"><select id="d-cat" aria-label="${T("Catégorie")}"><option value="">${T("Catégorie…")}</option>'
       + cats.map(function(c){ return '<option value="' + esc(c.cle) + '"' + (c.cle === x.categorie ? ' selected' : '') + '>' + esc(c.libelle) + '</option>'; }).join('') + '</select>'
       + '<label class="a-pu' + (x.enLigne ? ' on' : '') + '"><input type="checkbox" id="d-ligne"' + (x.enLigne ? ' checked' : '') + '> ${T("En ligne")}</label>'
       + '<label class="a-pu' + (x.precommande ? ' on' : '') + '" title="${T("Le produit accepte les précommandes ; la boutique indique que la livraison peut prendre 2 à 3 semaines.")}"><input type="checkbox" id="d-preco"' + (x.precommande ? ' checked' : '') + '> ${T("Précommande (2 à 3 semaines)")}</label></div>';
@@ -1165,13 +1170,13 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + '<button type="button" class="lien" data-dv="qte">${T("Choisir les quantités →")}</button></div>';
     if ((ENTREPOTS || []).length) {
       h += '<select id="d-loc" aria-label="${T("Emplacement du stock")}"><option value="">${T("Emplacement…")}</option>'
-        + ENTREPOTS.map(function(w){ return '<option value="' + esc(w.id) + '"' + (x.emplacement === w.id ? ' selected' : '') + '>' + esc(w.nom) + '</option>'; }).join('') + '</select>';
+        + ENTREPOTS.map(function(w){ return '<option value="' + esc(w.id) + '"' + ((x.emplacement || locDefaut()) === w.id ? ' selected' : '') + '>' + esc(w.nom) + '</option>'; }).join('') + '</select>';
     }
     if (dv && fi.taux) h += '<span class="a-s" title="' + (fi.tauxDate ? esc('${T("Banque du Canada, {0}")}'.replace('{0}', fi.tauxDate)) : '') + '">'
       + '${T("Coût ({0} × {1})")}'.replace('{0}', esc(montant(fi.prixFournisseur, dv))).replace('{1}', esc(szArgentNombre(fi.taux, 4))) + '</span>';
     else if (dv && fi.prixFournisseur != null) h += '<span class="a-s att">${T("taux indisponible : coût à saisir")}</span>';
     if (fi.poidsSource === 'estime') h += '<span class="a-s att">${T("Poids d’une pièce")} : ${T("estimé : à vérifier")}</span>';
-    h += '<span class="x-k">${T("Description")}</span><textarea id="d-desc" maxlength="4000" aria-label="${T("Description")}">' + esc(fi.description || '') + '</textarea></div></div>';
+    h += '</div></div>';
     return h;
   }
   function pretsLot(f){
@@ -1661,7 +1666,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   function vueIso(){
     if (!LOT_DEM || !LOT_DEM.prix) return '';
     return '<label class="ld-ch"><input type="checkbox" id="lot-iso"' + (LOT_DEM.iso ? ' checked' : '') + '> '
-      + '${T("Si aucune photo ne montre le bijou seul, refaire celle du fichier sans son numéro ({0} chacune, {1} au plus)")}'.replace('{0}', esc(montant(LOT_DEM.prix, 'USD'))).replace('{1}', String(nIso())) + '</label>';
+      + '${T("Sans photo exacte, isoler le bijou de votre photo sur une pierre claire ({0} chacune, {1} au plus : {2})")}'.replace('{0}', esc(montant(LOT_DEM.prix, 'USD'))).replace('{1}', String(nIso())).replace('{2}', esc(montant(Math.round(LOT_DEM.prix * nIso() * 100) / 100, 'USD'))) + '</label>';
   }
   function qtesFichier(){
     var l = Object.keys(MARQ).map(function(u){ return MARQ[u].q; }).concat(Object.keys(MARQ_F).map(function(u){ return MARQ_F[u].q; }));
@@ -1670,7 +1675,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   }
   function locDefaut(){
     var ents = ENTREPOTS || [];
-    if (LOT_DEM && LOT_DEM.loc && ents.some(function(w){ return w.id === LOT_DEM.loc; })) return LOT_DEM.loc;
+    var der = (LOT_DEM && LOT_DEM.loc) || lu('sz-import-lot-loc', '');
+    if (der && ents.some(function(w){ return w.id === der; })) return der;
     var m = ents.filter(function(w){ return /maison/i.test(String(w.nom || '')); })[0];
     return m ? m.id : (ents.length === 1 ? ents[0].id : '');
   }
@@ -1711,10 +1717,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         var etf = function(t){ PREP_LOT.texte = (ff ? ff.nom + ' — ' : '') + nmf + ' · ' + t; var e = document.getElementById('mq-avance'); if (e) e.textContent = PREP_LOT.texte; };
         PREP_LOT.texte = (ff ? ff.nom + ' — ' : '') + nmf; dessiner();
         etf('${T("fiche faite avec le fichier…")}');
-        appeler('import:depuisFichier', [{ fournisseurId: mf.fid, categorie: mf.cat, enLigne: EN_LIGNE, precommande: PRECO, ligne: mf.ligne, fichier: mf.fichier }]).then(function(pf){
+        var vu = null, garde0 = mf.cat === 'accessoires' && !!(mf.ligne.image || mf.ligne.imageUrl);
+        (garde0 ? (etf('${T("photo de votre fichier regardée…")}'), lireRef(mf.ligne)).then(function(d){
+          return d ? appeler('import:trierPhotos', [{ reference: d, photos: [], nom: nmf }]) : null;
+        }).then(function(t){ vu = t || { ok: false }; if (vu.ok) mf.ligne = Object.assign({}, mf.ligne, { metal: vu.metal || '', vue: vu.vue || '' }); }, function(){ vu = { ok: false }; }) : Promise.resolve()).then(function(){
+        etf('${T("fiche et description rédigées…")}');
+        return appeler('import:depuisFichier', [{ fournisseurId: mf.fid, categorie: mf.cat, enLigne: EN_LIGNE, precommande: PRECO, ligne: mf.ligne, fichier: mf.fichier }]); }).then(function(pf){
           if (!pf || !pf.ok) { PREP_LOT.rates++; bil.push({ etat: 'echec', nom: nmf, four: ff ? ff.nom : '', texte: expliquer(pf) }); suivant(); return; }
           remplacer(pf.fiche); delete MARQ_F[u]; if (mf.x) mf.x.prepId = pf.fiche.id; PREP_LOT.faits++;
-          return photosJustes(pf.fiche, mf.x, reg, etf, !mf.ligne.image || mf.ligne.image === (mf.x && mf.x.image)).then(function(pj){ return completerEtCreer(pj.x, (mf.q > 0 ? Object.assign({}, reg, { q: mf.q }) : reg), etf, pj.note); }).then(function(b){
+          return photosJustes(pf.fiche, mf.x, reg, etf, !mf.ligne.image || mf.ligne.image === (mf.x && mf.x.image), vu).then(function(pj){
+            var nt = [pj.note, vu && !vu.metal && !mf.ligne.composition ? '${T("Métal à indiquer : la photo n’a pas permis de le voir.")}' : ''].filter(Boolean).join(' ');
+            return completerEtCreer(pj.x, (mf.q > 0 ? Object.assign({}, reg, { q: mf.q }) : reg), etf, nt); }).then(function(b){
             b.four = (ff ? ff.nom : '') + ' · ${T("depuis le fichier")}'; bil.push(b); suivant();
           });
         }, function(){ PREP_LOT.rates++; bil.push({ etat: 'echec', nom: nmf, four: ff ? ff.nom : '', texte: '${T("La préparation a échoué.")}' }); suivant(); });
@@ -1748,42 +1761,62 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      chaque photo est comparée à celle de la LIGNE du fichier, et seules restent celles où la pièce est seule. Aucune ? La photo du
      fichier, refaite sans son numéro. Une photo refaite, ou une comparaison impossible, laisse la fiche « À compléter » : on regarde
      avant de vendre. REFS : adresse → la ligne du fichier (en mémoire seulement : ses photos ne vont jamais dans localStorage). */
-  var REFS = {};
-  function photosJustes(x0, ligne, reg, etape, duFichier){
+  var REFS = {}, METAL_VU = {};   // METAL_VU : id de la fiche → la ligne « Métal », rédigée par le moteur (contenu de boutique, toujours en français)
+  function lireRef(l){
+    if (/^data:/.test(l.image || '')) return Promise.resolve(l.image);
+    if (!(l.image || l.imageUrl)) return Promise.resolve('');
+    return P.importFournisseur.images([l.image || l.imageUrl]).then(function(r){ var y = r && r.ok && (r.images || [])[0]; return (y && y.ok && y.data) || ''; });
+  }
+  function photosJustes(x0, ligne, reg, etape, duFichier, vu){
     var rien = { x: x0, note: '' }, fi = x0.fiche || {}, urls = duFichier ? [] : (fi.images || []).slice(0, 12), ref = '';
     var rate = { x: x0, note: '${T("Photos à vérifier : la comparaison avec votre fichier n’a pas pu se faire.")}' };
     // marqué depuis un fichier, mais la fenêtre a été rouverte depuis : sa photo n est plus en mémoire
     if (ligne === 'perdue') return Promise.resolve(rate);
     if (!ligne || !(ligne.image || ligne.imageUrl)) return Promise.resolve(rien);
     etape('${T("photos comparées à celle de votre fichier…")}');
-    return (/^data:/.test(ligne.image || '') ? Promise.resolve(ligne.image) : P.importFournisseur.images([ligne.image || ligne.imageUrl]).then(function(r){ var y = r && r.ok && (r.images || [])[0]; return (y && y.ok && y.data) || ''; })).then(function(d){
+    return lireRef(ligne).then(function(d){
       ref = d; if (!ref) return rate;
       return (urls.length ? P.importFournisseur.images(urls) : Promise.resolve({ ok: true, images: [] })).then(function(r){
         var l = []; ((r && r.ok && r.images) || []).forEach(function(y, i){ if (y && y.ok && y.data) l.push({ u: urls[i], d: y.data }); });
-        return appeler('import:trierPhotos', [{ reference: ref, photos: l.map(function(y){ return y.d; }), nom: ligne.nom || fi.nom || '' }]).then(function(t){
+        return (duFichier && vu ? Promise.resolve(vu) : appeler('import:trierPhotos', [{ reference: ref, photos: l.map(function(y){ return y.d; }), nom: ligne.nom || fi.nom || '' }])).then(function(t){
+          if (duFichier && (!t || !t.ok)) t = { ok: true, gardees: [], propre: false };   // rien à comparer : sa photo est la bonne de toute façon
           if (!t || !t.ok) return { x: x0, note: rate.note + (t && t.motif ? ' ' + expliquer(t) : '') };
+          if (!duFichier && t.metal) METAL_VU[x0.id] = t.metalLigne || '';
           var g = (t.gardees || []).map(function(i){ return l[i] && l[i].u; }).filter(Boolean).slice(0, 6);
-          if (g.length) return appeler('import:modifier', [x0.id, { photos: g, photosSeules: true }]).then(function(m){ if (!m || !m.ok) return rate; remplacer(m.fiche); return { x: m.fiche, note: '' }; });
-          if (duFichier && t.propre) return rien;
-          etape(t.propre || !reg.iso ? '${T("photo de votre fichier reprise…")}' : '${T("photo de votre fichier refaite, numéro retiré…")}');
+          if (g.length) return poser(x0.id, { photos: g, photosSeules: true }).then(function(m){ if (!m || !m.ok) return rate; remplacer(m.fiche); return { x: m.fiche, note: '' }; });
+          if (duFichier && t.propre && !reg.iso) return rien;
+          etape(!reg.iso ? '${T("photo de votre fichier reprise…")}' : '${T("bijou isolé, fond de pierre claire…")}');
           return appeler('import:photoFichier', [x0.id, { image: ref, propre: !!t.propre, isoler: !!reg.iso, prixAnnonce: reg.prix || 0 }]).then(function(p){
             if (!p || !p.ok) return { x: x0, note: '${T("Aucune photo du fournisseur ne montre ce produit seul, et celle du fichier n’a pas pu être reprise.")} ' + expliquer(p) };
             remplacer(p.fiche);
-            return { x: p.fiche, note: p.propre ? '' : p.refaite ? '${T("Photo de votre fichier refaite, numéro retiré : comparez-la avant la mise en vente.")}' : '${T("Photo de votre fichier reprise telle quelle : numéro à retirer avant la mise en vente.")}' + (p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0 ? ' ' + expliquer({ motif: p.iso }) : '') };
+            return { x: p.fiche, note: !p.refaite && p.propre && !(p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0) ? '' : p.refaite ? '${T("Photo de votre fichier refaite, numéro retiré : comparez-la avant la mise en vente.")}' : '${T("Photo de votre fichier reprise telle quelle : numéro à retirer avant la mise en vente.")}' + (p.iso && ['non_demande', 'pas_un_bijou'].indexOf(p.iso) < 0 ? ' ' + expliquer({ motif: p.iso }) : '') };
           });
         });
       });
     }).then(null, function(){ return rate; });
   }
   /* Une fiche préparée : quantités et emplacement posés, puis créée si rien ne manque. Rend la ligne du résumé. */
+  /* (2027-01-02) un réglage refusé par une panne passagère (base ou délai) : l emplacement ET les quantités se perdaient. Trois essais. */
+  function poser(id, ch, k){
+    return appeler('import:modifier', [id, ch]).then(function(r){
+      if ((r && r.ok) || (k || 0) >= 2 || ['nuage', 'delai', 'echec', 'pont', 'pont_indisponible'].indexOf(r && r.motif) < 0) return r;
+      return new Promise(function(ok){ setTimeout(ok, 1500); }).then(function(){ return poser(id, ch, (k || 0) + 1); });
+    });
+  }
   function completerEtCreer(x0, reg, etape, note){
     var V = ((x0.fiche || {}).variantes) || [], c = {};
     V.forEach(function(v){ if (v.dispo) c[v.id] = reg.q; });   // comme « Partout (disponibles) »
     // une seule variante, dite épuisée chez lui : la quantité du fichier est celle qu on a commandée
     if (reg.fic && V.length === 1) c[V[0].id] = reg.q;
     /* (2027-01-02) Une photo à comparer ne retient plus le produit hors de l inventaire : il est créé, mais PAS en vente. */
-    var ch = { commande: c }; if (note) ch.enLigne = false; if (reg.loc) ch.emplacement = reg.loc;
-    return appeler('import:modifier', [x0.id, ch]).then(function(rr){
+    var ch = { commande: c }; if (note) ch.enLigne = false;
+    // le métal vu sur la photo du fichier, quand la fiche du fournisseur n en dit rien
+    var desc = String((x0.fiche || {}).description || ''), met = METAL_VU[x0.id];
+    if (met && x0.categorie === 'accessoires' && !/m[ée]tal|acier|argent|laiton|alliage|composition/i.test(desc)) ch.description = (desc + String.fromCharCode(10) + met).trim();
+    return Promise.resolve(reg.loc || chargerEntrepots()).then(function(){
+      var loc = reg.loc || x0.emplacement || locDefaut(); if (loc) ch.emplacement = loc;
+      return poser(x0.id, ch);
+    }).then(function(rr){
       // un réglage refusé se dit ; et sans lui, rien ne se crée (le produit pourrait partir en vente)
       if (!rr || !rr.ok) return { etat: 'completer', nom: (x0.fiche && x0.fiche.nom) || '', id: x0.id, texte: [note || '', expliquer(rr)].filter(Boolean).join(' ') };
       remplacer(rr.fiche);
@@ -1916,7 +1949,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      les fournisseurs (référence, puis nom, puis photo) ; « Générer les fiches » passe les lignes trouvées à l import
      automatique (MARQ → quantités demandées avant → créées → résumé). Une quantité lue dans le fichier est gardée. */
   var PH = { image: '', desc: null, mots: '', cat: '', fids: null, res: [], etat: '', enCours: false, fait: false, gen: 0 };
-  var FI = { nom: '', lignes: [], fid: '', cat: '', etat: '', enCours: false, arret: false, lecture: false, gen: 0, src: '', seul: false };
+  var FI = { nom: '', lignes: [], fid: '', cat: '', etat: '', enCours: false, arret: false, lecture: false, gen: 0, src: '', seul: true };
   /* Une ligne sans produit trouvé en ligne, qui sera faite avec le fichier seul (si on l a demandé). */
   function parFichier(x){ return FI.seul && !!FI.src && x.sel && !x.prepId && x.choix == null && ['', 'introuvable', 'erreur'].indexOf(x.etat) >= 0 && (x.nom || x.ref); }
   function catFichier(f, cat){ return (f && f.configure) ? catPour(f, cat) : String(cat || ''); }
@@ -2122,6 +2155,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   var FI_REG = null;
   function fiPlie(){
     if (!FI.nom || FI.lecture || !FI.lignes.length) return false;
+    if (FI.seul && !FI.src) return false;   // le fournisseur du fichier est requis : son champ reste en vue
     return FI_REG && FI_REG.nom === FI.nom ? !FI_REG.ouvert : FI.lignes.some(function(x){ return !!x.etat; });
   }
   function vueFichier(){
@@ -2140,7 +2174,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       + fs.map(function(f){ return '<option value="' + esc(f.id) + '"' + (f.id === FI.fid ? ' selected' : '') + '>' + esc(f.nom) + '</option>'; }).join('') + '</select></label>'
       + '<label class="ph-ch">${T("Catégorie par défaut")}<select id="fi-cat"' + (FI.enCours ? ' disabled' : '') + '><option value="">${T("Devinée par le nom")}</option>'
       + cats.map(function(c){ return '<option value="' + esc(c.cle) + '"' + (c.cle === FI.cat ? ' selected' : '') + '>' + esc(c.libelle) + '</option>'; }).join('') + '</select></label>'
-      + '<label class="fi-seul" title="${T("Produits introuvables : fiche créée à partir du fichier.")}"><input type="checkbox" id="fi-seul"' + (FI.seul ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + '> ${T("Créer aussi les introuvables avec les données du fichier")}</label></div>';
+      + '<label class="fi-seul" title="${T("Produits introuvables : fiche créée à partir du fichier.")}"><input type="checkbox" id="fi-seul"' + (FI.seul ? ' checked' : '') + (FI.enCours ? ' disabled' : '') + '> ${T("Sans correspondance exacte, créer le produit avec la photo du fichier")}</label></div>';
     if (FI.lecture) return h + '<div class="avance" id="fi-avance">' + esc(FI.etat || '${T("Lecture du fichier…")}') + '</div>';
     if (!FI.lignes.length) {
       if (FI.nom) return h + '<div class="vide">${T("Aucun produit reconnu. Colonne de noms ou de références requise ; PDF numérisés non pris en charge.")}</div>';
@@ -2189,13 +2223,15 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (x.prepId) res = '<span class="fi-ok">${T("✓ Fiche préparée avec le fichier")}</span> <button type="button" class="lien" data-bl="' + esc(x.prepId) + '">${T("voir")}</button>';
     else if (x.doublon && !x.sel) res = '<span class="fi-ok">' + (x.doublon.type === 'attente' ? '${T("Ignorée : fiche déjà en attente")}' : '${T("Ignorée : fiche déjà créée")}') + '</span> <small>' + esc([x.doublon.sku, x.doublon.nom].filter(Boolean).join(' · ')) + '</small>'
       + (x.doublon.type === 'attente' ? ' <button type="button" class="lien" data-bl="' + esc(x.doublon.id) + '">${T("voir")}</button>' : '');
+    else if (parFichier(x) && x.etat) res = '<span class="fi-ok">' + (x.image || x.imageUrl ? '${T("Sera faite avec votre photo")}' : '${T("Sera faite avec les données du fichier")}') + '</span>' + pistes();
     else if (parFichier(x)) res = '<span class="fi-ok">${T("Sera faite avec les données du fichier")}</span>';
     else if (ch && PREP[ch.url]) res = '<span class="fi-ok">${T("✓ Fiche préparée")}</span> <button type="button" class="lien" data-bl="' + esc(PREP[ch.url]) + '">${T("voir")}</button>';
     else if (x.etat === 'cherche') res = '<span class="lec">${T("Recherche…")}</span>';
-    else if (x.etat === 'introuvable') res = '<span class="fi-non">' + (x.faibles && x.faibles.length ? '${T("Aucune correspondance sûre")}' : '${T("Introuvable chez vos fournisseurs")}') + '</span>'
-      + (x.faibles && x.faibles.length ? ' <button type="button" class="lien" data-fpist="' + i + '"' + (FI.enCours ? ' disabled' : '') + '>'
+    else if (x.etat === 'introuvable') res = '<span class="fi-non">' + (x.faibles && x.faibles.length ? '${T("Aucune correspondance sûre")}' : '${T("Introuvable chez vos fournisseurs")}') + '</span>' + pistes();
+    function pistes(){ return (x.faibles && x.faibles.length ? ' <button type="button" class="lien" data-fpist="' + i + '"' + (FI.enCours ? ' disabled' : '') + '>'
         + (x.voirF ? '${T("masquer")}' : x.faibles.length === 1 ? '${T("voir 1 piste peu sûre")}' : '${T("voir {0} pistes peu sûres")}'.replace('{0}', String(x.faibles.length))) + '</button>'
-        + (x.voirF ? '<div class="fi-cands">' + x.faibles.slice(0, 4).map(function(c, k){ return optionF(x, i, c, 'f' + k); }).join('') + '</div>' : '') : '');
+        + (x.voirF ? '<div class="fi-cands">' + x.faibles.slice(0, 4).map(function(c, k){ return optionF(x, i, c, 'f' + k); }).join('') + '</div>' : '') : ''); }
+    if (res) { /* dit plus haut */ }
     else if (x.etat === 'erreur') res = '<span class="fi-non">' + esc(x.motif || '') + '</span>';
     else if (ch) res = '<div class="fi-cands">' + optionF(x, i, ch, x.choix) + (x.cands.length > 1 ? '<button type="button" class="lien" data-fchg="' + i + '"' + (FI.enCours ? ' disabled' : '') + '>${T("changer")}</button>' : '') + '</div>';
     else if (x.cands && x.cands.length) res = '<div class="fi-cands">' + x.cands.slice(0, 4).map(function(c, k){ return optionF(x, i, c, k); }).join('') + '</div>';
@@ -2281,7 +2317,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     }
     return deposer().then(function(){
       var L = F.lignes.map(gPropre);
-      var don = JSON.stringify({ nom: F.nom, src: F.src, fid: F.fid, cat: F.cat, seul: F.seul,
+      var don = JSON.stringify({ nom: F.nom, src: F.src, fid: F.fid, cat: F.cat, seul: F.seul, regle: 2,
         lignes: gParcourir(L, function(v){ if (!gData(v)) return v; var u = g.photos.get(v); return u ? '@@' + u : ''; }) });
       if (don === g.dernier) return true;
       var n = function(e){ return L.filter(function(x){ return x.etat === e; }).length; };
@@ -2378,7 +2414,14 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       return photos(0).then(function(){
         if (FI !== F) return;
         F.lignes = gParcourir(d.lignes, function(v){ return (typeof v === 'string' && v.slice(0, 2) === '@@') ? lu[v] : v; });
-        F.nom = d.nom || ''; F.src = d.src || ''; F.fid = d.fid || ''; F.cat = d.cat || ''; F.seul = !!d.seul;
+        F.nom = d.nom || ''; F.src = d.src || ''; F.fid = d.fid || ''; F.cat = d.cat || ''; F.seul = d.regle === 2 ? !!d.seul : true;
+        // une recherche d avant cette règle : ses correspondances incertaines redeviennent des pistes
+        if (d.regle !== 2) F.lignes.forEach(function(x){
+          var k = x.choix != null && x.cands ? x.cands[x.choix] : null;
+          if (x.prepId || (k && (k.parRef || k.manuel || PREP[k.url] || k.final >= 0.9 || x.choix > 0 || !autoAvant(k, x.cands[1]))) || (x.etat !== 'choisir' && x.etat !== 'trouve')) return;
+          x.faibles = x.cands || []; x.cands = []; x.choix = null; x.etat = 'introuvable';
+        });
+        if (!F.src) F.src = F.fid || (configures().length === 1 ? configures()[0].id : '');
         F.taille = taille || (((G_LISTE || []).filter(function(y){ return y.id === id; })[0]) || {}).taille || 0;
         g.version = r.version; F.g = g; F.lecture = false; F.etat = '';
         return fiDoublons().then(function(){
@@ -2413,6 +2456,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
       if (gen !== FI.gen) return;
       FI.lecture = false; FI.etat = '';
       if (!r || !r.ok) { FI.lignes = []; dessiner(); dire(expliquer(r), 'err'); return; }
+      if (!FI.src) FI.src = FI.fid || (configures().length === 1 ? configures()[0].id : '');
       FI.lignes = (r.lignes || []).map(function(l){ return Object.assign(l, { sel: true, cat: devinerCat((l.categorie ? l.categorie + ' ' : '') + l.nom), etat: '', cands: [], choix: null }); });
       // Une ligne qui donne l adresse du produit chez un fournisseur configuré : trouvée d office.
       FI.lignes.forEach(function(l){
@@ -2635,20 +2679,17 @@ ${JS_ACTIVITE()}${JS_DIRE()}
   /* (2026-12-20, sa capture : quatre « Ason Jewelry » à 32–35 % proposés pour une bague du fichier) Sous 45 %, ce n est
      pas un choix, c est du bruit : la ligne est « Aucune correspondance sûre » (et peut être faite avec le fichier) ;
      les pistes restent visibles sur demande, jamais proposées. */
-  var PLANCHER_F = 0.45;
+  // ce que l ancienne règle retenait d office ; un choix qu elle n aurait pas fait vient de la personne : on le garde
+  function autoAvant(a, b){ return a.final >= (a.cat ? 0.85 : 0.62) && (!b || b.final <= a.final - (a.cat ? 0.1 : 0.06)); }
   function deciderLigne(x){
     var c = x.cands || [];
     x.faibles = []; x.voirF = false;
-    if (c.length && c[0].final < PLANCHER_F) { x.faibles = c; x.cands = []; c = []; }
+    /* (2027-01-02, sa demande : « si tu ne trouves pas exactement le produit, au lieu de me faire sélectionner, reprends la photo du
+       fichier ») EXACT = la même référence, ou 90 % et nettement devant le suivant. Tout le reste n est qu une piste : la ligne se fait
+       avec le fichier, et les pistes restent à un clic. */
+    if (c.length && !c[0].parRef && !(c[0].final >= 0.9 && (!c[1] || c[1].final <= c[0].final - 0.06))) { x.faibles = c; x.cands = []; c = []; }
     if (!c.length) { x.etat = 'introuvable'; x.choix = null; return; }
-    c = x.cands = c.filter(function(y){ return y.final >= PLANCHER_F; });
-    var a = c[0], b = c[1];
-    /* Au catalogue, les bijoux dorés se ressemblent tous par la couleur : « trouvé » d office seulement si la photo est
-       nettement au-dessus (85 %, 10 points devant le suivant) ; sinon, c est à elle de choisir parmi ceux de SON fournisseur. */
-    if (a.parRef) { x.etat = 'trouve'; x.choix = 0; return; }
-    var seuil = a.cat ? 0.85 : 0.62, ecart = a.cat ? 0.1 : 0.06;
-    if (a.final >= seuil && (!b || b.final <= a.final - ecart)) { x.etat = 'trouve'; x.choix = 0; }
-    else { x.etat = 'choisir'; x.choix = null; }
+    x.etat = 'trouve'; x.choix = 0;
   }
   function fiChercher(reprise){
     if (FI.enCours || FI.lecture) return;
@@ -2739,7 +2780,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
         var zk = t.closest('[data-zk]'); if (zk) { ZOOM.k = zk.getAttribute('data-zk'); zoomDessiner(); return; }
         if (t.closest('[data-zret]') && ZOOM) {
           var xx = FI.lignes[ZOOM.i], kk = ZOOM.k;
-          if (/^f[0-9]+$/.test(kk)) { var fw = xx.faibles && xx.faibles[parseInt(kk.slice(1), 10)]; if (fw) { xx.cands = [fw]; xx.faibles = []; xx.voirF = false; xx.choix = 0; xx.etat = 'trouve'; } }
+          if (/^f[0-9]+$/.test(kk)) { var fw = xx.faibles && xx.faibles[parseInt(kk.slice(1), 10)]; if (fw) { xx.cands = [fw]; xx.faibles = xx.faibles.filter(function(y){ return y !== fw; }); xx.voirF = false; xx.choix = 0; xx.etat = 'trouve'; } }
           else if (xx.cands[parseInt(kk, 10)]) { xx.choix = parseInt(kk, 10); xx.etat = 'trouve'; }
           zoomFermer(); dessiner();
         }
@@ -3233,9 +3274,10 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      étapes. Ce que la boutique exige en plus (la cabine d un vêtement, une composition) renvoie à la fiche complète. */
   var ENTREPOTS = null, SEUIL = 2, CREE_EN = false;
   function chargerEntrepots(){
-    if (ENTREPOTS !== null) return;
+    if (ENTREPOTS !== null) return Promise.resolve();
     ENTREPOTS = [];
-    appeler('produit:contexte', []).then(function(c){
+    return appeler('produit:contexte', []).then(function(c){
+      if (!c || !c.ok) ENTREPOTS = null;   // pas lus : on redemandera, l emplacement ne reste pas vide en silence
       if (c && c.ok) { ENTREPOTS = Array.isArray(c.entrepots) ? c.entrepots : []; if (c.seuilDefaut != null) SEUIL = c.seuilDefaut; }
       if (ENTREPOTS.length) dessiner();
     });
@@ -3254,7 +3296,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     if (!cl.length && ((x.couleursNotres || fi.couleurs || []).length || (x.lignesCouleurs || []).length)) l.push('${T("une couleur")}');
     if (!tl.length && (fi.tailles || []).length) l.push('${T("une taille")}');
     if (!qx.q) l.push('${T("les quantités (le stock)")}');
-    if (qx.q && (ENTREPOTS || []).length && !x.emplacement) l.push('${T("l’emplacement")}');
+    if (qx.q && (ENTREPOTS || []).length && !x.emplacement && !locDefaut()) l.push('${T("l’emplacement")}');
     return l;
   }
   /* ══ LA FICHE « ATELIER » (2026-12-03, sa réponse « A est parfait » aux maquettes) ══════════════════════════════
@@ -3338,7 +3380,8 @@ ${JS_ACTIVITE()}${JS_DIRE()}
      cochées et prêtes, l une après l autre) s en servent. Rend { ok, m, ton, complete }. */
   function creerProduit(x, etape){
     var id = x.id;
-    return appeler('import:prefill', [id]).then(function(r){
+    var loc = x.emplacement ? '' : locDefaut();
+    return (loc ? poser(id, { emplacement: loc }) : Promise.resolve({ ok: true })).then(function(m){ return m && m.ok ? appeler('import:prefill', [id]) : m; }).then(function(r){
       if (!r || !r.ok) return { m: expliquer(r), ton: 'err' };
       var p = r.fiche || {};
       var photos = (p.photos || []).slice(0, 6), pc = p.photosCouleur || {};
@@ -3470,7 +3513,7 @@ ${JS_ACTIVITE()}${JS_DIRE()}
     var pmq = t.closest('[data-pmq]'); if (pmq) { if (!pmq.disabled) marquerPhoto(parseInt(pmq.getAttribute('data-pmq'), 10) || 0, !!pmq.checked); return; }
     var phf = t.closest('[data-phf]'); if (phf) { if (PH.fids) PH.fids[phf.getAttribute('data-phf')] = phf.checked ? 1 : 0; dessiner(); return; }
     var fsel = t.closest('[data-fsel]'); if (fsel) { var fx = FI.lignes[parseInt(fsel.getAttribute('data-fsel'), 10)]; if (fx) { fx.sel = !!fsel.checked; fx.force = fx.sel && !!fx.doublon; dessiner(); } return; }
-    var fchg = t.closest('[data-fchg]'); if (fchg) { var fg = FI.lignes[parseInt(fchg.getAttribute('data-fchg'), 10)]; if (fg) { fg.choix = null; fg.etat = 'choisir'; dessiner(); } return; }
+    var fchg = t.closest('[data-fchg]'); if (fchg) { var fg = FI.lignes[parseInt(fchg.getAttribute('data-fchg'), 10)]; if (fg) { fg.faibles = (fg.cands || []).concat(fg.faibles || []); fg.cands = []; fg.choix = null; fg.etat = 'introuvable'; fg.voirF = true; dessiner(); } return; }
     var fzo = t.closest('[data-fzoom]'); if (fzo) { ev.preventDefault(); ev.stopPropagation(); var zp = fzo.getAttribute('data-fzoom').split(':'); zoomOuvrir(parseInt(zp[0], 10), zp[1]); return; }
     var fre = t.closest('[data-frep]'); if (fre) { fiReprise(fre.getAttribute('data-frep')); return; }
     var frt = t.closest('[data-fret]'); if (frt) { fiRetirer(frt.getAttribute('data-fret')); return; }

@@ -1082,6 +1082,7 @@ const _impFournisseur = (id) => { try { return DB.getSupplierById(String(id || '
 const _impQui = () => { const se = _session() || {}; return String(se.name || se.nom || se.email || '').slice(0, 80); };
 const _impLigne = (e) => {
     let x = e;
+    if (e && e.fiche && /\\n/.test(String(e.fiche.description || ''))) x = e = Object.assign({}, e, { fiche: Object.assign({}, e.fiche, { description: String(e.fiche.description).replace(/\\n/g, '\n') }) });
     if (e && e.fiche && !(e.fiche.poidsG > 0) && ImportFournisseur.poidsTexte) {
       const g = ImportFournisseur.poidsTexte(e.fiche.description);
       if (g) x = Object.assign({}, e, { fiche: Object.assign({}, e.fiche, { poidsG: g, poidsSource: 'description' }) });
@@ -1172,6 +1173,7 @@ const _impCreerTailles = (fiche) => {
     (fiche.variantes || []).forEach((v) => { if (v && !v.taille && pris[v.tailleF]) v.taille = pris[v.tailleF]; });   // v.taille : notre nom ; v.tailleF : le sien
     fiche.taillesCreees = ajout;
   };
+const _impLignes = (t) => String(t || '').replace(/\\r/g, '').replace(/\\n/g, '\n');
 const _impRediger = async (fiche, cat) => {
     if (!fiche || typeof TursoDB === 'undefined' || !TursoDB.groqChat) return;
     let meta = {};
@@ -1199,7 +1201,7 @@ const _impRediger = async (fiche, cat) => {
     try { const t = String(raw || ''); const a = t.indexOf('{'), b = t.lastIndexOf('}'); j = (a >= 0 && b > a) ? JSON.parse(t.slice(a, b + 1)) : null; } catch (e) { j = null; }
     if (!j || typeof j !== 'object') return;
     const nombres = (t) => (String(t || '').match(/[0-9]+(?:[.,][0-9]+)?/g) || []).map((n) => n.replace(',', '.'));
-    const d = ImportFournisseur.descPropre(typeof j.description === 'string' ? j.description : '', []);
+    const d = ImportFournisseur.descPropre(typeof j.description === 'string' ? _impLignes(j.description) : '', []);
     const dans = nombres(d);
     if (d && src && nombres(src).every((n) => dans.indexOf(n) >= 0)) {
       if (!fiche.descriptionOriginal) fiche.descriptionOriginal = src;
@@ -1213,7 +1215,7 @@ const _impRediger = async (fiche, cat) => {
     if (!(fiche.poidsG > 0) && pg > 0 && pg < 30000) { fiche.poidsG = Math.round(pg * 10) / 10; fiche.poidsSource = 'estime'; }
     // (2026-12-03, sa demande) l'entretien d'un bijou ou d'un accessoire selon son type et sa matière (texte libre de la fiche)
     if (cat && ImportFournisseur.familleDe(cat) !== 'vetements' && typeof j.entretien === 'string') {
-      const en = ImportFournisseur.descPropre(j.entretien, []).slice(0, 600);
+      const en = ImportFournisseur.descPropre(_impLignes(j.entretien), []).slice(0, 600);
       if (en) fiche.entretien = en;
     }
   };
@@ -1452,6 +1454,11 @@ const importDepuisFichier = async (o) => {
     } else if (/^https:\/\/[^\s"'<>]+$/.test(String(l.imageUrl || ''))) url = String(l.imageUrl).slice(0, 1000);
     const liste = (v) => txt(v, 200).split(/\s*[,;/|]\s*/).map((x) => x.slice(0, 40)).filter(Boolean).slice(0, 12);
     const tailles = liste(l.taille), couleurs = liste(l.couleur);
+    /* (2027-01-02, sa règle) « Métal : Acier inoxydable plaqué or quand tu vois de l'or, sinon acier inoxydable » — vu sur la photo du fichier
+       (import:trierPhotos). Une composition déclarée par le fournisseur passe toujours avant. */
+    const metal = txt(l.composition, 200) ? '' : ({ or: 'Acier inoxydable plaqué or', acier: 'Acier inoxydable' })[l.metal] || '';
+    if (metal) { l.composition = metal; l.compositionSure = true; }
+    const textes = [txt(l.description, 3000) ? String(l.description).slice(0, 3000) : '', txt(l.vue, 300), metal ? 'Métal : ' + metal : ''].filter(Boolean).join('\n');
     /* (2026-12-20, sa capture : « À compléter — tailles_couleurs_requises ») Un bijou du fichier n'a pas de couleur, et un
        produit sans couleur ne se crée pas. Sa couleur est celle de son MÉTAL, lue dans sa composition (« plaqué or 18
        carats »), puis son nom et sa description — et seulement un nom qui existe dans les couleurs de la boutique. */
@@ -1469,7 +1476,7 @@ const importDepuisFichier = async (o) => {
     /* (2026-12-20) La ligne retrouvée chez le fournisseur par sa RÉFÉRENCE de variante (une fiche Alibaba qui en regroupe
        douze) : une fiche par ligne quand même, avec la photo de SA variante (imageUrl) et le lien du fournisseur. */
     const lien = /^https:\/\/[^\s"'<>]+$/.test(String(l.url || '')) ? String(l.url).slice(0, 1000) : '';
-    const fiche = ImportFournisseur.normaliser({ titre: nom, description: txt(l.description, 3000), sku: txt(l.ref, 60), prix, devise: dv,
+    const fiche = ImportFournisseur.normaliser({ titre: nom, description: l.vue || metal ? textes : txt(l.description, 3000), sku: txt(l.ref, 60), prix, devise: dv,
       images: url ? [url] : [], tailles, couleurs, variantes, plateforme: 'fichier', url: lien,
       compositionMatiere: txt(l.composition, 200), compositionMatiereSure: l.compositionSure === true }, ctx);
     if (fiche.langue && fiche.langue !== 'fr') {
@@ -1480,6 +1487,8 @@ const importDepuisFichier = async (o) => {
       }
     }
     await _impRediger(fiche, cat);
+    // la ligne du métal, mot pour mot, quoi qu'en ait fait la rédaction
+    if (metal) fiche.description = (String(fiche.description || '').split('\n').filter((x) => !/^\s*(m[ée]tal|mati[èe]re|composition)\s*:/i.test(x)).join('\n').trim() + '\nMétal : ' + metal).trim();
     _impCreerTailles(fiche);
     fiche.photos = (fiche.images || []).slice(0, 6);
     const e = { id: '', fournisseurId: String(f.id), fournisseurNom: String(f.name || ''), recherche: txt(d.fichier, 120) || nom,
@@ -1581,7 +1590,7 @@ const importPrefill = (id) => {
     if (e.statut === 'creee') return { ok: false, motif: 'deja_creee', produitId: e.produitId || '' };
     if (!e.fiche) return _non('import_sans_fiche');
     if (!e.categorie) return _non('import_sans_categorie');
-    return { ok: true, fiche: ImportFournisseur.prefill(e, _impFournisseur(e.fournisseurId)), importId: e.id };
+    return { ok: true, fiche: ImportFournisseur.prefill(/\\n/.test(String(e.fiche.description || '')) ? Object.assign({}, e, { fiche: Object.assign({}, e.fiche, { description: _impLignes(e.fiche.description) }) }) : e, _impFournisseur(e.fournisseurId)), importId: e.id };
   };
 const importOuvrir = (id) => {
     const v = importPrefill(id); if (!v.ok) return v;
